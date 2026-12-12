@@ -5,6 +5,7 @@
 
 import { CLOUD } from "./config";
 import { getSession, onSessionChange, logout } from "./session";
+import { getNeonAuth } from "./neon-auth";
 
 export const LOCAL_UID = "local-user";
 const NAME_KEY = "aniquimator.playerName";
@@ -76,16 +77,22 @@ export function onIdTokenChanged(auth, next) {
   return onAuthStateChanged(auth, next);
 }
 
-// O login de verdade acontece na tela de entrada (LoginGate), com o botão do Google.
+// O login de verdade acontece na tela de entrada (LoginGate).
 export async function signInWithPopup() {
   const user = getCurrentUser();
-  if (!user) throw new Error("Use o botão \"Fazer login com o Google\" na tela de entrada.");
+  if (!user) throw new Error("Entre pela tela de entrada do Aniquimator.");
   return { user };
 }
 export const signInWithRedirect = signInWithPopup;
 
 export async function signOut() {
-  if (CLOUD) logout();
+  if (!CLOUD) return;
+  try {
+    await getNeonAuth().signOut(); // senão a tela de entrada entraria de novo sozinha
+  } catch (e) {
+    /* sem conexão: sai só deste aparelho */
+  }
+  logout();
 }
 
 export class GoogleAuthProvider {

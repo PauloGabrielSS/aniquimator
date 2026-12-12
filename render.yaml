@@ -21,8 +21,8 @@ services:
           type: web
           name: aniquimator-api
           property: host
-      - key: VITE_GOOGLE_CLIENT_ID
-        sync: false # o mesmo ID de cliente do Google usado na API
+      - key: VITE_NEON_AUTH_URL
+        value: https://ep-square-fire-aw8j4rs0.neonauth.c-12.us-east-1.aws.neon.tech/neondb/auth # login (Neon Auth)
     routes:
       - type: rewrite
         source: /*
@@ -55,8 +55,8 @@ services:
         sync: false # URL de conexão do Neon (postgresql://...neon.tech/...)
       - key: SESSION_SECRET
         generateValue: true
-      - key: GOOGLE_CLIENT_ID
-        sync: false # ex.: 1234-abc.apps.googleusercontent.com
+      - key: NEON_AUTH_URL
+        value: https://ep-square-fire-aw8j4rs0.neonauth.c-12.us-east-1.aws.neon.tech/neondb/auth
       - key: ALLOWED_EMAILS
         sync: false # e-mails do grupo, separados por vírgula
 

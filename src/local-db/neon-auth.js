@@ -1,0 +1,30 @@
+// Cliente do Neon Auth (login com Google ou e-mail e senha).
+import { createAuthClient } from "@neon/neon-js/auth";
+import { NEON_AUTH_URL } from "./config";
+
+let client = null;
+
+export function getNeonAuth() {
+  if (!NEON_AUTH_URL) throw new Error("VITE_NEON_AUTH_URL não foi configurado no build do site.");
+  if (!client) client = createAuthClient(NEON_AUTH_URL);
+  return client;
+}
+
+// Token (JWT) da sessão atual no Neon Auth, ou null.
+export async function getNeonToken() {
+  const res = await getNeonAuth().getSession();
+  return res?.data?.session?.token || null;
+}
+
+// Mensagens em português para os erros mais comuns.
+export function authErrorMessage(error) {
+  const code = String(error?.code || error?.error?.code || "").toLowerCase();
+  const msg = String(error?.message || error?.error?.message || "");
+  if (code.includes("invalid_credentials") || /invalid (email|password)/i.test(msg)) return "E-mail ou senha incorretos.";
+  if (code.includes("user_already_exists") || /already exists/i.test(msg)) return "Já existe uma conta com esse e-mail. Use \"Entrar\".";
+  if (code.includes("email_not_verified") || /not verified/i.test(msg)) return "E-mail ainda não confirmado. Enviamos um código para você.";
+  if (code.includes("password_too_short") || /too short/i.test(msg)) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (code.includes("invalid_otp") || /otp/i.test(msg)) return "Código inválido ou expirado.";
+  if (code.includes("too_many") || /too many/i.test(msg)) return "Muitas tentativas. Espere um pouco e tente de novo.";
+  return msg || "Não foi possível entrar. Tente de novo.";
+}

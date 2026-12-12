@@ -76,8 +76,9 @@ export async function api(method, path, body, { auth = true, timeoutMs = 90000 }
   return data;
 }
 
-export async function loginWithGoogleCredential(credential) {
-  const data = await api("POST", "/api/auth/google", { credential }, { auth: false });
+// Troca o token do Neon Auth por uma sessão do Aniquimator (30 dias).
+export async function loginWithNeonToken(token) {
+  const data = await api("POST", "/api/auth/neon", { token }, { auth: false });
   setSession({ token: data.token, user: data.user });
   return data.user;
 }

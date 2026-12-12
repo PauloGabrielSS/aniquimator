@@ -1,7 +1,7 @@
 // Rotas da API (Node puro, sem framework).
 //
 //   GET    /health                      -> status
-//   POST   /api/auth/google             -> { credential } => { token, user }
+//   POST   /api/auth/neon               -> { token } (JWT do Neon Auth) => { token, user }
 //   GET    /api/me                      -> usuário logado + sequência atual
 //   GET    /api/docs/:collection        -> todos os documentos da coleção
 //   GET    /api/docs/:collection/:id    -> um documento
@@ -96,9 +96,9 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
     if (parts[0] !== "api") throw httpError(404, "Rota não encontrada.");
 
     // ---- Login ----
-    if (parts[1] === "auth" && parts[2] === "google" && method === "POST") {
+    if (parts[1] === "auth" && parts[2] === "neon" && method === "POST") {
       const body = await readJson(req);
-      const user = await auth.verifyGoogleCredential(body.credential);
+      const user = await auth.verifyNeonToken(body.token);
       await store.upsertUser(user);
       return send(res, 200, { token: auth.createSession(user), user }, cors);
     }

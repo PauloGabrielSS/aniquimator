@@ -5,7 +5,7 @@ import { Alert } from "@mui/material";
 export function SignIn() {
   return (
     <Alert severity="info">
-      Sua sessão terminou. Recarregue a página para entrar de novo com o Google.
+      Sua sessão terminou. Recarregue a página para entrar de novo.
     </Alert>
   );
 }

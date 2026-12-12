@@ -2,7 +2,7 @@
 //
 // Variáveis de ambiente:
 //   DATABASE_URL      conexão do Postgres (a URL do Neon)
-//   GOOGLE_CLIENT_ID  ID do cliente OAuth criado no Google Cloud
+//   NEON_AUTH_URL     endereço do Neon Auth (…neonauth…/neondb/auth)
 //   ALLOWED_EMAILS    e-mails do grupo, separados por vírgula
 //   SESSION_SECRET    segredo das sessões (o Render gera sozinho)
 //   ALLOWED_ORIGIN    endereço do site (opcional; padrão "*")
@@ -17,7 +17,7 @@ import { poolConfig } from "./db-config.js";
 
 const {
   DATABASE_URL,
-  GOOGLE_CLIENT_ID,
+  NEON_AUTH_URL,
   ALLOWED_EMAILS,
   SESSION_SECRET,
   ALLOWED_ORIGIN = "*",
@@ -42,7 +42,7 @@ const store = createStore(pool);
 await store.migrate();
 
 const auth = createAuth({
-  googleClientId: GOOGLE_CLIENT_ID,
+  neonAuthUrl: NEON_AUTH_URL,
   sessionSecret: SESSION_SECRET,
   allowedEmails,
 });

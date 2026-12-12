@@ -4,7 +4,7 @@ Versão do [Fultimator](https://github.com/fultimator/fultimator) para o nosso g
 
 | Modo | Quando | Onde ficam as fichas | Login |
 |---|---|---|---|
-| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no [Neon](https://neon.com), compartilhado pelo grupo | Conta Google (só e-mails liberados) |
+| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no [Neon](https://neon.com), compartilhado pelo grupo | Cada pessoa com a própria conta: Google ou e-mail e senha (só e-mails liberados) |
 | **Local** | sem `VITE_API_URL` | SQLite no navegador de cada pessoa | Sem login |
 
 O auto-save funciona assim:
@@ -19,41 +19,31 @@ O menu ☰ tem:
 
 ---
 
-## Deploy no Render (plano gratuito)
+## Login
 
-### 1. Criar o login do Google (uma vez)
+O login é feito pelo **Neon Auth**, no mesmo projeto do banco:
+- **Entrar com Google**: usa as credenciais compartilhadas do Neon, então ninguém precisa configurar nada no Google Cloud. A tela do Google mostra "Neon" como nome do app. Para mostrar "Aniquimator", crie credenciais próprias e cadastre no Neon (*Settings → Auth → OAuth providers*).
+- **E-mail e senha**: a pessoa cria a conta e confirma o e-mail com um código, enviado por `auth@mail.myneon.app`.
 
-1. Acesse <https://console.cloud.google.com> e crie um projeto (ex.: `aniquimator`).
-2. Vá em **Google Auth Platform**. Se aparecer, abra **OAuth consent screen**.
-   - **Branding:** nome do app e seu e-mail.
-   - **Audience:** *External*. Em **Test users**, adicione os e-mails do grupo. Enquanto o app estiver em modo de teste, só eles conseguem entrar.
-3. Vá em **Clients** → **Create client** → *Web application*.
-   - Em **Authorized JavaScript origins**, adicione `https://aniquimator.onrender.com` (troque pelo endereço real do seu site, que aparece no Render) e `http://localhost:3000`.
-   - Não precisa de *redirect URI*.
-4. Copie o **Client ID** (termina em `.apps.googleusercontent.com`).
+A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Quem entra pelo Google com o mesmo e-mail cai na mesma conta.
 
-### 2. Criar o banco no Neon (uma vez)
+## Deploy
 
-1. Crie uma conta em <https://neon.com> (plano Free, sem cartão).
-2. Crie um projeto (ex.: `aniquimator`) na região **AWS US East 1 (N. Virginia)**. É a mesma região da API no Render (`virginia`). O Render não tem servidores no Brasil, e manter os dois juntos deixa cada consulta rápida.
-3. No painel do projeto, clique em **Connect** e copie a **connection string**. Ela começa com `postgresql://` e termina com `?sslmode=require...`.
+| Peça | Onde | Plano |
+|---|---|---|
+| Banco + login | Neon, projeto `aniquimator` (AWS us-east-1) | Free |
+| API (`server/`) | Render Web Service `aniquimator-api` (virginia) | Free |
+| Site | Render Static Site `aniquimator` | Free |
 
-Não é preciso criar tabelas: a API cria tudo sozinha na primeira vez que liga.
+Pelo Blueprint (`render.yaml`): no Render, vá em **New → Blueprint** e escolha este repositório. Preencha:
+- `DATABASE_URL`: *connection string* do Neon (painel do projeto → **Connect**);
+- `ALLOWED_EMAILS`: e-mails liberados, separados por vírgula.
 
-### 3. Criar os serviços no Render
+O `VITE_API_URL` e o `SESSION_SECRET` são preenchidos automaticamente. Os endereços do Neon Auth já estão no `render.yaml`.
 
-1. No Render, vá em **New** → **Blueprint** → escolha este repositório.
-2. O `render.yaml` cria dois serviços:
-   - `aniquimator`: o site (estático);
-   - `aniquimator-api`: a API (Node, gratuita).
-3. Preencha o que o Render pedir:
-   - `DATABASE_URL`: a connection string do Neon;
-   - `GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_ID`: o Client ID do passo 1 (o mesmo nos dois);
-   - `ALLOWED_EMAILS`: e-mails do grupo separados por vírgula, por exemplo `eu@gmail.com, amigo@gmail.com`.
-4. Clique em **Apply**. O `VITE_API_URL` e o `SESSION_SECRET` são preenchidos automaticamente.
-5. Se o endereço final do site for diferente do que você pôs no Google, volte ao passo 1.3 e adicione o endereço certo.
+Depois do primeiro deploy, adicione o endereço do site (ex.: `https://aniquimator.onrender.com`) em **Trusted domains** do Neon Auth (*Settings → Auth*). Sem isso, a volta do login do Google é bloqueada.
 
-Para liberar alguém novo, edite `ALLOWED_EMAILS` na API (e os *Test users* no Google). Para tirar alguém, apague o e-mail da lista: a sessão da pessoa cai na hora.
+Para liberar alguém novo, edite `ALLOWED_EMAILS` na API. Para tirar alguém, apague o e-mail da lista: a sessão da pessoa cai na hora.
 
 ### Limites dos planos gratuitos
 
@@ -73,24 +63,24 @@ npm start                    # modo local (sem login), em http://localhost:3000
 # API (precisa de um Postgres)
 cd server
 npm install
-DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require GOOGLE_CLIENT_ID=... ALLOWED_EMAILS=eu@gmail.com \
+DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require NEON_AUTH_URL=https://...neonauth.../neondb/auth ALLOWED_EMAILS=eu@gmail.com \
 SESSION_SECRET=um-segredo-com-mais-de-16-letras npm start
 npm test
 
 # Site usando a API local
-VITE_API_URL=http://localhost:10000 VITE_GOOGLE_CLIENT_ID=... npm start
+VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=https://...neonauth.../neondb/auth npm start
 ```
 
 ### Organização do código
 
 | Arquivo | Função |
 |---|---|
-| `server/src/` | API: login Google, sessão, fichas (com dono), sincronização, importação e exportação |
+| `server/src/` | API: confere o login do Neon Auth, sessão, fichas (com dono), sincronização, importação e exportação |
 | `src/local-db/firestore.js` | A mesma API do Firebase que as telas já usavam, sobre o motor escolhido |
 | `src/local-db/engine-cloud.js` | Modo nuvem: cópia em memória, fila de envio persistente, sincronização a cada 5 s |
 | `src/local-db/engine-local.js` | Modo local: SQLite (sql.js) no IndexedDB |
 | `src/local-db/backup.js` | Exportar e importar `.sqlite` |
-| `src/components/auth/LoginGate.jsx` | Tela de entrada com Google |
+| `src/components/auth/LoginGate.jsx` | Tela de entrada: Google ou e-mail e senha |
 | `src/hooks/useAutoSave.js` | Auto-save das fichas de personagem e NPC |
 
 Regras da API:
