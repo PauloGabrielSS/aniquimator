@@ -1,0 +1,87 @@
+// Sessão de login (modo nuvem) e chamadas autenticadas à API.
+
+import { API_URL } from "./config";
+
+const KEY = "aniquimator.session";
+const listeners = new Set();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+let session = load(); // { token, user }
+
+export function getSession() {
+  return session;
+}
+
+export function onSessionChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function setSession(next) {
+  session = next;
+  try {
+    if (next) localStorage.setItem(KEY, JSON.stringify(next));
+    else localStorage.removeItem(KEY);
+  } catch (e) {
+    /* opcional */
+  }
+  listeners.forEach((fn) => fn(session));
+}
+
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+// status 0 = sem resposta (sem internet ou servidor acordando)
+export async function api(method, path, body, { auth = true, timeoutMs = 90000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(auth && session ? { Authorization: `Bearer ${session.token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (e) {
+    throw new ApiError(0, "Sem conexão com o servidor.");
+  } finally {
+    clearTimeout(timer);
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    /* resposta sem corpo */
+  }
+  if (!res.ok) {
+    if (res.status === 401 && auth) setSession(null); // sessão expirou: volta ao login
+    throw new ApiError(res.status, data?.error || `Erro ${res.status}`);
+  }
+  return data;
+}
+
+export async function loginWithGoogleCredential(credential) {
+  const data = await api("POST", "/api/auth/google", { credential }, { auth: false });
+  setSession({ token: data.token, user: data.user });
+  return data.user;
+}
+
+export function logout() {
+  setSession(null);
+}

@@ -1,7 +1,7 @@
 // Mostra no canto da tela se as alterações já foram gravadas no banco local.
 import React, { useEffect, useState } from "react";
 import { Chip, Tooltip } from "@mui/material";
-import { CloudDone, Sync, ErrorOutline } from "@mui/icons-material";
+import { CloudDone, Sync, ErrorOutline, CloudOff } from "@mui/icons-material";
 import { getSaveStatus, subscribeSaveStatus } from "@local-db/engine";
 
 function formatTime(ms) {
@@ -30,16 +30,19 @@ export default function AutoSaveIndicator() {
     saving: { label: "Salvando…", icon: <Sync fontSize="small" />, color: "default" },
     saved: { label: "Salvo", icon: <CloudDone fontSize="small" />, color: "success" },
     error: { label: "Erro ao salvar", icon: <ErrorOutline fontSize="small" />, color: "error" },
+    offline: { label: "Aguardando servidor…", icon: <CloudOff fontSize="small" />, color: "warning" },
   }[status.state];
 
   if (!config) return null;
 
   const tip =
     status.state === "error"
-      ? `Não foi possível gravar no navegador: ${status.error}. Exporte um backup pelo menu.`
+      ? `Não foi possível salvar: ${status.error}`
+      : status.state === "offline"
+      ? "Sem resposta do servidor (pode estar acordando). Suas alterações estão guardadas neste aparelho e serão enviadas sozinhas."
       : status.savedAt
-      ? `Gravado neste navegador às ${formatTime(status.savedAt)}`
-      : "Gravando neste navegador";
+      ? `Salvo às ${formatTime(status.savedAt)}`
+      : "Salvando";
 
   return (
     <Tooltip title={tip} placement="top">

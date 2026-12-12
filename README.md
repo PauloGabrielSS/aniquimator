@@ -1,55 +1,96 @@
 # Aniquimator
 
-Versão do [Fultimator](https://github.com/fultimator/fultimator) para uso pessoal e do grupo, **sem servidor e sem login**:
+Versão do [Fultimator](https://github.com/fultimator/fultimator) para o nosso grupo, com **auto-save a cada alteração** e dois modos de armazenamento:
 
-- **Banco SQLite no navegador** ([sql.js](https://sql.js.org)), guardado no IndexedDB.
-- **Auto-save a cada alteração** nas fichas de personagem, NPCs e no simulador de combate. Um aviso "Salvo" aparece no canto inferior esquerdo.
-- **Backup pelo menu (☰):**
-  - *Exportar backup*: baixa um arquivo `.sqlite` com todas as fichas.
-  - *Mesclar backup*: junta as fichas de outra pessoa do grupo às suas. Se a mesma ficha existir nos dois arquivos, fica a versão editada por último.
-  - *Restaurar backup*: substitui todos os seus dados pelo arquivo.
-- Interface em português por padrão.
+| Modo | Quando | Onde ficam as fichas | Login |
+|---|---|---|---|
+| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no Render, compartilhado pelo grupo | Conta Google (só e-mails liberados) |
+| **Local** | sem `VITE_API_URL` | SQLite no navegador de cada pessoa | Sem login |
 
-> ⚠️ Os dados ficam **no navegador de cada pessoa**. Limpar os dados do site ou usar uma janela anônima apaga as fichas. Exporte backups de vez em quando.
+O auto-save funciona assim:
+- Cada alteração aparece na tela na hora e é enviada ao servidor cerca de 0,6 s depois.
+- Se o servidor estiver "acordando" (plano gratuito) ou sem internet, as alterações ficam guardadas no aparelho e são reenviadas sozinhas.
+- O aviso no canto inferior esquerdo mostra o estado: *Salvando…*, *Salvo* ou *Aguardando servidor…*.
 
-## Rodar localmente
+O menu ☰ tem:
+- **Exportar backup**: arquivo `.sqlite` com as suas fichas.
+- **Importar backup**: envia as fichas de um `.sqlite` para a nuvem. Serve também para subir o que foi criado no modo local.
+- **Sair**.
+
+---
+
+## Deploy no Render (plano gratuito)
+
+### 1. Criar o login do Google (uma vez)
+
+1. Acesse <https://console.cloud.google.com> e crie um projeto (ex.: `aniquimator`).
+2. Vá em **Google Auth Platform**. Se aparecer, abra **OAuth consent screen**.
+   - **Branding:** nome do app e seu e-mail.
+   - **Audience:** *External*. Em **Test users**, adicione os e-mails do grupo. Enquanto o app estiver em modo de teste, só eles conseguem entrar.
+3. Vá em **Clients** → **Create client** → *Web application*.
+   - Em **Authorized JavaScript origins**, adicione `https://aniquimator.onrender.com` (troque pelo endereço real do seu site, que aparece no Render) e `http://localhost:3000`.
+   - Não precisa de *redirect URI*.
+4. Copie o **Client ID** (termina em `.apps.googleusercontent.com`).
+
+### 2. Criar os serviços
+
+1. No Render, vá em **New** → **Blueprint** → escolha este repositório.
+2. O `render.yaml` cria três serviços:
+   - `aniquimator`: o site (estático);
+   - `aniquimator-api`: a API (Node, gratuita);
+   - `aniquimator-db`: o banco (Postgres, gratuito).
+3. Preencha o que o Render pedir:
+   - `GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_ID`: o Client ID copiado no passo 1 (o mesmo nos dois);
+   - `ALLOWED_EMAILS`: e-mails do grupo separados por vírgula, por exemplo `eu@gmail.com, amigo@gmail.com`.
+4. Clique em **Apply**. O `VITE_API_URL` e o `SESSION_SECRET` são preenchidos automaticamente.
+5. Se o endereço final do site for diferente do que você pôs no Google, volte ao passo 1.3 e adicione o endereço certo.
+
+Para liberar alguém novo, edite `ALLOWED_EMAILS` na API (e os *Test users* no Google). Para tirar alguém, apague o e-mail da lista: a sessão da pessoa cai na hora.
+
+### Limites do plano gratuito do Render
+
+- **A API dorme** depois de 15 minutos sem uso. A primeira pessoa a abrir o site espera até ~1 minuto. As edições feitas nesse tempo não se perdem: ficam na fila.
+- **O Postgres gratuito expira 30 dias depois de criado**, e há mais 14 dias para passar a um plano pago antes de os dados serem apagados. Para continuar grátis:
+  1. Antes de expirar, cada pessoa usa **Exportar backup**.
+  2. No Render, apague o `aniquimator-db` e sincronize o Blueprint de novo. Ele cria um banco novo e liga à API sozinho.
+  3. Cada pessoa usa **Importar backup**.
+- **Alternativa sem prazo:** use um Postgres gratuito do [Neon](https://neon.com). Crie o banco lá e troque o `DATABASE_URL` da API pela URL do Neon (com `?sslmode=require`).
+
+---
+
+## Desenvolvimento
 
 ```bash
+# Site
 npm install
-npm start          # http://localhost:3000
-npm run build      # gera a pasta dist/
+npm start                    # modo local (sem login), em http://localhost:3000
+
+# API (precisa de um Postgres)
+cd server
+npm install
+DATABASE_URL=postgres://... GOOGLE_CLIENT_ID=... ALLOWED_EMAILS=eu@gmail.com \
+SESSION_SECRET=um-segredo-com-mais-de-16-letras npm start
+npm test
+
+# Site usando a API local
+VITE_API_URL=http://localhost:10000 VITE_GOOGLE_CLIENT_ID=... npm start
 ```
 
-Requer Node 18 ou mais recente.
-
-## Deploy no Render (grátis)
-
-1. Entre em <https://dashboard.render.com> → **New** → **Blueprint**.
-2. Conecte este repositório. O Render lê o `render.yaml` e cria um **Static Site** chamado `aniquimator`.
-3. Clique em **Apply**. A cada push na branch principal, o site é publicado de novo.
-
-Configuração manual equivalente (New → Static Site):
-- Build command: `npm install --no-audit --no-fund && npm run build`
-- Publish directory: `dist`
-- Redirects/Rewrites: `/*` → `/index.html` (Rewrite)
-- Variável de ambiente: `NODE_VERSION=20`
-
-## Como funciona o banco local
-
-Tudo fica em `src/local-db/`:
+### Organização do código
 
 | Arquivo | Função |
 |---|---|
-| `engine.js` | Abre o SQLite (WebAssembly), grava o arquivo no IndexedDB ~250 ms após cada alteração e ao fechar ou trocar de aba, sincroniza abas abertas, exporta, importa e mescla. |
-| `firestore.js` | Mesma API que o app usava do Firebase (`collection`, `doc`, `query`, `where`, `setDoc`…), agora sobre o SQLite. |
-| `hooks-firestore.js` / `hooks-auth.js` | Substituem o `react-firebase-hooks`. |
-| `auth.js` | Usuário local único (sem login). |
+| `server/src/` | API: login Google, sessão, fichas (com dono), sincronização, importação e exportação |
+| `src/local-db/firestore.js` | A mesma API do Firebase que as telas já usavam, sobre o motor escolhido |
+| `src/local-db/engine-cloud.js` | Modo nuvem: cópia em memória, fila de envio persistente, sincronização a cada 5 s |
+| `src/local-db/engine-local.js` | Modo local: SQLite (sql.js) no IndexedDB |
+| `src/local-db/backup.js` | Exportar e importar `.sqlite` |
+| `src/components/auth/LoginGate.jsx` | Tela de entrada com Google |
+| `src/hooks/useAutoSave.js` | Auto-save das fichas de personagem e NPC |
 
-Tabela: `docs(collection, id, data JSON, created_at, updated_at)`.
-
-O auto-save das fichas está em `src/hooks/useAutoSave.js`.
-
-Não funcionam sem servidor: compêndio público de NPCs de outras pessoas, rolagens compartilhadas em tempo real e a lista de recursos da comunidade (Supabase).
+Regras da API:
+- Todos do grupo **leem** tudo: fichas compartilhadas, compêndio e rolagens.
+- Cada pessoa só **altera e apaga** o que é seu.
 
 ---
 

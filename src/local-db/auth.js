@@ -1,6 +1,10 @@
-// Substituto local de "firebase/auth". Sem login: existe um único usuário
-// local, sempre conectado. Todas as fichas pertencem a ele, o que permite
-// trocar bancos entre pessoas do grupo sem conflito de dono.
+// Substituto de "firebase/auth".
+//
+// Modo nuvem: o usuário é quem entrou com a conta Google (veja session.js).
+// Modo local: um único usuário local, sempre conectado.
+
+import { CLOUD } from "./config";
+import { getSession, onSessionChange, logout } from "./session";
 
 export const LOCAL_UID = "local-user";
 const NAME_KEY = "aniquimator.playerName";
@@ -18,17 +22,34 @@ const localUser = {
   displayName: readName(),
   email: "",
   photoURL: null,
-  isAnonymous: false,
-  providerData: [],
-  getIdToken: async () => "local",
 };
 
-const authInstance = { currentUser: localUser, local: true };
-const listeners = new Set();
-
-export function getLocalUser() {
-  return localUser;
+function toUser(session) {
+  if (!session) return null;
+  const u = session.user;
+  return {
+    uid: u.uid,
+    displayName: u.name || u.email,
+    email: u.email,
+    photoURL: u.picture || null,
+  };
 }
+
+export function getCurrentUser() {
+  return CLOUD ? toUser(getSession()) : localUser;
+}
+
+// Mantido pelo nome antigo.
+export const getLocalUser = getCurrentUser;
+
+const authInstance = {
+  get currentUser() {
+    return getCurrentUser();
+  },
+};
+
+const listeners = new Set();
+onSessionChange(() => listeners.forEach((fn) => fn(getCurrentUser())));
 
 export function setLocalUserName(name) {
   const clean = (name || "").trim() || "Jogador";
@@ -38,7 +59,7 @@ export function setLocalUserName(name) {
   } catch (e) {
     /* opcional */
   }
-  listeners.forEach((fn) => fn(localUser));
+  listeners.forEach((fn) => fn(getCurrentUser()));
 }
 
 export function getAuth() {
@@ -47,7 +68,7 @@ export function getAuth() {
 
 export function onAuthStateChanged(_auth, next) {
   listeners.add(next);
-  queueMicrotask(() => next(localUser));
+  queueMicrotask(() => next(getCurrentUser()));
   return () => listeners.delete(next);
 }
 
@@ -55,15 +76,16 @@ export function onIdTokenChanged(auth, next) {
   return onAuthStateChanged(auth, next);
 }
 
+// O login de verdade acontece na tela de entrada (LoginGate), com o botão do Google.
 export async function signInWithPopup() {
-  return { user: localUser };
+  const user = getCurrentUser();
+  if (!user) throw new Error("Use o botão \"Fazer login com o Google\" na tela de entrada.");
+  return { user };
 }
 export const signInWithRedirect = signInWithPopup;
-export const signInAnonymously = signInWithPopup;
 
 export async function signOut() {
-  // Não há conta para sair; o usuário local continua ativo.
-  return undefined;
+  if (CLOUD) logout();
 }
 
 export class GoogleAuthProvider {

@@ -28,6 +28,7 @@ import {
   useThemeContext,
 } from "./ThemeContext";
 import ErrorBoundary from "./ErrorBoundary";
+import LoginGate from "./components/auth/LoginGate";
 import LoadingPage from "./components/common/LoadingPage";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 
@@ -81,6 +82,7 @@ const App = () => {
     <React.StrictMode>
       <ThemeProvider theme={currentTheme}>
         <CssBaseline />
+        <LoginGate>
         <BrowserRouter>
           <ErrorBoundary>
             <Routes>
@@ -184,6 +186,7 @@ const App = () => {
             </Routes>
           </ErrorBoundary>
         </BrowserRouter>
+        </LoginGate>
       </ThemeProvider>
     </React.StrictMode>
   );

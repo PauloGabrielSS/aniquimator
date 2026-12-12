@@ -15,16 +15,13 @@ import {
   Upload,
   MergeType,
   Badge,
+  Logout,
 } from "@mui/icons-material";
 import { useTranslate } from "../../translation/translate";
 
-import { getLocalUser, setLocalUserName } from "@local-db/auth";
-import {
-  exportDatabase,
-  importDatabase,
-  mergeDatabase,
-  flush,
-} from "@local-db/engine";
+import { getCurrentUser, setLocalUserName, signOut } from "@local-db/auth";
+import { exportBackup, importBackup, restoreBackup } from "@local-db/backup";
+import { CLOUD } from "@local-db/config";
 
 import DarkModeToggle, { DarkModeToggleProps } from "./DarkModeToggle";
 import ThemeSwitcher, { ThemeSwitcherProps } from "./ThemeSwitcher";
@@ -46,8 +43,9 @@ const MenuOption: React.FC<MenuOptionProps> = ({
   const [isDialogOpen, setIsDialogOpen] = useState(false); // State for dialog visibility
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importModeRef = useRef<"replace" | "merge">("merge");
-  const userEmail = "";
-  const userUUID = getLocalUser().uid;
+  const currentUser = getCurrentUser();
+  const userEmail = currentUser?.email || "";
+  const userUUID = currentUser?.uid || "";
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -75,23 +73,13 @@ const MenuOption: React.FC<MenuOptionProps> = ({
     setIsSnackbarOpen(true);
   };
 
-  // Baixa o banco inteiro (.sqlite) para guardar ou mandar ao grupo.
+  // Baixa um arquivo .sqlite (no modo nuvem, só com as suas fichas).
   const handleExport = async () => {
     handleClose();
     try {
-      await flush();
-      const bytes = await exportDatabase();
-      const blob = new Blob([bytes], { type: "application/x-sqlite3" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const date = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `aniquimator-backup-${date}.sqlite`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      notify("Backup exportado");
+      notify("Preparando backup…");
+      const count = await exportBackup();
+      notify(count === null ? "Backup exportado" : `Backup exportado (${count} ficha(s))`);
     } catch (e) {
       notify(`Erro ao exportar: ${(e as Error).message}`);
     }
@@ -114,22 +102,27 @@ const MenuOption: React.FC<MenuOptionProps> = ({
           "Substituir TODOS os seus dados por este backup? O que não estiver no arquivo será perdido. Se tiver dúvida, exporte um backup antes."
         );
         if (!ok) return;
-        await importDatabase(bytes);
+        await restoreBackup(bytes);
         notify("Backup restaurado");
       } else {
-        const count = await mergeDatabase(bytes);
-        notify(`${count} registro(s) mesclado(s)`);
+        notify("Importando…");
+        notify(await importBackup(bytes));
       }
     } catch (e) {
       notify(`Erro ao importar: ${(e as Error).message}`);
     }
   };
 
+  const handleSignOut = async () => {
+    handleClose();
+    if (window.confirm("Sair da sua conta neste aparelho?")) await signOut();
+  };
+
   const handleRename = () => {
     handleClose();
     const name = window.prompt(
       "Seu nome (aparece nas rolagens de dados):",
-      getLocalUser().displayName || ""
+      getCurrentUser()?.displayName || ""
     );
     if (name !== null) {
       setLocalUserName(name);
@@ -155,13 +148,18 @@ const MenuOption: React.FC<MenuOptionProps> = ({
           horizontal: "right",
         }}
       >
+        {CLOUD && currentUser && (
+          <MenuItem disabled sx={{ opacity: "1 !important" }}>
+            <ListItemText primary={currentUser.displayName} secondary={currentUser.email} />
+          </MenuItem>
+        )}
         <MenuItem onClick={handleExport}>
           <ListItemIcon>
             <Download />
           </ListItemIcon>
           <ListItemText
             primary="Exportar backup"
-            secondary="Arquivo .sqlite com todas as fichas"
+            secondary={CLOUD ? "Arquivo .sqlite com as suas fichas" : "Arquivo .sqlite com todas as fichas"}
           />
         </MenuItem>
         <MenuItem onClick={() => pickFile("merge")}>
@@ -169,25 +167,34 @@ const MenuOption: React.FC<MenuOptionProps> = ({
             <MergeType />
           </ListItemIcon>
           <ListItemText
-            primary="Mesclar backup"
-            secondary="Junta fichas de outra pessoa às suas"
+            primary={CLOUD ? "Importar backup" : "Mesclar backup"}
+            secondary={CLOUD ? "Envia fichas de um .sqlite para a nuvem" : "Junta fichas de outra pessoa às suas"}
           />
         </MenuItem>
-        <MenuItem onClick={() => pickFile("replace")}>
-          <ListItemIcon>
-            <Upload />
-          </ListItemIcon>
-          <ListItemText
-            primary="Restaurar backup"
-            secondary="Substitui todos os seus dados"
-          />
-        </MenuItem>
-        <MenuItem onClick={handleRename}>
-          <ListItemIcon>
-            <Badge />
-          </ListItemIcon>
-          <ListItemText primary="Meu nome" secondary={getLocalUser().displayName} />
-        </MenuItem>
+        {!CLOUD && (
+          <MenuItem onClick={() => pickFile("replace")}>
+            <ListItemIcon>
+              <Upload />
+            </ListItemIcon>
+            <ListItemText primary="Restaurar backup" secondary="Substitui todos os seus dados" />
+          </MenuItem>
+        )}
+        {!CLOUD && (
+          <MenuItem onClick={handleRename}>
+            <ListItemIcon>
+              <Badge />
+            </ListItemIcon>
+            <ListItemText primary="Meu nome" secondary={currentUser?.displayName} />
+          </MenuItem>
+        )}
+        {CLOUD && (
+          <MenuItem onClick={handleSignOut}>
+            <ListItemIcon>
+              <Logout />
+            </ListItemIcon>
+            <ListItemText primary="Sair" />
+          </MenuItem>
+        )}
         <Divider key="backup-divider" />
 
         <MenuItem>
