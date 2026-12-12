@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { CheckCircle, Cancel, OpenInNew } from "@mui/icons-material";
 import { createClient } from "@supabase/supabase-js";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "../../firebase";
 import { moderators } from "../../libs/userGroups";
 
@@ -61,8 +61,9 @@ const ResourceModerationPanel: React.FC<ResourceModerationPanelProps> = ({
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState<number | null>(null);
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY;
+  // Sem as variáveis do Supabase a página abre, só sem a lista da comunidade.
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "http://localhost:54321";
+  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY || "public-anon-key";
   const supabase = createClient(supabaseUrl, supabaseKey);
   const webhookUrl = import.meta.env.VITE_DISCORD_APPLICATIONS_WEBHOOK_URL;
 

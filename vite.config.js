@@ -16,9 +16,14 @@ export default defineConfig({
   base: "/", // Ensures correct path resolution
   resolve: {
     alias: {
-      '@routes': path.resolve(__dirname, 'src/routes')
+      '@routes': path.resolve(__dirname, 'src/routes'),
+      '@local-db': path.resolve(__dirname, 'src/local-db'),
     },
     extensions: ['.js', '.jsx', '.ts', '.tsx'],
+  },
+  // sql.js (SQLite em WebAssembly) é CommonJS; o Vite precisa pré-processá-lo.
+  optimizeDeps: {
+    include: ['sql.js'],
   },
   build: {
     chunkSizeWarningLimit: 500,   

@@ -88,7 +88,7 @@ export const useTranslate = (allowedLanguages) => {
   const [language, setLanguage] = useState("en");
 
   useEffect(() => {
-    setLanguage(localStorage.getItem("selectedLanguage") || "en");
+    setLanguage(localStorage.getItem("selectedLanguage") || "pt-BR");
   }, []);
 
   if (
@@ -106,7 +106,7 @@ export const useTranslate = (allowedLanguages) => {
 };
 
 export const t = (key, params, noSpan, allowedLanguages) => {
-  let language = localStorage.getItem("selectedLanguage") || "en";
+  let language = localStorage.getItem("selectedLanguage") || "pt-BR";
   if (
     allowedLanguages &&
     allowedLanguages.length > 0 &&

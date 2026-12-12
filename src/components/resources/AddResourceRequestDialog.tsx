@@ -19,7 +19,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useTranslate } from "../../translation/translate";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "../../firebase";
 import { createClient } from "@supabase/supabase-js";
 
@@ -42,8 +42,9 @@ const AddResourceRequestDialog: React.FC<AddResourceRequestDialogProps> = ({
 }) => {
   const [user] = useAuthState(auth);
   const [isUserBlocked, setIsUserBlocked] = useState(false);
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY;
+  // Sem as variáveis do Supabase a página abre, só sem a lista da comunidade.
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "http://localhost:54321";
+  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY || "public-anon-key";
   const supabase = createClient(supabaseUrl, supabaseKey);
   const { t } = useTranslate();
   const [formData, setFormData] = useState({

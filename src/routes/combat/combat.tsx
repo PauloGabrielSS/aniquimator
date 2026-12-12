@@ -16,10 +16,10 @@ import {
 } from "@mui/material";
 import { Download, AddCircle } from "@mui/icons-material";
 import { useRef, useState } from "react";
-import { useAuthState } from "react-firebase-hooks/auth";
-import { collection, orderBy, query, where } from "firebase/firestore";
-import { useCollectionData } from "react-firebase-hooks/firestore";
-import { User } from "firebase/auth";
+import { useAuthState } from "@local-db/hooks-auth";
+import { collection, orderBy, query, where } from "@local-db/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
+import { User } from "@local-db/auth";
 
 import { SignIn } from "../../components/auth";
 import { auth, firestore } from "../../firebase";

@@ -6,6 +6,7 @@ import CompactAppBar from "./appbar/CompactAppBar";
 import { useThemeContext } from "../ThemeContext";
 import { globalConfirm } from "../utility/globalConfirm";
 import { useTranslate } from "../translation/translate";
+import AutoSaveIndicator from "./common/AutoSaveIndicator";
 
 type ThemeValue =
   | "Fabula"
@@ -180,6 +181,7 @@ const Layout: React.FC<LayoutProps> = ({
           {children}
         </Container>
       )}
+      <AutoSaveIndicator />
     </>
   );
 };

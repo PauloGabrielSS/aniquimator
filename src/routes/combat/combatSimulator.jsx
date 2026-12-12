@@ -27,7 +27,7 @@ import { globalConfirm } from "../../utility/globalConfirm";
 import { useNavigate } from "react-router-dom";
 import { useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
 import {
@@ -38,9 +38,9 @@ import {
   setDoc,
   getDoc,
   getDocs,
-} from "firebase/firestore";
-import { useCollectionData } from "react-firebase-hooks/firestore";
-import { useDocumentData } from "react-firebase-hooks/firestore";
+} from "@local-db/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
+import { useDocumentData } from "@local-db/hooks-firestore";
 
 export default function CombatSimulator() {
   const [user, loading, error] = useAuthState(auth);
@@ -130,7 +130,7 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
     logTurnChecked,
     logUseUltimaPoint,
   } = useCombatSimSettingsStore.getState().settings;
-  const AUTO_SAVE_DELAY = 1000 * (autosaveInterval ?? 30); // Delay for autosave, default 30 seconds
+  const AUTO_SAVE_DELAY = 1000 * (autosaveInterval ?? 1); // Aniquimator: salva ~1s após cada alteração
 
   // ========== Encounter States ==========
   const [encounter, setEncounter] = useState(null); // Current encounter

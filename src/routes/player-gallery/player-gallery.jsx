@@ -5,8 +5,8 @@ import {
   doc,
   addDoc,
   deleteDoc,
-} from "firebase/firestore";
-import { useAuthState } from "react-firebase-hooks/auth";
+} from "@local-db/firestore";
+import { useAuthState } from "@local-db/hooks-auth";
 import React, { useState, useRef } from "react";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
@@ -46,7 +46,7 @@ import {
   Star,
   BugReport,
 } from "@mui/icons-material";
-import { useCollectionData } from "react-firebase-hooks/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
 import { useTranslate } from "../../translation/translate";
 import PlayerCardGallery from "../../components/player/playerSheet/PlayerCardGallery";
 // import { testUsers, moderators } from "../../libs/userGroups";

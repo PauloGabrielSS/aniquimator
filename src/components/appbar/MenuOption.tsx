@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Menu,
   MenuItem,
@@ -11,20 +11,20 @@ import {
 import {
   Menu as MenuIcon,
   Help,
-  Logout,
-  Login,
-  SwitchAccount,
+  Download,
+  Upload,
+  MergeType,
+  Badge,
 } from "@mui/icons-material";
 import { useTranslate } from "../../translation/translate";
 
+import { getLocalUser, setLocalUserName } from "@local-db/auth";
 import {
-  getAuth,
-  onAuthStateChanged,
-  signOut as firebaseSignOut,
-  UserCredential,
-} from "firebase/auth";
-import { auth, googleAuthProvider } from "../../firebase";
-import { signInWithPopup } from "@firebase/auth";
+  exportDatabase,
+  importDatabase,
+  mergeDatabase,
+  flush,
+} from "@local-db/engine";
 
 import DarkModeToggle, { DarkModeToggleProps } from "./DarkModeToggle";
 import ThemeSwitcher, { ThemeSwitcherProps } from "./ThemeSwitcher";
@@ -43,27 +43,11 @@ const MenuOption: React.FC<MenuOptionProps> = ({
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isSnackbarOpen, setIsSnackbarOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false); // State for dialog visibility
-  const [userEmail, setUserEmail] = useState("");
-  const [userUUID, setUserUUID] = useState("");
-
-  useEffect(() => {
-    const auth = getAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setIsAuthenticated(true);
-        setUserEmail(user.email || "");
-        setUserUUID(user.uid);
-      } else {
-        setIsAuthenticated(false);
-        setUserEmail("");
-        setUserUUID("");
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importModeRef = useRef<"replace" | "merge">("merge");
+  const userEmail = "";
+  const userUUID = getLocalUser().uid;
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -86,66 +70,71 @@ const MenuOption: React.FC<MenuOptionProps> = ({
     setIsSnackbarOpen(false);
   };
 
-  const handleAuthentication = async (
-    authAction: () => Promise<UserCredential | void>,
-    successMessage: string,
-    errorMessagePrefix: string
-  ): Promise<void> => {
+  const notify = (text: string) => {
+    setMessage(text);
+    setIsSnackbarOpen(true);
+  };
+
+  // Baixa o banco inteiro (.sqlite) para guardar ou mandar ao grupo.
+  const handleExport = async () => {
+    handleClose();
     try {
-      const userCredential = await authAction();
-      if (userCredential) {
-        setMessage(successMessage);
-        setIsSnackbarOpen(true);
-        setIsAuthenticated(true);
-      } else {
-        setMessage(t("Signed Out", true));
-        setIsSnackbarOpen(true);
-        setIsAuthenticated(false);
-      }
-    } catch (error) {
-      const errorMessage =
-        (error as { message?: string })?.message ||
-        t("An error occurred", true);
-      setMessage(`${errorMessagePrefix}: ${errorMessage}`);
-      setIsSnackbarOpen(true);
+      await flush();
+      const bytes = await exportDatabase();
+      const blob = new Blob([bytes], { type: "application/x-sqlite3" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const date = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `aniquimator-backup-${date}.sqlite`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify("Backup exportado");
+    } catch (e) {
+      notify(`Erro ao exportar: ${(e as Error).message}`);
     }
   };
 
-  const handleSignOut = async () => {
-    await handleAuthentication(
-      () => firebaseSignOut(auth),
-      t("Signed Out", true),
-      t("Sign-out Error", true)
-    );
-  };
-
-  const signInWithGoogle = async () => {
-    googleAuthProvider.setCustomParameters({
-      prompt: "select_account",
-    });
-
-    await handleAuthentication(
-      () => signInWithPopup(auth, googleAuthProvider),
-      t("Signed In", true),
-      t("Sign-in Error", true)
-    );
-  };
-
-  const switchGoogleAccount = async () => {
-    googleAuthProvider.setCustomParameters({
-      prompt: "select_account",
-    });
-
-    await handleAuthentication(
-      () => signInWithPopup(auth, googleAuthProvider),
-      t("Switched Google Account", true),
-      t("Account Switch Error", true)
-    );
-  };
-
-  const handleSwitchAccount = async () => {
+  const pickFile = (mode: "replace" | "merge") => {
     handleClose();
-    await switchGoogleAccount();
+    importModeRef.current = mode;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChosen = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (importModeRef.current === "replace") {
+        const ok = window.confirm(
+          "Substituir TODOS os seus dados por este backup? O que não estiver no arquivo será perdido. Se tiver dúvida, exporte um backup antes."
+        );
+        if (!ok) return;
+        await importDatabase(bytes);
+        notify("Backup restaurado");
+      } else {
+        const count = await mergeDatabase(bytes);
+        notify(`${count} registro(s) mesclado(s)`);
+      }
+    } catch (e) {
+      notify(`Erro ao importar: ${(e as Error).message}`);
+    }
+  };
+
+  const handleRename = () => {
+    handleClose();
+    const name = window.prompt(
+      "Seu nome (aparece nas rolagens de dados):",
+      getLocalUser().displayName || ""
+    );
+    if (name !== null) {
+      setLocalUserName(name);
+      notify("Nome atualizado");
+    }
   };
 
   return (
@@ -166,29 +155,40 @@ const MenuOption: React.FC<MenuOptionProps> = ({
           horizontal: "right",
         }}
       >
-        <MenuItem onClick={handleSwitchAccount}>
+        <MenuItem onClick={handleExport}>
           <ListItemIcon>
-            <SwitchAccount />
+            <Download />
           </ListItemIcon>
-          <ListItemText primary={t("Switch Account")} />
+          <ListItemText
+            primary="Exportar backup"
+            secondary="Arquivo .sqlite com todas as fichas"
+          />
         </MenuItem>
-
-        {isAuthenticated ? (
-          <MenuItem onClick={handleSignOut}>
-            <ListItemIcon>
-              <Logout />
-            </ListItemIcon>
-            <ListItemText primary={t("Sign Out")} />
-          </MenuItem>
-        ) : (
-          <MenuItem onClick={signInWithGoogle}>
-            <ListItemIcon>
-              <Login />
-            </ListItemIcon>
-            <ListItemText primary={t("Sign In")} />
-          </MenuItem>
-        )}
-        <Divider key="sign-in-out-divider" />
+        <MenuItem onClick={() => pickFile("merge")}>
+          <ListItemIcon>
+            <MergeType />
+          </ListItemIcon>
+          <ListItemText
+            primary="Mesclar backup"
+            secondary="Junta fichas de outra pessoa às suas"
+          />
+        </MenuItem>
+        <MenuItem onClick={() => pickFile("replace")}>
+          <ListItemIcon>
+            <Upload />
+          </ListItemIcon>
+          <ListItemText
+            primary="Restaurar backup"
+            secondary="Substitui todos os seus dados"
+          />
+        </MenuItem>
+        <MenuItem onClick={handleRename}>
+          <ListItemIcon>
+            <Badge />
+          </ListItemIcon>
+          <ListItemText primary="Meu nome" secondary={getLocalUser().displayName} />
+        </MenuItem>
+        <Divider key="backup-divider" />
 
         <MenuItem>
           <DarkModeToggle
@@ -222,6 +222,14 @@ const MenuOption: React.FC<MenuOptionProps> = ({
         autoHideDuration={2000}
         onClose={handleSnackbarClose}
         message={message}
+      />
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".sqlite,.db,.sqlite3,application/x-sqlite3,application/octet-stream"
+        style={{ display: "none" }}
+        onChange={handleFileChosen}
       />
 
       <HelpFeedbackDialog 
