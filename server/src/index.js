@@ -3,7 +3,7 @@
 // Variáveis de ambiente:
 //   DATABASE_URL      conexão do Postgres (a URL do Neon)
 //   NEON_AUTH_URL     endereço do Neon Auth (…neonauth…/neondb/auth)
-//   ALLOWED_EMAILS    e-mails do grupo, separados por vírgula
+//   ALLOWED_EMAILS    e-mails liberados, separados por vírgula ("*" = qualquer um)
 //   SESSION_SECRET    segredo das sessões (o Render gera sozinho)
 //   ALLOWED_ORIGIN    endereço do site (opcional; padrão "*")
 //   PORT              porta (o Render preenche sozinho)
@@ -49,7 +49,8 @@ const auth = createAuth({
 
 const server = http.createServer(createApp({ store, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
-  console.log(`Aniquimator API ouvindo na porta ${PORT} (${allowedEmails.size} e-mail(s) liberado(s))`);
+  const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
+  console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);
 });
 
 const shutdown = () => server.close(() => pool.end().then(() => process.exit(0)));

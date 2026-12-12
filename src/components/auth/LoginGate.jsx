@@ -1,5 +1,5 @@
 // Tela de entrada (modo nuvem). Cada pessoa entra com a própria conta:
-// Google ou e-mail e senha (Neon Auth). Só e-mails liberados acessam o app.
+// Google ou e-mail e senha (Neon Auth).
 // No modo local, mostra o app direto.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -267,7 +267,7 @@ function LoginScreen() {
         )}
 
         <Typography variant="caption" color="text.secondary" display="block" align="center" sx={{ mt: 3 }}>
-          Só e-mails liberados pelo dono do Aniquimator conseguem entrar.
+          Cada pessoa entra com a própria conta e só altera as próprias fichas.
         </Typography>
       </Paper>
     </Box>

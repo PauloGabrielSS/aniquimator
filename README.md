@@ -25,7 +25,7 @@ O login é feito pelo **Neon Auth**, no mesmo projeto do banco:
 - **Entrar com Google**: usa as credenciais compartilhadas do Neon, então ninguém precisa configurar nada no Google Cloud. A tela do Google mostra "Neon" como nome do app. Para mostrar "Aniquimator", crie credenciais próprias e cadastre no Neon (*Settings → Auth → OAuth providers*).
 - **E-mail e senha**: a pessoa cria a conta e confirma o e-mail com um código, enviado por `auth@mail.myneon.app`.
 
-A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Quem entra pelo Google com o mesmo e-mail cai na mesma conta.
+A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Com `ALLOWED_EMAILS=*` (configuração atual), qualquer pessoa com e-mail confirmado pode criar conta. Quem entra pelo Google com o mesmo e-mail cai na mesma conta.
 
 ## Deploy
 
@@ -37,7 +37,7 @@ A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Quem entra
 
 Pelo Blueprint (`render.yaml`): no Render, vá em **New → Blueprint** e escolha este repositório. Preencha:
 - `DATABASE_URL`: *connection string* do Neon (painel do projeto → **Connect**);
-- `ALLOWED_EMAILS`: e-mails liberados, separados por vírgula.
+- `ALLOWED_EMAILS`: e-mails liberados, separados por vírgula, ou `*` para qualquer um.
 
 O `VITE_API_URL` e o `SESSION_SECRET` são preenchidos automaticamente. Os endereços do Neon Auth já estão no `render.yaml`.
 

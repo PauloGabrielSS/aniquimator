@@ -78,3 +78,11 @@ test("e-mail fora da lista é recusado; tirar da lista derruba a sessão", async
   assert.ok(make().readSession(token));
   assert.equal(make("bia@gmail.com").readSession(token), null);
 });
+
+test("\"*\" libera qualquer e-mail confirmado, mas ainda exige confirmação", async () => {
+  const auth = make("*");
+  const user = await auth.verifyNeonToken(jwt({ email: "qualquer@x.com", sub: "z" }));
+  assert.equal(user.email, "qualquer@x.com");
+  await assert.rejects(auth.verifyNeonToken(jwt({ email: "qualquer@x.com", emailVerified: false })), { status: 403 });
+  assert.ok(auth.readSession(auth.createSession(user)));
+});

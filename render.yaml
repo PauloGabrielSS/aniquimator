@@ -58,5 +58,5 @@ services:
       - key: NEON_AUTH_URL
         value: https://ep-square-fire-aw8j4rs0.neonauth.c-12.us-east-1.aws.neon.tech/neondb/auth
       - key: ALLOWED_EMAILS
-        sync: false # e-mails do grupo, separados por vírgula
+        sync: false # e-mails liberados, separados por vírgula, ou * para qualquer um
 

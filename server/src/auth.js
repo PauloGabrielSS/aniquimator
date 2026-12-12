@@ -3,7 +3,7 @@
 // 1. A pessoa entra no site com Google ou com e-mail e senha. Quem cuida
 //    disso é o Neon Auth, que devolve um token assinado (JWT, EdDSA).
 // 2. A API confere a assinatura com as chaves públicas do Neon Auth, se o
-//    e-mail foi confirmado e se está na lista ALLOWED_EMAILS.
+//    e-mail foi confirmado e se está na lista ALLOWED_EMAILS ("*" = qualquer um).
 // 3. A API devolve uma sessão própria (30 dias), usada nas próximas chamadas.
 
 import crypto from "node:crypto";
@@ -32,8 +32,10 @@ export function createAuth({ neonAuthUrl, sessionSecret, allowedEmails, fetchImp
   const sign = (payload) =>
     crypto.createHmac("sha256", sessionSecret).update(payload).digest("base64url");
 
+  // "*" na lista libera qualquer e-mail confirmado.
   function isAllowed(email) {
-    return allowedEmails.has(String(email || "").toLowerCase());
+    const e = String(email || "").toLowerCase();
+    return Boolean(e) && (allowedEmails.has("*") || allowedEmails.has(e));
   }
 
   // ---- Chaves públicas do Neon Auth (JWKS), com cache ----
