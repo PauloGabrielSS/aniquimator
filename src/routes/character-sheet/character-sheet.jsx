@@ -252,7 +252,7 @@ export default function CharacterSheet() {
                     verticalAlign: "middle",
                   }}
                 >
-                  {t("Made with Fultimator")}
+                  Feito com o Aniquimator
                 </span>
               </Typography>
             </Grid>

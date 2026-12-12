@@ -1,33 +1,9 @@
-# Aniquimator no Render (plano gratuito): site + API. O banco fica no Neon.
+# Aniquimator no Render (plano gratuito): API. O banco e o login ficam no Neon.
+# O site é um Static Site criado à parte (veja o README).
 # No painel do Render: New > Blueprint > escolha este repositório.
 # Durante a criação, o Render pede os valores marcados com "sync: false".
 
 services:
-  # Site (React). Fica sempre no ar e abre na hora.
-  - type: web
-    name: aniquimator
-    runtime: static
-    buildCommand: npm install --no-audit --no-fund && npm run build
-    staticPublishPath: dist
-    pullRequestPreviewsEnabled: false
-    buildFilter:
-      ignoredPaths:
-        - server/**
-    envVars:
-      - key: NODE_VERSION
-        value: "20"
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: aniquimator-api
-          property: host
-      - key: VITE_NEON_AUTH_URL
-        value: https://ep-square-fire-aw8j4rs0.neonauth.c-12.us-east-1.aws.neon.tech/neondb/auth # login (Neon Auth)
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-
   # API (Node). No plano gratuito, dorme após 15 min sem uso.
   - type: web
     name: aniquimator-api

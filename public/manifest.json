@@ -1,6 +1,6 @@
 {
-  "short_name": "Fultimator",
-  "name": "Fultimator",
+  "short_name": "Aniquimator",
+  "name": "Aniquimator",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,7 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#1f3d36",
+  "background_color": "#e6f1ec",
+  "description": "Fichas, adversários e combates de Fabula Ultima para o grupo."
 }

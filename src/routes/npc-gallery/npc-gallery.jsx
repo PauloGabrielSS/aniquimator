@@ -310,7 +310,7 @@ function Personal({ user }) {
     return (
       <Paper elevation={3} sx={{ marginBottom: 5, padding: 4 }}>
         {t(
-          "Apologies, fultimator has reached its read quota at the moment, please try again tomorrow. (Around 12-24 hours)"
+          "Não foi possível carregar os dados agora. Tente de novo em instantes."
         )}
       </Paper>
     );

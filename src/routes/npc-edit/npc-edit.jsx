@@ -47,21 +47,9 @@ import { useTranslate } from "../../translation/translate";
 import CustomHeader from "../../components/common/CustomHeader";
 import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
-import blacklist from "../../translation/blacklist.json";
 import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { NpcProvider } from "../../components/npc/NpcContext";
-
-// Combine all blacklisted names into a single array
-const mergedBlacklistNames = blacklist.flatMap((item) => Object.values(item));
-
-// Function to check if the NPC name is blacklisted
-const isBlacklisted = (npcName) => {
-  const lowerCaseNpcName = npcName.toLowerCase();
-  return mergedBlacklistNames.some(
-    (blacklistedName) => blacklistedName.toLowerCase() === lowerCaseNpcName
-  );
-};
 
 export default function NpcEdit() {
   const { t } = useTranslate(); // Translation hook
@@ -158,7 +146,7 @@ export default function NpcEdit() {
   useEffect(() => {
     // Change page title with npc name
     const originalTitle = document.title;
-    document.title = npc?.name ? `${npc.name} | Fultimator` : "Fultimator";
+    document.title = npc?.name ? `${npc.name} | Aniquimator` : "Aniquimator";
     return () => {
       document.title = originalTitle;
     };
@@ -178,46 +166,6 @@ export default function NpcEdit() {
     return null;
   }
 
-  async function sendDiscordWebhook(title, description, color = 16248815) {
-    const webhookUrl = import.meta.env.VITE_DISCORD_REPORT_CONTENT_WEBHOOK_URL;
-
-    if (!webhookUrl) {
-      console.error("Webhook URL is missing in environment variables!");
-      return;
-    }
-
-    const payload = {
-      content: null,
-      embeds: [
-        {
-          title: title,
-          description: description,
-          color: color,
-        },
-      ],
-      username: "Fultimator-Support 🤖",
-      attachments: [],
-    };
-
-    try {
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-
-      console.log("Webhook sent successfully!");
-    } catch (error) {
-      console.error("Error sending webhook:", error.message || error);
-    }
-  }
-
   // Function to publish NPC
   const publish = () => {
     setIsUpdated(false);
@@ -230,17 +178,6 @@ export default function NpcEdit() {
         .split(" "),
       publishedAt: Date.now(),
     });
-    if (isBlacklisted(npcTemp.name)) {
-      sendDiscordWebhook(
-        "⚠️ BLACKLISTED NPC NAME PUBLISHED! ⚠️",
-        `🚨 **Alert!** An NPC with a **blacklisted name** has been published.
-        \n🆔 **NPC:** \`${npcTemp.name} - ${npcTemp.id}\`
-        \n🆔 **Author UUID:** ${npcTemp.uid}
-        \n👮 **Moderator Review Needed!**
-        \n🔗 [View NPC](https://fabula-ultima-helper.web.app/npc-gallery/${npcTemp.id})`,
-        0xe74c3c // Red color
-      );
-    }
   };
 
   // Function to update publish language as moderator
@@ -248,17 +185,6 @@ export default function NpcEdit() {
     setIsUpdated(false);
     setDoc(ref, { ...npcTemp, language: newLang });
 
-    // Send message to webhook when updating publish language as moderator
-    if (user && isModerator && user.uid !== npc.uid) {
-      sendDiscordWebhook(
-        "🏴 NPC LANGUAGE UPDATED BY MODERATOR! 🏴",
-        `👮 **Moderator:** ${user.uid}
-        \n🆔 **Author UUID:** ${npc.uid}
-        \n📌 **Updated Content:** \`${npc.name} - ${npc.id}\` (NPC)
-        \n🔗 [View NPC](https://fabula-ultima-helper.web.app/npc-gallery/${npc.id})`,
-        0xf7a633 // Orange color
-      );
-    }
   };
 
   // Function to unpublish NPC
@@ -269,17 +195,6 @@ export default function NpcEdit() {
       published: false,
     });
 
-    // Send message to webhook when unpublishing as moderator
-    if (user && isModerator && user.uid !== npc.uid) {
-      sendDiscordWebhook(
-        "✅ NPC UNPUBLISHED BY MODERATOR ✅",
-        `👮 **Moderator:** ${user.uid}
-        \n🆔 **Unpublished NPC:** \`${npc.name} - ${npc.id}\`
-        \n🚫 This NPC is no longer visible to the public.
-        \n🔗 [View NPC](https://fabula-ultima-helper.web.app/npc-gallery/${npc.id})`,
-        0x2ecc71 // Green color
-      );
-    }
   };
 
   // Function to copy NPC

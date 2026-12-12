@@ -116,7 +116,7 @@ const AppBar: React.FC<AppBarProps> = ({
                             : `${logo929} 600w, ${logo929} 929w, ${logo1400} 1400w`
                         }
                         sizes={isSmallViewport ? undefined : "100vw"}
-                        alt="Fultimator"
+                        alt="Aniquimator"
                       />
                     </Typography>
                   </RouterLink>

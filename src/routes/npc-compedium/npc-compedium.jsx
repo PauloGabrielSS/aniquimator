@@ -61,7 +61,6 @@ import useDownloadImage from "../../hooks/useDownloadImage";
 import Export from "../../components/Export";
 import { useTranslate, languageOptions } from "../../translation/translate";
 
-import ReportContentDialog from "../../components/appbar/ReportContentDialog";
 
 export default function NpcCompedium() {
   const { t } = useTranslate();
@@ -316,7 +315,7 @@ function Personal({ user }) {
     return (
       <Paper elevation={3} sx={{ marginBottom: 5, padding: 4 }}>
         {t(
-          "Apologies, fultimator has reached its read quota at the moment, please try again tomorrow. (Around 12-24 hours)"
+          "Não foi possível carregar os dados agora. Tente de novo em instantes."
         )}
       </Paper>
     );
@@ -598,16 +597,6 @@ function Personal({ user }) {
                 )}
               </div>
             )}
-            <ReportContentDialog
-              open={openReportDialog}
-              onClose={handleCloseReportDialog}
-              userUUID={user.uid}
-              contentId={selectedReportNpc.id}
-              contentName={selectedReportNpc.name}
-              contentAuthor={selectedReportNpc.uid}
-              contentType="NPC"
-              onSuccess={() => console.log("success")}
-            />
           </>
         ) : (
           <CircularProgress />
@@ -661,11 +650,6 @@ function Npc({ npc, copyNpc, shareNpc, reportNpc, collapseGet }) {
       <Tooltip title={t("Download as Image")}>
         <IconButton onClick={downloadImage}>
           <Download />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title={t("Report NPC")}>
-        <IconButton onClick={() => reportNpc(npc)}>
-          <Report />
         </IconButton>
       </Tooltip>
       <Export name={`${npc.name}`} dataType="npc" data={npc} />

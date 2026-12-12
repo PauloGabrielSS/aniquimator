@@ -10,7 +10,6 @@ import {
 } from "@mui/material";
 import {
   Menu as MenuIcon,
-  Help,
   Download,
   Upload,
   MergeType,
@@ -26,7 +25,6 @@ import { CLOUD } from "@local-db/config";
 import DarkModeToggle, { DarkModeToggleProps } from "./DarkModeToggle";
 import ThemeSwitcher, { ThemeSwitcherProps } from "./ThemeSwitcher";
 import LanguageMenu from "./LanguageMenu";
-import HelpFeedbackDialog from "./HelpFeedbackDialog"; // Import the dialog component
 
 interface MenuOptionProps extends ThemeSwitcherProps, DarkModeToggleProps {}
 
@@ -40,12 +38,9 @@ const MenuOption: React.FC<MenuOptionProps> = ({
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isSnackbarOpen, setIsSnackbarOpen] = useState(false);
-  const [isDialogOpen, setIsDialogOpen] = useState(false); // State for dialog visibility
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importModeRef = useRef<"replace" | "merge">("merge");
   const currentUser = getCurrentUser();
-  const userEmail = currentUser?.email || "";
-  const userUUID = currentUser?.uid || "";
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -53,15 +48,6 @@ const MenuOption: React.FC<MenuOptionProps> = ({
 
   const handleClose = () => {
     setAnchorEl(null);
-  };
-
-  const handleDialogOpen = () => {
-    setIsDialogOpen(true);
-    handleClose();
-  };
-
-  const handleDialogClose = () => {
-    setIsDialogOpen(false);
   };
 
   const handleSnackbarClose = () => {
@@ -213,14 +199,6 @@ const MenuOption: React.FC<MenuOptionProps> = ({
         <Divider key="theme-switcher-divider" />
 
         <LanguageMenu key="language-menu" />
-        <Divider key="language-menu-divider" />
-
-        <MenuItem onClick={handleDialogOpen}> {/* Open the dialog */}
-          <ListItemIcon>
-            <Help />
-          </ListItemIcon>
-          <ListItemText primary={t("Help & Feedback")} />
-        </MenuItem>
       </Menu>
 
       <Snackbar
@@ -239,16 +217,6 @@ const MenuOption: React.FC<MenuOptionProps> = ({
         onChange={handleFileChosen}
       />
 
-      <HelpFeedbackDialog 
-        open={isDialogOpen} 
-        onClose={handleDialogClose} 
-        userEmail={userEmail}
-        userUUID={userUUID}
-        title={"Help & Feedback"}
-        placeholder={t("How can we help you today? Please leave a message in english!")}
-        onSuccess={() => console.log("Successfully submitted feedback")}
-        webhookUrl={import.meta.env.VITE_DISCORD_FEEDBACK_WEBHOOK_URL || ""}
-      /> {/* Render the dialog */}
     </>
   );
 };

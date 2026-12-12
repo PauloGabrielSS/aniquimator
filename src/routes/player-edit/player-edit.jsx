@@ -55,7 +55,7 @@ import PlayerNotes from "../../components/player/playerSheet/PlayerNotes";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
 import { useTranslate } from "../../translation/translate";
 import { styled } from "@mui/system";
-import { BugReport, Save, Info, KeyboardArrowUp, FullscreenTwoTone, FullscreenExitTwoTone, Download } from "@mui/icons-material";
+import { Save, Info, KeyboardArrowUp, FullscreenTwoTone, FullscreenExitTwoTone, Download } from "@mui/icons-material";
 import { usePrompt } from "../../hooks/usePrompt";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import deepEqual from "deep-equal";
@@ -63,7 +63,6 @@ import html2canvas from "html2canvas";
 import useDownload from "../../hooks/useDownload";
 import PlayerRituals from "../../components/player/playerSheet/PlayerRituals";
 import PlayerQuirk from "../../components/player/playerSheet/PlayerQuirk";
-import HelpFeedbackDialog from "../../components/appbar/HelpFeedbackDialog";
 import PlayerGadgets from "../../components/player/playerSheet/PlayerGadgets";
 import PlayerMagichant from "../../components/player/playerSheet/PlayerMagichant";
 import PlayerGift from "../../components/player/playerSheet/PlayerGift";
@@ -122,7 +121,6 @@ export default function PlayerEdit() {
     new Array(4).fill(false)
   );
 
-  const [isBugDialogOpen, setIsBugDialogOpen] = useState(false);
   const [download, snackbar] = useDownload();
   const [imagesLoaded, setImagesLoaded] = useState(false);
 
@@ -353,9 +351,6 @@ export default function PlayerEdit() {
     }
   };
 
-  const handleBugDialogClose = () => {
-    setIsBugDialogOpen(false);
-  };
 
   if (!playerTemp) {
     return null;
@@ -720,26 +715,8 @@ export default function PlayerEdit() {
             isEditMode={isOwner}
           />
         </TabPanel>
-        <Button
-          variant="outlined"
-          startIcon={<BugReport />}
-          sx={{ marginTop: "5rem" }}
-          onClick={() => setIsBugDialogOpen(true)}
-        >
-          {t("Report a Bug")}
-        </Button>
         <Box sx={{ height: "15vh" }} />
       </Tabs>
-      <HelpFeedbackDialog
-        open={isBugDialogOpen}
-        onClose={handleBugDialogClose}
-        userEmail={user.email}
-        userUUID={user.uid}
-        title={"Report a Bug"}
-        placeholder="Please describe the bug. Please leave a message in english!"
-        onSuccess={null}
-        webhookUrl={import.meta.env.VITE_DISCORD_REPORT_BUG_WEBHOOK_URL}
-      />
       {snackbar}
     </Layout>
   );

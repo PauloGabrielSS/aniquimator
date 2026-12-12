@@ -159,7 +159,7 @@ function LoginScreen() {
     >
       <Paper elevation={3} sx={{ p: 4, maxWidth: 420, width: "100%" }}>
         <Box sx={{ textAlign: "center", mb: 2 }}>
-          <img src="/fultimatorlogo.webp" alt="" style={{ width: 88 }} />
+          <img src="/aniquimator-emblem.svg" alt="" style={{ width: 72 }} />
           <Typography variant="h4">Aniquimator</Typography>
           <Typography variant="body2" color="text.secondary">
             {mode === "signup"

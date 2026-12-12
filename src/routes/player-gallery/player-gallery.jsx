@@ -10,7 +10,6 @@ import { useAuthState } from "@local-db/hooks-auth";
 import React, { useState, useRef } from "react";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
-import HelpFeedbackDialog from "../../components/appbar/HelpFeedbackDialog";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -81,7 +80,6 @@ function Personal({ user }) {
   const [name, setName] = useState("");
   const [direction, setDirection] = useState("ascending");
   const [open, setOpen] = useState(false);
-  const [isBugDialogOpen, setIsBugDialogOpen] = useState(false);
   const navigate = useNavigate();
 
   const fileInputRef = useRef(null);
@@ -95,7 +93,7 @@ function Personal({ user }) {
     return (
       <Paper elevation={3} sx={{ marginBottom: 5, padding: 4 }}>
         {t(
-          "Apologies, fultimator has reached its read quota at the moment, please try again tomorrow. (Around 12-24 hours)"
+          "Não foi possível carregar os dados agora. Tente de novo em instantes."
         )}
       </Paper>
     );
@@ -303,9 +301,6 @@ function Personal({ user }) {
     setOpen(false);
   };
 
-  const handleBugDialogClose = () => {
-    setIsBugDialogOpen(false);
-  };
 
   const sharePlayer = async (id) => {
     const baseUrl = window.location.href.replace(/\/[^/]+$/, "");
@@ -324,52 +319,6 @@ function Personal({ user }) {
 
   return (
     <>
-      <Alert
-        icon={<Star />}
-        severity="success"
-        variant="filled"
-        sx={{
-          mb: 3,
-          backgroundColor: "rgb(22, 163, 74)", // emerald-600 equivalent
-          "& .MuiAlert-icon": {
-            color: "#fff",
-          },
-        }}
-      >
-        <Box>
-          <AlertTitle
-            sx={{
-              fontSize: "1.1rem",
-              fontWeight: "bold",
-              mb: 1,
-              color: "#fff",
-            }}
-          >
-            {t("Help us improve the Character Designer!")}
-          </AlertTitle>
-          <Typography variant="body2" color="#fff" sx={{ mb: 2 }}>
-            {t(
-              "We value your input on this new feature. Please take a moment to complete our quick survey and share your thoughts. Your feedback will directly influence future updates and enhancements."
-            )}
-          </Typography>
-          <Button
-            href="https://forms.gle/4kfWcrZYRcoAErew5"
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="contained"
-            sx={{
-              backgroundColor: "rgb(220, 252, 231)",
-              color: "rgb(22, 163, 74)",
-              fontWeight: "bold",
-              "&:hover": {
-                backgroundColor: "white",
-              },
-            }}
-          >
-            {t("TAKE QUICK SURVEY")}
-          </Button>
-        </Box>
-      </Alert>
       {/*<Alert variant="filled" severity="warning" sx={{ marginBottom: 3 }}>
         {t(
           "Character Designer is a test feature and it is currently in alpha. Please be aware that it is not finished yet and will be updated frequently. Characters created could be deleted at any time for testing purposes."
@@ -543,28 +492,8 @@ function Personal({ user }) {
             </div>
           </Grid>
         ))}
-        <Grid item xs={12}>
-          <Button
-            variant="outlined"
-            startIcon={<BugReport />}
-            sx={{ marginTop: "5rem" }}
-            onClick={() => setIsBugDialogOpen(true)}
-          >
-            {t("Report a Bug")}
-          </Button>
-        </Grid>
       </Grid>
       <Box sx={{ height: "10vh" }} />
-      <HelpFeedbackDialog
-        open={isBugDialogOpen}
-        onClose={handleBugDialogClose}
-        userEmail={user.email}
-        userUUID={user.uid}
-        title={"Report a Bug"}
-        placeholder="Please describe the bug. Please leave a message in english!"
-        onSuccess={null}
-        webhookUrl={import.meta.env.VITE_DISCORD_REPORT_BUG_WEBHOOK_URL}
-      />
       <Snackbar
         anchorOrigin={{ vertical: "top", horizontal: "right" }}
         open={open}

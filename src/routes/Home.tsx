@@ -1,565 +1,185 @@
+import React from "react";
 import {
-  CardMedia,
-  Typography,
-  Link,
   Box,
+  Card,
+  CardActionArea,
+  CardContent,
   Divider,
-  Stack,
   Grid,
-  Button,
-  Paper,
+  Link,
+  Typography,
   useMediaQuery,
-  Tooltip,
-  IconButton,
-  Alert,
-  AlertTitle,
 } from "@mui/material";
-import { useNavigate } from "react-router-dom";
-import Layout from "../components/Layout";
-import React, { useState } from "react";
-import { useTranslate } from "../translation/translate";
-import adversary_compedium from "./adversary_compedium.webp";
-import adversary_designer from "./adversary_designer.webp";
-import combat_simulator from "./combat_simulator.webp";
-import dice_roller from "./dice_roller.webp";
-import items_rituals_projects from "./items_rituals_projects.webp";
-import character_designer from "./character_designer.webp";
-import PublicIcon from "@mui/icons-material/Public";
-import FeedbackIcon from "@mui/icons-material/Feedback";
-import DesktopMacIcon from "@mui/icons-material/DesktopMac";
-import { DiscordIcon } from "../components/icons";
-import CopyrightIcon from "@mui/icons-material/Copyright";
-import { useCustomTheme } from "../hooks/useCustomTheme";
 import { useTheme } from "@mui/material/styles";
-import DownloadIcon from "@mui/icons-material/Download";
-import { FaWindows, FaApple, FaLinux } from "react-icons/fa";
-import EmailIcon from "@mui/icons-material/Email";
+import { useNavigate } from "react-router-dom";
+import PersonIcon from "@mui/icons-material/Person";
+import PetsIcon from "@mui/icons-material/Pets";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import SportsMartialArtsIcon from "@mui/icons-material/SportsMartialArts";
+import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
+import CasinoIcon from "@mui/icons-material/Casino";
+import Layout from "../components/Layout";
+import { useTranslate } from "../translation/translate";
 import powered_by_fu from "./powered_by_fu.png";
-import LanguageIcon from "@mui/icons-material/Language";
+
+type Tool = {
+  title: string;
+  description: string;
+  link: string;
+  icon: React.ElementType;
+};
+
+const tools: Tool[] = [
+  {
+    title: "Personagens",
+    description: "Crie e acompanhe as fichas dos personagens jogadores.",
+    link: "/pc-gallery",
+    icon: PersonIcon,
+  },
+  {
+    title: "Adversários",
+    description: "Monte inimigos, chefes e companheiros com cálculo automático.",
+    link: "/npc-gallery",
+    icon: PetsIcon,
+  },
+  {
+    title: "Compêndio",
+    description: "Encontre adversários publicados pelo grupo.",
+    link: "/npc-compedium",
+    icon: MenuBookIcon,
+  },
+  {
+    title: "Combate",
+    description: "Conduza encontros com PV, PM, turnos, relógios e registro.",
+    link: "/combat-sim",
+    icon: SportsMartialArtsIcon,
+  },
+  {
+    title: "Itens, rituais e projetos",
+    description: "Gere equipamentos raros, rituais e projetos.",
+    link: "/generate",
+    icon: AutoFixHighIcon,
+  },
+  {
+    title: "Dados",
+    description: "Role dados e compartilhe as rolagens da mesa.",
+    link: "/roller",
+    icon: CasinoIcon,
+  },
+];
 
 function Home() {
-  const theme = useCustomTheme();
-  const muiTheme = useTheme();
-  const isDarkMode = theme.mode === "dark";
+  const theme = useTheme();
   const navigate = useNavigate();
-  const [hover, setHover] = useState("");
   const { t } = useTranslate();
-  const isSmallScreen = useMediaQuery(muiTheme.breakpoints.down("md"));
-
-  const mediaItems = [
-    {
-      image: character_designer,
-      link: "/pc-gallery",
-      hoverKey: "character_designer",
-    },
-    {
-      image: adversary_designer,
-      link: "/npc-gallery",
-      hoverKey: "adversary_designer",
-    },
-    {
-      image: adversary_compedium,
-      link: "/npc-compedium",
-      hoverKey: "adversary_compendium",
-    },
-    {
-      image: combat_simulator,
-      link: "/combat-sim",
-      hoverKey: "combat_simulator",
-    },
-    {
-      image: items_rituals_projects,
-      link: "/generate",
-      hoverKey: "items_rituals_projects",
-    },
-    {
-      image: dice_roller,
-      link: "/roller",
-      hoverKey: "dice_roller",
-    },
-  ];
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
+  const accent = theme.palette.secondary.main;
 
   return (
     <Layout>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          flexWrap: "wrap",
-          gap: "1em",
-          margin: "1em",
-        }}
-      >
-        {mediaItems.map((item, index) => (
-          <CardMedia
-            key={index}
-            component="img"
-            image={item.image}
-            alt=""
-            sx={{
-              objectFit: "contain",
-              width: 360,
-              cursor: "pointer",
-              transform: hover === item.hoverKey ? "scale(1.05)" : "none",
-              transition: "transform 0.3s",
-            }}
-            onMouseEnter={() => {
-              setHover(item.hoverKey);
-            }}
-            onMouseLeave={() => {
-              setHover("");
-            }}
-            onClick={() => {
-              navigate(item.link, {
-                state: {
-                  from: "/",
-                },
-              });
-            }}
-          />
-        ))}
-      </div>
-      <Alert severity="warning" sx={{ mx: "1em" }}>
-        <AlertTitle>Important Announcement!</AlertTitle>
-        Our URL has been updated! Please use the new address:{" "}
-        <Link href="https://fultimator.com" target="_blank" rel="noopener noreferrer">
-          https://fultimator.com
-        </Link>
-      </Alert>
+      <Box sx={{ textAlign: "center", mt: 2, mb: 4 }}>
+        <img
+          src="/aniquimator-emblem.svg"
+          alt=""
+          style={{ width: isSmallScreen ? 72 : 96 }}
+        />
+        <Typography variant="h3" component="h1" sx={{ fontWeight: "bold", mt: 1 }}>
+          Aniquimator
+        </Typography>
+        <Typography variant="subtitle1" color="text.secondary">
+          A mesa do grupo para Fabula Ultima — fichas, adversários e combates, salvos a cada alteração.
+        </Typography>
+      </Box>
+
+      <Grid container spacing={3}>
+        {tools.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <Grid item xs={12} sm={6} md={4} key={tool.link}>
+              <Card
+                elevation={3}
+                sx={{
+                  height: "100%",
+                  borderTop: `4px solid ${accent}`,
+                  transition: "transform 0.2s",
+                  "&:hover": { transform: "translateY(-4px)" },
+                }}
+              >
+                <CardActionArea
+                  sx={{ height: "100%", alignItems: "flex-start" }}
+                  onClick={() => navigate(tool.link, { state: { from: "/" } })}
+                >
+                  <CardContent>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
+                      <Box
+                        sx={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: "12px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          bgcolor: "primary.main",
+                          color: "primary.contrastText",
+                        }}
+                      >
+                        <Icon />
+                      </Box>
+                      <Typography variant="h6" sx={{ fontWeight: "bold" }}>
+                        {tool.title}
+                      </Typography>
+                    </Box>
+                    <Typography variant="body2" color="text.secondary">
+                      {tool.description}
+                    </Typography>
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            </Grid>
+          );
+        })}
+      </Grid>
+
+      <Divider sx={{ my: 5 }} />
+
+      {/* Avisos exigidos pela licença de terceiros da Fabula Ultima */}
       <Box
         sx={{
-          mt: 5,
+          display: "flex",
+          flexDirection: isSmallScreen ? "column" : "row",
+          alignItems: "center",
+          gap: 3,
           mb: 5,
-          padding: "2em",
-          backgroundColor: isDarkMode ? `#252525` : "#f5f5f5",
-          borderRadius: "12px",
-          boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
         }}
       >
-        <Grid container spacing={4}>
-          <Grid item xs={12} md={6}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 3,
-                height: "100%",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "#333333" : "#ffffff",
-                transition: "transform 0.3s",
-                "&:hover": {
-                  transform: "translateY(-5px)",
-                },
-              }}
+        <Box sx={{ flex: 1 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            O Aniquimator é uma ferramenta de fãs, não oficial, e não é afiliado à Need Games
+            nem à Rooster Games. Usa regras de Fabula Ultima sob a{" "}
+            <Link
+              href="https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf"
+              target="_blank"
+              rel="noreferrer"
+              underline="hover"
             >
-              <Typography
-                variant="h5"
-                sx={{
-                  mb: 2,
-                  fontWeight: "bold",
-                  color: isDarkMode ? "#e0e0e0" : "#333333",
-                }}
-              >
-                <Box
-                  component="span"
-                  sx={{
-                    verticalAlign: "middle",
-                    mr: 1,
-                    display: "inline-flex",
-                  }}
-                >
-                  <DiscordIcon
-                    size={24}
-                    color={isDarkMode ? "#7289da" : "#7289da"}
-                  />
-                </Box>
-                {t("Join the Fultimator Community!")}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>
-                {t("We would love to have you on board!")}
-              </Typography>
-              <Button
-                variant="contained"
-                href="https://discord.gg/aNEgvHm3Re"
-                target="_blank"
-                rel="noreferrer"
-                sx={{
-                  backgroundColor: "#7289da",
-                  "&:hover": { backgroundColor: "#5f73bc" },
-                  fontWeight: "bold",
-                }}
-              >
-                {t("Dive into the Discord Hub!")}
-              </Button>
-            </Paper>
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 3,
-                height: "100%",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "#333333" : "#ffffff",
-                transition: "transform 0.3s",
-                "&:hover": {
-                  transform: "translateY(-5px)",
-                },
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  mb: 2,
-                  fontWeight: "bold",
-                  color: isDarkMode ? "#e0e0e0" : "#333333",
-                }}
-              >
-                <DesktopMacIcon
-                  sx={{
-                    verticalAlign: "middle",
-                    mr: 1,
-                    color: isDarkMode ? theme.secondary : theme.primary,
-                  }}
-                />
-                {t("Download the Fultimator Desktop App")}
-              </Typography>
-
-              <Typography variant="body1" sx={{ mb: 2 }}>
-                {t("desktop_app_description") ||
-                  "Get the full experience with our desktop app, available for Windows, macOS, and Linux."}
-              </Typography>
-
-              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                <Button
-                  variant="contained"
-                  href="https://github.com/fultimator/fultimator-desktop/releases"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  startIcon={<DownloadIcon />}
-                  color="primary"
-                >
-                  {t("download_now") || "Download Now"}
-                </Button>
-
-                {/* OS Icons */}
-                <Box sx={{ display: "flex", gap: 1, fontSize: 24 }}>
-                  <FaWindows color={isDarkMode ? "#e0e0e0" : "#111111"} />
-                  <FaApple color={isDarkMode ? "#e0e0e0" : "#111111"} />
-                  <FaLinux color={isDarkMode ? "#e0e0e0" : "#111111"} />
-                </Box>
-              </Box>
-            </Paper>
-          </Grid>
-
-          <Grid item xs={12} md={6}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 3,
-                height: "100%",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "#333333" : "#ffffff",
-                transition: "transform 0.3s",
-                "&:hover": {
-                  transform: "translateY(-5px)",
-                },
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  mb: 2,
-                  fontWeight: "bold",
-                  color: isDarkMode ? "#e0e0e0" : "#333333",
-                }}
-              >
-                <PublicIcon
-                  sx={{
-                    verticalAlign: "middle",
-                    mr: 1,
-                    color: isDarkMode ? "#81c784" : "#388e3c",
-                  }}
-                />
-                {t("extra_resources")}
-              </Typography>
-              <Stack spacing={2}>
-                <Typography variant="body1">
-                  {t("contact_runty")}
-                  <Tooltip title="Email contactrunty@iCloud.com" arrow>
-                    <IconButton
-                      component="a"
-                      href="mailto:contactrunty@iCloud.com"
-                      sx={{
-                        color: isDarkMode ? "#81c784" : "#388e3c",
-                        ml: 1,
-                      }}
-                      size="small"
-                    >
-                      <EmailIcon />
-                    </IconButton>
-                  </Tooltip>
-                </Typography>
-                <Typography variant="body1">
-                  {t("Monster Icons are taken from:")}
-                  <Button
-                    variant="text"
-                    href="http://www.akashics.moe/"
-                    target="_blank"
-                    rel="noreferrer"
-                    sx={{
-                      color: isDarkMode ? "#81c784" : "#388e3c",
-                      fontWeight: "bold",
-                      ml: 1,
-                      p: 0,
-                      minWidth: "auto",
-                    }}
-                  >
-                    akashics.moe
-                  </Button>
-                </Typography>
-              </Stack>
-            </Paper>
-          </Grid>
-
-          <Grid item xs={12} md={6}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 3,
-                height: "100%",
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "#333333" : "#ffffff",
-                transition: "transform 0.3s",
-                "&:hover": {
-                  transform: "translateY(-5px)",
-                },
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  mb: 2,
-                  fontWeight: "bold",
-                  color: isDarkMode ? "#e0e0e0" : "#333333",
-                }}
-              >
-                <FeedbackIcon
-                  sx={{
-                    verticalAlign: "middle",
-                    mr: 1,
-                    color: isDarkMode ? "#ffb74d" : "#f57c00",
-                  }}
-                />
-                {t("Contact Us")}
-              </Typography>
-              <Typography variant="body1" sx={{ mb: 2 }}>
-                {t("feedback_description")}
-              </Typography>
-              <Stack direction="row" spacing={2} flexWrap="wrap">
-                <Button
-                  variant="outlined"
-                  href="mailto:fultimator@gmail.com"
-                  sx={{
-                    borderColor: isDarkMode ? "#ffb74d" : "#f57c00",
-                    color: isDarkMode ? "#ffb74d" : "#f57c00",
-                    "&:hover": {
-                      borderColor: isDarkMode ? "#ffca28" : "#ffa726",
-                      backgroundColor: "rgba(255, 199, 40, 0.1)",
-                    },
-                    fontWeight: "bold",
-                  }}
-                >
-                  fultimator@gmail.com
-                </Button>
-                <Button
-                  variant="outlined"
-                  href="https://forms.gle/3P7Bq1CtZrnFwQsm8"
-                  target="_blank"
-                  rel="noreferrer"
-                  sx={{
-                    borderColor: isDarkMode ? "#ffb74d" : "#f57c00",
-                    color: isDarkMode ? "#ffb74d" : "#f57c00",
-                    "&:hover": {
-                      borderColor: isDarkMode ? "#ffca28" : "#ffa726",
-                      backgroundColor: "rgba(255, 199, 40, 0.1)",
-                    },
-                    fontWeight: "bold",
-                  }}
-                >
-                  {t("google_form")}
-                </Button>
-              </Stack>
-            </Paper>
-          </Grid>
-
-          <Grid item xs={12}>
-            <Paper
-              elevation={3}
-              sx={{
-                p: 3,
-                borderRadius: "8px",
-                backgroundColor: isDarkMode ? "#333333" : "#ffffff",
-                transition: "transform 0.3s",
-                "&:hover": {
-                  transform: "translateY(-5px)",
-                },
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{
-                  mb: 2,
-                  fontWeight: "bold",
-                  color: isDarkMode ? "#e0e0e0" : "#333333",
-                }}
-              >
-                <LanguageIcon
-                  sx={{
-                    verticalAlign: "middle",
-                    mr: 1,
-                    color: isDarkMode ? "#ffb74d" : "#f57c00",
-                  }}
-                />
-                {t("Fabula Ultima Resources")}
-              </Typography>
-
-              <Typography variant="body1" sx={{ mb: 3 }}>
-                {t(
-                  "Access the list of official and homebrew Fabula Ultima resources in multiple languages."
-                )}
-              </Typography>
-
-              <Box sx={{ display: "flex", justifyContent: "center" }}>
-                <Button
-                  variant="contained"
-                  onClick={() => navigate("/resources")}
-                  sx={{
-                    backgroundColor: isDarkMode ? "#ffb74d" : "#f57c00",
-                    "&:hover": {
-                      backgroundColor: isDarkMode ? "#ffca28" : "#ffa726",
-                    },
-                    fontWeight: "bold",
-                    px: 4,
-                    py: 1.5,
-                  }}
-                >
-                  {t("View All Resources")}
-                </Button>
-              </Box>
-            </Paper>
-          </Grid>
-
-          <Grid item xs={12}>
-            <Divider sx={{ marginBottom: 3 }} />
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: isSmallScreen ? "column" : "row",
-                alignItems: "center",
-              }}
-            >
-              <Box
-                sx={{
-                  flex: 1,
-                  mr: isSmallScreen ? 0 : 3,
-                  mb: isSmallScreen ? 3 : 0,
-                }}
-              >
-                <Typography
-                  variant="h5"
-                  sx={{
-                    mb: 2,
-                    fontWeight: "bold",
-                    color: isDarkMode ? "#e0e0e0" : "#333333",
-                  }}
-                >
-                  <CopyrightIcon
-                    sx={{
-                      verticalAlign: "middle",
-                      mr: 1,
-                      color: isDarkMode ? "#bbdefb" : "#1976d2",
-                    }}
-                  />
-                  {t("Copyright Notice")}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ mb: 1, color: isDarkMode ? "#e0e0e0" : "#555555" }}
-                >
-                  {"Fultimator is an independent production by"}{" "}
-                  <Link
-                    href="https://github.com/fultimator"
-                    target="_blank"
-                    rel="noreferrer"
-                    underline="hover"
-                    sx={{
-                      color: isDarkMode ? theme.secondary : theme.primary,
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {t("Fultimator Dev Team")}
-                  </Link>
-                  {" and is not affiliated with Need Games or Rooster Games."}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ mb: 1, color: isDarkMode ? "#e0e0e0" : "#555555" }}
-                >
-                  {"It is published under the"}{" "}
-                  <Link
-                    href="https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf"
-                    target="_blank"
-                    rel="noreferrer"
-                    underline="hover"
-                    sx={{
-                      color: isDarkMode ? theme.secondary : theme.primary,
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {"Fabula Ultima Third Party Tabletop License 1.0"}
-                  </Link>
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ color: isDarkMode ? "#e0e0e0" : "#555555" }}
-                >
-                  {
-                    "Fabula Ultima is a roleplaying game created by Emanuele Galletto and and published by Need Games."
-                  }
-                  <br />
-                  {"Fabula Ultima is © Need Games and Rooster Games."}
-                </Typography>
-              </Box>
-
-              {/* Powered by FU image */}
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: isSmallScreen ? "center" : "flex-end",
-                  alignItems: "center",
-                  mt: isSmallScreen ? 2 : 0,
-                  transition: "transform 0.3s",
-                  "&:hover": {
-                    transform: "translateY(-5px)",
-                    cursor: "pointer",
-                  },
-                }}
-              >
-                <img
-                  src={powered_by_fu}
-                  alt="Powered by Fabula Ultima"
-                  onClick={() =>
-                    window.open("https://need.games/fabula-ultima/", "_blank")
-                  }
-                  style={{
-                    maxWidth: "200px",
-                    height: "auto",
-                  }}
-                />
-              </Box>
-            </Box>
-          </Grid>
-        </Grid>
+              Fabula Ultima Third Party Tabletop License 1.0
+            </Link>
+            . Para jogar, você precisa do livro básico de Fabula Ultima.
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Fabula Ultima é um RPG criado por Emanuele Galletto e publicado pela Need Games.
+            Fabula Ultima é © Need Games e Rooster Games.
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t("Monster Icons are taken from:")}{" "}
+            <Link href="http://www.akashics.moe/" target="_blank" rel="noreferrer" underline="hover">
+              akashics.moe
+            </Link>
+          </Typography>
+        </Box>
+        <Link href="https://need.games/fabula-ultima/" target="_blank" rel="noreferrer">
+          <img src={powered_by_fu} alt="Powered by Fabula Ultima" style={{ maxWidth: 160, height: "auto" }} />
+        </Link>
       </Box>
     </Layout>
   );
