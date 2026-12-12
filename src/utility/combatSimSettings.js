@@ -17,11 +17,11 @@ export const SETTINGS_CONFIG = {
   },
   autosaveEnabled: {
     key: "combatSimAutosave",
-    defaultValue: false,
+    defaultValue: true, // Aniquimator: auto-save ligado por padrão
   },
   showSaveSnackbar: {
     key: "combatSimShowSaveSnackbar",
-    defaultValue: true,
+    defaultValue: false, // evita um aviso a cada alteração com o auto-save
   },
   hideLogs: {
     key: "combatSimHideLogs",

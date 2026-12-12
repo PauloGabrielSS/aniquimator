@@ -24,7 +24,7 @@ import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import EncounterCard from "../../components/combatSim/EncounterCard";
 import { useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
 import {
@@ -34,8 +34,8 @@ import {
   addDoc,
   deleteDoc,
   doc,
-} from "firebase/firestore";
-import { useCollectionData } from "react-firebase-hooks/firestore";
+} from "@local-db/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
 
 const MAX_ENCOUNTERS = 3;
 

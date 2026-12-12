@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc } from "@local-db/firestore";
 
 import { Button, TextField } from "@mui/material";
 

@@ -1,7 +1,7 @@
 import { Button } from "@mui/material";
 import { auth, googleAuthProvider } from "../firebase";
 
-import { signInWithPopup } from "@firebase/auth";
+import { signInWithPopup } from "@local-db/auth";
 
 export function SignIn() {
   const signInWithGoogle = () => {

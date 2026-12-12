@@ -21,14 +21,15 @@ import AddResourceRequestDialog from "../../components/resources/AddResourceRequ
 import ResourceModerationPanel from "../../components/resources/ResourceModerationPanel";
 import { createClient } from "@supabase/supabase-js";
 import { languages } from "../../components/resources/resourceUtils";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "../../firebase";
 import { moderators } from "../../libs/userGroups";
 
 function Resources() {
   const [user, loadingUser] = useAuthState(auth);
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY;
+  // Sem as variáveis do Supabase a página abre, só sem a lista da comunidade.
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "http://localhost:54321";
+  const supabaseKey = import.meta.env.VITE_SUPABASE_KEY || "public-anon-key";
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   // State for resources

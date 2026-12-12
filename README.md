@@ -1,3 +1,60 @@
+# Aniquimator
+
+Versão do [Fultimator](https://github.com/fultimator/fultimator) para uso pessoal e do grupo, **sem servidor e sem login**:
+
+- **Banco SQLite no navegador** ([sql.js](https://sql.js.org)), guardado no IndexedDB.
+- **Auto-save a cada alteração** nas fichas de personagem, NPCs e no simulador de combate. Um aviso "Salvo" aparece no canto inferior esquerdo.
+- **Backup pelo menu (☰):**
+  - *Exportar backup*: baixa um arquivo `.sqlite` com todas as fichas.
+  - *Mesclar backup*: junta as fichas de outra pessoa do grupo às suas. Se a mesma ficha existir nos dois arquivos, fica a versão editada por último.
+  - *Restaurar backup*: substitui todos os seus dados pelo arquivo.
+- Interface em português por padrão.
+
+> ⚠️ Os dados ficam **no navegador de cada pessoa**. Limpar os dados do site ou usar uma janela anônima apaga as fichas. Exporte backups de vez em quando.
+
+## Rodar localmente
+
+```bash
+npm install
+npm start          # http://localhost:3000
+npm run build      # gera a pasta dist/
+```
+
+Requer Node 18 ou mais recente.
+
+## Deploy no Render (grátis)
+
+1. Entre em <https://dashboard.render.com> → **New** → **Blueprint**.
+2. Conecte este repositório. O Render lê o `render.yaml` e cria um **Static Site** chamado `aniquimator`.
+3. Clique em **Apply**. A cada push na branch principal, o site é publicado de novo.
+
+Configuração manual equivalente (New → Static Site):
+- Build command: `npm install --no-audit --no-fund && npm run build`
+- Publish directory: `dist`
+- Redirects/Rewrites: `/*` → `/index.html` (Rewrite)
+- Variável de ambiente: `NODE_VERSION=20`
+
+## Como funciona o banco local
+
+Tudo fica em `src/local-db/`:
+
+| Arquivo | Função |
+|---|---|
+| `engine.js` | Abre o SQLite (WebAssembly), grava o arquivo no IndexedDB ~250 ms após cada alteração e ao fechar ou trocar de aba, sincroniza abas abertas, exporta, importa e mescla. |
+| `firestore.js` | Mesma API que o app usava do Firebase (`collection`, `doc`, `query`, `where`, `setDoc`…), agora sobre o SQLite. |
+| `hooks-firestore.js` / `hooks-auth.js` | Substituem o `react-firebase-hooks`. |
+| `auth.js` | Usuário local único (sem login). |
+
+Tabela: `docs(collection, id, data JSON, created_at, updated_at)`.
+
+O auto-save das fichas está em `src/hooks/useAutoSave.js`.
+
+Não funcionam sem servidor: compêndio público de NPCs de outras pessoas, rolagens compartilhadas em tempo real e a lista de recursos da comunidade (Supabase).
+
+---
+
+*Abaixo, o README original do Fultimator.*
+
 ![alt text](https://github.com/fultimator/fultimator/blob/main/public/fultimatorlogo.webp)
 # Fultimator
 

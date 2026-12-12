@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
-import { useDocumentData } from "react-firebase-hooks/firestore";
-import { doc, setDoc } from "@firebase/firestore";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useDocumentData } from "@local-db/hooks-firestore";
+import { doc, setDoc } from "@local-db/firestore";
+import { useAuthState } from "@local-db/hooks-auth";
 import { useTheme, useMediaQuery } from "@mui/material";
 import {
   Divider,
@@ -57,6 +57,7 @@ import { useTranslate } from "../../translation/translate";
 import { styled } from "@mui/system";
 import { BugReport, Save, Info, KeyboardArrowUp, FullscreenTwoTone, FullscreenExitTwoTone, Download } from "@mui/icons-material";
 import { usePrompt } from "../../hooks/usePrompt";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import deepEqual from "deep-equal";
 import html2canvas from "html2canvas";
 import useDownload from "../../hooks/useDownload";
@@ -109,7 +110,6 @@ export default function PlayerEdit() {
 
   const [player] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
-  const [isUpdated, setIsUpdated] = useState(false); // State for unsaved changes
   const [showScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
   const [openTab, setOpenTab] = useState(0);
@@ -215,30 +215,9 @@ export default function PlayerEdit() {
     }
   };
 
-  useEffect(() => {
-    if (player) {
-      setPlayerTemp({ ...player });
-      setIsUpdated(false);
-    }
-  }, [player]);
-
-  // Effect to update temporary Player state and check for unsaved changes
-  useEffect(() => {
-    if (player) {
-      // Perform a deep copy of the player object
-      const updatedPlayerTemp = JSON.parse(JSON.stringify(player));
-      setPlayerTemp(updatedPlayerTemp);
-      setIsUpdated(false);
-    }
-  }, [player]);
-
-  useEffect(() => {
-    if (!deepEqual(playerTemp, player)) {
-      setIsUpdated(true);
-    } else {
-      setIsUpdated(false);
-    }
-  }, [playerTemp, player]);
+  // Auto-save: cada alteração na ficha é gravada no banco local na hora.
+  const isOwner = user?.uid === player?.uid;
+  const { isUpdated } = useAutoSave(ref, player, playerTemp, setPlayerTemp, isOwner);
 
   // Warn user when leaving the page with unsaved changes
   useEffect(() => {
@@ -260,8 +239,6 @@ export default function PlayerEdit() {
     "You have unsaved changes. Are you sure you want to leave?",
     isUpdated
   );
-
-  const isOwner = user?.uid === player?.uid;
 
   const toggleDrawer = (open) => () => {
     setDrawerOpen(open);
@@ -753,30 +730,6 @@ export default function PlayerEdit() {
         </Button>
         <Box sx={{ height: "15vh" }} />
       </Tabs>
-      {/* Save Button, shown if there are unsaved changes */}
-      {isUpdated && isOwner && (
-        <Grid style={{ position: "fixed", bottom: 20, right: 10, zIndex: 100 }}>
-          <Fade in={showScrollTop} timeout={300}>
-            <Tooltip title="Save" placement="bottom">
-              <Fab
-                color="primary"
-                aria-label="save"
-                onClick={() => {
-                  setIsUpdated(false);
-                  setDoc(ref, playerTemp);
-                }}
-                disabled={!isUpdated}
-                size="medium"
-                style={{
-                  marginLeft: "5px",
-                }}
-              >
-                <Save />
-              </Fab>
-            </Tooltip>
-          </Fade>
-        </Grid>
-      )}
       <HelpFeedbackDialog
         open={isBugDialogOpen}
         onClose={handleBugDialogClose}

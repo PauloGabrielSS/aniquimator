@@ -13,8 +13,8 @@ import {
   doc,
   addDoc,
   deleteDoc,
-} from "firebase/firestore";
-import { useAuthState } from "react-firebase-hooks/auth";
+} from "@local-db/firestore";
+import { useAuthState } from "@local-db/hooks-auth";
 
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
@@ -49,7 +49,7 @@ import {
   HistoryEdu,
   UploadFile,
 } from "@mui/icons-material";
-import { useCollectionData } from "react-firebase-hooks/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
 import { useEffect, useRef, useState } from "react";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import Export from "../../components/Export";

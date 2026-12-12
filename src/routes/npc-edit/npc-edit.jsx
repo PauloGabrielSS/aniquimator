@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
-import { useDocumentData } from "react-firebase-hooks/firestore";
-import { doc, setDoc, collection, addDoc } from "@firebase/firestore";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { useDocumentData } from "@local-db/hooks-firestore";
+import { doc, setDoc, collection, addDoc } from "@local-db/firestore";
+import { useAuthState } from "@local-db/hooks-auth";
 import {
   Grid,
   Divider,
@@ -49,6 +49,7 @@ import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
 import blacklist from "../../translation/blacklist.json";
 import deepEqual from "deep-equal";
+import { useAutoSave } from "../../hooks/useAutoSave";
 import { NpcProvider } from "../../components/npc/NpcContext";
 
 // Combine all blacklisted names into a single array
@@ -105,26 +106,17 @@ export default function NpcEdit() {
 
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
-  const [isUpdated, setIsUpdated] = useState(false); // State for unsaved changes
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
 
-  // Effect to update temporary NPC state when NPC data changes
-  useEffect(() => {
-    if (npc) {
-      // Perform a deep copy of the npc object
-      const updatedPlayerTemp = JSON.parse(JSON.stringify(npc));
-      setNpcTemp(updatedPlayerTemp);
-      setIsUpdated(false);
-    }
-  }, [npc]);
-
-  useEffect(() => {
-    if (!deepEqual(npcTemp, npc)) {
-      setIsUpdated(true);
-    } else {
-      setIsUpdated(false);
-    }
-  }, [npcTemp, npc]);
+  // Auto-save: cada alteração no NPC é gravada no banco local na hora.
+  const { isUpdated } = useAutoSave(
+    ref,
+    npc,
+    npcTemp,
+    setNpcTemp,
+    !!user && user.uid === npc?.uid
+  );
+  const setIsUpdated = () => {}; // mantido para as chamadas existentes
 
   // Handler for Ctrl+S to save NPC
   const handleCtrlS = useCallback(
@@ -547,31 +539,6 @@ export default function NpcEdit() {
           </>
         )}
         {/* <NpcUgly npc={npcTemp} /> */}
-        {/* Save Button, shown if there are unsaved changes */}
-        {isUpdated && (
-          <Grid
-            style={{ position: "fixed", bottom: 65, right: 10, zIndex: 100 }}
-          >
-            <Fade in={showScrollTop} timeout={300}>
-              <Tooltip title="Save" placement="bottom">
-                <Fab
-                  color="primary"
-                  aria-label="save"
-                  onClick={() => {
-                    setIsUpdated(false);
-                    setDoc(ref, npcTemp);
-                  }}
-                  disabled={!isUpdated}
-                  size="medium"
-                  style={{ marginLeft: "5px" }}
-                >
-                  <Save />
-                </Fab>
-              </Tooltip>
-            </Fade>
-          </Grid>
-        )}
-
         {/* Move to Top Button */}
         <Grid style={{ position: "fixed", bottom: 15, right: 10, zIndex: 100 }}>
           <Fade in={showScrollTop} timeout={300}>

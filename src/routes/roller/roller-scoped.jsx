@@ -9,9 +9,9 @@ import {
   query,
   setDoc,
   where,
-} from "firebase/firestore";
-import { useAuthState } from "react-firebase-hooks/auth";
-import { useCollectionData } from "react-firebase-hooks/firestore";
+} from "@local-db/firestore";
+import { useAuthState } from "@local-db/hooks-auth";
+import { useCollectionData } from "@local-db/hooks-firestore";
 import { Card, Grid, Stack, Typography, TextField } from "@mui/material";
 
 import { auth, firestore } from "../../firebase";
