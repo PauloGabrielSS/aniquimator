@@ -10,10 +10,12 @@ import {
   IconButton,
   Switch,
   FormControlLabel,
+  Autocomplete,
 } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
 import CustomTextarea from "../../common/CustomTextarea";
 import { Close } from "@mui/icons-material";
+import arcanaCatalog, { arcanaBooks } from "../../../libs/arcana";
 
 export default function SpellArcanistModal({
   open,
@@ -32,6 +34,22 @@ export default function SpellArcanistModal({
 
   const handleChange = (field, value) => {
     setEditedSpell((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // Preenche os campos com um Arcano dos livros (resumo das regras).
+  const loadFromBook = (arcanum) => {
+    if (!arcanum) return;
+    setEditedSpell((prev) => ({
+      ...prev,
+      name: arcanum.name,
+      domain: arcanum.domain,
+      description: `${arcanum.description} (${arcanaBooks[arcanum.book]}, p. ${arcanum.page})`,
+      domainDesc: "",
+      merge: arcanum.merge || "Fundir",
+      mergeDesc: arcanum.mergeDesc,
+      dismiss: arcanum.dismiss || "Dispensar",
+      dismissDesc: arcanum.dismissDesc,
+    }));
   };
 
   const handleSave = () => {
@@ -70,6 +88,21 @@ export default function SpellArcanistModal({
       </IconButton>
       <DialogContent>
         <Grid container spacing={2}>
+          <Grid item xs={12} sx={{ mt: 1 }}>
+            <Autocomplete
+              options={arcanaCatalog}
+              groupBy={(option) => arcanaBooks[option.book]}
+              getOptionLabel={(option) => `${option.name} — ${option.domain}`}
+              onChange={(_e, value) => loadFromBook(value)}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Arcano dos livros"
+                  helperText="Escolha um Arcano para preencher os campos abaixo. Você ainda pode editar tudo."
+                />
+              )}
+            />
+          </Grid>
           <Grid item xs={12} sm={6}>
             <TextField
               label={t("Arcana Name")}
