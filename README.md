@@ -4,7 +4,7 @@ Versão do [Fultimator](https://github.com/fultimator/fultimator) para o nosso g
 
 | Modo | Quando | Onde ficam as fichas | Login |
 |---|---|---|---|
-| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no Render, compartilhado pelo grupo | Conta Google (só e-mails liberados) |
+| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no [Neon](https://neon.com), compartilhado pelo grupo | Conta Google (só e-mails liberados) |
 | **Local** | sem `VITE_API_URL` | SQLite no navegador de cada pessoa | Sem login |
 
 O auto-save funciona assim:
@@ -32,29 +32,34 @@ O menu ☰ tem:
    - Não precisa de *redirect URI*.
 4. Copie o **Client ID** (termina em `.apps.googleusercontent.com`).
 
-### 2. Criar os serviços
+### 2. Criar o banco no Neon (uma vez)
+
+1. Crie uma conta em <https://neon.com> (plano Free, sem cartão).
+2. Crie um projeto (ex.: `aniquimator`) na região **AWS US East 1 (N. Virginia)**. É a mesma região da API no Render (`virginia`). O Render não tem servidores no Brasil, e manter os dois juntos deixa cada consulta rápida.
+3. No painel do projeto, clique em **Connect** e copie a **connection string**. Ela começa com `postgresql://` e termina com `?sslmode=require...`.
+
+Não é preciso criar tabelas: a API cria tudo sozinha na primeira vez que liga.
+
+### 3. Criar os serviços no Render
 
 1. No Render, vá em **New** → **Blueprint** → escolha este repositório.
-2. O `render.yaml` cria três serviços:
+2. O `render.yaml` cria dois serviços:
    - `aniquimator`: o site (estático);
-   - `aniquimator-api`: a API (Node, gratuita);
-   - `aniquimator-db`: o banco (Postgres, gratuito).
+   - `aniquimator-api`: a API (Node, gratuita).
 3. Preencha o que o Render pedir:
-   - `GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_ID`: o Client ID copiado no passo 1 (o mesmo nos dois);
+   - `DATABASE_URL`: a connection string do Neon;
+   - `GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_ID`: o Client ID do passo 1 (o mesmo nos dois);
    - `ALLOWED_EMAILS`: e-mails do grupo separados por vírgula, por exemplo `eu@gmail.com, amigo@gmail.com`.
 4. Clique em **Apply**. O `VITE_API_URL` e o `SESSION_SECRET` são preenchidos automaticamente.
 5. Se o endereço final do site for diferente do que você pôs no Google, volte ao passo 1.3 e adicione o endereço certo.
 
 Para liberar alguém novo, edite `ALLOWED_EMAILS` na API (e os *Test users* no Google). Para tirar alguém, apague o e-mail da lista: a sessão da pessoa cai na hora.
 
-### Limites do plano gratuito do Render
+### Limites dos planos gratuitos
 
-- **A API dorme** depois de 15 minutos sem uso. A primeira pessoa a abrir o site espera até ~1 minuto. As edições feitas nesse tempo não se perdem: ficam na fila.
-- **O Postgres gratuito expira 30 dias depois de criado**, e há mais 14 dias para passar a um plano pago antes de os dados serem apagados. Para continuar grátis:
-  1. Antes de expirar, cada pessoa usa **Exportar backup**.
-  2. No Render, apague o `aniquimator-db` e sincronize o Blueprint de novo. Ele cria um banco novo e liga à API sozinho.
-  3. Cada pessoa usa **Importar backup**.
-- **Alternativa sem prazo:** use um Postgres gratuito do [Neon](https://neon.com). Crie o banco lá e troque o `DATABASE_URL` da API pela URL do Neon (com `?sslmode=require`).
+- **API no Render:** dorme depois de 15 minutos sem uso. A primeira pessoa a abrir o site espera até ~1 minuto. As edições feitas nesse tempo não se perdem: ficam na fila.
+- **Banco no Neon:** **não expira**. O plano Free tem 1 GB de armazenamento e 100 horas de processamento por mês. O banco desliga sozinho quando ninguém usa e só conta horas enquanto está ligado, o que sobra para um grupo. Se um limite for atingido, o banco pausa até o mês seguinte, sem apagar dados.
+- Vale exportar um backup pelo menu de vez em quando.
 
 ---
 
@@ -68,7 +73,7 @@ npm start                    # modo local (sem login), em http://localhost:3000
 # API (precisa de um Postgres)
 cd server
 npm install
-DATABASE_URL=postgres://... GOOGLE_CLIENT_ID=... ALLOWED_EMAILS=eu@gmail.com \
+DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require GOOGLE_CLIENT_ID=... ALLOWED_EMAILS=eu@gmail.com \
 SESSION_SECRET=um-segredo-com-mais-de-16-letras npm start
 npm test
 

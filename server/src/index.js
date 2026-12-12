@@ -1,7 +1,7 @@
 // Inicia a API do Aniquimator.
 //
 // Variáveis de ambiente:
-//   DATABASE_URL      conexão do Postgres (o Render preenche sozinho)
+//   DATABASE_URL      conexão do Postgres (a URL do Neon)
 //   GOOGLE_CLIENT_ID  ID do cliente OAuth criado no Google Cloud
 //   ALLOWED_EMAILS    e-mails do grupo, separados por vírgula
 //   SESSION_SECRET    segredo das sessões (o Render gera sozinho)
@@ -13,6 +13,7 @@ import pg from "pg";
 import { createStore } from "./store.js";
 import { createAuth, parseAllowedEmails } from "./auth.js";
 import { createApp } from "./app.js";
+import { poolConfig } from "./db-config.js";
 
 const {
   DATABASE_URL,
@@ -33,13 +34,9 @@ if (!allowedEmails.size) {
   console.warn("ALLOWED_EMAILS está vazia: ninguém conseguirá entrar até você preencher.");
 }
 
-// Bancos externos (Neon, Supabase…) exigem SSL; o interno do Render não.
-const needsSsl = /sslmode=require/.test(DATABASE_URL) || process.env.PGSSL === "true";
-const pool = new pg.Pool({
-  connectionString: DATABASE_URL,
-  max: 5,
-  ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
-});
+const pool = new pg.Pool({ ...poolConfig(DATABASE_URL), max: 5 });
+// O Neon encerra conexões paradas; sem isto, o erro derrubaria a API.
+pool.on("error", (err) => console.warn("Conexão com o banco encerrada:", err.message));
 
 const store = createStore(pool);
 await store.migrate();
