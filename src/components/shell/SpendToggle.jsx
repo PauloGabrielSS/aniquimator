@@ -21,8 +21,8 @@ export default function SpendToggle({ checked, onChange, kind = "mp", amount, ha
         role="switch"
         aria-checked={!!checked}
         onClick={() => onChange(!checked)}
-        className="relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-        style={{ background: checked ? k.color : "var(--color-input, rgba(127,127,127,.35))" }}
+        className={cn("relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50", !checked && "bg-muted-foreground/30")}
+        style={checked ? { background: k.color } : undefined}
       >
         <span
           className={cn("absolute left-[3px] top-[3px] size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200", checked && "translate-x-3")}
