@@ -61,9 +61,9 @@ function NumberBox({ value, onChange, min = 0, max = 99999999, readOnly, label }
     if (!editing) setDraft(String(value ?? 0));
   }, [value, editing]);
   const clamp = (n) => Math.max(min, Math.min(max, n));
-  const commit = () => {
+  const commit = (raw = draft) => {
     setEditing(false);
-    const n = parseInt(draft, 10);
+    const n = parseInt(raw, 10);
     const next = Number.isNaN(n) ? value ?? 0 : clamp(n);
     setDraft(String(next));
     if (next !== value) onChange(next);
@@ -86,7 +86,7 @@ function NumberBox({ value, onChange, min = 0, max = 99999999, readOnly, label }
           e.target.select();
         }}
         onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 8))}
-        onBlur={commit}
+        onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className="min-w-0 flex-1 bg-transparent px-3 text-lg font-semibold tabular-nums outline-none"
       />
@@ -132,16 +132,16 @@ function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) 
   const step =
     "grid size-10 place-items-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30";
   return (
-    <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent px-4 py-5">
+    <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/30 via-primary/10 to-primary/5 px-4 py-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
       <div className="flex items-center gap-4 sm:gap-6">
         {isEditMode && (
           <button type="button" aria-label="Diminuir nível" disabled={level <= MIN_LVL} onClick={() => onChange(-1)} className={step}>
             <Minus className="size-4" />
           </button>
         )}
-        <div className="relative grid size-32 place-items-center">
+        <div className="relative grid size-36 place-items-center rounded-full bg-background/60 shadow-lg shadow-primary/10">
           <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
-            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="7" className="stroke-muted" />
+            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="7" className="stroke-primary/15" />
             <motion.circle
               cx="60"
               cy="60"
@@ -157,7 +157,7 @@ function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) 
             />
           </svg>
           <div className="relative flex flex-col items-center leading-none">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Nível</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Nível</span>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={level}
@@ -165,7 +165,7 @@ function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) 
                 animate={{ y: 0, opacity: 1, scale: 1 }}
                 exit={{ y: -14, opacity: 0, scale: 0.8 }}
                 transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                className="mt-1 text-5xl font-bold tabular-nums tracking-tight"
+                className="mt-1 text-6xl font-bold tabular-nums tracking-tight text-foreground"
               >
                 {level}
               </motion.span>
