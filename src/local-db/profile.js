@@ -23,3 +23,13 @@ export async function updateProfile(fields) {
   const { profile } = await api("PATCH", "/api/profile", fields);
   return apply(profile);
 }
+
+/** Código para /aniquimator conta no Discord (vincula a conta ao DRolling). */
+export async function createDiscordAccountCode() {
+  return api("POST", "/api/profile/discord/code");
+}
+
+export async function unlinkDiscordAccount() {
+  const { profile } = await api("DELETE", "/api/profile/discord");
+  return apply(profile);
+}

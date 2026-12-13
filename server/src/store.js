@@ -68,6 +68,10 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS effects JSONB NOT NULL DEFAULT '[]':
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_code TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
@@ -108,7 +112,12 @@ export const SQL = {
       SET email = EXCLUDED.email, name = EXCLUDED.name,
           picture = EXCLUDED.picture, last_login = now()`,
 
-  getProfile: `SELECT display_name, avatar, name, picture FROM users WHERE uid = $1`,
+  getProfile: `SELECT display_name, avatar, name, picture, discord_id, discord_name FROM users WHERE uid = $1`,
+  setDiscordCode: `UPDATE users SET discord_code = $2, discord_code_expires = $3 WHERE uid = $1`,
+  byDiscordCode: `SELECT uid, COALESCE(display_name, name) AS name FROM users WHERE discord_code = $1 AND discord_code_expires > $2`,
+  linkDiscordAccount: `UPDATE users SET discord_id = $2, discord_name = $3, discord_code = NULL, discord_code_expires = NULL WHERE uid = $1`,
+  releaseDiscordId: `UPDATE users SET discord_id = NULL, discord_name = NULL WHERE discord_id = $1 AND uid <> $2`,
+  unlinkDiscordAccount: `UPDATE users SET discord_id = NULL, discord_name = NULL WHERE uid = $1`,
   setProfile: `UPDATE users SET display_name = $2, avatar = $3 WHERE uid = $1`,
 
   maxSeq: `SELECT COALESCE(MAX(seq), 0)::bigint AS seq FROM docs`,
@@ -201,7 +210,25 @@ export function createStore(pool) {
         name: r.display_name || r.name || null,
         picture: r.avatar || r.picture || null,
         custom: { name: r.display_name || null, picture: r.avatar || null },
+        discord: r.discord_id ? { id: r.discord_id, name: r.discord_name || null } : null,
       };
+    },
+
+    // Conta do Discord vinculada (para o DRolling usar o personagem da pessoa).
+    async setDiscordCode(uid, code, expires) {
+      await q(SQL.setDiscordCode, [uid, code, expires]);
+    },
+    async userByDiscordCode(code) {
+      const { rows } = await q(SQL.byDiscordCode, [code, Date.now()]);
+      return rows[0] || null;
+    },
+    async linkDiscordAccount(uid, discordId, discordName) {
+      // Um Discord fica ligado a uma conta só.
+      await q(SQL.releaseDiscordId, [discordId, uid]);
+      await q(SQL.linkDiscordAccount, [uid, discordId, discordName || null]);
+    },
+    async unlinkDiscordAccount(uid) {
+      await q(SQL.unlinkDiscordAccount, [uid]);
     },
 
     async setProfile(uid, { name, picture }) {

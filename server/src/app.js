@@ -32,6 +32,7 @@
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
+import crypto from "node:crypto";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
@@ -123,6 +124,7 @@ function cleanRoll(body, profile, user) {
     character: s(body.character || "Personagem", 80),
     player: s(profile?.name || user.name || "Jogador", 60),
     playerPicture: pic(profile?.picture),
+    discordId: profile?.discord?.id || undefined,
     title: s(body.title || "Rolagem", 120),
     text: s(body.text, 900),
     dice: (Array.isArray(body.dice) ? body.dice.slice(0, 6) : []).map((d) => ({
@@ -468,6 +470,23 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
         bot.remember(hashToken(token), group.id);
         return send(res, 200, { token, group: { id: group.id, name: group.name } }, cors);
       }
+      if (parts[2] === "account" && method === "POST") {
+        // Só o bot (com a chave secreta) pode dizer quem é a pessoa no Discord.
+        const key = process.env.BOT_API_KEY || "";
+        const given = String(req.headers["x-bot-key"] || "");
+        if (!key) throw httpError(503, "Vínculo de contas desligado: falta BOT_API_KEY na API.");
+        if (given.length !== key.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key))) {
+          throw httpError(401, "Chave do bot inválida.");
+        }
+        const body = await readJson(req);
+        const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const discordId = String(body.discordId || "");
+        if (code.length !== 8 || !/^\d{5,25}$/.test(discordId)) throw httpError(400, "Código inválido.");
+        const target = await store.userByDiscordCode(code);
+        if (!target) throw httpError(404, "Código inválido ou expirado. Gere outro em Meu perfil no Aniquimator.");
+        await store.linkDiscordAccount(target.uid, discordId, String(body.discordName || "").slice(0, 60));
+        return send(res, 200, { ok: true, name: target.name || "Jogador" }, cors);
+      }
       if (parts[2] === "poll" && method === "POST") {
         const body = await readJson(req);
         const tokens = (Array.isArray(body.tokens) ? body.tokens : []).filter((t) => typeof t === "string" && t.length < 100);
@@ -505,6 +524,19 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
         const picture = "picture" in body ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
         if (picture && picture.length > 120 * 1024) throw httpError(400, "Foto grande demais.");
         await store.setProfile(user.uid, { name, picture });
+        return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
+      }
+    }
+
+    // /api/profile/discord/code  -> código para /aniquimator conta (15 min)
+    if (parts[1] === "profile" && parts[2] === "discord") {
+      if (parts[3] === "code" && method === "POST") {
+        const code = newLinkCode();
+        await store.setDiscordCode(user.uid, code, Date.now() + 15 * 60 * 1000);
+        return send(res, 200, { code, expiresIn: 15 * 60 }, cors);
+      }
+      if (parts.length === 3 && method === "DELETE") {
+        await store.unlinkDiscordAccount(user.uid);
         return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
       }
     }
