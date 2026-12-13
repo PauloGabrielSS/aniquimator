@@ -6,7 +6,44 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { DISCIPLINES, ritualDisciplines } from "../../../libs/ritualDisciplines";
-import Clock from "./Clock";
+import { Minus, Plus } from "lucide-react";
+
+/** Relógio em SVG: setores com espaço entre eles, preenchidos na cor do tema. */
+function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
+  const n = Math.max(1, sections);
+  const r = 46;
+  const c = 50;
+  const gap = n > 1 ? 4 : 0; // graus entre setores
+  const arc = (i) => {
+    const a0 = ((i * 360) / n + gap / 2 - 90) * (Math.PI / 180);
+    const a1 = (((i + 1) * 360) / n - gap / 2 - 90) * (Math.PI / 180);
+    const large = 360 / n - gap > 180 ? 1 : 0;
+    const p = (a) => `${c + r * Math.cos(a)} ${c + r * Math.sin(a)}`;
+    return n === 1 ? `M${c} ${c - r}A${r} ${r} 0 1 1 ${c - 0.01} ${c - r}Z` : `M${c} ${c}L${p(a0)}A${r} ${r} 0 ${large} 1 ${p(a1)}Z`;
+  };
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" role="img" aria-label={`Relógio ${filled} de ${n}`}>
+      <circle cx={c} cy={c} r={r + 2.5} className="fill-none stroke-border" strokeWidth="1.5" />
+      {Array.from({ length: n }, (_, i) => (
+        <path
+          key={i}
+          d={arc(i)}
+          onClick={onSet ? () => onSet(i < filled ? i : i + 1) : undefined}
+          className={cn(
+            "stroke-background transition-colors duration-200",
+            i < filled ? "fill-primary" : "fill-muted-foreground/15",
+            onSet && "cursor-pointer hover:opacity-80"
+          )}
+          strokeWidth="1"
+        />
+      ))}
+      <circle cx={c} cy={c} r="15" className="fill-card stroke-border" strokeWidth="1" />
+      <text x={c} y={c + 1} textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[11px] font-black">
+        {filled}/{n}
+      </text>
+    </svg>
+  );
+}
 
 // Livro Básico, Rituais (p. 119–121): potência define PM, ND e seções do relógio; área multiplica o PM.
 const POWERS = [
@@ -261,20 +298,33 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           )}
 
           {/* Relógio de ritual (conflitos) */}
-          {clockState && setClockState && (
-            <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/20 p-3 sm:flex-row">
-              <Clock numSections={clockSections} size={140} state={clockState} setState={setClockState} />
-              <div className="flex flex-col gap-1.5 text-sm">
-                <span className="font-bold">Relógio de ritual: {filled}/{clockSections}</span>
-                <span className="text-xs text-muted-foreground">
-                  Em conflitos, inicie com a ação Objetivo; qualquer um pode preencher seções com Objetivo. Com o relógio completo, quem iniciou faz o teste de Magia. Clique nas seções para marcar.
-                </span>
-                <Button size="sm" variant="ghost" className="self-start" onClick={() => setClockState(new Array(clockSections).fill(false))}>
-                  <RotateCcw className="size-3.5" /> Limpar relógio
-                </Button>
+          {clockState && setClockState && (() => {
+            const n = clockSections || clockState.length || 4;
+            const setFilled = (k) => setClockState(Array.from({ length: n }, (_, i) => i < Math.max(0, Math.min(n, k))));
+            const done = filled >= n;
+            return (
+              <div className={cn("flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row", done ? "border-emerald-500 bg-emerald-500/10" : "bg-muted/20")}>
+                <RitualClock sections={n} filled={filled} onSet={setFilled} />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="text-sm font-bold">{done ? "Relógio completo! Faça o teste de Magia." : `Relógio de ritual: ${filled} de ${n} seções`}</span>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setFilled(filled - 1)} disabled={filled <= 0} aria-label="Voltar uma seção">
+                      <Minus className="size-4" /> Voltar
+                    </Button>
+                    <Button size="sm" onClick={() => setFilled(filled + 1)} disabled={done} aria-label="Avançar uma seção">
+                      <Plus className="size-4" /> Avançar
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setFilled(0)} disabled={!filled}>
+                      <RotateCcw className="size-3.5" /> Limpar
+                    </Button>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    Em conflitos, inicie com a ação Objetivo; qualquer um pode preencher seções com Objetivo. Também dá para clicar nos setores.
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
           <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
             <Info className="mt-px size-3.5 shrink-0" /> O mestre define potência e área do ritual. Outros personagens podem apoiar, tornando o teste um teste em grupo (Livro Básico, p. 120).
           </p>
