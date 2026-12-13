@@ -6,6 +6,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/build";
 import "./styles/tailwind.css";
+import { startAutoBackup } from "./lib/googleDrive";
 
 import Home from "./routes/Home";
 //import Generator from "./routes/generator/generator";
@@ -212,6 +213,7 @@ const Root = () => (
 );
 
 upgradeLegacyUrl();
+startAutoBackup();
 const root = document.getElementById("root");
 const rootElement = ReactDOM.createRoot(root);
 rootElement.render(<Root />);

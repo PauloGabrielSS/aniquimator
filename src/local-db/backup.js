@@ -71,15 +71,20 @@ async function sqliteToDocs(bytes) {
   }
 }
 
-export async function exportBackup() {
+/** Monta o arquivo de backup (sem baixar). count = nº de fichas (só na nuvem). */
+export async function buildBackup() {
   if (CLOUD) {
     const docs = await cloud.exportMine();
-    downloadBytes(await docsToSqlite(docs), backupName());
-    return docs.length;
+    return { bytes: await docsToSqlite(docs), count: docs.length };
   }
   await local.flush();
-  downloadBytes(await local.exportDatabase(), backupName());
-  return null;
+  return { bytes: await local.exportDatabase(), count: null };
+}
+
+export async function exportBackup() {
+  const { bytes, count } = await buildBackup();
+  downloadBytes(bytes, backupName());
+  return count;
 }
 
 // Junta o arquivo aos dados atuais. Retorna uma mensagem para mostrar.

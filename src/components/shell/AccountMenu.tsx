@@ -6,7 +6,9 @@ import {
   UserPen,
   LogOut,
   LogIn,
+  HardDrive,
 } from "lucide-react";
+import DriveBackupDialog from "./DriveBackupDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +34,7 @@ export default function AccountMenu() {
     | { displayName?: string; email?: string; photoURL?: string }
     | null;
   const fileRef = React.useRef<HTMLInputElement | null>(null);
+  const [driveOpen, setDriveOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
     try {
@@ -121,6 +124,9 @@ export default function AccountMenu() {
               <DropdownMenuSeparator />
             </>
           )}
+          <DropdownMenuItem onSelect={() => setDriveOpen(true)}>
+            <HardDrive /> Backup no Google Drive
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleExport}>
             <Download /> Exportar backup
           </DropdownMenuItem>
@@ -154,6 +160,7 @@ export default function AccountMenu() {
         hidden
         onChange={onFile}
       />
+      <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
     </>
   );
 }
