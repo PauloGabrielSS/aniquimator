@@ -48,6 +48,7 @@ import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
+import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
@@ -440,9 +441,10 @@ export default function PlayerEdit() {
               <SheetModeStack mode={battleMode ? "battle" : "info"}>
               {!battleMode && (
                 <>
-                  <PlayerTraits player={playerTemp} isEditMode={isOwner} />
-                  <PlayerBonds player={playerTemp} isEditMode={isOwner} />
-                  <PlayerQuirk player={playerTemp} isEditMode={isOwner} />
+                  <InfoProfileCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
+                  <InfoClassesCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 3)} />
+                  <InfoBondsCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
+                  <InfoQuirkCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
                   <PlayerRituals
                     player={playerTemp}
                     isEditMode={isOwner}
