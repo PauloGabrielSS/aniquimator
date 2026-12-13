@@ -1,198 +1,168 @@
 import React, { useState } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  IconButton,
-  Button,
-  Tooltip,
-  Divider,
-  Dialog,
-  DialogContent,
-  DialogActions,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { AlertTriangle, Droplet, Footprints, Music, Square, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
-import { Info } from "@mui/icons-material";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { DanceBadge, DanceCard, danceName, isLasting } from "../spells/danceParts";
 
-export default function PlayerDance({ player }) {
+function skillLevel(player, name) {
+  let lvl = 0;
+  (player.classes || []).forEach((c) => (c.skills || []).forEach((s) => s.skillName === name && (lvl = Math.max(lvl, Number(s.currentLvl) || 0))));
+  return lvl;
+}
+
+/**
+ * Danças na ficha de combate: apresentar (10 PM, ou 5 se for diferente da dança do
+ * turno anterior), dança em efeito até o início do próximo turno, Me Acompanhe e
+ * Dançarino de Guerra. Atlas: Alta Fantasia, Dançarino.
+ */
+export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const custom = useCustomTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
+  const [useMp, setUseMp] = useState(true);
+  const [follow, setFollow] = useState(false);
+  const [ally, setAlly] = useState("");
+  const [cheaper, setCheaper] = useState(null); // null = automático
 
-  const [selectedDance, setSelectedDance] = useState(null);
-  const [selectedDanceSpell, setSelectedDanceSpell] = useState(null);
-  const [openModal, setOpenModal] = useState(false);
+  const entries = [];
+  (player.classes || []).forEach((c) =>
+    (c.spells || []).forEach((s, idx) => {
+      if (s && s.spellType === "dance" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
+    })
+  );
+  if (!entries.length) return null;
 
-  const handleOpenModal = (danceSpell, dance) => {
-    setSelectedDance(dance);
-    setSelectedDanceSpell(danceSpell);
-    setOpenModal(true);
-  };
+  const can = isEditMode && !!setPlayer;
+  const mp = player.stats?.mp?.current ?? 0;
+  const martial = (player.armor || []).some((a) => a.isEquipped && a.martial);
+  const warLvl = skillLevel(player, "Wardancer");
+  const followLvl = skillLevel(player, "Follow My Lead");
+  const tapLvl = skillLevel(player, "Frenetic Footwork");
 
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    setSelectedDance(null);
-    setSelectedDanceSpell(null);
-  };
-
-  /* All dance spells from all classes */
-  const danceSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "dance" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.className.localeCompare(b.className));
+  const update = (cls, idx, patch) =>
+    setPlayer((p) => ({
+      ...p,
+      classes: p.classes.map((c) => (c.name === cls ? { ...c, spells: c.spells.map((s, i) => (i === idx ? { ...s, ...patch } : s)) } : c)),
+    }));
 
   return (
-    <>
-      {danceSpells.length > 0 && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: custom.white,
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("dance_dance")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {danceSpells.map((danceSpell, dsIndex) => (
-                <React.Fragment key={dsIndex}>
-                  {danceSpell.dances && danceSpell.dances.map((dance, dIndex) => (
-                    <Grid
-                      item
-                      container
-                      xs={12}
-                      md={6}
-                      key={`${dsIndex}-${dIndex}`}
-                      sx={{ display: "flex", alignItems: "stretch" }}
-                    >
-                      <Grid item xs={10} sx={{ display: "flex" }}>
-                        <Typography
-                          id="spell-left-name"
-                          variant="h2"
-                          sx={{
-                            fontWeight: "bold",
-                            textTransform: "uppercase",
-                            backgroundColor: primary,
-                            padding: "5px",
-                            paddingLeft: "10px",
-                            color: "#fff",
-                            borderRadius: "8px 0 0 8px",
-                            display: "flex",
-                            alignItems: "center",
-                            width: "100%",
-                          }}
-                        >
-                          {dance.name === "dance_custom_name" ? dance.customName : t(dance.name)}
-                        </Typography>
-                      </Grid>
-                      <Grid
-                        item
-                        xs={2}
-                        sx={{ display: "flex", alignItems: "stretch" }}
-                      >
-                        <div
-                          id="spell-right-controls"
-                          style={{
-                            padding: "10px",
-                            backgroundColor: ternary,
-                            borderRadius: "0 8px 8px 0",
-                            marginRight: "15px",
-                            display: "flex",
-                            alignItems: "center",
-                            flexDirection: "row",
-                          }}
-                          className="spell-right-controls"
-                        >
-                          <Tooltip title={t("Info")}>
-                            <IconButton
-                              sx={{ padding: "0px" }}
-                              onClick={() => handleOpenModal(danceSpell, dance)}
-                            >
-                              <Info />
-                            </IconButton>
-                          </Tooltip>
-                        </div>
-                      </Grid>
-                    </Grid>
-                  ))}
-                </React.Fragment>
-              ))}
-            </Grid>
-            <Dialog
-              open={openModal}
-              onClose={handleCloseModal}
-              PaperProps={{ sx: { width: { xs: "90%", md: "80%" } } }}
-            >
-              <DialogContent>
-                {selectedDance && (
-                  <>
-                    <Typography variant="h4" sx={{ fontWeight: "bold", textTransform: "uppercase", mb: 1 }}>
-                      {selectedDance.name === "dance_custom_name" ? selectedDance.customName : t(selectedDance.name)}
-                      {" - "}
-                      {selectedDanceSpell && t(selectedDanceSpell.className)}
-                    </Typography>
-
-                    {selectedDance.duration && (
-                      <Typography variant="h5" sx={{ fontWeight: "bold", mt: 1, display: "flex", gap: 1 }}>
-                        {t("dance_duration")}:{" "}
-                        <ReactMarkdown components={{ p: "span" }}>
-                          {selectedDance.name === "dance_custom_name"
-                            ? selectedDance.duration
-                            : t(selectedDance.duration)}
-                        </ReactMarkdown>
-                      </Typography>
+    <div className="tw mt-3">
+      <SectionCard
+        icon={Music}
+        title="Danças"
+        subtitle={entries.some((e) => e.spell.activeDance) ? `Dançando: ${entries.map((e) => e.spell.activeDance && danceName(e.spell.activeDance, t)).filter(Boolean).join(", ")}` : "Apresente uma dança antes ou depois da sua ação"}
+      >
+        <div className="flex flex-col gap-4">
+          {martial && (
+            <p className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="size-4" /> Você está com uma armadura marcial equipada: não pode apresentar danças.
+            </p>
+          )}
+          {entries.map(({ spell, cls, idx }) => {
+            const active = spell.activeDance;
+            const last = spell.lastDance;
+            return (
+              <div key={`${cls}-${idx}`} className="flex flex-col gap-3">
+                {/* Dança em efeito */}
+                {active && (
+                  <div className="relative flex flex-wrap items-center gap-3 overflow-hidden rounded-2xl border-2 border-fuchsia-500 bg-gradient-to-r from-fuchsia-500/15 via-violet-500/10 to-transparent p-3">
+                    <DanceBadge name={active.name} active />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-fuchsia-600 dark:text-fuchsia-300">Em efeito · até o início do seu próximo turno</span>
+                      <div className="text-lg font-black leading-tight">{danceName(active, t)}</div>
+                      <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                        {active.ally && <span className="flex items-center gap-1"><Users className="size-3" /> Também em {active.ally}</span>}
+                        {warLvl > 0 && <span>Dançarino de Guerra: +{warLvl} de dano (adaga, arremesso, luta, malho)</span>}
+                        {tapLvl > 0 && <span>Sapateado Frenético: +{tapLvl * 2} em testes opostos de acrobacia</span>}
+                      </div>
+                    </div>
+                    {can && (
+                      <Button size="sm" variant="outline" onClick={() => update(cls, idx, { activeDance: null })}>
+                        <Square className="size-3.5" /> Encerrar
+                      </Button>
                     )}
-
-                    <Divider sx={{ my: 2 }} />
-
-                    <ReactMarkdown>
-                      {selectedDance.name === "dance_custom_name" ? selectedDance.effect : t(selectedDance.effect)}
-                    </ReactMarkdown>
-                  </>
+                  </div>
                 )}
-              </DialogContent>
-              <DialogActions>
-                <Button variant="contained" color="primary" onClick={handleCloseModal}>
-                  OK
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Paper>
-        </>
-      )}
-    </>
+
+                {can && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+                      <Droplet className="size-3.5 text-sky-500" /> Gastar PM <span className="text-muted-foreground">(tem {mp})</span>
+                    </label>
+                    {last && <span className="text-muted-foreground">Última dança: <b>{danceName(last, t)}</b> — outra dança custa 5 PM</span>}
+                    {followLvl > 0 && (
+                      <label className="flex items-center gap-1.5">
+                        <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+                        <Users className="size-3.5" /> Me Acompanhe (+10 PM)
+                        {follow && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" className="h-6 w-36 rounded border bg-background px-1.5" />}
+                      </label>
+                    )}
+                    {last && (
+                      <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => update(cls, idx, { lastDance: null, activeDance: null })}>
+                        Fim da cena
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-2">
+                  {(spell.dances || []).map((d, i) => {
+                    const isActive = active && active.name === d.name && (active.customName || "") === (d.customName || "");
+                    const different = last && !(last.name === d.name && (last.customName || "") === (d.customName || ""));
+                    const auto = cheaper ?? different;
+                    const lasting = isLasting(d);
+                    const cost = (auto ? 5 : 10) + (follow && followLvl > 0 && lasting ? 10 : 0);
+                    const lack = useMp && mp < cost;
+                    const perform = () => {
+                      setPlayer((p) => {
+                        const next = useMp ? { ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - cost) } } } : p;
+                        return {
+                          ...next,
+                          classes: next.classes.map((c) =>
+                            c.name === cls
+                              ? {
+                                  ...c,
+                                  spells: c.spells.map((s, j) =>
+                                    j === idx
+                                      ? { ...s, lastDance: { name: d.name, customName: d.customName || "" }, activeDance: lasting ? { ...d, ally: follow && followLvl > 0 && ally ? ally : null } : null }
+                                      : s
+                                  ),
+                                }
+                              : c
+                          ),
+                        };
+                      });
+                      setCheaper(null);
+                    };
+                    return (
+                      <DanceCard
+                        key={i}
+                        dan={d}
+                        active={isActive}
+                        action={
+                          can && (
+                            <Button
+                              size="sm"
+                              onClick={perform}
+                              disabled={martial || lack}
+                              title={lack ? "PM insuficientes" : undefined}
+                              className={cn("shrink-0 bg-fuchsia-600 text-white hover:bg-fuchsia-700", isActive && "bg-fuchsia-500/60")}
+                            >
+                              <Footprints className="size-3.5" /> {cost} PM
+                            </Button>
+                          )
+                        }
+                      />
+                    );
+                  })}
+                  {(spell.dances || []).length === 0 && <p className="text-sm text-muted-foreground">Nenhuma dança aprendida.</p>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </SectionCard>
+    </div>
   );
 }
