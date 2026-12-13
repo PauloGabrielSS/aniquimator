@@ -69,6 +69,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code TEXT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_token_hash TEXT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
 `;
 
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.

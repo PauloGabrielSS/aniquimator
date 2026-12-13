@@ -68,6 +68,8 @@ import {
   isOnline,
   useGroupsPolling,
   removeGroupEffect,
+  createDiscordCode,
+  unlinkDiscordBot,
 } from "@local-db/groups";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
@@ -92,46 +94,99 @@ function useCopy() {
 /** Diálogo para colocar/tirar personagens seus do grupo. */
 /** Canal do Discord onde o DRolling mostra as rolagens da mesa (só o mestre configura). */
 function DiscordSettings({ group }: { group: any }) {
+  const [code, setCode] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
   const [url, setUrl] = React.useState<string>(group.discordWebhook || "");
-  const [saving, setSaving] = React.useState(false);
+  const [showHook, setShowHook] = React.useState<boolean>(!!group.discordWebhook);
+  const { copied, copy } = useCopy();
   React.useEffect(() => setUrl(group.discordWebhook || ""), [group.discordWebhook]);
-  const save = async (value: string | null) => {
-    setSaving(true);
+  React.useEffect(() => {
+    if (group.discordBot) setCode(null);
+  }, [group.discordBot]);
+
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
     try {
-      await updateGroup(group.id, { discordWebhook: value });
-      toast.success(value ? "Canal do Discord conectado" : "Canal do Discord desconectado");
+      await fn();
+      if (ok) toast.success(ok);
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
+  const command = code ? `/aniquimator vincular codigo:${code}` : "";
+  const linked = group.discordBot;
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <p className="text-sm font-medium">Rolagens no Discord (DRolling)</p>
         {group.discord && <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px]">Conectado</Badge>}
       </div>
-      <p className="text-xs text-muted-foreground">
-        As rolagens feitas nas fichas deste grupo aparecem no canal escolhido. No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL, e cole aqui.
-      </p>
-      <div className="flex gap-2">
-        <Input
-          type="password"
-          autoComplete="off"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://discord.com/api/webhooks/…"
-        />
-        <Button type="button" disabled={saving || !url.trim() || url.trim() === group.discordWebhook} onClick={() => save(url.trim())}>
-          Conectar
-        </Button>
-        {group.discord && (
-          <Button type="button" variant="ghost" disabled={saving} onClick={() => save(null)}>
-            Desconectar
+
+      {linked ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 px-3 py-2.5">
+          <p className="text-sm">
+            As rolagens vão para <span className="font-semibold">#{linked.channelName || "canal"}</span>
+            {linked.guildName && <span className="text-muted-foreground"> em {linked.guildName}</span>}
+          </p>
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => run(() => unlinkDiscordBot(group.id), "Canal desvinculado")}>
+            Desvincular
           </Button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Gere um código e use o comando abaixo no canal do Discord onde o bot DRolling está. As rolagens das fichas deste grupo passam a aparecer lá.
+          </p>
+          {code ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="rounded-lg border bg-muted px-2.5 py-1.5 font-mono text-sm">{command}</code>
+              <Button type="button" variant="outline" size="sm" onClick={() => copy(command, "discord")}>
+                {copied === "discord" ? "Copiado" : "Copiar comando"}
+              </Button>
+              <span className="text-xs text-muted-foreground">Vale por 15 minutos.</span>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => run(async () => setCode((await createDiscordCode(group.id)).code))}
+            >
+              Gerar código de vínculo
+            </Button>
+          )}
+        </div>
+      )}
+
+      <button type="button" className="text-xs text-muted-foreground underline-offset-2 hover:underline" onClick={() => setShowHook((v) => !v)}>
+        {showHook ? "Esconder" : "Sem o bot? Usar um webhook do canal"}
+      </button>
+      {showHook && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">
+            No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL, e cole aqui.
+          </p>
+          <div className="flex gap-2">
+            <Input type="password" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://discord.com/api/webhooks/…" />
+            <Button
+              type="button"
+              disabled={busy || !url.trim() || url.trim() === group.discordWebhook}
+              onClick={() => run(() => updateGroup(group.id, { discordWebhook: url.trim() }), "Webhook conectado")}
+            >
+              Conectar
+            </Button>
+            {group.discordWebhook && (
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => run(() => updateGroup(group.id, { discordWebhook: null }), "Webhook removido")}>
+                Remover
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

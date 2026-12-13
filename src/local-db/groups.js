@@ -228,3 +228,15 @@ export function discordGroupsOf(groups, character) {
   const ids = Array.isArray(character?.groups) ? character.groups : [];
   return (groups || []).filter((g) => ids.includes(g.id) && g.discord);
 }
+
+/** Código para vincular um canal com o bot DRolling (/aniquimator vincular). */
+export async function createDiscordCode(id) {
+  return api("POST", `/api/groups/${enc(id)}/discord/code`);
+}
+
+/** Desvincula o canal do bot DRolling. */
+export async function unlinkDiscordBot(id) {
+  const res = await api("DELETE", `/api/groups/${enc(id)}/discord`);
+  upsertLocal(res.group);
+  return res.group;
+}

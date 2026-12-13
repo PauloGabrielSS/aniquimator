@@ -48,7 +48,8 @@ export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && em
 const SQL = {
   myGroups: `
     SELECT g.id, g.owner_uid, g.name, g.description, g.theme, g.invite_code,
-           g.created_at, g.updated_at, g.image, g.effects, g.discord_webhook, m.role
+           g.created_at, g.updated_at, g.image, g.effects, g.discord_webhook,
+           g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
 
@@ -89,6 +90,13 @@ const SQL = {
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
   seen: `UPDATE users SET last_seen = $2 WHERE uid = $1`,
+  setDiscordCode: `UPDATE groups SET discord_code = $2, discord_code_expires = $3 WHERE id = $1`,
+  byDiscordCode: `SELECT id, name FROM groups WHERE discord_code = $1 AND discord_code_expires > $2`,
+  linkDiscord: `UPDATE groups SET discord_code = NULL, discord_code_expires = NULL,
+                  discord_token_hash = $2, discord_channel = $3::jsonb, updated_at = $4 WHERE id = $1`,
+  unlinkDiscord: `UPDATE groups SET discord_token_hash = NULL, discord_channel = NULL, updated_at = $2 WHERE id = $1`,
+  byDiscordToken: `SELECT id, name FROM groups WHERE discord_token_hash = $1`,
+  discordState: `SELECT discord_webhook, discord_token_hash, discord_channel FROM groups WHERE id = $1`,
   setWebhook: `UPDATE groups SET discord_webhook = $2, updated_at = $3 WHERE id = $1`,
   getWebhook: `SELECT discord_webhook FROM groups WHERE id = $1`,
 
@@ -190,7 +198,9 @@ export function createGroupStore(pool, docsSql) {
           inviteCode: isOwner ? g.invite_code : null,
           image: g.image || null,
           // O link do webhook é segredo: só o mestre vê; os outros só sabem se está ligado.
-          discord: Boolean(g.discord_webhook),
+          discord: Boolean(g.discord_webhook || g.discord_bot),
+          // Canal ligado pelo bot DRolling (/aniquimator vincular): servidor e canal.
+          discordBot: g.discord_bot ? g.discord_channel || {} : null,
           discordWebhook: isOwner ? g.discord_webhook || "" : undefined,
           effects: Array.isArray(g.effects) ? g.effects : [],
           createdAt: Number(g.created_at),
@@ -354,6 +364,28 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.setRole, [groupId, toUid, "master"]);
       await q(SQL.setRole, [groupId, fromUid, "player"]);
       await q(SQL.setOwner, [groupId, toUid, now()]);
+    },
+
+    async setDiscordCode(groupId, code, expires) {
+      await q(SQL.setDiscordCode, [groupId, code, expires]);
+    },
+    async groupByDiscordCode(code) {
+      const { rows } = await q(SQL.byDiscordCode, [code, now()]);
+      return rows[0] || null;
+    },
+    async linkDiscord(groupId, tokenHash, channel) {
+      await q(SQL.linkDiscord, [groupId, tokenHash, JSON.stringify(channel), now()]);
+    },
+    async unlinkDiscord(groupId) {
+      await q(SQL.unlinkDiscord, [groupId, now()]);
+    },
+    async groupByDiscordToken(tokenHash) {
+      const { rows } = await q(SQL.byDiscordToken, [tokenHash]);
+      return rows[0] || null;
+    },
+    async discordState(groupId) {
+      const { rows } = await q(SQL.discordState, [groupId]);
+      return rows[0] || {};
     },
 
     async setWebhook(groupId, url) {

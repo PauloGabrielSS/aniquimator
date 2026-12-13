@@ -32,6 +32,7 @@
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
+import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
 const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -114,6 +115,31 @@ function cleanWebhook(value) {
 
 const rollLimiter = new Map(); // uid -> último envio (ms)
 
+// Rolagem como o bot recebe (só dados simples e com tamanho limitado).
+function cleanRoll(body, profile, user) {
+  const s = (v, n) => (v == null ? undefined : String(v).slice(0, n));
+  const pic = (v) => (typeof v === "string" && /^https:\/\//.test(v) && v.length < 1000 ? v : undefined);
+  return {
+    character: s(body.character || "Personagem", 80),
+    player: s(profile?.name || user.name || "Jogador", 60),
+    playerPicture: pic(profile?.picture),
+    title: s(body.title || "Rolagem", 120),
+    text: s(body.text, 900),
+    dice: (Array.isArray(body.dice) ? body.dice.slice(0, 6) : []).map((d) => ({
+      attr: s(d.attr, 8) || "",
+      size: Number(d.size) || 0,
+      value: Number(d.value) || 0,
+    })),
+    total: s(body.total, 20),
+    totalLabel: s(body.totalLabel, 40),
+    extra: s(body.extra, 80),
+    extraLabel: s(body.extraLabel, 40),
+    critSuccess: Boolean(body.critSuccess),
+    critFail: Boolean(body.critFail),
+    at: Date.now(),
+  };
+}
+
 // Monta a mensagem que aparece no Discord.
 function discordPayload(body, playerName) {
   const s = (v, n) => String(v ?? "").slice(0, n);
@@ -156,6 +182,7 @@ function cleanGroupFields(body) {
 }
 
 export function createApp({ store, groups, auth, allowedOrigin = "*", log = console }) {
+  const bot = createBotBridge({ groups });
   const cors = {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -332,13 +359,18 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
     // /api/groups/:id/roll  -> manda a rolagem para o canal do Discord do grupo
     if (p[1] === "roll" && p.length === 2 && method === "POST") {
       await loadGroup(id, user);
-      const url = await groups.getWebhook(id);
-      if (!url) throw httpError(400, "Este grupo não tem canal do Discord configurado.");
+      const state = await groups.discordState(id);
+      const url = state.discord_webhook;
+      if (!url && !state.discord_token_hash) throw httpError(400, "Este grupo não tem canal do Discord configurado.");
       const last = rollLimiter.get(user.uid) || 0;
       if (Date.now() - last < 800) throw httpError(429, "Calma! Espere um instante entre as rolagens.");
       rollLimiter.set(user.uid, Date.now());
       const body = await readJson(req);
       const profile = await store.getProfile(user.uid).catch(() => ({}));
+      if (state.discord_token_hash) {
+        bot.enqueue(id, cleanRoll(body, profile, user));
+        if (!url) return send(res, 200, { ok: true, bot: bot.listening(id) }, cors);
+      }
       const r = await fetch(`${url}?wait=false`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -350,6 +382,22 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
         throw httpError(502, "O Discord não aceitou a rolagem agora.");
       }
       return send(res, 200, { ok: true }, cors);
+    }
+
+    // /api/groups/:id/discord/code  -> código para /aniquimator vincular (15 min)
+    if (p[1] === "discord" && p[2] === "code" && p.length === 3 && method === "POST") {
+      await loadGroup(id, user, { owner: true });
+      const code = newLinkCode();
+      await groups.setDiscordCode(id, code, Date.now() + 15 * 60 * 1000);
+      return send(res, 200, { code, expiresIn: 15 * 60 }, cors);
+    }
+
+    // /api/groups/:id/discord  DELETE -> desvincula o canal do bot
+    if (p[1] === "discord" && p.length === 2 && method === "DELETE") {
+      await loadGroup(id, user, { owner: true });
+      await groups.unlinkDiscord(id);
+      bot.forget(id);
+      return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
     }
 
     // /api/groups/:id/members/:uid
@@ -397,6 +445,45 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
         { token: auth.createSession(user), user: { ...user, name: profile.name || user.name, picture: profile.picture || user.picture } },
         cors
       );
+    }
+
+    // ---- Bot DRolling (autenticado pelo token de cada canal vinculado) ----
+    if (parts[1] === "bot") {
+      if (parts[2] === "link" && method === "POST") {
+        const body = await readJson(req);
+        const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (code.length !== 8) throw httpError(400, "Código inválido.");
+        const group = await groups.groupByDiscordCode(code);
+        if (!group) throw httpError(404, "Código inválido ou expirado. Gere outro no grupo do Aniquimator.");
+        const token = newToken();
+        const channel = {
+          guildId: String(body.guildId || "").slice(0, 32),
+          guildName: String(body.guildName || "").slice(0, 100),
+          channelId: String(body.channelId || "").slice(0, 32),
+          channelName: String(body.channelName || "").slice(0, 100),
+          linkedAt: Date.now(),
+        };
+        await groups.linkDiscord(group.id, hashToken(token), channel);
+        bot.forget(group.id);
+        bot.remember(hashToken(token), group.id);
+        return send(res, 200, { token, group: { id: group.id, name: group.name } }, cors);
+      }
+      if (parts[2] === "poll" && method === "POST") {
+        const body = await readJson(req);
+        const tokens = (Array.isArray(body.tokens) ? body.tokens : []).filter((t) => typeof t === "string" && t.length < 100);
+        const wait = Math.max(0, Math.min(Number(body.wait) || 0, 25)) * 1000;
+        return send(res, 200, await bot.poll(tokens, wait), cors);
+      }
+      if (parts[2] === "unlink" && method === "POST") {
+        const body = await readJson(req);
+        const g = await groups.groupByDiscordToken(hashToken(String(body.token || "")));
+        if (g) {
+          await groups.unlinkDiscord(g.id);
+          bot.forget(g.id);
+        }
+        return send(res, 200, { ok: true }, cors);
+      }
+      throw httpError(404, "Rota não encontrada.");
     }
 
     const user = requireUser(req);
