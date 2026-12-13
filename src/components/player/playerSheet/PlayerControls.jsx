@@ -1,3 +1,4 @@
+import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import { Backpack, BedDouble, Coins, Droplet, Feather, Heart, Minus, Plus, Swords } from "lucide-react";
@@ -209,14 +210,20 @@ export default function PlayerControls({ player, setPlayer }) {
                 changeZenit(1);
               }}
             >
-              <input
-                value={zenit}
-                onChange={(e) => setZenit(e.target.value.replace(/\D/g, "").slice(0, 8))}
-                inputMode="numeric"
-                placeholder="Valor"
-                aria-label="Valor em zênites"
-                className="h-8 w-20 rounded-lg border bg-background px-2 text-center text-sm tabular-nums outline-none focus:border-primary focus:ring-[3px] focus:ring-ring/25"
-              />
+              <div className="flex h-9 w-28 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
+                <input
+                  value={zenit}
+                  onChange={(e) => setZenit(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  inputMode="numeric"
+                  placeholder="Valor"
+                  aria-label="Valor em zênites"
+                  className="min-w-0 flex-1 bg-transparent px-2 text-center text-sm tabular-nums outline-none"
+                />
+                <SpinButtons
+                  label="valor em zênites"
+                  onStep={(n) => setZenit((z) => String(Math.max(0, Math.min(99999999, (parseInt(z, 10) || 0) + n)) || ""))}
+                />
+              </div>
               <Button type="button" variant="outline" size="sm" className="text-rose-600 dark:text-rose-400" onClick={() => changeZenit(-1)} disabled={!zenit}>
                 Gastar
               </Button>

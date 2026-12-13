@@ -47,7 +47,6 @@ import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
-import GenericRolls from "../../components/player/playerSheet/GenericRolls";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
@@ -441,23 +440,12 @@ export default function PlayerEdit() {
         {/* Compact View Toggle - only show when on Player Sheet tab */}
         {openTab === 0 && (
           <Grid container spacing={1} sx={{ mb: 2, paddingX: 1 }}>
-            <Grid item xs={isSmallScreen ? 10 : 6}>
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={takeScreenshot}
-                style={{ width: "100%" }}
-                startIcon={<Download />}
-              >
-                {t("Download Character Sheet")}
-              </Button>
-            </Grid>
-            <Grid item xs={isSmallScreen ? 2 : 6}>
+            <Grid item xs={12} sx={{ display: "flex", justifyContent: "flex-end" }}>
               <Button
                 variant="outlined"
                 color="primary"
                 onClick={() => setCompactView(!compactView)}
-                style={{ width: "100%" }}
+                size="small"
                 sx={{ display: isSmallScreen ? "none" : "flex" }}
               >
                 {compactView
@@ -470,7 +458,7 @@ export default function PlayerEdit() {
                 <IconButton
                   onClick={() => setCompactView(!compactView)}
                   color="primary"
-                  sx={{ display: "flex", mx: "auto" }}
+                  sx={{ display: "flex" }}
                 >
                   {compactView ? (
                     <FullscreenTwoTone />
@@ -503,40 +491,17 @@ export default function PlayerEdit() {
             </Grid>
           ) : (
             <div id="character-sheet">
-              {/* Painel novo na tela. Na imagem do "Download Character Sheet"
-                  o clone troca o painel pelo cartão clássico (veja onclone),
-                  porque o html2canvas não entende as cores do Tailwind v4. */}
               <CharacterOverview
                 player={playerTemp}
                 setPlayer={setPlayerTemp}
                 isEditMode={isOwner}
               />
-              <div
-                data-export-only=""
-                aria-hidden="true"
-                style={{ position: "fixed", left: -20000, top: 0, width: 1400, visibility: "hidden", pointerEvents: "none" }}
-              >
-                <PlayerCard
-                  player={playerTemp}
-                  setPlayer={setPlayerTemp}
-                  isEditMode={false}
-                  isCharacterSheet={false}
+              <div style={{ paddingTop: 8 }}>
+                <BattleModeToggle
+                  battleMode={battleMode}
+                  setBattleMode={setBattleMode}
                 />
-                <Divider sx={{ my: 1 }} />
-                <PlayerNumbers player={playerTemp} isEditMode={false} />
               </div>
-              <Divider sx={{ my: 1 }} />
-              <Grid container spacing={1} sx={{ py: 1 }}>
-                <Grid item xs={9} sm={10} md={11}>
-                  <BattleModeToggle
-                    battleMode={battleMode}
-                    setBattleMode={setBattleMode}
-                  />
-                </Grid>
-                <Grid item xs={3} sm={2} md={1}>
-                  <GenericRolls player={playerTemp} isEditMode={isOwner} />
-                </Grid>
-              </Grid>
               {!battleMode && (
                 <>
                   <PlayerTraits player={playerTemp} isEditMode={isOwner} />

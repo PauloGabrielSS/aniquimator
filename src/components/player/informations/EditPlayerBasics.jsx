@@ -1,4 +1,5 @@
 import ImagePicker from "../../shell/ImagePicker";
+import SpinButtons from "../../shell/SpinButtons";
 import React, { useCallback, useState } from "react";
 import { Add, Remove } from "@mui/icons-material";
 import {
@@ -274,14 +275,24 @@ export default function EditPlayerBasics({
                   onChangeInfo("zenit")(value === "" ? 0 : parseInt(value, 10));
                 }
               }}
-              type="number"
+              inputProps={{ inputMode: "numeric" }}
               InputProps={{
                 readOnly: !isEditMode,
                 endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton>
-                      <ZenitIcon style={{ width: "28px", height: "28px" }} />
-                    </IconButton>
+                  <InputAdornment position="end" sx={{ height: "auto", maxHeight: "none", alignSelf: "stretch", gap: 0.5 }}>
+                    <ZenitIcon style={{ width: "26px", height: "26px" }} />
+                    {isEditMode && (
+                      <SpinButtons
+                        label="zênites"
+                        className="my-0.5 rounded-md border"
+                        onStep={(n) =>
+                          setPlayer((prev) => ({
+                            ...prev,
+                            info: { ...prev.info, zenit: Math.max(0, Math.min(99999999, (prev.info.zenit || 0) + n)) },
+                          }))
+                        }
+                      />
+                    )}
                   </InputAdornment>
                 ),
               }}

@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Snail,
-  Orbit,
-  Bone,
+  HeartCrack,
   Tornado,
   Flame,
   Biohazard,
@@ -80,11 +79,57 @@ function BoneBroken({ className, ...props }) {
   );
 }
 
+/** EXP com barra até o próximo nível (10 EXP por nível). */
+function ExpPill({ exp, level }) {
+  const ready = exp >= 10;
+  const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
+  const maxed = (level ?? 0) >= 50;
+  return (
+    <Hint
+      title="Experiência"
+      lines={[
+        maxed ? "Nível máximo alcançado." : ready ? "Pronto para subir de nível! Suba na aba Informações." : `Faltam ${10 - exp} EXP para o nível ${(level ?? 0) + 1}.`,
+        "Com 10 EXP você sobe de nível (os 10 são gastos).",
+      ]}
+    >
+      <span
+        tabIndex={0}
+        className={cn(
+          "inline-flex cursor-help items-center gap-1.5 rounded-full border px-2 py-0.5",
+          ready && !maxed && "border-amber-500/60 bg-amber-500/10"
+        )}
+      >
+        <Star className={cn("size-3.5", ready && !maxed ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} />
+        EXP
+        <span
+          className="relative h-1.5 w-14 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={10}
+          aria-valuenow={Math.min(exp, 10)}
+          aria-label="Progresso até o próximo nível"
+        >
+          <motion.span
+            className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
+            initial={false}
+            animate={{ width: `${pct}%` }}
+            transition={{ type: "spring", stiffness: 160, damping: 24 }}
+          />
+        </span>
+        <b className="tabular-nums">
+          {exp}
+          <span className="font-normal text-muted-foreground">/10</span>
+        </b>
+      </span>
+    </Hint>
+  );
+}
+
 const CONDITION_ICON = {
   slow: Snail,
-  dazed: Orbit,
+  dazed: Tornado,
   weak: BoneBroken,
-  shaken: Tornado,
+  shaken: HeartCrack,
   enraged: Flame,
   poisoned: Biohazard,
 };
@@ -278,11 +323,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
                 <Feather className="size-3.5 text-muted-foreground" /> Fabula <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
               </span>
             </Hint>
-            <Hint title="Experiência" lines={["Com 10 EXP você sobe de nível."]}>
-              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
-                <Star className="size-3.5 text-muted-foreground" /> EXP <b className="tabular-nums">{info.exp ?? 0}</b>
-              </span>
-            </Hint>
+            <ExpPill exp={info.exp ?? 0} level={player.lvl} />
             <Hint title="Zênites" lines={["Dinheiro do personagem."]}>
               <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
                 <Coins className="size-3.5 text-muted-foreground" /> <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b> z
