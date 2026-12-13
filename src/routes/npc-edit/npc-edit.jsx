@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { goTo } from "@/lib/appUrl";
 import { useParams, useLocation } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -208,7 +209,7 @@ export default function NpcEdit() {
 
     addDoc(ref, data)
       .then(function (docRef) {
-        window.location.href = `/npc-gallery/${docRef.id}`;
+        goTo(`/npc-gallery/${docRef.id}`);
       })
       .catch(function (error) {
         console.error("Error adding document: ", error);

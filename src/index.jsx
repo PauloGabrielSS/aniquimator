@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route } from "react-router-dom";
+import { upgradeLegacyUrl } from "./lib/appUrl";
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/build";
@@ -74,7 +75,7 @@ const App = () => {
         <CssBaseline />
         <TooltipProvider delayDuration={300}>
         <LoginGate>
-        <BrowserRouter>
+        <HashRouter>
           <LocalUploadPrompt />
           <ErrorBoundary>
             <Routes>
@@ -193,7 +194,7 @@ const App = () => {
               />
             </Routes>
           </ErrorBoundary>
-        </BrowserRouter>
+        </HashRouter>
         </LoginGate>
         <Toaster />
         </TooltipProvider>
@@ -208,6 +209,7 @@ const Root = () => (
   </AppThemeProvider>
 );
 
+upgradeLegacyUrl();
 const root = document.getElementById("root");
 const rootElement = ReactDOM.createRoot(root);
 rootElement.render(<Root />);

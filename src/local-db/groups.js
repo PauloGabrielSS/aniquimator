@@ -2,6 +2,7 @@
 // Só funcionam no modo nuvem (com login).
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
 import { api } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
@@ -145,7 +146,7 @@ export async function removeMember(id, uid, { self = false } = {}) {
 
 /** Link que o mestre compartilha com a mesa. */
 export function inviteLink(code) {
-  return `${window.location.origin}/join/${code}`;
+  return appUrl(`/join/${code}`);
 }
 
 /** Código no formato ABCD-EF23 (mais fácil de ditar). */

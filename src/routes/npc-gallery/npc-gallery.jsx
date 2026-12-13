@@ -1,3 +1,4 @@
+import { appUrl, goTo } from "@/lib/appUrl";
 import {
   Link as RouterLink,
   useSearchParams,
@@ -274,7 +275,7 @@ function Personal({ user }) {
       if (window.confirm("Are you sure you want to copy?")) {
         addDoc(ref, data)
           .then(function (docRef) {
-            window.location.href = `/npc-gallery/${docRef.id}`;
+            goTo(`/npc-gallery/${docRef.id}`);
           })
           .catch(function (error) {
             console.error("Error adding document: ", error);
@@ -298,8 +299,7 @@ function Personal({ user }) {
   };
 
   const shareNpc = async (id) => {
-    const baseUrl = window.location.href.replace(/\/[^/]+$/, "");
-    const fullUrl = `${baseUrl}/npc-gallery/${id}`;
+    const fullUrl = appUrl(`/npc-gallery/${id}`);
     await navigator.clipboard.writeText(fullUrl);
     setOpen(true);
   };

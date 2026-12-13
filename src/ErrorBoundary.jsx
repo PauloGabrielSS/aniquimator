@@ -47,7 +47,7 @@ class ErrorBoundary extends Component {
           o problema continuar, copie os detalhes abaixo e mande para quem cuida do Aniquimator.
         </Typography>
         <Stack direction="row" spacing={1} sx={{ mb: 3 }}>
-          <Button variant="contained" onClick={() => (window.location.href = "/")}>
+          <Button variant="contained" onClick={() => (window.location.href = "/#/")}>
             Voltar ao início
           </Button>
           <Button variant="outlined" onClick={() => window.location.reload()}>

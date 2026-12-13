@@ -1,3 +1,4 @@
+import { appUrl, goTo } from "@/lib/appUrl";
 import {
   query,
   collection,
@@ -307,7 +308,7 @@ function Personal({ user }) {
       if (window.confirm("Are you sure you want to copy?")) {
         addDoc(ref, data)
           .then(function (docRef) {
-            window.location.href = `/pc-gallery/${docRef.id}`;
+            goTo(`/pc-gallery/${docRef.id}`);
           })
           .catch(function (error) {
             console.error("Error adding document: ", error);
@@ -330,8 +331,7 @@ function Personal({ user }) {
 
 
   const sharePlayer = async (id) => {
-    const baseUrl = window.location.href.replace(/\/[^/]+$/, "");
-    const fullUrl = `${baseUrl}/pc-gallery/${id}`;
+    const fullUrl = appUrl(`/pc-gallery/${id}`);
     await navigator.clipboard.writeText(fullUrl);
     setOpen(true);
   };

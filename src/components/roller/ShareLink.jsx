@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { appUrl } from "@/lib/appUrl";
 import {
   Card,
   IconButton,
@@ -13,7 +14,7 @@ import { useTranslate } from "../../translation/translate";
 
 export default function ShareLink({ scope }) {
   const { t } = useTranslate();
-  const url = window.location.origin + "/roller/" + scope;
+  const url = appUrl(`/roller/${scope}`);
 
   const [snackBarOpen, setSnackbarOpen] = useState(false);
 
