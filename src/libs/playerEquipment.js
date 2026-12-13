@@ -46,7 +46,7 @@ function customStats(w, secondary) {
   return { damage, precision, martial };
 }
 
-function normalizeCustom(w) {
+export function normalizeCustom(w) {
   const transforming = (w.customizations || []).some((c) => c.name === "weapon_customization_transforming");
   const secondary = transforming && w.activeForm === "secondary";
   const s = customStats(w, secondary);

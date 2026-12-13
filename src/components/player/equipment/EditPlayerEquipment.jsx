@@ -1,22 +1,14 @@
 import React, { useRef } from "react";
 import { useTheme } from "@mui/material/styles";
-import { Paper, Grid, Button, Divider } from "@mui/material";
-import { UploadFile } from "@mui/icons-material";
 import { useTranslate } from "../../../translation/translate";
 import useUploadJSON from "../../../hooks/useUploadJSON";
-import CustomHeader from "../../common/CustomHeader";
-import PlayerWeapons from "./weapons/PlayerWeapons";
-import PlayerCustomWeapons from "./customWeapons/PlayerCustomWeapons";
-import PlayerArmor from "./armor/PlayerArmor";
-import PlayerShields from "./shields/PlayerShields";
-import PlayerAccessories from "./accessories/PlayerAccessories";
+import EquipmentInventory from "./EquipmentInventory";
 import PlayerWeaponModal from "./weapons/PlayerWeaponModal";
 import PlayerCustomWeaponModal from "./customWeapons/PlayerCustomWeaponModal";
 import PlayerArmorModal from "./armor/PlayerArmorModal";
 import PlayerShieldModal from "./shields/PlayerShieldModal";
 import PlayerAccessoryModal from "./accessories/PlayerAccessoryModal";
 
-import { MeleeIcon, ArmorIcon, ShieldIcon, AccessoryIcon } from "../../icons";
 
 export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
@@ -355,150 +347,28 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
 
   return (
     <>
-      {isEditMode ? (
-        <>
-          <Paper
-            elevation={3}
-            sx={{
-              p: "15px",
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-            }}
-          >
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <CustomHeader
-                  type="top"
-                  headerText={t("Equipment")}
-                  showIconButton={false}
-                />
-              </Grid>
-              <Grid container justifyContent="center" spacing={2}>
-                <Grid item xs={6} sm={2.4} container justifyContent="center">
-                  <Button
-                    variant="contained"
-                    onClick={handleOpenNewWeapon}
-                    startIcon={<MeleeIcon />}
-                    size="small"
-                  >
-                    {t("Add Weapon")}
-                  </Button>
-                </Grid>
-                <Grid item xs={6} sm={2.4} container justifyContent="center">
-                  <Button
-                    variant="contained"
-                    onClick={handleOpenNewCustomWeapon}
-                    startIcon={<MeleeIcon />}
-                    size="small"
-                  >
-                    {t("Add Custom Weapon")}
-                  </Button>
-                </Grid>
-                <Grid item xs={6} sm={2.4} container justifyContent="center">
-                  <Button
-                    variant="contained"
-                    onClick={handleOpenNewArmor}
-                    startIcon={<ArmorIcon />}
-                    disabled={player.armor && player.armor.length >= 10}
-                    size="small"
-                  >
-                    {t("Add Armor")}
-                  </Button>
-                </Grid>
-                <Grid item xs={6} sm={2.4} container justifyContent="center">
-                  <Button
-                    variant="contained"
-                    onClick={handleOpenNewShield}
-                    startIcon={<ShieldIcon />}
-                    disabled={player.shields && player.shields.length >= 10}
-                    size="small"
-                  >
-                    {t("Add Shield")}
-                  </Button>
-                </Grid>
-                <Grid item xs={6} sm={2.4} container justifyContent="center">
-                  <Button
-                    variant="contained"
-                    onClick={handleOpenNewAccessory}
-                    startIcon={<AccessoryIcon />}
-                    disabled={
-                      player.accessories && player.accessories.length >= 10
-                    }
-                    size="small"
-                  >
-                    {t("Add Accessory")}
-                  </Button>
-                </Grid>
-                <Grid item xs={12} container justifyContent="center">
-                  <Button
-                    variant="outlined"
-                    onClick={handleUploadJSON}
-                    startIcon={<UploadFile />}
-                    size="small"
-                  >
-                    {t("Upload JSON")}
-                  </Button>
-                </Grid>
-              </Grid>
-            </Grid>
-          </Paper>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            style={{ display: 'none' }}
-            onChange={handleFileUpload}
-          />
-          <Divider sx={{ my: 2 }} />
-        </>
-      ) : null}
-
-      <PlayerWeapons
+      <EquipmentInventory
         player={player}
-        weapons={player.weapons || []}
-        onEditWeapon={handleEditWeapon}
-        onDeleteWeapon={handleDeleteWeapon}
-        onEquipWeapon={handleEquipWeapon}
+        setPlayer={setPlayer}
         isEditMode={isEditMode}
+        onAdd={(kind) =>
+          ({ weapon: handleOpenNewWeapon, custom: handleOpenNewCustomWeapon, armor: handleOpenNewArmor, shield: handleOpenNewShield, accessory: handleOpenNewAccessory })[kind]()
+        }
+        onEdit={(kind, i) =>
+          ({ weapon: handleEditWeapon, custom: handleEditCustomWeapon, armor: handleEditArmor, shield: handleEditShield, accessory: handleEditAccessory })[kind](i)
+        }
+        onDelete={(kind, i) =>
+          ({ weapon: handleDeleteWeapon, custom: handleDeleteCustomWeapon, armor: handleDeleteArmor, shield: handleDeleteShield, accessory: handleDeleteAccessory })[kind](i)
+        }
+        onUpload={handleUploadJSON}
       />
-
-      <PlayerCustomWeapons
-        player={player}
-        customWeapons={player.customWeapons || []}
-        onEditCustomWeapon={handleEditCustomWeapon}
-        onDeleteCustomWeapon={handleDeleteCustomWeapon}
-        onEquipCustomWeapon={handleEquipCustomWeapon}
-        isEditMode={isEditMode}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        style={{ display: "none" }}
+        onChange={handleFileUpload}
       />
-
-      <PlayerArmor
-        player={player}
-        armor={player.armor || []}
-        onEditArmor={handleEditArmor}
-        onDeleteArmor={handleDeleteArmor}
-        onEquipArmor={handleEquipArmor}
-        isEditMode={isEditMode}
-      />
-
-      <PlayerShields
-        player={player}
-        shields={player.shields || []}
-        onEditShield={handleEditShield}
-        onDeleteShield={handleDeleteShield}
-        onEquipShield={handleEquipShield}
-        isEditMode={isEditMode}
-      />
-
-      <PlayerAccessories
-        player={player}
-        accessories={player.accessories || []}
-        onEditAccessory={handleEditAccessory}
-        onDeleteAccessory={handleDeleteAccessory}
-        onEquipAccessory={handleEquipAccessory}
-        isEditMode={isEditMode}
-      />
-
       {/* Modals */}
       <PlayerWeaponModal
         open={openNewWeapon}

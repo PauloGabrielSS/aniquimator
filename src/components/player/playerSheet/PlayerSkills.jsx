@@ -6,6 +6,7 @@ import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
+import { ClassBadge } from "../../../libs/classIcons";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
@@ -78,7 +79,7 @@ export default function PlayerSkills({ player }) {
         if (c.heroic?.name) {
           skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, isHomebrew: true });
         }
-        return { name: t(c.name), lvl: c.lvl, skills };
+        return { key: c.name, name: t(c.name), lvl: c.lvl, mastered: c.lvl >= 10, skills };
       })
       .filter((g) => g.skills.length > 0);
   }, [player.classes, t]);
@@ -120,7 +121,8 @@ export default function PlayerSkills({ player }) {
         {filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {g.name}
+              <ClassBadge name={g.key} size="sm" mastered={g.mastered} />
+              <span className="text-sm normal-case tracking-normal text-foreground">{g.name}</span>
               <span className="rounded-md bg-muted px-1.5 py-px text-[10px] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />
             </p>
