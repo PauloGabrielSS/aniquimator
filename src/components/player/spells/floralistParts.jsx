@@ -135,12 +135,15 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const treeLvl = skillLevel(player, "TreeOfLife");
   const martialLvl = skillLevel(player, "BattleGardening");
   const [note, setNote] = React.useState(null);
+  const [useMp, setUseMp] = React.useState(true);
   const can = editable && !!onUpdate;
 
   const plant = (s) => {
-    if (onSpendMp) onSpendMp(20);
+    const paid = useMp && onSpendMp;
+    if (paid) onSpendMp(20);
     onUpdate({ currentMagiseed: s });
-    setNote(martialLvl ? `Plantou ${seedName(s, t)}. Jardinagem Marcial: faça um ataque livre ou um feitiço de até ${5 + martialLvl * 5} PM sem usar ação (RA conta como 0).` : `Plantou ${seedName(s, t)} (ação + 20 PM).`);
+    const cost = paid ? " (−20 PM)" : "";
+    setNote(martialLvl ? `Plantou ${seedName(s, t)}${cost}. Jardinagem Marcial: faça um ataque livre ou um feitiço de até ${5 + martialLvl * 5} PM sem usar ação (RA conta como 0).` : `Plantou ${seedName(s, t)}${cost}.`);
   };
   const graft = (s) => {
     onUpdate({ currentMagiseed: s });
@@ -227,7 +230,12 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
       {/* Magissementes conhecidas */}
       <div className="flex items-center gap-2 text-xs">
         <span className="font-semibold uppercase tracking-wide text-muted-foreground">Magissementes conhecidas ({known.length})</span>
-        {can && mp != null && <span className="ml-auto flex items-center gap-1 text-muted-foreground"><Droplet className="size-3.5 text-sky-500" /> {mp} PM</span>}
+        {can && onSpendMp && (
+          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-muted-foreground">
+            <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+            <Droplet className="size-3.5 text-sky-500" /> Gastar PM ao plantar{mp != null ? ` (tem ${mp})` : ""}
+          </label>
+        )}
       </div>
       {known.length === 0 ? (
         <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nenhuma magissemente conhecida. Cada nível de Cloromancia ensina uma.</p>
@@ -239,8 +247,8 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
             if (can && !here) {
               if (!seed) {
                 action = (
-                  <Button size="sm" onClick={() => plant(s)} disabled={mp != null && onSpendMp && mp < 20} className="shrink-0 bg-emerald-600 text-white hover:bg-emerald-700" title="Cloromancia: ação + 20 PM">
-                    <Sprout className="size-3.5" /> 20 PM
+                  <Button size="sm" onClick={() => plant(s)} disabled={useMp && mp != null && onSpendMp && mp < 20} className="shrink-0 bg-emerald-600 text-white hover:bg-emerald-700" title={useMp ? "Cloromancia: ação + 20 PM" : "Plantar sem gastar PM"}>
+                    <Sprout className="size-3.5" /> {useMp && onSpendMp ? "20 PM" : "Plantar"}
                   </Button>
                 );
               } else if (T >= 1) {
