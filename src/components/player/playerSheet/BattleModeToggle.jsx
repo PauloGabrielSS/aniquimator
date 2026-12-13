@@ -27,7 +27,7 @@ export default function BattleModeToggle({ battleMode, setBattleMode }) {
             aria-selected={active}
             onClick={() => setBattleMode(o.value)}
             className={cn(
-              "relative flex min-w-0 items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              "relative flex min-w-0 items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-center outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
               active ? "text-foreground" : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
             )}
           >
@@ -46,14 +46,13 @@ export default function BattleModeToggle({ battleMode, setBattleMode }) {
             >
               <Icon className="size-4" />
             </span>
-            <span className="relative min-w-0">
+            <span className="relative min-w-0 text-left">
               <span className="block truncate text-sm font-semibold">
                 <span className="sm:hidden">{o.short}</span>
                 <span className="hidden sm:inline">{o.label}</span>
               </span>
               <span className="hidden truncate text-xs text-muted-foreground md:block">{o.hint}</span>
             </span>
-            {active && <span className="relative ml-auto hidden size-2 shrink-0 rounded-full bg-primary lg:block" aria-hidden="true" />}
           </button>
         );
       })}

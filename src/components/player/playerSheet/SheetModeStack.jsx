@@ -1,0 +1,46 @@
+import React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+const container = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.045, delayChildren: 0.02 } },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: "easeIn" } },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 14, scale: 0.985, filter: "blur(4px)" },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: "blur(0px)",
+    transition: { type: "spring", stiffness: 380, damping: 32, mass: 0.7 },
+  },
+};
+
+/** Abre fragmentos (<>...</>) para animar cada card separadamente. */
+function flatten(children) {
+  return React.Children.toArray(children).flatMap((c) =>
+    React.isValidElement(c) && c.type === React.Fragment ? flatten(c.props.children) : [c]
+  );
+}
+
+/**
+ * Troca suave entre a ficha de informações e a de combate:
+ * os cards antigos somem juntos e os novos entram um após o outro.
+ */
+export default function SheetModeStack({ mode, children }) {
+  const reduce = useReducedMotion();
+  const cards = flatten(children);
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={mode} variants={container} initial="hidden" animate="show" exit="exit">
+        {cards.map((child, i) => (
+          <motion.div key={child.key ?? i} variants={reduce ? undefined : item} style={{ transformOrigin: "50% 0%" }}>
+            {child}
+          </motion.div>
+        ))}
+      </motion.div>
+    </AnimatePresence>
+  );
+}

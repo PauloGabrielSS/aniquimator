@@ -46,6 +46,7 @@ import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEqu
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
+import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
@@ -502,6 +503,7 @@ export default function PlayerEdit() {
                   setBattleMode={setBattleMode}
                 />
               </div>
+              <SheetModeStack mode={battleMode ? "battle" : "info"}>
               {!battleMode && (
                 <>
                   <PlayerTraits player={playerTemp} isEditMode={isOwner} />
@@ -524,7 +526,7 @@ export default function PlayerEdit() {
                 </>
               )}
               {isOwner && battleMode ? (
-                <PlayerControls player={playerTemp} setPlayer={setPlayerTemp} />
+                <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} />
               ) : null}
               {battleMode && (
                 <>
@@ -605,6 +607,7 @@ export default function PlayerEdit() {
                   />
                 </>
               )}
+              </SheetModeStack>
             </div>
           )}
         </TabPanel>
