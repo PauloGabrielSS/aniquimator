@@ -8,6 +8,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
 import { BookOpen, Plus, WandSparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import SpellBookPicker, { bookSpellsFor } from "./SpellBookPicker";
 
 /** Nomes dos tipos de feitiço de classe. */
 export const SPELL_TYPE_LABELS = {
@@ -86,6 +87,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
 
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedSpell, setSelectedSpell] = useState(null);
+  const [bookPickerOpen, setBookPickerOpen] = useState(false);
 
   const [openSpellDefaultModal, setOpenSpellDefaultModal] = useState(false);
   const [openSpellArcanistModal, setOpenSpellArcanistModal] = useState(false);
@@ -660,8 +662,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         return cls;
       }),
     }));
-    setSelectedClass(null);
-    setSelectedSpell(null);
+    // A seleção continua para poder adicionar vários feitiços seguidos.
   };
 
   const handleEditDefaultSpell = (spell, spellClass, spellIndex) => {
@@ -1214,16 +1215,61 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                   </div>
                 </div>
               )}
-              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-                <UIButton type="button" size="sm" disabled={!selectedSpell} onClick={() => addNewSpell(selectedSpell)}>
-                  <Plus /> {selectedSpell === "default" ? "Novo feitiço em branco" : selectedSpell ? `Adicionar ${typeLabel(selectedSpell)}` : "Adicionar"}
-                </UIButton>
-                <UIButton type="button" variant="outline" size="sm" disabled={!selectedClass} onClick={() => setOpenCompendiumModal(true)}>
-                  <BookOpen /> Do compêndio
-                </UIButton>
-                {!selectedClass && <span className="text-xs text-muted-foreground">Escolha uma classe acima.</span>}
-                {selectedClass && !selectedSpell && <span className="text-xs text-muted-foreground">Escolha o tipo, ou busque no compêndio.</span>}
-              </div>
+              {selectedClass && selectedSpell && (
+                <div className="space-y-1.5 border-t pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">3. Como adicionar</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => addNewSpell(selectedSpell)}
+                      className="group flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/5"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                        <Plus className="size-5" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold">Criar do zero</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {selectedSpell === "default"
+                            ? "Feitiço em branco: você define nome, custo, alvo, duração e efeito. O editor abre em seguida."
+                            : String(selectedSpell).startsWith("arcanist")
+                              ? "Arcano em branco. No editor dá para escolher um Arcano dos livros e preencher tudo."
+                              : `Adiciona ${typeLabel(selectedSpell)} em branco para você configurar.`}
+                        </span>
+                      </span>
+                    </button>
+                    {selectedSpell === "default" &&
+                      (() => {
+                        const count = bookSpellsFor(selectedClass).length;
+                        return (
+                          <button
+                            type="button"
+                            disabled={!count}
+                            onClick={() => setBookPickerOpen(true)}
+                            className="group flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-transparent"
+                          >
+                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground shadow-sm">
+                              <BookOpen className="size-5" />
+                            </span>
+                            <span>
+                              <span className="block text-sm font-semibold">Escolher da classe</span>
+                              <span className="block text-xs text-muted-foreground">
+                                {count
+                                  ? `${count} feitiços prontos de ${t(selectedClass)} no livro, com ícone e prévia. Adicione vários de uma vez.`
+                                  : `Ainda não há feitiços prontos de ${t(selectedClass)} cadastrados. Use “Criar do zero”.`}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })()}
+                  </div>
+                </div>
+              )}
+              {(!selectedClass || !selectedSpell) && (
+                <p className="border-t pt-3 text-xs text-muted-foreground">
+                  {!selectedClass ? "Escolha uma classe acima." : "Escolha o tipo acima."}
+                </p>
+              )}
             </div>
           )}
         </SectionCard>
@@ -2014,6 +2060,19 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
         deck={{ ...spellBeingEdited, index: editingSpellIndex }}
+      />
+      <SpellBookPicker
+        open={bookPickerOpen}
+        onOpenChange={(v) => {
+          setBookPickerOpen(v);
+          if (!v) {
+            setSelectedClass(null);
+            setSelectedSpell(null);
+          }
+        }}
+        className={selectedClass}
+        owned={(player.classes.find((c) => c.name === selectedClass)?.spells || []).map((sp) => sp.name)}
+        onAdd={(spell) => addSpellFromCompendium(spell)}
       />
       <SpellCompendiumModal
         open={openCompendiumModal}

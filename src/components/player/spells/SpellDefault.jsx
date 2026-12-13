@@ -36,6 +36,7 @@ export default function SpellDefault({
   isEditMode,
   spell,
   icon,
+  action,
 }) {
   const { t } = useTranslate();
   const a1 = attributes[attr1]?.shortcaps;
@@ -152,6 +153,7 @@ export default function SpellDefault({
             {maxTargets !== 1 ? `${mp} PM por alvo${maxTargets > 1 ? ` (até ${maxTargets} alvos)` : ""}` : `Custa ${mp} PM`}
           </TooltipContent>
         </Tooltip>
+        {action}
         {isEditMode && (
           <button
             type="button"
