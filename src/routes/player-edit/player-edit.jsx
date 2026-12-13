@@ -618,19 +618,19 @@ export default function PlayerEdit() {
             updateMaxStats={updateMaxStats}
             isEditMode={isOwner}
           />
-          <Divider sx={{ my: 1 }} />
+          <div style={{ height: 12 }} />
           <EditPlayerTraits
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-          <Divider sx={{ my: 1 }} />
+          <div style={{ height: 12 }} />
           <EditPlayerBonds
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-          <Divider sx={{ my: 1 }} />
+          <div style={{ height: 12 }} />
           <EditPlayerQuirk
             player={playerTemp}
             setPlayer={setPlayerTemp}

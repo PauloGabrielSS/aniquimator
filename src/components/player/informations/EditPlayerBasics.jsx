@@ -1,558 +1,321 @@
+import React, { useEffect, useState } from "react";
+import Confetti from "react-confetti";
+import { motion } from "motion/react";
+import { ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
 import SpinButtons from "../../shell/SpinButtons";
-import React, { useCallback, useState } from "react";
-import { Add, Remove } from "@mui/icons-material";
-import {
-  FormControl,
-  Grid,
-  IconButton,
-  TextField,
-  useTheme,
-  Paper,
-  Button,
-  InputAdornment,
-  Snackbar,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Typography,
-} from "@mui/material";
-import { useTranslate } from "../../../translation/translate";
 import CustomTextarea from "../../common/CustomTextarea";
-import CustomHeader from "../../common/CustomHeader";
-import ZenitIcon  from "../../svgs/zenit.svg?react";
-import ExpIcon  from "../../svgs/exp.svg?react";
-import ExpDisabledIcon  from "../../svgs/exp_disabled.svg?react";
-import FabulaIcon  from "../../svgs/fabula.svg?react";
-import { Code } from "@mui/icons-material";
-import ReactMarkdown from "react-markdown";
-import Confetti from "react-confetti";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
-export default function EditPlayerBasics({
-  player,
-  setPlayer,
-  updateMaxStats,
-  isEditMode,
-}) {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
+const MIN_LVL = 5;
+const MAX_LVL = 50;
 
-  const [imgUrlTemp, setImgUrlTemp] = React.useState(player.info.imgurl);
-
-  const [isImageError, setIsImageError] = React.useState(false);
-  const [errorMessage, setErrorMessage] = React.useState("");
-  const [open, setOpen] = React.useState(false);
-
-  const [showConfetti, setShowConfetti] = useState(false);
-
-  const handleClose = () => {
-    setOpen(false);
-  };
-
-  const onChange = useCallback(
-    (key) => (e) => {
-      setPlayer((prevState) => ({
-        ...prevState,
-        [key]: e.target.value,
-      }));
-    },
-    [setPlayer]
-  );
-
-  const onChangeInfo = useCallback(
-    (key) => (value) => {
-      setPlayer((prevState) => ({
-        ...prevState,
-        info: {
-          ...prevState.info,
-          [key]: value,
-        },
-      }));
-    },
-    [setPlayer]
-  );
-
-  const checkImageSize = useCallback(async (imageUrl) => {
-    try {
-      const response = await fetch(imageUrl);
-      if (!response.ok) {
-        setIsImageError(true);
-        setErrorMessage(
-          `Failed to fetch image: ${response.status} ${response.statusText}`
-        );
-        throw new Error(
-          `Failed to fetch image: ${response.status} ${response.statusText}`
-        );
-      }
-      const blob = await response.blob();
-      if (blob.size > 5 * 1024 * 1024) {
-        // 5MB
-        setIsImageError(true);
-        setErrorMessage("Error: Image size is too large, max 5MB");
-        return false;
-      } else {
-        setIsImageError(false);
-        setErrorMessage("");
-        return true;
-      }
-    } catch (error) {
-      console.error("Error: ", error);
-      setIsImageError(true);
-      setErrorMessage(`Error: ${error.message}`);
-    }
-  }, []);
-
-  const handleLevelUp = () => {
-    setShowConfetti(true);
-  };
-
-  const handleCloseLevelUp = () => {
-    setShowConfetti(false);
-  };
-
+/** Card com título no topo, no mesmo estilo dos outros painéis novos. */
+export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
   return (
-    <Paper
-      elevation={3}
-      sx={{
-        p: "15px",
-        borderRadius: "14px",
-        border: "1px solid",
-        borderColor: "divider",
-      }}
+    <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
+      <header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Icon className="size-4" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold leading-tight">{title}</h3>
+            {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+          </div>
+        </div>
+        {action}
+      </header>
+      <div className="px-4 py-4 sm:px-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({ label, hint, className, children }) {
+  return (
+    <label className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <span className="text-xs font-medium text-muted-foreground">
+        {label}
+        {hint && <span className="ml-1 font-normal opacity-70">{hint}</span>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+/** Campo numérico com + / − verticais dentro da caixa (segurar repete). */
+function NumberBox({ value, onChange, min = 0, max = 99999999, readOnly, label }) {
+  const [draft, setDraft] = useState(String(value ?? 0));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setDraft(String(value ?? 0));
+  }, [value, editing]);
+  const clamp = (n) => Math.max(min, Math.min(max, n));
+  const commit = () => {
+    setEditing(false);
+    const n = parseInt(draft, 10);
+    const next = Number.isNaN(n) ? value ?? 0 : clamp(n);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  return (
+    <div
+      className={cn(
+        "flex h-10 overflow-hidden rounded-lg border bg-background transition-shadow",
+        !readOnly && "focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25"
+      )}
     >
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <CustomHeader
-            type="top"
-            headerText={t("Basic Information")}
-            addItem={() => console.log(player)}
-            icon={Code}
-            customTooltip="Console.log Player Object"
-          />
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <FormControl variant="standard" fullWidth>
-            <TextField
-              id="name"
-              label={t("Name") + ":"}
-              value={player.name}
-              onChange={onChange("name")}
-              InputProps={{
-                readOnly: !isEditMode,
-              }}
-              inputProps={{ maxLength: 50 }} // Set the maximum length to 50 characters
-            />
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <FormControl variant="standard" fullWidth>
-            <TextField
-              id="pronouns"
-              label={t("Pronouns") + ":"}
-              value={player.info.pronouns}
-              onChange={(e) => onChangeInfo("pronouns")(e.target.value)}
-              InputProps={{
-                readOnly: !isEditMode,
-              }}
-              inputProps={{ maxLength: 15 }}
-            />
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <EditPlayerLevel
-            player={player}
-            setPlayer={setPlayer}
-            isEditMode={isEditMode}
-            updateMaxStats={updateMaxStats}
-          />
-        </Grid>
-        <Grid item xs={12}>
-          <FormControl variant="standard" fullWidth>
-            <CustomTextarea
-              id="description"
-              label={t("Description") + ":"}
-              value={player.info.description}
-              onChange={(e) => onChangeInfo("description")(e.target.value)}
-              readOnly={!isEditMode}
-              maxRows={10}
-              maxLength={5000}
-            />
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <FormControl variant="standard" fullWidth>
-            <TextField
-              id="fabulapoints"
-              label={t("Fabula Points") + ":"}
-              value={player.info.fabulapoints.toString()}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 9999)
-                ) {
-                  onChangeInfo("fabulapoints")(
-                    value === "" ? 0 : parseInt(value, 10)
-                  );
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                } else if (value > 9999) {
-                  value = 9999;
-                }
-                onChangeInfo("fabulapoints")(value);
-              }}
-              type="number"
-              InputProps={{
-                readOnly: !isEditMode,
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton>
-                      <FabulaIcon style={{ width: "28px", height: "28px" }} />
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <FormControl variant="standard" fullWidth>
-            <TextField
-              id="exp"
-              label={t("Exp") + ":"}
-              value={player.info.exp.toString()}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 9999)
-                ) {
-                  onChangeInfo("exp")(value === "" ? 0 : parseInt(value, 10));
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                }
-                onChangeInfo("exp")(value);
-              }}
-              type="number"
-              InputProps={{
-                readOnly: !isEditMode,
-                endAdornment: (
-                  <ExpAdornment
-                    exp={player.info.exp}
-                    isEditMode={isEditMode}
-                    player={player}
-                    setPlayer={setPlayer}
-                    onLevelUp={handleLevelUp}
-                    onCloseLevelUp={handleCloseLevelUp}
-                  />
-                ),
-              }}
-            />
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} sm={4}>
-          <FormControl variant="standard" fullWidth>
-            <TextField
-              id="zenit"
-              label={t("Zenit") + ":"}
-              value={player.info.zenit.toString()}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 99999999)
-                ) {
-                  onChangeInfo("zenit")(value === "" ? 0 : parseInt(value, 10));
-                }
-              }}
-              inputProps={{ inputMode: "numeric" }}
-              InputProps={{
-                readOnly: !isEditMode,
-                endAdornment: (
-                  <InputAdornment position="end" sx={{ height: "auto", maxHeight: "none", alignSelf: "stretch", gap: 0.5 }}>
-                    <ZenitIcon style={{ width: "26px", height: "26px" }} />
-                    {isEditMode && (
-                      <SpinButtons
-                        label="zênites"
-                        className="my-0.5 rounded-md border"
-                        onStep={(n) =>
-                          setPlayer((prev) => ({
-                            ...prev,
-                            info: { ...prev.info, zenit: Math.max(0, Math.min(99999999, (prev.info.zenit || 0) + n)) },
-                          }))
-                        }
-                      />
-                    )}
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </FormControl>
-        </Grid>
-        {isEditMode ? (
-          <Grid item xs={12}>
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-              Imagem do personagem
-            </Typography>
-            <ImagePicker
-              preset="portrait"
-              value={player.info.imgurl || ""}
-              onChange={(url) =>
-                setPlayer((prevState) => ({
-                  ...prevState,
-                  info: { ...prevState.info, imgurl: url },
-                }))
-              }
-            />
-          </Grid>
-        ) : null}
-      </Grid>
-      {showConfetti && <Confetti />}
-    </Paper>
-  );
-}
-
-function EditPlayerLevel({ player, setPlayer, isEditMode, updateMaxStats }) {
-  const { t } = useTranslate();
-
-  const onRaiseLevel = () => {
-    setPlayer((prevState) => {
-      if (prevState.lvl >= 50) return prevState;
-      return { ...prevState, lvl: prevState.lvl + 1 };
-    });
-    updateMaxStats();
-  };
-
-  const onLowerLevel = () => {
-    setPlayer((prevState) => {
-      if (prevState.lvl <= 5) return prevState;
-      return { ...prevState, lvl: prevState.lvl - 1 };
-    });
-    updateMaxStats();
-  };
-
-  return (
-    <FormControl variant="standard" fullWidth>
-      <TextField
-        id="level"
-        label={t("Level") + ":"}
-        sx={{ width: "100%" }}
-        value={player.lvl}
-        InputProps={{
-          readOnly: true,
-          startAdornment: (
-            <IconButton
-              aria-label="decrease level"
-              edge="start"
-              onClick={onLowerLevel}
-              disabled={!isEditMode}
-            >
-              <Remove />
-            </IconButton>
-          ),
-          endAdornment: (
-            <IconButton
-              aria-label="increase level"
-              edge="end"
-              onClick={onRaiseLevel}
-              disabled={!isEditMode}
-            >
-              <Add />
-            </IconButton>
-          ),
+      <input
+        value={draft}
+        readOnly={readOnly}
+        inputMode="numeric"
+        aria-label={label}
+        onFocus={(e) => {
+          if (readOnly) return;
+          setEditing(true);
+          e.target.select();
         }}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 8))}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        className="min-w-0 flex-1 bg-transparent px-3 text-lg font-semibold tabular-nums outline-none"
       />
-    </FormControl>
+      {!readOnly && <SpinButtons label={label} onStep={(n) => onChange(clamp((value ?? 0) + n))} />}
+    </div>
   );
 }
 
-function ExpAdornment({
-  exp,
-  isEditMode,
-  player,
-  setPlayer,
-  onLevelUp,
-  onCloseLevelUp,
-}) {
-  const [levelUpDialogOpen, setLevelUpDialogOpen] = useState(false);
-  const [levelUpCelebrationOpen, setLevelUpCelebrationOpen] = useState(false);
-  const { t } = useTranslate();
+function StatBox({ icon: Icon, label, tone, children, footer }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background/40 p-3">
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+        <Icon className={cn("size-4", tone)} />
+        {label}
+      </span>
+      {children}
+      {footer}
+    </div>
+  );
+}
 
-  const handleExpClick = () => {
-    if (exp >= 10 && isEditMode) {
-      setLevelUpDialogOpen(true);
-    }
+export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, isEditMode }) {
+  const info = player.info || {};
+  const [levelUpOpen, setLevelUpOpen] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+
+  const setInfo = (key, value) => setPlayer((p) => ({ ...p, info: { ...p.info, [key]: value } }));
+
+  const changeLevel = (delta) => {
+    setPlayer((p) => ({ ...p, lvl: Math.max(MIN_LVL, Math.min(MAX_LVL, (p.lvl || MIN_LVL) + delta)) }));
+    updateMaxStats?.();
   };
 
-  const handleLevelUpConfirm = () => {
-    setPlayer((prevPlayer) => ({
-      ...prevPlayer,
-      lvl: prevPlayer.lvl + 1,
-      info: {
-        ...prevPlayer.info,
-        exp: prevPlayer.info.exp - 10,
-      },
+  const exp = info.exp ?? 0;
+  const canLevelUp = exp >= 10 && player.lvl < MAX_LVL;
+  const expPct = Math.min(100, (exp / 10) * 100);
+
+  const confirmLevelUp = () => {
+    setPlayer((p) => ({
+      ...p,
+      lvl: Math.min(MAX_LVL, p.lvl + 1),
+      info: { ...p.info, exp: Math.max(0, (p.info.exp || 0) - 10) },
     }));
-    setLevelUpDialogOpen(false);
-    setLevelUpCelebrationOpen(true);
-
-    onLevelUp();
+    updateMaxStats?.();
+    setLevelUpOpen(false);
+    setCelebrate(true);
   };
-
-  const handleClose = () => {
-    setLevelUpDialogOpen(false);
-    setLevelUpCelebrationOpen(false);
-
-    onCloseLevelUp();
-  };
+  const newLevel = player.lvl;
 
   return (
-    <>
-      <InputAdornment position="end">
-        <IconButton
-          onClick={handleExpClick}
-          sx={{
-            animation: exp >= 10 ? "flash 1s infinite" : "none",
-            cursor: exp >= 10 && isEditMode ? "pointer" : "default",
-          }}
-          disabled={!isEditMode}
-        >
-          {exp >= 10 ? (
-            <ExpIcon
-              style={{
-                width: "28px",
-                height: "28px",
-                color: "gold",
-              }}
-            />
-          ) : (
-            <ExpDisabledIcon
-              style={{
-                width: "28px",
-                height: "28px",
-                color: "gray",
-              }}
-            />
+    <div className="tw space-y-3">
+      {/* ---------- Quem é o personagem ---------- */}
+      <SectionCard icon={UserRound} title="Personagem" subtitle="Quem ele é: nome, aparência e descrição">
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-6">
+            <Field label="Nome" className="sm:col-span-3">
+              <Input
+                value={player.name || ""}
+                readOnly={!isEditMode}
+                maxLength={50}
+                placeholder="Nome do personagem"
+                onChange={(e) => setPlayer((p) => ({ ...p, name: e.target.value }))}
+                className="h-10"
+              />
+            </Field>
+            <Field label="Idade" className="sm:col-span-1">
+              <Input
+                value={info.age || ""}
+                readOnly={!isEditMode}
+                maxLength={20}
+                placeholder="ex.: 23"
+                onChange={(e) => setInfo("age", e.target.value)}
+                className="h-10"
+              />
+            </Field>
+            <Field label="Altura" className="sm:col-span-1">
+              <Input
+                value={info.height || ""}
+                readOnly={!isEditMode}
+                maxLength={20}
+                placeholder="ex.: 1,75"
+                onChange={(e) => setInfo("height", e.target.value)}
+                className="h-10"
+              />
+            </Field>
+            <Field label="Peso" className="sm:col-span-1">
+              <Input
+                value={info.weight || ""}
+                readOnly={!isEditMode}
+                maxLength={20}
+                placeholder="ex.: 70"
+                onChange={(e) => setInfo("weight", e.target.value)}
+                className="h-10"
+              />
+            </Field>
+          </div>
+
+          <CustomTextarea
+            id="description"
+            label="Descrição:"
+            value={info.description || ""}
+            onChange={(e) => setInfo("description", e.target.value)}
+            readOnly={!isEditMode}
+            maxRows={10}
+            maxLength={5000}
+          />
+
+          {isEditMode && (
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Imagem do personagem</p>
+              <ImagePicker preset="portrait" value={info.imgurl || ""} onChange={(url) => setInfo("imgurl", url)} />
+            </div>
           )}
-        </IconButton>
-      </InputAdornment>
-      <Dialog
-        open={levelUpDialogOpen}
-        onClose={handleClose}
-        PaperProps={{
-          sx: {
-            width: "80%",
-            maxWidth: "md",
-          },
-        }}
-      >
-        <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-          {t("Level Up Confirmation")}
-        </DialogTitle>
-        <DialogContent>
-          <p>{t("Do you want to use 10 EXP to level up?")}</p>
+        </div>
+      </SectionCard>
+
+      {/* ---------- Progresso e recursos ---------- */}
+      <SectionCard icon={Trophy} title="Progresso e recursos" subtitle="Nível, experiência, zênites e pontos de Fabula">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatBox icon={ChevronsUp} label="Nível" tone="text-primary">
+            <div className="flex h-10 items-center overflow-hidden rounded-lg border bg-background">
+              <button
+                type="button"
+                aria-label="Diminuir nível"
+                disabled={!isEditMode || player.lvl <= MIN_LVL}
+                onClick={() => changeLevel(-1)}
+                className="grid h-full w-10 place-items-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+              >
+                <Minus className="size-4" />
+              </button>
+              <span className="flex-1 text-center text-lg font-semibold tabular-nums">{player.lvl}</span>
+              <button
+                type="button"
+                aria-label="Aumentar nível"
+                disabled={!isEditMode || player.lvl >= MAX_LVL}
+                onClick={() => changeLevel(1)}
+                className="grid h-full w-10 place-items-center border-l text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-muted-foreground">De {MIN_LVL} a {MAX_LVL}. Ajusta PV e PM máximos.</p>
+          </StatBox>
+
+          <StatBox
+            icon={Star}
+            label="Experiência"
+            tone={canLevelUp ? "fill-amber-400 text-amber-500" : "text-amber-500"}
+            footer={
+              <div className="space-y-1.5">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    className={cn("h-full rounded-full", canLevelUp ? "bg-amber-500" : "bg-primary")}
+                    initial={false}
+                    animate={{ width: `${expPct}%` }}
+                    transition={{ type: "spring", stiffness: 160, damping: 24 }}
+                  />
+                </div>
+                {canLevelUp && isEditMode ? (
+                  <Button type="button" size="sm" className="h-7 w-full" onClick={() => setLevelUpOpen(true)}>
+                    <ChevronsUp /> Subir de nível
+                  </Button>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    {player.lvl >= MAX_LVL ? "Nível máximo." : `Faltam ${Math.max(0, 10 - exp)} EXP para o nível ${player.lvl + 1}.`}
+                  </p>
+                )}
+              </div>
+            }
+          >
+            <NumberBox value={exp} max={9999} readOnly={!isEditMode} label="experiência" onChange={(v) => setInfo("exp", v)} />
+          </StatBox>
+
+          <StatBox icon={Coins} label="Zênites" tone="text-yellow-600 dark:text-yellow-400">
+            <NumberBox value={info.zenit ?? 0} readOnly={!isEditMode} label="zênites" onChange={(v) => setInfo("zenit", v)} />
+            <p className="text-[11px] text-muted-foreground">Dinheiro do personagem.</p>
+          </StatBox>
+
+          <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-600 dark:text-sky-400">
+            <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
+            <p className="text-[11px] text-muted-foreground">Para evocar Traços e Laços.</p>
+          </StatBox>
+        </div>
+      </SectionCard>
+
+      {/* ---------- Subir de nível ---------- */}
+      <Dialog open={levelUpOpen} onOpenChange={setLevelUpOpen}>
+        <DialogContent className="tw sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Subir para o nível {player.lvl + 1}?</DialogTitle>
+            <DialogDescription>Isso gasta 10 EXP (você tem {exp}).</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLevelUpOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={confirmLevelUp}>
+              <ChevronsUp /> Subir de nível
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button variant="contained" onClick={handleClose} color="error">{t("Cancel")}</Button>
-          <Button variant="contained" onClick={handleLevelUpConfirm} color= "primary">{t("Level Up")}</Button>
-        </DialogActions>
       </Dialog>
-      <Dialog
-        open={levelUpCelebrationOpen}
-        onClose={handleClose}
-        PaperProps={{
-          sx: {
-            width: "80%",
-            maxWidth: "lg",
-          },
-        }}
-      >
-        <DialogTitle sx={{ fontWeight: "bold", fontSize: "1.5rem" }}>
-          {t("New Level Reached!")}
-        </DialogTitle>
-        <DialogContent>
-          <ul>
-            <li>
-              <ReactMarkdown>
-                {t(
-                  "You may change your character's **Identity** and/or **Theme**."
-                )}
-              </ReactMarkdown>
-            </li>
-            <li>
-              <ReactMarkdown>
-                {t(
-                  "Your maximum **Hit Points** and **Mind Points** has increased by **one** point each. Note that this does **not** affect your current Hit Points and Mind Points."
-                )}
-              </ReactMarkdown>
-            </li>
-            {(player.lvl === 20 || player.lvl === 40) && (
+
+      <Dialog open={celebrate} onOpenChange={setCelebrate}>
+        <DialogContent className="tw sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nível {newLevel} alcançado!</DialogTitle>
+            <DialogDescription>O que muda ao subir de nível:</DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+            <li>Você pode trocar a <b>Identidade</b> e/ou o <b>Tema</b>.</li>
+            <li>PV e PM máximos sobem 1 cada (os atuais não mudam).</li>
+            {(newLevel === 20 || newLevel === 40) && (
               <li>
-                <ReactMarkdown>
-                  {t("You reached LVL") +
-                    " **" +
-                    player.lvl +
-                    "**. " +
-                    t(
-                      "You may choose one of your **Attributes** and increase its base die size by one step, up to a maximum of **d12**."
-                    )}
-                </ReactMarkdown>
+                No nível <b>{newLevel}</b>, aumente o dado base de um <b>atributo</b> em um passo (até d12).
               </li>
             )}
-            <li>
-              <ReactMarkdown>
-                {t(
-                  "You may increase the level of one of your character's Classes by one, or you gain your first level in a Class you didn't already have."
-                )}
-              </ReactMarkdown>
-            </li>
+            <li>Ganhe um nível em uma classe que já tem, ou o primeiro nível em uma nova.</li>
           </ul>
-
-          <Typography>
-            {t(
-              "There are, however, two important limitations when leveling up:"
-            )}
-          </Typography>
-          <ul>
-            <li>
-              <ReactMarkdown>
-                {t(
-                  "You can never have more than ten levels in a Class. Once you put the tenth level in a Class, that Class has been **mastered** (which grants you a **Heroic Skill**) and you can no longer invest levels into it."
-                )}
-              </ReactMarkdown>
-            </li>
-            <li>
-              <ReactMarkdown>
-                {t(
-                  "You can never have more than **three non-mastered Classes**. If you want to further diversify your character, you must first master some of the Classes you acquired."
-                )}
-              </ReactMarkdown>
-            </li>
-          </ul>
+          <div className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+            Limites: no máximo 10 níveis por classe (ao chegar em 10 ela é dominada e dá uma Habilidade Heroica) e no máximo 3
+            classes não dominadas ao mesmo tempo.
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setCelebrate(false)}>Entendi</Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button variant="contained" onClick={handleClose} color="primary" >{t("OK")}</Button>
-        </DialogActions>
       </Dialog>
-      <style>
-        {`
-          @keyframes flash {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 1; }
-          }
-        `}
-      </style>
-    </>
+      {celebrate && <Confetti recycle={false} numberOfPieces={350} style={{ position: "fixed", inset: 0, zIndex: 1300, pointerEvents: "none" }} />}
+    </div>
   );
 }

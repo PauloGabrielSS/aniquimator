@@ -1,3 +1,4 @@
+import { physicalSummary } from "../../../libs/playerInfo";
 import React from "react";
 import {
   Grid,
@@ -226,9 +227,9 @@ export default function PlayerCardGallery({ player, setPlayer }) {
             fontWeight="medium"
             sx={{ textTransform: "uppercase" }}
           >
-            {player.info.pronouns && (
+            {physicalSummary(player.info) && (
               <>
-                {player.info.pronouns} <Diamond color={primary} />{" "}
+                {physicalSummary(player.info)} <Diamond color={primary} />{" "}
               </>
             )}
             {t("Lvl")} {player.lvl}

@@ -1,258 +1,202 @@
-import {
-  Divider,
-  Grid,
-  IconButton,
-  TextField,
-  useTheme,
-  Paper,
-  Checkbox,
-  FormControlLabel,
-  Box,
-  Typography,
-} from "@mui/material";
-import { useTranslate } from "../../../translation/translate";
-import CustomHeader from "../../common/CustomHeader";
-import RemoveCircleOutline from "@mui/icons-material/RemoveCircleOutline";
-import { Add } from "@mui/icons-material";
+import React from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Link2, Plus, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "./EditPlayerBasics";
+
+const MAX_BONDS = 6;
+
+/** Os três pares de sentimentos de um Laço: no máximo um de cada par. */
+export const BOND_AXES = [
+  {
+    positive: { key: "admiration", label: "Admiração" },
+    negative: { key: "inferiority", label: "Inferioridade" },
+  },
+  {
+    positive: { key: "loyality", label: "Lealdade" },
+    negative: { key: "mistrust", label: "Desconfiança" },
+  },
+  {
+    positive: { key: "affection", label: "Afeição" },
+    negative: { key: "hatred", label: "Ódio" },
+  },
+];
+
+export const bondStrength = (bond) =>
+  BOND_AXES.reduce((n, a) => n + (bond[a.positive.key] || bond[a.negative.key] ? 1 : 0), 0);
+
+const EMPTY_BOND = {
+  name: "",
+  admiration: false,
+  loyality: false,
+  affection: false,
+  inferiority: false,
+  mistrust: false,
+  hatred: false,
+};
+
+function AxisPicker({ axis, bond, onPick, disabled }) {
+  const value = bond[axis.positive.key] ? "positive" : bond[axis.negative.key] ? "negative" : "none";
+  const options = [
+    { id: "positive", label: axis.positive.label, tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
+    { id: "none", label: "—", tone: "bg-background text-muted-foreground border-border" },
+    { id: "negative", label: axis.negative.label, tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40" },
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label={`${axis.positive.label} ou ${axis.negative.label}`}
+      className="grid grid-cols-[1fr_2.25rem_1fr] gap-1 rounded-xl bg-muted/60 p-1"
+    >
+      {options.map((o) => {
+        const active = value === o.id;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={o.id === "none" ? "Nenhum" : o.label}
+            disabled={disabled}
+            onClick={() => onPick(o.id === value ? "none" : o.id)}
+            className={cn(
+              "relative min-w-0 truncate rounded-lg border px-2 py-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+              active ? o.tone : "border-transparent text-muted-foreground",
+              !active && !disabled && "hover:bg-background/70 hover:text-foreground",
+              disabled && !active && "opacity-50"
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function StrengthDots({ value }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} className="flex shrink-0 cursor-help items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-semibold">
+          <span className="flex gap-0.5">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={cn("size-1.5 rounded-full transition-colors", i < value ? "bg-primary" : "bg-muted-foreground/25")} />
+            ))}
+          </span>
+          Força {value}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>Força do laço = quantos sentimentos ele tem (0 a 3). Bônus ao invocá-lo.</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
+  const bonds = player.info?.bonds || [];
 
-  const handleBondChange = (index, key) => (event) => {
-    const updatedBonds = player.info.bonds.map((bond, i) => {
-      if (i === index) {
-        const updatedBond = { ...bond, [key]: event.target.checked };
-        if (key === "admiration" && event.target.checked) {
-          updatedBond.inferiority = false;
-        }
-        if (key === "inferiority" && event.target.checked) {
-          updatedBond.admiration = false;
-        }
-        if (key === "loyality" && event.target.checked) {
-          updatedBond.mistrust = false;
-        }
-        if (key === "mistrust" && event.target.checked) {
-          updatedBond.loyality = false;
-        }
-        if (key === "affection" && event.target.checked) {
-          updatedBond.hatred = false;
-        }
-        if (key === "hatred" && event.target.checked) {
-          updatedBond.affection = false;
-        }
-        return updatedBond;
-      }
-      return bond;
+  const updateBond = (index, patch) =>
+    setPlayer((p) => ({
+      ...p,
+      info: { ...p.info, bonds: (p.info.bonds || []).map((b, i) => (i === index ? { ...b, ...patch } : b)) },
+    }));
+
+  const pick = (index, axis, choice) =>
+    updateBond(index, {
+      [axis.positive.key]: choice === "positive",
+      [axis.negative.key]: choice === "negative",
     });
 
-    setPlayer((prevState) => ({
-      ...prevState,
-      info: { ...prevState.info, bonds: updatedBonds },
-    }));
-  };
-
-  const handleBondNameChange = (index) => (event) => {
-    const updatedBonds = player.info.bonds.map((bond, i) => {
-      if (i === index) {
-        return { ...bond, name: event.target.value };
-      }
-      return bond;
+  const addBond = () =>
+    setPlayer((p) => {
+      const list = p.info.bonds || [];
+      if (list.length >= MAX_BONDS) return p;
+      return { ...p, info: { ...p.info, bonds: [...list, { ...EMPTY_BOND }] } };
     });
 
-    setPlayer((prevState) => ({
-      ...prevState,
-      info: { ...prevState.info, bonds: updatedBonds },
-    }));
-  };
-
-  const addNewBond = () => {
-    if (player.info.bonds.length >= 6) {
-      return; // Prevent adding more than 6 bonds
-    }
-
-    const newBond = {
-      name: "",
-      admiration: false,
-      loyality: false,
-      affection: false,
-      inferiority: false,
-      mistrust: false,
-      hatred: false,
-    };
-
-    setPlayer((prevState) => ({
-      ...prevState,
-      info: {
-        ...prevState.info,
-        bonds: [...prevState.info.bonds, newBond],
-      },
-    }));
-  };
-
-  const deleteBond = (index) => {
-    const updatedBonds = player.info.bonds.filter((_, i) => i !== index);
-
-    setPlayer((prevState) => ({
-      ...prevState,
-      info: { ...prevState.info, bonds: updatedBonds },
-    }));
-  };
+  const removeBond = (index) =>
+    setPlayer((p) => ({ ...p, info: { ...p.info, bonds: (p.info.bonds || []).filter((_, i) => i !== index) } }));
 
   return (
-    <Paper
-      elevation={3}
-      sx={{
-        p: "15px",
-        borderRadius: "14px",
-        border: "1px solid",
-        borderColor: "divider",
-      }}
+    <SectionCard
+      icon={Link2}
+      title="Laços"
+      subtitle={`${bonds.length}/${MAX_BONDS} · escolha até um sentimento de cada par`}
+      action={
+        isEditMode && (
+          <Button type="button" variant="outline" size="sm" onClick={addBond} disabled={bonds.length >= MAX_BONDS}>
+            <Plus /> Novo laço
+          </Button>
+        )
+      }
     >
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <CustomHeader
-            type="top"
-            headerText={t("Bonds")}
-            addItem={isEditMode ? addNewBond : null}
-            icon={Add}
-            showIconButton={isEditMode}
-          />
-        </Grid>
-        {player.info.bonds.map((bond, index) => (
-          <Grid item xs={12} key={index}>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={12} md={4}>
-                <Box display="flex" alignItems="center">
-                  {isEditMode ? <IconButton
-                    aria-label="delete"
-                    onClick={() => deleteBond(index)}
-                    sx={{ ml: 1 }}
-                  >
-                    <RemoveCircleOutline />
-                  </IconButton> : null}
-                  <TextField
-                    fullWidth
-                    label={t("Bond Name")}
-                    value={bond.name}
-                    onChange={handleBondNameChange(index)}
-                    InputProps={{
-                      readOnly: !isEditMode,
-                    }}
-                    inputProps={{ maxLength: 50 }}
+      {bonds.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+          Nenhum laço ainda. Laços ligam seu personagem a pessoas, grupos ou ideais.
+          {isEditMode && (
+            <div className="mt-3">
+              <Button type="button" size="sm" onClick={addBond}>
+                <Plus /> Criar primeiro laço
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <AnimatePresence initial={false}>
+            {bonds.map((bond, index) => (
+              <motion.div
+                key={index}
+                layout
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
+                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                className="flex flex-col gap-3 rounded-xl border bg-background/40 p-3"
+              >
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={bond.name || ""}
+                    readOnly={!isEditMode}
+                    maxLength={50}
+                    placeholder="Com quem? (pessoa, grupo, ideal)"
+                    aria-label="Nome do laço"
+                    onChange={(e) => updateBond(index, { name: e.target.value })}
+                    className="h-9 flex-1 font-medium"
                   />
-                </Box>
-              </Grid>
-              <Grid item xs={12} md={8}>
-                <Grid container spacing={1}>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.admiration}
-                          onChange={handleBondChange(index, "admiration")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Admiration")}
-                        </Typography>
-                      }
+                  <StrengthDots value={bondStrength(bond)} />
+                  {isEditMode && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remover laço"
+                      onClick={() => removeBond(index)}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 />
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  {BOND_AXES.map((axis) => (
+                    <AxisPicker
+                      key={axis.positive.key}
+                      axis={axis}
+                      bond={bond}
+                      disabled={!isEditMode}
+                      onPick={(choice) => pick(index, axis, choice)}
                     />
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.loyality}
-                          onChange={handleBondChange(index, "loyality")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Loyality")}
-                        </Typography>
-                      }
-                    />
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.affection}
-                          onChange={handleBondChange(index, "affection")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Affection")}
-                        </Typography>
-                      }
-                    />
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.inferiority}
-                          onChange={handleBondChange(index, "inferiority")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Inferiority")}
-                        </Typography>
-                      }
-                    />
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.mistrust}
-                          onChange={handleBondChange(index, "mistrust")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Mistrust")}
-                        </Typography>
-                      }
-                    />
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={bond.hatred}
-                          onChange={handleBondChange(index, "hatred")}
-                          disabled={!isEditMode}
-                        />
-                      }
-                      label={
-                        <Typography sx={{ fontSize: '14px' }}>
-                          {t("Hatred")}
-                        </Typography>
-                      }
-                    />
-                  </Grid>
-                </Grid>
-              </Grid>
-            </Grid>
-            {index < player.info.bonds.length - 1 && (
-              <Grid item xs={12}>
-                <Divider />
-              </Grid>
-            )}
-          </Grid>
-        ))}
-      </Grid>
-    </Paper>
+                  ))}
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+    </SectionCard>
   );
 }

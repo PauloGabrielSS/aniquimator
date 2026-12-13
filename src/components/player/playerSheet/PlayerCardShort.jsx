@@ -1,3 +1,4 @@
+import { physicalSummary } from "../../../libs/playerInfo";
 import React from "react";
 import { Paper, Grid, Typography, Divider, Card } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -152,11 +153,11 @@ export default function PlayerCardShort({
               fontWeight="medium"
               sx={{ textTransform: "uppercase" }}
             >
-              {player.info.pronouns && (
-                <>
-                  {player.info.pronouns} <Diamond color={primary} />{" "}
-                </>
-              )}
+              {physicalSummary(player.info) && (
+              <>
+                {physicalSummary(player.info)} <Diamond color={primary} />{" "}
+              </>
+            )}
               {t("Lvl")} {player.lvl}
             </Typography>
           </Grid>

@@ -1,3 +1,4 @@
+import { physicalSummary } from "../../../../libs/playerInfo";
 import React, { Fragment, useState } from "react";
 import { Paper, Grid, Typography, Divider, Card, Box, Dialog, ButtonGroup, Button, Tabs, Tab, TextField, TableHead, TableRow, InputBase, IconButton, TableCell } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -456,7 +457,7 @@ function Header({ player, characterImage }) {
                         fontWeight="medium"
                         sx={{ textTransform: "uppercase" }}
                     >
-                        {player.info.pronouns} <Diamond /> {t("Lvl")} {player.lvl}
+                        {physicalSummary(player.info) && (<>{physicalSummary(player.info)} <Diamond />{" "}</>)}{t("Lvl")} {player.lvl}
                     </Typography>
                 </Grid>
             </Grid>

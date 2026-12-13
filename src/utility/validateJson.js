@@ -35,7 +35,6 @@ export const validateCharacter = (character) => {
   
     // Validate 'info' object
     const infoProps = [
-      "pronouns",
       "identity",
       "theme",
       "origin",

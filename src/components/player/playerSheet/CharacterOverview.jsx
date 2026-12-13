@@ -27,6 +27,7 @@ import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDer
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import AnimatedStatBar from "./AnimatedStatBar";
+import { physicalSummary } from "../../../libs/playerInfo";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Camera } from "lucide-react";
@@ -292,7 +293,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
-              {info.pronouns && <p className="text-sm text-muted-foreground">{info.pronouns}</p>}
+              {physicalSummary(info) && <p className="text-sm text-muted-foreground">{physicalSummary(info)}</p>}
             </div>
             <span className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground">
               Nível {player.lvl}
