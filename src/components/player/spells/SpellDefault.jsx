@@ -6,6 +6,8 @@ import attributes from "../../../libs/attributes";
 import { useTranslate } from "../../../translation/translate";
 import { Markdown } from "../../shell/MarkdownField";
 import { SpellIcon } from "../../../libs/spellIcons";
+import { damageType, spellDamageTypes } from "../../../libs/damageTypes";
+import { TypeIcon } from "../stats/types";
 
 function Meta({ icon: Icon, label, children, className }) {
   return (
@@ -39,6 +41,10 @@ export default function SpellDefault({
   const a1 = attributes[attr1]?.shortcaps;
   const a2 = attributes[attr2]?.shortcaps;
   const name = spellName === "New Spell" ? "Novo feitiço" : spellName;
+  const damageKeys = spellDamageTypes({
+    damageType: spell?.damageType,
+    description: spell?.description ?? description,
+  }).filter((k) => damageType(k));
   const iconSpell = {
     name: spell?.name ?? (typeof spellName === "string" ? spellName : ""),
     description: spell?.description ?? description,
@@ -50,7 +56,7 @@ export default function SpellDefault({
     <article
       className={cn(
         "tw mb-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left",
-        isOffensive && "border-l-2 border-l-amber-500/70",
+        isOffensive && "border-l-[3px] border-l-red-600",
         !showInPlayerSheet && "opacity-75"
       )}
     >
@@ -59,7 +65,7 @@ export default function SpellDefault({
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-xl shadow-sm ring-1 ring-inset ring-white/15",
             isOffensive
-              ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white"
+              ? "bg-gradient-to-br from-red-500 to-red-800 text-white"
               : "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground"
           )}
         >
@@ -70,7 +76,7 @@ export default function SpellDefault({
             {isOffensive && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Zap tabIndex={0} className="size-3.5 shrink-0 fill-amber-400 text-amber-500" aria-label="Ofensivo" />
+                  <Zap tabIndex={0} className="size-3.5 shrink-0 fill-red-500 text-red-600" aria-label="Ofensivo" />
                 </TooltipTrigger>
                 <TooltipContent>Feitiço ofensivo: exige Teste Mágico</TooltipContent>
               </Tooltip>
@@ -91,6 +97,25 @@ export default function SpellDefault({
             )}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
+            {damageKeys.map((k) => {
+              const dt = damageType(k);
+              return (
+                <span
+                  key={k}
+                  className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    background: `color-mix(in oklab, ${dt.color} 18%, transparent)`,
+                    borderColor: `color-mix(in oklab, ${dt.color} 55%, transparent)`,
+                  }}
+                  title={`Dano de ${dt.label.toLowerCase()}`}
+                >
+                  <span className="flex scale-[0.8]">
+                    <TypeIcon type={k} />
+                  </span>
+                  {dt.label}
+                </span>
+              );
+            })}
             {targetDesc && (
               <Meta icon={Target} label="Alvo">
                 {targetDesc}
@@ -102,7 +127,7 @@ export default function SpellDefault({
               </Meta>
             )}
             {isOffensive && a1 && a2 && (
-              <Meta icon={Crosshair} label="Teste" className="bg-amber-500/10">
+              <Meta icon={Crosshair} label="Teste" className="bg-red-500/10">
                 【{t(a1)} + {t(a2)}】
               </Meta>
             )}

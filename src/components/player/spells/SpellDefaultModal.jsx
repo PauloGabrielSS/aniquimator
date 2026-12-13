@@ -14,6 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import MarkdownField from "../../shell/MarkdownField";
 import SpellDefault from "./SpellDefault";
+import { DAMAGE_TYPES, damageType, detectDamageTypes } from "../../../libs/damageTypes";
+import { TypeIcon } from "../stats/types";
 import { SpellGlyph, suggestSpellIcon, useSpellIcons } from "../../../libs/spellIcons";
 
 const ATTRS = [
@@ -177,6 +179,7 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
   }, [open]);
 
   const set = (field, value) => setS((prev) => ({ ...prev, [field]: value }));
+  const detected = detectDamageTypes(s.description);
   const multi = (s.maxTargets ?? 1) !== 1;
 
   // Escolher o alvo já ajusta o “× A”: “Até três criaturas” → até 3 alvos.
@@ -278,11 +281,11 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
             <label
               className={cn(
                 "flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3 transition-colors",
-                s.isOffensive && "border-amber-500/50 bg-amber-500/10"
+                s.isOffensive && "border-red-500/50 bg-red-500/10"
               )}
             >
               <span className="flex items-start gap-2.5">
-                <Zap className={cn("mt-0.5 size-4 shrink-0", s.isOffensive ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} />
+                <Zap className={cn("mt-0.5 size-4 shrink-0", s.isOffensive ? "fill-red-500 text-red-600" : "text-muted-foreground")} />
                 <span>
                   <span className="block text-sm font-semibold">Feitiço ofensivo</span>
                   <span className="block text-xs text-muted-foreground">Causa dano ou efeito contra alvos: exige um Teste Mágico contra a Defesa Mágica.</span>
@@ -301,6 +304,37 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
                 </div>
               </div>
             )}
+          </Section>
+
+          <Section title="Tipo de dano" hint={detected.length ? `Detectado no efeito: ${detected.map((k) => damageType(k).label).join(", ")}` : "Detecta “dano de fogo” etc. no efeito"}>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { key: "", label: "Automático" },
+                { key: "none", label: "Nenhum" },
+                ...DAMAGE_TYPES,
+              ].map((d) => {
+                const on = (s.damageType || "") === d.key;
+                return (
+                  <button
+                    key={d.key || "auto"}
+                    type="button"
+                    onClick={() => set("damageType", d.key)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                      on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                    )}
+                    style={!on && d.color ? { borderColor: `color-mix(in oklab, ${d.color} 45%, transparent)` } : undefined}
+                  >
+                    {d.color && (
+                      <span className="flex scale-[0.75]">
+                        <TypeIcon type={d.key} />
+                      </span>
+                    )}
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
           </Section>
 
           <Section title="Efeito" hint="Use 【】 para fórmulas, ex.: 【AR + 15】">
