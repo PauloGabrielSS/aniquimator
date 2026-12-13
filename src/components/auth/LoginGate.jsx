@@ -16,7 +16,7 @@ import {
   Stack,
 } from "@mui/material";
 import { Google } from "@mui/icons-material";
-import { CLOUD, setGuestMode } from "@local-db/config";
+import { API_URL, CLOUD, setGuestMode } from "@local-db/config";
 import { getSession, onSessionChange, loginWithNeonToken } from "@local-db/session";
 import { getNeonAuth, getNeonToken, authErrorMessage } from "@local-db/neon-auth";
 
@@ -44,9 +44,24 @@ function LoginScreen() {
     const token = await getNeonToken();
     if (!token) return false;
     const slowTimer = setTimeout(() => mounted.current && setSlow(true), 4000);
+    // No plano gratuito a API dorme quando fica parada; acordar leva até ~1 min.
+    // Enquanto ela não responde (status 0 ou 502/503 do Render), tenta de novo.
+    const deadline = Date.now() + 120000;
     try {
-      await loginWithNeonToken(token);
-      return true;
+      for (;;) {
+        try {
+          await loginWithNeonToken(token);
+          return true;
+        } catch (e) {
+          const waking = e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504;
+          if (waking && Date.now() < deadline) {
+            if (mounted.current) setSlow(true);
+            await new Promise((r) => setTimeout(r, 4000));
+            continue;
+          }
+          throw e;
+        }
+      }
     } catch (e) {
       if (e.status === 403 || e.status === 401) {
         // E-mail não liberado: sai do Neon para poder tentar outra conta.
@@ -57,7 +72,7 @@ function LoginScreen() {
         }
       }
       if (e.status === 0) {
-        throw new Error("O servidor não respondeu. Se ele estava dormindo, tente de novo em 1 minuto.");
+        throw new Error("O servidor não respondeu depois de 2 minutos. Verifique sua internet e tente de novo.");
       }
       throw e;
     } finally {
@@ -292,6 +307,10 @@ function LoginScreen() {
 export default function LoginGate({ children }) {
   const [session, setSession] = useState(getSession());
   useEffect(() => onSessionChange(setSession), []);
+  // Acorda a API assim que o app abre (no plano gratuito ela dorme quando parada).
+  useEffect(() => {
+    if (CLOUD && API_URL) fetch(`${API_URL}/health`, { cache: "no-store" }).catch(() => {});
+  }, []);
   if (!CLOUD || session) return children;
   return <LoginScreen />;
 }

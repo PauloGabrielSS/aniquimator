@@ -96,12 +96,34 @@ function applyPendingTo(name, docs) {
   });
 }
 
+// A API do plano gratuito dorme quando parada; enquanto acorda (até ~1 min)
+// as chamadas falham sem resposta ou com 502/503. Tenta de novo por até 2 min.
+async function getWithWakeRetry(path) {
+  const deadline = Date.now() + 120000;
+  let delay = 2000;
+  for (;;) {
+    try {
+      return await api("GET", path);
+    } catch (e) {
+      const waking = e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504;
+      if (!waking || Date.now() + delay > deadline) throw e;
+      setStatus({ state: "offline", error: null });
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(delay * 1.5, 8000);
+    }
+  }
+}
+
 function ensureCollection(name) {
   let entry = collections.get(name);
   if (!entry) {
     entry = { docs: new Map(), promise: null };
-    entry.promise = api("GET", `/api/docs/${encodeURIComponent(name)}`)
+    entry.promise = getWithWakeRetry(`/api/docs/${encodeURIComponent(name)}`)
       .then((res) => {
+        // Servidor acordou: tira o aviso "Aguardando servidor".
+        if (status.state === "offline" && !Object.keys(pending).length) {
+          setStatus({ state: "saved", savedAt: status.savedAt });
+        }
         res.docs.forEach((d) => entry.docs.set(d.id, JSON.stringify(d.data)));
         applyPendingTo(name, entry.docs);
         if (!lastSeq) lastSeq = res.seq;
