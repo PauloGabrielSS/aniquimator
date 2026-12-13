@@ -45,7 +45,7 @@ import avatar_image from "../../avatar.jpg";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
 function BoneBroken({ className, ...props }) {
-  const id = React.useId().replace(/:/g, "");
+  const id = "bb" + React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const bone =
     "M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z";
   const crack = "0,0 9.5,10.5 11.5,10.5 12.5,13.5 14,14 24,24";
@@ -70,10 +70,10 @@ function BoneBroken({ className, ...props }) {
           <polygon points={`${crack} 0,24`} />
         </clipPath>
       </defs>
-      <g transform="translate(1.2 -1.2)">
+      <g transform="translate(1.5 -1.5)">
         <path d={bone} clipPath={`url(#${id}a)`} />
       </g>
-      <g transform="translate(-1.2 1.2)">
+      <g transform="translate(-1.5 1.5)">
         <path d={bone} clipPath={`url(#${id}b)`} />
       </g>
     </svg>
