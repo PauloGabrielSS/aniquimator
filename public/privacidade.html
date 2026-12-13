@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Política de Privacidade · Aniquimator</title>
+<meta name="description" content="Como o Aniquimator trata os seus dados." />
+<link rel="icon" href="/favicon.ico" />
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f5;--fg:#1c1b1a;--muted:#6b6864;--card:#fff;--border:#e3e2de;--brand:#2f6b5b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1110;--fg:#ededeb;--muted:#a19e99;--card:#161917;--border:#2a2e2c;--brand:#7fb3a3}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+header img{width:40px;height:40px}header a{color:var(--fg);text-decoration:none;font-weight:700;font-size:18px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}.updated{color:var(--muted);font-size:14px;margin:0 0 28px}
+h2{font-size:18px;margin:32px 0 8px}ul{padding-left:22px}li{margin:4px 0}
+a{color:var(--brand)}.box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:16px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/aniquimator-emblem.svg" alt="" />
+    <a href="/">Aniquimator</a>
+  </header>
+
+  <h1>Política de Privacidade</h1>
+  <p class="updated">Última atualização: 13 de dezembro de 2026</p>
+
+  <p>
+    O Aniquimator (<a href="https://aniquimator.onrender.com">aniquimator.onrender.com</a>) é uma ferramenta gratuita, feita por fãs,
+    para criar e guardar fichas de personagens, adversários e encontros do RPG <i>Fabula Ultima</i>. Esta página explica quais dados
+    o site usa, para quê e como você controla esses dados.
+  </p>
+
+  <div class="box">
+    <b>Resumo:</b> só guardamos o necessário para suas fichas funcionarem. Não vendemos dados, não mostramos anúncios e não usamos
+    rastreadores de publicidade. O acesso ao Google Drive, se você ativar, serve só para salvar e recuperar o seu backup.
+  </div>
+
+  <h2>1. Dados que o site usa</h2>
+  <ul>
+    <li><b>Conta (opcional):</b> se você criar uma conta, usamos o seu e-mail e o nome exibido (e a foto do perfil, se entrar com o Google)
+      para identificar você e mostrar quem é o dono de cada ficha.</li>
+    <li><b>Conteúdo que você cria:</b> fichas, pastas, grupos, encontros, rolagens preparadas e imagens que você anexa (que são reduzidas e
+      comprimidas no seu navegador antes de salvar).</li>
+    <li><b>Grupos:</b> se você entrar em um grupo, os outros membros veem o seu nome e as fichas que você compartilhar com aquele grupo.</li>
+    <li><b>Preferências do aparelho:</b> tema, cores e outras escolhas ficam salvas no próprio navegador (armazenamento local) e não são enviadas a nós.</li>
+  </ul>
+  <p>Não coletamos dados de localização, contatos, nem informações para publicidade.</p>
+
+  <h2>2. Uso sem conta</h2>
+  <p>
+    Se você usar o site sem conta, as fichas ficam apenas no seu navegador (armazenamento local) e não são enviadas ao nosso servidor.
+    Limpar os dados do navegador apaga essas fichas, por isso recomendamos fazer backup.
+  </p>
+
+  <h2>3. Backup no Google Drive (opcional)</h2>
+  <p>
+    Se você clicar em <b>Conectar ao Google Drive</b>, o site pede ao Google a permissão
+    <code>drive.file</code>. Com ela, o Aniquimator <b>só consegue ver e alterar os arquivos que ele mesmo criou</b> no seu Drive;
+    o restante do seu Drive continua inacessível para o site.
+  </p>
+  <ul>
+    <li>O site cria e atualiza um único arquivo, <i>“Aniquimator - backup.sqlite”</i>, com as suas fichas, e o lê de volta quando você pede para restaurar.</li>
+    <li>Também lemos o endereço de e-mail da conta Google conectada, apenas para mostrar qual conta está em uso.</li>
+    <li>A comunicação acontece <b>direto entre o seu navegador e o Google</b>. A chave de acesso fica só na sessão do seu navegador e
+      <b>não é enviada nem guardada no nosso servidor</b>.</li>
+    <li>Os dados do Google Drive não são compartilhados com terceiros, não são usados para publicidade, nem para treinar modelos de inteligência artificial.</li>
+  </ul>
+  <p>
+    O uso e a transferência, para qualquer outro aplicativo, de informações recebidas das APIs do Google seguem a
+    <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Política de Dados do Usuário dos Serviços de API do Google</a>,
+    incluindo os requisitos de Uso Limitado.
+  </p>
+  <p>
+    Você pode desconectar a qualquer momento no próprio site (menu da conta → Backup no Google Drive → Desconectar) ou em
+    <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.
+    O arquivo de backup continua no seu Drive até você apagá-lo.
+  </p>
+
+  <h2>4. Onde os dados ficam</h2>
+  <ul>
+    <li><b>Banco de dados e login:</b> <a href="https://neon.tech" target="_blank" rel="noopener">Neon</a> (PostgreSQL e Neon Auth), em servidores nos Estados Unidos.</li>
+    <li><b>Hospedagem do site e da API:</b> <a href="https://render.com" target="_blank" rel="noopener">Render</a>.</li>
+    <li><b>Login com Google e Google Drive:</b> Google, conforme a política de privacidade do próprio Google.</li>
+  </ul>
+  <p>Esses serviços processam os dados apenas para o site funcionar. As conexões usam HTTPS.</p>
+
+  <h2>5. Seus controles</h2>
+  <ul>
+    <li>Editar ou apagar qualquer ficha, pasta ou grupo seu, a qualquer momento, no próprio site.</li>
+    <li>Exportar todas as suas fichas em um arquivo de backup (menu da conta → Exportar backup).</li>
+    <li>Sair de grupos ou remover membros dos seus grupos.</li>
+    <li>Pedir a exclusão da conta e de todos os dados ligados a ela pelo e-mail abaixo. Atendemos em até 30 dias.</li>
+  </ul>
+
+  <h2>6. Crianças</h2>
+  <p>O site não é direcionado a menores de 13 anos e não coleta dados deles conscientemente.</p>
+
+  <h2>7. Mudanças nesta política</h2>
+  <p>Se esta política mudar, a data no topo será atualizada. Mudanças importantes serão avisadas no próprio site.</p>
+
+  <h2>8. Contato</h2>
+  <p>Dúvidas ou pedidos sobre privacidade: <a href="mailto:decimosetimociclo@gmail.com">decimosetimociclo@gmail.com</a>.</p>
+
+  <footer>
+    <a href="/">Voltar ao Aniquimator</a> · <a href="/termos.html">Termos de Uso</a>
+  </footer>
+</main>
+</body>
+</html>
