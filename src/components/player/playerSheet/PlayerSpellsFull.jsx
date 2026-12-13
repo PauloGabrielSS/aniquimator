@@ -165,6 +165,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "magiseed" && (
                           <SpellMagiseed
                             magiseed={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}
