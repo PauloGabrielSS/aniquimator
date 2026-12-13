@@ -6,6 +6,7 @@ import { initials } from "@/components/shell/AccountMenu";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
+import { chatKey, openChatWindow, setChatFocus } from "@local-db/chatDock";
 import {
   chatLastRead,
   chatSummary,
@@ -15,7 +16,7 @@ import {
   sendChat,
 } from "@local-db/groups";
 
-type Member = { uid: string; name: string; picture?: string | null; role?: string; lastSeen?: number | null };
+export type Member = { uid: string; name: string; picture?: string | null; role?: string; lastSeen?: number | null };
 type Message = { id: number; from: string; to: string | null; text: string; at: number };
 type Thread = { peer: string | null; lastId: number; lastFrom: string; lastText: string; lastAt: number };
 
@@ -83,9 +84,12 @@ export default function GroupChat({
   React.useEffect(() => {
     if (initialPeer !== undefined) {
       setPeer(initialPeer);
-      if (initialPeer) setMobileOpen(true);
+      if (initialPeer) {
+        setMobileOpen(true);
+        openChatWindow(group.id, initialPeer);
+      }
     }
-  }, [initialPeer]);
+  }, [initialPeer, group.id]);
 
   const others = group.members.filter((m) => m.uid !== me);
   const byUid = React.useMemo(() => Object.fromEntries(group.members.map((m) => [m.uid, m])), [group.members]);
@@ -94,7 +98,14 @@ export default function GroupChat({
   const open = (p: string | null) => {
     setPeer(p);
     setMobileOpen(true);
+    openChatWindow(group.id, p); // também vira mini chat, que segue nas outras páginas
   };
+
+  // Enquanto esta conversa está na tela cheia, o mini chat dela fica escondido.
+  React.useEffect(() => {
+    setChatFocus(chatKey(group.id, peer));
+    return () => setChatFocus(null);
+  }, [group.id, peer]);
 
   const ThreadButton = ({ p, title, icon, status }: { p: string | null; title: string; icon: React.ReactNode; status?: string }) => {
     const t = threadOf(p);
@@ -171,7 +182,7 @@ export default function GroupChat({
   );
 }
 
-function Conversation({
+export function Conversation({
   group,
   me,
   peer,
@@ -181,8 +192,17 @@ function Conversation({
   onRead,
   className,
   statusOf,
+  compact = false,
+  hidden = false,
+  onNew,
 }: {
   statusOf: (uid?: string) => string;
+  /** Mini chat: sem cabeçalho próprio e mais enxuto. */
+  compact?: boolean;
+  /** Minimizado: continua buscando mensagens, mas não marca como lidas. */
+  hidden?: boolean;
+  /** Chegou mensagem de outra pessoa. */
+  onNew?: (m: Message) => void;
   group: { id: string; ownerUid: string; isOwner: boolean };
   me: string;
   peer: string | null;
@@ -200,6 +220,8 @@ function Conversation({
   const scroller = React.useRef<HTMLDivElement | null>(null);
   const stick = React.useRef(true);
   const lastId = messages.length ? messages[messages.length - 1].id : 0;
+  const onNewRef = React.useRef(onNew);
+  onNewRef.current = onNew;
   const other = peer ? byUid[peer] : null;
 
   const toBottom = () => requestAnimationFrame(() => {
@@ -239,6 +261,8 @@ function Conversation({
             return [...cur, ...list.filter((m) => !seen.has(m.id))];
           });
           if (stick.current) toBottom();
+          const fromOthers = list.filter((m) => m.from !== me);
+          if (fromOthers.length) onNewRef.current?.(fromOthers[fromOthers.length - 1]);
           onActivity();
         })
         .catch(() => {});
@@ -248,11 +272,14 @@ function Conversation({
 
   // Tudo que aparece na tela conta como lido.
   React.useEffect(() => {
-    if (lastId) {
+    if (lastId && !hidden) {
       markChatRead(group.id, peer, lastId);
       onRead();
     }
-  }, [group.id, peer, lastId, onRead]);
+  }, [group.id, peer, lastId, onRead, hidden]);
+  React.useEffect(() => {
+    if (!hidden) toBottom();
+  }, [hidden]);
 
   const loadOlder = async () => {
     const first = messages[0]?.id;
@@ -302,7 +329,7 @@ function Conversation({
 
   return (
     <section className={cn("flex min-h-0 flex-col", className)}>
-      <header className="flex items-center gap-2.5 border-b px-3 py-2.5">
+      <header className={cn("flex items-center gap-2.5 border-b px-3 py-2.5", compact && "hidden")}>
         <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={onBack} aria-label="Voltar às conversas">
           <ArrowLeft />
         </Button>
@@ -327,7 +354,7 @@ function Conversation({
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3"
+        className={cn("min-h-0 flex-1 space-y-1 overflow-y-auto", compact ? "px-2.5 py-2" : "px-3 py-3")}
       >
         {loading ? (
           <div className="grid h-full place-items-center text-muted-foreground">
@@ -402,7 +429,7 @@ function Conversation({
         )}
       </div>
 
-      <form onSubmit={submit} className="flex items-end gap-2 border-t p-2.5">
+      <form onSubmit={submit} className={cn("flex items-end gap-2 border-t", compact ? "p-2" : "p-2.5")}>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 1000))}

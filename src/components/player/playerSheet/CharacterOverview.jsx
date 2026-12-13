@@ -41,7 +41,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
+import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice } from "./AttributeRoller";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 
@@ -308,6 +308,25 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       critFail: r.critFail,
     });
     setSelection([]);
+  };
+  // Gasta 1 Ponto de Fabula e re-rola só os dados escolhidos.
+  const fabulaReroll = (indices) => {
+    const fp = player.info?.fabulapoints ?? 0;
+    if (!roll || !indices.length || fp < 1) return;
+    const r = rerollDice(roll, indices);
+    setRoll(r);
+    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
+    shareRoll(player, {
+      title: `Teste de ${r.selection.join(" + ")} (re-rolado com Ponto de Fabula)`,
+      text: r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : undefined,
+      dice: r.dice,
+      total: r.total,
+      totalLabel: "Resultado",
+      extra: r.dice.length > 1 ? r.high : undefined,
+      extraLabel: "Maior dado (MD)",
+      critSuccess: r.critSuccess,
+      critFail: r.critFail,
+    });
   };
   const counters = playerCounters(player);
   const statuses = player.statuses || {};
@@ -690,7 +709,13 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         }
         onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
       />
-      <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.selection, roll.mod)} />
+      <RollResultDialog
+        roll={roll}
+        onClose={() => setRoll(null)}
+        onReroll={() => roll && doRoll(roll.selection, roll.mod)}
+        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
+        onFabula={isEditMode ? fabulaReroll : undefined}
+      />
     </section>
   );
 }

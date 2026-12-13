@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { EyeOff, Lock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { initials } from "./AccountMenu";
 import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
@@ -75,6 +76,8 @@ export default function CharacterCard({
   index?: number;
 }) {
   const c = character;
+  const [zoom, setZoom] = React.useState(false);
+  const img = c.info?.imgurl;
   const classes = (c.classes || [])
     .filter((k) => k?.name)
     .map((k) => `${k.name}${k.lvl ? ` ${k.lvl}` : ""}`)
@@ -99,12 +102,24 @@ export default function CharacterCard({
       />
       <div className="pointer-events-none flex items-start gap-3">
         <span className="relative shrink-0">
-          <Avatar className="size-12 rounded-xl">
-            {c.info?.imgurl && <AvatarImage src={c.info.imgurl} alt="" className="object-cover" />}
-            <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
-              {initials(c.name)}
-            </AvatarFallback>
-          </Avatar>
+          <button
+            type="button"
+            disabled={!img}
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoom(true);
+            }}
+            className="pointer-events-auto relative z-10 block rounded-xl outline-none transition-transform enabled:cursor-zoom-in enabled:hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+            aria-label={img ? `Ver retrato de ${c.name || "personagem"}` : undefined}
+            tabIndex={img ? 0 : -1}
+          >
+            <Avatar className="size-12 rounded-xl">
+              {img && <AvatarImage src={img} alt="" className="object-cover" />}
+              <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
+                {initials(c.name)}
+              </AvatarFallback>
+            </Avatar>
+          </button>
           {status && (
             <span
               className={cn("absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card", STATUS_DOT[status])}
@@ -150,6 +165,20 @@ export default function CharacterCard({
           <Meter label="PM" stat={c.stats?.mp} className="bg-sky-500/80" />
           <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
         </div>
+      )}
+    {img && (
+        <Dialog open={zoom} onOpenChange={setZoom}>
+          <DialogContent className="tw max-w-[min(92vw,520px)] gap-3 p-3">
+            <img src={img} alt={`Retrato de ${c.name || "personagem"}`} className="max-h-[78vh] w-full rounded-xl object-contain" />
+            <div className="px-1 pb-1">
+              <DialogTitle className="text-base">{c.name || "Sem nome"}</DialogTitle>
+              <DialogDescription className="text-xs">
+                {classes || c.info?.identity || ""}
+                {ownerName ? `${classes || c.info?.identity ? " · " : ""}de ${ownerName}` : ""}
+              </DialogDescription>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </motion.article>
   );

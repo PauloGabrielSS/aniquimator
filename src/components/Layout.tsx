@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Container } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import TopBar from "./shell/TopBar";
+import ChatDock from "./shell/ChatDock";
 import NpcBarExtras from "./shell/NpcBarExtras";
 import { globalConfirm } from "../utility/globalConfirm";
 import { useTranslate } from "../translation/translate";
@@ -142,6 +143,7 @@ const Layout: React.FC<LayoutProps> = ({
           {children}
         </Container>
       )}
+      <ChatDock />
     </>
   );
 };

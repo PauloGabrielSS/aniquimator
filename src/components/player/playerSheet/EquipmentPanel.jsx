@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { shareRoll } from "@local-db/groups";
+import { FabulaReroll } from "./AttributeRoller";
+import { Feather } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeftRight,
@@ -64,6 +66,37 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const [roll, setRoll] = useState(null); // { weapon, result }
+
+  // Ponto de Fabula: re-rola só os dados escolhidos do ataque.
+  const fabulaReroll = (indices) => {
+    const fp = player.info?.fabulapoints ?? 0;
+    if (!roll || !indices.length || fp < 1) return;
+    const old = roll.result;
+    const dice = old.dice.map((d, i) => (indices.includes(i) ? { ...d, value: Math.floor(Math.random() * d.size) + 1, rerolled: true } : d));
+    const [a, b] = dice.map((d) => d.value);
+    const high = Math.max(a, b);
+    const result = {
+      ...old,
+      dice,
+      precision: a + b + old.precParts.weapon + old.precParts.bonus,
+      damage: high + old.damageParts.weapon + old.damageParts.bonus,
+      damageParts: { ...old.damageParts, high },
+      critFail: a === 1 && b === 1,
+      critSuccess: a === b && a >= 6,
+    };
+    setRoll({ ...roll, result, id: Date.now(), spin: indices });
+    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
+    shareRoll(player, {
+      title: `Ataque: ${roll.weapon.name || "Arma"} (re-rolado com Ponto de Fabula)`,
+      dice: result.dice,
+      total: result.precision,
+      totalLabel: "Precisão",
+      extra: `${result.damage}${result.type ? ` de ${t(result.type)}` : ""}`,
+      extraLabel: "Dano",
+      critSuccess: result.critSuccess,
+      critFail: result.critFail,
+    });
+  };
 
   const doRoll = (weapon) => {
     const result = rollAttack(player, weapon, eq.mods);
@@ -244,7 +277,14 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
         )}
       </div>
 
-      <RollDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.weapon)} t={t} />
+      <RollDialog
+        roll={roll}
+        onClose={() => setRoll(null)}
+        onReroll={() => roll && doRoll(roll.weapon)}
+        t={t}
+        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
+        onFabula={isEditMode ? fabulaReroll : undefined}
+      />
     </section>
   );
 }
@@ -276,11 +316,15 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
 }
 
 /** Resultado da rolagem: dados girando por um instante e depois o resultado. */
-function RollDialog({ roll, onClose, onReroll, t }) {
+function RollDialog({ roll, onClose, onReroll, t, fp, onFabula }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([1, 1]);
+  const [picked, setPicked] = useState([]);
   const timer = useRef(null);
+  useEffect(() => setPicked([]), [roll?.id]);
+  const canFabula = !!onFabula && fp != null;
+  const togglePick = (i) => setPicked((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
 
   useEffect(() => {
     if (!roll) return undefined;
@@ -294,7 +338,7 @@ function RollDialog({ roll, onClose, onReroll, t }) {
     let n = 0;
     timer.current = window.setInterval(() => {
       n += 1;
-      setFaces(roll.result.dice.map((d) => Math.floor(Math.random() * d.size) + 1));
+      setFaces(roll.result.dice.map((d, i) => (!roll.spin || roll.spin.includes(i) ? Math.floor(Math.random() * d.size) + 1 : d.value)));
       if (n >= 8) {
         window.clearInterval(timer.current);
         setFaces(final);
@@ -320,22 +364,36 @@ function RollDialog({ roll, onClose, onReroll, t }) {
           <div className="space-y-4">
             <div className="flex justify-center gap-3">
               {r.dice.map((d, i) => (
-                <motion.div
+                <motion.button
+                  type="button"
                   key={i}
-                  animate={spinning ? { rotate: [0, 90, 180, 270, 360], y: [0, -6, 0] } : { rotate: 0, y: 0 }}
+                  disabled={!canFabula || spinning}
+                  onClick={() => togglePick(i)}
+                  aria-pressed={picked.includes(i)}
+                  title={canFabula ? "Escolher para re-rolar com Ponto de Fabula" : undefined}
+                  animate={
+                    spinning && (!roll.spin || roll.spin.includes(i))
+                      ? { rotate: [0, 90, 180, 270, 360], y: [0, -6, 0] }
+                      : { rotate: 0, y: picked.includes(i) ? -4 : 0 }
+                  }
                   transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { type: "spring", stiffness: 400, damping: 18 }}
                   className={cn(
-                    "grid size-16 place-items-center rounded-2xl border-2 bg-background text-2xl font-bold tabular-nums shadow-sm",
-                    !spinning && d.value === Math.max(...r.dice.map((x) => x.value)) && "border-primary"
+                    "relative grid size-16 place-items-center rounded-2xl border-2 bg-background text-2xl font-bold tabular-nums shadow-sm disabled:cursor-default",
+                    canFabula && !spinning && "cursor-pointer hover:border-amber-400/70",
+                    !spinning && d.value === Math.max(...r.dice.map((x) => x.value)) && "border-primary",
+                    picked.includes(i) && "border-amber-500 ring-2 ring-amber-400/50"
                   )}
                 >
+                  {d.rerolled && !spinning && (
+                    <Feather className="absolute right-1 top-1 size-3 text-amber-500" aria-label="Re-rolado com Ponto de Fabula" />
+                  )}
                   <div className="text-center leading-none">
                     {faces[i]}
                     <div className="mt-1 text-[10px] font-semibold text-muted-foreground">
                       d{d.size} {d.attr}
                     </div>
                   </div>
-                </motion.div>
+                </motion.button>
               ))}
             </div>
 
@@ -380,6 +438,7 @@ function RollDialog({ roll, onClose, onReroll, t }) {
                       </div>
                     </div>
                   </div>
+                  {canFabula && <FabulaReroll count={r.dice.length} selected={picked} fp={fp} onReroll={() => onFabula(picked)} />}
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={onClose}>
                       Fechar
