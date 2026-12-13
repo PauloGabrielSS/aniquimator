@@ -66,9 +66,9 @@ import {
   updateGroup,
   useGroup,
   transferMaster,
-  isOnline,
   useGroupsPolling,
   removeGroupEffect,
+  useGroupPresence,
   createDiscordCode,
   unlinkDiscordBot,
 } from "@local-db/groups";
@@ -76,6 +76,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
+import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
 
@@ -299,6 +300,7 @@ export default function GroupPage() {
   const [tab, setTab] = React.useState("characters");
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, user?.uid);
+  const livePresence = useGroupPresence(groupId);
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
     setTab("chat");
@@ -362,7 +364,10 @@ export default function GroupPage() {
   }
 
   const memberName = (uid?: string) => group.members.find((m) => m.uid === uid)?.name;
-  const online = group.members.filter((m: any) => isOnline(m) || m.uid === user?.uid);
+  const statusOf = (uid?: string) =>
+    uid === user?.uid ? "online" : memberStatus(group.members.find((m: any) => m.uid === uid), livePresence);
+  const online = group.members.filter((m: any) => statusOf(m.uid) === "online");
+  const away = group.members.filter((m: any) => statusOf(m.uid) === "away");
   const effects = (group.effects || []) as any[];
   // Fichas completas só chegam para o dono e o mestre; o resto vem do resumo do grupo.
   const loadedIds = new Set(characters.map((c) => c.id));
@@ -435,6 +440,7 @@ export default function GroupPage() {
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
               {online.length} de {group.members.length} online
+              {away.length > 0 && <span className="text-amber-600 dark:text-amber-400">· {away.length} ausente{away.length > 1 ? "s" : ""}</span>}
             </span>
           </span>
         }
@@ -466,7 +472,7 @@ export default function GroupPage() {
 
         <TabsContent value="chat" className="pt-4">
           {user && (
-            <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} />
+            <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={statusOf} />
           )}
         </TabsContent>
 
@@ -528,7 +534,7 @@ export default function GroupPage() {
                     hideStats={c.uid !== user?.uid && !group.isOwner}
                     hidden={!!c.groupHidden}
                     locked={!canOpen(c)}
-                    online={c.uid === user?.uid || isOnline(group.members.find((m: any) => m.uid === c.uid))}
+                    status={statusOf(c.uid) as any}
                     onOpen={() => openCharacter(c)}
                   />
                 ))}
@@ -550,8 +556,8 @@ export default function GroupPage() {
                       <AvatarFallback className="text-xs font-semibold">{initials(m.name)}</AvatarFallback>
                     </Avatar>
                     <span
-                      className={cn("absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card", isMe || isOnline(m) ? "bg-emerald-500" : "bg-muted-foreground/40")}
-                      title={isMe || isOnline(m) ? "Online" : "Offline"}
+                      className={cn("absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card", STATUS_DOT[statusOf(m.uid)])}
+                      title={STATUS_LABEL[statusOf(m.uid)]}
                     />
                   </span>
                   <div className="min-w-0 flex-1">

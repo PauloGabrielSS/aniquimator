@@ -44,7 +44,7 @@ export class ApiError extends Error {
 }
 
 // status 0 = sem resposta (sem internet ou servidor acordando)
-export async function api(method, path, body, { auth = true, timeoutMs = 90000 } = {}) {
+export async function api(method, path, body, { auth = true, timeoutMs = 90000, keepalive = false } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res;
@@ -57,6 +57,7 @@ export async function api(method, path, body, { auth = true, timeoutMs = 90000 }
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
+      keepalive,
     });
   } catch (e) {
     throw new ApiError(0, "Sem conexão com o servidor.");

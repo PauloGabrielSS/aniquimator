@@ -34,6 +34,7 @@ import { SHAREABLE } from "./store.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
+import { createPresence } from "./presence.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
@@ -187,6 +188,15 @@ function cleanGroupFields(body) {
 
 export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
+  const presence = createPresence();
+  const memberCache = new Map(); // groupId -> { uids, at } (evita ir ao banco a cada consulta)
+  async function membersOf(groupId) {
+    const hit = memberCache.get(groupId);
+    if (hit && Date.now() - hit.at < 60 * 1000) return hit.uids;
+    const uids = await groups.memberUids(groupId);
+    memberCache.set(groupId, { uids, at: Date.now() });
+    return uids;
+  }
   const cors = {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -226,14 +236,17 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     return group;
   }
 
+  const withPresence = (g) =>
+    g && { ...g, members: (g.members || []).map((m) => ({ ...m, presence: presence.status(m.uid) })) };
+
   async function myGroup(id, uid) {
-    return (await groups.listForUser(uid)).find((g) => g.id === id) || null;
+    return withPresence((await groups.listForUser(uid)).find((g) => g.id === id) || null);
   }
 
   async function groupRoutes(req, res, p, method, user) {
     // /api/groups
     if (p.length === 0) {
-      if (method === "GET") return send(res, 200, { groups: await groups.listForUser(user.uid) }, cors);
+      if (method === "GET") return send(res, 200, { groups: (await groups.listForUser(user.uid)).map(withPresence) }, cors);
       if (method === "POST") {
         const fields = cleanGroupFields(await readJson(req));
         if ((await groups.countOwned(user.uid)) >= LIMITS.ownedGroups) {
@@ -546,6 +559,22 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     const user = requireUser(req);
 
     groups.seen(user.uid).catch(() => {});
+
+    // /api/presence  POST {state: online|away|offline}  -> batida do aparelho
+    if (parts[1] === "presence" && parts.length === 2 && method === "POST") {
+      presence.beat(user.uid, String((await readJson(req)).state || "online"));
+      return send(res, 200, { ok: true }, cors);
+    }
+
+    // /api/groups/:id/presence  GET -> { uid: online|away|offline } (sem banco, com cache)
+    if (parts[1] === "groups" && parts[3] === "presence" && parts.length === 4 && method === "GET") {
+      const uids = await membersOf(parts[2]);
+      if (!uids.includes(user.uid)) {
+        memberCache.delete(parts[2]);
+        throw httpError(404, "Grupo não encontrado.");
+      }
+      return send(res, 200, { presence: Object.fromEntries(uids.map((u) => [u, presence.status(u)])) }, cors);
+    }
 
     if (parts[1] === "me" && method === "GET") {
       const { key } = await groups.key(user.uid);

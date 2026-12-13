@@ -11,6 +11,7 @@ import {
 import DriveBackupDialog from "./DriveBackupDialog";
 import ProfileDialog from "./ProfileDialog";
 import { syncProfile } from "@local-db/profile";
+import { startPresence } from "@local-db/presence";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "@/firebase";
 import {
@@ -40,7 +41,10 @@ export default function AccountMenu() {
     | null;
   const [profileOpen, setProfileOpen] = React.useState(false);
   React.useEffect(() => {
-    if (CLOUD) syncProfile().catch(() => {});
+    if (CLOUD) {
+      syncProfile().catch(() => {});
+      startPresence();
+    }
   }, []);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
   const [driveOpen, setDriveOpen] = React.useState(false);

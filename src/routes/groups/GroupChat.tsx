@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { initials } from "@/components/shell/AccountMenu";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 import {
   chatLastRead,
   chatSummary,
   deleteChat,
-  isOnline,
   listChat,
   markChatRead,
   sendChat,
@@ -70,7 +70,9 @@ export default function GroupChat({
   me,
   summary,
   initialPeer = null,
+  statusOf,
 }: {
+  statusOf: (uid?: string) => string;
   group: { id: string; ownerUid: string; isOwner: boolean; members: Member[] };
   me: string;
   summary: ReturnType<typeof useChatSummary>;
@@ -94,7 +96,7 @@ export default function GroupChat({
     setMobileOpen(true);
   };
 
-  const ThreadButton = ({ p, title, icon, online }: { p: string | null; title: string; icon: React.ReactNode; online?: boolean }) => {
+  const ThreadButton = ({ p, title, icon, status }: { p: string | null; title: string; icon: React.ReactNode; status?: string }) => {
     const t = threadOf(p);
     const unread = t && summary.isUnread(t);
     const active = peer === p;
@@ -109,12 +111,10 @@ export default function GroupChat({
       >
         <span className="relative shrink-0">
           {icon}
-          {online !== undefined && (
+          {status && (
             <span
-              className={cn(
-                "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-card",
-                online ? "bg-emerald-500" : "bg-muted-foreground/40"
-              )}
+              className={cn("absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-card", (STATUS_DOT as any)[status])}
+              title={(STATUS_LABEL as any)[status]}
             />
           )}
         </span>
@@ -150,7 +150,7 @@ export default function GroupChat({
               p={m.uid}
               title={m.name + (m.uid === group.ownerUid ? " · mestre" : "")}
               icon={<MemberAvatar m={m} />}
-              online={isOnline(m)}
+              status={statusOf(m.uid)}
             />
           ))}
         </div>
@@ -162,6 +162,7 @@ export default function GroupChat({
         peer={peer}
         byUid={byUid}
         onBack={() => setMobileOpen(false)}
+        statusOf={statusOf}
         onActivity={summary.refresh}
         onRead={summary.rerender}
         className={cn(!mobileOpen && "hidden md:flex")}
@@ -179,7 +180,9 @@ function Conversation({
   onActivity,
   onRead,
   className,
+  statusOf,
 }: {
+  statusOf: (uid?: string) => string;
   group: { id: string; ownerUid: string; isOwner: boolean };
   me: string;
   peer: string | null;
@@ -313,7 +316,7 @@ function Conversation({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{other ? other.name : "Mesa"}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {other ? (isOnline(other) ? "online" : "offline") + " · só vocês dois veem" : "Todos do grupo veem"}
+            {other ? `${(STATUS_LABEL as any)[statusOf(other.uid)]} · só vocês dois veem` : "Todos do grupo veem"}
           </p>
         </div>
       </header>

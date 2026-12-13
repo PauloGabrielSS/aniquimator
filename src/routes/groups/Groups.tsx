@@ -18,7 +18,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/components/shell/toast";
 import { initials } from "@/components/shell/AccountMenu";
-import { GROUPS_AVAILABLE, createGroup, useGroups, isOnline } from "@local-db/groups";
+import { GROUPS_AVAILABLE, createGroup, useGroups } from "@local-db/groups";
+import { memberStatus } from "@local-db/presence";
 import { CLOUD_AVAILABLE, setGuestMode } from "@local-db/config";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
@@ -77,7 +78,12 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
           </div>
           <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400" title="Online agora">
             <span className="size-1.5 rounded-full bg-emerald-500" />
-            {group.members.filter((m: any) => isOnline(m)).length} online
+            {group.members.filter((m: any) => memberStatus(m) === "online").length} online
+            {group.members.some((m: any) => memberStatus(m) === "away") && (
+              <span className="text-amber-600 dark:text-amber-400">
+                · {group.members.filter((m: any) => memberStatus(m) === "away").length} ausente(s)
+              </span>
+            )}
           </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             {group.isOwner ? (

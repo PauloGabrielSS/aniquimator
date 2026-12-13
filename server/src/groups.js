@@ -100,6 +100,8 @@ const SQL = {
   setWebhook: `UPDATE groups SET discord_webhook = $2, updated_at = $3 WHERE id = $1`,
   getWebhook: `SELECT discord_webhook FROM groups WHERE id = $1`,
 
+  memberUids: `SELECT uid FROM group_members WHERE group_id = $1`,
+
   charInGroup: `
     SELECT owner_uid, data->>'name' AS name FROM docs
     WHERE collection = 'player-personal' AND id = $1 AND NOT deleted
@@ -395,6 +397,11 @@ export function createGroupStore(pool, docsSql) {
     async getWebhook(groupId) {
       const { rows } = await q(SQL.getWebhook, [groupId]);
       return rows[0]?.discord_webhook || null;
+    },
+
+    async memberUids(groupId) {
+      const { rows } = await q(SQL.memberUids, [groupId]);
+      return rows.map((r) => r.uid);
     },
 
     async charInGroup(charId, groupId) {

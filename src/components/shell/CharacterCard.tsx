@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { initials } from "./AccountMenu";
+import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
 
 type Stat = { current?: number; max?: number } | undefined;
 
@@ -54,10 +55,10 @@ export default function CharacterCard({
   hideStats,
   hidden,
   locked,
-  online,
+  status,
 }: {
-  /** Mostra se o jogador dono do personagem está online (undefined = não mostra). */
-  online?: boolean;
+  /** Presença do jogador dono do personagem (undefined = não mostra). */
+  status?: "online" | "away" | "offline";
   /** Ficha fechada: só o dono e o mestre podem abrir. */
   locked?: boolean;
   /** Esconde PV/PM/PI (para quem não é o dono nem o mestre). */
@@ -104,13 +105,10 @@ export default function CharacterCard({
               {initials(c.name)}
             </AvatarFallback>
           </Avatar>
-          {online !== undefined && (
+          {status && (
             <span
-              className={cn(
-                "absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card",
-                online ? "bg-emerald-500" : "bg-muted-foreground/40"
-              )}
-              title={online ? "Jogador online" : "Jogador offline"}
+              className={cn("absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card", STATUS_DOT[status])}
+              title={`Jogador ${STATUS_LABEL[status]}`}
             />
           )}
         </span>
@@ -134,9 +132,7 @@ export default function CharacterCard({
             {ownerName && (
               <span className="truncate text-[11px] text-muted-foreground">
                 de {ownerName}
-                {online !== undefined && (
-                  <span className={online ? "text-emerald-600 dark:text-emerald-400" : ""}> · {online ? "online" : "offline"}</span>
-                )}
+                {status && <span className={STATUS_TEXT[status]}> · {STATUS_LABEL[status]}</span>}
               </span>
             )}
             {meta}

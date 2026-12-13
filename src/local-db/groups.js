@@ -1,7 +1,7 @@
 // Grupos (mesas de RPG): chamadas à API e um hook com a lista dos seus grupos.
 // Só funcionam no modo nuvem (com login).
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
 import { api } from "./session";
@@ -282,4 +282,29 @@ export async function deleteChat(groupId, id) {
 export async function chatSummary(groupId) {
   const res = await api("GET", `/api/groups/${enc(groupId)}/chat/summary`);
   return res.threads || [];
+}
+
+
+/** Presença dos membros do grupo, atualizada a cada ~8 s com a página visível. */
+export function useGroupPresence(groupId, ms = 8000) {
+  const [map, setMap] = useState(null);
+  useEffect(() => {
+    if (!GROUPS_AVAILABLE || !groupId) return undefined;
+    let alive = true;
+    const load = () =>
+      document.visibilityState === "visible" &&
+      api("GET", `/api/groups/${enc(groupId)}/presence`, undefined, { timeoutMs: 15000 })
+        .then((r) => alive && setMap(r.presence || null))
+        .catch(() => {});
+    load();
+    const t = window.setInterval(load, ms);
+    const onVis = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [groupId, ms]);
+  return map;
 }
