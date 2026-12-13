@@ -361,3 +361,34 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
   padding-bottom: 1.05rem !important;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), 0 100%);
 }
+
+/* Cartas do Carteador: brilho iridescente animado (curinga e carta selecionada). */
+@keyframes aq-holo {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+@keyframes aq-sheen {
+  0% { transform: translate(-120%, -120%) rotate(45deg); }
+  60%, 100% { transform: translate(120%, 120%) rotate(45deg); }
+}
+.aq-holo {
+  background-image: linear-gradient(125deg, #ffb3c7, #ffe7a8, #b8f5c8, #a8dcff, #cdb8ff, #ffb3e6, #ffb3c7, #ffe7a8);
+  background-size: 300% 300%;
+  animation: aq-holo 6s linear infinite alternate;
+}
+.aq-holo-dark {
+  background-image: linear-gradient(125deg, #6d1b5a, #7a4a10, #1b6b45, #124a7a, #4b2a8a, #7a1b4f, #6d1b5a, #7a4a10);
+  background-size: 300% 300%;
+  animation: aq-holo 6s linear infinite alternate;
+}
+.aq-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(90deg, transparent 40%, rgba(255, 255, 255, 0.28) 50%, transparent 60%);
+  animation: aq-sheen 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aq-holo, .aq-holo-dark, .aq-sheen::after { animation: none; }
+}

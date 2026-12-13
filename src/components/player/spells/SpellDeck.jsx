@@ -152,7 +152,9 @@ const faceValue = (v) => (v === 1 ? "A" : v);
 /* Ícone do elemento em traço fino, na cor da carta. */
 const ELEMENT_ICONS = { wind: Wind, fire: Flame, ice: Snowflake, earth: Mountain, bolt: Zap, light: Sun, dark: Moon, poison: Skull, physical: Swords };
 
-/* Carta de baralho, com inclinação 3D (tilt) e brilho ao passar o mouse. */
+/* Carta de baralho, com inclinação 3D (tilt) e brilho ao passar o mouse.
+   Selecionada: fundo vinho (naipe vermelho) ou quase preto (naipe preto) e tudo branco.
+   Curinga: fundo iridescente animado em diagonal. */
 export function PlayingCard({ card, deck, size = "md", selected, preview, onClick, dim }) {
   const W = { sm: "w-11", md: "w-[4.6rem] sm:w-[5.2rem]", lg: "w-24" }[size];
   const small = size === "sm";
@@ -160,13 +162,13 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
   const s = SUITS[card.suit] || {};
   const assigned = joker && card.suit && card.value;
   const red = joker ? (assigned ? s.red : false) : s.red;
-  const color = red ? "text-[#c8102e]" : "text-[#16161a]";
+  const ink = selected ? "text-white" : joker ? "text-[#3b2a5c]" : red ? "text-[#c8102e]" : "text-[#16161a]";
   const el = !joker ? elementOf(deck, card.suit) : null;
   const dt = el ? damageType(el) : null;
   const ElIcon = el ? ELEMENT_ICONS[el] : null;
   const label = joker ? (assigned ? faceValue(card.value) : "J") : faceValue(card.value);
   const ref = useRef(null);
-  const [tilt, setTilt] = useState(null); // { rx, ry, gx, gy }
+  const [tilt, setTilt] = useState(null);
   const interactive = !small;
 
   const onMove = (e) => {
@@ -178,6 +180,7 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
   };
   const lift = selected ? -12 : tilt ? -6 : 0;
   const transform = `perspective(600px) rotateX(${tilt?.rx || 0}deg) rotateY(${tilt?.ry || 0}deg) translateY(${lift}px) scale(${tilt ? 1.06 : 1})`;
+  const selBg = joker ? "" : red ? "linear-gradient(150deg, #8e1430 0%, #5c0a1e 55%, #3a0512 100%)" : "linear-gradient(150deg, #3a3a42 0%, #1b1b20 55%, #08080a 100%)";
 
   return (
     <button
@@ -192,38 +195,44 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
       className={cn(
         "relative aspect-[5/7] shrink-0 select-none overflow-hidden rounded-[9px] border border-black/10 bg-white text-left shadow-[0_1px_3px_rgba(0,0,0,.18)] will-change-transform",
         W,
-        color,
         onClick && "cursor-pointer",
         tilt && "z-10 shadow-[0_14px_28px_rgba(0,0,0,.35)]",
-        selected && "shadow-xl ring-[3px] ring-primary ring-offset-2 ring-offset-background",
+        selected && "aq-sheen shadow-xl ring-2 ring-primary ring-offset-2 ring-offset-background",
         preview && !selected && "ring-2 ring-amber-400 ring-offset-1 ring-offset-background",
         dim && "opacity-40"
       )}
     >
-      {/* moldura fina com aberturas nos cantos dos índices */}
-      <svg viewBox="0 0 50 70" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
-        <path d="M13.5 6.5H43.5V56.5M6.5 13.5V63.5H36.5" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
-      </svg>
-      {/* índices: só o número */}
-      <span className={cn("absolute font-sans font-medium leading-none tracking-tight", small ? "left-[3px] top-[3px] text-[11px]" : "left-[5px] top-[5px] text-[17px]")}>{label}</span>
-      <span className={cn("absolute rotate-180 font-sans font-medium leading-none tracking-tight", small ? "bottom-[3px] right-[3px] text-[11px]" : "bottom-[5px] right-[5px] text-[17px]")}>{label}</span>
-      {/* centro */}
-      <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ transform: tilt ? "translateZ(18px)" : undefined }}>
-        {joker && !assigned ? (
-          <>
-            <span className={cn("bg-gradient-to-br from-amber-400 via-fuchsia-500 to-indigo-600 bg-clip-text font-black leading-none text-transparent", small ? "text-xl" : "text-4xl")}>★</span>
-            {!small && <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.2em] text-fuchsia-700">Curinga</span>}
-          </>
-        ) : (
-          <SuitIcon suit={card.suit} className={small ? "size-5" : "size-10"} />
-        )}
-        {!small && ElIcon && (
-          <span className="mt-1.5 grid size-5 place-items-center rounded-full border" style={{ borderColor: "currentColor", opacity: 0.7 }} title={dt?.label}>
-            <ElIcon className="size-3" strokeWidth={1.6} />
-          </span>
-        )}
+      {/* camadas de fundo (trocam com transição suave) */}
+      {joker && <span className={cn("absolute inset-0 transition-opacity duration-500", selected ? "opacity-0" : "aq-holo opacity-70")} />}
+      {joker && <span className={cn("aq-holo-dark absolute inset-0 transition-opacity duration-500", selected ? "opacity-100" : "opacity-0")} />}
+      {!joker && <span className={cn("absolute inset-0 transition-opacity duration-500", selected ? "opacity-100" : "opacity-0")} style={{ background: selBg }} />}
+
+      <span className={cn("absolute inset-0 transition-colors duration-500", ink)}>
+        {/* moldura fina, com folga para os números */}
+        <svg viewBox="0 0 50 70" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+          <path d="M17 6.5H43.5V51M6.5 19V63.5H33" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
+        </svg>
+        {/* índices: só o número */}
+        <span className={cn("absolute font-sans font-medium leading-none tracking-tight", small ? "left-[3px] top-[3px] text-[11px]" : "left-[5px] top-[5px] text-[17px]")}>{label}</span>
+        <span className={cn("absolute rotate-180 font-sans font-medium leading-none tracking-tight", small ? "bottom-[3px] right-[3px] text-[11px]" : "bottom-[5px] right-[5px] text-[17px]")}>{label}</span>
+        {/* centro */}
+        <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ transform: tilt ? "translateZ(18px)" : undefined }}>
+          {joker && !assigned ? (
+            <>
+              <span className={cn("leading-none drop-shadow-sm", small ? "text-xl" : "text-[2.6rem]")}>★</span>
+              {!small && <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.2em]">Curinga</span>}
+            </>
+          ) : (
+            <SuitIcon suit={card.suit} className={small ? "size-5" : "size-10"} />
+          )}
+          {!small && ElIcon && (
+            <span className="mt-1.5 grid size-5 place-items-center rounded-full border" style={{ borderColor: "currentColor", opacity: 0.75 }} title={dt?.label}>
+              <ElIcon className="size-3" strokeWidth={1.6} />
+            </span>
+          )}
+        </span>
       </span>
-      {/* brilho */}
+      {/* brilho do tilt */}
       {tilt && (
         <span
           className="pointer-events-none absolute inset-0 mix-blend-soft-light"
@@ -235,11 +244,6 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
           className="pointer-events-none absolute inset-0"
           style={{ background: `linear-gradient(${105 + tilt.ry * 2}deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%)` }}
         />
-      )}
-      {selected && (
-        <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
-          <Check className="size-3" />
-        </span>
       )}
     </button>
   );
