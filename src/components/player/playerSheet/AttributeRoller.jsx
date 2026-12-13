@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Copy, Dices, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Copy, Dices, Minus, MessageSquare, MessageSquareOff, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ function ModStepper({ value, onChange }) {
   );
 }
 
-export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange }) {
+export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord }) {
   const reduce = useReducedMotion();
   const label = selection.map((s) => `${s} d${sizes[s]}`).join(" + ") + (mod ? ` ${fmtMod(mod)}` : "");
   return createPortal(
@@ -93,6 +93,18 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
             </Button>
           )}
           {onModChange && <ModStepper value={mod} onChange={onModChange} />}
+          {discord && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={discord.onToggle}
+              aria-pressed={discord.on}
+              title={discord.on ? "Enviando rolagens para o Discord (clique para desligar)" : "Rolagens não vão para o Discord (clique para ligar)"}
+              className={discord.on ? "text-[#5865F2]" : "text-muted-foreground"}
+            >
+              {discord.on ? <MessageSquare /> : <MessageSquareOff />}
+            </Button>
+          )}
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">
             <X />
           </Button>

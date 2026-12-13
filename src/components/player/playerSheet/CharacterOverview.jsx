@@ -42,7 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
-import { shareRoll } from "@local-db/groups";
+import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
@@ -271,6 +271,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
   const [selection, setSelection] = useState([]);
   const [mod, setMod] = useState(0); // modificador escolhido antes de rolar
+  const { groups: myGroups } = useGroups();
+  const hasDiscord = discordGroupsOf(myGroups, player).length > 0;
+  const discordOn = player.discordRolls !== false;
   const [roll, setRoll] = useState(null);
   const [photoOpen, setPhotoOpen] = useState(false);
 
@@ -680,6 +683,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         }}
         mod={mod}
         onModChange={setMod}
+        discord={
+          hasDiscord && isEditMode
+            ? { on: discordOn, onToggle: () => setPlayer((p) => ({ ...p, discordRolls: !discordOn })) }
+            : undefined
+        }
         onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
       />
       <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.selection, roll.mod)} />
