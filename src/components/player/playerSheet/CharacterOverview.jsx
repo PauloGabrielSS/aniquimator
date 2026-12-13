@@ -1,0 +1,424 @@
+import React, { useMemo } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Snail,
+  Orbit,
+  BatteryLow,
+  HeartCrack,
+  Flame,
+  Biohazard,
+  ArrowUp,
+  ShieldCheck,
+  Shield,
+  Sparkles,
+  Zap,
+  Heart,
+  Droplet,
+  Backpack,
+  Feather,
+  Star,
+  Coins,
+  TriangleAlert,
+  Check,
+} from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
+import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
+import { playerCounters } from "../../../libs/classResources";
+import { TypeIcon, TypeName, typeList } from "../stats/types";
+import AnimatedStatBar from "./AnimatedStatBar";
+import avatar_image from "../../avatar.jpg";
+
+const CONDITION_ICON = {
+  slow: Snail,
+  dazed: Orbit,
+  weak: BatteryLow,
+  shaken: HeartCrack,
+  enraged: Flame,
+  poisoned: Biohazard,
+};
+
+const AFFINITY = {
+  vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-600 dark:text-rose-400 bg-rose-500/10" },
+  rs: { label: "RS", name: "Resistente", effect: "sofre metade do dano", tone: "text-sky-700 dark:text-sky-300 bg-sky-500/10" },
+  im: { label: "IM", name: "Imune", effect: "não sofre dano", tone: "text-violet-700 dark:text-violet-300 bg-violet-500/10" },
+  ab: { label: "AB", name: "Absorve", effect: "recupera PV em vez de sofrer dano", tone: "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10" },
+};
+
+const ATTR_USES = {
+  DES: "Defesa (sem armadura marcial), Iniciativa e precisão de armas ágeis.",
+  AST: "Defesa Mágica, Iniciativa, estudar criaturas e muitos testes de Magia.",
+  VIG: "PV máximos (pelo dado base) e precisão de armas pesadas.",
+  VON: "PM máximos (pelo dado base) e muitos testes de Magia.",
+};
+
+/** Dica padronizada: título + linhas de cálculo. */
+function Hint({ children, title, lines, side = "top", className }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side} className={cn("max-w-72 text-left", className)}>
+        <p className="font-semibold">{title}</p>
+        {lines?.filter(Boolean).map((l, i) => (
+          <p key={i} className="opacity-90">
+            {l}
+          </p>
+        ))}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function Tile({ label, value, sub, icon: Icon, tone, className, ref, ...rest }) {
+  return (
+    <div
+      ref={ref}
+      tabIndex={0}
+      {...rest}
+      className={cn(
+        "flex min-w-0 cursor-help flex-col items-center justify-center rounded-xl border bg-background/60 px-2 py-2 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
+    >
+      <span className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
+        {Icon && <Icon className="size-3.5" />}
+        {label}
+      </span>
+      <span className={cn("text-xl font-semibold tabular-nums leading-tight", tone)}>{value}</span>
+      {sub && <span className="text-[11px] text-muted-foreground">{sub}</span>}
+    </div>
+  );
+}
+
+/**
+ * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
+ * PV/PM/PI animadas, pontos especiais, condições e afinidades.
+ */
+export default function CharacterOverview({ player, setPlayer, isEditMode }) {
+  const { t } = useTranslate();
+  const d = useMemo(() => derivePlayer(player), [player]);
+  const counters = playerCounters(player);
+  const statuses = player.statuses || {};
+  const immunities = player.immunities || {};
+  const active = CONDITIONS.filter((c) => statuses[c.key]);
+
+  const toggle = (key) => {
+    if (!isEditMode || immunities[key]) return;
+    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
+  };
+
+  const hp = player.stats?.hp || { current: 0, max: 0 };
+  const mp = player.stats?.mp || { current: 0, max: 0 };
+  const ip = player.stats?.ip || { current: 0, max: 0 };
+  const info = player.info || {};
+
+  const traits = [
+    ["Identidade", info.identity],
+    ["Tema", info.theme ? t(info.theme) : ""],
+    ["Origem", info.origin],
+  ];
+
+  return (
+    <section
+      data-slot="character-overview"
+      className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground"
+    >
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
+        {/* ---------- Foto (proporção 1000 × 1220) ---------- */}
+        <div className="relative self-start overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
+          <img
+            src={info.imgurl || avatar_image}
+            alt={info.imgurl ? `Retrato de ${player.name}` : ""}
+            className="absolute inset-0 size-full object-cover"
+            style={{ objectPosition: "50% 20%" }}
+            onError={(e) => {
+              e.currentTarget.src = avatar_image;
+            }}
+          />
+          <AnimatePresence>
+            {d.crisis && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-600/90 py-1 text-[11px] font-bold tracking-widest text-white"
+              >
+                <TriangleAlert className="size-3.5" /> EM CRISE
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* ---------- Identidade, atributos e defesas ---------- */}
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
+              {info.pronouns && <p className="text-sm text-muted-foreground">{info.pronouns}</p>}
+            </div>
+            <span className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground">
+              Nível {player.lvl}
+            </span>
+          </div>
+
+          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+            {traits.map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-[11px] font-medium text-muted-foreground">{k}</dt>
+                <dd className="truncate" title={v || ""}>
+                  {v || <span className="text-muted-foreground/60">—</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="hidden gap-2 sm:grid sm:grid-cols-4">
+            <AttrTiles d={d} />
+          </div>
+          <div className="hidden grid-cols-3 gap-2 sm:grid">
+            <DefenseTiles d={d} />
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            <Hint title="Pontos de Fabula" lines={["Gaste para evocar Traços e Laços, ou alterar a história."]}>
+              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
+                <Feather className="size-3.5 text-muted-foreground" /> Fabula <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
+              </span>
+            </Hint>
+            <Hint title="Experiência" lines={["Com 10 EXP você sobe de nível."]}>
+              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
+                <Star className="size-3.5 text-muted-foreground" /> EXP <b className="tabular-nums">{info.exp ?? 0}</b>
+              </span>
+            </Hint>
+            <Hint title="Zênites" lines={["Dinheiro do personagem."]}>
+              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
+                <Coins className="size-3.5 text-muted-foreground" /> <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b> z
+              </span>
+            </Hint>
+          </div>
+        </div>
+
+        {/* No celular, atributos e defesas ocupam a largura toda */}
+        <div className="col-span-2 grid grid-cols-4 gap-2 sm:hidden">
+          <AttrTiles d={d} />
+        </div>
+        <div className="col-span-2 grid grid-cols-3 gap-2 sm:hidden">
+          <DefenseTiles d={d} />
+        </div>
+
+        {/* ---------- Barras (lado direito) ---------- */}
+        <div className="col-span-2 space-y-3 lg:col-span-1 lg:border-l lg:pl-5">
+          <Hint
+            side="left"
+            title={`PV máximos: ${hp.max}`}
+            lines={[...d.maxes.hp, `Crise: ${d.crisisValue} PV ou menos.`]}
+          >
+            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <AnimatedStatBar label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
+            </div>
+          </Hint>
+          <Hint side="left" title={`PM máximos: ${mp.max}`} lines={d.maxes.mp}>
+            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <AnimatedStatBar label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
+            </div>
+          </Hint>
+          <Hint side="left" title={`PI máximos: ${ip.max}`} lines={[...d.maxes.ip, "Gastos para usar itens (poções, elixires…)."]}>
+            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <AnimatedStatBar label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
+            </div>
+          </Hint>
+          {counters.map((c) => (
+            <Hint
+              key={c.key}
+              side="left"
+              title={c.name}
+              lines={c.resource ? [c.resource.sourceLabel, c.resource.hint, c.resource.book] : ["Contador personalizado."]}
+            >
+              <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {c.max ? (
+                  <AnimatedStatBar
+                    label={c.resource?.short || c.name}
+                    icon={Sparkles}
+                    value={c.current}
+                    max={c.max}
+                    color="var(--brand)"
+                    trail="var(--brand-soft)"
+                  />
+                ) : (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">
+                      <Sparkles className="size-3.5" style={{ color: "var(--brand)" }} /> {c.resource?.short || c.name}
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums">{c.current}</span>
+                  </div>
+                )}
+              </div>
+            </Hint>
+          ))}
+        </div>
+      </div>
+
+      {/* ---------- Condições ---------- */}
+      <div className="border-t px-4 py-3 sm:px-5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Condições</h3>
+          <span className={cn("text-xs", active.length ? "font-medium text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
+            {active.length
+              ? `${active.length} ativa${active.length > 1 ? "s" : ""}: ${active.map((c) => c.name).join(", ")}`
+              : isEditMode
+              ? "Nenhuma ativa · toque para aplicar"
+              : "Nenhuma ativa"}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {CONDITIONS.map((c) => {
+            const Icon = CONDITION_ICON[c.key];
+            const on = !!statuses[c.key];
+            const immune = !!immunities[c.key];
+            const affected = c.attrs.map((s) => {
+              const a = d.attrs[s];
+              return `${a.name}: d${a.base} → d${a.current}`;
+            });
+            return (
+              <Hint
+                key={c.key}
+                title={`${c.name}${immune ? " (imune)" : on ? " — ativa" : ""}`}
+                lines={[c.effect, ...(on ? affected : []), immune ? "Você é imune a esta condição." : isEditMode ? (on ? "Clique para remover." : "Clique para aplicar.") : ""]}
+              >
+                <motion.button
+                  type="button"
+                  onClick={() => toggle(c.key)}
+                  aria-disabled={!isEditMode || immune}
+                  aria-pressed={on}
+                  whileTap={isEditMode && !immune ? { scale: 0.95 } : undefined}
+                  className={cn(
+                    "relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors",
+                    on
+                      ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    immune && "opacity-60",
+                    !isEditMode && "cursor-default"
+                  )}
+                >
+                  <motion.span
+                    animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+                    transition={{ duration: 0.35 }}
+                    className="flex"
+                  >
+                    {immune ? <ShieldCheck className="size-4" /> : <Icon className="size-4" />}
+                  </motion.span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                  {on && (
+                    <span className="relative flex size-2">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
+                      <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
+                    </span>
+                  )}
+                  {immune && <span className="text-[10px] font-semibold uppercase">Imune</span>}
+                </motion.button>
+              </Hint>
+            );
+          })}
+        </div>
+
+        {/* Aumentos de atributo (efeitos positivos) */}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-medium text-muted-foreground">Aumentos:</span>
+          {BOOSTS.map((b) => {
+            const on = !!statuses[b.key];
+            return (
+              <Hint key={b.key} title={b.name} lines={["Efeito positivo: o dado sobe um passo (máx. d12).", isEditMode ? "Clique para ligar/desligar." : ""]}>
+                <button
+                  type="button"
+                  onClick={() => toggle(b.key)}
+                  aria-disabled={!isEditMode}
+                  aria-pressed={on}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors",
+                    on
+                      ? "border-emerald-500/50 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-300"
+                      : "text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  {on ? <Check className="size-3" /> : <ArrowUp className="size-3" />} {b.attr}
+                </button>
+              </Hint>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ---------- Afinidades ---------- */}
+      <div className="border-t px-4 py-3 sm:px-5">
+        <h3 className="mb-2 text-sm font-semibold">Afinidades</h3>
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-9">
+          {typeList.map((type) => {
+            const aff = AFFINITY[player.affinities?.[type]];
+            return (
+              <Hint
+                key={type}
+                title={<TypeName type={type} />}
+                lines={[aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro."]}
+              >
+                <div
+                  tabIndex={0}
+                  className={cn(
+                    "flex cursor-help items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    aff ? aff.tone : "text-muted-foreground"
+                  )}
+                >
+                  <span className="flex scale-90">
+                    <TypeIcon type={type} disabled={!aff} />
+                  </span>
+                  {aff ? aff.label : <span className="opacity-40">—</span>}
+                </div>
+              </Hint>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AttrTiles({ d }) {
+  return ATTRS.map((a) => {
+    const at = d.attrs[a.short];
+    const changed = at.current !== at.base;
+    return (
+      <Hint
+        key={a.short}
+        title={`${at.name}: d${at.current}`}
+        lines={[`Base: d${at.base}`, ...at.parts, `Usado em: ${ATTR_USES[a.short]}`]}
+      >
+        <Tile
+          label={a.short}
+          value={
+            <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
+              d{at.current}
+            </motion.span>
+          }
+          sub={changed ? <span className="line-through">d{at.base}</span> : null}
+          tone={at.current < at.base ? "text-rose-600 dark:text-rose-400" : at.current > at.base ? "text-emerald-600 dark:text-emerald-400" : ""}
+        />
+      </Hint>
+    );
+  });
+}
+
+function DefenseTiles({ d }) {
+  return (
+    <>
+      <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor."]}>
+        <Tile label="DEF" icon={Shield} value={d.def.value} />
+      </Hint>
+      <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor."]}>
+        <Tile label="DEF M." icon={Sparkles} value={d.mdef.value} />
+      </Hint>
+      <Hint title={`Iniciativa: ${d.init.value > 0 ? "+" : ""}${d.init.value}`} lines={d.init.parts}>
+        <Tile label="INIC" icon={Zap} value={(d.init.value > 0 ? "+" : "") + d.init.value} />
+      </Hint>
+    </>
+  );
+}

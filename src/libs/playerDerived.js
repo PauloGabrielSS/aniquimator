@@ -1,0 +1,171 @@
+// Valores derivados da ficha (atributos atuais, Defesa, Def. Mágica,
+// Iniciativa, PV/PM/PI máximos) com a decomposição de cada cálculo, para as
+// dicas que aparecem ao passar o mouse. Mesma lógica do PlayerCard original.
+
+export const ATTRS = [
+  { key: "dexterity", short: "DES", name: "Destreza", up: "dexUp", down: ["slow", "enraged"] },
+  { key: "insight", short: "AST", name: "Astúcia", up: "insUp", down: ["dazed", "enraged"] },
+  { key: "might", short: "VIG", name: "Vigor", up: "migUp", down: ["weak", "poisoned"] },
+  { key: "willpower", short: "VON", name: "Vontade", up: "wlpUp", down: ["shaken", "poisoned"] },
+];
+
+export const CONDITIONS = [
+  { key: "slow", name: "Lento", effect: "Destreza um passo menor (ex.: d8 → d6).", attrs: ["DES"] },
+  { key: "dazed", name: "Atordoado", effect: "Astúcia um passo menor.", attrs: ["AST"] },
+  { key: "weak", name: "Fraco", effect: "Vigor um passo menor.", attrs: ["VIG"] },
+  { key: "shaken", name: "Abalado", effect: "Vontade um passo menor.", attrs: ["VON"] },
+  { key: "enraged", name: "Furioso", effect: "Destreza e Astúcia um passo menores.", attrs: ["DES", "AST"] },
+  { key: "poisoned", name: "Envenenado", effect: "Vigor e Vontade um passo menores.", attrs: ["VIG", "VON"] },
+];
+
+export const BOOSTS = [
+  { key: "dexUp", name: "DES +1 passo", attr: "DES" },
+  { key: "insUp", name: "AST +1 passo", attr: "AST" },
+  { key: "migUp", name: "VIG +1 passo", attr: "VIG" },
+  { key: "wlpUp", name: "VON +1 passo", attr: "VON" },
+];
+
+const CONDITION_NAME = Object.fromEntries(CONDITIONS.map((c) => [c.key, c.name]));
+const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
+const sum = (list, f) => list.reduce((t, x) => t + (Number(f(x)) || 0), 0);
+
+export function derivePlayer(player) {
+  const statuses = player?.statuses || {};
+  const attributes = player?.attributes || {};
+
+  // ---- Atributos atuais (cada condição tira um passo = 2 no dado) ----
+  const attrs = {};
+  for (const a of ATTRS) {
+    const base = Number(attributes[a.key]) || 8;
+    const parts = [];
+    let value = base;
+    for (const s of a.down) {
+      if (statuses[s]) {
+        value -= 2;
+        parts.push(`${CONDITION_NAME[s]}: −1 passo`);
+      }
+    }
+    if (statuses[a.up]) {
+      value += 2;
+      parts.push("Aumento: +1 passo");
+    }
+    attrs[a.short] = { ...a, base, current: clamp(value, 6, 12), parts };
+  }
+  const dex = attrs.DES.current;
+  const ins = attrs.AST.current;
+
+  // ---- Equipamento ----
+  const armor = player?.armor?.find((x) => x.isEquipped) || null;
+  const shields = player?.shields?.filter((x) => x.isEquipped) || [];
+  const weapons = player?.weapons?.filter((x) => x.isEquipped) || [];
+  const customWeapons = player?.customWeapons?.filter((x) => x.isEquipped) || [];
+  const accessory = player?.accessories?.find((x) => x.isEquipped) || null;
+  const mods = player?.modifiers || {};
+
+  const vehicle = (player?.classes || [])
+    .flatMap((c) => c.spells || [])
+    .filter((s) => s && s.spellType === "pilot-vehicle" && (s.showInPlayerSheet ?? true))
+    .flatMap((s) => s.vehicles || [])
+    .find((v) => v.enabled);
+  const armorModule = (vehicle?.modules || []).find((m) => m.equipped && m.type === "pilot_module_armor");
+
+  const martial = armorModule ? !!armorModule.martial : !!armor?.martial;
+  const dodge =
+    shields.length === 0 && !martial
+      ? sum(
+          (player?.classes || []).flatMap((c) => c.skills || []).filter((s) => s.specialSkill === "Dodge"),
+          (s) => s.currentLvl
+        )
+      : 0;
+
+  // ---- Defesa ----
+  const def = { parts: [] };
+  if (armorModule) {
+    def.base = armorModule.martial ? armorModule.def || 0 : dex + (armorModule.def || 0);
+    def.parts.push(
+      armorModule.martial
+        ? `Módulo de armadura marcial: ${armorModule.def || 0}`
+        : `DES atual (d${dex}) + módulo de armadura ${armorModule.def || 0}`
+    );
+  } else if (armor) {
+    def.base = armor.martial ? armor.def : dex + armor.def;
+    def.parts.push(
+      armor.martial ? `${armor.name || "Armadura"} (marcial): ${armor.def}` : `DES atual (d${dex}) + ${armor.name || "armadura"} ${armor.def}`
+    );
+  } else {
+    def.base = dex;
+    def.parts.push(`DES atual: d${dex} → ${dex}`);
+  }
+  const defBits = [
+    ["Escudos", sum(shields, (s) => s.def) + sum(shields, (s) => s.defModifier)],
+    ["Modificador da armadura", armorModule ? 0 : armor?.defModifier || 0],
+    ["Acessório", accessory?.defModifier || 0],
+    ["Armas", sum(weapons, (w) => w.defModifier) + sum(customWeapons, (w) => parseInt(w.defModifier || 0, 10))],
+    ["Modificadores", mods.def || 0],
+    ["Esquiva (ladino)", dodge],
+  ];
+  def.value = def.base + sum(defBits, (b) => b[1]);
+  defBits.forEach(([label, v]) => v && def.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
+
+  // ---- Defesa Mágica ----
+  const mdef = { parts: [] };
+  if (armorModule) {
+    mdef.base = armorModule.martial ? armorModule.mdef || 0 : ins + (armorModule.mdef || 0);
+    mdef.parts.push(armorModule.martial ? `Módulo de armadura: ${armorModule.mdef || 0}` : `AST atual (d${ins}) + módulo ${armorModule.mdef || 0}`);
+  } else if (armor) {
+    mdef.base = ins + (armor.mdef || 0);
+    mdef.parts.push(`AST atual (d${ins}) + ${armor.name || "armadura"} ${armor.mdef || 0}`);
+  } else {
+    mdef.base = ins;
+    mdef.parts.push(`AST atual: d${ins} → ${ins}`);
+  }
+  const mdefBits = [
+    ["Escudos", sum(shields, (s) => s.mdef) + sum(shields, (s) => s.mDefModifier)],
+    ["Modificador da armadura", armorModule ? 0 : armor?.mDefModifier || 0],
+    ["Acessório", accessory?.mDefModifier || 0],
+    ["Armas", sum(weapons, (w) => w.mDefModifier) + sum(customWeapons, (w) => parseInt(w.mDefModifier || 0, 10))],
+    ["Modificadores", mods.mdef || 0],
+  ];
+  mdef.value = mdef.base + sum(mdefBits, (b) => b[1]);
+  mdefBits.forEach(([label, v]) => v && mdef.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
+
+  // ---- Iniciativa (teste DES + AST + modificador) ----
+  const init = { parts: [`Teste: DES (d${dex}) + AST (d${ins})`] };
+  const initBits = [
+    ["Armadura", armorModule ? 0 : (armor?.init || 0) + (armor?.initModifier || 0)],
+    ["Escudos", sum(shields, (s) => s.initModifier)],
+    ["Acessório", accessory?.initModifier || 0],
+    ["Modificadores", mods.init || 0],
+  ];
+  init.value = sum(initBits, (b) => b[1]);
+  initBits.forEach(([label, v]) => v && init.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
+  if (!initBits.some((b) => b[1])) init.parts.push("Sem bônus nem penalidade de equipamento.");
+
+  // ---- PV / PM / PI máximos ----
+  const lvl = Number(player?.lvl) || 0;
+  const benefit = (k) => sum(player?.classes || [], (c) => c.benefits?.[k]);
+  const special = (name) =>
+    sum(
+      (player?.classes || []).flatMap((c) => c.skills || []).filter((s) => s.specialSkill === name),
+      (s) => (s.currentLvl || 0) * 3
+    );
+  const vig = Number(attributes.might) || 8;
+  const von = Number(attributes.willpower) || 8;
+  const explain = (lines) => lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v > 0 ? "+" : ""}${v}`);
+  const maxes = {
+    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Modificadores", mods.hp || 0]])],
+    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Modificadores", mods.mp || 0]])],
+    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Modificadores", mods.ip || 0]])],
+  };
+
+  const hp = player?.stats?.hp || { current: 0, max: 0 };
+  return {
+    attrs,
+    def,
+    mdef,
+    init,
+    maxes,
+    crisis: hp.max > 0 && hp.current <= hp.max / 2,
+    crisisValue: Math.floor((hp.max || 0) / 2),
+  };
+}

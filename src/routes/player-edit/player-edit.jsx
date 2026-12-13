@@ -40,6 +40,7 @@ import EditPlayerImmunities from "../../components/player/stats/EditPlayerImmuni
 import EditManualStats from "../../components/player/stats/EditManualStats";
 import EditPlayerClasses from "../../components/player/classes/EditPlayerClasses";
 import PlayerControls from "../../components/player/playerSheet/PlayerControls";
+import CharacterOverview from "../../components/player/playerSheet/CharacterOverview";
 import EditPlayerSpells from "../../components/player/spells/EditPlayerSpells";
 import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEquipment";
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
@@ -192,6 +193,12 @@ export default function PlayerEdit() {
         backgroundColor: theme.palette.mode === "dark" ? theme.palette.background.default : "#ffffff",
         windowWidth: compactView ? 600 : 1400,
         onclone: (clonedDoc) => {
+          clonedDoc
+            .querySelectorAll('[data-slot="character-overview"]')
+            .forEach((el) => (el.style.display = "none"));
+          clonedDoc
+            .querySelectorAll("[data-export-only]")
+            .forEach((el) => el.setAttribute("style", "position:static;width:auto;visibility:visible"));
           fixVerticalLabels(element, clonedDoc);
         }
       });
@@ -496,14 +503,28 @@ export default function PlayerEdit() {
             </Grid>
           ) : (
             <div id="character-sheet">
-              <PlayerCard
+              {/* Painel novo na tela. Na imagem do "Download Character Sheet"
+                  o clone troca o painel pelo cartão clássico (veja onclone),
+                  porque o html2canvas não entende as cores do Tailwind v4. */}
+              <CharacterOverview
                 player={playerTemp}
                 setPlayer={setPlayerTemp}
                 isEditMode={isOwner}
-                isCharacterSheet={false}
               />
-              <Divider sx={{ my: 1 }} />
-              <PlayerNumbers player={playerTemp} isEditMode={isOwner} />
+              <div
+                data-export-only=""
+                aria-hidden="true"
+                style={{ position: "fixed", left: -20000, top: 0, width: 1400, visibility: "hidden", pointerEvents: "none" }}
+              >
+                <PlayerCard
+                  player={playerTemp}
+                  setPlayer={setPlayerTemp}
+                  isEditMode={false}
+                  isCharacterSheet={false}
+                />
+                <Divider sx={{ my: 1 }} />
+                <PlayerNumbers player={playerTemp} isEditMode={false} />
+              </div>
               <Divider sx={{ my: 1 }} />
               <Grid container spacing={1} sx={{ py: 1 }}>
                 <Grid item xs={9} sm={10} md={11}>
