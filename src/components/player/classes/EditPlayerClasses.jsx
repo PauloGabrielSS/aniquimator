@@ -19,6 +19,11 @@ import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
 import classList from "../../../libs/classes";
 import PlayerClassCard from "./PlayerClassCard";
+import ClassPicker from "./ClassPicker";
+import { SectionCard } from "../informations/EditPlayerBasics";
+import { Button as UIButton } from "@/components/ui/button";
+import { CircleCheck, GraduationCap, Plus, TriangleAlert, Upload } from "lucide-react";
+import { cn } from "@/lib/utils";
 import useUploadJSON from "../../../hooks/useUploadJSON";
 
 export default function EditPlayerClasses({
@@ -32,6 +37,7 @@ export default function EditPlayerClasses({
   const [warnings, setWarnings] = useState([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newClassName, setNewClassName] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -119,7 +125,7 @@ export default function EditPlayerClasses({
     }
   };
 
-  const addClassToPlayer = (name, isHomebrew) => {
+  const addClassToPlayer = (name, isHomebrew, source = selectedClass) => {
     // Check if the selected class type already exists in player's classes
     const classExists = player.classes.some(
       (cls) => cls.name.toLowerCase() === name.toLowerCase()
@@ -135,7 +141,7 @@ export default function EditPlayerClasses({
       classes: Array.isArray(player.classes) ? player.classes : [],
     };
 
-    const sortedSkills = selectedClass.skills.sort((a, b) => {
+    const sortedSkills = [...source.skills].sort((a, b) => {
       if (a.skillName < b.skillName) {
         return -1;
       }
@@ -148,7 +154,7 @@ export default function EditPlayerClasses({
     updatedPlayer.classes.push({
       name: name,
       lvl: 1,
-      benefits: selectedClass.benefits,
+      benefits: source.benefits,
       skills: sortedSkills,
       heroic: {
         name: "",
@@ -392,152 +398,105 @@ export default function EditPlayerClasses({
     ? classList.filter((cls) => cls.book === selectedBook)
     : classList;
 
+  const classes = player.classes || [];
+  const totalLevels = classes.reduce((acc, cls) => acc + (parseInt(cls.lvl, 10) || 0), 0);
+  const masteredCount = classes.filter((c) => c.lvl >= 10).length;
+  const openCount = classes.length - masteredCount;
+  const rules = [
+    { ok: classes.length >= 2, text: "Pelo menos 2 classes", detail: `${classes.length} no momento` },
+    { ok: totalLevels === player.lvl, text: "Níveis das classes = nível do personagem", detail: `${totalLevels}/${player.lvl}` },
+    { ok: openCount <= 3, text: "No máximo 3 classes não dominadas", detail: `${openCount} em andamento` },
+  ];
+  const atLimit = classes.length >= 7;
+
   return (
-    <>
-      {isEditMode ? (
-        <>
-          <Paper
-            elevation={3}
-            sx={{
-              p: "15px",
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-            }}
-          >
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <CustomHeader
-                  type="top"
-                  headerText={t("Classes")}
-                  showIconButton={false}
+    <div className="tw flex flex-col gap-3">
+      <SectionCard
+        icon={GraduationCap}
+        title="Classes"
+        subtitle={classes.length ? `${classes.length} classe${classes.length === 1 ? "" : "s"} · ${masteredCount} dominada${masteredCount === 1 ? "" : "s"}` : "Escolha as classes do personagem"}
+        action={
+          isEditMode && (
+            <div className="flex items-center gap-1.5">
+              <UIButton type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => fileInputRef.current.click()} disabled={atLimit}>
+                <Upload /> <span className="hidden sm:inline">Importar</span>
+              </UIButton>
+              <UIButton type="button" size="sm" onClick={() => setPickerOpen(true)} disabled={atLimit}>
+                <Plus /> Adicionar classe
+              </UIButton>
+            </div>
+          )
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between text-xs">
+              <span className="font-medium text-muted-foreground">Níveis distribuídos</span>
+              <span className={cn("font-semibold tabular-nums", totalLevels === player.lvl ? "text-primary" : "text-amber-600 dark:text-amber-400")}>
+                {totalLevels} / {player.lvl}
+              </span>
+            </div>
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+              {classes.map((c, i) => (
+                <div
+                  key={i}
+                  title={`${t(c.name)}: ${c.lvl}`}
+                  className={cn("h-full border-r border-card last:border-0", c.lvl >= 10 ? "bg-amber-500" : i % 2 ? "bg-primary/70" : "bg-primary")}
+                  style={{ width: `${Math.min(100, ((parseInt(c.lvl, 10) || 0) / Math.max(player.lvl, totalLevels, 1)) * 100)}%` }}
                 />
-              </Grid>
-              {warnings.map((warning, index) => (
-                <Grid item xs={12} key={index}>
-                  <Alert variant="filled" severity="warning">
-                    {t(warning)}
-                  </Alert>
-                </Grid>
               ))}
-              <Grid item xs={12} sm={4}>
-                <Autocomplete
-                  id="book-select"
-                  options={Object.values(classList)
-                    .reduce((books, currentClass) => {
-                      if (!books.includes(currentClass.book)) {
-                        books.push(currentClass.book);
-                      }
-                      return books;
-                    }, [])
-                    .map((book) => ({
-                      original: book,
-                      translated: t(book) || "",
-                    }))
-                    .map((book) => book.original)}
-                  getOptionLabel={(book) => t(book) || ""}
-                  value={selectedBook}
-                  onChange={(event, newValue) => {
-                    setSelectedBook(newValue);
-                    setSelectedClass(null); // Reset selected class when a new book is selected
-                  }}
-                  disabled={player.classes.length >= 7}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      variant="outlined"
-                      label={t("Book")}
-                      placeholder={t("Book")}
-                    />
-                  )}
-                />
-              </Grid>
-              <Grid item xs={12} sm={5}>
-                <Autocomplete
-                  id="class-select"
-                  options={
-                    selectedBook
-                      ? filteredClasses
-                          .filter(
-                            (classOption) => classOption.book === selectedBook
-                          ) // Filter classes based on selected book
-                          .map((classOption) => ({
-                            original: classOption,
-                            translated: t(classOption.name) || "",
-                          }))
-                          .sort((a, b) =>
-                            a.translated.localeCompare(b.translated)
-                          )
-                          .map((classOption) => classOption.original)
-                      : []
-                  } // Disable options if no book is selected
-                  getOptionLabel={(option) => t(option.name) || ""}
-                  value={selectedClass}
-                  disabled={!selectedBook || player.classes.length >= 7}
-                  onChange={(event, newValue) => setSelectedClass(newValue)}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      variant="outlined"
-                      label={t("Class")}
-                      placeholder={t("Class")}
-                      disabled={!selectedBook} // Disable the input if no book is selected
-                    />
-                  )}
-                />
-              </Grid>
-              <Grid item xs={10} sm={2}>
-                <Button
-                  variant="contained"
-                  onClick={handleAddClass}
-                  sx={{ width: "100%", height: "100%" }}
-                  disabled={
-                    !selectedBook ||
-                    !selectedClass ||
-                    player.classes.length >= 7
-                  } // Disable button if no book or class is selected
-                >
-                  {t("Add")}
-                </Button>
-              </Grid>
-              <Grid item xs={2} sm={1}>
-                <Button
-                  variant="outlined"
-                  onClick={() => fileInputRef.current.click()}
-                  disabled={player.classes.length >= 7}
-                >
-                  {t("Upload JSON")}
-                </Button>
-              </Grid>
-            </Grid>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              onChange={handleFileUpload}
-              style={{ display: "none" }}
-            />
-          </Paper>
-          <Divider sx={{ my: 2 }} />{" "}
-        </>
-      ) : null}
-      {player.classes.length === 0 && (
-        <Paper
-          elevation={3}
-          sx={{
-            p: "15px",
-            borderRadius: "14px",
-            border: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <Grid item xs={12}>
-            <Typography variant="h3" align="center">
-              {t("No classes added yet")}
-            </Typography>
-          </Grid>
-        </Paper>
+            </div>
+          </div>
+          <ul className="grid gap-1.5 sm:grid-cols-3">
+            {rules.map((r) => (
+              <li
+                key={r.text}
+                className={cn(
+                  "flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs",
+                  r.ok ? "border-primary/25 bg-primary/5" : "border-amber-500/40 bg-amber-500/10"
+                )}
+              >
+                {r.ok ? <CircleCheck className="mt-px size-3.5 shrink-0 text-primary" /> : <TriangleAlert className="mt-px size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
+                <span>
+                  <span className="font-medium">{r.text}</span>
+                  <span className="block text-muted-foreground">{r.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileUpload} style={{ display: "none" }} />
+      </SectionCard>
+
+      {classes.length === 0 && (
+        <div className="rounded-2xl border border-dashed bg-card/50 px-4 py-10 text-center">
+          <GraduationCap className="mx-auto mb-2 size-8 text-muted-foreground/60" />
+          <p className="text-sm font-medium">Nenhuma classe ainda</p>
+          <p className="mt-1 text-sm text-muted-foreground">Personagens começam com 2 ou 3 classes somando o nível 5.</p>
+          {isEditMode && (
+            <UIButton type="button" className="mt-4" onClick={() => setPickerOpen(true)}>
+              <Plus /> Adicionar classe
+            </UIButton>
+          )}
+        </div>
       )}
+
+      <ClassPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        owned={classes.map((c) => c.name.toLowerCase())}
+        t={t}
+        onPick={(cls) => {
+          setPickerOpen(false);
+          if (cls.name === "Blank Class") {
+            setSelectedClass(cls);
+            setDialogOpen(true);
+          } else {
+            addClassToPlayer(cls.name, false, cls);
+          }
+        }}
+      />
+
       {player.classes &&
         player.classes.map((cls, index) => (
           <React.Fragment key={index}>
@@ -567,7 +526,6 @@ export default function EditPlayerClasses({
               userId={player.uid}
               isHomebrew={cls.isHomebrew === undefined ? true : cls.isHomebrew}
             />
-            {index !== player.classes.length - 1 && <Divider sx={{ my: 2 }} />}
           </React.Fragment>
         ))}
 
@@ -601,6 +559,6 @@ export default function EditPlayerClasses({
           </Button>
         </DialogActions>
       </Dialog>
-    </>
+    </div>
   );
 }

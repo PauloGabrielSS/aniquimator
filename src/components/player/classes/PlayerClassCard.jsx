@@ -1,22 +1,42 @@
 import React, { useEffect, useState } from "react";
 import { useTheme } from "@mui/material/styles";
-import {
-  Paper,
-  Grid,
-  Typography,
-  Button,
-  Box,
-  ToggleButton,
-  ToggleButtonGroup,
-  Divider,
-  Alert,
-} from "@mui/material";
 import ReactMarkdown from "react-markdown";
 import { styled } from "@mui/system";
 import { useTranslate } from "../../../translation/translate";
-import CustomHeaderClasses from "../../common/CustomHeaderClasses";
-import CustomHeader2 from "../../common/CustomHeader2";
-import CustomHeader3 from "../../common/CustomHeader3";
+import {
+  Backpack,
+  Check,
+  ChevronDown,
+  Crosshair,
+  Crown,
+  Droplet,
+  GraduationCap,
+  Heart,
+  Minus,
+  Pencil,
+  Plus,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Sword,
+  Trash2,
+  TriangleAlert,
+  WandSparkles,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+import { Markdown } from "../../shell/MarkdownField";
 import EditClassNameModal from "./EditClassNameModal";
 import AddSkillModal from "./AddSkillModal";
 import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
@@ -73,6 +93,7 @@ export default function PlayerClassCard({
   const [description, setDescription] = useState("");
   const [specialSkill, setSpecialSkill] = useState("");
   const [warnings, setWarnings] = useState([]);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const [heroic, setHeroic] = useState({
     name: classItem.heroic ? classItem.heroic.name : "",
@@ -370,334 +391,305 @@ export default function PlayerClassCard({
     userId,
   ]);
 
+  const lvl = parseInt(classItem.lvl, 10) || 0;
+  const mastered = lvl >= 10;
+  const skillSum = classItem.skills.reduce((acc, sk) => acc + (sk.currentLvl || 0), 0);
+  const skillsOk = skillSum === lvl;
+  const b = classItem.benefits || {};
+  const benefitChips = [
+    fixedHp !== 0 && { icon: Heart, text: `PV máx. +${fixedHp}`, tone: "text-rose-600 dark:text-rose-400" },
+    fixedMp !== 0 && { icon: Droplet, text: `PM máx. +${fixedMp}`, tone: "text-sky-600 dark:text-sky-400" },
+    (b.ipplus || 0) !== 0 && { icon: Backpack, text: `PI máx. +${b.ipplus}`, tone: "text-emerald-600 dark:text-emerald-400" },
+    b.rituals?.ritualism && { icon: Sparkles, text: "Rituais de Ritualismo" },
+    b.rituals?.arcanism && { icon: Sparkles, text: "Rituais de Arcanismo" },
+    b.rituals?.elementalism && { icon: Sparkles, text: "Rituais de Elementalismo" },
+    b.martials?.melee && { icon: Sword, text: "Armas marciais corpo a corpo" },
+    b.martials?.ranged && { icon: Crosshair, text: "Armas marciais à distância" },
+    b.martials?.shields && { icon: Shield, text: "Escudos marciais" },
+    b.martials?.armor && { icon: ShieldCheck, text: "Armaduras marciais" },
+  ].filter(Boolean);
+  const customBenefits = (b.custom || []).filter((c) => String(c || "").trim());
+
   return (
-    <Paper
-      elevation={3}
-      sx={{
-        p: "15px",
-        borderRadius: "14px",
-        border: "1px solid",
-        borderColor: "divider",
-      }}
-    >
-      <Grid container spacing={1}>
-        <Grid item xs={12}>
-          <CustomHeaderClasses
-            type="top"
-            headerText={t(classItem.name)}
-            rightHeaderText={t("Class Level")}
-            editableNumber={classItem.lvl}
-            readOnlyNumber={10}
-            onLevelChange={onLevelChange}
-            isEditMode={isEditMode}
-            editClassName={() => handleOpenEditClassNameModal()}
-          />
-        </Grid>
-        {warnings.map((warning, index) => (
-          <Grid item xs={12} key={index}>
-            <Alert variant="filled" severity="warning">
-              {warning}
-            </Alert>
-          </Grid>
-        ))}
+    <section data-slot="class-card" className="tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground">
+      {/* ---------- Cabeçalho: nome, nível, barra de 10 níveis ---------- */}
+      <header className="border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg shadow-sm", mastered ? "bg-amber-500 text-white" : "bg-primary text-primary-foreground")}>
+            {mastered ? <Crown className="size-4" /> : <GraduationCap className="size-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <h3 className="truncate text-lg font-semibold leading-tight">{t(classItem.name)}</h3>
+              {isEditMode && (
+                <button
+                  type="button"
+                  aria-label="Renomear classe"
+                  onClick={handleOpenEditClassNameModal}
+                  className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+                >
+                  <Pencil className="size-3.5" />
+                </button>
+              )}
+              {mastered && (
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Dominada</span>
+              )}
+            </div>
+            <div className="mt-1.5 flex max-w-xs gap-0.5" aria-label={`Nível ${lvl} de 10`}>
+              {Array.from({ length: 10 }, (_, k) => (
+                <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < lvl ? (mastered ? "bg-amber-500" : "bg-primary") : "bg-foreground/10")} />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-1 rounded-xl border bg-background/70 p-1">
+            {isEditMode && (
+              <button
+                type="button"
+                aria-label="Diminuir nível da classe"
+                disabled={lvl <= 1}
+                onClick={() => onLevelChange(lvl - 1)}
+                className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              >
+                <Minus className="size-4" />
+              </button>
+            )}
+            <span className="min-w-[4.5rem] text-center text-sm">
+              <span className="text-xs text-muted-foreground">Nível </span>
+              <b className="text-base tabular-nums">{lvl}</b>
+              <span className="text-xs text-muted-foreground">/10</span>
+            </span>
+            {isEditMode && (
+              <button
+                type="button"
+                aria-label="Aumentar nível da classe"
+                disabled={lvl >= 10}
+                onClick={() => onLevelChange(lvl + 1)}
+                className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              >
+                <Plus className="size-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="space-y-5 px-4 py-4 sm:px-5">
+        {/* ---------- Benefícios gratuitos ---------- */}
         {classItem.benefits && (
-          <>
-            <Grid item xs={12}>
-              <CustomHeader2
-                headerText={`${t(classItem.name)} ${t("Free Benefits")}`}
-                buttonText={t("Edit Benefits")}
-                onButtonClick={() => {
-                  handleResetBenefits();
-                  setOpenEditBenefitsModal(true);
-                }}
-                isEditMode={isEditMode}
-              />
-            </Grid>
-            <Grid item xs={12} style={{ margin: "-20px 0 0 0" }}>
-              <ul>
-                {fixedHp !== 0 && (
-                  <li>
-                    <Typography>
-                      {t("Permanently increase your maximum Hit Points by")}{" "}
-                      {fixedHp}.
-                    </Typography>
-                  </li>
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Benefícios gratuitos</h4>
+              {isEditMode && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-muted-foreground"
+                  onClick={() => {
+                    handleResetBenefits();
+                    setOpenEditBenefitsModal(true);
+                  }}
+                >
+                  <Pencil /> Editar
+                </Button>
+              )}
+            </div>
+            {benefitChips.length === 0 && customBenefits.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhum benefício.</p>
+            ) : (
+              <div className="space-y-2">
+                {benefitChips.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {benefitChips.map((c) => (
+                      <span key={c.text} className="inline-flex items-center gap-1.5 rounded-lg border bg-background/50 px-2 py-1 text-xs font-medium">
+                        <c.icon className={cn("size-3.5", c.tone || "text-primary")} />
+                        {c.text}
+                      </span>
+                    ))}
+                  </div>
                 )}
-                {fixedMp !== 0 && (
-                  <li>
-                    <Typography>
-                      {t("Permanently increase your maximum Mind Points by")}{" "}
-                      {classItem.benefits.mpplus - (classItem.benefits.hpmpChoice === "mp" ? CHOICE_BONUS : 0)}.
-                    </Typography>
-                  </li>
-                )}
-                {classItem.benefits.ipplus !== 0 && (
-                  <li>
-                    <Typography>
-                      {t(
-                        "Permanently increase your maximum Inventory Points by"
-                      )}{" "}
-                      {classItem.benefits.ipplus}.
-                    </Typography>
-                  </li>
-                )}
-                {classItem.benefits.rituals && (
-                  <>
-                    {classItem.benefits.rituals.ritualism && (
-                      <li>
-                        <Typography>
-                          {t(
-                            "You may perform Rituals whose effects fall within the Ritualism discipline."
-                          )}
-                        </Typography>
-                      </li>
-                    )}
-                  </>
-                )}
-                {classItem.benefits.martials && (
-                  <>
-                    {classItem.benefits.martials.melee && (
-                      <li>
-                        <Typography>
-                          {t(
-                            "Gain the ability to equip martial melee weapons."
-                          )}
-                        </Typography>
-                      </li>
-                    )}
-                    {classItem.benefits.martials.ranged && (
-                      <li>
-                        <Typography>
-                          {t(
-                            "Gain the ability to equip martial ranged weapons."
-                          )}
-                        </Typography>
-                      </li>
-                    )}
-                    {classItem.benefits.martials.shields && (
-                      <li>
-                        <Typography>
-                          {t("Gain the ability to equip martial shields.")}
-                        </Typography>
-                      </li>
-                    )}
-                    {classItem.benefits.martials.armor && (
-                      <li>
-                        <Typography>
-                          {t("Gain the ability to equip martial armor.")}
-                        </Typography>
-                      </li>
-                    )}
-                    {classItem.benefits.custom &&
-                      classItem.benefits.custom.map((custombenefit, index) =>
-                        isHpMpChoice(custombenefit) ? (
-                          <li key={index}>
-                            <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-                              <Typography>
-                                Aumente permanentemente seus PV ou PM máximos em 5 (à sua escolha):
-                              </Typography>
-                              <ToggleButtonGroup
-                                size="small"
-                                exclusive
-                                color="primary"
-                                value={classItem.benefits.hpmpChoice || null}
-                                onChange={(_e, v) => isEditMode && chooseHpMp(v)}
-                                disabled={!isEditMode}
-                                aria-label="Escolha do bônus"
-                              >
-                                <ToggleButton value="hp" sx={{ px: 1.5, py: 0.25 }}>
-                                  PV +5
-                                </ToggleButton>
-                                <ToggleButton value="mp" sx={{ px: 1.5, py: 0.25 }}>
-                                  PM +5
-                                </ToggleButton>
-                              </ToggleButtonGroup>
-                              {!classItem.benefits.hpmpChoice && (
-                                <Typography variant="body2" color="warning.main">
-                                  Escolha um para aplicar o bônus.
-                                </Typography>
+                {customBenefits.map((custombenefit, index) =>
+                  isHpMpChoice(custombenefit) ? (
+                    <div key={index} className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-sm">
+                      <span className="flex-1">PV ou PM máximos +5, à sua escolha:</span>
+                      <div role="radiogroup" aria-label="Escolha do bônus" className="flex gap-1 rounded-lg bg-muted/60 p-0.5">
+                        {[
+                          ["hp", "PV +5", Heart],
+                          ["mp", "PM +5", Droplet],
+                        ].map(([v, label, Icon]) => {
+                          const on = b.hpmpChoice === v;
+                          return (
+                            <button
+                              key={v}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              disabled={!isEditMode}
+                              onClick={() => chooseHpMp(v)}
+                              className={cn(
+                                "flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors disabled:cursor-default",
+                                on ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                               )}
-                            </Box>
-                          </li>
-                        ) : (
-                          <li key={index}>
-                            <Typography>{t(custombenefit)}</Typography>
-                          </li>
-                        )
-                      )}
-                  </>
+                            >
+                              <Icon className="size-3.5" /> {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {!b.hpmpChoice && <span className="w-full text-xs font-medium text-amber-600 dark:text-amber-400">Escolha um para aplicar o bônus.</span>}
+                    </div>
+                  ) : (
+                    <p key={index} className="flex items-start gap-2 text-sm">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span>{t(custombenefit)}</span>
+                    </p>
+                  )
                 )}
-              </ul>
-            </Grid>
-            <Grid item xs={12}>
-              <Divider />
-            </Grid>
-          </>
+              </div>
+            )}
+          </div>
         )}
-        <Grid item xs={12}>
-          {classItem.skills.length < 5 ? (
-            <CustomHeader2
-              headerText={t("Skills")}
-              buttonText={t("Add Skill")}
-              onButtonClick={() => setOpenAddSkillModal(true)}
-              isEditMode={isEditMode}
-            />
-          ) : (
-            <CustomHeader2 headerText={t("Skills")} />
+
+        {/* ---------- Habilidades ---------- */}
+        <div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Habilidades
+              <span
+                className={cn(
+                  "rounded-md px-1.5 py-px text-[11px] normal-case tracking-normal tabular-nums",
+                  skillsOk ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                )}
+                title="A soma dos níveis das habilidades deve ser igual ao nível da classe."
+              >
+                {skillSum}/{lvl} níveis usados
+              </span>
+            </h4>
+            {isEditMode && classItem.skills.length < 5 && (
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={() => setOpenAddSkillModal(true)}>
+                <Plus /> Habilidade
+              </Button>
+            )}
+          </div>
+          {!skillsOk && (
+            <p className="mb-2 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+              <TriangleAlert className="size-3.5" />
+              {skillSum < lvl ? `Ainda ${lvl - skillSum === 1 ? "falta 1 nível" : `faltam ${lvl - skillSum} níveis`} para distribuir nas habilidades.` : `Há ${skillSum - lvl} nível(is) a mais nas habilidades.`}
+            </p>
           )}
-        </Grid>
-        {classItem.skills &&
-          classItem.skills.map((skill, index) => (
-            <Grid item xs={12} key={index}>
-              <CustomHeader3
-                headerText={isHomebrew ? skill.skillName : t(skill.skillName)}
-                currentLvl={skill.currentLvl}
-                maxLvl={skill.maxLvl}
+          <ul className="space-y-1.5">
+            {classItem.skills.map((skill, index) => (
+              <SkillItem
+                key={index}
+                name={isHomebrew ? skill.skillName : t(skill.skillName)}
+                description={isHomebrew ? skill.description : t(skill.description)}
+                current={skill.currentLvl}
+                max={skill.maxLvl}
+                isEditMode={isEditMode}
+                canIncrease={skill.currentLvl < skill.maxLvl && skillSum < lvl}
                 onIncrease={() => onIncreaseSkillLevel(index)}
                 onDecrease={() => onDecreaseSkillLevel(index)}
                 onEdit={() => handleEditSkill(index)}
-                isEditMode={isEditMode}
-                isHeroicSkill={false}
               />
-              <StyledMarkdown
-                allowedElements={["strong", "em"]}
-                unwrapDisallowed={true}
-                sx={{
-                  fontFamily: "PT Sans Narrow",
-                  padding: "0 17px",
-                  fontSize: "1rem",
-                }}
-              >
-                {isHomebrew ? skill.description : t(skill.description)}
-              </StyledMarkdown>
-            </Grid>
-          ))}
-        {classItem.lvl === 10 && (
-          <>
-            <Grid item xs={12}>
-              <Divider />
-            </Grid>
-            <Grid item xs={12}>
-              <CustomHeader2
-                headerText={t("Heroic Skill")}
-                //buttonText={t("Edit Benefits")}
-                //onButtonClick={() => setOpenEditBenefitsModal(true)}
-                isEditMode={false}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <CustomHeader3
-                headerText={classItem.heroic.name}
-                currentLvl={0}
-                maxLvl={0}
-                onIncrease={() => {}}
-                onDecrease={() => {}}
-                onEdit={() => handleEditHeroicSkill()}
-                isEditMode={isEditMode}
-                isHeroicSkill={true}
-              />
-              <StyledMarkdown
-                allowedElements={["strong", "em"]}
-                unwrapDisallowed={true}
-                sx={{
-                  fontFamily: "PT Sans Narrow",
-                  padding: "0 17px",
-                  fontSize: "1rem",
-                }}
-              >
-                {classItem.heroic.description}
-              </StyledMarkdown>
-            </Grid>
-          </>
+            ))}
+          </ul>
+        </div>
+
+        {/* ---------- Habilidade Heroica ---------- */}
+        {mastered && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                <Crown className="size-3.5" /> Habilidade Heroica
+              </h4>
+              {isEditMode && (
+                <Button type="button" variant="ghost" size="sm" className="h-7" onClick={handleEditHeroicSkill}>
+                  <Pencil /> {classItem.heroic?.name ? "Trocar" : "Escolher"}
+                </Button>
+              )}
+            </div>
+            {classItem.heroic?.name ? (
+              <div className="mt-1.5">
+                <p className="text-sm font-semibold">{classItem.heroic.name}</p>
+                <div className="mt-1 text-sm text-foreground/85">
+                  <Markdown>{classItem.heroic.description || ""}</Markdown>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Classe dominada: escolha uma Habilidade Heroica.</p>
+            )}
+          </div>
         )}
-        {faithfulCompanionSkills.length ===
-        0 ? null : hasMultipleFaithfulCompanionSkills &&
-          faithfulCompanionSkillsInClassItem.length > 0 ? (
-          <Grid item xs={12}>
-            <Typography>
-              {t("Error: There are too many Faithful Companion skills")}
-            </Typography>
-          </Grid>
+
+        {/* ---------- Companheiro Fiel ---------- */}
+        {faithfulCompanionSkills.length === 0 ? null : hasMultipleFaithfulCompanionSkills && faithfulCompanionSkillsInClassItem.length > 0 ? (
+          <p className="text-sm text-destructive">Há mais de uma habilidade de Companheiro Fiel.</p>
         ) : (
           hasSingleFaithfulCompanionSkill && (
-            <>
-              <Grid item xs={12}>
-                <Divider />
-              </Grid>
-              <Grid item xs={12}>
-                <CustomHeader2
-                  headerText={t("Faithful Companion")}
-                  isEditMode={isEditMode}
-                  buttonText={t("Select")}
-                  onButtonClick={() => setOpenSelectCompanionModal(true)}
-                />
+            <div className="rounded-xl border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Companheiro Fiel</h4>
+                {isEditMode && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setOpenSelectCompanionModal(true)}>
+                    Escolher
+                  </Button>
+                )}
+              </div>
+              <p className="mt-1 text-sm">
                 {classItem.companion ? (
-                  <CustomHeader3
-                    headerText={
-                      classItem.companion.name +
-                      " - " +
-                      t("Lvl") +
-                      " " +
-                      classItem.companion.lvl
-                    }
-                    currentLvl={0}
-                    maxLvl={0}
-                    onIncrease={() => {}}
-                    onDecrease={() => {}}
-                    isEditMode={false}
-                    isHeroicSkill={true}
-                  />
+                  <>
+                    <b>{classItem.companion.name}</b> <span className="text-muted-foreground">· Nv. {classItem.companion.lvl}</span>
+                  </>
                 ) : (
-                  <Typography>{t("No Companion Selected")}</Typography>
+                  <span className="text-muted-foreground">Nenhum companheiro escolhido.</span>
                 )}
-                {loading && <Typography>{t("Loading...")}</Typography>}
-                {err && (
-                  <Typography>
-                    {t("Error Loading Companion List") + ": " + err}
-                  </Typography>
-                )}
-              </Grid>
-            </>
+              </p>
+              {loading && <p className="text-xs text-muted-foreground">Carregando…</p>}
+              {err && <p className="text-xs text-destructive">Erro ao carregar companheiros: {err}</p>}
+            </div>
           )
         )}
-        {isEditMode && (
-          <Grid item xs={12}>
-            <Box
-              display="flex"
-              justifyContent="space-between"
-              alignItems="center"
-            >
-              <Button
-                variant="contained"
-                color="secondary"
-                sx={{ marginTop: "30px", fontSize: "0.9em" }}
-                onClick={() => setOpenEditSpellClassesModal(true)}
-              >
-                {t("Edit Class Spell Types")}
-              </Button>
 
-              <Button
-                variant="contained"
-                color="error"
-                onClick={() => {
-                  const confirmed = window.confirm(
-                    t("Are you sure you want to remove the class?")
-                  );
-                  if (confirmed) {
-                    onRemove();
-                  }
-                }}
-                sx={{ marginTop: "30px", fontSize: "0.9em" }}
-              >
-                {t("Remove Class")}
-              </Button>
-            </Box>
-          </Grid>
-        )}
-        <Grid item xs={12}>
-          <Export name={classItem.name} dataType="class" data={classItem} />
-        </Grid>
-      </Grid>
+        {/* ---------- Rodapé ---------- */}
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+          {isEditMode && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpenEditSpellClassesModal(true)}>
+              <WandSparkles /> Tipos de feitiço
+              {(b.spellClasses || []).length > 0 && <span className="rounded bg-primary/15 px-1 text-[11px] text-primary">{b.spellClasses.length}</span>}
+            </Button>
+          )}
+          <div className="[&_button]:!text-xs">
+            <Export name={classItem.name} dataType="class" data={classItem} />
+          </div>
+          {isEditMode && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="ml-auto text-muted-foreground hover:text-destructive"
+              onClick={() => setConfirmRemove(true)}
+            >
+              <Trash2 /> Remover classe
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
+        <AlertDialogContent className="tw">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover {t(classItem.name)}?</AlertDialogTitle>
+            <AlertDialogDescription>As habilidades, benefícios e a habilidade heroica desta classe saem da ficha.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={onRemove}>
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Edit Class Name Modal */}
       <EditClassNameModal
         open={openEditClassNameModal}
@@ -778,6 +770,81 @@ export default function PlayerClassCard({
         companionList={companionList}
         setSelectedCompanion={setSelectedCompanion}
       />
-    </Paper>
+    </section>
+  );
+}
+
+
+/** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
+function SkillItem({ name, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit }) {
+  const [open, setOpen] = useState(false);
+  const active = current > 0;
+  return (
+    <li className={cn("rounded-xl border transition-colors", active ? "border-primary/30 bg-primary/5" : "bg-background/40")}>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+          <span className={cn("truncate text-sm font-semibold", !active && "text-muted-foreground")}>{name || "Sem nome"}</span>
+        </button>
+        <span className="flex shrink-0 items-center gap-0.5" aria-label={`Nível ${current} de ${max}`}>
+          {Array.from({ length: Math.max(1, max || 1) }, (_, i) => (
+            <span key={i} className={cn("size-2 rounded-full", i < current ? "bg-primary" : "bg-foreground/15")} />
+          ))}
+        </span>
+        <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+          {current}/{max}
+        </span>
+        {isEditMode && (
+          <span className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              aria-label={`Diminuir ${name}`}
+              disabled={current <= 0}
+              onClick={onDecrease}
+              className="grid size-7 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+            >
+              <Minus className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Aumentar ${name}`}
+              disabled={!canIncrease}
+              onClick={onIncrease}
+              className="grid size-7 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+            >
+              <Plus className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Editar ${name}`}
+              onClick={onEdit}
+              className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          </span>
+        )}
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden"
+          >
+            <div className="border-t px-3 py-2 pl-9 text-sm text-foreground/85">
+              {description?.trim() ? <Markdown>{description}</Markdown> : <span className="text-muted-foreground">Sem descrição.</span>}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
   );
 }
