@@ -18,6 +18,7 @@ import {
   Shield,
   ShieldCheck,
   Sparkles,
+  Star,
   Sword,
   Trash2,
   TriangleAlert,
@@ -775,6 +776,25 @@ export default function PlayerClassCard({
 }
 
 
+/** Nível da habilidade em estrelas: cheias até o nível atual, vazadas até o máximo. */
+export function SkillStars({ current, max, size = "size-3.5" }) {
+  const total = Math.max(1, max || 1);
+  return (
+    <span className="flex shrink-0 items-center gap-px" role="img" aria-label={`Nível ${current} de ${total}`}>
+      {Array.from({ length: total }, (_, i) => {
+        const on = i < current;
+        return (
+          <Star
+            key={i}
+            strokeWidth={on ? 0 : 1.75}
+            className={cn(size, "transition-colors", on ? "fill-primary text-primary" : "fill-transparent text-foreground/25")}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 /** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
 function SkillItem({ name, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit }) {
   const [open, setOpen] = useState(false);
@@ -791,11 +811,7 @@ function SkillItem({ name, description, current, max, isEditMode, canIncrease, o
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
           <span className={cn("truncate text-sm font-semibold", !active && "text-muted-foreground")}>{name || "Sem nome"}</span>
         </button>
-        <span className="flex shrink-0 items-center gap-0.5" aria-label={`Nível ${current} de ${max}`}>
-          {Array.from({ length: Math.max(1, max || 1) }, (_, i) => (
-            <span key={i} className={cn("size-2 rounded-full", i < current ? "bg-primary" : "bg-foreground/15")} />
-          ))}
-        </span>
+        <SkillStars current={current} max={max} />
         <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
           {current}/{max}
         </span>

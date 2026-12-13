@@ -5,16 +5,10 @@ import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
+import { SkillStars } from "../classes/PlayerClassCard";
 
 function LevelPips({ value, max }) {
-  const total = Math.max(1, Math.min(10, max || value || 1));
-  return (
-    <span className="flex items-center gap-0.5" aria-label={`Nível ${value} de ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-1.5 w-2.5 rounded-full", i < value ? "bg-primary" : "bg-muted-foreground/20")} />
-      ))}
-    </span>
-  );
+  return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3" />;
 }
 
 function SkillRow({ skill, t }) {
