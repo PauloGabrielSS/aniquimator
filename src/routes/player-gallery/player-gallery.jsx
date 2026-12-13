@@ -11,6 +11,16 @@ import React, { useState, useRef } from "react";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
 import { useNavigate } from "react-router-dom";
+import {
+  Dialog as ShadDialog,
+  DialogContent as ShadDialogContent,
+  DialogDescription as ShadDialogDescription,
+  DialogFooter as ShadDialogFooter,
+  DialogHeader as ShadDialogHeader,
+  DialogTitle as ShadDialogTitle,
+} from "@/components/ui/dialog";
+import { Button as ShadButton } from "@/components/ui/button";
+import { Input as ShadInput } from "@/components/ui/input";
 
 import {
   IconButton,
@@ -121,10 +131,14 @@ function Personal({ user }) {
         })
     : [];
 
-  const addPlayer = async function () {
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const addPlayer = async function (name) {
     const data = {
       uid: user.uid,
-      name: "-",
+      name: (name || "").trim().slice(0, 50) || "-",
       lvl: 5,
       info: {
         pronouns: "",
@@ -239,10 +253,23 @@ function Personal({ user }) {
 
     try {
       const res = await addDoc(ref, data);
-      console.debug(res);
+      return res?.id || null;
     } catch (e) {
       console.debug(e);
+      return null;
     }
+  };
+
+  // Pede o nome antes de criar e já abre a ficha nova.
+  const confirmCreate = async (e) => {
+    e?.preventDefault();
+    if (!newName.trim() || creating) return;
+    setCreating(true);
+    const id = await addPlayer(newName);
+    setCreating(false);
+    setCreateOpen(false);
+    setNewName("");
+    if (id) navigate(`/pc-gallery/${id}`, { state: { from: "/pc-gallery" } });
   };
 
   const handleFileUpload = async (jsonData) => {
@@ -391,10 +418,37 @@ function Personal({ user }) {
                 fullWidth
                 variant="contained"
                 startIcon={<HistoryEdu />}
-                onClick={addPlayer}
+                onClick={() => setCreateOpen(true)}
               >
                 {t("Create Player")}
               </Button>
+              <ShadDialog open={createOpen} onOpenChange={setCreateOpen}>
+                <ShadDialogContent className="tw sm:max-w-sm">
+                  <form onSubmit={confirmCreate} className="space-y-4">
+                    <ShadDialogHeader>
+                      <ShadDialogTitle>Novo personagem</ShadDialogTitle>
+                      <ShadDialogDescription>
+                        Como o personagem se chama? Dá para mudar depois na ficha.
+                      </ShadDialogDescription>
+                    </ShadDialogHeader>
+                    <ShadInput
+                      autoFocus
+                      value={newName}
+                      maxLength={50}
+                      placeholder="Nome do personagem"
+                      onChange={(e) => setNewName(e.target.value)}
+                    />
+                    <ShadDialogFooter>
+                      <ShadButton type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+                        Cancelar
+                      </ShadButton>
+                      <ShadButton type="submit" disabled={!newName.trim() || creating}>
+                        Criar e abrir ficha
+                      </ShadButton>
+                    </ShadDialogFooter>
+                  </form>
+                </ShadDialogContent>
+              </ShadDialog>
             </Grid>
             <Grid item xs={12} md={2}>
               <Button

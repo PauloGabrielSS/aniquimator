@@ -12,6 +12,8 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useTranslate } from "../../../translation/translate";
+import StatValueInput from "./StatValueInput";
+import SpecialCounters from "./SpecialCounters";
 
 export default function PlayerControls({ player, setPlayer }) {
   const { t } = useTranslate();
@@ -39,6 +41,20 @@ export default function PlayerControls({ player, setPlayer }) {
         },
       };
     });
+  };
+
+  // Valor digitado diretamente no campo (já limitado entre 0 e o máximo).
+  const setStat = (stat) => (value) => {
+    setPlayer((prevPlayer) => ({
+      ...prevPlayer,
+      stats: {
+        ...prevPlayer.stats,
+        [stat]: {
+          ...prevPlayer.stats[stat],
+          current: Math.max(0, Math.min(value, prevPlayer.stats[stat].max)),
+        },
+      },
+    }));
   };
 
   const changeFabulaPoints = (value) => () => {
@@ -75,10 +91,21 @@ export default function PlayerControls({ player, setPlayer }) {
 
     return (
       <Grid container spacing={2} alignItems="center">
-        <Grid item xs={4} sm={2}>
-          <Typography variant="h2" sx={{ minWidth: "50px" }}>
-            {t(label) + "【" + player.stats[stat].current + "/" + player.stats[stat].max + "】"}
-          </Typography>
+        <Grid item xs={12} sm={3}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Typography variant="h2" sx={{ minWidth: "28px", fontSize: "1.1rem" }}>
+              {t(label)}
+            </Typography>
+            <StatValueInput
+              value={player.stats[stat].current}
+              max={player.stats[stat].max}
+              ariaLabel={`${t(label)} atual`}
+              onCommit={setStat(stat)}
+            />
+            <Typography variant="h2" color="text.secondary" sx={{ fontSize: "1.1rem" }}>
+              / {player.stats[stat].max}
+            </Typography>
+          </div>
         </Grid>
         <Grid item xs={4} sm={stat === "hp" ? 1 : 2}>
           <Button
@@ -179,6 +206,11 @@ export default function PlayerControls({ player, setPlayer }) {
           </Grid>
           <Grid item xs={12}>
             {renderStatControls("ip", "IP", "success", [-3, -2, -1, 1, 2, 3])}
+          </Grid>
+          <Grid item xs={12}>
+            <Divider sx={{ mb: 1.5 }} />
+            <SpecialCounters player={player} setPlayer={setPlayer} />
+            <Divider sx={{ mt: 1.5 }} />
           </Grid>
           {/* Fabula Points Section */}
           <Grid item xs={12}>

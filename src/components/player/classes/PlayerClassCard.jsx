@@ -707,6 +707,10 @@ export default function PlayerClassCard({
         onSave={handleSaveHeroicSkill}
         heroic={heroic}
         setHeroic={setHeroic}
+        classKey={classItem.name}
+        masteredClasses={(allClasses || [])
+          .filter((c) => c.lvl >= 10)
+          .map((c) => c.name)}
       />
       {/* Select Companion Modal */}
       <SelectCompanionModal

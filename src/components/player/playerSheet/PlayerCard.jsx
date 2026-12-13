@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import { playerCounters } from "../../../libs/classResources";
 import { useTranslate } from "../../../translation/translate";
 import avatar_image from "../../avatar.jpg";
 import Diamond from "../../Diamond";
@@ -556,6 +557,36 @@ export default function PlayerCard({
             player.stats.ip.max,
             theme.palette.mode === 'dark' ? newShade(theme.palette.success.main, 10) :newShade(theme.palette.success.main, 80),
             theme.palette.success.main
+          )}
+          {/* Pontos especiais (Comércio, Túmulo, Alma…), junto com a saúde */}
+          {playerCounters(player).map((c) =>
+            c.max ? (
+              <React.Fragment key={c.key}>
+                {renderStatBar(
+                  c.resource?.short || c.name,
+                  c.current,
+                  c.max,
+                  theme.palette.mode === "dark"
+                    ? newShade(theme.palette.secondary.main, 10)
+                    : newShade(theme.palette.secondary.main, 80),
+                  theme.palette.secondary.main
+                )}
+              </React.Fragment>
+            ) : (
+              <Box
+                key={c.key}
+                sx={{
+                  display: "flex",
+                  justifyContent: "center",
+                  fontWeight: "bold",
+                  fontSize: "0.8rem",
+                  py: "2px",
+                  backgroundColor: theme.palette.mode === "dark" ? newShade(theme.palette.secondary.main, 10) : newShade(theme.palette.secondary.main, 80),
+                }}
+              >
+                {(c.resource?.short || c.name) + " " + c.current}
+              </Box>
+            )
           )}
         </Grid>
         <Grid item xs={8} sx={{ marginTop: "5px", marginX: "-5px" }}>
