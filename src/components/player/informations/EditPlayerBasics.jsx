@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
 import SpinButtons from "../../shell/SpinButtons";
-import CustomTextarea from "../../common/CustomTextarea";
+import MarkdownField from "../../shell/MarkdownField";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,9 +24,9 @@ const MAX_LVL = 50;
 export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
   return (
     <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
-      <header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+      <header className="flex items-center justify-between gap-3 border-b bg-primary/10 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
@@ -95,6 +95,33 @@ function NumberBox({ value, onChange, min = 0, max = 99999999, readOnly, label }
   );
 }
 
+/** Campo curto com a unidade dentro da caixa (anos, m, kg). */
+function UnitInput({ value, onChange, unit, decimal, readOnly, placeholder, maxLength }) {
+  return (
+    <div
+      className={cn(
+        "flex h-10 items-center overflow-hidden rounded-lg border bg-background transition-shadow",
+        !readOnly && "focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25"
+      )}
+    >
+      <input
+        value={value}
+        readOnly={readOnly}
+        inputMode={decimal ? "decimal" : "numeric"}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        onChange={(e) => {
+          let v = e.target.value.replace(".", ",").replace(decimal ? /[^\d,]/g : /\D/g, "");
+          if (decimal) v = v.replace(/,(?=.*,)/g, "");
+          onChange(v);
+        }}
+        className="min-w-0 flex-1 bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-muted-foreground/50"
+      />
+      <span className="pr-3 text-xs font-medium text-muted-foreground">{unit}</span>
+    </div>
+  );
+}
+
 function StatBox({ icon: Icon, label, tone, children, footer }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background/40 p-3">
@@ -153,45 +180,48 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
               />
             </Field>
             <Field label="Idade" className="sm:col-span-1">
-              <Input
+              <UnitInput
                 value={info.age || ""}
                 readOnly={!isEditMode}
-                maxLength={20}
-                placeholder="ex.: 23"
-                onChange={(e) => setInfo("age", e.target.value)}
-                className="h-10"
+                unit="anos"
+                decimal={false}
+                maxLength={4}
+                placeholder="23"
+                onChange={(v) => setInfo("age", v)}
               />
             </Field>
             <Field label="Altura" className="sm:col-span-1">
-              <Input
+              <UnitInput
                 value={info.height || ""}
                 readOnly={!isEditMode}
-                maxLength={20}
-                placeholder="ex.: 1,75"
-                onChange={(e) => setInfo("height", e.target.value)}
-                className="h-10"
+                unit="m"
+                decimal={true}
+                maxLength={5}
+                placeholder="1,75"
+                onChange={(v) => setInfo("height", v)}
               />
             </Field>
             <Field label="Peso" className="sm:col-span-1">
-              <Input
+              <UnitInput
                 value={info.weight || ""}
                 readOnly={!isEditMode}
-                maxLength={20}
-                placeholder="ex.: 70"
-                onChange={(e) => setInfo("weight", e.target.value)}
-                className="h-10"
+                unit="kg"
+                decimal={true}
+                maxLength={6}
+                placeholder="70"
+                onChange={(v) => setInfo("weight", v)}
               />
             </Field>
           </div>
 
-          <CustomTextarea
-            id="description"
-            label="Descrição:"
+          <MarkdownField
+            label="Descrição"
             value={info.description || ""}
-            onChange={(e) => setInfo("description", e.target.value)}
+            onChange={(v) => setInfo("description", v)}
             readOnly={!isEditMode}
-            maxRows={10}
-            maxLength={5000}
+            placeholder="Aparência, personalidade, história, manias…"
+            emptyText="Sem descrição."
+            minRows={4}
           />
 
           {isEditMode && (
