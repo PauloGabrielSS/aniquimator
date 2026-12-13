@@ -16,13 +16,36 @@ export default function ChatDock() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const { windows, focus } = useChatDock();
   const { groups } = useGroups();
+  const dockRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Altura ocupada pelos mini chats: a barra de rolagem e outros avisos sobem acima dela.
+  React.useLayoutEffect(() => {
+    const root = document.documentElement;
+    const el = dockRef.current;
+    if (!el) {
+      root.style.setProperty("--aniq-dock-h", "0px");
+      return undefined;
+    }
+    const update = () => root.style.setProperty("--aniq-dock-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.setProperty("--aniq-dock-h", "0px");
+    };
+  });
+
   if (!GROUPS_AVAILABLE || !user || !windows.length) return null;
 
   const shown = windows.filter((w) => w.key !== focus && groups.some((g: any) => g.id === w.groupId));
   if (!shown.length) return null;
 
   return (
-    <div className="tw pointer-events-none fixed bottom-0 right-2 z-[1140] flex max-w-[calc(100vw-1rem)] flex-row-reverse items-end gap-2 sm:right-4">
+    <div
+      ref={dockRef}
+      className="tw pointer-events-none fixed bottom-0 right-2 z-[1140] flex max-w-[calc(100vw-1rem)] flex-row-reverse items-end gap-2 sm:right-4"
+    >
       {shown.map((w, i) => (
         <ChatWindow
           key={w.key}

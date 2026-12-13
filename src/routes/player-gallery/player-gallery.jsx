@@ -417,6 +417,7 @@ export default function PlayerGallery() {
                 active={view.type === "group" && view.id === g.id}
                 icon={UsersRound}
                 swatch={g.theme ? getPalette(g.theme).base : null}
+                image={g.image || undefined}
                 label={g.name}
                 count={characters.filter((c) => (c.groups || []).includes(g.id)).length}
                 onClick={() => setView({ type: "group", id: g.id })}
@@ -501,7 +502,11 @@ export default function PlayerGallery() {
                   <FolderOpen className="size-5 text-muted-foreground" />
                 )
               ) : view.type === "group" ? (
-                <UsersRound className="size-5 text-muted-foreground" />
+                groups.find((g) => g.id === view.id)?.image ? (
+                  <img src={groups.find((g) => g.id === view.id).image} alt="" className="size-9 rounded-lg object-cover" />
+                ) : (
+                  <UsersRound className="size-5 text-muted-foreground" />
+                )
               ) : null}
               {viewTitle}
               <span className="text-sm font-normal text-muted-foreground">{visible.length}</span>

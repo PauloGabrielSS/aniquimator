@@ -121,7 +121,8 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
           data-slot="roll-bar"
-          className="tw fixed bottom-4 right-4 z-[1150] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border bg-popover p-2 pl-3 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]"
+          style={{ bottom: "calc(1rem + var(--aniq-dock-h, 0px))" }}
+          className="tw fixed right-4 z-[1150] flex transition-[bottom] duration-200 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border bg-popover p-2 pl-3 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]"
           role="region"
           aria-label="Rolagem de atributos"
         >

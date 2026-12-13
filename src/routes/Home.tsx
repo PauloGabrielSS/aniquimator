@@ -47,10 +47,14 @@ function GroupsStrip() {
               onClick={() => navigate(`/groups/${g.id}`)}
               className="flex min-w-[200px] items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
             >
-              <span
-                className="size-8 shrink-0 rounded-lg"
-                style={{ background: g.theme ? getPalette(g.theme).base : "var(--muted)" }}
-              />
+              {g.image ? (
+                <img src={g.image} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <span
+                  className="size-8 shrink-0 rounded-lg"
+                  style={{ background: g.theme ? getPalette(g.theme).base : "var(--muted)" }}
+                />
+              )}
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{g.name}</span>
                 <span className="block text-xs text-muted-foreground">

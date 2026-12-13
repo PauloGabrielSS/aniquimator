@@ -14,7 +14,7 @@ export default function CrisisOverlay({ player }) {
   return (
     <>
       <div aria-hidden className="aq-crisis-vignette pointer-events-none fixed inset-0 z-[30]" />
-      <div className="tw pointer-events-none fixed bottom-4 left-1/2 z-[31] -translate-x-1/2">
+      <div className="tw pointer-events-none fixed left-1/2 z-[31] -translate-x-1/2" style={{ bottom: "calc(1rem + var(--aniq-dock-h, 0px))" }}>
         <div className="flex items-center gap-2 rounded-full border border-red-500/60 bg-red-950/85 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-red-100 shadow-[0_6px_24px_rgba(220,38,38,.45)] backdrop-blur">
           <HeartCrack className="size-4 animate-pulse text-red-400" />
           {down ? "Sem PV" : "Em crise"}
