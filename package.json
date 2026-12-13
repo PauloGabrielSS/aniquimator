@@ -55,7 +55,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "vite build && node -e \"require('fs').copyFileSync('dist/index.html','dist/404.html')\"",
     "serve": "npx serve dist"
   },
   "eslintConfig": {
