@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -108,10 +109,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
         </div>
         <div className="ml-auto flex items-center gap-2">
           {spend && showToggle && (
-            <label className="flex items-center gap-1.5 text-xs">
-              <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" />
-              Gastar {cost} PI{ip != null ? ` (tem ${ip})` : ""}
-            </label>
+            <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} amount={cost} have={ip} />
           )}
           <Button size="sm" onClick={roll} disabled={short}>
             {dice.length ? <RotateCcw className="size-4" /> : <Dices className="size-4" />}

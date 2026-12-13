@@ -1,5 +1,6 @@
 import React from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import ReactMarkdown from "react-markdown";
 import { ChevronRight, Droplet, Flag, Minus, Plus, Shovel, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export function SeedCard({ seed, action, active, compact }) {
  * com 1+ seção preenchida), avançar o relógio no fim do turno (na 4ª seção a magissemente
  * sai e o relógio zera), remover (Árvore da Vida) e fim de cena.
  */
-export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editable }) {
+export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editable, spend }) {
   const { t } = useTranslate();
   const seed = data.currentMagiseed;
   const T = Number(data.growthClock) || 0;
@@ -136,7 +137,9 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const treeLvl = skillLevel(player, "TreeOfLife");
   const martialLvl = skillLevel(player, "BattleGardening");
   const [note, setNote] = React.useState(null);
-  const [useMp, setUseMp] = React.useState(true);
+  const [ownUseMp, setOwnUseMp] = React.useState(true);
+  const useMp = spend ? spend.useMp : ownUseMp;
+  const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
   const can = editable && !!onUpdate;
 
   const plant = (s) => {
@@ -231,12 +234,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
       {/* Magissementes conhecidas */}
       <div className="flex items-center gap-2 text-xs">
         <span className="font-semibold uppercase tracking-wide text-muted-foreground">Magissementes conhecidas ({known.length})</span>
-        {can && onSpendMp && (
-          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-muted-foreground">
-            <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-            <Droplet className="size-3.5 text-sky-500" /> Gastar PM ao plantar{mp != null ? ` (tem ${mp})` : ""}
-          </label>
-        )}
+        {can && onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} label="Gastar PM ao plantar" have={mp} className="ml-auto" />}
       </div>
       {known.length === 0 ? (
         <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Nenhuma magissemente conhecida. Cada nível de Cloromancia ensina uma.</p>

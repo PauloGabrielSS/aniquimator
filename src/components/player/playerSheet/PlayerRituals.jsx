@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -142,7 +143,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
 
   return (
     <div className="tw mt-3">
-      <SectionCard icon={Wand2} title="Rituais" subtitle={list.map((x) => x.label).join(" · ")}>
+      <SectionCard icon={Wand2} title="Rituais" subtitle={list.map((x) => x.label).join(" · ")} action={can && <SpendToggle checked={useMp} onChange={setUseMp} amount={pm} have={mpNow} />}>
         <div className="flex flex-col gap-4">
           {/* Disciplinas */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -254,12 +255,6 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
 
           {/* Ações */}
           <div className="flex flex-wrap items-center gap-2">
-            {can && (
-              <label className="flex items-center gap-1.5 text-xs">
-                <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-                <Droplet className="size-3.5 text-sky-500" /> Gastar {pm} PM <span className="text-muted-foreground">(tem {mpNow})</span>
-              </label>
-            )}
             <div className="ml-auto flex gap-1.5">
               {setClockSections && (
                 <Button size="sm" variant="outline" onClick={newClock}>

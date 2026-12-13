@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { AlertTriangle, Droplet, Footprints, Music, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
       <SectionCard
         icon={Music}
         title="Danças"
+        action={can && <SpendToggle checked={useMp} onChange={setUseMp} have={mp} />}
         subtitle={entries.some((e) => e.spell.activeDance) ? `Dançando: ${entries.map((e) => e.spell.activeDance && danceName(e.spell.activeDance, t)).filter(Boolean).join(", ")}` : "Apresente uma dança antes ou depois da sua ação"}
       >
         <div className="flex flex-col gap-4">
@@ -87,10 +89,6 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
 
                 {can && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-                    <label className="flex items-center gap-1.5">
-                      <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-                      <Droplet className="size-3.5 text-sky-500" /> Gastar PM <span className="text-muted-foreground">(tem {mp})</span>
-                    </label>
                     {last && <span className="text-muted-foreground">Última dança: <b>{danceName(last, t)}</b> — outra dança custa 5 PM</span>}
                     {followLvl > 0 && (
                       <label className="flex items-center gap-1.5">

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { Droplet, Droplets, Flame, Mountain, Sparkles, Users, Wind, Zap, Skull, HeartPulse, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ function Effect({ inv, level, expand }) {
  * Painel do Invocador: mananciais da cena (o mestre define 2), invocações disponíveis
  * pelo NP em Invocação, e lançar (5 PM + 10 PM por alvo extra com Invocações Conectadas).
  */
-export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, compact }) {
+export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, compact, spend }) {
   const sl = skillLevel(player, "Invocation") || invoker.skillLevel || 0;
   const linked = skillLevel(player, "LinkedInvocation");
   const expandLvl = skillLevel(player, "WellspringExpansion");
@@ -96,7 +97,9 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const inner = invoker.innerWellspring && invoker.chosenWellspring ? invoker.chosenWellspring : null;
   const available = new Set([...active, ...(inner ? [inner] : [])]);
   const [extra, setExtra] = useState(0);
-  const [useMp, setUseMp] = useState(true);
+  const [ownUseMp, setOwnUseMp] = useState(true);
+  const useMp = spend ? spend.useMp : ownUseMp;
+  const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
   const [last, setLast] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const mp = player?.stats?.mp?.current;
@@ -175,10 +178,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
 
       {editable && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs">
-          <label className="flex items-center gap-1.5">
-            <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-            <Droplet className="size-3.5 text-sky-500" /> Gastar PM{mp != null ? ` (tem ${mp})` : ""}
-          </label>
+          {!spend && <SpendToggle checked={useMp} onChange={setUseMp} have={mp} />}
           {linked > 0 && (
             <span className="flex items-center gap-1.5">
               <Users className="size-3.5" /> Invocações Conectadas — alvos extras:

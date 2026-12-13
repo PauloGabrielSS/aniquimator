@@ -1,0 +1,38 @@
+import React from "react";
+import { Backpack, Droplet } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const KIND = {
+  mp: { color: "#0284c7", icon: Droplet, unit: "PM" },
+  ip: { color: "#059669", icon: Backpack, unit: "PI" },
+};
+
+/**
+ * Interruptor "Gastar PM/PI": ligado na cor do recurso (PM azul, PI verde),
+ * bolinha pequena; desligado, o texto fica apagado.
+ */
+export default function SpendToggle({ checked, onChange, kind = "mp", amount, have, label, className }) {
+  const k = KIND[kind] || KIND.mp;
+  const Icon = k.icon;
+  return (
+    <label className={cn("inline-flex cursor-pointer select-none items-center gap-1.5 text-xs", className)}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={!!checked}
+        onClick={() => onChange(!checked)}
+        className="relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        style={{ background: checked ? k.color : "var(--color-input, rgba(127,127,127,.35))" }}
+      >
+        <span
+          className={cn("absolute left-[3px] top-[3px] size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200", checked && "translate-x-3")}
+        />
+      </button>
+      <span className={cn("flex items-center gap-1 transition-colors duration-200", checked ? "text-foreground" : "text-muted-foreground/50")}>
+        <Icon className="size-3.5" style={{ color: checked ? k.color : undefined }} />
+        {label || `Gastar${amount != null ? ` ${amount}` : ""} ${k.unit}`}
+        {have != null && <span className={checked ? "text-muted-foreground" : ""}>(tem {have})</span>}
+      </span>
+    </label>
+  );
+}

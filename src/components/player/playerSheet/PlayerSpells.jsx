@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { ChevronDown, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -44,7 +45,7 @@ function DieFace({ value, size, label, tone }) {
 }
 
 /** Painel de lançamento: alvos, custo, rolagem e resultado. */
-function CastPanel({ spell, player, setPlayer, onClose }) {
+function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const { t } = useTranslate();
   const attrs = currentAttributes(player);
   const bonus = magicBonus(player);
@@ -52,8 +53,6 @@ function CastPanel({ spell, player, setPlayer, onClose }) {
   const multi = gamble ? (spell.maxTargets || 1) > 1 : (spell.maxTargets ?? 1) !== 1;
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
-  const [useMp, setUseMp] = useState(true);
-  const [useIp, setUseIp] = useState(true);
   const [result, setResult] = useState(null);
   const cost = (Number(spell.mp) || 0) * (multi ? targets : 1);
   const mp = player.stats?.mp?.current ?? 0;
@@ -116,15 +115,13 @@ function CastPanel({ spell, player, setPlayer, onClose }) {
             <Button size="icon" variant="outline" className="size-7" onClick={() => setTargets((v) => Math.min(maxT, v + 1))}>+</Button>
           </div>
         )}
-        <label className="flex items-center gap-1.5 text-xs">
-          <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-          <Droplet className="size-3.5 text-sky-500" /> Gastar <b>{cost} PM</b> <span className="text-muted-foreground">(tem {mp})</span>
-        </label>
+        <span className={cn("text-xs", useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground/60")}>
+          {useMp ? <>Custa <b>{cost} PM</b> (tem {mp})</> : "Sem gastar PM"}
+        </span>
         {spell.isMagisphere && (
-          <label className="flex items-center gap-1.5 text-xs">
-            <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" />
-            <Package className="size-3.5 text-amber-500" /> Magisfera: <b>2 PI</b> <span className="text-muted-foreground">(tem {ip})</span>
-          </label>
+          <span className={cn("text-xs", useIp ? "text-[#059669] dark:text-emerald-400" : "text-muted-foreground/60")}>
+            {useIp ? <>Magisfera: <b>2 PI</b> (tem {ip})</> : "Magisfera sem gastar PI"}
+          </span>
         )}
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
@@ -232,6 +229,8 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [casting, setCasting] = useState(null);
+  const [useMp, setUseMp] = useState(true);
+  const [useIp, setUseIp] = useState(true);
 
   const groups = useMemo(() => {
     const out = [];
@@ -265,6 +264,14 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
       <SectionCard
         icon={Sparkles}
         title="Feitiços"
+        action={
+          can && (
+            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <SpendToggle checked={useMp} onChange={setUseMp} have={mp?.current ?? 0} />
+              {groups.some((g) => g.spells.some((x) => x.isMagisphere)) && <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} label="Gastar PI (magisferas)" have={player.stats?.ip?.current ?? 0} />}
+            </div>
+          )
+        }
         subtitle={`${total} feitiço${total === 1 ? "" : "s"} · ${mp?.current ?? 0}/${mp?.max ?? 0} PM${bonus ? ` · bônus de precisão mágica ${bonus > 0 ? "+" : ""}${bonus}` : ""}`}
       >
         <div className="flex flex-col gap-3">
@@ -322,7 +329,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                       <Wand2 className="size-4" /> Lançar
                     </Button>
                   );
-                  const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} />;
+                  const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
                   return s.spellType === "gamble" ? (
                     <GambleCard key={s._key} spell={s} action={action} footer={footer} />
                   ) : (

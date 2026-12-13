@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import { Bot, Check, Crosshair, FlaskConical, Lock, Orbit, Syringe, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -104,9 +105,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
         subtitle={`Inventor · ${ip} PI · ${mp} PM`}
         action={
           can && (
-            <label className="flex items-center gap-1.5 text-xs">
-              <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" /> Gastar PI
-            </label>
+            <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} have={ip} />
           )
         }
       >

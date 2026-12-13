@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import SpendToggle from "../../shell/SpendToggle";
 import {
   Check, Droplet, Hand, Layers, Wind, Flame, Snowflake, Mountain, Sun, Moon, Skull, Swords, Pencil, Play, Shuffle, Sparkles, Square, Undo2, X, Zap, Flag, ScrollText,
 } from "lucide-react";
@@ -257,14 +258,16 @@ function skillLevel(player, name) {
   return lvl;
 }
 
-export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, isEditMode, player, onSpendMp }) {
+export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, isEditMode, player, onSpendMp, spend }) {
   const { t } = useTranslate();
   const [selected, setSelected] = useState([]); // índices na mão
   const [history, setHistory] = useState([]); // { label, state, log, mp }
   const [log, setLog] = useState([]);
   const [trapOpen, setTrapOpen] = useState(false);
   const [showDiscard, setShowDiscard] = useState(false);
-  const [useMp, setUseMp] = useState(true);
+  const [ownUseMp, setOwnUseMp] = useState(true);
+  const useMp = spend ? spend.useMp : ownUseMp;
+  const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
   const [hover, setHover] = useState(null);
 
   const state = {
@@ -516,12 +519,8 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
         <div className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-primary/5 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">{selected.length} carta{selected.length > 1 ? "s" : ""} selecionada{selected.length > 1 ? "s" : ""}</span>
-            {onSpendMp && (
-              <label className="flex items-center gap-1.5 text-xs">
-                <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
-                <Droplet className="size-3.5 text-sky-500" /> Gastar {mpCost} PM{mp != null ? ` (tem ${mp})` : ""}
-              </label>
-            )}
+            {onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} amount={mpCost} have={mp} />}
+            {onSpendMp && spend && <span className={cn("text-xs", useMp ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground/60")}>{useMp ? `Custa ${mpCost} PM` : "Sem gastar PM"}</span>}
             <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={discardSelected}>
               Só descartar
             </Button>

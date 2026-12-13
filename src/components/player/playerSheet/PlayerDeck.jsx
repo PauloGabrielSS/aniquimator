@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import SpendToggle from "../../shell/SpendToggle";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
 import SpellDeck from "../spells/SpellDeck";
@@ -22,6 +23,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
       if (s && s.spellType === "deck" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
     })
   );
+  const [useMp, setUseMp] = useState(true);
   if (!entries.length) return null;
 
   const update = (cls, idx, deck) =>
@@ -39,7 +41,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw mt-3">
-      <SectionCard icon={CardsIcon} title="Baralho do Carteador" subtitle="Compre, combine e use conjuntos; dá para desfazer cliques errados">
+      <SectionCard action={isEditMode && setPlayer && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />} icon={CardsIcon} title="Baralho do Carteador" subtitle="Compre, combine e use conjuntos; dá para desfazer cliques errados">
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`} className="flex flex-col gap-2">
@@ -50,6 +52,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
                 isEditMode={isEditMode && !!setPlayer}
                 onDeckUpdate={(d) => update(cls, idx, d)}
                 onSpendMp={spendMp}
+                spend={{ useMp, setUseMp }}
               />
             </div>
           ))}

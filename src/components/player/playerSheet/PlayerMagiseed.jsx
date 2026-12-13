@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import SpendToggle from "../../shell/SpendToggle";
 import { Flower2 } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
@@ -13,6 +14,7 @@ export default function PlayerMagiseed({ player, setPlayer, isEditMode }) {
       if (s && s.spellType === "magiseed" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
     })
   );
+  const [useMp, setUseMp] = useState(true);
   if (!entries.length) return null;
   const can = isEditMode && !!setPlayer;
   const update = (cls, idx, patch) =>
@@ -21,12 +23,12 @@ export default function PlayerMagiseed({ player, setPlayer, isEditMode }) {
   const cur = entries[0].spell.currentMagiseed;
   return (
     <div className="tw mt-3">
-      <SectionCard icon={Flower2} title="Jardim" subtitle={cur ? `${seedName(cur, t)} · germinação ${entries[0].spell.growthClock || 0}/4` : "Nenhuma magissemente plantada"}>
+      <SectionCard action={can && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />} icon={Flower2} title="Jardim" subtitle={cur ? `${seedName(cur, t)} · germinação ${entries[0].spell.growthClock || 0}/4` : "Nenhuma magissemente plantada"}>
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`}>
               {entries.length > 1 && <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">{t(cls)}</p>}
-              <FloralistPanel data={spell} player={player} onUpdate={can ? (patch) => update(cls, idx, patch) : null} onSpendMp={can ? spendMp : null} editable={can} />
+              <FloralistPanel spend={{ useMp, setUseMp }} data={spell} player={player} onUpdate={can ? (patch) => update(cls, idx, patch) : null} onSpendMp={can ? spendMp : null} editable={can} />
             </div>
           ))}
         </div>
