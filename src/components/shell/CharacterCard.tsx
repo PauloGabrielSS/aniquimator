@@ -53,7 +53,10 @@ export default function CharacterCard({
   index = 0,
   hideStats,
   hidden,
+  locked,
 }: {
+  /** Ficha fechada: só o dono e o mestre podem abrir. */
+  locked?: boolean;
   /** Esconde PV/PM/PI (para quem não é o dono nem o mestre). */
   hideStats?: boolean;
   /** Ficha oculta no grupo (só dono e mestre veem). */
@@ -86,6 +89,7 @@ export default function CharacterCard({
       <button
         type="button"
         onClick={onOpen}
+        title={locked ? "Só o dono e o mestre podem abrir esta ficha" : undefined}
         className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Abrir ${c.name || "personagem"}`}
       />

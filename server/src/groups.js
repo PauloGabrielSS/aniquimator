@@ -58,6 +58,22 @@ const SQL = {
     WHERE m.group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
     ORDER BY m.joined_at`,
 
+  // Resumo dos personagens dos meus grupos (sem a ficha): nome, retrato, nível, classes.
+  rosterOfMyGroups: `
+    SELECT d.id, d.owner_uid, g.gid AS group_id,
+           d.data->>'name' AS name,
+           d.data->'info'->>'imgurl' AS img,
+           d.data->'info'->>'identity' AS identity,
+           d.data->'lvl' AS lvl,
+           d.data->'classes' AS classes,
+           COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
+    FROM docs d
+    CROSS JOIN LATERAL jsonb_array_elements_text(
+      CASE WHEN jsonb_typeof(d.data->'groups') = 'array' THEN d.data->'groups' ELSE '[]'::jsonb END
+    ) AS g(gid)
+    WHERE d.collection = 'player-personal' AND NOT d.deleted
+      AND g.gid IN (SELECT group_id FROM group_members WHERE uid = $1)`,
+
   invitesOfMyGroups: `
     SELECT i.group_id, i.email, i.created_at
     FROM group_invites i JOIN groups g ON g.id = i.group_id
@@ -149,10 +165,11 @@ export function createGroupStore(pool, docsSql) {
 
   return {
     async listForUser(uid) {
-      const [{ rows: groups }, { rows: members }, { rows: invites }] = await Promise.all([
+      const [{ rows: groups }, { rows: members }, { rows: invites }, { rows: roster }] = await Promise.all([
         q(SQL.myGroups, [uid]),
         q(SQL.membersOfMyGroups, [uid]),
         q(SQL.invitesOfMyGroups, [uid]),
+        q(SQL.rosterOfMyGroups, [uid]),
       ]);
       return groups.map((g) => {
         const isOwner = g.owner_uid === uid;
@@ -180,6 +197,20 @@ export function createGroupStore(pool, docsSql) {
               email: isOwner ? m.email : undefined,
               joinedAt: Number(m.joined_at),
               lastSeen: m.last_seen ? Number(m.last_seen) : null,
+            })),
+          // Personagens do grupo (resumo). Ocultos: só para o dono e o mestre.
+          characters: roster
+            .filter((c) => c.group_id === g.id && (!c.hidden || isOwner || c.owner_uid === uid))
+            .map((c) => ({
+              id: c.id,
+              uid: c.owner_uid,
+              name: c.name || "Sem nome",
+              lvl: Number(c.lvl) || undefined,
+              info: { imgurl: c.img && c.img.length < 200000 ? c.img : undefined, identity: c.identity || undefined },
+              classes: Array.isArray(c.classes)
+                ? c.classes.filter((k) => k && k.name).map((k) => ({ name: String(k.name), lvl: Number(k.lvl) || undefined }))
+                : [],
+              groupHidden: !!c.hidden,
             })),
           invites: isOwner
             ? invites.filter((i) => i.group_id === g.id).map((i) => i.email)

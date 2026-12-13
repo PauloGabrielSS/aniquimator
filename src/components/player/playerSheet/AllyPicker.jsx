@@ -1,27 +1,25 @@
 import React, { useMemo } from "react";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { firestore } from "@/firebase";
-import { collection } from "@local-db/firestore";
-import { useCollectionData } from "@local-db/hooks-firestore";
-import { GROUPS_AVAILABLE, useGroups, addGroupEffect } from "@local-db/groups";
+import { useGroups, addGroupEffect } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 
-/** Personagens dos seus grupos (menos este), com o grupo em comum. */
+/** Personagens dos seus grupos (menos este), com o grupo em comum. Usa o resumo do grupo,
+ *  então funciona mesmo sem acesso à ficha dos outros. */
 export function useGroupAllies(selfId) {
   const { groups } = useGroups();
-  const ref = useMemo(() => (GROUPS_AVAILABLE ? collection(firestore, "player-personal") : null), []);
-  const [chars = []] = useCollectionData(ref);
   return useMemo(() => {
-    const ids = groups.map((g) => g.id);
+    const seen = new Set();
     const out = [];
-    chars.forEach((c) => {
-      if (!c || c.id === selfId) return;
-      const common = (Array.isArray(c.groups) ? c.groups : []).find((g) => ids.includes(g));
-      if (common) out.push({ id: c.id, name: c.name || "Sem nome", img: c.info?.imgurl, groupId: common, groupName: groups.find((g) => g.id === common)?.name });
-    });
+    groups.forEach((g) =>
+      (g.characters || []).forEach((c) => {
+        if (!c || c.id === selfId || seen.has(c.id)) return;
+        seen.add(c.id);
+        out.push({ id: c.id, name: c.name || "Sem nome", img: c.info?.imgurl, groupId: g.id, groupName: g.name });
+      })
+    );
     return out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  }, [chars, groups, selfId]);
+  }, [groups, selfId]);
 }
 
 /** Envia o efeito para cada aliado escolhido (aparece na ficha deles). */

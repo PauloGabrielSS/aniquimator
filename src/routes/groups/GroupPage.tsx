@@ -254,11 +254,18 @@ export default function GroupPage() {
   const memberName = (uid?: string) => group.members.find((m) => m.uid === uid)?.name;
   const online = group.members.filter((m: any) => isOnline(m) || m.uid === user?.uid);
   const effects = (group.effects || []) as any[];
-  const myCount = characters.filter((c) => c.uid === user?.uid).length;
-  const sorted = [...characters].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
+  // Fichas completas só chegam para o dono e o mestre; o resto vem do resumo do grupo.
+  const loadedIds = new Set(characters.map((c) => c.id));
+  const roster = ((group as any).characters || []) as Character[];
+  const allChars = [...characters, ...roster.filter((c) => !loadedIds.has(c.id))];
+  const canOpen = (c: Character) => c.uid === user?.uid || group.isOwner;
+  const myCount = allChars.filter((c) => c.uid === user?.uid).length;
+  const sorted = [...allChars].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
 
   const openCharacter = (c: Character) =>
-    navigate(`/pc-gallery/${c.id}`, { state: { from: `/groups/${group.id}` } });
+    canOpen(c)
+      ? navigate(`/pc-gallery/${c.id}`, { state: { from: `/groups/${group.id}` } })
+      : toast("Só o mestre do grupo pode abrir a ficha de outros jogadores.");
 
   const ask = (title: string, text: string, action: () => Promise<void>) => setConfirm({ title, text, action });
 
@@ -331,7 +338,7 @@ export default function GroupPage() {
       <Tabs defaultValue="characters" className="tw">
         <TabsList>
           <TabsTrigger value="characters">
-            Personagens <span className="ml-1 text-muted-foreground">{characters.length}</span>
+            Personagens <span className="ml-1 text-muted-foreground">{allChars.length}</span>
           </TabsTrigger>
           <TabsTrigger value="members">
             Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
@@ -367,17 +374,17 @@ export default function GroupPage() {
               </ul>
             </section>
           )}
-          {charsLoading && !characters.length ? (
+          {charsLoading && !allChars.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-36 rounded-2xl" />
               ))}
             </div>
-          ) : !characters.length ? (
+          ) : !allChars.length ? (
             <EmptyState
               icon={UserRound}
               title="Nenhum personagem no grupo ainda"
-              description="Cada jogador adiciona os próprios personagens. As fichas ficam visíveis para toda a mesa."
+              description="Cada jogador adiciona os próprios personagens. Todos veem quem está na mesa; a ficha completa só abre para o dono e o mestre."
               action={
                 <Button onClick={() => setSharing(true)}>
                   <Plus /> Adicionar personagem
@@ -396,6 +403,7 @@ export default function GroupPage() {
                     readOnly={c.uid !== user?.uid}
                     hideStats={c.uid !== user?.uid && !group.isOwner}
                     hidden={!!c.groupHidden}
+                    locked={!canOpen(c)}
                     onOpen={() => openCharacter(c)}
                   />
                 ))}
@@ -408,7 +416,7 @@ export default function GroupPage() {
           <div className="divide-y rounded-2xl border bg-card">
             {group.members.map((m) => {
               const isMe = m.uid === user?.uid;
-              const count = characters.filter((c) => c.uid === m.uid).length;
+              const count = allChars.filter((c) => c.uid === m.uid).length;
               return (
                 <div key={m.uid} className="flex items-center gap-3 px-4 py-3">
                   <span className="relative">

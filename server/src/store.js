@@ -85,8 +85,9 @@ export function visibleSql(n) {
       AND d.data->'groups' ?| ARRAY(
         SELECT gm.group_id FROM group_members gm
         WHERE gm.uid = $${n}
-          -- Ficha oculta: só o dono (acima) e o mestre do grupo veem.
-          AND (COALESCE(d.data->>'groupHidden', 'false') <> 'true' OR gm.role = 'master')
+          -- Fichas do grupo: só o dono (acima) e o mestre abrem. Os outros
+          -- membros recebem apenas o resumo (roster) pela API de grupos.
+          AND gm.role = 'master'
       )
     )
   )`;
