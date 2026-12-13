@@ -22,10 +22,11 @@ import {
 } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { GROUPS_AVAILABLE } from "@local-db/groups";
+import { CLOUD_AVAILABLE } from "@local-db/config";
 import ThemePanel, { ModeSwitch } from "./ThemePanel";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
+import { GuestBadge } from "./AccountMode";
 
 export interface NavItem {
   to: string;
@@ -36,7 +37,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { to: "/pc-gallery", label: "Personagens", icon: UserRound, match: /^\/(pc-gallery|character-sheet)/ },
-  ...(GROUPS_AVAILABLE
+  ...(CLOUD_AVAILABLE
     ? [{ to: "/groups", label: "Grupos", icon: UsersRound, match: /^\/(groups|join)/ }]
     : []),
   { to: "/npc-gallery", label: "Adversários", icon: Skull, match: /^\/npc-gallery/ },
@@ -119,6 +120,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
 
         <div className={cn("flex items-center gap-1", !extra && "ml-auto")}>
           <SaveStatus />
+          <GuestBadge />
           <ThemePanel />
           <AccountMenu />
           <Sheet open={open} onOpenChange={setOpen}>

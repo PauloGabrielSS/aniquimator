@@ -16,7 +16,7 @@ import {
   Stack,
 } from "@mui/material";
 import { Google } from "@mui/icons-material";
-import { CLOUD } from "@local-db/config";
+import { CLOUD, setGuestMode } from "@local-db/config";
 import { getSession, onSessionChange, loginWithNeonToken } from "@local-db/session";
 import { getNeonAuth, getNeonToken, authErrorMessage } from "@local-db/neon-auth";
 
@@ -269,6 +269,21 @@ function LoginScreen() {
         <Typography variant="caption" color="text.secondary" display="block" align="center" sx={{ mt: 3 }}>
           Cada pessoa entra com a própria conta e só altera as próprias fichas.
         </Typography>
+
+        {mode !== "verify" && (
+          <>
+            <Divider sx={{ my: 2 }}>ou</Divider>
+            <Button fullWidth variant="text" size="large" onClick={() => setGuestMode(true)}>
+              Usar sem conta
+            </Button>
+            <Alert severity="warning" variant="outlined" sx={{ mt: 1, textAlign: "left" }}>
+              Sem conta, as fichas ficam <b>só neste navegador</b>. Limpar os dados do navegador,
+              usar aba anônima ou trocar de aparelho pode <b>apagar tudo</b>, e grupos não ficam
+              disponíveis. Exporte backups com frequência. Dá para criar uma conta depois e enviar
+              as fichas para ela.
+            </Alert>
+          </>
+        )}
       </Paper>
     </Box>
   );

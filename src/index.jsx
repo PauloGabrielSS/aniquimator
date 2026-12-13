@@ -28,6 +28,7 @@ import LoginGate from "./components/auth/LoginGate";
 import LoadingPage from "./components/common/LoadingPage";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/shell/toast";
+import { LocalUploadPrompt } from "./components/shell/AccountMode";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 
 window.addEventListener("vite:preloadError", (event) => {
@@ -74,6 +75,7 @@ const App = () => {
         <TooltipProvider delayDuration={300}>
         <LoginGate>
         <BrowserRouter>
+          <LocalUploadPrompt />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />

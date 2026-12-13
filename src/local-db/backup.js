@@ -99,3 +99,48 @@ export async function importBackup(bytes) {
 export async function restoreBackup(bytes) {
   await local.importDatabase(bytes);
 }
+
+/* ---------- Fichas criadas sem conta → conta na nuvem ---------- */
+
+const LOCAL_COLLECTIONS = ["player-personal", "npc-personal", "encounters", "rolls-prepared"];
+const MIGRATION_KEY = "aniquimator.localUpload";
+
+/** Quantas fichas existem no banco deste navegador (modo sem conta). */
+export async function countLocalDocs() {
+  let total = 0;
+  for (const c of LOCAL_COLLECTIONS) {
+    try {
+      total += (await local.readCollection(c)).length;
+    } catch {
+      /* coleção vazia ou banco indisponível */
+    }
+  }
+  return total;
+}
+
+/** "done" (já enviado), "dismissed" (não perguntar) ou null. */
+export function localUploadState() {
+  try {
+    return localStorage.getItem(MIGRATION_KEY);
+  } catch {
+    return "dismissed";
+  }
+}
+export function setLocalUploadState(v) {
+  try {
+    localStorage.setItem(MIGRATION_KEY, v);
+  } catch {
+    /* ignora */
+  }
+}
+
+/** Envia para a conta (nuvem) tudo o que foi criado sem conta neste navegador. */
+export async function uploadLocalData() {
+  await local.flush();
+  const docs = (await sqliteToDocs(await local.exportDatabase())).filter((d) =>
+    LOCAL_COLLECTIONS.includes(d.collection)
+  );
+  const result = await cloud.importDocs(docs);
+  setLocalUploadState("done");
+  return result;
+}

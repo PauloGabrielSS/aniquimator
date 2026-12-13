@@ -5,6 +5,7 @@ import {
   Merge,
   UserPen,
   LogOut,
+  LogIn,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -18,7 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser, setLocalUserName, signOut } from "@local-db/auth";
 import { exportBackup, importBackup, restoreBackup } from "@local-db/backup";
-import { CLOUD } from "@local-db/config";
+import { CLOUD, GUEST, setGuestMode } from "@local-db/config";
 import { toast } from "./toast";
 
 export function initials(name?: string | null) {
@@ -106,6 +107,17 @@ export default function AccountMenu() {
                   <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                 )}
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {GUEST && (
+            <>
+              <DropdownMenuItem onSelect={() => setGuestMode(false)}>
+                <LogIn /> Entrar ou criar conta
+              </DropdownMenuItem>
+              <p className="px-2 pb-1.5 text-xs text-muted-foreground">
+                Sem conta, as fichas ficam só neste navegador.
+              </p>
               <DropdownMenuSeparator />
             </>
           )}

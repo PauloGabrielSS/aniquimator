@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/components/shell/toast";
 import { initials } from "@/components/shell/AccountMenu";
 import { GROUPS_AVAILABLE, createGroup, useGroups } from "@local-db/groups";
+import { CLOUD_AVAILABLE, setGuestMode } from "@local-db/config";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
 import GroupForm, { type GroupFields } from "./GroupForm";
@@ -158,8 +159,13 @@ export default function Groups() {
         <PageHeader title="Grupos" />
         <EmptyState
           icon={UsersRound}
-          title="Grupos precisam de login"
-          description="Esta versão guarda tudo só no seu navegador. Os grupos funcionam no site com login, onde as fichas ficam na nuvem."
+          title="Grupos precisam de conta"
+          description="Sem conta, tudo fica só no seu navegador. Para dividir personagens com a mesa, entre com uma conta: as fichas passam a ficar na nuvem."
+          action={
+            CLOUD_AVAILABLE ? (
+              <Button onClick={() => setGuestMode(false)}>Entrar ou criar conta</Button>
+            ) : undefined
+          }
         />
       </Layout>
     );
