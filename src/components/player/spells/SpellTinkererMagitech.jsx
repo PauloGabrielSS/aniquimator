@@ -1,311 +1,91 @@
 import React from "react";
-import {
-  Typography,
-  IconButton,
-  Grid,
-  useTheme,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
-import { Edit, VisibilityOff, ExpandMore, Info } from "@mui/icons-material";
+import { Bot, Crosshair, Lock, Orbit } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { HowItWorks, Md, RankLadder, RANK_LABELS } from "./TinkererParts";
 
-function ThemedSpellTinkererMagitech({ magitech, onEdit, isEditMode }) {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const iconColor = isDarkMode ? '#ffffff' : '#000000';
-  const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
-
-  const showInPlayerSheet =
-    magitech.showInPlayerSheet || magitech.showInPlayerSheet === undefined;
-
-    const ranks = ["Basic", "Advanced", "Superior"];
-
+/** Converte a linha "* Nome | Precisão: … | Dano: … | …" em ficha de arma. */
+function WeaponLine({ text }) {
+  const parts = String(text).replace(/^\s*\*\s*/, "").replace(/\*+\s*$/, "").split("|").map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return <Md>{text}</Md>;
+  const [name, ...rest] = parts;
   return (
-    <>
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          marginBottom: "5px",
-          justifyContent: "space-between",
-          borderBottom: `1px solid ${theme.secondary}`,
-          borderTop: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Current Rank") + ": " + t(ranks[magitech.rank-1])}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            {!showInPlayerSheet && (
-              <Tooltip title={t("Magitech not shown in player sheet")}>
-                <Icon>
-                  <VisibilityOff style={{ color: "black" }} />
-                </Icon>
-              </Tooltip>
-            )}
-            <IconButton size="small" onClick={onEdit}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
-        )}
+    <div className="rounded-lg border bg-muted/40 p-2.5">
+      <div className="mb-1.5 font-bold">{name}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {rest.map((p, i) => {
+          const [k, v] = p.includes(":") ? p.split(/:(.+)/) : [null, p];
+          return (
+            <span key={i} className="rounded-md border bg-background px-2 py-0.5 text-xs">
+              {k && <span className="text-muted-foreground">{k.trim()}: </span>}
+              <b>{(v || "").trim()}</b>
+            </span>
+          );
+        })}
       </div>
-      {/* Row 1 Magitech Override */}
-      {magitech.rank >= 1 && (
-        <div
-          style={{
-            backgroundColor: theme.primary,
-            fontFamily: "Antonio",
-            fontWeight: "normal",
-            fontSize: "1.1em",
-            padding: "2px 17px",
-            color: theme.white,
-            textTransform: "uppercase",
-            display: "flex",
-            justifyContent: "space-between",
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                variant="h3"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Magitech Override")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-            </Grid>
-          )}
-        </div>
-      )}
-      {/* Row 2 Magitech Override */}
-      {magitech.rank >= 1 && (
-        <Accordion sx={{ marginY: 1 }}>
-          <AccordionSummary expandIcon={<ExpandMore />}>
-            <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-              <Info />
-            </Icon>
-            <Typography variant="h4">{t("Details")}</Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <ReactMarkdown>
-              {t(
-                "MagitechOverride_desc"
-              )}
-            </ReactMarkdown>
-          </AccordionDetails>
-        </Accordion>
-      )}
-      {/* Row 1 Magicannon */}
-      {magitech.rank >= 2 && (
-        <div
-          style={{
-            backgroundColor: theme.primary,
-            fontFamily: "Antonio",
-            fontWeight: "normal",
-            fontSize: "1.1em",
-            padding: "2px 17px",
-            color: theme.white,
-            textTransform: "uppercase",
-            display: "flex",
-            justifyContent: "space-between",
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                variant="h3"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Magicannon")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-            </Grid>
-          )}
-        </div>
-      )}
-
-      {/* Row 2 Magicannon */}
-      {magitech.rank >= 2 && (
-        <Accordion sx={{ marginY: 1 }}>
-          <AccordionSummary expandIcon={<ExpandMore />}>
-            <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-              <Info />
-            </Icon>
-            <Typography variant="h4">{t("Details")}</Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <ReactMarkdown>
-              {t(
-                "Magicannon_desc1"
-              )}
-            </ReactMarkdown>
-            <ReactMarkdown>
-              {t(
-                "Magicannon_desc2"
-              )}
-            </ReactMarkdown>
-          </AccordionDetails>
-        </Accordion>
-      )}
-      {/* Row 1 Magispheres */}
-      {magitech.rank >= 3 && (
-        <div
-          style={{
-            backgroundColor: theme.primary,
-            fontFamily: "Antonio",
-            fontWeight: "normal",
-            fontSize: "1.1em",
-            padding: "2px 17px",
-            color: theme.white,
-            textTransform: "uppercase",
-            display: "flex",
-            justifyContent: "space-between",
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                variant="h3"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Magispheres")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-            </Grid>
-          )}
-        </div>
-      )}
-
-      {/* Row 2 Magispheres */}
-      {magitech.rank >= 3 && (
-        <Accordion sx={{ marginY: 1 }}>
-          <AccordionSummary expandIcon={<ExpandMore />}>
-            <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-              <Info />
-            </Icon>
-            <Typography variant="h4">{t("Details")}</Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <ReactMarkdown>
-              {t(
-                "Magispheres_desc1"
-              )}
-            </ReactMarkdown>
-            <ReactMarkdown>
-              {t(
-                "Magispheres_desc2"
-              )}
-            </ReactMarkdown>
-            <ReactMarkdown>
-              {t(
-                "Magispheres_desc3"
-              )}
-            </ReactMarkdown>
-          </AccordionDetails>
-        </Accordion>
-      )}
-    </>
+    </div>
   );
 }
 
-export default function SpellTinkererMagitech(props) {
-  const theme = useTheme();
+const TIERS = [
+  { icon: Bot, title: "Magitech Override", keys: ["MagitechOverride_desc"], tag: "Ação · 10 PM" },
+  { icon: Crosshair, title: "Magicannon", keys: ["Magicannon_desc1", "Magicannon_desc2"], tag: "Inventário · 3 PI" },
+  { icon: Orbit, title: "Magispheres", keys: ["Magispheres_desc1", "Magispheres_desc2", "Magispheres_desc3"], tag: "Inventário · 2 PI" },
+];
+
+export default function SpellTinkererMagitech({ magitech, onEdit, isEditMode }) {
+  const { t } = useTranslate();
+  const rank = magitech.rank || 1;
+  const hidden = magitech.showInPlayerSheet === false;
+
   return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellTinkererMagitech {...props} />
-    </ThemeProvider>
+    <div className="tw flex flex-col gap-4">
+      <HowItWorks>
+        <p className="text-sm">
+          Cada grau de Magitecnologia libera uma habilidade nova e mantém as anteriores. As Magisferas usam os feitiços que
+          você adicionar abaixo, marcados como magisfera.
+        </p>
+      </HowItWorks>
+
+      <RankLadder rank={rank} onEdit={onEdit} isEditMode={isEditMode} hidden={hidden} />
+
+      <ol className="relative flex flex-col gap-3 border-l-2 border-primary/30 pl-5">
+        {TIERS.map((tier, i) => {
+          const locked = i + 1 > rank;
+          const Icon = locked ? Lock : tier.icon;
+          return (
+            <li key={tier.title} className={cn("relative", locked && "opacity-50")}>
+              <span
+                className={cn(
+                  "absolute -left-[33px] top-2 grid size-7 place-items-center rounded-full border-2",
+                  locked ? "border-border bg-muted text-muted-foreground" : "border-primary bg-primary text-primary-foreground"
+                )}
+              >
+                <Icon className="size-3.5" />
+              </span>
+              <div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{RANK_LABELS[i]}</span>
+                  <span className="text-base font-bold">{t(tier.title)}</span>
+                  <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{tier.tag}</span>
+                </div>
+                {locked ? (
+                  <p className="text-xs text-muted-foreground">Disponível no grau {RANK_LABELS[i]}.</p>
+                ) : (
+                  tier.keys.map((k) => {
+                    const text = t(k);
+                    return text.trim().startsWith("*") && text.includes("|") ? (
+                      <WeaponLine key={k} text={text} />
+                    ) : (
+                      <Md key={k} className="text-muted-foreground">{text}</Md>
+                    );
+                  })
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

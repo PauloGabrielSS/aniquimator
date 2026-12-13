@@ -1,420 +1,90 @@
 import React from "react";
-import {
-  Typography,
-  IconButton,
-  Grid,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
-import { Edit, VisibilityOff, ExpandMore, Info } from "@mui/icons-material";
+import { Lock, Syringe, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { DAMAGE_TYPES } from "../../../libs/damageTypes";
+import { TypeIcon } from "../stats/types";
+import { HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
-function ThemedSpellTinkererInfusion({ infusion, onEdit, isEditMode }) {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const iconColor = isDarkMode ? '#ffffff' : '#000000';
-  const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
-
-  const showInPlayerSheet =
-    infusion.showInPlayerSheet || infusion.showInPlayerSheet === undefined;
-
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
-
-  const components = {
-    p: ({ node, ...props }) => <p style={inlineStyles} {...props} />,
-  };
-
-  return (
-    <>
-      <Accordion sx={{ marginY: 1 }}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-            <Info />
-          </Icon>
-          <Typography variant="h4">{t("Infusion Details")}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <ReactMarkdown>
-            {t(
-              "When you successfully hit one or more targets with an attack, you may spend 2 Inventory Points to produce a special **infusion** and apply the corresponding effect to that attack (if the attack had the **multi** property, apply the effects of the infusion to each target)."
-            )}
-          </ReactMarkdown>
-          <ReactMarkdown>
-            {t(
-              "You cannot apply more than one infusion to the same attack; producing and using an infusion are both part of the action you used to attack with the weapon."
-            )}
-          </ReactMarkdown>
-        </AccordionDetails>
-      </Accordion>
-      {/* Row 1 */}
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Infusion")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={8}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3">{t("Effect")}</Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-          </Grid>
-        )}
-      </div>
-
-      {/* Row 2 */}
-      {infusion.rank >= 1 && (
-        <div
-          style={{
-            background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-            padding: "3px 17px",
-            display: "flex",
-            justifyContent: "space-between",
-            borderTop: `1px solid ${theme.secondary}`,
-            borderBottom: `1px solid ${theme.secondary}`,
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                fontWeight="bold"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Basic Infusions")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-            >
-              {!showInPlayerSheet && (
-                <Tooltip title={t("Infusion not shown in player sheet")}>
-                  <Icon>
-                    <VisibilityOff style={{ color: "black" }} />
-                  </Icon>
-                </Tooltip>
-              )}
-              <IconButton size="small" onClick={onEdit}>
-                <Edit style={{ color:  iconColor }} />
-              </IconButton>
-            </Grid>
-          )}
-        </div>
-      )}
-      {/* Row 3 */}
-      {infusion.rank >= 1 &&
-        infusion.effects
-          .filter((ef) => ef.infusionRank === 1)
-          .map((effect, i) => (
-            <Grid
-              container
-              justifyContent="flex-start"
-              sx={{
-                background: "transparent",
-                padding: "3px 17px",
-                marginBottom: "6px",
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-              key={i}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs
-                  flexGrow
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography
-                    fontWeight="bold"
-                    style={{ flexGrow: 1, marginRight: "5px" }}
-                  >
-                    {effect.name}
-                  </Typography>
-                </Grid>
-                <Grid
-                  item
-                  xs={8}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {effect.effect}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-            </Grid>
-          ))}
-      {/* Row 2 */}
-      {infusion.rank >= 2 && (
-        <div
-          style={{
-            background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-            padding: "3px 17px",
-            display: "flex",
-            justifyContent: "space-between",
-            borderTop: `1px solid ${theme.secondary}`,
-            borderBottom: `1px solid ${theme.secondary}`,
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                fontWeight="bold"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Advanced Infusions")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-                minHeight: 34,
-              }}
-            ></Grid>
-          )}
-        </div>
-      )}
-      {/* Row 3 */}
-      {infusion.rank >= 2 &&
-        infusion.effects
-          .filter((ef) => ef.infusionRank === 2)
-          .map((effect, i) => (
-            <Grid
-              container
-              justifyContent="flex-start"
-              sx={{
-                background: "transparent",
-                padding: "3px 17px",
-                marginBottom: "6px",
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-              key={i}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs
-                  flexGrow
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography
-                    fontWeight="bold"
-                    style={{ flexGrow: 1, marginRight: "5px" }}
-                  >
-                    {effect.name}
-                  </Typography>
-                </Grid>
-                <Grid
-                  item
-                  xs={8}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {effect.effect}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-            </Grid>
-          ))}
-      {/* Row 2 */}
-      {infusion.rank >= 3 && (
-        <div
-          style={{
-            background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-            padding: "3px 17px",
-            display: "flex",
-            justifyContent: "space-between",
-            borderTop: `1px solid ${theme.secondary}`,
-            borderBottom: `1px solid ${theme.secondary}`,
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                fontWeight="bold"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Superior Infusions")}
-              </Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-                minHeight: 34,
-              }}
-            ></Grid>
-          )}
-        </div>
-      )}
-      {/* Row 3 */}
-      {infusion.rank >= 3 &&
-        infusion.effects
-          .filter((ef) => ef.infusionRank === 3)
-          .map((effect, i) => (
-            <Grid
-              container
-              justifyContent="flex-start"
-              sx={{
-                background: "transparent",
-                padding: "3px 17px",
-                marginBottom: "6px",
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-              key={i}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs
-                  flexGrow
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography
-                    fontWeight="bold"
-                    style={{ flexGrow: 1, marginRight: "5px" }}
-                  >
-                    {effect.name}
-                  </Typography>
-                </Grid>
-                <Grid
-                  item
-                  xs={8}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {effect.effect}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-            </Grid>
-          ))}
-    </>
-  );
+/** Tipo de dano da infusão: a palavra em negrito ("se torna **gelo**"). */
+function infusionType(text) {
+  const bold = [...String(text).toLowerCase().matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
+  for (const w of bold) {
+    const d = DAMAGE_TYPES.find((x) => x.key !== "physical" && x.re.test(w));
+    if (d) return d;
+  }
+  return null;
 }
 
-export default function SpellTinkererInfusion(props) {
-  const theme = useCustomTheme();
+export default function SpellTinkererInfusion({ infusion, onEdit, isEditMode }) {
+  const { t } = useTranslate();
+  const rank = infusion.rank || 1;
+  const hidden = infusion.showInPlayerSheet === false;
+  const effects = infusion.effects || [];
+
   return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellTinkererInfusion {...props} />
-    </ThemeProvider>
+    <div className="tw flex flex-col gap-4">
+      <HowItWorks>
+        <Md>{t("When you successfully hit one or more targets with an attack, you may spend 2 Inventory Points to produce a special **infusion** and apply the corresponding effect to that attack (if the attack had the **multi** property, apply the effects of the infusion to each target).")}</Md>
+        <Md className="mt-2">{t("You cannot apply more than one infusion to the same attack; producing and using an infusion are both part of the action you used to attack with the weapon.")}</Md>
+      </HowItWorks>
+
+      <RankLadder rank={rank} onEdit={onEdit} isEditMode={isEditMode} hidden={hidden} />
+
+      <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+        <Zap className="size-4" /> Ao acertar um ataque: gaste <b>2 PI</b> e aplique uma infusão (uma por ataque).
+      </div>
+
+      {RANK_LABELS.map((label, i) => {
+        const r = i + 1;
+        const list = effects.filter((e) => (e.infusionRank || 1) === r);
+        if (!list.length) return null;
+        const locked = r > rank;
+        return (
+          <div key={label} className="flex flex-col gap-2">
+            <PartTitle
+              icon={locked ? Lock : Syringe}
+              locked={locked}
+              right={locked && <span className="text-xs text-muted-foreground">Requer grau {label}</span>}
+            >
+              Infusões {label === "Básico" ? "básicas" : label === "Avançado" ? "avançadas" : "superiores"}
+            </PartTitle>
+            <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2", locked && "opacity-45")}>
+              {list.map((e, j) => {
+                const text = t(e.effect);
+                const d = infusionType(text);
+                const color = d?.color;
+                return (
+                  <div
+                    key={j}
+                    className="flex flex-col gap-1.5 rounded-xl border bg-card p-3"
+                    style={color ? { borderTop: `3px solid ${color}`, background: `linear-gradient(180deg, ${color}12, transparent 60%)` } : undefined}
+                  >
+                    <div className="flex items-center gap-2">
+                      {d ? (
+                        <span className="grid size-7 place-items-center rounded-lg [&_svg]:size-4" style={{ background: color + "22" }}>
+                          <TypeIcon type={d.key} />
+                        </span>
+                      ) : (
+                        <span className="grid size-7 place-items-center rounded-lg bg-primary/15 text-primary">
+                          <Syringe className="size-4" />
+                        </span>
+                      )}
+                      <span className="font-bold">{t(e.name)}</span>
+                      {d && (
+                        <span className="ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold" style={{ color, background: color + "1a" }}>
+                          {d.label}
+                        </span>
+                      )}
+                    </div>
+                    <Md className="text-muted-foreground">{text}</Md>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

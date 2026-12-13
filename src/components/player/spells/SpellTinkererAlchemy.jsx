@@ -1,528 +1,212 @@
-import React from "react";
-import {
-  Typography,
-  IconButton,
-  Grid,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
-import { Edit, VisibilityOff, ExpandMore, Info } from "@mui/icons-material";
+import React, { useState } from "react";
+import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS, damageColor } from "./TinkererParts";
 
-function ThemedSpellTinkererAlchemy({
-  alchemy,
-  onEditRank,
-  onEditTargets,
-  onEditEffects,
-  isEditMode,
-}) {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const iconColor = isDarkMode ? '#ffffff' : '#000000';
-  const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
+const DICE = [2, 3, 4];
+const d20 = () => 1 + Math.floor(Math.random() * 20);
 
-  const ranks = [t("Basic"), t("Advanced"), t("Superior")];
-
-  const showInPlayerSheet =
-    alchemy.showInPlayerSheet || alchemy.showInPlayerSheet === undefined;
-
+/** Dado de 20 lados desenhado (losango), com o valor. */
+function Die({ value, role, onClick, disabled }) {
   return (
-    <>
-      <Accordion sx={{ marginY: 1 }}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-            <Info />
-          </Icon>
-          <Typography variant="h4">{t("Alchemy Details")}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <ReactMarkdown>
-            {t(
-              "You may perform the **Inventory** action to rapidly craft a **potion** with powerful but somewhat unpredictable effects. When you do so, choose one type of **mix** among those you have unlocked (**basic**, **advanced** or **superior**) and spend the appropriate amount of Inventory Points."
-            )}
-          </ReactMarkdown>
-          <ReactMarkdown>
-            {t(
-              "When you create a mix, roll the amount of twenty-sided dice indicated by that mix, then assign one of those rolls to the **target** table and one to the **effect** table . Discard all remaining dice, then describe the effects of the mix!"
-            )}
-          </ReactMarkdown>
-          <ReactMarkdown>
-            {t(
-              'Effects marked with "**Any**" on the **effect** table are always available and can be chosen if none of the available effects appeal to you.'
-            )}
-          </ReactMarkdown>
-        </AccordionDetails>
-      </Accordion>
-      {/* MIX Row 1 */}
-
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Mix")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3">{t("IP Cost")}</Typography>
-          </Grid>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3">{t("Description")}</Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-          </Grid>
-        )}
-      </div>
-
-      {/* MIX Row 2 */}
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {ranks[alchemy.rank - 1]}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography>{alchemy.rank + 2}</Typography>
-          </Grid>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography>
-              {alchemy.rank === 1
-                ? t("Roll two d20s and assign one to target and one to effect.")
-                : alchemy.rank === 2
-                ? t(
-                    "Roll three d20s and assign one to target and one to effect."
-                  )
-                : alchemy.rank === 3
-                ? t(
-                    "Roll four d20s and assign one to target and one to effect."
-                  )
-                : null}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            {!showInPlayerSheet && (
-              <Tooltip title={t("Alchemy not shown in player sheet")}>
-                <Icon>
-                  <VisibilityOff style={{ color: "black" }} />
-                </Icon>
-              </Tooltip>
-            )}
-            <IconButton size="small" onClick={onEditRank}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
-        )}
-      </div>
-
-      {/* TARGETS Row 1 */}
-
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: "20px",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Target")}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-          </Grid>
-        )}
-      </div>
-
-      {/* TARGETS Row 2 */}
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Die")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={8}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography>{t("The potions affects...")}</Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            <IconButton size="small" onClick={onEditTargets}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
-        )}
-      </div>
-      {/* TARGETS Row 3 */}
-      {alchemy.targets.map((target, i) => (
-        <Grid
-          container
-          justifyContent="flex-start"
-          sx={{
-            background: "transparent",
-            padding: "3px 17px",
-            marginBottom: "6px",
-            borderBottom: `1px solid ${theme.secondary}`,
-          }}
-          key={i}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                fontWeight="bold"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {target.rangeFrom + " - " + target.rangeTo}
-              </Typography>
-            </Grid>
-            <Grid
-              item
-              xs={8}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography>{target.effect}</Typography>
-            </Grid>
-          </Grid>
-        </Grid>
-      ))}
-
-      {/* EFFECTS Row 1 */}
-
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: "20px",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Effect")}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-          </Grid>
-        )}
-      </div>
-
-      {/* EFFECTS Row 2 */}
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-            >
-              {t("Die")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={8}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography>
-              {t("Each creature affected by the potion...")}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            <IconButton size="small" onClick={onEditEffects}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
-        )}
-      </div>
-      {/* EFFECTS Row 3 */}
-      {alchemy.effects.map((effect, i) => (
-        <Grid
-          container
-          justifyContent="flex-start"
-          sx={{
-            background: "transparent",
-            padding: "3px 17px",
-            marginBottom: "6px",
-            borderBottom: `1px solid ${theme.secondary}`,
-          }}
-          key={i}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                fontWeight="bold"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {effect.dieValue === 0 ? t("Any") : effect.dieValue}
-              </Typography>
-            </Grid>
-            <Grid
-              item
-              xs={8}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography>{effect.effect}</Typography>
-            </Grid>
-          </Grid>
-        </Grid>
-      ))}
-    </>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "relative grid size-12 place-items-center transition-transform",
+        !disabled && "hover:-translate-y-0.5",
+        disabled && !role && "opacity-40"
+      )}
+      title={role === "target" ? "Usado no alvo" : role === "effect" ? "Usado no efeito" : "Clique para usar"}
+    >
+      <svg viewBox="0 0 48 48" className="absolute inset-0">
+        <polygon
+          points="24,2 45,14 45,34 24,46 3,34 3,14"
+          className={cn(
+            "stroke-2",
+            role === "target" ? "fill-sky-500/20 stroke-sky-500" : role === "effect" ? "fill-emerald-500/20 stroke-emerald-500" : "fill-muted stroke-border"
+          )}
+        />
+      </svg>
+      <span className="relative text-base font-bold tabular-nums">{value}</span>
+      {role && (
+        <span className={cn("absolute -bottom-1.5 rounded px-1 text-[9px] font-bold uppercase text-white", role === "target" ? "bg-sky-500" : "bg-emerald-500")}>
+          {role === "target" ? "alvo" : "efeito"}
+        </span>
+      )}
+    </button>
   );
 }
 
-export default function SpellTinkererAlchemy(props) {
-  const theme = useCustomTheme();
+export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTargets, onEditEffects, isEditMode }) {
+  const { t } = useTranslate();
+  const rank = alchemy.rank || 1;
+  const hidden = alchemy.showInPlayerSheet === false;
+  const targets = alchemy.targets || [];
+  const effects = alchemy.effects || [];
+  const [dice, setDice] = useState([]);
+  const [tIdx, setTIdx] = useState(null);
+  const [eIdx, setEIdx] = useState(null);
+
+  const roll = () => {
+    setDice(Array.from({ length: DICE[rank - 1] || 2 }, d20));
+    setTIdx(null);
+    setEIdx(null);
+  };
+  const pick = (i) => {
+    if (i === tIdx) return setTIdx(null);
+    if (i === eIdx) return setEIdx(null);
+    if (tIdx == null) setTIdx(i);
+    else if (eIdx == null) setEIdx(i);
+  };
+  const tVal = tIdx != null ? dice[tIdx] : null;
+  const eVal = eIdx != null ? dice[eIdx] : null;
+  const tRow = tVal != null ? targets.find((r) => tVal >= r.rangeFrom && tVal <= r.rangeTo) : null;
+  const eRow = eVal != null ? effects.find((r) => r.dieValue === eVal) : null;
+  const anyEffects = effects.filter((e) => e.dieValue === 0);
+
   return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellTinkererAlchemy {...props} />
-    </ThemeProvider>
+    <div className="tw flex flex-col gap-4">
+      <HowItWorks>
+        <Md>{t("You may perform the **Inventory** action to rapidly craft a **potion** with powerful but somewhat unpredictable effects. When you do so, choose one type of **mix** among those you have unlocked (**basic**, **advanced** or **superior**) and spend the appropriate amount of Inventory Points.")}</Md>
+        <Md className="mt-2">{t("When you create a mix, roll the amount of twenty-sided dice indicated by that mix, then assign one of those rolls to the **target** table and one to the **effect** table . Discard all remaining dice, then describe the effects of the mix!")}</Md>
+        <Md className="mt-2">{t('Effects marked with "**Any**" on the **effect** table are always available and can be chosen if none of the available effects appeal to you.')}</Md>
+      </HowItWorks>
+
+      <RankLadder rank={rank} onEdit={onEditRank} isEditMode={isEditMode} hidden={hidden} />
+
+      {/* Misturas disponíveis */}
+      <div className="grid gap-2 sm:grid-cols-3">
+        {RANK_LABELS.map((r, i) => {
+          const on = i + 1 <= rank;
+          return (
+            <div key={r} className={cn("rounded-xl border p-3", on ? "border-primary/40 bg-primary/5" : "opacity-50")}>
+              <div className="flex items-center gap-2">
+                <FlaskConical className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} />
+                <span className="text-sm font-bold">Mistura {r.toLowerCase()}</span>
+                <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-300">{i + 3} PI</span>
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                <Dices className="size-3.5" /> Role {DICE[i]}d20 · use 1 no alvo e 1 no efeito
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Rolagem */}
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
+        <PartTitle
+          icon={Dices}
+          right={
+            <Button size="sm" onClick={roll}>
+              {dice.length ? <RotateCcw className="size-4" /> : <Dices className="size-4" />}
+              {dice.length ? "Rolar de novo" : `Preparar mistura (${DICE[rank - 1]}d20)`}
+            </Button>
+          }
+        >
+          Preparar mistura {RANK_LABELS[rank - 1].toLowerCase()}
+        </PartTitle>
+        {dice.length > 0 ? (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              {dice.map((v, i) => (
+                <Die
+                  key={i}
+                  value={v}
+                  role={i === tIdx ? "target" : i === eIdx ? "effect" : null}
+                  onClick={() => pick(i)}
+                  disabled={tIdx != null && eIdx != null && i !== tIdx && i !== eIdx}
+                />
+              ))}
+              <span className="text-xs text-muted-foreground">
+                {tIdx == null ? "Clique no dado para o ALVO" : eIdx == null ? "Agora o dado para o EFEITO" : "Clique de novo para trocar"}
+              </span>
+            </div>
+            {(tRow || eRow) && (
+              <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
+                <Sparkles className="mr-1 inline size-4 text-primary" />
+                <b>{tRow ? t(tRow.effect) : "…"}</b>{" "}
+                {eRow ? t(eRow.effect) : "…"}
+                {eRow && <DamageChips text={t(eRow.effect)} className="mt-1.5" />}
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">Role os dados aqui mesmo e escolha qual vai para o alvo e qual para o efeito.</p>
+        )}
+      </div>
+
+      {/* Alvos */}
+      <div className="flex flex-col gap-2">
+        <PartTitle
+          icon={Users}
+          right={isEditMode && <Button size="sm" variant="ghost" onClick={onEditTargets}><Pencil className="size-3.5" /> Editar</Button>}
+        >
+          Alvo · a poção afeta…
+        </PartTitle>
+        <ul className="grid gap-1.5 sm:grid-cols-2">
+          {targets.map((r, i) => {
+            const hit = r === tRow;
+            return (
+              <li key={i} className={cn("flex items-center gap-3 rounded-lg border p-2 text-sm transition-colors", hit && "border-sky-500 bg-sky-500/10")}>
+                <span className="w-14 shrink-0 rounded-md bg-sky-500/15 py-1 text-center text-xs font-bold tabular-nums text-sky-600 dark:text-sky-300">
+                  {r.rangeFrom}–{r.rangeTo}
+                </span>
+                <span>{t(r.effect)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Efeitos */}
+      <div className="flex flex-col gap-2">
+        <PartTitle
+          icon={Crosshair}
+          right={isEditMode && <Button size="sm" variant="ghost" onClick={onEditEffects}><Pencil className="size-3.5" /> Editar</Button>}
+        >
+          Efeito · cada criatura afetada…
+        </PartTitle>
+        {anyEffects.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {anyEffects.map((e, i) => (
+              <span key={i} className="flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs">
+                <span className="rounded bg-foreground px-1.5 py-px text-[10px] font-bold uppercase text-background">{t("Any")}</span>
+                {t(e.effect)}
+                <DamageChips text={t(e.effect)} />
+              </span>
+            ))}
+          </div>
+        )}
+        <ul className="grid gap-1.5 md:grid-cols-2">
+          {effects
+            .filter((e) => e.dieValue !== 0)
+            .map((e, i) => {
+              const text = t(e.effect);
+              const color = damageColor(text);
+              const hit = e === eRow;
+              return (
+                <li
+                  key={i}
+                  className={cn("flex items-start gap-3 rounded-lg border p-2 text-sm transition-colors", hit && "border-emerald-500 bg-emerald-500/10")}
+                  style={color ? { borderLeft: `3px solid ${color}` } : undefined}
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/15 text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-300">
+                    {e.dieValue}
+                  </span>
+                  <span className="flex flex-col gap-1">
+                    {text}
+                    <DamageChips text={text} />
+                  </span>
+                </li>
+              );
+            })}
+        </ul>
+      </div>
+    </div>
   );
 }
