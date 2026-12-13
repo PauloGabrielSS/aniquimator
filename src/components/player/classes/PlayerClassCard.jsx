@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
+import { ClassIcon, classBook } from "../../../libs/classIcons";
 import EditClassNameModal from "./EditClassNameModal";
 import AddSkillModal from "./AddSkillModal";
 import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
@@ -393,6 +394,7 @@ export default function PlayerClassCard({
   ]);
 
   const lvl = parseInt(classItem.lvl, 10) || 0;
+  const book = classBook(classItem.name);
   const mastered = lvl >= 10;
   const skillSum = classItem.skills.reduce((acc, sk) => acc + (sk.currentLvl || 0), 0);
   const skillsOk = skillSum === lvl;
@@ -415,28 +417,41 @@ export default function PlayerClassCard({
     <section data-slot="class-card" className="tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground">
       {/* ---------- Cabeçalho: nome, nível, barra de 10 níveis ---------- */}
       <header className="border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg shadow-sm", mastered ? "bg-amber-500 text-white" : "bg-primary text-primary-foreground")}>
-            {mastered ? <Crown className="size-4" /> : <GraduationCap className="size-4" />}
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <span
+            className={cn(
+              "relative grid size-14 shrink-0 place-items-center rounded-2xl shadow-md ring-1 ring-inset ring-white/15",
+              mastered ? "bg-gradient-to-br from-amber-400 to-amber-600 text-white" : "bg-gradient-to-br from-primary to-primary/75 text-primary-foreground"
+            )}
+          >
+            <ClassIcon name={classItem.name} className="size-11" iconClassName="size-7" />
+            {mastered && (
+              <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-white shadow ring-2 ring-card">
+                <Crown className="size-3" />
+              </span>
+            )}
           </span>
           <div className="min-w-0 flex-1">
+            {book && (
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{(t(book) || book).trim()}</p>
+            )}
             <div className="flex items-center gap-1.5">
-              <h3 className="truncate text-lg font-semibold leading-tight">{t(classItem.name)}</h3>
+              <h3 className="truncate text-2xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{t(classItem.name)}</h3>
               {isEditMode && (
                 <button
                   type="button"
                   aria-label="Renomear classe"
                   onClick={handleOpenEditClassNameModal}
-                  className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+                  className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
                 >
                   <Pencil className="size-3.5" />
                 </button>
               )}
               {mastered && (
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Dominada</span>
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Dominada</span>
               )}
             </div>
-            <div className="mt-1.5 flex max-w-xs gap-0.5" aria-label={`Nível ${lvl} de 10`}>
+            <div className="mt-2 flex max-w-xs gap-0.5" aria-label={`Nível ${lvl} de 10`}>
               {Array.from({ length: 10 }, (_, k) => (
                 <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < lvl ? (mastered ? "bg-amber-500" : "bg-primary") : "bg-foreground/10")} />
               ))}

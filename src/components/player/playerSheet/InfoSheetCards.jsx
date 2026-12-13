@@ -7,6 +7,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
 import { Markdown } from "../../shell/MarkdownField";
 import { physicalParts } from "../../../libs/playerInfo";
+import { ClassIcon } from "../../../libs/classIcons";
 
 function EditLink({ onEdit, isEditMode, label = "Editar" }) {
   if (!isEditMode || !onEdit) return null;
@@ -82,7 +83,12 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
             return (
               <li key={`${c.name}-${i}`} className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold">{t(c.name)}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
+                      <ClassIcon name={c.name} className="size-6" iconClassName="size-4" />
+                    </span>
+                    <span className="truncate text-sm font-semibold">{t(c.name)}</span>
+                  </span>
                   {mastered ? (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                       <Crown className="size-3" /> Dominada
