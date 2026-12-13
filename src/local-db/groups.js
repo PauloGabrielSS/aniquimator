@@ -151,3 +151,52 @@ export function inviteLink(code) {
 
 /** Código no formato ABCD-EF23 (mais fácil de ditar). */
 export const formatCode = (code) => (code ? `${code.slice(0, 4)}-${code.slice(4)}` : "");
+
+/* ---------- Mestre, imagem, presença e efeitos ---------- */
+
+/** Passa o posto de mestre para outro membro. */
+export async function transferMaster(id, uid) {
+  const res = await api("POST", `/api/groups/${enc(id)}/transfer`, { uid });
+  upsertLocal(res.group);
+  groupsChanged();
+  return res.group;
+}
+
+/** Online = apareceu nos últimos 3 minutos. */
+export const isOnline = (member) => !!member?.lastSeen && Date.now() - member.lastSeen < 3 * 60 * 1000;
+
+/** Recarrega a lista de grupos de tempos em tempos (presença online). */
+export function useGroupsPolling(ms = 60000) {
+  useEffect(() => {
+    if (!CLOUD) return undefined;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") refreshGroups().catch(() => {});
+    }, ms);
+    return () => clearInterval(t);
+  }, [ms]);
+}
+
+/** Aplica um efeito (feitiço, dança, símbolo…) num personagem do grupo. */
+export async function addGroupEffect(groupId, effect) {
+  const res = await api("POST", `/api/groups/${enc(groupId)}/effects`, effect);
+  upsertLocal(res.group);
+  return res.effect;
+}
+
+export async function removeGroupEffect(groupId, effectId) {
+  const res = await api("DELETE", `/api/groups/${enc(groupId)}/effects/${enc(effectId)}`);
+  upsertLocal(res.group);
+}
+
+/** Efeitos ativos em um personagem (de todos os seus grupos). */
+export function effectsOn(groups, charId) {
+  const out = [];
+  (groups || []).forEach((g) => (g.effects || []).forEach((e) => e.targetId === charId && out.push({ ...e, groupId: g.id, groupName: g.name, isMaster: g.isOwner })));
+  return out.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Você é mestre de algum grupo em que este personagem está? */
+export function isMasterOf(groups, character) {
+  const ids = Array.isArray(character?.groups) ? character.groups : [];
+  return (groups || []).some((g) => g.isOwner && ids.includes(g.id));
+}

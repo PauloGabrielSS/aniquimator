@@ -41,6 +41,8 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
                 learned={spell.symbols || []}
                 active={spell.active || []}
                 level={level}
+                selfId={player.id}
+                fromName={player.name}
                 editable={!!isEditMode && !!setPlayer}
                 onChange={(active) => update(cls, idx, active)}
               />

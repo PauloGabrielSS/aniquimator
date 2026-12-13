@@ -23,7 +23,8 @@ import { cssVars, tokens } from "./theme/build";
 export type ThemeMode = "light" | "dark" | "black" | "system";
 /** Tema visual: só acrescenta detalhes (texturas, títulos), não muda as cores. */
 export type ThemeStyle = "default" | "blotch";
-export const THEME_STYLES: ThemeStyle[] = ["default", "blotch"];
+// Blotch está desativado por enquanto (o CSS continua no projeto para voltar depois).
+export const THEME_STYLES: ThemeStyle[] = ["default"];
 
 interface ThemeContextProps {
   /** Paleta escolhida pela pessoa. */

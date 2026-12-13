@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion } from "motion/react";
-import { Lock } from "lucide-react";
+import { EyeOff, Lock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,13 @@ export default function CharacterCard({
   action,
   meta,
   index = 0,
+  hideStats,
+  hidden,
 }: {
+  /** Esconde PV/PM/PI (para quem não é o dono nem o mestre). */
+  hideStats?: boolean;
+  /** Ficha oculta no grupo (só dono e mestre veem). */
+  hidden?: boolean;
   character: CharacterLike;
   ownerName?: string;
   readOnly?: boolean;
@@ -94,6 +100,11 @@ export default function CharacterCard({
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
+            {hidden && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
+                <EyeOff className="size-3" /> Oculto
+              </span>
+            )}
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {classes || c.info?.identity || "Sem classes ainda"}
@@ -110,11 +121,17 @@ export default function CharacterCard({
         </div>
         {action && <div className="pointer-events-auto relative z-10">{action}</div>}
       </div>
-      <div className="pointer-events-none flex gap-3">
-        <Meter label="PV" stat={c.stats?.hp} className="bg-rose-500/80" />
-        <Meter label="PM" stat={c.stats?.mp} className="bg-sky-500/80" />
-        <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
-      </div>
+      {hideStats ? (
+        <p className="pointer-events-none flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <EyeOff className="size-3.5" /> PV, PM e PI visíveis só para o dono e o mestre
+        </p>
+      ) : (
+        <div className="pointer-events-none flex gap-3">
+          <Meter label="PV" stat={c.stats?.hp} className="bg-rose-500/80" />
+          <Meter label="PM" stat={c.stats?.mp} className="bg-sky-500/80" />
+          <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
+        </div>
+      )}
     </motion.article>
   );
 }

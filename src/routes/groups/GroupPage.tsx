@@ -5,6 +5,9 @@ import {
   Check,
   Copy,
   Crown,
+  EyeOff,
+  Eye,
+  Sparkles,
   LogOut,
   Mail,
   Plus,
@@ -61,11 +64,16 @@ import {
   removeMember,
   updateGroup,
   useGroup,
+  transferMaster,
+  isOnline,
+  useGroupsPolling,
+  removeGroupEffect,
 } from "@local-db/groups";
+import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupForm, { type GroupFields } from "./GroupForm";
 
-type Character = CharacterLike & { groups?: string[] };
+type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
 
 function useCopy() {
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -93,6 +101,13 @@ function ShareDialog({
   groupId: string;
   mine: Character[];
 }) {
+  const toggleHidden = async (c: Character) => {
+    try {
+      await updateDoc(doc(firestore, "player-personal", c.id), { groupHidden: !c.groupHidden });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const toggle = async (c: Character) => {
     const current = Array.isArray(c.groups) ? c.groups : [];
     const inGroup = current.includes(groupId);
@@ -109,7 +124,7 @@ function ShareDialog({
         <DialogHeader>
           <DialogTitle>Seus personagens neste grupo</DialogTitle>
           <DialogDescription>
-            Marque quem participa desta mesa. Os outros membros poderão ver a ficha, mas só você edita.
+            Marque quem participa desta mesa. Os outros membros poderão ver a ficha, mas só você edita. Use o olho para deixar um personagem oculto (só você e o mestre veem).
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-2 max-h-[55vh] space-y-1 overflow-y-auto px-2">
@@ -121,8 +136,8 @@ function ShareDialog({
           {mine.map((c) => {
             const on = (c.groups || []).includes(groupId);
             return (
+              <div key={c.id} className="flex items-center gap-1.5">
               <button
-                key={c.id}
                 type="button"
                 onClick={() => toggle(c)}
                 aria-pressed={on}
@@ -148,6 +163,18 @@ function ShareDialog({
                   {on && <Check className="size-3.5" strokeWidth={3} />}
                 </span>
               </button>
+              {on && (
+                <Button
+                  type="button"
+                  variant={c.groupHidden ? "secondary" : "ghost"}
+                  size="icon"
+                  title={c.groupHidden ? "Oculto: só você e o mestre veem. Clique para mostrar a todos." : "Visível para a mesa. Clique para ocultar (só você e o mestre)."}
+                  onClick={() => toggleHidden(c)}
+                >
+                  {c.groupHidden ? <EyeOff /> : <Eye />}
+                </Button>
+              )}
+              </div>
             );
           })}
         </div>
@@ -165,6 +192,7 @@ export default function GroupPage() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const { group, loaded, error, reload } = useGroup(groupId);
   useGroupTheme(group?.theme);
+  useGroupsPolling(60000);
   const { copied, copy } = useCopy();
 
   const groupQuery = React.useMemo(
@@ -224,6 +252,8 @@ export default function GroupPage() {
   }
 
   const memberName = (uid?: string) => group.members.find((m) => m.uid === uid)?.name;
+  const online = group.members.filter((m: any) => isOnline(m) || m.uid === user?.uid);
+  const effects = (group.effects || []) as any[];
   const myCount = characters.filter((c) => c.uid === user?.uid).length;
   const sorted = [...characters].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
 
@@ -266,6 +296,11 @@ export default function GroupPage() {
 
   return (
     <Layout>
+      {group.image && (
+        <div className="tw mb-4 overflow-hidden rounded-2xl border">
+          <img src={group.image} alt="" className="h-32 w-full object-cover sm:h-44" />
+        </div>
+      )}
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-1.5">
@@ -274,7 +309,18 @@ export default function GroupPage() {
           </span>
         }
         title={group.name}
-        description={group.description || undefined}
+        description={
+          <span className="flex flex-col gap-1">
+            {group.description && <span>{group.description}</span>}
+            <span className="inline-flex items-center gap-1.5 text-xs">
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+              {online.length} de {group.members.length} online
+            </span>
+          </span>
+        }
         actions={
           <Button onClick={() => setSharing(true)}>
             <Plus /> {myCount ? `Meus personagens (${myCount})` : "Adicionar personagem"}
@@ -294,6 +340,33 @@ export default function GroupPage() {
         </TabsList>
 
         <TabsContent value="characters" className="pt-4">
+          {effects.length > 0 && (
+            <section className="mb-4 rounded-2xl border bg-card p-4">
+              <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+                <Sparkles className="size-4 text-primary" /> Efeitos ativos na mesa
+              </h2>
+              <ul className="flex flex-col gap-1.5">
+                {effects.map((e) => {
+                  const can = group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid;
+                  return (
+                    <li key={e.id} className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold">{e.title}</span>
+                        <span className="text-muted-foreground"> em {e.targetName}</span>
+                        <span className="text-xs text-muted-foreground"> · por {e.fromName}{e.duration ? ` · ${e.duration}` : ""}</span>
+                        {e.text && <p className="line-clamp-2 text-xs text-muted-foreground">{e.text}</p>}
+                      </div>
+                      {can && (
+                        <Button variant="ghost" size="icon-xs" aria-label="Remover efeito" onClick={() => removeGroupEffect(group.id, e.id).catch((err: Error) => toast.error(err.message))}>
+                          <X />
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {charsLoading && !characters.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
@@ -321,6 +394,8 @@ export default function GroupPage() {
                     character={c}
                     ownerName={c.uid === user?.uid ? "você" : memberName(c.uid)}
                     readOnly={c.uid !== user?.uid}
+                    hideStats={c.uid !== user?.uid && !group.isOwner}
+                    hidden={!!c.groupHidden}
                     onOpen={() => openCharacter(c)}
                   />
                 ))}
@@ -336,10 +411,16 @@ export default function GroupPage() {
               const count = characters.filter((c) => c.uid === m.uid).length;
               return (
                 <div key={m.uid} className="flex items-center gap-3 px-4 py-3">
-                  <Avatar className="size-9">
-                    {m.picture && <AvatarImage src={m.picture} alt="" />}
-                    <AvatarFallback className="text-xs font-semibold">{initials(m.name)}</AvatarFallback>
-                  </Avatar>
+                  <span className="relative">
+                    <Avatar className="size-9">
+                      {m.picture && <AvatarImage src={m.picture} alt="" />}
+                      <AvatarFallback className="text-xs font-semibold">{initials(m.name)}</AvatarFallback>
+                    </Avatar>
+                    <span
+                      className={cn("absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card", isMe || isOnline(m) ? "bg-emerald-500" : "bg-muted-foreground/40")}
+                      title={isMe || isOnline(m) ? "Online" : "Offline"}
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
                       {m.name} {isMe && <span className="text-muted-foreground">(você)</span>}
@@ -354,6 +435,24 @@ export default function GroupPage() {
                       <Crown className="size-3" /> Mestre
                     </Badge>
                   ) : group.isOwner ? (
+                    <span className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title={`Passar o posto de mestre para ${m.name}`}
+                      onClick={() =>
+                        ask(
+                          `Tornar ${m.name} o mestre?`,
+                          "Você vira jogador e deixa de gerenciar o grupo (convites, ajustes, exclusão). Só o novo mestre poderá devolver o posto.",
+                          async () => {
+                            await transferMaster(group.id, m.uid);
+                            toast.success(`${m.name} agora é o mestre`);
+                          }
+                        )
+                      }
+                    >
+                      <Crown /> Tornar mestre
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -368,6 +467,7 @@ export default function GroupPage() {
                     >
                       <UserMinus />
                     </Button>
+                    </span>
                   ) : null}
                 </div>
               );
@@ -479,6 +579,22 @@ export default function GroupPage() {
           <TabsContent value="settings" className="pt-4">
             <form onSubmit={saveSettings} className="max-w-xl space-y-5 rounded-2xl border bg-card p-5">
               <GroupForm value={fields} onChange={setFields} />
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium">Imagem do grupo</p>
+                <p className="text-xs text-muted-foreground">Aparece como capa no topo do grupo e na lista de grupos.</p>
+                <ImagePicker
+                  value={group.image || ""}
+                  preset="groupCover"
+                  onChange={async (img: string) => {
+                    try {
+                      await updateGroup(group.id, { image: img || null });
+                      toast.success(img ? "Imagem do grupo salva" : "Imagem removida");
+                    } catch (err) {
+                      toast.error((err as Error).message);
+                    }
+                  }}
+                />
+              </div>
               <div className="flex justify-end">
                 <Button type="submit">Salvar</Button>
               </div>

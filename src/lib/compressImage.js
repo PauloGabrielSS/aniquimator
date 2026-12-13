@@ -8,6 +8,8 @@ export const PRESETS = {
   portrait: { width: 500, height: 610, maxBytes: 80 * 1024, focusY: 0.2 },
   // Capa de pasta: quadrada e pequena.
   folder: { width: 256, height: 256, maxBytes: 24 * 1024, focusY: 0.5 },
+  // Capa do grupo: faixa larga.
+  groupCover: { width: 1200, height: 400, maxBytes: 160 * 1024, focusY: 0.5 },
 };
 
 const MAX_INPUT = 25 * 1024 * 1024; // arquivos maiores que isso nem são lidos

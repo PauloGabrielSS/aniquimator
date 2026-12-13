@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
+import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
 
 // Invocador (Natural Fantasy, p. 155–157): 5 mananciais × 4 invocações.
 export const WELLSPRINGS = {
@@ -103,6 +104,8 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const [last, setLast] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const mp = player?.stats?.mp?.current;
+  const allies = useGroupAllies(player?.id);
+  const [allyIds, setAllyIds] = useState([]);
 
   const toggleWs = (k) => {
     if (!onUpdate || k === inner) return;
@@ -118,6 +121,16 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const cast = (inv) => {
     if (lack) return;
     if (useMp && onSpendMp) onSpendMp(cost);
+    if (inv.fx.heal && allyIds.length) {
+      const lvPts = level >= 40 ? 20 : level >= 20 ? 10 : 0;
+      applyToAllies(allies, allyIds, {
+        title: inv.name,
+        text: `Recupera ${inv.fx.heal + lvPts} PV (invocação de ${player?.name || "Invocador"}).`,
+        duration: "Instantânea",
+        fromName: player?.name || "Invocador",
+      });
+      setAllyIds([]);
+    }
     setLast({ inv, targets: 1 + extra, cost: useMp ? cost : 0, at: Date.now() });
     setExtra(0);
   };
@@ -189,6 +202,10 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
             </span>
           )}
         </div>
+      )}
+
+      {editable && allies.length > 0 && list.some((i) => i.fx.heal && available.has(i.ws) && types.includes(i.type)) && (
+        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1 + linked} label="Curas (Brisa/Germinar) em aliados" />
       )}
 
       {/* Última invocação */}

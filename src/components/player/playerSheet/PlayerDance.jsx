@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
-import { DanceBadge, DanceCard, danceName, isLasting } from "../spells/danceParts";
+import { DanceBadge, DanceCard, danceName, isLasting, danceEffect } from "../spells/danceParts";
+import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
 
 function skillLevel(player, name) {
   let lvl = 0;
@@ -25,6 +26,8 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const [follow, setFollow] = useState(false);
   const [ally, setAlly] = useState("");
   const [cheaper, setCheaper] = useState(null); // null = automático
+  const allies = useGroupAllies(player.id);
+  const [allyIds, setAllyIds] = useState([]);
 
   const entries = [];
   (player.classes || []).forEach((c) =>
@@ -94,8 +97,11 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                       <label className="flex items-center gap-1.5">
                         <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
                         <Users className="size-3.5" /> Me Acompanhe (+10 PM)
-                        {follow && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" className="h-6 w-36 rounded border bg-background px-1.5" />}
+                        {follow && !allies.length && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" className="h-6 w-36 rounded border bg-background px-1.5" />}
                       </label>
+                    )}
+                    {follow && followLvl > 0 && allies.length > 0 && (
+                      <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado (Laço de afeto)" />
                     )}
                     {last && (
                       <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => update(cls, idx, { lastDance: null, activeDance: null })}>
@@ -124,7 +130,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                                   ...c,
                                   spells: c.spells.map((s, j) =>
                                     j === idx
-                                      ? { ...s, lastDance: { name: d.name, customName: d.customName || "" }, activeDance: lasting ? { ...d, ally: follow && followLvl > 0 && ally ? ally : null } : null }
+                                      ? { ...s, lastDance: { name: d.name, customName: d.customName || "" }, activeDance: lasting ? { ...d, ally: follow && followLvl > 0 ? (allies.find((a) => allyIds.includes(a.id))?.name || ally || null) : null } : null }
                                       : s
                                   ),
                                 }
@@ -132,6 +138,14 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                           ),
                         };
                       });
+                      if (follow && followLvl > 0 && lasting && allyIds.length) {
+                        applyToAllies(allies, allyIds, {
+                          title: `${danceName(d, t)} (Me Acompanhe)`,
+                          text: String(danceEffect(d, t)).replace(/\*\*/g, "").slice(0, 780),
+                          duration: "Até o início do próximo turno de quem dançou",
+                          fromName: player.name || "Dançarino",
+                        });
+                      }
                       setCheaper(null);
                     };
                     return (

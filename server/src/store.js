@@ -61,6 +61,11 @@ CREATE TABLE IF NOT EXISTS group_invites (
 );
 CREATE INDEX IF NOT EXISTS group_invites_email_idx ON group_invites (email);
 CREATE INDEX IF NOT EXISTS users_email_idx ON users (lower(email));
+
+-- Imagem do grupo, efeitos aplicados entre personagens e presença (online).
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS image TEXT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS effects JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT;
 `;
 
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
@@ -77,7 +82,12 @@ export function visibleSql(n) {
     OR (
       d.collection IN ('${SHAREABLE.join("','")}')
       AND jsonb_typeof(d.data->'groups') = 'array'
-      AND d.data->'groups' ?| ARRAY(SELECT gm.group_id FROM group_members gm WHERE gm.uid = $${n})
+      AND d.data->'groups' ?| ARRAY(
+        SELECT gm.group_id FROM group_members gm
+        WHERE gm.uid = $${n}
+          -- Ficha oculta: só o dono (acima) e o mestre do grupo veem.
+          AND (COALESCE(d.data->>'groupHidden', 'false') <> 'true' OR gm.role = 'master')
+      )
     )
   )`;
 }

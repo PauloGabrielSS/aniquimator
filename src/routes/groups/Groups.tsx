@@ -18,7 +18,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "@/components/shell/toast";
 import { initials } from "@/components/shell/AccountMenu";
-import { GROUPS_AVAILABLE, createGroup, useGroups } from "@local-db/groups";
+import { GROUPS_AVAILABLE, createGroup, useGroups, isOnline } from "@local-db/groups";
 import { CLOUD_AVAILABLE, setGuestMode } from "@local-db/config";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
@@ -39,14 +39,18 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
       whileHover={{ y: -2 }}
       className="group relative flex w-full flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground outline-none transition-shadow hover:shadow-[0_8px_30px_-14px_rgb(0_0_0/0.3)] focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div
-        className="h-16 w-full"
-        style={{
-          background: base
-            ? `linear-gradient(120deg, ${base}, ${mix(base, "#ffffff", 0.35)})`
-            : "var(--muted)",
-        }}
-      />
+      {group.image ? (
+        <img src={group.image} alt="" className="h-20 w-full object-cover" />
+      ) : (
+        <div
+          className="h-16 w-full"
+          style={{
+            background: base
+              ? `linear-gradient(120deg, ${base}, ${mix(base, "#ffffff", 0.35)})`
+              : "var(--muted)",
+          }}
+        />
+      )}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -71,6 +75,10 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
               </span>
             )}
           </div>
+          <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400" title="Online agora">
+            <span className="size-1.5 rounded-full bg-emerald-500" />
+            {group.members.filter((m: any) => isOnline(m)).length} online
+          </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             {group.isOwner ? (
               <>

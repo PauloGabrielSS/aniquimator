@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
+import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
+import { useTranslate } from "../../../translation/translate";
 
 /** Nível de Simbolismo do personagem (limite de ativos = NP + 1). */
 export function symbolismLevel(player) {
@@ -25,7 +27,10 @@ const HOW = [
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-function CreatePanel({ learned, free, onCreate, onCancel }) {
+function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
+  const { t } = useTranslate();
+  const allies = useGroupAllies(selfId);
+  const [allyIds, setAllyIds] = useState([]);
   const [name, setName] = useState(learned[0]?.name);
   const [choice, setChoice] = useState(null);
   const [mode, setMode] = useState("gain");
@@ -40,7 +45,8 @@ function CreatePanel({ learned, free, onCreate, onCancel }) {
   const ok = sym && (!needsChoice || choice != null) && !over;
 
   const create = () => {
-    const names = targets.split(",").map((s) => s.trim()).filter(Boolean);
+    const picked = how === "ally" ? allies.filter((a) => allyIds.includes(a.id)) : [];
+    const names = picked.length ? picked.map((a) => a.name) : targets.split(",").map((s) => s.trim()).filter(Boolean);
     const base = { name: sym.name, customName: sym.customName, effect: sym.effect };
     if (needsChoice) Object.assign(base, { choice, ...(meta.modes ? { mode } : {}) });
     const list = Array.from({ length: count }, (_, i) => ({
@@ -49,6 +55,16 @@ function CreatePanel({ learned, free, onCreate, onCancel }) {
       how,
       target: how === "self" ? "Eu" : names[i] || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"),
     }));
+    if (picked.length) {
+      const choiceTxt = needsChoice && meta.options ? ` (${meta.options[choice]}${meta.modes ? ` · ${meta.modes.find((m) => m.id === mode)?.label}` : ""})` : "";
+      const desc = SYMBOLS[sym.name] ? t(`${sym.name}_desc`) : sym.effect || "";
+      applyToAllies(allies, allyIds, {
+        title: `${meta.prefix} ${meta.title}${choiceTxt}`,
+        text: String(desc).replace(/\*\*/g, "").slice(0, 780),
+        duration: "Até ser destruído",
+        fromName: fromName || "Simbolista",
+      });
+    }
     onCreate(list);
   };
 
@@ -132,7 +148,8 @@ function CreatePanel({ learned, free, onCreate, onCancel }) {
                 ))}
               </div>
             </div>
-            {how !== "self" && (
+            {how === "ally" && allies.length > 0 && <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado do grupo" />}
+            {how !== "self" && !(how === "ally" && allies.length > 0) && (
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={targets}
@@ -173,7 +190,7 @@ function CreatePanel({ learned, free, onCreate, onCancel }) {
  * Símbolos ativos (criados em jogo): quantos estão ativos, o limite (NP + 1)
  * e a configuração de cada um (opção escolhida e em quem está).
  */
-export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true }) {
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName }) {
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
   const limit = level > 0 ? level + 1 : 0;
@@ -221,7 +238,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
         )}
       </div>
 
-      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} />}
+      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} fromName={fromName} />}
 
       {active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>

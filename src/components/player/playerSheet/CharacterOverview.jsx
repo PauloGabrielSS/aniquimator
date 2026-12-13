@@ -19,6 +19,7 @@ import {
   Coins,
   TriangleAlert,
   Check,
+  EyeOff,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -171,6 +172,36 @@ export const CONDITION_ICON = {
   poisoned: Biohazard,
 };
 
+/** Ícones do estado atual (condições, aumentos, crise e efeitos recebidos), abaixo das barras. */
+function StatusStrip({ active, statuses, effects, crisis }) {
+  const boosts = BOOSTS.filter((b) => statuses[b.key]);
+  const items = [
+    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
+    ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" })),
+    ...boosts.map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" })),
+    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" })),
+  ];
+  return (
+    <div className="mt-auto flex flex-col gap-1.5 pt-1">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</span>
+      {items.length ? (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((it) => {
+            const Icon = it.icon || Sparkles;
+            return (
+              <span key={it.key} title={it.hint ? `${it.label}: ${it.hint}` : it.label} className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", it.cls)}>
+                <Icon className="size-3.5" /> {it.label}
+              </span>
+            );
+          })}
+        </div>
+      ) : (
+        <span className="text-xs text-muted-foreground/70">Nenhum efeito ativo.</span>
+      )}
+    </div>
+  );
+}
+
 export const AFFINITY = {
   vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-600 dark:text-rose-400 bg-rose-500/10" },
   rs: { label: "RS", name: "Resistente", effect: "sofre metade do dano", tone: "text-sky-700 dark:text-sky-300 bg-sky-500/10" },
@@ -232,7 +263,7 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, ref, ...r
  * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
  * PV/PM/PI animadas, pontos especiais, condições e afinidades.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [] }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -384,7 +415,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
         </div>
 
         {/* ---------- Barras (lado direito) ---------- */}
-        <div className="col-span-2 space-y-3 lg:col-span-1 lg:border-l lg:pl-5">
+        <div className="col-span-2 flex flex-col gap-3 lg:col-span-1 lg:border-l lg:pl-5">
+          {hideStats ? (
+            <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
+              <EyeOff className="size-5" />
+              PV, PM e PI visíveis só para o dono e o mestre.
+            </div>
+          ) : (
+          <>
           <Hint
             side="left"
             title={`PV máximos: ${hp.max}`}
@@ -432,6 +470,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
               </div>
             </Hint>
           ))}
+          </>
+          )}
+          <StatusStrip active={active} statuses={statuses} effects={effects} crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2} />
         </div>
       </div>
 

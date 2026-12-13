@@ -49,6 +49,8 @@ import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
 import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
+import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
+import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
@@ -226,6 +228,9 @@ export default function PlayerEdit() {
 
   // Auto-save: cada alteração na ficha é gravada no banco local na hora.
   const isOwner = user?.uid === player?.uid;
+  const { groups: myGroups } = useGroups();
+  const hideStats = !!player && !isOwner && !isMasterOf(myGroups, player);
+  const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
   const { isUpdated } = useAutoSave(ref, player, playerTemp, setPlayerTemp, isOwner);
 
   // Warn user when leaving the page with unsaved changes
@@ -371,7 +376,7 @@ export default function PlayerEdit() {
   return (
     <Layout unsavedChanges={isUpdated}>
       <SheetTabs value={openTab} onChange={handleTabChange} />
-      <CrisisOverlay player={playerTemp} />
+      {!hideStats && <CrisisOverlay player={playerTemp} />}
         
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (
@@ -434,7 +439,10 @@ export default function PlayerEdit() {
                 player={playerTemp}
                 setPlayer={setPlayerTemp}
                 isEditMode={isOwner}
+                hideStats={hideStats}
+                effects={receivedEffects}
               />
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} />
               <div style={{ paddingTop: 8 }}>
                 <BattleModeToggle
                   battleMode={battleMode}

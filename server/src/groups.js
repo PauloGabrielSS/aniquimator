@@ -16,6 +16,9 @@ export const PALETTES = [
 ];
 
 export const LIMITS = {
+  image: 600 * 1024, // data URL da imagem do grupo
+  effects: 60,
+  effectText: 800,
   name: 60,
   description: 500,
   ownedGroups: 30,
@@ -45,12 +48,12 @@ export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && em
 const SQL = {
   myGroups: `
     SELECT g.id, g.owner_uid, g.name, g.description, g.theme, g.invite_code,
-           g.created_at, g.updated_at, m.role
+           g.created_at, g.updated_at, g.image, g.effects, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
 
   membersOfMyGroups: `
-    SELECT m.group_id, m.uid, m.role, m.joined_at, u.name, u.email, u.picture
+    SELECT m.group_id, m.uid, m.role, m.joined_at, u.name, u.email, u.picture, u.last_seen
     FROM group_members m LEFT JOIN users u ON u.uid = m.uid
     WHERE m.group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
     ORDER BY m.joined_at`,
@@ -61,7 +64,17 @@ const SQL = {
     WHERE g.owner_uid = $1
     ORDER BY i.created_at`,
 
-  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at FROM groups WHERE id = $1`,
+  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects FROM groups WHERE id = $1`,
+
+  setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setEffects: `UPDATE groups SET effects = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
+  seen: `UPDATE users SET last_seen = $2 WHERE uid = $1`,
+  charInGroup: `
+    SELECT owner_uid, data->>'name' AS name FROM docs
+    WHERE collection = 'player-personal' AND id = $1 AND NOT deleted
+      AND jsonb_typeof(data->'groups') = 'array' AND data->'groups' ? $2::text`,
 
   byCode: `
     SELECT g.id, g.name, g.description, g.theme, u.name AS owner_name,
@@ -124,6 +137,8 @@ const SQL = {
     WHERE m.uid = $1`,
 };
 
+const seenCache = new Map();
+
 export function createGroupStore(pool, docsSql) {
   const q = (text, params) => pool.query(text, params);
   const now = () => Date.now();
@@ -151,6 +166,8 @@ export function createGroupStore(pool, docsSql) {
           isOwner,
           // Só o mestre vê o código e os e-mails (para gerenciar convites).
           inviteCode: isOwner ? g.invite_code : null,
+          image: g.image || null,
+          effects: Array.isArray(g.effects) ? g.effects : [],
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -162,6 +179,7 @@ export function createGroupStore(pool, docsSql) {
               picture: m.picture || null,
               email: isOwner ? m.email : undefined,
               joinedAt: Number(m.joined_at),
+              lastSeen: m.last_seen ? Number(m.last_seen) : null,
             })),
           invites: isOwner
             ? invites.filter((i) => i.group_id === g.id).map((i) => i.email)
@@ -286,6 +304,34 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.clearInvites, [e]);
       for (const r of rows) await touch(r.group_id);
       return rows.map((r) => r.group_id);
+    },
+
+    async setImage(groupId, image) {
+      await q(SQL.setImage, [groupId, image, now()]);
+    },
+
+    // O mestre passa o grupo para outro membro (que vira o novo mestre).
+    async transfer(groupId, fromUid, toUid) {
+      await q(SQL.setRole, [groupId, toUid, "master"]);
+      await q(SQL.setRole, [groupId, fromUid, "player"]);
+      await q(SQL.setOwner, [groupId, toUid, now()]);
+    },
+
+    async charInGroup(charId, groupId) {
+      const { rows } = await q(SQL.charInGroup, [charId, groupId]);
+      return rows[0] || null;
+    },
+
+    async setEffects(groupId, effects) {
+      await q(SQL.setEffects, [groupId, JSON.stringify(effects), now()]);
+    },
+
+    // Presença: grava no máximo uma vez por minuto por pessoa.
+    async seen(uid) {
+      const t = now();
+      if (seenCache.get(uid) > t - 60000) return;
+      seenCache.set(uid, t);
+      await q(SQL.seen, [uid, t]);
     },
 
     async key(uid) {

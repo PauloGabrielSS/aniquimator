@@ -10,6 +10,7 @@ import attributes from "../../../libs/attributes";
 import { ClassBadge } from "../../../libs/classIcons";
 import SpellDefault from "../spells/SpellDefault";
 import SpellEntropistGamble from "../spells/SpellEntropistGamble";
+import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
@@ -54,6 +55,9 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
   const [result, setResult] = useState(null);
+  const allies = useGroupAllies(player.id);
+  const [allyIds, setAllyIds] = useState([]);
+  const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const cost = (Number(spell.mp) || 0) * (multi ? targets : 1);
   const mp = player.stats?.mp?.current ?? 0;
   const ip = player.stats?.ip?.current ?? 0;
@@ -71,6 +75,15 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const cast = () => {
     if (lackMp || lackIp) return;
     pay();
+    if (allyIds.length && !spell.isOffensive && !gamble) {
+      applyToAllies(allies, allyIds, {
+        title: spell.name || "Feitiço",
+        text: plainText(spell.description),
+        duration: spell.duration ? t(spell.duration) : "",
+        fromName: player.name || "Aliado",
+      });
+      setAllyIds([]);
+    }
     if (gamble) {
       const size = attrs[spell.attr] || 6;
       const rolls = Array.from({ length: targets }, () => {
@@ -131,6 +144,9 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </Button>
         </div>
       </div>
+      {!spell.isOffensive && !gamble && (
+        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} />
+      )}
       {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
 
       {result?.kind === "test" && (

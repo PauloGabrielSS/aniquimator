@@ -262,7 +262,7 @@ export default function ThemePanel() {
 
           <ModeSwitch />
 
-          <StylePicker />
+          {/* Temas visuais (Blotch) desativados por enquanto. */}
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">

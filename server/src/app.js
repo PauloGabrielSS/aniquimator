@@ -21,6 +21,9 @@
 //   POST   /api/groups/:id/invites             -> { email } adiciona/convida (mestre)
 //   DELETE /api/groups/:id/invites/:email      -> cancela convite (mestre)
 //   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
+//   POST   /api/groups/:id/transfer            -> { uid } passa o posto de mestre
+//   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
+//   DELETE /api/groups/:id/effects/:effectId   -> remove efeito (quem aplicou, dono do alvo ou mestre)
 //
 // Privacidade: personagens e NPCs só aparecem para o dono e para quem está
 // num grupo em que a ficha foi colocada (NPCs publicados aparecem para todos).
@@ -87,6 +90,16 @@ function cleanText(value, max, what, required = false) {
   if (required && !text) throw httpError(400, `Informe ${what}.`);
   if (text.length > max) throw httpError(400, `${what} pode ter até ${max} caracteres.`);
   return text;
+}
+
+function cleanImage(value) {
+  if (value == null || value === "") return null;
+  const v = String(value);
+  const isData = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+  const isUrl = /^https:\/\/[^\s"'<>]{4,2000}$/.test(v);
+  if (!isData && !isUrl) throw httpError(400, "Imagem inválida.");
+  if (v.length > LIMITS.image) throw httpError(400, "Imagem grande demais (até ~450 KB).");
+  return v;
 }
 
 function cleanGroupFields(body) {
@@ -191,6 +204,7 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
           theme: "theme" in body ? body.theme : group.theme,
         });
         await groups.update(id, fields);
+        if ("image" in body) await groups.setImage(id, cleanImage(body.image));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
       if (method === "DELETE") {
@@ -222,6 +236,51 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
       if (p.length === 3 && method === "DELETE") {
         await loadGroup(id, user, { owner: true });
         await groups.cancelInvite(id, normalizeEmail(p[2]));
+        return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+      }
+    }
+
+    // /api/groups/:id/transfer
+    if (p[1] === "transfer" && p.length === 2 && method === "POST") {
+      const group = await loadGroup(id, user, { owner: true });
+      const target = String((await readJson(req)).uid || "");
+      if (!target || target === group.owner_uid) throw httpError(400, "Escolha outro membro.");
+      if (!(await groups.role(id, target))) throw httpError(400, "Essa pessoa não está no grupo.");
+      await groups.transfer(id, group.owner_uid, target);
+      return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+    }
+
+    // /api/groups/:id/effects[/:effectId]
+    if (p[1] === "effects") {
+      const group = await loadGroup(id, user);
+      const list = Array.isArray(group.effects) ? group.effects : [];
+      if (p.length === 2 && method === "POST") {
+        const body = await readJson(req);
+        const targetId = checkName(String(body.targetId || ""), "Personagem");
+        const target = await groups.charInGroup(targetId, id);
+        if (!target) throw httpError(400, "Esse personagem não está no grupo.");
+        if (list.length >= LIMITS.effects) throw httpError(400, "Efeitos demais ativos neste grupo.");
+        const effect = {
+          id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          targetId,
+          targetName: target.name || "Personagem",
+          targetOwner: target.owner_uid,
+          fromUid: user.uid,
+          fromName: cleanText(body.fromName, 80, "O nome de quem aplicou") || user.name || "Jogador",
+          title: cleanText(body.title, 80, "O título", true),
+          text: cleanText(body.text, LIMITS.effectText, "O efeito"),
+          duration: cleanText(body.duration, 60, "A duração"),
+          createdAt: Date.now(),
+        };
+        await groups.setEffects(id, [...list, effect]);
+        return send(res, 201, { effect, group: await myGroup(id, user.uid) }, cors);
+      }
+      if (p.length === 3 && method === "DELETE") {
+        const e = list.find((x) => x.id === p[2]);
+        if (!e) return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+        const allowed = e.fromUid === user.uid || e.targetOwner === user.uid || group.owner_uid === user.uid;
+        if (!allowed) throw httpError(403, "Só quem aplicou, o dono do personagem ou o mestre podem remover.");
+        await groups.setEffects(id, list.filter((x) => x.id !== p[2]));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
     }
@@ -268,6 +327,8 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
     }
 
     const user = requireUser(req);
+
+    groups.seen(user.uid).catch(() => {});
 
     if (parts[1] === "me" && method === "GET") {
       const { key } = await groups.key(user.uid);
