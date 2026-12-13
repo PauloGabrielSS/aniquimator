@@ -34,7 +34,7 @@ function GrowthClock({ value }) {
           <g key={i} transform={`rotate(${i * 90 - 45} 50 50)`}>
             <path
               d="M50 50 C 44 36, 44 18, 50 6 C 56 18, 56 36, 50 50 Z"
-              className={cn("transition-colors duration-300", on ? "fill-emerald-500 stroke-emerald-600" : "fill-muted-foreground/12 stroke-border")}
+              className={cn("transition-colors duration-300", on ? "fill-emerald-500 stroke-emerald-600" : "fill-muted-foreground/25 stroke-muted-foreground/40")}
               strokeWidth="1.2"
             />
           </g>
