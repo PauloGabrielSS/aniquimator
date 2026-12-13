@@ -92,7 +92,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           <div className="flex min-w-0 flex-1 items-center gap-1">{extra}</div>
         ) : null}
 
-        <nav className={cn("ml-4 hidden items-center gap-0.5", !extra && "lg:flex")} aria-label="Principal">
+        <nav className={cn("ml-4 hidden items-center gap-0.5", !extra && "xl:flex")} aria-label="Principal">
           {NAV.map((item) => {
             const isActive = active === item.to;
             return (
