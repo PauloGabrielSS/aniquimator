@@ -131,70 +131,87 @@ function setEffect(set, deck, level) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Naipes desenhados (formas arredondadas), em caixa 50×50. */
+const SUIT_PATHS = {
+  Fire: "M25 42C25 42 11.5 33.5 11.5 23.6 11.5 18.6 15.3 15 19.6 15 22.1 15 24 16.4 25 18.3 26 16.4 27.9 15 30.4 15 34.7 15 38.5 18.6 38.5 23.6 38.5 33.5 25 42 25 42Z",
+  Air: "M25 7.5Q33.5 15 39 25 33.5 35 25 42.5 16.5 35 11 25 16.5 15 25 7.5Z",
+  Ice: "M25 8C25 8 38.5 17.5 38.5 27.3 38.5 31.9 35 35 31 35 28.8 35 27 34.1 26 32.6 26.4 36.3 27.8 39.4 30.6 42H19.4C22.2 39.4 23.6 36.3 24 32.6 23 34.1 21.2 35 19 35 15 35 11.5 31.9 11.5 27.3 11.5 17.5 25 8 25 8Z",
+  Earth: "M25 9.5A7 7 0 0 1 31.4 19.4 7 7 0 1 1 26.4 31.3C26.8 36 28 39.4 30.8 42H19.2C22 39.4 23.2 36 23.6 31.3A7 7 0 1 1 18.6 19.4 7 7 0 0 1 25 9.5Z",
+};
+export function SuitIcon({ suit, className }) {
+  const d = SUIT_PATHS[suit];
+  if (!d) return <span className={className}>★</span>;
+  return (
+    <svg viewBox="7 6 36 38" className={className} aria-hidden>
+      <path d={d} fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+const faceValue = (v) => (v === 1 ? "A" : v);
+
 /* Carta de baralho. */
 export function PlayingCard({ card, deck, size = "md", selected, preview, onClick, dim }) {
-  const W = { sm: "w-11", md: "w-[4.6rem] sm:w-20", lg: "w-24" }[size];
+  const W = { sm: "w-11", md: "w-[4.6rem] sm:w-[5.2rem]", lg: "w-24" }[size];
+  const small = size === "sm";
   const joker = card.isJoker;
   const s = SUITS[card.suit] || {};
   const assigned = joker && card.suit && card.value;
   const red = joker ? (assigned ? s.red : false) : s.red;
-  const color = red ? "text-[#c62828]" : "text-[#1b1b1f]";
+  const color = red ? "text-[#c8102e]" : "text-[#16161a]";
   const el = !joker ? elementOf(deck, card.suit) : null;
   const dt = el ? damageType(el) : null;
-  const label = joker ? (assigned ? card.value : "★") : card.value;
-  const pip = joker ? (assigned ? s.sym : "★") : s.sym;
+  const label = joker ? (assigned ? faceValue(card.value) : "J") : faceValue(card.value);
+  const Pip = ({ cls }) => (joker && !assigned ? <span className={cn("leading-none", cls)}>★</span> : <SuitIcon suit={card.suit} className={cls} />);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      title={joker ? "Curinga — vale qualquer valor e naipe" : `${card.value} de ${s.name} (${dt?.label || ""})`}
+      title={joker ? "Curinga: vale qualquer valor e naipe" : `${card.value} de ${s.name}${dt ? ` (${dt.label})` : ""}`}
       className={cn(
-        "group relative aspect-[5/7] shrink-0 select-none rounded-[10px] p-[3px] text-left transition-all duration-150",
+        "group relative aspect-[5/7] shrink-0 select-none overflow-hidden rounded-[9px] border border-black/10 bg-white text-left shadow-[0_1px_3px_rgba(0,0,0,.18)] transition-all duration-150",
         W,
-        joker ? "bg-gradient-to-br from-amber-300 via-fuchsia-500 to-indigo-600" : "bg-[#d9d2c3]",
+        color,
         onClick && "cursor-pointer hover:-translate-y-1.5 hover:shadow-lg",
         selected && "-translate-y-3 shadow-xl ring-[3px] ring-primary ring-offset-2 ring-offset-background",
         preview && !selected && "ring-2 ring-amber-400 ring-offset-1 ring-offset-background",
         dim && "opacity-40"
       )}
     >
-      <span className={cn("relative flex size-full flex-col overflow-hidden rounded-[8px] border border-black/10 bg-[#fdfbf6] shadow-inner", color)}>
-        {/* cantos */}
-        <span className={cn("absolute left-1 top-0.5 flex flex-col items-center font-serif font-bold leading-none", size === "sm" ? "text-[11px]" : "text-base")}>
-          {label}
-          <span className={size === "sm" ? "text-[9px]" : "text-sm"}>{pip}</span>
-        </span>
-        <span className={cn("absolute bottom-0.5 right-1 flex rotate-180 flex-col items-center font-serif font-bold leading-none", size === "sm" ? "text-[11px]" : "text-base")}>
-          {label}
-          <span className={size === "sm" ? "text-[9px]" : "text-sm"}>{pip}</span>
-        </span>
-        {/* centro */}
-        <span className="m-auto flex flex-col items-center">
-          {joker ? (
-            <>
-              <span className={cn("bg-gradient-to-br from-amber-500 via-fuchsia-600 to-indigo-700 bg-clip-text font-black text-transparent", size === "sm" ? "text-lg" : "text-3xl")}>
-                {assigned ? s.sym : "★"}
-              </span>
-              {size !== "sm" && <span className="text-[9px] font-black uppercase tracking-widest text-fuchsia-700">Curinga</span>}
-            </>
-          ) : (
-            <>
-              <span className={cn("leading-none", size === "sm" ? "text-xl" : "text-4xl")}>{s.sym}</span>
-              {size !== "sm" && dt && (
-                <span className="mt-1 flex items-center gap-0.5 text-[9px] font-bold uppercase [&_svg]:size-3" style={{ color: dt.color }}>
-                  <TypeIcon type={el} /> {dt.label}
-                </span>
-              )}
-            </>
-          )}
-        </span>
-        {selected && (
-          <span className="absolute right-0.5 top-0.5 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
-            <Check className="size-3" />
+      {/* moldura fina com aberturas nos cantos dos índices */}
+      <svg viewBox="0 0 50 70" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+        <path d="M15 6.5H43.5V54M6.5 18V63.5H35" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
+      </svg>
+      {/* índices */}
+      <span className={cn("absolute flex flex-col items-center font-sans font-light leading-none tracking-tight", small ? "left-[3px] top-[2px] text-[11px]" : "left-[5px] top-[4px] text-[17px]")}>
+        {label}
+        <Pip cls={small ? "mt-px size-[7px] text-[7px]" : "mt-0.5 size-[9px] text-[9px]"} />
+      </span>
+      <span className={cn("absolute flex rotate-180 flex-col items-center font-sans font-light leading-none tracking-tight", small ? "bottom-[2px] right-[3px] text-[11px]" : "bottom-[4px] right-[5px] text-[17px]")}>
+        {label}
+        <Pip cls={small ? "mt-px size-[7px] text-[7px]" : "mt-0.5 size-[9px] text-[9px]"} />
+      </span>
+      {/* centro */}
+      <span className="absolute inset-0 flex flex-col items-center justify-center">
+        {joker && !assigned ? (
+          <>
+            <span className={cn("bg-gradient-to-br from-amber-400 via-fuchsia-500 to-indigo-600 bg-clip-text font-black leading-none text-transparent", small ? "text-xl" : "text-4xl")}>★</span>
+            {!small && <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.2em] text-fuchsia-700">Curinga</span>}
+          </>
+        ) : (
+          <SuitIcon suit={card.suit} className={small ? "size-5" : "size-10"} />
+        )}
+        {!small && dt && (
+          <span className="mt-1.5 flex [&_svg]:size-3.5" title={dt.label}>
+            <TypeIcon type={el} />
           </span>
         )}
       </span>
+      {selected && (
+        <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
+          <Check className="size-3" />
+        </span>
+      )}
     </button>
   );
 }
@@ -363,7 +380,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
           const dt = damageType(el);
           return (
             <div key={k} className="flex items-center gap-2 rounded-xl border bg-card px-2.5 py-2">
-              <span className={cn("text-2xl leading-none", s.red ? "text-[#e53935]" : "text-foreground")}>{s.sym}</span>
+              <SuitIcon suit={k} className={cn("size-6 shrink-0", s.red ? "text-[#e53935]" : "text-foreground")} />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold">{s.name}</span>
                 <span className="flex items-center gap-0.5 text-[11px] font-semibold [&_svg]:size-3" style={{ color: dt?.color }}>
@@ -420,7 +437,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
           <span className="text-sm font-semibold">Declare um naipe:</span>
           {SUIT_KEYS.map((k) => (
             <Button key={k} size="sm" variant="outline" onClick={() => trap(k)}>
-              <span className={cn("text-lg leading-none", SUITS[k].red && "text-[#e53935]")}>{SUITS[k].sym}</span> {SUITS[k].name}
+              <SuitIcon suit={k} className={cn("size-4", SUITS[k].red && "text-[#e53935]")} /> {SUITS[k].name}
             </Button>
           ))}
           <span className="text-xs text-muted-foreground">Revela a carta do fundo do baralho.</span>
