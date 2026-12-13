@@ -33,6 +33,7 @@ import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
+import { CHAT_LIMITS } from "./chat.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
@@ -115,6 +116,7 @@ function cleanWebhook(value) {
 }
 
 const rollLimiter = new Map(); // uid -> último envio (ms)
+const chatLimiter = new Map(); // uid -> última mensagem (ms)
 
 // Rolagem como o bot recebe (só dados simples e com tamanho limitado).
 function cleanRoll(body, profile, user) {
@@ -183,7 +185,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const cors = {
     "Access-Control-Allow-Origin": allowedOrigin,
@@ -400,6 +402,42 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
       await groups.unlinkDiscord(id);
       bot.forget(id);
       return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+    }
+
+    // /api/groups/:id/chat            GET  ?with=<uid>&after=&before=   POST {text, to?}
+    // /api/groups/:id/chat/summary    GET  -> última mensagem de cada conversa
+    // /api/groups/:id/chat/:msgId     DELETE
+    if (p[1] === "chat" && chat) {
+      const group = await loadGroup(id, user);
+      if (p.length === 3 && p[2] === "summary" && method === "GET") {
+        return send(res, 200, { threads: await chat.summary(id, user.uid) }, cors);
+      }
+      if (p.length === 2 && method === "GET") {
+        const url = new URL(req.url, "http://localhost");
+        const peer = url.searchParams.get("with") || null;
+        if (peer && !(await groups.role(id, peer))) throw httpError(404, "Essa pessoa não está no grupo.");
+        const messages = await chat.list(id, user.uid, peer, {
+          after: Math.max(0, Number(url.searchParams.get("after")) || 0),
+          before: Math.max(0, Number(url.searchParams.get("before")) || 0),
+        });
+        return send(res, 200, { messages }, cors);
+      }
+      if (p.length === 2 && method === "POST") {
+        const body = await readJson(req);
+        const text = cleanText(body.text, CHAT_LIMITS.text, "A mensagem", true);
+        const to = body.to ? String(body.to) : null;
+        if (to === user.uid) throw httpError(400, "Escolha outra pessoa.");
+        if (to && !(await groups.role(id, to))) throw httpError(400, "Essa pessoa não está no grupo.");
+        const last = chatLimiter.get(user.uid) || 0;
+        if (Date.now() - last < 400) throw httpError(429, "Devagar! Espere um instante.");
+        chatLimiter.set(user.uid, Date.now());
+        return send(res, 201, { message: await chat.send(id, user.uid, to, text) }, cors);
+      }
+      if (p.length === 3 && method === "DELETE") {
+        const ok = await chat.remove(id, Number(p[2]) || 0, user.uid, group.owner_uid === user.uid);
+        if (!ok) throw httpError(403, "Você só pode apagar as suas mensagens.");
+        return send(res, 200, { ok: true }, cors);
+      }
     }
 
     // /api/groups/:id/members/:uid

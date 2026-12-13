@@ -50,6 +50,17 @@ CREATE TABLE IF NOT EXISTS group_members (
 );
 CREATE INDEX IF NOT EXISTS group_members_uid_idx ON group_members (uid);
 
+-- Chat do grupo: to_uid NULL = conversa da mesa; senão, conversa particular.
+CREATE TABLE IF NOT EXISTS group_messages (
+  id BIGSERIAL PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  from_uid TEXT NOT NULL,
+  to_uid TEXT,
+  text TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_messages_thread_idx ON group_messages (group_id, id);
+
 -- Convites por e-mail para quem ainda não entrou no site: viram
 -- participação automaticamente no primeiro login com esse e-mail.
 CREATE TABLE IF NOT EXISTS group_invites (

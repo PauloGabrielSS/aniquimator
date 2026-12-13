@@ -240,3 +240,46 @@ export async function unlinkDiscordBot(id) {
   upsertLocal(res.group);
   return res.group;
 }
+
+/* ---------- Chat do grupo ---------- */
+
+const readKey = (groupId, peer) => `aniq.chat.read.${groupId}.${peer || "mesa"}`;
+
+export function chatLastRead(groupId, peer) {
+  try {
+    return Number(localStorage.getItem(readKey(groupId, peer))) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function markChatRead(groupId, peer, id) {
+  try {
+    if (id > chatLastRead(groupId, peer)) localStorage.setItem(readKey(groupId, peer), String(id));
+  } catch {
+    /* opcional */
+  }
+}
+
+export async function listChat(groupId, peer, { after, before } = {}) {
+  const qs = new URLSearchParams();
+  if (peer) qs.set("with", peer);
+  if (after) qs.set("after", String(after));
+  if (before) qs.set("before", String(before));
+  const res = await api("GET", `/api/groups/${enc(groupId)}/chat?${qs}`);
+  return res.messages || [];
+}
+
+export async function sendChat(groupId, text, to) {
+  const res = await api("POST", `/api/groups/${enc(groupId)}/chat`, { text, to: to || undefined });
+  return res.message;
+}
+
+export async function deleteChat(groupId, id) {
+  await api("DELETE", `/api/groups/${enc(groupId)}/chat/${id}`);
+}
+
+export async function chatSummary(groupId) {
+  const res = await api("GET", `/api/groups/${enc(groupId)}/chat/summary`);
+  return res.threads || [];
+}

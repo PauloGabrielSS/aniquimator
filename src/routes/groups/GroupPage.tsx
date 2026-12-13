@@ -10,6 +10,7 @@ import {
   Sparkles,
   LogOut,
   Mail,
+  MessageCircle,
   Plus,
   RefreshCw,
   Trash2,
@@ -74,6 +75,7 @@ import {
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupForm, { type GroupFields } from "./GroupForm";
+import GroupChat, { useChatSummary } from "./GroupChat";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
 
@@ -294,6 +296,13 @@ export default function GroupPage() {
   const { group, loaded, error, reload } = useGroup(groupId);
   useGroupTheme(group?.theme);
   useGroupsPolling(60000);
+  const [tab, setTab] = React.useState("characters");
+  const [chatPeer, setChatPeer] = React.useState<string | null>(null);
+  const chatSummaryState = useChatSummary(groupId, user?.uid);
+  const openChat = (peer: string | null) => {
+    setChatPeer(peer);
+    setTab("chat");
+  };
   const { copied, copy } = useCopy();
 
   const groupQuery = React.useMemo(
@@ -436,7 +445,7 @@ export default function GroupPage() {
         }
       />
 
-      <Tabs defaultValue="characters" className="tw">
+      <Tabs value={tab} onValueChange={setTab} className="tw">
         <TabsList>
           <TabsTrigger value="characters">
             Personagens <span className="ml-1 text-muted-foreground">{allChars.length}</span>
@@ -444,8 +453,22 @@ export default function GroupPage() {
           <TabsTrigger value="members">
             Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
           </TabsTrigger>
+          <TabsTrigger value="chat" className="gap-1.5">
+            Chat
+            {chatSummaryState.unread.length > 0 && tab !== "chat" && (
+              <span className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">
+                {chatSummaryState.unread.length}
+              </span>
+            )}
+          </TabsTrigger>
           {group.isOwner && <TabsTrigger value="settings">Ajustes</TabsTrigger>}
         </TabsList>
+
+        <TabsContent value="chat" className="pt-4">
+          {user && (
+            <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} />
+          )}
+        </TabsContent>
 
         <TabsContent value="characters" className="pt-4">
           {effects.length > 0 && (
@@ -540,6 +563,11 @@ export default function GroupPage() {
                       {count} personagem{count === 1 ? "" : "s"}
                     </p>
                   </div>
+                  {!isMe && (
+                    <Button variant="ghost" size="icon-sm" title={`Conversar com ${m.name}`} aria-label={`Conversar com ${m.name}`} onClick={() => openChat(m.uid)}>
+                      <MessageCircle />
+                    </Button>
+                  )}
                   {m.role === "master" ? (
                     <Badge variant="secondary" className="gap-1">
                       <Crown className="size-3" /> Mestre
