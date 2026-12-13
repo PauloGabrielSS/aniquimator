@@ -202,3 +202,21 @@
   border-radius: 999px;
   background: var(--primary-foreground);
 }
+
+/*
+ * Ao abrir um diálogo, a rolagem da página é travada e a barra de rolagem
+ * some, o que empurrava o layout para o lado (a barra de abas "tremia").
+ * Reservamos o espaço da barra de rolagem e anulamos a compensação extra
+ * que o Radix e o MUI aplicam no body.
+ */
+html {
+  scrollbar-gutter: stable;
+}
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+html body[style*="padding-right"] {
+  padding-right: 0 !important;
+}

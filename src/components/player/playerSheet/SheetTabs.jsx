@@ -23,43 +23,78 @@ export function SheetTabs({ value, onChange }) {
     el?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [value]);
 
+  const sheet = SHEET_TABS[0];
+  const config = SHEET_TABS.slice(1);
+  const sheetActive = value === sheet.value;
+  const SheetIcon = sheet.icon;
+
   return (
     <div className="tw sticky top-[60px] z-[1000] mb-4">
       <nav
         ref={listRef}
         role="tablist"
         aria-label="Seções da ficha"
-        className="flex gap-1 overflow-x-auto rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex items-stretch gap-1.5 overflow-x-auto rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {SHEET_TABS.map((tab, i) => {
-          const active = tab.value === value;
-          const Icon = tab.icon;
-          return (
-            <React.Fragment key={tab.value}>
-              {i === 1 && <span aria-hidden="true" className="mx-0.5 my-2 w-px shrink-0 bg-border" />}
+        {/* Ficha: a aba principal, maior e sempre em destaque */}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sheetActive}
+          onClick={(e) => onChange(e, sheet.value)}
+          className={cn(
+            "relative flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-5",
+            sheetActive
+              ? "border-transparent text-primary-foreground"
+              : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
+          )}
+        >
+          {sheetActive && (
+            <motion.span
+              layoutId="sheet-tab-main"
+              className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/20"
+              transition={{ type: "spring", stiffness: 450, damping: 36 }}
+            />
+          )}
+          <SheetIcon className="relative size-[18px]" />
+          <span className="relative whitespace-nowrap">Ficha do personagem</span>
+        </button>
+
+        <span aria-hidden="true" className="mx-0.5 w-px shrink-0 self-center bg-border py-3" />
+
+        {/* Demais abas: configurações, mais discretas */}
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">
+          <span className="hidden shrink-0 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 xl:block">
+            Editar
+          </span>
+          {config.map((tab) => {
+            const active = tab.value === value;
+            const Icon = tab.icon;
+            return (
               <button
+                key={tab.value}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={(e) => onChange(e, tab.value)}
                 className={cn(
-                  "group relative flex min-w-fit flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  active ? "text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  "group relative flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 {active && (
                   <motion.span
-                    layoutId="sheet-tab-pill"
-                    className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                    layoutId="sheet-tab-config"
+                    className="absolute inset-0 rounded-lg border bg-background shadow-sm"
                     transition={{ type: "spring", stiffness: 450, damping: 36 }}
                   />
                 )}
-                <Icon className={cn("relative size-4 shrink-0 transition-transform", !active && "group-hover:-translate-y-px")} />
+                <Icon className={cn("relative size-3.5 shrink-0", active && "text-primary")} />
                 <span className="relative whitespace-nowrap">{tab.label}</span>
               </button>
-            </React.Fragment>
-          );
-        })}
+            );
+          })}
+        </div>
       </nav>
     </div>
   );
