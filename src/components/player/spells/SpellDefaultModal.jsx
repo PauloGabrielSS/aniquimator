@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Cog, Eye, Minus, Plus, Trash2, Zap } from "lucide-react";
+import { Cog, Eye, Minus, Plus, Search, Sparkles, Trash2, Zap } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import MarkdownField from "../../shell/MarkdownField";
 import SpellDefault from "./SpellDefault";
+import { SpellGlyph, suggestSpellIcon, useSpellIcons } from "../../../libs/spellIcons";
 
 const ATTRS = [
   { key: "dexterity", label: "DES", name: "Destreza" },
@@ -110,6 +111,58 @@ function AttrPicker({ value, onChange, label }) {
   );
 }
 
+/** Escolha do ícone: automático (pelo nome/efeito) ou um da lista. */
+function IconPicker({ spell, value, onChange }) {
+  const icons = useSpellIcons();
+  const [q, setQ] = useState("");
+  const auto = suggestSpellIcon(icons, spell);
+  const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const list = (icons || []).filter((i) => !q || norm(i.label).includes(norm(q)) || i.kw.some((k) => norm(k).includes(norm(q))));
+  const cell = "grid aspect-square place-items-center rounded-lg border transition-colors";
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <label className="relative flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar ícone (fogo, cura, escudo…)"
+            className="h-9 w-full rounded-lg border bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
+          />
+        </label>
+      </div>
+      <div className="grid max-h-44 grid-cols-8 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-10">
+        <button
+          type="button"
+          title={`Automático${auto ? ` (agora: ${auto.label})` : ""}`}
+          aria-pressed={!value}
+          onClick={() => onChange("")}
+          className={cn(cell, "relative", !value ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50")}
+        >
+          <SpellGlyph icon={auto} className="size-5" />
+          <Sparkles className="absolute right-0.5 top-0.5 size-2.5" />
+        </button>
+        {list.map((i) => (
+          <button
+            key={i.id}
+            type="button"
+            title={i.label}
+            aria-pressed={value === i.id}
+            onClick={() => onChange(i.id)}
+            className={cn(cell, value === i.id ? "border-primary bg-primary text-primary-foreground" : "text-foreground/80 hover:border-primary/50 hover:text-foreground")}
+          >
+            <SpellGlyph icon={i} className="size-5" />
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        {value ? `Escolhido: ${(icons || []).find((i) => i.id === value)?.label || value}` : `Automático: ${auto?.label || "…"} (muda conforme o nome e o efeito)`}
+      </p>
+    </div>
+  );
+}
+
 /** Editor de feitiço comum, com prévia de como fica na ficha. */
 export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spell }) {
   const [s, setS] = useState(spell || {});
@@ -180,11 +233,17 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
               isMagisphere={s.isMagisphere}
               showInPlayerSheet={preview.showInPlayerSheet}
               isEditMode={false}
+              spell={{ ...s, name: preview.spellName }}
+              icon={s.icon || ""}
             />
           </div>
 
           <Section title="Nome">
             <Input autoFocus value={s.name || ""} maxLength={50} placeholder="ex.: Bola de Fogo" onChange={(e) => set("name", e.target.value)} className="h-10 text-base font-medium" />
+          </Section>
+
+          <Section title="Ícone" hint="game-icons.net">
+            <IconPicker spell={{ ...s, name: preview.spellName }} value={s.icon || ""} onChange={(v) => set("icon", v)} />
           </Section>
 
           <div className="grid gap-5 sm:grid-cols-2">

@@ -157,11 +157,11 @@ export default function Home() {
               </a>
             </p>
             <p>
-              Ícones das classes:{" "}
+              Ícones de classes e feitiços:{" "}
               <a className="underline underline-offset-2 hover:text-foreground" href="https://game-icons.net" target="_blank" rel="noreferrer">
                 game-icons.net
               </a>{" "}
-              (Lorc, Delapouite e Aussiesim), sob licença{" "}
+              (Lorc, Delapouite, Aussiesim, Sbed e Zeromancer), sob licença{" "}
               <a className="underline underline-offset-2 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
                 CC BY 3.0
               </a>

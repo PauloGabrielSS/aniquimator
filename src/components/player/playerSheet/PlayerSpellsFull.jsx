@@ -80,6 +80,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                       <React.Fragment key={spellIndex}>
                         {spell.spellType === "default" && (
                           <SpellDefault
+                            spell={spell}
                             key={spellIndex}
                             spellName={spell.name}
                             mp={spell.mp}

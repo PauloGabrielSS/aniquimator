@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
 import { useTranslate } from "../../../translation/translate";
 import { Markdown } from "../../shell/MarkdownField";
+import { SpellIcon } from "../../../libs/spellIcons";
 
 function Meta({ icon: Icon, label, children, className }) {
   return (
@@ -31,11 +32,19 @@ export default function SpellDefault({
   showInPlayerSheet,
   isMagisphere,
   isEditMode,
+  spell,
+  icon,
 }) {
   const { t } = useTranslate();
   const a1 = attributes[attr1]?.shortcaps;
   const a2 = attributes[attr2]?.shortcaps;
   const name = spellName === "New Spell" ? "Novo feitiço" : spellName;
+  const iconSpell = {
+    name: spell?.name ?? (typeof spellName === "string" ? spellName : ""),
+    description: spell?.description ?? description,
+    isOffensive: spell?.isOffensive ?? isOffensive,
+    icon: icon !== undefined ? icon : spell?.icon,
+  };
 
   return (
     <article
@@ -45,13 +54,23 @@ export default function SpellDefault({
         !showInPlayerSheet && "opacity-75"
       )}
     >
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2.5">
+        <span
+          className={cn(
+            "grid size-10 shrink-0 place-items-center rounded-xl shadow-sm ring-1 ring-inset ring-white/15",
+            isOffensive
+              ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white"
+              : "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground"
+          )}
+        >
+          <SpellIcon spell={iconSpell} className="size-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" />
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {isOffensive && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Zap tabIndex={0} className="size-4 shrink-0 fill-amber-400 text-amber-500" aria-label="Ofensivo" />
+                  <Zap tabIndex={0} className="size-3.5 shrink-0 fill-amber-400 text-amber-500" aria-label="Ofensivo" />
                 </TooltipTrigger>
                 <TooltipContent>Feitiço ofensivo: exige Teste Mágico</TooltipContent>
               </Tooltip>

@@ -174,6 +174,7 @@ export default function PlayerSpellsFull({ player, setPlayer, isCharacterSheet, 
                                 <Box sx={{ p: 1 }}>
                                   {spell.spellType === "default" && (
                                     <SpellDefault
+                                      spell={spell}
                                       spellName={highlightMatch(spell.name, searchQuery)}
                                       mp={spell.mp}
                                       maxTargets={spell.maxTargets}

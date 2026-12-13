@@ -1426,6 +1426,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                           </div>
                           {spell.spellType === "default" && (
                             <SpellDefault
+                              spell={spell}
                               spellName={spell.name}
                               mp={spell.mp}
                               maxTargets={spell.maxTargets}
