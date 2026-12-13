@@ -14,8 +14,8 @@ export default function SymbolSeals({ symbols = [], size = 120, compact = false 
     <div
       className={
         compact
-          ? "grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
-          : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          ? "grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2"
+          : "grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
       }
     >
       {symbols.map((sym, i) => {
@@ -29,7 +29,7 @@ export default function SymbolSeals({ symbols = [], size = 120, compact = false 
             style={{ boxShadow: `inset 0 0 36px ${meta.color}14` }}
           >
             <SymbolSigil meta={meta} choice={sym.choice ?? null} size={size} />
-            <div className="font-serif text-base uppercase tracking-[0.14em]" style={{ color: meta.color }}>
+            <div className="max-w-full break-words text-center font-serif text-base uppercase tracking-[0.1em]" style={{ color: meta.color }}>
               {meta.title}
             </div>
             {choice && (

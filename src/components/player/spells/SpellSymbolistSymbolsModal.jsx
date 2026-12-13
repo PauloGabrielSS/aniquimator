@@ -57,7 +57,7 @@ function SymbolTile({ sym, onChange, onRemove }) {
         </div>
       ) : (
         <>
-          <div className="font-serif text-lg uppercase tracking-[0.14em]" style={{ color: meta.color }}>
+          <div className="max-w-full break-words text-center font-serif text-lg uppercase tracking-[0.1em]" style={{ color: meta.color }}>
             {meta.title}
           </div>
           <p className="text-center text-xs leading-snug text-slate-300">{meta.summary}</p>
@@ -142,7 +142,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-5 text-primary" /> Símbolos das Constelações
@@ -167,7 +167,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
               Nenhum símbolo aprendido ainda. Escolha abaixo.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
               {current.map((sym, i) => (
                 <SymbolTile
                   key={i}
@@ -196,7 +196,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
               <Plus className="size-4" /> Personalizado
             </Button>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
             {catalog.map((k) => {
               const m = SYMBOLS[k];
               const has = owned.has(k);
@@ -213,7 +213,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
                   )}
                 >
                   <SymbolSigil meta={m} size={96} />
-                  <span className="font-serif text-sm uppercase tracking-[0.12em]" style={{ color: m.color }}>
+                  <span className="max-w-full break-words text-center font-serif text-sm uppercase tracking-[0.08em]" style={{ color: m.color }}>
                     {m.title}
                   </span>
                   <span className="line-clamp-2 text-center text-[10px] leading-tight text-slate-400">{m.summary}</span>
