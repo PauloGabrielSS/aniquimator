@@ -6,6 +6,7 @@ import { useTranslate } from "../../../translation/translate";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS, damageColor } from "./TinkererParts";
 
 const DICE = [2, 3, 4];
+const MIX = ["básica", "avançada", "superior"];
 const d20 = () => 1 + Math.floor(Math.random() * 20);
 
 /** Dado de 20 lados desenhado (losango), com o valor. */
@@ -86,7 +87,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             <div key={r} className={cn("rounded-xl border p-3", on ? "border-primary/40 bg-primary/5" : "opacity-50")}>
               <div className="flex items-center gap-2">
                 <FlaskConical className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} />
-                <span className="text-sm font-bold">Mistura {r.toLowerCase()}</span>
+                <span className="text-sm font-bold">Mistura {MIX[i]}</span>
                 <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-300">{i + 3} PI</span>
               </div>
               <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
@@ -108,7 +109,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             </Button>
           }
         >
-          Preparar mistura {RANK_LABELS[rank - 1].toLowerCase()}
+          Preparar mistura {MIX[rank - 1]}
         </PartTitle>
         {dice.length > 0 ? (
           <>
