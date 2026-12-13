@@ -1279,7 +1279,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                               marginTop:
                                 index === 0 ||
                                 spell.spellType === "default" ||
-                                spell.spellType === "gamble"
+                                spell.spellType === "gamble" ||
+                                String(spell.spellType).startsWith("arcanist")
                                   ? 0
                                   : 50,
                             }}
@@ -1296,7 +1297,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                             {spell.spellType === "arcanist" &&
                               !spellTypeHeaders.arcanist && (
                                 <>
-                                  <CustomHeader2 headerText={t("Arcana")} />
+                                  <CustomHeader2 headerText="Arcanos" />
                                   {(spellTypeHeaders.arcanist = true)}
                                 </>
                               )}
