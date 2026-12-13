@@ -2,7 +2,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
-import { Dialog as DialogPrimitive } from "@animate-ui/react/primitives/radix-ui"
+import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 
@@ -38,7 +38,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-[1200] bg-black/50",
+        "fixed inset-0 z-[1200] bg-black/50 data-[state=open]:animate-[aq-fade-in_160ms_ease-out] data-[state=closed]:animate-[aq-fade-out_120ms_ease-in]",
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-[1200] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-[1200] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg will-change-[opacity,scale] data-[state=open]:animate-[aq-pop-in_180ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[aq-pop-out_120ms_ease-in] outline-none sm:max-w-lg",
           className
         )}
         {...props}
