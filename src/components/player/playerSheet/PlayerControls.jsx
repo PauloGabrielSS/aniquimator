@@ -93,7 +93,7 @@ export default function PlayerControls({ player, setPlayer }) {
 
   return (
     <section data-slot="player-controls" className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/10 px-4 py-3 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Swords className="size-4" />

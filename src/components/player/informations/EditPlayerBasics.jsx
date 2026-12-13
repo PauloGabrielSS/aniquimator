@@ -24,7 +24,7 @@ const MAX_LVL = 50;
 export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
   return (
     <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
-      <header className="flex items-center justify-between gap-3 border-b bg-primary/10 px-4 py-3 sm:px-5">
+      <header className="flex items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Icon className="size-4" />
@@ -117,7 +117,9 @@ function UnitInput({ value, onChange, unit, decimal, readOnly, placeholder, maxL
         }}
         className="min-w-0 flex-1 bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-muted-foreground/50"
       />
-      <span className="pr-3 text-xs font-medium text-muted-foreground">{unit}</span>
+      <span className="pr-3 text-xs font-medium text-muted-foreground">
+        {typeof unit === "function" ? unit(value) : unit}
+      </span>
     </div>
   );
 }
@@ -194,7 +196,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
               <UnitInput
                 value={info.height || ""}
                 readOnly={!isEditMode}
-                unit="m"
+                unit={(v) => (parseFloat(String(v).replace(",", ".")) >= 3 ? "cm" : "m")}
                 decimal={true}
                 maxLength={5}
                 placeholder="1,75"

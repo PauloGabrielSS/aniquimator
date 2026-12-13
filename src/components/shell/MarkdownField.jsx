@@ -157,7 +157,7 @@ export default function MarkdownField({
                 apply(TOOLS.find((t) => t.id === (k === "b" ? "bold" : "italic")));
               }
             }}
-            className="block w-full resize-none bg-transparent px-3.5 py-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground/60"
+            className="block w-full resize-none bg-transparent px-3.5 py-3 font-[inherit] text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60"
           />
         )}
         <div className="flex items-center justify-between border-t px-3 py-1 text-[11px] text-muted-foreground">
