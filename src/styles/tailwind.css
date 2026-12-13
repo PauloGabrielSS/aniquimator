@@ -143,3 +143,61 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Cards antigos das classes (Feitiços, Arcanos, Engenhocas, Veículo…):
+ * o título vertical à esquerda vira um título no topo, no mesmo visual
+ * dos cards novos (fundo na cor do tema, ícone de destaque à esquerda).
+ */
+.legacy-cards > div > hr.MuiDivider-root:first-child {
+  display: none;
+}
+.legacy-cards .MuiPaper-root:has(> .MuiTypography-h1:first-child) {
+  flex-direction: column !important;
+  overflow: hidden;
+  border-radius: 1rem !important;
+  border: 1px solid var(--border) !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+.legacy-cards .MuiPaper-root > .MuiTypography-h1:first-child {
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0.8rem 1.25rem 0.8rem 3.4rem !important;
+  border-radius: 0 !important;
+  font-size: 1rem !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-align: left !important;
+  color: var(--foreground) !important;
+  background: color-mix(in oklab, var(--primary) 15%, transparent) !important;
+  border-bottom: 1px solid color-mix(in oklab, var(--primary) 20%, transparent);
+  position: relative;
+}
+.legacy-cards .MuiPaper-root > .MuiTypography-h1:first-child::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.75rem;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+.legacy-cards .MuiPaper-root > .MuiTypography-h1:first-child::after {
+  content: "";
+  position: absolute;
+  left: calc(1.25rem + 0.5rem);
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.25rem;
+  border-radius: 999px;
+  background: var(--primary-foreground);
+}

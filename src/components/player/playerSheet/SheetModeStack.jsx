@@ -34,7 +34,7 @@ export default function SheetModeStack({ mode, children }) {
   const cards = flatten(children);
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={mode} variants={container} initial="hidden" animate="show" exit="exit" className="flex flex-col gap-3">
+      <motion.div key={mode} variants={container} initial="hidden" animate="show" exit="exit" className="legacy-cards flex flex-col gap-3">
         {cards.map((child, i) => (
           <motion.div key={child.key ?? i} variants={reduce ? undefined : item} style={{ transformOrigin: "50% 0%" }} className="empty:hidden">
             {child}

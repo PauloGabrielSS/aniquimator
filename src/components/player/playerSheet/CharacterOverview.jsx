@@ -44,7 +44,7 @@ import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller
 import avatar_image from "../../avatar.jpg";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
-function BoneBroken({ className, ...props }) {
+export function BoneBroken({ className, ...props }) {
   const id = "bb" + React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const bone =
     "M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z";
@@ -126,7 +126,7 @@ function ExpPill({ exp, level }) {
   );
 }
 
-const CONDITION_ICON = {
+export const CONDITION_ICON = {
   slow: Snail,
   dazed: Tornado,
   weak: BoneBroken,
@@ -135,7 +135,7 @@ const CONDITION_ICON = {
   poisoned: Biohazard,
 };
 
-const AFFINITY = {
+export const AFFINITY = {
   vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-600 dark:text-rose-400 bg-rose-500/10" },
   rs: { label: "RS", name: "Resistente", effect: "sofre metade do dano", tone: "text-sky-700 dark:text-sky-300 bg-sky-500/10" },
   im: { label: "IM", name: "Imune", effect: "não sofre dano", tone: "text-violet-700 dark:text-violet-300 bg-violet-500/10" },

@@ -49,6 +49,7 @@ import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
+import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
@@ -577,46 +578,12 @@ export default function PlayerEdit() {
         </>
         )}
         {openTab === 2 && (
-        <>
-          <EditPlayerAttributes
+          <StatsTab
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
             updateMaxStats={updateMaxStats}
           />
-          <Divider sx={{ my: 1 }} />
-          <EditPlayerStats
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            updateMaxStats={updateMaxStats}
-            isEditMode={isOwner}
-          />
-          <Divider sx={{ my: 1 }} />
-          <EditPlayerAffinities
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
-          />
-          <Divider sx={{ my: 1 }} />
-          <EditPlayerStatuses
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
-          />
-          <Divider sx={{ my: 1 }} />
-          <EditPlayerImmunities
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
-          />
-          <Divider sx={{ my: 1 }} />
-          <EditManualStats
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            updateMaxStats={updateMaxStats}
-            isEditMode={isOwner}
-          />
-        </>
         )}
         {openTab === 3 && (
         <>
