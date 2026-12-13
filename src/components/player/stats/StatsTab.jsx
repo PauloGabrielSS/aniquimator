@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Backpack, ChevronDown, Dices, Info, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Backpack, ChevronDown, Dices, Info, Lock, LockOpen, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -73,16 +73,58 @@ function DistributionHint({ player }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Cadeado: trava a edição de um card (fica salvo na ficha)            */
+/* ------------------------------------------------------------------ */
+
+function useLock(player, setPlayer, key) {
+  const locked = !!player.locks?.[key];
+  const toggle = () => setPlayer((p) => ({ ...p, locks: { ...(p.locks || {}), [key]: !p.locks?.[key] } }));
+  return [locked, toggle];
+}
+
+function LockToggle({ locked, onToggle, isEditMode }) {
+  if (!isEditMode) return null;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-pressed={locked}
+          onClick={onToggle}
+          className={cn(
+            "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+            locked
+              ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+              : "bg-background/60 text-muted-foreground hover:text-foreground"
+          )}
+        >
+          {locked ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}
+          <span className="hidden sm:inline">{locked ? "Travado" : "Destravado"}</span>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{locked ? "Clique para destravar e permitir alterações." : "Clique para travar e evitar alterações sem querer."}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Atributos                                                           */
 /* ------------------------------------------------------------------ */
 
-function AttributesCard({ player, setPlayer, isEditMode, updateMaxStats, d }) {
+function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats, d }) {
+  const [locked, toggleLock] = useLock(player, setPlayer, "attributes");
+  const isEditMode = canEdit && !locked;
   const setAttr = (key, value) => {
     setPlayer((p) => ({ ...p, attributes: { ...p.attributes, [key]: value } }));
     updateMaxStats?.();
   };
   return (
-    <SectionCard icon={Dices} title="Atributos" subtitle="Dado base de cada atributo. Condições podem reduzir o dado atual.">
+    <SectionCard
+      icon={Dices}
+      title="Atributos"
+      subtitle="Dado base de cada atributo. Condições podem reduzir o dado atual."
+      action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         {ATTRS.map((a) => {
           const base = player.attributes?.[a.key] ?? 8;
@@ -214,7 +256,9 @@ function ResourcesCard({ player, setPlayer, isEditMode, d }) {
 
 const AFF_OPTIONS = [{ key: "", label: "—", name: "Normal" }, ...Object.entries(AFFINITY).map(([key, a]) => ({ key, ...a }))];
 
-function AffinitiesCard({ player, setPlayer, isEditMode }) {
+function AffinitiesCard({ player, setPlayer, isEditMode: canEdit }) {
+  const [locked, toggleLock] = useLock(player, setPlayer, "affinities");
+  const isEditMode = canEdit && !locked;
   const setAff = (type, value) =>
     setPlayer((p) => {
       const affinities = { ...(p.affinities || {}) };
@@ -227,6 +271,7 @@ function AffinitiesCard({ player, setPlayer, isEditMode }) {
       icon={ShieldCheck}
       title="Afinidades"
       subtitle="VU sofre o dobro · RS metade · IM nada · AB recupera PV"
+      action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {typeList.map((type) => {
@@ -281,7 +326,9 @@ function AffinitiesCard({ player, setPlayer, isEditMode }) {
 /* Condições e imunidades                                              */
 /* ------------------------------------------------------------------ */
 
-function ConditionsCard({ player, setPlayer, isEditMode }) {
+function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
+  const [locked, toggleLock] = useLock(player, setPlayer, "conditions");
+  const isEditMode = canEdit && !locked;
   const statuses = player.statuses || {};
   const immunities = player.immunities || {};
   const setActive = (key, on) =>
@@ -293,7 +340,12 @@ function ConditionsCard({ player, setPlayer, isEditMode }) {
       statuses: on ? { ...(p.statuses || {}), [key]: false } : p.statuses,
     }));
   return (
-    <SectionCard icon={ShieldAlert} title="Condições e imunidades" subtitle="Ative as condições sofridas. Imune impede a condição.">
+    <SectionCard
+      icon={ShieldAlert}
+      title="Condições e imunidades"
+      subtitle="Ative as condições sofridas. Imune impede a condição."
+      action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
+    >
       <div className="grid gap-2 md:grid-cols-2">
         {CONDITIONS.map((c) => {
           const Icon = CONDITION_ICON[c.key];
@@ -412,7 +464,9 @@ function SignedBox({ value, onChange, readOnly, label }) {
   );
 }
 
-function ModifiersCard({ player, setPlayer, isEditMode, updateMaxStats }) {
+function ModifiersCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats }) {
+  const [locked, toggleLock] = useLock(player, setPlayer, "modifiers");
+  const isEditMode = canEdit && !locked;
   const mods = player.modifiers || {};
   const active = MODIFIERS.filter((m) => (mods[m.key] || 0) !== 0).length;
   const setMod = (key, value) => {
@@ -424,6 +478,7 @@ function ModifiersCard({ player, setPlayer, isEditMode, updateMaxStats }) {
       icon={SlidersHorizontal}
       title="Ajustes manuais"
       subtitle={active ? `${active} ajuste(s) ativo(s) · somados aos valores calculados` : "Bônus ou penalidades extras (itens, regras da mesa…)"}
+      action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {MODIFIERS.map((m) => (

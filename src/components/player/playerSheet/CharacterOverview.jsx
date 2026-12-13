@@ -501,10 +501,10 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
             const tile = (
               <button
                 type="button"
-                aria-disabled={!isEditMode}
+                aria-disabled={!isEditMode || !!player.locks?.affinities}
                 className={cn(
                   "flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  isEditMode ? "cursor-pointer hover:border-primary/50" : "cursor-help",
+                  isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
                   aff ? aff.tone : "text-muted-foreground"
                 )}
               >
@@ -516,9 +516,12 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
             );
             const hint = {
               title: <TypeName type={type} />,
-              lines: [aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.", isEditMode ? "Clique para mudar." : ""],
+              lines: [
+                aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.",
+                isEditMode ? (player.locks?.affinities ? "Travado em Estatísticas." : "Clique para mudar.") : "",
+              ],
             };
-            if (!isEditMode) {
+            if (!isEditMode || player.locks?.affinities) {
               return (
                 <Hint key={type} {...hint}>
                   {tile}
