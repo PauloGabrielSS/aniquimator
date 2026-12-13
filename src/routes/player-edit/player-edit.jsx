@@ -48,6 +48,7 @@ import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
+import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
@@ -370,6 +371,7 @@ export default function PlayerEdit() {
   return (
     <Layout unsavedChanges={isUpdated}>
       <SheetTabs value={openTab} onChange={handleTabChange} />
+      <CrisisOverlay player={playerTemp} />
         
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (

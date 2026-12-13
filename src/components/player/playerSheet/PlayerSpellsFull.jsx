@@ -153,6 +153,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "gift" && (
                           <SpellGift
                             gift={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}

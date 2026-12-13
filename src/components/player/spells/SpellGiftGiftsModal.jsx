@@ -1,286 +1,90 @@
-import { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  TextField,
-  FormControlLabel,
-  Switch,
-} from "@mui/material";
+import React, { useEffect, useState } from "react";
+import { Check, Plus, Search, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import { Close, Delete } from "@mui/icons-material";
-import CustomTextarea from "../../common/CustomTextarea";
+import { GIFTS, GiftBadge, GiftCard } from "./esperParts";
 
-const availableGifts = [
-  {
-    name: "esper_gift_atmokinesis",
-    event: "esper_event_you_deal_damage",
-    effect: "esper_gift_atmokinesis_desc",
-  },
-  {
-    name: "esper_gift_clairvoyance",
-    event: "esper_event_npc_focus_or_bond",
-    effect: "esper_gift_clairvoyance_desc",
-  },
-  {
-    name: "esper_gift_gravitokinesis",
-    event: "esper_event_you_deal_damage",
-    effect: "esper_gift_gravitokinesis_desc",
-  },
-  {
-    name: "esper_gift_life_transference",
-    event: "When you **cause one or more enemies to lose HP**",
-    effect: "esper_gift_life_transference_desc",
-  },
-  {
-    name: "esper_gift_photokinesis",
-    event: "esper_event_you_deal_damage",
-    effect: "esper_gift_photokinesis_desc",
-  },
-  {
-    name: "esper_gift_psychic_backlash",
-    event: "esper_event_succ_opp_check_lose_hp",
-    effect: "esper_gift_psychic_backlash_desc",
-  },
-  {
-    name: "esper_gift_psychic_shield",
-    event: "esper_event_enemy_acc_mag_check",
-    effect: "esper_gift_psychic_shield_desc",
-  },
-  {
-    name: "esper_gift_reassuring_presence",
-    event: "esper_event_cover_ally",
-    effect: "esper_gift_reassuring_presence_desc",
-  },
-  {
-    name: "esper_gift_thermokinesis",
-    event: "esper_event_you_deal_damage",
-    effect: "esper_gift_thermokinesis_desc",
-  },
-  {
-    name: "esper_gift_custom_name",
-    event: "",
-    effect: "",
-    customName: "",
-  },
-];
-
-export default function SpellGiftGiftsModal({
-  open,
-  onClose,
-  onSave,
-  gift,
-}) {
+/** Escolher os dons (Dons Psíquicos dá um por nível). */
+export default function SpellGiftGiftsModal({ open, onClose, onSave, gift }) {
   const { t } = useTranslate();
-  const [currentGifts, setCurrentGifts] = useState(gift?.gifts || []);
-  const [showInPlayerSheet, setShowInPlayerSheet] = useState(
-    gift ? !!gift.showInPlayerSheet : true
-  );
+  const [current, setCurrent] = useState(gift?.gifts || []);
+  const [show, setShow] = useState(gift ? gift.showInPlayerSheet !== false : true);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (gift) {
-      setShowInPlayerSheet(!!gift.showInPlayerSheet);
+    if (open) {
+      setCurrent(gift?.gifts || []);
+      setShow(gift ? gift.showInPlayerSheet !== false : true);
+      setQ("");
     }
-    setCurrentGifts(gift?.gifts || []);
-  }, [gift]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleAddGift = () => {
-    setCurrentGifts([
-      ...currentGifts,
-      {
-        name: "esper_gift_custom_name",
-        event: "",
-        effect: "",
-        customName: "",
-      },
-    ]);
-  };
-
-  const handleGiftChange = (index, field, value) => {
-    const updatedGifts = [...currentGifts];
-
-    if (field === "name") {
-      const selectedGift = availableGifts.find((gift) => gift.name === value);
-
-      if (selectedGift) {
-        updatedGifts[index] = {
-          ...selectedGift,
-          customName:
-            selectedGift.name === "esper_gift_custom_name"
-              ? updatedGifts[index].customName
-              : "",
-          event:
-            selectedGift.name === "esper_gift_custom_name"
-              ? updatedGifts[index].event
-              : selectedGift.event,
-        };
-      }
-    } else {
-      updatedGifts[index][field] = value;
-    }
-
-    setCurrentGifts(updatedGifts);
-  };
-
-  const handleDeleteGift = (index) => {
-    setCurrentGifts(currentGifts.filter((_, i) => i !== index));
-  };
-
-  const handleSave = () => {
-    onSave(gift.index, {
-      ...gift,
-      gifts: currentGifts,
-      showInPlayerSheet: showInPlayerSheet,
-    });
-  };
+  const owned = new Set(current.map((g) => g.name));
+  const catalog = GIFTS.filter((g) => {
+    const s = q.trim().toLowerCase();
+    return !s || t(g.name).toLowerCase().includes(s) || t(g.effect).toLowerCase().includes(s);
+  });
+  const toggle = (g) => setCurrent((c) => (c.some((x) => x.name === g.name) ? c.filter((x) => x.name !== g.name) : [...c, { name: g.name, event: g.event, effect: g.effect, customName: "" }]));
+  const setCustom = (i, patch) => setCurrent((c) => c.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const save = () => onSave(gift.index, { ...gift, gifts: current, showInPlayerSheet: show });
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "lg" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("esper_settings_modal")}
-      </DialogTitle>
-      <Button
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </Button>
-      <DialogContent>
-        <Grid container spacing={2}>
-          {currentGifts.map((gift, index) => (
-            <Grid
-              item
-              xs={12}
-              sm={12}
-              md={12}
-              lg={12}
-              key={index}
-              container
-              spacing={1}
-              alignItems="flex-start"
-            >
-              <Grid item xs={12} sm={4}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Gift Type")}</InputLabel>
-                  <Select
-                    value={gift.name}
-                    onChange={(e) =>
-                      handleGiftChange(index, "name", e.target.value)
-                    }
-                  >
-                    {availableGifts.map((availableGift) => (
-                      <MenuItem key={availableGift.name} value={availableGift.name}>
-                        {availableGift.name === "esper_gift_custom_name"
-                          ? t("Custom Gift")
-                          : t(availableGift.name)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-
-              <Grid item xs={12} sm={3}>
-                <TextField
-                  fullWidth
-                  label={t("Event")}
-                  value={
-                    gift.name === "esper_gift_custom_name" 
-                      ? gift.event || ""
-                      : gift.event && gift.event.startsWith("esper_event_") 
-                        ? t(gift.event)
-                        : gift.event || ""
-                  }
-                  onChange={(e) =>
-                    handleGiftChange(index, "event", e.target.value)
-                  }
-                  readOnly={gift.name !== "esper_gift_custom_name"}
-                />
-              </Grid>
-
-              {gift.name === "esper_gift_custom_name" && (
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label={t("esper_gift_custom_name")}
-                    value={gift.customName}
-                    onChange={(e) =>
-                      handleGiftChange(index, "customName", e.target.value)
-                    }
-                  />
-                </Grid>
-              )}
-
-              <Grid item xs={12} sm={4}>
-                <CustomTextarea
-                  label={t("Gift Effect")}
-                  value={
-                    gift.name === "esper_gift_custom_name" ? gift.effect : t(gift.effect)
-                  }
-                  readOnly={gift.name !== "esper_gift_custom_name"}
-                  onChange={(e) =>
-                    gift.name === "esper_gift_custom_name" &&
-                    handleGiftChange(index, "effect", e.target.value)
-                  }
-                />
-              </Grid>
-
-              <Grid item xs={12} sm={1}>
-                <Button
-                  onClick={() => handleDeleteGift(index)}
-                  variant="outlined"
-                  color="error"
-                  sx={{ minWidth: "auto", padding: 1 }}
-                >
-                  <Delete />
-                </Button>
-              </Grid>
-            </Grid>
-          ))}
-
-          <Grid item xs={12}>
-            <Button onClick={handleAddGift} variant="outlined" fullWidth>
-              {t("Add Gift")}
-            </Button>
-          </Grid>
-
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={showInPlayerSheet}
-                  onChange={(e) => setShowInPlayerSheet(e.target.checked)}
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-        </Grid>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Dons Psíquicos</DialogTitle>
+          <DialogDescription>Sempre que adquirir Dons Psíquicos, você recebe um dom (Atlas: Techno Fantasy, p. 151).</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-auto text-sm font-semibold">Dons: {current.length}</span>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha</label>
+        </div>
+        {current.map((g, i) => [g, i]).filter(([g]) => g.name === "esper_gift_custom_name").map(([g, i]) => (
+          <div key={i} className="flex flex-col gap-2 rounded-xl border border-dashed p-3">
+            <div className="flex items-center gap-2">
+              <GiftBadge name={g.name} size="sm" />
+              <input value={g.customName || ""} onChange={(e) => setCustom(i, { customName: e.target.value })} placeholder="Nome do dom" className="h-8 flex-1 rounded-md border bg-background px-2 text-sm" />
+              <button type="button" onClick={() => setCurrent((c) => c.filter((_, j) => j !== i))} className="rounded p-1.5 text-muted-foreground hover:text-red-500" aria-label="Remover"><Trash2 className="size-4" /></button>
+            </div>
+            <input value={g.event || ""} onChange={(e) => setCustom(i, { event: e.target.value })} placeholder="Evento (quando pode ser usado)" className="h-8 rounded-md border bg-background px-2 text-sm" />
+            <textarea value={g.effect || ""} onChange={(e) => setCustom(i, { effect: e.target.value })} rows={2} placeholder="Efeito" className="rounded-md border bg-background px-2 py-1.5 font-[inherit] text-sm" />
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" className="h-9 rounded-md border bg-background pl-8 pr-2 text-sm" />
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setCurrent((c) => [...c, { name: "esper_gift_custom_name", event: "", effect: "", customName: "" }])}>
+            <Plus className="size-4" /> Dom próprio
+          </Button>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
+          {catalog.map((g) => {
+            const has = owned.has(g.name);
+            return (
+              <GiftCard
+                key={g.name}
+                gift={g}
+                active={has}
+                action={
+                  <Button size="sm" variant={has ? "secondary" : "outline"} onClick={() => toggle(g)} className={cn("shrink-0", has && "text-violet-700 dark:text-violet-300")}>
+                    {has ? <><Check className="size-3.5" /> Escolhido</> : <><Plus className="size-3.5" /> Escolher</>}
+                  </Button>
+                }
+              />
+            );
+          })}
+        </div>
+        <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex justify-end gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar</Button>
+        </div>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button onClick={handleSave} variant="contained">
-          {t("Save")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }
