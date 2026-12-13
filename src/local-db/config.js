@@ -8,7 +8,12 @@
 function normalizeUrl(value) {
   const v = String(value || "").trim().replace(/\/+$/, "");
   if (!v) return "";
-  return /^https?:\/\//.test(v) ? v : `https://${v}`;
+  const url = /^https?:\/\//.test(v) ? v : `https://${v}`;
+  // Nome interno de serviço do Render (ex.: "aniquimator-api") não funciona no
+  // navegador: completa com o domínio público.
+  return url.replace(/^(https?:\/\/)([a-z0-9-]+)(?=[:/]|$)/i, (m, proto, host) =>
+    host === "localhost" ? m : `${proto}${host}.onrender.com`
+  );
 }
 
 const GUEST_KEY = "aniquimator.guest";
