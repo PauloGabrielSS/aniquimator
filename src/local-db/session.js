@@ -83,6 +83,12 @@ export async function loginWithNeonToken(token) {
   return data.user;
 }
 
+// Atualiza o nome/foto guardados na sessão (sem precisar entrar de novo).
+export function patchSessionUser(patch) {
+  if (!session) return;
+  setSession({ ...session, user: { ...session.user, ...patch } });
+}
+
 export function logout() {
   setSession(null);
 }

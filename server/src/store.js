@@ -66,6 +66,9 @@ CREATE INDEX IF NOT EXISTS users_email_idx ON users (lower(email));
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS image TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS effects JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen BIGINT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar TEXT;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
 `;
 
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
@@ -100,6 +103,9 @@ export const SQL = {
     ON CONFLICT (uid) DO UPDATE
       SET email = EXCLUDED.email, name = EXCLUDED.name,
           picture = EXCLUDED.picture, last_login = now()`,
+
+  getProfile: `SELECT display_name, avatar, name, picture FROM users WHERE uid = $1`,
+  setProfile: `UPDATE users SET display_name = $2, avatar = $3 WHERE uid = $1`,
 
   maxSeq: `SELECT COALESCE(MAX(seq), 0)::bigint AS seq FROM docs`,
 
@@ -181,6 +187,21 @@ export function createStore(pool) {
 
     async upsertUser(user) {
       await q(SQL.upsertUser, [user.uid, user.email, user.name || null, user.picture || null]);
+    },
+
+    // Nome e foto escolhidos no Aniquimator (sobrepõem os da conta Google).
+    async getProfile(uid) {
+      const { rows } = await q(SQL.getProfile, [uid]);
+      const r = rows[0] || {};
+      return {
+        name: r.display_name || r.name || null,
+        picture: r.avatar || r.picture || null,
+        custom: { name: r.display_name || null, picture: r.avatar || null },
+      };
+    },
+
+    async setProfile(uid, { name, picture }) {
+      await q(SQL.setProfile, [uid, name || null, picture || null]);
     },
 
     async maxSeq() {

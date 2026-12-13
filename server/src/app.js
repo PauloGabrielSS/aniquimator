@@ -102,6 +102,49 @@ function cleanImage(value) {
   return v;
 }
 
+// Só aceita webhooks do próprio Discord (evita usar a API para chamar outros sites).
+function cleanWebhook(value) {
+  if (value == null || value === "") return null;
+  const v = String(value).trim();
+  if (!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)) {
+    throw httpError(400, "Cole o link de webhook do canal do Discord (https://discord.com/api/webhooks/...).");
+  }
+  return v;
+}
+
+const rollLimiter = new Map(); // uid -> último envio (ms)
+
+// Monta a mensagem que aparece no Discord.
+function discordPayload(body, playerName) {
+  const s = (v, n) => String(v ?? "").slice(0, n);
+  const dice = Array.isArray(body.dice) ? body.dice.slice(0, 6) : [];
+  const diceTxt = dice
+    .map((d) => `${s(d.attr, 8)} d${Number(d.size) || "?"} → **${Number(d.value) || 0}**`)
+    .join("  ·  ");
+  const lines = [];
+  if (diceTxt) lines.push(diceTxt);
+  if (body.text) lines.push(s(body.text, 900));
+  const fields = [];
+  if (body.total != null) fields.push({ name: s(body.totalLabel || "Total", 40), value: `**${s(body.total, 20)}**`, inline: true });
+  if (body.extra != null) fields.push({ name: s(body.extraLabel || "Dano", 40), value: s(body.extra, 80), inline: true });
+  const crit = body.critSuccess ? "✨ Crítico!" : body.critFail ? "💀 Falha crítica" : "";
+  return {
+    username: "DRolling",
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        author: { name: s(`${body.character || "Personagem"}${playerName ? ` (${playerName})` : ""}`, 250) },
+        title: s(`🎲 ${body.title || "Rolagem"}${crit ? ` — ${crit}` : ""}`, 250),
+        description: lines.join("\n").slice(0, 2000) || undefined,
+        fields,
+        color: body.critSuccess ? 0xf59e0b : body.critFail ? 0xe11d48 : 0x7c3aed,
+        timestamp: new Date().toISOString(),
+        footer: { text: "Aniquimator" },
+      },
+    ],
+  };
+}
+
 function cleanGroupFields(body) {
   const theme = body.theme == null || body.theme === "" ? null : String(body.theme);
   if (theme !== null && !PALETTES.includes(theme)) throw httpError(400, "Tema inválido.");
@@ -205,6 +248,7 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
         });
         await groups.update(id, fields);
         if ("image" in body) await groups.setImage(id, cleanImage(body.image));
+        if ("discordWebhook" in body) await groups.setWebhook(id, cleanWebhook(body.discordWebhook));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
       if (method === "DELETE") {
@@ -285,6 +329,29 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
       }
     }
 
+    // /api/groups/:id/roll  -> manda a rolagem para o canal do Discord do grupo
+    if (p[1] === "roll" && p.length === 2 && method === "POST") {
+      await loadGroup(id, user);
+      const url = await groups.getWebhook(id);
+      if (!url) throw httpError(400, "Este grupo não tem canal do Discord configurado.");
+      const last = rollLimiter.get(user.uid) || 0;
+      if (Date.now() - last < 800) throw httpError(429, "Calma! Espere um instante entre as rolagens.");
+      rollLimiter.set(user.uid, Date.now());
+      const body = await readJson(req);
+      const profile = await store.getProfile(user.uid).catch(() => ({}));
+      const r = await fetch(`${url}?wait=false`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(discordPayload(body, profile.name || user.name)),
+        signal: AbortSignal.timeout(8000),
+      }).catch((e) => ({ ok: false, status: 0, e }));
+      if (!r.ok) {
+        if (r.status === 404 || r.status === 401) throw httpError(400, "O webhook do Discord deste grupo não existe mais. Peça ao mestre para trocar.");
+        throw httpError(502, "O Discord não aceitou a rolagem agora.");
+      }
+      return send(res, 200, { ok: true }, cors);
+    }
+
     // /api/groups/:id/members/:uid
     if (p[1] === "members" && p.length === 3 && method === "DELETE") {
       const group = await loadGroup(id, user);
@@ -321,9 +388,15 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
       const body = await readJson(req);
       const user = await auth.verifyNeonToken(body.token);
       await store.upsertUser(user);
+      const profile = await store.getProfile(user.uid);
       // O Neon Auth só entrega e-mails confirmados, então dá para aceitar os convites.
       await groups.acceptInvites(user.uid, user.email);
-      return send(res, 200, { token: auth.createSession(user), user }, cors);
+      return send(
+        res,
+        200,
+        { token: auth.createSession(user), user: { ...user, name: profile.name || user.name, picture: profile.picture || user.picture } },
+        cors
+      );
     }
 
     const user = requireUser(req);
@@ -333,6 +406,20 @@ export function createApp({ store, groups, auth, allowedOrigin = "*", log = cons
     if (parts[1] === "me" && method === "GET") {
       const { key } = await groups.key(user.uid);
       return send(res, 200, { user, seq: await store.maxSeq(), groupsKey: key }, cors);
+    }
+
+    // /api/profile  -> nome e foto da conta
+    if (parts[1] === "profile" && parts.length === 2) {
+      if (method === "GET") return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
+      if (method === "PATCH") {
+        const body = await readJson(req);
+        const current = (await store.getProfile(user.uid)).custom;
+        const name = "name" in body ? cleanText(body.name, 40, "O nome") || null : current.name;
+        const picture = "picture" in body ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
+        if (picture && picture.length > 120 * 1024) throw httpError(400, "Foto grande demais.");
+        await store.setProfile(user.uid, { name, picture });
+        return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
+      }
     }
 
     if (parts[1] === "docs") {

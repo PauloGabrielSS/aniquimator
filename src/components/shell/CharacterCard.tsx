@@ -54,7 +54,10 @@ export default function CharacterCard({
   hideStats,
   hidden,
   locked,
+  online,
 }: {
+  /** Mostra se o jogador dono do personagem está online (undefined = não mostra). */
+  online?: boolean;
   /** Ficha fechada: só o dono e o mestre podem abrir. */
   locked?: boolean;
   /** Esconde PV/PM/PI (para quem não é o dono nem o mestre). */
@@ -94,12 +97,23 @@ export default function CharacterCard({
         aria-label={`Abrir ${c.name || "personagem"}`}
       />
       <div className="pointer-events-none flex items-start gap-3">
-        <Avatar className="size-12 rounded-xl">
-          {c.info?.imgurl && <AvatarImage src={c.info.imgurl} alt="" className="object-cover" />}
-          <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
-            {initials(c.name)}
-          </AvatarFallback>
-        </Avatar>
+        <span className="relative shrink-0">
+          <Avatar className="size-12 rounded-xl">
+            {c.info?.imgurl && <AvatarImage src={c.info.imgurl} alt="" className="object-cover" />}
+            <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
+              {initials(c.name)}
+            </AvatarFallback>
+          </Avatar>
+          {online !== undefined && (
+            <span
+              className={cn(
+                "absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card",
+                online ? "bg-emerald-500" : "bg-muted-foreground/40"
+              )}
+              title={online ? "Jogador online" : "Jogador offline"}
+            />
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
@@ -118,7 +132,12 @@ export default function CharacterCard({
               Nível {c.lvl ?? 5}
             </Badge>
             {ownerName && (
-              <span className="truncate text-[11px] text-muted-foreground">de {ownerName}</span>
+              <span className="truncate text-[11px] text-muted-foreground">
+                de {ownerName}
+                {online !== undefined && (
+                  <span className={online ? "text-emerald-600 dark:text-emerald-400" : ""}> · {online ? "online" : "offline"}</span>
+                )}
+              </span>
             )}
             {meta}
           </div>

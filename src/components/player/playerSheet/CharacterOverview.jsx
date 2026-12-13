@@ -42,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
+import { shareRoll } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
@@ -288,7 +289,18 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     });
   const doRoll = (sel = selection) => {
     if (!sel.length) return;
-    setRoll({ ...rollDice(sel.map((s) => ({ attr: s, size: sizes[s] }))), selection: sel });
+    const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })));
+    setRoll({ ...r, selection: sel });
+    shareRoll(player, {
+      title: `Teste de ${sel.join(" + ")}`,
+      dice: r.dice,
+      total: r.total,
+      totalLabel: "Resultado",
+      extra: sel.length > 1 ? r.high : undefined,
+      extraLabel: "Maior dado (MD)",
+      critSuccess: r.critSuccess,
+      critFail: r.critFail,
+    });
     setSelection([]);
   };
   const counters = playerCounters(player);

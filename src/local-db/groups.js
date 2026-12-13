@@ -200,3 +200,31 @@ export function isMasterOf(groups, character) {
   const ids = Array.isArray(character?.groups) ? character.groups : [];
   return (groups || []).some((g) => g.isOwner && ids.includes(g.id));
 }
+
+/**
+ * Envia uma rolagem para o canal do Discord (DRolling) de cada grupo do personagem
+ * que tenha um canal configurado. Silencioso quando não há grupo/canal.
+ * roll: { title, text?, dice?: [{attr,size,value}], total?, totalLabel?, extra?, extraLabel?, critSuccess?, critFail? }
+ */
+export async function shareRoll(character, roll) {
+  if (!GROUPS_AVAILABLE || !character) return;
+  if (character.discordRolls === false) return;
+  const ids = Array.isArray(character.groups) ? character.groups : [];
+  if (!ids.length) return;
+  if (!state.groups) await Promise.resolve(refreshGroups()).catch(() => {});
+  const groups = (state.groups || []).filter((g) => ids.includes(g.id) && g.discord);
+  for (const g of groups) {
+    try {
+      await api("POST", `/api/groups/${enc(g.id)}/roll`, { ...roll, character: character.name || "Personagem" });
+    } catch (e) {
+      // Não atrapalha a rolagem na ficha; só avisa uma vez se o canal quebrou.
+      if (e?.status && e.status !== 429) console.warn("[DRolling]", g.name, e.message);
+    }
+  }
+}
+
+/** O personagem está em algum grupo com canal do Discord? */
+export function discordGroupsOf(groups, character) {
+  const ids = Array.isArray(character?.groups) ? character.groups : [];
+  return (groups || []).filter((g) => ids.includes(g.id) && g.discord);
+}

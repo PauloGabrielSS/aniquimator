@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { shareRoll } from "@local-db/groups";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeftRight,
@@ -64,7 +65,20 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
   const eq = useMemo(() => getEquipment(player), [player]);
   const [roll, setRoll] = useState(null); // { weapon, result }
 
-  const doRoll = (weapon) => setRoll({ weapon, result: rollAttack(player, weapon, eq.mods), id: Date.now() });
+  const doRoll = (weapon) => {
+    const result = rollAttack(player, weapon, eq.mods);
+    setRoll({ weapon, result, id: Date.now() });
+    shareRoll(player, {
+      title: `Ataque: ${weapon.name || "Arma"}`,
+      dice: result.dice,
+      total: result.precision,
+      totalLabel: "Precisão",
+      extra: `${result.damage}${result.type ? ` de ${t(result.type)}` : ""}`,
+      extraLabel: "Dano",
+      critSuccess: result.critSuccess,
+      critFail: result.critFail,
+    });
+  };
 
   const swapForm = (weapon) => {
     if (!isEditMode || !weapon.original) return;

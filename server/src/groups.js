@@ -48,12 +48,14 @@ export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && em
 const SQL = {
   myGroups: `
     SELECT g.id, g.owner_uid, g.name, g.description, g.theme, g.invite_code,
-           g.created_at, g.updated_at, g.image, g.effects, m.role
+           g.created_at, g.updated_at, g.image, g.effects, g.discord_webhook, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
 
   membersOfMyGroups: `
-    SELECT m.group_id, m.uid, m.role, m.joined_at, u.name, u.email, u.picture, u.last_seen
+    SELECT m.group_id, m.uid, m.role, m.joined_at,
+           COALESCE(u.display_name, u.name) AS name, u.email,
+           COALESCE(u.avatar, u.picture) AS picture, u.last_seen
     FROM group_members m LEFT JOIN users u ON u.uid = m.uid
     WHERE m.group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
     ORDER BY m.joined_at`,
@@ -87,13 +89,16 @@ const SQL = {
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
   seen: `UPDATE users SET last_seen = $2 WHERE uid = $1`,
+  setWebhook: `UPDATE groups SET discord_webhook = $2, updated_at = $3 WHERE id = $1`,
+  getWebhook: `SELECT discord_webhook FROM groups WHERE id = $1`,
+
   charInGroup: `
     SELECT owner_uid, data->>'name' AS name FROM docs
     WHERE collection = 'player-personal' AND id = $1 AND NOT deleted
       AND jsonb_typeof(data->'groups') = 'array' AND data->'groups' ? $2::text`,
 
   byCode: `
-    SELECT g.id, g.name, g.description, g.theme, u.name AS owner_name,
+    SELECT g.id, g.name, g.description, g.theme, COALESCE(u.display_name, u.name) AS owner_name,
            (SELECT count(*) FROM group_members m WHERE m.group_id = g.id)::int AS members
     FROM groups g LEFT JOIN users u ON u.uid = g.owner_uid
     WHERE g.invite_code = $1`,
@@ -184,6 +189,9 @@ export function createGroupStore(pool, docsSql) {
           // Só o mestre vê o código e os e-mails (para gerenciar convites).
           inviteCode: isOwner ? g.invite_code : null,
           image: g.image || null,
+          // O link do webhook é segredo: só o mestre vê; os outros só sabem se está ligado.
+          discord: Boolean(g.discord_webhook),
+          discordWebhook: isOwner ? g.discord_webhook || "" : undefined,
           effects: Array.isArray(g.effects) ? g.effects : [],
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
@@ -346,6 +354,15 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.setRole, [groupId, toUid, "master"]);
       await q(SQL.setRole, [groupId, fromUid, "player"]);
       await q(SQL.setOwner, [groupId, toUid, now()]);
+    },
+
+    async setWebhook(groupId, url) {
+      await q(SQL.setWebhook, [groupId, url || null, now()]);
+    },
+
+    async getWebhook(groupId) {
+      const { rows } = await q(SQL.getWebhook, [groupId]);
+      return rows[0]?.discord_webhook || null;
     },
 
     async charInGroup(charId, groupId) {

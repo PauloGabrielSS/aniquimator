@@ -13,6 +13,8 @@ import SpellEntropistGamble from "../spells/SpellEntropistGamble";
 import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+import { shareRoll } from "@local-db/groups";
+
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
 
 /** Atributos atuais (com condições e aumentos). */
@@ -97,11 +99,30 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         return r;
       });
       setResult({ kind: "gamble", rolls });
+      shareRoll(player, {
+        title: `${spell.name || "Feitiço"} (Aposta)`,
+        text: rolls
+          .map((r, i) => `Alvo ${i + 1}: d${r.size} → **${r.first}** · ${t(r.effect)}${r.second ? ` · d6 → **${r.second}** · ${t(r.secondEffect)}` : ""}`)
+          .join("\n"),
+      });
     } else if (spell.isOffensive) {
       const s1 = attrs[spell.attr1] || 6;
       const s2 = attrs[spell.attr2] || 6;
       const d1 = rollDie(s1);
       const d2 = rollDie(s2);
+      shareRoll(player, {
+        title: spell.name || "Feitiço",
+        dice: [
+          { attr: spell.attr1, size: s1, value: d1 },
+          { attr: spell.attr2, size: s2, value: d2 },
+        ],
+        total: d1 + d2 + bonus,
+        totalLabel: "Teste de magia",
+        extra: Math.max(d1, d2),
+        extraLabel: "Maior dado (MD)",
+        critSuccess: d1 === d2 && d1 >= 6,
+        critFail: d1 === 1 && d2 === 1,
+      });
       setResult({
         kind: "test", d1, d2, s1, s2,
         total: d1 + d2 + bonus,

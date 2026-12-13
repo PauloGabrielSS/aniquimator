@@ -1,0 +1,25 @@
+// Perfil da conta: nome e foto que aparecem nos grupos e nas rolagens.
+import { CLOUD } from "./config";
+import { api, getSession, patchSessionUser } from "./session";
+
+const apply = (profile) => {
+  if (!profile) return profile;
+  const u = getSession()?.user || {};
+  if (u.name !== profile.name || u.picture !== profile.picture) {
+    patchSessionUser({ name: profile.name, picture: profile.picture });
+  }
+  return profile;
+};
+
+/** Busca o perfil no servidor (para pegar mudanças feitas em outro aparelho). */
+export async function syncProfile() {
+  if (!CLOUD || !getSession()) return null;
+  const { profile } = await api("GET", "/api/profile");
+  return apply(profile);
+}
+
+/** fields: { name?: string|null, picture?: string|null } (null volta ao da conta Google) */
+export async function updateProfile(fields) {
+  const { profile } = await api("PATCH", "/api/profile", fields);
+  return apply(profile);
+}

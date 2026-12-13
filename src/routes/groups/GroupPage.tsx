@@ -90,6 +90,52 @@ function useCopy() {
 }
 
 /** Diálogo para colocar/tirar personagens seus do grupo. */
+/** Canal do Discord onde o DRolling mostra as rolagens da mesa (só o mestre configura). */
+function DiscordSettings({ group }: { group: any }) {
+  const [url, setUrl] = React.useState<string>(group.discordWebhook || "");
+  const [saving, setSaving] = React.useState(false);
+  React.useEffect(() => setUrl(group.discordWebhook || ""), [group.discordWebhook]);
+  const save = async (value: string | null) => {
+    setSaving(true);
+    try {
+      await updateGroup(group.id, { discordWebhook: value });
+      toast.success(value ? "Canal do Discord conectado" : "Canal do Discord desconectado");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-medium">Rolagens no Discord (DRolling)</p>
+        {group.discord && <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px]">Conectado</Badge>}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        As rolagens feitas nas fichas deste grupo aparecem no canal escolhido. No Discord: Configurações do canal → Integrações → Webhooks → Novo webhook → Copiar URL, e cole aqui.
+      </p>
+      <div className="flex gap-2">
+        <Input
+          type="password"
+          autoComplete="off"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://discord.com/api/webhooks/…"
+        />
+        <Button type="button" disabled={saving || !url.trim() || url.trim() === group.discordWebhook} onClick={() => save(url.trim())}>
+          Conectar
+        </Button>
+        {group.discord && (
+          <Button type="button" variant="ghost" disabled={saving} onClick={() => save(null)}>
+            Desconectar
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ShareDialog({
   open,
   onOpenChange,
@@ -404,6 +450,7 @@ export default function GroupPage() {
                     hideStats={c.uid !== user?.uid && !group.isOwner}
                     hidden={!!c.groupHidden}
                     locked={!canOpen(c)}
+                    online={c.uid === user?.uid || isOnline(group.members.find((m: any) => m.uid === c.uid))}
                     onOpen={() => openCharacter(c)}
                   />
                 ))}
@@ -606,6 +653,8 @@ export default function GroupPage() {
               <div className="flex justify-end">
                 <Button type="submit">Salvar</Button>
               </div>
+              <Separator />
+              <DiscordSettings group={group} />
               <Separator />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>

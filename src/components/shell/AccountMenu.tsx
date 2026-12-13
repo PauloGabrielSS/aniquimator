@@ -9,6 +9,10 @@ import {
   HardDrive,
 } from "lucide-react";
 import DriveBackupDialog from "./DriveBackupDialog";
+import ProfileDialog from "./ProfileDialog";
+import { syncProfile } from "@local-db/profile";
+import { useAuthState } from "@local-db/hooks-auth";
+import { auth } from "@/firebase";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,9 +34,14 @@ export function initials(name?: string | null) {
 }
 
 export default function AccountMenu() {
+  useAuthState(auth); // re-renderiza quando nome/foto mudam
   const user = getCurrentUser() as
     | { displayName?: string; email?: string; photoURL?: string }
     | null;
+  const [profileOpen, setProfileOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (CLOUD) syncProfile().catch(() => {});
+  }, []);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
   const [driveOpen, setDriveOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
@@ -138,6 +147,11 @@ export default function AccountMenu() {
               <Upload /> Restaurar backup
             </DropdownMenuItem>
           )}
+          {CLOUD && (
+            <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+              <UserPen /> Meu perfil
+            </DropdownMenuItem>
+          )}
           {!CLOUD && (
             <DropdownMenuItem onSelect={rename}>
               <UserPen /> Meu nome
@@ -161,6 +175,7 @@ export default function AccountMenu() {
         onChange={onFile}
       />
       <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
+      {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} />}
     </>
   );
 }
