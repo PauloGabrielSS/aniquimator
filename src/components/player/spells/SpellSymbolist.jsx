@@ -2,9 +2,12 @@ import React, { useState } from "react";
 import { ChevronDown, EyeOff, Info, Pencil, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import ReactMarkdown from "react-markdown";
+import { useTranslate } from "../../../translation/translate";
 import SymbolSeals from "./SymbolSeals";
 
 export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit }) {
+  const { t } = useTranslate();
   const [rules, setRules] = useState(false);
   const show = symbol.showInPlayerSheet || symbol.showInPlayerSheet === undefined;
   const symbols = symbol.symbols || [];
@@ -21,12 +24,9 @@ export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEd
           <ChevronDown className={cn("ml-auto size-4 transition-transform", rules && "rotate-180")} />
         </button>
         {rules && (
-          <ul className="flex flex-col gap-1 px-4 pb-3 text-sm text-muted-foreground">
-            <li>• Na ação <b>Inventário</b>, gaste 2 PI para criar um símbolo que você aprendeu.</li>
-            <li>• Aplique-o em você, num aliado que você veja, ou faça um ataque livre (sem dano) que marca cada inimigo atingido.</li>
-            <li>• Uma criatura tem no máximo um símbolo; um novo substitui o anterior.</li>
-            <li>• Símbolos com astros na borda pedem uma escolha: o astro preenchido é a opção ativa.</li>
-          </ul>
+          <div className="px-4 pb-3 text-sm text-muted-foreground [&_p]:m-0">
+            <ReactMarkdown>{t("symbol_details_1")}</ReactMarkdown>
+          </div>
         )}
       </div>
 

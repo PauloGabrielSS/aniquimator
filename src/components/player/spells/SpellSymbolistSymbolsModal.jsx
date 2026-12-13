@@ -1,11 +1,37 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, Plus, Search, Trash2, Sparkles } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { useTranslate } from "../../../translation/translate";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { SYMBOLS, SYMBOL_ORDER, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
+
+/** Descrição completa do símbolo (texto do livro, com negritos). */
+export function SymbolDescription({ sym, className }) {
+  const { t } = useTranslate();
+  const text = SYMBOLS[sym.name] ? t(`${sym.name}_desc`) : sym.effect || "";
+  if (!text) return null;
+  return (
+    <div className={cn("text-left text-xs leading-relaxed text-slate-300 [&_p]:m-0 [&_strong]:text-slate-100", className)}>
+      <ReactMarkdown>{text}</ReactMarkdown>
+    </div>
+  );
+}
+
+/** Nome do símbolo como no livro: "Símbolo da" pequeno + nome. */
+export function SymbolTitle({ meta, size = "text-lg" }) {
+  return (
+    <div className="flex max-w-full flex-col items-center text-center leading-tight">
+      <span className="text-[10px] uppercase tracking-[0.2em] text-slate-400">{meta.prefix}</span>
+      <span className={cn("max-w-full break-words font-serif uppercase tracking-[0.1em]", size)} style={{ color: meta.color }}>
+        {meta.title}
+      </span>
+    </div>
+  );
+}
 
 /** Opções escolhidas, com rótulo (inclui ganhar/perder do Fluxo). */
 export function symbolChoiceLabel(sym) {
@@ -57,10 +83,8 @@ function SymbolTile({ sym, onChange, onRemove }) {
         </div>
       ) : (
         <>
-          <div className="max-w-full break-words text-center font-serif text-lg uppercase tracking-[0.1em]" style={{ color: meta.color }}>
-            {meta.title}
-          </div>
-          <p className="text-center text-xs leading-snug text-slate-300">{meta.summary}</p>
+          <SymbolTitle meta={meta} />
+          <SymbolDescription sym={sym} />
         </>
       )}
       {meta.options && (
@@ -112,6 +136,7 @@ function SymbolTile({ sym, onChange, onRemove }) {
 }
 
 export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symbol }) {
+  const { t } = useTranslate();
   const [current, setCurrent] = useState(symbol?.symbols || []);
   const [show, setShow] = useState(symbol ? symbol.showInPlayerSheet !== false : true);
   const [q, setQ] = useState("");
@@ -129,7 +154,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
   const catalog = SYMBOL_ORDER.filter((k) => {
     const m = SYMBOLS[k];
     const s = q.trim().toLowerCase();
-    return !s || m.title.toLowerCase().includes(s) || m.summary.toLowerCase().includes(s);
+    return !s || m.title.toLowerCase().includes(s) || t(`${k}_desc`).toLowerCase().includes(s);
   });
 
   const add = (name) => setCurrent((c) => [...c, { name, effect: `${name}_desc`, customName: "", choice: null }]);
@@ -145,11 +170,13 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="size-5 text-primary" /> Símbolos das Constelações
+            <Sparkles className="size-5 text-primary" /> Símbolos
           </DialogTitle>
-          <DialogDescription>
-            Gaste 2 PI na ação Inventário para criar um símbolo aprendido em você, num aliado ou via ataque livre
-            (Alta Fantasia, Simbolista). Clique nos astros da borda para escolher a opção.
+          <DialogDescription asChild>
+            <div className="[&_p]:m-0">
+              <ReactMarkdown>{t("symbol_details_1")}</ReactMarkdown>
+              <p className="mt-1 text-xs">Atlas: Alta Fantasia, p. 144. Clique nos astros da borda para escolher a opção.</p>
+            </div>
           </DialogDescription>
         </DialogHeader>
 
@@ -196,7 +223,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
               <Plus className="size-4" /> Personalizado
             </Button>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
             {catalog.map((k) => {
               const m = SYMBOLS[k];
               const has = owned.has(k);
@@ -206,18 +233,16 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
                   type="button"
                   disabled={has}
                   onClick={() => add(k)}
-                  title={m.summary}
                   className={cn(
-                    "group flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-[#0b1020] p-2 text-slate-200 transition",
+                    "group flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-[#0b1020] p-2 text-slate-200 transition",
                     has ? "opacity-50" : "hover:-translate-y-0.5 hover:border-white/30"
                   )}
                 >
                   <SymbolSigil meta={m} size={96} />
-                  <span className="max-w-full break-words text-center font-serif text-sm uppercase tracking-[0.08em]" style={{ color: m.color }}>
-                    {m.title}
-                  </span>
-                  <span className="line-clamp-2 text-center text-[10px] leading-tight text-slate-400">{m.summary}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-300">
+                  <SymbolTitle meta={m} size="text-sm" />
+                  <SymbolDescription sym={{ name: k }} className="text-[11px]" />
+                  {m.options && <span className="text-[10px] text-slate-400">{m.options.join(" · ")}</span>}
+                  <span className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-slate-300">
                     {has ? <><Check className="size-3" /> Aprendido</> : <><Plus className="size-3" /> Adicionar</>}
                   </span>
                 </button>

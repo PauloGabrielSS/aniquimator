@@ -12378,7 +12378,7 @@
     "pl": "Symbol of Binding",
     "fr": "Symbole de limitation",
     "es": "Symbol of Binding",
-    "pt-BR": "Símbolo de Vinculação"
+    "pt-BR": "Símbolo das Amarras"
   },
   {
     "key": "symbol_binding_desc",
@@ -12478,7 +12478,7 @@
     "pl": "Symbol of Enmity",
     "fr": "Symbole d'hostilité",
     "es": "Symbol of Enmity",
-    "pt-BR": "Símbolo de Inimizade"
+    "pt-BR": "Símbolo da Inimizade"
   },
   {
     "key": "symbol_enmity_desc",
@@ -12538,7 +12538,7 @@
     "pl": "Symbol of Growth",
     "fr": "Symbole de croissance",
     "es": "Symbol of Growth",
-    "pt-BR": "Símbolo de Crescimento"
+    "pt-BR": "Símbolo do Crescimento"
   },
   {
     "key": "symbol_growth_desc",
@@ -12578,7 +12578,7 @@
     "pl": "Symbol of Prosperity",
     "fr": "Symbole de prospérité",
     "es": "Symbol of Prosperity",
-    "pt-BR": "Símbolo de Prosperidade"
+    "pt-BR": "Símbolo da Prosperidade"
   },
   {
     "key": "symbol_prosperity_desc",
@@ -12598,7 +12598,7 @@
     "pl": "Symbol of Protection",
     "fr": "Symbole de protection",
     "es": "Symbol of Protection",
-    "pt-BR": "Símbolo de Proteção"
+    "pt-BR": "Símbolo da Proteção"
   },
   {
     "key": "symbol_protection_desc",
@@ -12708,7 +12708,7 @@
     "pl": "The total Mind Point cost of spells that target the creature bearing this **symbol** is reduced by 5 MP (to a minimum total cost of 5 MP). If a spell targets multiple creatures bearing this **symbol**, the effect will be **cumulative**.",
     "fr": "Le coût total en Points de Magie des sorts prenant pour cible la créature qui porte ce **symbole** diminue de 5 PM (pour un coût minimum de 5 PM). Si un sort vise plusieurs créatures portant ce **symbole**, l'effet est **cumulatif**.",
     "es": "The total Mind Point cost of spells that target the creature bearing this **symbol** is reduced by 5 MP (to a minimum total cost of 5 MP). If a spell targets multiple creatures bearing this **symbol**, the effect will be **cumulative**.",
-    "pt-BR": "O custo total de Mind Points de magias que têm como alvo a criatura que carrega este **símbolo** é reduzido em 5 PM (para um custo total mínimo de 5 PM). Se uma magia tem como alvo múltiplas criaturas que carregam este **símbolo**, o efeito será **cumulativo**."
+    "pt-BR": "O custo total de Pontos Mentais de magias que têm como alvo a criatura que carrega este **símbolo** é reduzido em 5 PM (para um custo total mínimo de 5 PM). Se uma magia tem como alvo múltiplas criaturas que carregam este **símbolo**, o efeito será **cumulativo**."
   },
   {
     "key": "symbol_truth",
@@ -12738,7 +12738,7 @@
     "pl": "Symbol of Weakness",
     "fr": "Symbole de faiblesse",
     "es": "Symbol of Weakness",
-    "pt-BR": "Símbolo de Fraqueza"
+    "pt-BR": "Símbolo da Fraqueza"
   },
   {
     "key": "symbol_weakness_desc",
