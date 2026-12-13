@@ -1,846 +1,357 @@
-import React, { useState } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  IconButton,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
-  Tooltip,
-  Divider,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import React, { useMemo, useState } from "react";
+import { ChevronDown, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
-import { Casino, Info, SettingsSuggest } from "@mui/icons-material";
-import ReactMarkdown from "react-markdown";
-import { OffensiveSpellIcon } from "../../icons";
 import attributes from "../../../libs/attributes";
-import { OpenBracket, CloseBracket } from "../../Bracket";
+import { ClassBadge } from "../../../libs/classIcons";
+import SpellDefault from "../spells/SpellDefault";
 import SpellEntropistGamble from "../spells/SpellEntropistGamble";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+
+const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+const rollDie = (n) => 1 + Math.floor(Math.random() * n);
+
+/** Atributos atuais (com condições e aumentos). */
+function currentAttributes(player) {
+  const s = player.statuses || {};
+  const a = player.attributes || {};
+  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.filter((k) => s[k]).length * 2, 6, 12);
+  return {
+    dexterity: calc(a.dexterity, ["slow", "enraged"], ["dexUp"]),
+    insight: calc(a.insight, ["dazed", "enraged"], ["insUp"]),
+    might: calc(a.might, ["weak", "poisoned"], ["migUp"]),
+    will: calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]),
+    willpower: calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]),
+  };
+}
+
+function magicBonus(player) {
+  const eq = (list) => (list || []).find((x) => x.isEquipped)?.magicModifier || 0;
+  return (player.modifiers?.magicPrec || 0) + eq(player.armor) + eq(player.shields) + eq(player.accessories);
+}
+
+function DieFace({ value, size, label, tone }) {
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      <div className={cn("grid size-12 place-items-center rounded-xl border-2 text-xl font-bold tabular-nums", tone)}>{value}</div>
+      <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+        {label} · d{size}
+      </span>
+    </div>
+  );
+}
+
+/** Painel de lançamento: alvos, custo, rolagem e resultado. */
+function CastPanel({ spell, player, setPlayer, onClose }) {
+  const { t } = useTranslate();
+  const attrs = currentAttributes(player);
+  const bonus = magicBonus(player);
+  const gamble = spell.spellType === "gamble";
+  const multi = gamble ? (spell.maxTargets || 1) > 1 : (spell.maxTargets ?? 1) !== 1;
+  const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
+  const [targets, setTargets] = useState(1);
+  const [useMp, setUseMp] = useState(true);
+  const [useIp, setUseIp] = useState(true);
+  const [result, setResult] = useState(null);
+  const cost = (Number(spell.mp) || 0) * (multi ? targets : 1);
+  const mp = player.stats?.mp?.current ?? 0;
+  const ip = player.stats?.ip?.current ?? 0;
+  const lackMp = useMp && mp < cost;
+  const lackIp = spell.isMagisphere && useIp && ip < 2;
+
+  const pay = () =>
+    setPlayer((p) => {
+      const st = { ...p.stats };
+      if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - cost) };
+      if (spell.isMagisphere && useIp) st.ip = { ...st.ip, current: Math.max(0, st.ip.current - 2) };
+      return { ...p, stats: st };
+    });
+
+  const cast = () => {
+    if (lackMp || lackIp) return;
+    pay();
+    if (gamble) {
+      const size = attrs[spell.attr] || 6;
+      const rolls = Array.from({ length: targets }, () => {
+        const first = rollDie(size);
+        const row = (spell.targets || []).find((e) => first >= e.rangeFrom && first <= e.rangeTo);
+        const r = { first, size, effect: row ? row.effect : "No effect" };
+        if (row?.secondRoll) {
+          r.second = rollDie(6);
+          r.secondEffect = (row.secondEffects || []).find((e) => e.dieValue === r.second)?.effect || "No effect";
+        }
+        return r;
+      });
+      setResult({ kind: "gamble", rolls });
+    } else if (spell.isOffensive) {
+      const s1 = attrs[spell.attr1] || 6;
+      const s2 = attrs[spell.attr2] || 6;
+      const d1 = rollDie(s1);
+      const d2 = rollDie(s2);
+      setResult({
+        kind: "test", d1, d2, s1, s2,
+        total: d1 + d2 + bonus,
+        hr: Math.max(d1, d2),
+        crit: d1 === d2 && d1 >= 6,
+        fumble: d1 === 1 && d2 === 1,
+      });
+    } else {
+      setResult({ kind: "cast" });
+    }
+  };
+
+  const a1 = attributes[spell.attr1]?.shortcaps;
+  const a2 = attributes[spell.attr2]?.shortcaps;
+
+  return (
+    <div className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {multi && (
+          <div className="flex items-center gap-1.5 text-xs">
+            {gamble ? "Dados" : "Alvos"}
+            <Button size="icon" variant="outline" className="size-7" onClick={() => setTargets((v) => Math.max(1, v - 1))}>−</Button>
+            <span className="w-5 text-center text-sm font-bold tabular-nums">{targets}</span>
+            <Button size="icon" variant="outline" className="size-7" onClick={() => setTargets((v) => Math.min(maxT, v + 1))}>+</Button>
+          </div>
+        )}
+        <label className="flex items-center gap-1.5 text-xs">
+          <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+          <Droplet className="size-3.5 text-sky-500" /> Gastar <b>{cost} PM</b> <span className="text-muted-foreground">(tem {mp})</span>
+        </label>
+        {spell.isMagisphere && (
+          <label className="flex items-center gap-1.5 text-xs">
+            <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} />
+            <Package className="size-3.5 text-amber-500" /> Magisfera: <b>2 PI</b> <span className="text-muted-foreground">(tem {ip})</span>
+          </label>
+        )}
+        <div className="ml-auto flex gap-1.5">
+          <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
+          <Button size="sm" onClick={cast} disabled={lackMp || lackIp} className={cn(spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}>
+            {spell.isOffensive || gamble ? <Dices className="size-4" /> : <Wand2 className="size-4" />}
+            {result ? "Lançar de novo" : spell.isOffensive && !gamble ? "Lançar e rolar" : gamble ? "Lançar e rolar" : "Lançar"}
+          </Button>
+        </div>
+      </div>
+      {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
+
+      {result?.kind === "test" && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-4 rounded-lg border bg-background p-3",
+            result.crit && "border-amber-400 bg-amber-400/10",
+            result.fumble && "border-red-500 bg-red-500/10"
+          )}
+        >
+          <DieFace value={result.d1} size={result.s1} label={a1} tone="border-red-500/50" />
+          <span className="text-lg text-muted-foreground">+</span>
+          <DieFace value={result.d2} size={result.s2} label={a2} tone="border-red-500/50" />
+          {bonus !== 0 && <span className="text-sm font-semibold text-muted-foreground">{bonus > 0 ? `+ ${bonus}` : `− ${-bonus}`}</span>}
+          <div className="flex flex-col items-center">
+            <span className="text-[10px] font-bold uppercase text-muted-foreground">Precisão</span>
+            <span className="text-3xl font-black tabular-nums">{result.total}</span>
+          </div>
+          <div className="flex flex-col items-center">
+            <span className="text-[10px] font-bold uppercase text-muted-foreground">RA</span>
+            <span className="text-2xl font-bold tabular-nums">{result.hr}</span>
+          </div>
+          {result.crit && <span className="ml-auto rounded-full bg-amber-400 px-3 py-1 text-sm font-black uppercase text-black">Sucesso crítico!</span>}
+          {result.fumble && <span className="ml-auto rounded-full bg-red-600 px-3 py-1 text-sm font-black uppercase text-white">Falha crítica!</span>}
+        </div>
+      )}
+      {result?.kind === "cast" && (
+        <div className="flex items-center gap-2 rounded-lg border bg-background p-3 text-sm">
+          <Sparkles className="size-4 text-primary" /> Feitiço lançado{useMp ? ` (−${cost} PM)` : ""}.
+        </div>
+      )}
+      {result?.kind === "gamble" && (
+        <div className="flex flex-col gap-2">
+          <span className="text-xs text-muted-foreground">Escolha um dos resultados:</span>
+          {result.rolls.map((r, i) => (
+            <div key={i} className="flex flex-col gap-1 rounded-lg border bg-background p-2.5 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-lg border-2 border-primary/50 font-bold tabular-nums">{r.first}</span>
+                <span className="text-[10px] uppercase text-muted-foreground">d{r.size}</span>
+                <span>{t(r.effect)}</span>
+              </div>
+              {r.second != null && (
+                <div className="ml-10 flex items-center gap-2 text-muted-foreground">
+                  <span className="grid size-7 place-items-center rounded-md border font-bold tabular-nums text-foreground">{r.second}</span>
+                  <span className="text-[10px] uppercase">d6</span>
+                  <span>{t(r.secondEffect)}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GambleCard({ spell, action, footer }) {
+  const { t } = useTranslate();
+  const [open, setOpen] = useState(false);
+  return (
+    <article className="tw mb-2 rounded-xl border border-l-[3px] border-l-purple-500 bg-background/40 px-3 py-2.5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-300">
+          <Dices className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-bold">{spell.spellName}</div>
+          <div className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">Aposta · dado de {attributes[spell.attr]?.shortcaps}</span>
+            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">até {spell.maxTargets} dados</span>
+          </div>
+        </div>
+        <span className="flex shrink-0 flex-col items-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300">
+          <span className="text-lg font-bold leading-none tabular-nums">{spell.mp}<span className="text-xs">×D</span></span>
+          <span className="text-[10px] font-semibold uppercase">PM</span>
+        </span>
+        {action}
+        <button type="button" onClick={() => setOpen((v) => !v)} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label="Ver tabela">
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </button>
+      </div>
+      {open && <div className="mt-2 border-t border-dashed pt-2"><SpellEntropistGamble gamble={spell} /></div>}
+      {footer}
+    </article>
+  );
+}
+
+const FILTERS = [
+  { id: "all", label: "Todos" },
+  { id: "off", label: "Ofensivos" },
+  { id: "sup", label: "Suporte" },
+];
 
 export default function PlayerSpells({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const custom = useCustomTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [casting, setCasting] = useState(null);
 
-  const [openModal, setOpenModal] = useState(false);
-  const [selectedSpell, setSelectedSpell] = useState(null);
-  const [isRolling, setIsRolling] = useState(false);
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMessage, setDialogMessage] = useState(null);
-  const [targets, setTargets] = useState(1);
-  const [useMp, setUseMp] = useState(true);
-  const [useIp, setUseIp] = useState(true); // Used for Magispheres
-
-  const [dialogSeverity, setDialogSeverity] = useState("");
-
-  const equippedArmor = player.armor
-    ? player.armor.filter((armor) => armor.isEquipped)
-    : [];
-
-  const equippedShields = player.shields
-    ? player.shields.filter((shield) => shield.isEquipped)
-    : [];
-
-  const equippedAccessories = player.accessories
-    ? player.accessories.filter((accessory) => accessory.isEquipped)
-    : [];
-
-  const magicModifier =
-    (player.modifiers?.magicPrec || 0) +
-    (equippedArmor.length > 0 ? equippedArmor[0].magicModifier || 0 : 0) +
-    (equippedShields.length > 0 ? equippedShields[0].magicModifier || 0 : 0) +
-    (equippedAccessories.length > 0
-      ? equippedAccessories[0].magicModifier || 0
-      : 0);
-
-  const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-  const calculateAttribute = (
-    base,
-    decreaseStatuses,
-    increaseStatuses,
-    min,
-    max
-  ) => {
-    let adjustedValue = base;
-
-    decreaseStatuses.forEach((status) => {
-      if (player.statuses[status]) adjustedValue -= 2;
+  const groups = useMemo(() => {
+    const out = [];
+    (player.classes || []).forEach((c) => {
+      const spells = (c.spells || [])
+        .map((s, i) => ({ ...s, _key: `${c.name}-${i}` }))
+        .filter((s) => s && (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
+      if (spells.length) out.push({ cls: c, spells: spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName))) });
     });
+    return out;
+  }, [player.classes]);
 
-    increaseStatuses.forEach((status) => {
-      if (player.statuses[status]) adjustedValue += 2;
-    });
+  const total = groups.reduce((n, g) => n + g.spells.length, 0);
+  if (!total) return null;
 
-    return clamp(adjustedValue, min, max);
+  const match = (s) => {
+    const name = String(s.name || s.spellName || "").toLowerCase();
+    const desc = String(s.description || "").toLowerCase();
+    const qq = q.trim().toLowerCase();
+    if (qq && !name.includes(qq) && !desc.includes(qq)) return false;
+    if (filter === "off") return s.isOffensive || s.spellType === "gamble";
+    if (filter === "sup") return !s.isOffensive && s.spellType !== "gamble";
+    return true;
   };
-
-  const currDex = calculateAttribute(
-    player.attributes.dexterity,
-    ["slow", "enraged"],
-    ["dexUp"],
-    6,
-    12
-  );
-  const currInsight = calculateAttribute(
-    player.attributes.insight,
-    ["dazed", "enraged"],
-    ["insUp"],
-    6,
-    12
-  );
-  const currMight = calculateAttribute(
-    player.attributes.might,
-    ["weak", "poisoned"],
-    ["migUp"],
-    6,
-    12
-  );
-  const currWillpower = calculateAttribute(
-    player.attributes.willpower,
-    ["shaken", "poisoned"],
-    ["wlpUp"],
-    6,
-    12
-  );
-
-  const attributeMap = {
-    dexterity: currDex,
-    insight: currInsight,
-    might: currMight,
-    will: currWillpower,
-  };
-
-  /* All default spells from all classes */
-  const defaultSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "default" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  const gambleSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "gamble" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.spellName.localeCompare(b.spellName));
-
-  const handleOpenModal = (spell) => {
-    setSelectedSpell(spell);
-    setOpenModal(true);
-  };
-
-  const handleCloseModal = () => {
-    setOpenModal(false);
-  };
-
-  const handleOK = () => {
-    handleCloseModal();
-  };
-
-  const handleRollSetup = (spell) => {
-    setDialogOpen(true);
-    setSelectedSpell(spell);
-    setTargets(1); // Reset targets to 1 when opening the dialog
-    setUseMp(true); // Reset MP usage to true when opening the dialog
-  };
-
-  const handleRoll = () => {
-    if (!isRolling) {
-      const usedMp = selectedSpell.mp * targets;
-
-      if (useMp && player.stats.mp.current < usedMp) {
-        return;
-      } else {
-        const attr1 = selectedSpell.attr1;
-        const attr2 = selectedSpell.attr2;
-
-        let att1Value = attributeMap[attr1];
-        let att2Value = attributeMap[attr2];
-
-        const die1 = Math.floor(Math.random() * att1Value) + 1;
-        const die2 = Math.floor(Math.random() * att2Value) + 1;
-
-        const precBonus = magicModifier;
-
-        // Check for critical failure
-        const isCriticalFailure = die1 === 1 && die2 === 1;
-        // Check for critical success
-        const isCriticalSuccess = die1 >= 6 && die2 >= 6 && die1 === die2;
-
-        const result = die1 + die2 + precBonus;
-
-        const maxDie = Math.max(die1, die2);
-
-        const usedMp = selectedSpell.mp * targets;
-
-        if (isCriticalFailure) {
-          setDialogSeverity("error");
-        } else if (isCriticalSuccess) {
-          setDialogSeverity("success");
-        } else {
-          setDialogSeverity("");
-        }
-
-        setDialogMessage(
-          <>
-            {" "}
-            {isCriticalSuccess && (
-              <Typography
-                variant="h1"
-                sx={{ textAlign: "center", marginBottom: "10px" }}
-              >
-                {t("Critical Success")}!
-                <br />
-              </Typography>
-            )}
-            {isCriticalFailure && (
-              <Typography
-                variant="h1"
-                sx={{ textAlign: "center", marginBottom: "10px" }}
-              >
-                {t("Critical Failure")}!
-                <br />
-              </Typography>
-            )}
-            <Grid container spacing={2} sx={{ textAlign: "center" }}>
-              <Grid item container xs={6}>
-                <Grid item xs={12}>
-                  <Typography
-                    variant="h3"
-                    sx={{ fontWeight: "bold", textTransform: "uppercase" }}
-                  >
-                    {t("Accuracy")}
-                  </Typography>
-                  <Typography variant="h1" sx={{ textAlign: "center" }}>
-                    {result}
-                  </Typography>
-                </Grid>
-              </Grid>
-              <Grid item container xs={6}>
-                <Grid item xs={12}>
-                  <Typography
-                    variant="h3"
-                    sx={{ fontWeight: "bold", textTransform: "uppercase" }}
-                  >
-                    {t("HR")}
-                  </Typography>
-                  <Typography variant="h1" sx={{ textAlign: "center" }}>
-                    {maxDie}
-                  </Typography>
-                </Grid>
-              </Grid>
-              <Grid item xs={12} sx={{ marginTop: "20px" }}>
-                <Typography component="span">
-                  {` ${die1} [${attributes[attr1].shortcaps}] + ${die2} [${attributes[attr2].shortcaps}]`}{" "}
-                  {precBonus !== 0 ? " + " + precBonus : ""}
-                </Typography>
-              </Grid>
-            </Grid>
-          </>
-        );
-
-        /* Remove mp to the player (player.stats.mp.current - usedMp) */
-        if (useMp) {
-          setPlayer((prevPlayer) => {
-            return {
-              ...prevPlayer,
-              stats: {
-                ...prevPlayer.stats,
-                mp: {
-                  ...prevPlayer.stats.mp,
-                  current: prevPlayer.stats.mp.current - usedMp,
-                },
-              },
-            };
-          });
-        }
-
-        /* Remove ip to the player (player.stats.ip.current - 2) for MagiSphere */
-        if (selectedSpell?.isMagisphere && useIp) {
-          setPlayer((prevPlayer) => {
-            return {
-              ...prevPlayer,
-              stats: {
-                ...prevPlayer.stats,
-                ip: {
-                  ...prevPlayer.stats.ip,
-                  current: prevPlayer.stats.ip.current - 2,
-                },
-              },
-            };
-          });
-        }
-
-        setIsRolling(true);
-      }
-    } else {
-      setIsRolling(false);
-      setDialogSeverity("");
-      setDialogMessage("");
-    }
-  };
-
-  const handleGambleRoll = () => {
-    if (!isRolling) {
-      const usedMp = selectedSpell.mp * targets;
-  
-      // Check if the player has enough MP to cast the spell
-      if (useMp && player.stats.mp.current < usedMp) {
-        return;
-      }
-  
-      const attr = selectedSpell.attr;
-      let attValue = attributeMap[attr];
-  
-      let dices = [];
-  
-      for (let i = 0; i < targets; i++) {
-        // Roll the first dice
-        const firstThrow = Math.floor(Math.random() * attValue) + 1;
-  
-        // Find the matching effect based on the first roll
-        const targetEffect = selectedSpell.targets.find(
-          (effect) => firstThrow >= effect.rangeFrom && firstThrow <= effect.rangeTo
-        );
-  
-        const dice = {
-          firstThrow: firstThrow,
-          effect: targetEffect ? targetEffect.effect : "No effect",
-        };
-  
-        // If there's a second roll, roll a d6 and find the corresponding second effect
-        if (targetEffect && targetEffect.secondRoll) {
-          dice.secondRoll = true;
-          dice.secondThrow = Math.floor(Math.random() * 6) + 1;
-  
-          const secondEffect = targetEffect.secondEffects.find(
-            (effect) => effect.dieValue === dice.secondThrow
-          );
-          dice.secondEffect = secondEffect ? secondEffect.effect : "No effect";
-        }
-  
-        dices.push(dice);
-      }
-  
-      // display of the gamble results
-      setDialogMessage(
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <Typography variant="body1">
-              {t("Choose one of the following effects") + ": "}
-            </Typography>
-            {dices.map((dice, index) => (
-              <Typography key={index} variant="h4" sx={{ margin: "10px 0" }}>
-                <strong>{t(`Result`) + " " + (index + 1) + ": "}</strong>
-                <br />
-                <strong>{t("First Dice") + " (d" + attValue + "):"}</strong> ({dice.firstThrow}) - {t(`${dice.effect}`)}
-                {dice.secondRoll && (
-                  <>
-                    <br />
-                    <strong>{t("Second Dice") + " (d6):"}</strong> ({dice.secondThrow}) - {t(`${dice.secondEffect}`)}
-                  </>
-                )}
-              </Typography>
-            ))}
-          </Grid>
-        </Grid>
-      );      
-  
-      // Deduct MP from the player
-      if (useMp) {
-        setPlayer((prevPlayer) => ({
-          ...prevPlayer,
-          stats: {
-            ...prevPlayer.stats,
-            mp: {
-              ...prevPlayer.stats.mp,
-              current: prevPlayer.stats.mp.current - usedMp,
-            },
-          },
-        }));
-      }
-  
-      // Deduct IP for MagiSphere
-      if (selectedSpell?.isMagisphere && useIp) {
-        setPlayer((prevPlayer) => ({
-          ...prevPlayer,
-          stats: {
-            ...prevPlayer.stats,
-            ip: {
-              ...prevPlayer.stats.ip,
-              current: prevPlayer.stats.ip.current - 2,
-            },
-          },
-        }));
-      }
-  
-      setIsRolling(true);
-    } else {
-      setIsRolling(false);
-      setDialogMessage("");
-    }
-  };
-  
-
-  const handleDialogClose = () => {
-    setDialogOpen(false);
-    setSelectedSpell(null);
-    setTargets(1); // Reset targets to 1 when closing the dialog
-    setUseMp(true); // Reset MP usage to true when closing the dialog
-    setIsRolling(false);
-    setDialogSeverity("");
-    setDialogMessage("");
-  };
+  const mp = player.stats?.mp;
+  const bonus = magicBonus(player);
+  const can = isEditMode && !!setPlayer;
 
   return (
-    <>
-      {(defaultSpells.length > 0 || gambleSpells.length > 0) && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: custom.white,
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("Spells")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {defaultSpells.map((spell, index) => (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  key={index}
-                  sx={{ display: "flex", alignItems: "stretch" }}
+    <div className="tw mt-3">
+      <SectionCard
+        icon={Sparkles}
+        title="Feitiços"
+        subtitle={`${total} feitiço${total === 1 ? "" : "s"} · ${mp?.current ?? 0}/${mp?.max ?? 0} PM${bonus ? ` · bônus de precisão mágica ${bonus > 0 ? "+" : ""}${bonus}` : ""}`}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilter(f.id)}
+                  className={cn(
+                    "flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                    filter === f.id ? (f.id === "off" ? "border-red-600 bg-red-600 text-white" : "border-primary bg-primary text-primary-foreground") : "hover:bg-muted"
+                  )}
                 >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      {spell.isMagisphere && (
-                        <Tooltip title={t("Magisphere")}>
-                          <SettingsSuggest />
-                        </Tooltip>
-                      )}
-                      {spell.name}
-                      {spell.isOffensive && <OffensiveSpellIcon />}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Info")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => handleOpenModal(spell)}
-                        >
-                          <Info />
-                        </IconButton>
-                      </Tooltip>
-                      {spell.isOffensive && isEditMode && (
-                        <Tooltip title={t("Roll")}>
-                          <IconButton
-                            sx={{ padding: "0px", marginLeft: "5px" }}
-                          >
-                            <Casino
-                              onClick={() => {
-                                handleRollSetup(spell);
-                              }}
-                            />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </Grid>
-                </Grid>
+                  {f.id === "off" && <Zap className="size-3" />}
+                  {f.label}
+                </button>
               ))}
-              {gambleSpells.map((gamble, index) => (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  key={index}
-                  sx={{ display: "flex", alignItems: "stretch" }}
-                >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
+            </div>
+            {total > 4 && (
+              <label className="relative ml-auto">
+                <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Buscar feitiço"
+                  className="h-8 w-44 rounded-lg border bg-background pl-7 pr-2 text-sm outline-none focus:border-primary"
+                />
+              </label>
+            )}
+          </div>
+
+          {groups.map(({ cls, spells }) => {
+            const list = spells.filter(match);
+            if (!list.length) return null;
+            return (
+              <div key={cls.name} className="flex flex-col gap-1">
+                {groups.length > 1 && (
+                  <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <ClassBadge name={cls.name} size="sm" />
+                    {t(cls.name)}
+                    <span className="h-px flex-1 bg-border" />
+                  </p>
+                )}
+                {list.map((s) => {
+                  const isCasting = casting === s._key;
+                  const action = can && (
+                    <Button
+                      size="sm"
+                      variant={isCasting ? "secondary" : "outline"}
+                      onClick={() => setCasting(isCasting ? null : s._key)}
+                      className={cn("shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
                     >
-                      {gamble.isMagisphere && (
-                        <Tooltip title={t("Magisphere")}>
-                          <SettingsSuggest />
-                        </Tooltip>
-                      )}
-                      {gamble.spellName}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Info")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => handleOpenModal(gamble)}
-                        >
-                          <Info />
-                        </IconButton>
-                      </Tooltip>
-                      {isEditMode && (
-                        <Tooltip title={t("Roll")}>
-                          <IconButton
-                            sx={{ padding: "0px", marginLeft: "5px" }}
-                          >
-                            <Casino
-                              onClick={() => {
-                                handleRollSetup(gamble);
-                              }}
-                            />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </Grid>
-                </Grid>
-              ))}
-              {magicModifier !== 0 && (
-                <Grid item xs={12} sx={{ marginTop: "20px" }}>
-                  <Typography variant="h3" sx={{ fontWeight: "bold" }}>
-                    {t("Modifiers")}
-                  </Typography>
-                  {magicModifier !== 0 && (
-                    <Typography variant="h4">
-                      {t("Magic Precision Bonus")}: {magicModifier}
-                    </Typography>
-                  )}
-                </Grid>
-              )}
-            </Grid>
-            <Dialog
-              open={openModal}
-              onClose={handleCloseModal}
-              aria-labelledby="spell-description"
-              aria-describedby="spell-description"
-              PaperProps={{ sx: { width: { xs: "90%", md: "80%" } } }}
-            >
-              <DialogContent sx={{ marginTop: "10px" }}>
-                <Typography
-                  variant="h4"
-                  sx={{ textTransform: "uppercase" }}
-                  fontWeight={"bold"}
-                >
-                  {selectedSpell &&
-                    (selectedSpell.name || selectedSpell.spellName)}
-                  {selectedSpell && selectedSpell.isMagisphere && (
-                    <>
-                      {" - " + t("Magisphere")}{" "}
-                      <SettingsSuggest sx={{ fontSize: "1rem" }} />
-                    </>
-                  )}
-                  {" - "}
-                  {selectedSpell && t(selectedSpell.className)}
-                </Typography>
-                <ReactMarkdown>
-                  {selectedSpell && selectedSpell.spellType === "default"
-                    ? selectedSpell.description
-                    : selectedSpell && selectedSpell.spellType === "gamble"
-                    ? t("GambleSpell_desc")
-                    : ""}
-                </ReactMarkdown>
-                {selectedSpell && selectedSpell.spellType === "gamble" && (
-                  <SpellEntropistGamble gamble={selectedSpell} />
-                )}
-                {selectedSpell && selectedSpell.spellType === "default" && (
-                  <Typography variant="h5">
-                    {t("MP Cost")}: {selectedSpell && selectedSpell.mp}{" "}
-                    {selectedSpell && selectedSpell.maxTargets !== 1
-                      ? "x " + t("Target")
-                      : ""}{" "}
-                    {selectedSpell &&
-                      selectedSpell.isMagisphere &&
-                      "+ 2 " + t("IP")}
-                  </Typography>
-                )}
-                {selectedSpell && selectedSpell.spellType === "gamble" && (
-                  <Typography variant="h5">
-                    {t("MP x Dice")}:{selectedSpell && selectedSpell.mp}{" "}
-                    {selectedSpell &&
-                      selectedSpell.isMagisphere &&
-                      "+ 2 " + t("IP")}
-                  </Typography>
-                )}
-                <Typography variant="h5">
-                  {(selectedSpell && selectedSpell.spellType === "default") && t("Max Targets")}
-                  {(selectedSpell && selectedSpell.spellType === "gamble") && t("Max Throwable Dices")}
-                  :{" "}
-                  {selectedSpell && selectedSpell.maxTargets}
-                </Typography>
-                <Typography variant="h5">
-                  {t("Target Description")}:{" "}
-                  {selectedSpell && t(selectedSpell.targetDesc)}
-                </Typography>
-                <Typography variant="h5">
-                  {t("Duration")}: {selectedSpell && t(selectedSpell.duration)}
-                </Typography>
-                {selectedSpell &&
-                  selectedSpell.spellType === "default" &&
-                  selectedSpell.isOffensive && (
-                    <Typography variant="h5">
-                      {t("Magic Check") + ": "}
-                      <strong>
-                        <OpenBracket />
-                        {t(attributes[selectedSpell.attr1].shortcaps)}
-                        {t(" + ")}
-                        {t(attributes[selectedSpell.attr2].shortcaps)}
-                        <CloseBracket />
-                      </strong>
-                    </Typography>
-                  )}
-                {selectedSpell && selectedSpell.spellType === "gamble" && (
-                  <Typography variant="h5">
-                    {t("Attribute")}:{" "}
-                    {selectedSpell &&
-                      t(attributes[selectedSpell.attr].shortcaps)}
-                  </Typography>
-                )}
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleOK}
-                  sx={{ marginTop: 2, width: "100%" }}
-                >
-                  OK
-                </Button>
-              </DialogContent>
-            </Dialog>
-            <Dialog
-              open={dialogOpen}
-              onClose={handleDialogClose}
-              aria-labelledby="alert-dialog-title"
-              aria-describedby="alert-dialog-description"
-              PaperProps={{ sx: { width: { xs: "90%", md: "50%" } } }}
-            >
-              <DialogTitle
-                variant="h3"
-                sx={{
-                  backgroundColor:
-                    dialogSeverity === "error"
-                      ? "#bb2124"
-                      : dialogSeverity === "success"
-                      ? "#22bb33"
-                      : "#aaaaaa",
-                }}
-                id="alert-dialog-title"
-              >
-                {t("Spell Rolls")}
-              </DialogTitle>
-              <DialogContent sx={{ marginTop: "10px" }}>
-                <DialogContent id="alert-dialog-description">
-                  {!isRolling ? (
-                    <Grid container alignItems="center" spacing={1}>
-                      <Grid item xs={12}>
-                        <Typography variant="body1">
-                          {selectedSpell?.spellType === "default" && t("Select number of targets from 1 to")}
-                          {selectedSpell?.spellType === "gamble" && t("Select number of dices you want to throw")}
-                          {" "}
-                          {selectedSpell?.maxTargets || 1}:
-                        </Typography>
-                      </Grid>
-                      <Grid item xs={12}>
-                        <Select
-                          value={targets}
-                          onChange={(e) =>
-                            setTargets(parseInt(e.target.value, 10))
-                          }
-                          size="small"
-                          sx={{ width: "100px" }}
-                        >
-                          {Array.from(
-                            { length: selectedSpell?.maxTargets || 1 },
-                            (_, i) => (
-                              <MenuItem key={i} value={i + 1}>
-                                {i + 1}
-                              </MenuItem>
-                            )
-                          )}
-                        </Select>
-                        {useMp && (
-                          <>
-                            <Typography variant="body1">
-                              {t("MP Cost")}
-                              {": "}
-                              {selectedSpell?.mp * targets}
-                            </Typography>
-                            {selectedSpell?.mp * targets >
-                              player.stats.mp.current && (
-                              <Typography variant="body1" color="error">
-                                {t("Not enough MP")}
-                              </Typography>
-                            )}
-                          </>
-                        )}
-                        {selectedSpell?.isMagisphere && useIp && (
-                          <>
-                            <Typography variant="body1">
-                              {t("IP Cost")}
-                              {": "}
-                              {2}
-                            </Typography>
-                            {2 > player.stats.ip.current && (
-                              <Typography variant="body1" color="error">
-                                {t("Not enough IP")}
-                              </Typography>
-                            )}
-                          </>
-                        )}
-                      </Grid>
-                      <Grid item xs={12}>
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              checked={useMp}
-                              onChange={(e) => setUseMp(e.target.checked)}
-                            />
-                          }
-                          label={t("Use MP")}
-                        />
-                      </Grid>
-                      {selectedSpell?.isMagisphere && (
-                        <Grid item xs={12}>
-                          <FormControlLabel
-                            control={
-                              <Checkbox
-                                checked={useIp}
-                                onChange={(e) => setUseIp(e.target.checked)}
-                              />
-                            }
-                            label={t("Use IP")}
-                          />
-                        </Grid>
-                      )}
-                    </Grid>
+                      <Wand2 className="size-4" /> Lançar
+                    </Button>
+                  );
+                  const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} />;
+                  return s.spellType === "gamble" ? (
+                    <GambleCard key={s._key} spell={s} action={action} footer={footer} />
                   ) : (
-                    <>{dialogMessage}</>
-                  )}
-                </DialogContent>
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={handleDialogClose} variant="contained" color="secondary">{t("Close")}</Button>
-                <Button
-                  onClick={
-                    selectedSpell && selectedSpell?.spellType === "default"
-                      ? handleRoll
-                      : handleGambleRoll
-                  }
-                  variant="contained"
-                  color="primary"
-                >
-                  {isRolling ? t("Re-Roll") : t("Roll")}
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Paper>
-        </>
-      )}
-    </>
+                    <SpellDefault
+                      key={s._key}
+                      spell={s}
+                      spellName={s.name}
+                      mp={s.mp}
+                      maxTargets={s.maxTargets}
+                      targetDesc={s.targetDesc}
+                      duration={s.duration}
+                      description={s.description}
+                      isOffensive={s.isOffensive}
+                      attr1={s.attr1}
+                      attr2={s.attr2}
+                      isMagisphere={s.isMagisphere || false}
+                      showInPlayerSheet
+                      isEditMode={false}
+                      collapsible
+                      action={action}
+                      footer={footer}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+          {groups.every((g) => !g.spells.some(match)) && <p className="py-3 text-center text-sm text-muted-foreground">Nenhum feitiço encontrado.</p>}
+        </div>
+      </SectionCard>
+    </div>
   );
 }

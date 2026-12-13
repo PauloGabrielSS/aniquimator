@@ -1,5 +1,5 @@
-import React from "react";
-import { Clock, Cog, Crosshair, Droplet, EyeOff, Pencil, Target, Zap } from "lucide-react";
+import React, { useState } from "react";
+import { ChevronDown, Clock, Cog, Crosshair, Droplet, EyeOff, Pencil, Target, Zap } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
@@ -37,8 +37,11 @@ export default function SpellDefault({
   spell,
   icon,
   action,
+  collapsible = false,
+  footer,
 }) {
   const { t } = useTranslate();
+  const [open, setOpen] = useState(!collapsible);
   const a1 = attributes[attr1]?.shortcaps;
   const a2 = attributes[attr2]?.shortcaps;
   const name = spellName === "New Spell" ? "Novo feitiço" : spellName;
@@ -154,6 +157,17 @@ export default function SpellDefault({
           </TooltipContent>
         </Tooltip>
         {action}
+        {collapsible && description?.trim() && (
+          <button
+            type="button"
+            aria-label={open ? "Recolher descrição" : "Ver descrição"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+          </button>
+        )}
         {isEditMode && (
           <button
             type="button"
@@ -165,11 +179,12 @@ export default function SpellDefault({
           </button>
         )}
       </div>
-      {description?.trim() && (
+      {open && description?.trim() && (
         <div className="mt-2 border-t border-dashed pt-2 text-sm text-foreground/85">
           <Markdown>{description}</Markdown>
         </div>
       )}
+      {footer}
     </article>
   );
 }
