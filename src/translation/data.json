@@ -26017,5 +26017,16 @@
     "es": "Unarmed Strike",
     "pt-BR": "Ataque Desarmado",
     "zh": ""
+  },
+  {
+    "key": "One weapon",
+    "en": "One weapon",
+    "it": "Un’arma equipaggiata",
+    "de": "Eine ausgerüstete Waffe",
+    "pl": "Jedna wyposażona broń",
+    "fr": "Une arme équipée",
+    "es": "Un arma equipada",
+    "pt-BR": "Uma arma",
+    "zh": "一件已装备的武器"
   }
 ]
