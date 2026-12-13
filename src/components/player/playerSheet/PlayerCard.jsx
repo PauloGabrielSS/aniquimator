@@ -456,15 +456,15 @@ export default function PlayerCard({
       sx={
         isCharacterSheet
           ? {
-              borderRadius: "8px",
-              border: "2px solid",
-              borderColor: secondary,
+              borderRadius: "14px",
+              border: "1px solid",
+              borderColor: "divider",
               boxShadow: "none",
             }
           : {
-              borderRadius: "8px",
-              border: "2px solid",
-              borderColor: secondary,
+              borderRadius: "14px",
+              border: "1px solid",
+              borderColor: "divider",
             }
       }
     >
@@ -564,9 +564,9 @@ export default function PlayerCard({
             sx={
               isCharacterSheet
                 ? {
-                    borderRadius: "8px",
-                    border: "2px solid",
-                    borderColor: secondary,
+                    borderRadius: "14px",
+                    border: "1px solid",
+                    borderColor: "divider",
                     display: "flex",
                     marginRight: "0px",
                     boxShadow: "none",

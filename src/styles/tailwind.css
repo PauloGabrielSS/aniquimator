@@ -1,0 +1,125 @@
+/*
+ * Tailwind v4 para os componentes shadcn/ui + Animate UI (src/components/ui).
+ *
+ * O "preflight" (reset global do Tailwind) NÃO é importado: as telas antigas
+ * usam Material UI e quebrariam. O reset abaixo vale só para elementos dos
+ * componentes novos (marcados com data-slot) e para áreas com a classe .tw.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* As cores vêm de variáveis definidas pelo seletor de tema (src/theme). */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Valores iniciais (tema Esmeralda claro) até o JavaScript aplicar o tema escolhido. */
+:root {
+  --radius: 0.75rem;
+  --background: #f7f7f5;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #2f6b5b;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3f1;
+  --secondary-foreground: #1c1917;
+  --muted: #f2f2ef;
+  --muted-foreground: #6f6a65;
+  --accent: #e7f0ed;
+  --accent-foreground: #1c1917;
+  --destructive: #dc2626;
+  --border: #e6e4df;
+  --input: #e6e4df;
+  --ring: #2f6b5b;
+}
+
+@layer base {
+  [data-slot],
+  [data-slot] *,
+  [data-slot]::before,
+  [data-slot]::after,
+  .tw,
+  .tw *,
+  .tw *::before,
+  .tw *::after {
+    box-sizing: border-box;
+    border: 0 solid var(--border);
+  }
+
+  [data-slot] {
+    font-family: var(--font-sans);
+  }
+
+  button[data-slot],
+  .tw button {
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+  }
+
+  .tw h1,
+  .tw h2,
+  .tw h3,
+  .tw h4,
+  .tw p {
+    margin: 0;
+  }
+
+  .tw a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  .tw img,
+  .tw svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  input[data-slot],
+  textarea[data-slot] {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

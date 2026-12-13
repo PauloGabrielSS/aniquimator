@@ -1,0 +1,296 @@
+// Grupos (mesas de RPG). Quem cria é o mestre e dono do grupo.
+// Membros veem as fichas que os outros colocaram no grupo; só o dono de
+// cada ficha pode editá-la.
+
+import { randomBytes, randomInt } from "node:crypto";
+
+export const PALETTES = [
+  "esmeralda",
+  "safira",
+  "neon",
+  "musgo",
+  "carmesim",
+  "obscura",
+  "ambar",
+  "grafite",
+];
+
+export const LIMITS = {
+  name: 60,
+  description: 500,
+  ownedGroups: 30,
+  members: 40,
+  invites: 40,
+};
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O, 1/I
+
+export function newInviteCode() {
+  let code = "";
+  for (let i = 0; i < 8; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  return code;
+}
+
+export const newGroupId = () => "g" + randomBytes(9).toString("base64url");
+
+export const normalizeCode = (code) =>
+  String(code || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+
+export const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+
+export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+
+const SQL = {
+  myGroups: `
+    SELECT g.id, g.owner_uid, g.name, g.description, g.theme, g.invite_code,
+           g.created_at, g.updated_at, m.role
+    FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
+    ORDER BY lower(g.name), g.id`,
+
+  membersOfMyGroups: `
+    SELECT m.group_id, m.uid, m.role, m.joined_at, u.name, u.email, u.picture
+    FROM group_members m LEFT JOIN users u ON u.uid = m.uid
+    WHERE m.group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
+    ORDER BY m.joined_at`,
+
+  invitesOfMyGroups: `
+    SELECT i.group_id, i.email, i.created_at
+    FROM group_invites i JOIN groups g ON g.id = i.group_id
+    WHERE g.owner_uid = $1
+    ORDER BY i.created_at`,
+
+  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at FROM groups WHERE id = $1`,
+
+  byCode: `
+    SELECT g.id, g.name, g.description, g.theme, u.name AS owner_name,
+           (SELECT count(*) FROM group_members m WHERE m.group_id = g.id)::int AS members
+    FROM groups g LEFT JOIN users u ON u.uid = g.owner_uid
+    WHERE g.invite_code = $1`,
+
+  role: `SELECT role FROM group_members WHERE group_id = $1 AND uid = $2`,
+
+  countOwned: `SELECT count(*)::int AS n FROM groups WHERE owner_uid = $1`,
+  countMembers: `SELECT count(*)::int AS n FROM group_members WHERE group_id = $1`,
+  countInvites: `SELECT count(*)::int AS n FROM group_invites WHERE group_id = $1`,
+
+  insert: `
+    INSERT INTO groups (id, owner_uid, name, description, theme, invite_code, created_at, updated_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+    RETURNING id`,
+
+  update: `
+    UPDATE groups SET name = $2, description = $3, theme = $4, updated_at = $5
+    WHERE id = $1 RETURNING id`,
+
+  setCode: `UPDATE groups SET invite_code = $2, updated_at = $3 WHERE id = $1 RETURNING invite_code`,
+
+  touch: `UPDATE groups SET updated_at = $2 WHERE id = $1 RETURNING id`,
+
+  remove: `DELETE FROM groups WHERE id = $1 RETURNING id`,
+
+  addMember: `
+    INSERT INTO group_members (group_id, uid, role, joined_at)
+    VALUES ($1, $2, $3, $4)
+    ON CONFLICT (group_id, uid) DO NOTHING
+    RETURNING uid`,
+
+  removeMember: `DELETE FROM group_members WHERE group_id = $1 AND uid = $2 RETURNING uid`,
+
+  userByEmail: `SELECT uid FROM users WHERE lower(email) = $1 LIMIT 1`,
+
+  addInvite: `
+    INSERT INTO group_invites (group_id, email, invited_by, created_at)
+    VALUES ($1, $2, $3, $4)
+    ON CONFLICT (group_id, email) DO NOTHING
+    RETURNING email`,
+
+  removeInvite: `DELETE FROM group_invites WHERE group_id = $1 AND email = $2 RETURNING email`,
+
+  acceptInvites: `
+    INSERT INTO group_members (group_id, uid, role, joined_at)
+    SELECT group_id, $1, 'player', $3 FROM group_invites WHERE email = $2
+    ON CONFLICT (group_id, uid) DO NOTHING
+    RETURNING group_id`,
+
+  clearInvites: `DELETE FROM group_invites WHERE email = $1 RETURNING group_id`,
+
+  // Muda sempre que o usuário entra/sai de um grupo ou um grupo dele é editado.
+  key: `
+    SELECT COALESCE(string_agg(g.id || ':' || g.updated_at, ',' ORDER BY g.id), '') AS key,
+           COALESCE(string_agg(g.id, ',' ORDER BY g.id), '') AS ids
+    FROM groups g JOIN group_members m ON m.group_id = g.id
+    WHERE m.uid = $1`,
+};
+
+export function createGroupStore(pool, docsSql) {
+  const q = (text, params) => pool.query(text, params);
+  const now = () => Date.now();
+
+  const touch = (groupId) => q(SQL.touch, [groupId, now()]);
+  const unshare = (groupId, ownerUid = null) =>
+    q(docsSql.unshareGroup, [groupId, ownerUid, now()]);
+
+  return {
+    async listForUser(uid) {
+      const [{ rows: groups }, { rows: members }, { rows: invites }] = await Promise.all([
+        q(SQL.myGroups, [uid]),
+        q(SQL.membersOfMyGroups, [uid]),
+        q(SQL.invitesOfMyGroups, [uid]),
+      ]);
+      return groups.map((g) => {
+        const isOwner = g.owner_uid === uid;
+        return {
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          theme: g.theme,
+          ownerUid: g.owner_uid,
+          role: g.role,
+          isOwner,
+          // Só o mestre vê o código e os e-mails (para gerenciar convites).
+          inviteCode: isOwner ? g.invite_code : null,
+          createdAt: Number(g.created_at),
+          updatedAt: Number(g.updated_at),
+          members: members
+            .filter((m) => m.group_id === g.id)
+            .map((m) => ({
+              uid: m.uid,
+              role: m.role,
+              name: m.name || (m.email ? m.email.split("@")[0] : "Jogador"),
+              picture: m.picture || null,
+              email: isOwner ? m.email : undefined,
+              joinedAt: Number(m.joined_at),
+            })),
+          invites: isOwner
+            ? invites.filter((i) => i.group_id === g.id).map((i) => i.email)
+            : [],
+        };
+      });
+    },
+
+    async get(groupId) {
+      const { rows } = await q(SQL.get, [groupId]);
+      return rows[0] || null;
+    },
+
+    async role(groupId, uid) {
+      const { rows } = await q(SQL.role, [groupId, uid]);
+      return rows[0]?.role || null;
+    },
+
+    async preview(code) {
+      const { rows } = await q(SQL.byCode, [normalizeCode(code)]);
+      const r = rows[0];
+      return r
+        ? {
+            id: r.id,
+            name: r.name,
+            description: r.description,
+            theme: r.theme,
+            ownerName: r.owner_name || "Mestre",
+            members: Number(r.members),
+          }
+        : null;
+    },
+
+    async countOwned(uid) {
+      const { rows } = await q(SQL.countOwned, [uid]);
+      return Number(rows[0].n);
+    },
+
+    async create(uid, { name, description, theme }) {
+      const id = newGroupId();
+      const t = now();
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await q(SQL.insert, [id, uid, name, description, theme, newInviteCode(), t]);
+          break;
+        } catch (e) {
+          // Código de convite repetido (muito raro): tenta outro.
+          if (e.code === "23505" && attempt < 4) continue;
+          throw e;
+        }
+      }
+      await q(SQL.addMember, [id, uid, "master", t]);
+      return id;
+    },
+
+    async update(groupId, { name, description, theme }) {
+      await q(SQL.update, [groupId, name, description, theme, now()]);
+    },
+
+    async regenerateCode(groupId) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const { rows } = await q(SQL.setCode, [groupId, newInviteCode(), now()]);
+          return rows[0]?.invite_code;
+        } catch (e) {
+          if (e.code === "23505" && attempt < 4) continue;
+          throw e;
+        }
+      }
+    },
+
+    async remove(groupId) {
+      await unshare(groupId, null);
+      await q(SQL.remove, [groupId]);
+    },
+
+    async countMembers(groupId) {
+      const { rows } = await q(SQL.countMembers, [groupId]);
+      return Number(rows[0].n);
+    },
+
+    async join(groupId, uid) {
+      const { rows } = await q(SQL.addMember, [groupId, uid, "player", now()]);
+      if (rows.length) await touch(groupId);
+      return rows.length > 0;
+    },
+
+    async removeMember(groupId, uid) {
+      const { rows } = await q(SQL.removeMember, [groupId, uid]);
+      if (rows.length) {
+        await unshare(groupId, uid);
+        await touch(groupId);
+      }
+      return rows.length > 0;
+    },
+
+    // Adiciona quem já tem conta; guarda convite para quem ainda não tem.
+    async inviteEmail(groupId, email, invitedBy) {
+      const { rows } = await q(SQL.userByEmail, [email]);
+      if (rows[0]) {
+        const added = await this.join(groupId, rows[0].uid);
+        return { status: added ? "added" : "already-member" };
+      }
+      const { rows: count } = await q(SQL.countInvites, [groupId]);
+      if (Number(count[0].n) >= LIMITS.invites) return { status: "too-many" };
+      const r = await q(SQL.addInvite, [groupId, email, invitedBy, now()]);
+      if (r.rows.length) await touch(groupId);
+      return { status: r.rows.length ? "invited" : "already-invited" };
+    },
+
+    async cancelInvite(groupId, email) {
+      const { rows } = await q(SQL.removeInvite, [groupId, email]);
+      if (rows.length) await touch(groupId);
+      return rows.length > 0;
+    },
+
+    // No login: convites pendentes para este e-mail viram participação.
+    async acceptInvites(uid, email) {
+      const e = normalizeEmail(email);
+      if (!e) return [];
+      const { rows } = await q(SQL.acceptInvites, [uid, e, now()]);
+      await q(SQL.clearInvites, [e]);
+      for (const r of rows) await touch(r.group_id);
+      return rows.map((r) => r.group_id);
+    },
+
+    async key(uid) {
+      const { rows } = await q(SQL.key, [uid]);
+      return { key: rows[0]?.key || "", ids: rows[0]?.ids ? rows[0].ids.split(",") : [] };
+    },
+  };
+}

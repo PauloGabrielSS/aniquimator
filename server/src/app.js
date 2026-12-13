@@ -10,8 +10,25 @@
 //   GET    /api/changes?since=N         -> mudanças desde a sequência N
 //   POST   /api/import                  -> { docs: [{collection,id,data}] }
 //   GET    /api/export                  -> seus documentos
+//
+//   GET    /api/groups                         -> seus grupos (com membros)
+//   POST   /api/groups                         -> cria { name, description, theme }
+//   PATCH  /api/groups/:id                     -> edita (só o mestre)
+//   DELETE /api/groups/:id                     -> exclui (só o mestre)
+//   POST   /api/groups/:id/code                -> gera novo código de convite (mestre)
+//   GET    /api/groups/join/:code              -> prévia do grupo pelo código
+//   POST   /api/groups/join/:code              -> entra no grupo
+//   POST   /api/groups/:id/invites             -> { email } adiciona/convida (mestre)
+//   DELETE /api/groups/:id/invites/:email      -> cancela convite (mestre)
+//   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
+//
+// Privacidade: personagens e NPCs só aparecem para o dono e para quem está
+// num grupo em que a ficha foi colocada (NPCs publicados aparecem para todos).
+// Encontros e rolagens preparadas só para o dono.
 
 import { httpError } from "./auth.js";
+import { SHAREABLE } from "./store.js";
+import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
 const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -65,11 +82,28 @@ function cleanData(data) {
   return copy;
 }
 
-export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
+function cleanText(value, max, what, required = false) {
+  const text = String(value ?? "").trim();
+  if (required && !text) throw httpError(400, `Informe ${what}.`);
+  if (text.length > max) throw httpError(400, `${what} pode ter até ${max} caracteres.`);
+  return text;
+}
+
+function cleanGroupFields(body) {
+  const theme = body.theme == null || body.theme === "" ? null : String(body.theme);
+  if (theme !== null && !PALETTES.includes(theme)) throw httpError(400, "Tema inválido.");
+  return {
+    name: cleanText(body.name, LIMITS.name, "o nome do grupo", true),
+    description: cleanText(body.description, LIMITS.description, "A descrição"),
+    theme,
+  };
+}
+
+export function createApp({ store, groups, auth, allowedOrigin = "*", log = console }) {
   const cors = {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -80,6 +114,134 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
     const user = auth.readSession(token);
     if (!user) throw httpError(401, "Faça login novamente.");
     return user;
+  }
+
+  // Uma ficha só pode ser colocada em grupos dos quais o dono participa.
+  async function withValidGroups(collection, data, uid) {
+    if (!SHAREABLE.includes(collection) || !("groups" in data)) return data;
+    if (!Array.isArray(data.groups)) {
+      delete data.groups;
+      return data;
+    }
+    const { ids } = await groups.key(uid);
+    data.groups = [...new Set(data.groups.filter((g) => typeof g === "string" && ids.includes(g)))];
+    return data;
+  }
+
+  async function loadGroup(id, user, { owner = false } = {}) {
+    checkName(id, "Grupo");
+    const group = await groups.get(id);
+    const role = group ? await groups.role(id, user.uid) : null;
+    if (!group || !role) throw httpError(404, "Grupo não encontrado.");
+    if (owner && group.owner_uid !== user.uid) {
+      throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+    }
+    return group;
+  }
+
+  async function myGroup(id, uid) {
+    return (await groups.listForUser(uid)).find((g) => g.id === id) || null;
+  }
+
+  async function groupRoutes(req, res, p, method, user) {
+    // /api/groups
+    if (p.length === 0) {
+      if (method === "GET") return send(res, 200, { groups: await groups.listForUser(user.uid) }, cors);
+      if (method === "POST") {
+        const fields = cleanGroupFields(await readJson(req));
+        if ((await groups.countOwned(user.uid)) >= LIMITS.ownedGroups) {
+          throw httpError(400, `Você pode criar até ${LIMITS.ownedGroups} grupos.`);
+        }
+        const id = await groups.create(user.uid, fields);
+        return send(res, 201, { group: await myGroup(id, user.uid) }, cors);
+      }
+    }
+
+    // /api/groups/join/:code
+    if (p[0] === "join" && p.length === 2) {
+      const preview = await groups.preview(p[1]);
+      if (!preview) throw httpError(404, "Código de convite inválido ou trocado pelo mestre.");
+      const already = Boolean(await groups.role(preview.id, user.uid));
+      if (method === "GET") return send(res, 200, { group: preview, member: already }, cors);
+      if (method === "POST") {
+        if (!already) {
+          if ((await groups.countMembers(preview.id)) >= LIMITS.members) {
+            throw httpError(400, "Este grupo está cheio.");
+          }
+          await groups.join(preview.id, user.uid);
+        }
+        return send(res, 200, { group: await myGroup(preview.id, user.uid) }, cors);
+      }
+    }
+
+    const id = p[0];
+
+    // /api/groups/:id
+    if (p.length === 1) {
+      if (method === "GET") {
+        await loadGroup(id, user);
+        return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+      }
+      if (method === "PATCH") {
+        const group = await loadGroup(id, user, { owner: true });
+        const body = await readJson(req);
+        const fields = cleanGroupFields({
+          name: body.name ?? group.name,
+          description: body.description ?? group.description,
+          theme: "theme" in body ? body.theme : group.theme,
+        });
+        await groups.update(id, fields);
+        return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+      }
+      if (method === "DELETE") {
+        await loadGroup(id, user, { owner: true });
+        await groups.remove(id);
+        return send(res, 200, { ok: true }, cors);
+      }
+    }
+
+    // /api/groups/:id/code
+    if (p[1] === "code" && p.length === 2 && method === "POST") {
+      await loadGroup(id, user, { owner: true });
+      return send(res, 200, { inviteCode: await groups.regenerateCode(id) }, cors);
+    }
+
+    // /api/groups/:id/invites[/:email]
+    if (p[1] === "invites") {
+      if (p.length === 2 && method === "POST") {
+        await loadGroup(id, user, { owner: true });
+        const email = normalizeEmail((await readJson(req)).email);
+        if (!isEmail(email)) throw httpError(400, "E-mail inválido.");
+        if ((await groups.countMembers(id)) >= LIMITS.members) {
+          throw httpError(400, "Este grupo está cheio.");
+        }
+        const result = await groups.inviteEmail(id, email, user.uid);
+        if (result.status === "too-many") throw httpError(400, "Convites demais pendentes neste grupo.");
+        return send(res, 200, { ...result, group: await myGroup(id, user.uid) }, cors);
+      }
+      if (p.length === 3 && method === "DELETE") {
+        await loadGroup(id, user, { owner: true });
+        await groups.cancelInvite(id, normalizeEmail(p[2]));
+        return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+      }
+    }
+
+    // /api/groups/:id/members/:uid
+    if (p[1] === "members" && p.length === 3 && method === "DELETE") {
+      const group = await loadGroup(id, user);
+      const target = p[2];
+      const isSelf = target === user.uid;
+      if (!isSelf && group.owner_uid !== user.uid) {
+        throw httpError(403, "Só o mestre do grupo pode remover pessoas.");
+      }
+      if (target === group.owner_uid) {
+        throw httpError(400, "O mestre não pode sair do próprio grupo. Exclua o grupo se quiser encerrá-lo.");
+      }
+      await groups.removeMember(id, target);
+      return send(res, 200, { ok: true }, cors);
+    }
+
+    throw httpError(404, "Rota não encontrada.");
   }
 
   async function route(req, res) {
@@ -100,13 +262,16 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
       const body = await readJson(req);
       const user = await auth.verifyNeonToken(body.token);
       await store.upsertUser(user);
+      // O Neon Auth só entrega e-mails confirmados, então dá para aceitar os convites.
+      await groups.acceptInvites(user.uid, user.email);
       return send(res, 200, { token: auth.createSession(user), user }, cors);
     }
 
     const user = requireUser(req);
 
     if (parts[1] === "me" && method === "GET") {
-      return send(res, 200, { user, seq: await store.maxSeq() }, cors);
+      const { key } = await groups.key(user.uid);
+      return send(res, 200, { user, seq: await store.maxSeq(), groupsKey: key }, cors);
     }
 
     if (parts[1] === "docs") {
@@ -114,7 +279,7 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
 
       if (parts.length === 3 && method === "GET") {
         const seq = await store.maxSeq();
-        const docs = await store.listCollection(collection);
+        const docs = await store.listCollection(collection, user.uid);
         return send(res, 200, { seq, docs }, cors);
       }
 
@@ -122,13 +287,19 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
       if (parts.length !== 4) throw httpError(404, "Rota não encontrada.");
 
       if (method === "GET") {
-        const doc = await store.getDoc(collection, id);
-        return send(res, 200, { doc: doc ? { id: doc.id, data: doc.data, seq: doc.seq } : null }, cors);
+        const doc = await store.getVisibleDoc(collection, id, user.uid);
+        return send(
+          res,
+          200,
+          { doc: doc ? { id: doc.id, data: doc.data, seq: doc.seq, owner: doc.owner } : null },
+          cors
+        );
       }
 
       if (method === "PUT") {
         const body = await readJson(req);
-        const result = await store.putDoc(collection, id, user.uid, cleanData(body.data));
+        const data = await withValidGroups(collection, cleanData(body.data), user.uid);
+        const result = await store.putDoc(collection, id, user.uid, data);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
         return send(res, 200, { seq: result.seq }, cors);
       }
@@ -143,9 +314,10 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
     if (parts[1] === "changes" && method === "GET") {
       const since = Math.max(0, Number(url.searchParams.get("since")) || 0);
       const limit = 500;
-      const changes = await store.changesSince(since, limit);
+      const changes = await store.changesSince(since, user.uid, limit);
       const seq = changes.length ? changes[changes.length - 1].seq : since;
-      return send(res, 200, { seq, changes, more: changes.length === limit }, cors);
+      const { key } = await groups.key(user.uid);
+      return send(res, 200, { seq, changes, more: changes.length === limit, groupsKey: key }, cors);
     }
 
     if (parts[1] === "import" && method === "POST") {
@@ -155,10 +327,11 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
       let skipped = 0;
       for (const d of docs) {
         try {
-          const data = cleanData(d.data);
+          const collection = checkName(d.collection, "Coleção");
+          const data = await withValidGroups(collection, cleanData(d.data), user.uid);
           // Fichas importadas passam a ser de quem importou.
           if ("uid" in data) data.uid = user.uid;
-          const r = await store.putDoc(checkName(d.collection, "Coleção"), checkName(String(d.id), "Id"), user.uid, data);
+          const r = await store.putDoc(collection, checkName(String(d.id), "Id"), user.uid, data);
           r.ok ? imported++ : skipped++;
         } catch {
           skipped++;
@@ -166,6 +339,8 @@ export function createApp({ store, auth, allowedOrigin = "*", log = console }) {
       }
       return send(res, 200, { imported, skipped }, cors);
     }
+
+    if (parts[1] === "groups") return groupRoutes(req, res, parts.slice(2), method, user);
 
     if (parts[1] === "export" && method === "GET") {
       return send(res, 200, { user, docs: await store.exportMine(user.uid) }, cors);

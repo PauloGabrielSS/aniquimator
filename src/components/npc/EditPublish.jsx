@@ -105,9 +105,9 @@ export default function EditPublish({
       sx={{
         mt: "4px",
         p: "10px",
-        borderRadius: "8px",
-        border: "2px solid",
-        borderColor: secondary,
+        borderRadius: "14px",
+        border: "1px solid",
+        borderColor: "divider",
       }}
     >
       {/* Show editing options only if user is the creator */}

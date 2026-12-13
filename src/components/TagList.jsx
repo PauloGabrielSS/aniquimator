@@ -80,9 +80,9 @@ const TagList = ({ npc, setNpc }) => {
       elevation={3}
       sx={{
         p: "10px",
-        borderRadius: "8px",
-        border: "2px solid",
-        borderColor: secondary,
+        borderRadius: "14px",
+        border: "1px solid",
+        borderColor: "divider",
       }}
     >
       {/* Label for the tag list */}

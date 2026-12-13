@@ -1,0 +1,49 @@
+// Paletas prontas do Aniquimator. Cada uma parte de UMA cor-base; o resto
+// (tons claros, modo escuro, tema do Material UI) é calculado em build.ts.
+// Todas as bases têm contraste >= 5.5:1 com texto branco (WCAG AA).
+
+export type PaletteId =
+  | "esmeralda"
+  | "safira"
+  | "neon"
+  | "musgo"
+  | "carmesim"
+  | "obscura"
+  | "ambar"
+  | "grafite";
+
+export interface PalettePreset {
+  id: PaletteId;
+  name: string;
+  hint: string;
+  base: string;
+}
+
+export const PALETTES: PalettePreset[] = [
+  { id: "esmeralda", name: "Esmeralda", hint: "Fabula Ultima", base: "#2f6b5b" },
+  { id: "safira", name: "Safira", hint: "Alta Fantasia", base: "#2d4f8c" },
+  { id: "neon", name: "Neon", hint: "Techno Fantasia", base: "#6d3fc0" },
+  { id: "musgo", name: "Musgo", hint: "Fantasia Natural", base: "#4f6b2a" },
+  { id: "carmesim", name: "Carmesim", hint: "Sangue e aço", base: "#a3283b" },
+  { id: "obscura", name: "Obscura", hint: "Trevas", base: "#4a3570" },
+  { id: "ambar", name: "Âmbar", hint: "Deserto e ouro", base: "#a1520b" },
+  { id: "grafite", name: "Grafite", hint: "Neutro", base: "#2b2b30" },
+];
+
+export const DEFAULT_PALETTE: PaletteId = "esmeralda";
+
+export const getPalette = (id?: string | null): PalettePreset =>
+  PALETTES.find((p) => p.id === id) ?? PALETTES[0];
+
+export const isPaletteId = (id: unknown): id is PaletteId =>
+  typeof id === "string" && PALETTES.some((p) => p.id === id);
+
+// Nomes dos temas antigos (salvos no navegador) → paleta nova.
+export const LEGACY_THEMES: Record<string, PaletteId> = {
+  Fabula: "esmeralda",
+  High: "safira",
+  Techno: "neon",
+  Natural: "musgo",
+  Bravely: "carmesim",
+  Obscura: "obscura",
+};

@@ -55,9 +55,9 @@ export default function EditPlayerImmunities({ player, setPlayer, isEditMode }) 
       elevation={3}
       sx={{
         p: 2,
-        borderRadius: "8px",
-        border: "2px solid",
-        borderColor: secondary,
+        borderRadius: "14px",
+        border: "1px solid",
+        borderColor: "divider",
       }}
     >
       <Grid item xs={12}>

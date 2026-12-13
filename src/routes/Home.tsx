@@ -1,188 +1,167 @@
-import React from "react";
-import {
-  Box,
-  Card,
-  CardActionArea,
-  CardContent,
-  Divider,
-  Grid,
-  Link,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import { useNavigate } from "react-router-dom";
-import PersonIcon from "@mui/icons-material/Person";
-import PetsIcon from "@mui/icons-material/Pets";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import SportsMartialArtsIcon from "@mui/icons-material/SportsMartialArts";
-import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
-import CasinoIcon from "@mui/icons-material/Casino";
+import * as React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
+import { ArrowRight, Plus, UsersRound } from "lucide-react";
 import Layout from "../components/Layout";
+import { NAV } from "../components/shell/TopBar";
+import { Button } from "../components/ui/button";
+import { getCurrentUser } from "@local-db/auth";
+import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
+import { getPalette } from "../theme/palettes";
 import { useTranslate } from "../translation/translate";
 import powered_by_fu from "./powered_by_fu.png";
 
-type Tool = {
-  title: string;
-  description: string;
-  link: string;
-  icon: React.ElementType;
+const DESCRIPTIONS: Record<string, string> = {
+  "/pc-gallery": "Fichas dos personagens jogadores",
+  "/groups": "Mesas com os personagens de todos",
+  "/npc-gallery": "Inimigos, chefes e companheiros",
+  "/npc-compedium": "Adversários publicados",
+  "/combat-sim": "PV, PM, turnos e relógios",
+  "/generate": "Itens raros, rituais e projetos",
+  "/roller": "Rolagens compartilhadas",
 };
 
-const tools: Tool[] = [
-  {
-    title: "Personagens",
-    description: "Crie e acompanhe as fichas dos personagens jogadores.",
-    link: "/pc-gallery",
-    icon: PersonIcon,
-  },
-  {
-    title: "Adversários",
-    description: "Monte inimigos, chefes e companheiros com cálculo automático.",
-    link: "/npc-gallery",
-    icon: PetsIcon,
-  },
-  {
-    title: "Compêndio",
-    description: "Encontre adversários publicados pelo grupo.",
-    link: "/npc-compedium",
-    icon: MenuBookIcon,
-  },
-  {
-    title: "Combate",
-    description: "Conduza encontros com PV, PM, turnos, relógios e registro.",
-    link: "/combat-sim",
-    icon: SportsMartialArtsIcon,
-  },
-  {
-    title: "Itens, rituais e projetos",
-    description: "Gere equipamentos raros, rituais e projetos.",
-    link: "/generate",
-    icon: AutoFixHighIcon,
-  },
-  {
-    title: "Dados",
-    description: "Role dados e compartilhe as rolagens da mesa.",
-    link: "/roller",
-    icon: CasinoIcon,
-  },
-];
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
 
-function Home() {
-  const theme = useTheme();
+function GroupsStrip() {
+  const { groups, loaded } = useGroups();
   const navigate = useNavigate();
-  const { t } = useTranslate();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
-  const accent = theme.palette.secondary.main;
-
+  if (!loaded) return null;
   return (
-    <Layout>
-      <Box sx={{ textAlign: "center", mt: 2, mb: 4 }}>
-        <img
-          src="/aniquimator-emblem.svg"
-          alt=""
-          style={{ width: isSmallScreen ? 72 : 96 }}
-        />
-        <Typography variant="h3" component="h1" sx={{ fontWeight: "bold", mt: 1 }}>
-          Aniquimator
-        </Typography>
-        <Typography variant="subtitle1" color="text.secondary">
-          A mesa do grupo para Fabula Ultima — fichas, adversários e combates, salvos a cada alteração.
-        </Typography>
-      </Box>
-
-      <Grid container spacing={3}>
-        {tools.map((tool) => {
-          const Icon = tool.icon;
-          return (
-            <Grid item xs={12} sm={6} md={4} key={tool.link}>
-              <Card
-                elevation={3}
-                sx={{
-                  height: "100%",
-                  borderTop: `4px solid ${accent}`,
-                  transition: "transform 0.2s",
-                  "&:hover": { transform: "translateY(-4px)" },
-                }}
-              >
-                <CardActionArea
-                  sx={{ height: "100%", alignItems: "flex-start" }}
-                  onClick={() => navigate(tool.link, { state: { from: "/" } })}
-                >
-                  <CardContent>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
-                      <Box
-                        sx={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: "12px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          bgcolor: "primary.main",
-                          color: "primary.contrastText",
-                        }}
-                      >
-                        <Icon />
-                      </Box>
-                      <Typography variant="h6" sx={{ fontWeight: "bold" }}>
-                        {tool.title}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" color="text.secondary">
-                      {tool.description}
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Grid>
-          );
-        })}
-      </Grid>
-
-      <Divider sx={{ my: 5 }} />
-
-      {/* Avisos exigidos pela licença de terceiros da Fabula Ultima */}
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: isSmallScreen ? "column" : "row",
-          alignItems: "center",
-          gap: 3,
-          mb: 5,
-        }}
-      >
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            O Aniquimator é uma ferramenta de fãs, não oficial, e não é afiliado à Need Games
-            nem à Rooster Games. Usa regras de Fabula Ultima sob a{" "}
-            <Link
-              href="https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf"
-              target="_blank"
-              rel="noreferrer"
-              underline="hover"
-            >
-              Fabula Ultima Third Party Tabletop License 1.0
-            </Link>
-            . Para jogar, você precisa do livro básico de Fabula Ultima.
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Fabula Ultima é um RPG criado por Emanuele Galletto e publicado pela Need Games.
-            Fabula Ultima é © Need Games e Rooster Games.
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t("Monster Icons are taken from:")}{" "}
-            <Link href="http://www.akashics.moe/" target="_blank" rel="noreferrer" underline="hover">
-              akashics.moe
-            </Link>
-          </Typography>
-        </Box>
-        <Link href="https://need.games/fabula-ultima/" target="_blank" rel="noreferrer">
-          <img src={powered_by_fu} alt="Powered by Fabula Ultima" style={{ maxWidth: 160, height: "auto" }} />
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-foreground">Seus grupos</h2>
+        <Link to="/groups" className="text-xs font-medium text-muted-foreground hover:text-foreground">
+          Ver todos
         </Link>
-      </Box>
-    </Layout>
+      </div>
+      {groups.length ? (
+        <div className="flex gap-3 overflow-x-auto pb-1">
+          {groups.slice(0, 8).map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => navigate(`/groups/${g.id}`)}
+              className="flex min-w-[200px] items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
+            >
+              <span
+                className="size-8 shrink-0 rounded-lg"
+                style={{ background: g.theme ? getPalette(g.theme).base : "var(--muted)" }}
+              />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{g.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {g.members.length} participante{g.members.length === 1 ? "" : "s"}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <UsersRound className="size-4" /> Reúna a mesa num grupo para ver os personagens de todos.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => navigate("/groups")}>
+            <Plus /> Criar ou entrar
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
-export default Home;
+export default function Home() {
+  const { t } = useTranslate();
+  const user = getCurrentUser() as { displayName?: string } | null;
+  const firstName = (user?.displayName || "").split(/[\s@]/)[0];
+
+  return (
+    <Layout>
+      <div className="tw space-y-10">
+        <motion.header
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="space-y-2 pt-2"
+        >
+          <p className="text-sm text-muted-foreground">
+            {greeting()}
+            {firstName ? `, ${firstName}` : ""}.
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            O que vamos jogar hoje?
+          </h1>
+        </motion.header>
+
+        {GROUPS_AVAILABLE && <GroupsStrip />}
+
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-foreground">Ferramentas</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {NAV.map((item, i) => (
+              <motion.div
+                key={item.to}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: 0.05 + i * 0.035 }}
+              >
+                <Link
+                  to={item.to}
+                  state={{ from: "/" }}
+                  className="group flex items-center gap-4 rounded-2xl border bg-card p-4 text-card-foreground outline-none transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.3)] focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)] dark:text-primary">
+                    <item.icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{item.label}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {DESCRIPTIONS[item.to]}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-4 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Avisos exigidos pela licença de terceiros da Fabula Ultima */}
+        <footer className="flex flex-col items-start gap-6 border-t pt-8 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:items-center">
+          <div className="flex-1 space-y-2">
+            <p>
+              O Aniquimator é uma ferramenta de fãs, não oficial, e não é afiliado à Need Games nem à
+              Rooster Games. Usa regras de Fabula Ultima sob a{" "}
+              <a
+                className="underline underline-offset-2 hover:text-foreground"
+                href="https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Fabula Ultima Third Party Tabletop License 1.0
+              </a>
+              . Para jogar, você precisa do livro básico de Fabula Ultima.
+            </p>
+            <p>
+              Fabula Ultima é um RPG criado por Emanuele Galletto e publicado pela Need Games. Fabula
+              Ultima é © Need Games e Rooster Games.
+            </p>
+            <p>
+              {t("Monster Icons are taken from:")}{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="http://www.akashics.moe/" target="_blank" rel="noreferrer">
+                akashics.moe
+              </a>
+            </p>
+          </div>
+          <a href="https://need.games/fabula-ultima/" target="_blank" rel="noreferrer" className="shrink-0 opacity-80 transition-opacity hover:opacity-100">
+            <img src={powered_by_fu} alt="Powered by Fabula Ultima" className="h-auto w-36" />
+          </a>
+        </footer>
+      </div>
+    </Layout>
+  );
+}

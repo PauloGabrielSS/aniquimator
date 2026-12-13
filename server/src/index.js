@@ -10,7 +10,8 @@
 
 import http from "node:http";
 import pg from "pg";
-import { createStore } from "./store.js";
+import { createStore, SQL as DOCS_SQL } from "./store.js";
+import { createGroupStore } from "./groups.js";
 import { createAuth, parseAllowedEmails } from "./auth.js";
 import { createApp } from "./app.js";
 import { poolConfig } from "./db-config.js";
@@ -40,6 +41,7 @@ pool.on("error", (err) => console.warn("Conexão com o banco encerrada:", err.me
 
 const store = createStore(pool);
 await store.migrate();
+const groups = createGroupStore(pool, DOCS_SQL);
 
 const auth = createAuth({
   neonAuthUrl: NEON_AUTH_URL,
@@ -47,7 +49,7 @@ const auth = createAuth({
   allowedEmails,
 });
 
-const server = http.createServer(createApp({ store, auth, allowedOrigin: ALLOWED_ORIGIN }));
+const server = http.createServer(createApp({ store, groups, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
   const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);

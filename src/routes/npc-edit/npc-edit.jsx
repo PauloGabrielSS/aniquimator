@@ -331,9 +331,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <EditBasics npc={npcTemp} setNpc={setNpcTemp} />
@@ -345,9 +345,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <Grid container spacing={2}>
@@ -377,9 +377,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <Grid container>
@@ -398,9 +398,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <EditSpells npc={npcTemp} setNpc={setNpcTemp} />
@@ -412,9 +412,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <Grid container spacing={2}>
@@ -443,9 +443,9 @@ export default function NpcEdit() {
               elevation={3}
               sx={{
                 p: "15px",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             >
               <Probs />

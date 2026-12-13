@@ -110,9 +110,9 @@ export default function PlayerCardShort({
       <Card
         elevation={3}
         sx={{
-          borderRadius: "8px",
-          border: "2px solid",
-          borderColor: secondary,
+          borderRadius: "14px",
+          border: "1px solid",
+          borderColor: "divider",
           boxShadow: "none",
         }}
       >
@@ -214,9 +214,9 @@ export default function PlayerCardShort({
               <Paper
                 elevation={3}
                 sx={{
-                  borderRadius: "8px",
-                  border: "2px solid",
-                  borderColor: secondary,
+                  borderRadius: "14px",
+                  border: "1px solid",
+                  borderColor: "divider",
                   display: "flex",
                   marginRight: "0px",
                   boxShadow: "none",
@@ -317,9 +317,9 @@ export default function PlayerCardShort({
               sx={{
                 marginTop: "10px",
                 padding: "0.5rem",
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
               }}
               justifyContent="center"
               alignItems="center"
@@ -401,9 +401,9 @@ export default function PlayerCardShort({
                 sx={{
                   marginTop: "10px",
                   padding: "0.5rem",
-                  borderRadius: "8px",
-                  border: "2px solid",
-                  borderColor: secondary,
+                  borderRadius: "14px",
+                  border: "1px solid",
+                  borderColor: "divider",
                 }}
               >
                 <Grid container item xs={12} alignItems="center">
@@ -426,9 +426,9 @@ export default function PlayerCardShort({
                   marginTop: "10px",
                   marginBottom: "10px",
                   padding: "0.5rem",
-                  borderRadius: "8px",
-                  border: "2px solid",
-                  borderColor: secondary,
+                  borderRadius: "14px",
+                  border: "1px solid",
+                  borderColor: "divider",
                 }}
               >
                 <Grid container item xs={12}>

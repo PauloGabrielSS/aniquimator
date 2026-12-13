@@ -28,6 +28,8 @@ let flushTimer = null;
 let retryDelay = 2000;
 let flushing = false;
 let pollTimer = null;
+let groupsKey = null; // muda quando entra/sai de grupos ou um grupo é editado
+const groupListeners = new Set();
 
 const keyOf = (collection, id) => `${collection}/${id}`;
 
@@ -223,6 +225,47 @@ export async function flush() {
 
 /* ---------------- Sincronização com o grupo ---------------- */
 
+/** Avisa quando seus grupos mudam (entrou, saiu, mestre editou). */
+export function subscribeGroups(fn) {
+  groupListeners.add(fn);
+  return () => groupListeners.delete(fn);
+}
+
+// Recarrega as coleções abertas: entrar/sair de um grupo muda quais
+// fichas você pode ver, inclusive fichas antigas que não "mudaram".
+async function resyncAll() {
+  for (const name of [...collections.keys()]) {
+    try {
+      const res = await api("GET", `/api/docs/${encodeURIComponent(name)}`);
+      const entry = collections.get(name);
+      if (!entry) continue;
+      const docs = new Map();
+      res.docs.forEach((d) => docs.set(d.id, JSON.stringify(d.data)));
+      applyPendingTo(name, docs);
+      entry.docs = docs;
+      notify(name);
+    } catch (e) {
+      /* fica com o que tem; a próxima mudança tenta de novo */
+    }
+  }
+}
+
+function checkGroupsKey(key) {
+  if (key === undefined || key === groupsKey) return;
+  const first = groupsKey === null;
+  groupsKey = key;
+  if (first) return;
+  resyncAll();
+  groupListeners.forEach((fn) => fn());
+}
+
+/** Chamado pelas telas de grupo depois de entrar/sair/editar. */
+export function groupsChanged() {
+  groupsKey = null; // a próxima consulta só registra a chave nova
+  resyncAll();
+  groupListeners.forEach((fn) => fn());
+}
+
 async function poll() {
   if (!getSession() || document.visibilityState === "hidden" || !lastSeq) return;
   try {
@@ -240,6 +283,7 @@ async function poll() {
       });
       lastSeq = Math.max(lastSeq, res.seq);
       more = res.more;
+      checkGroupsKey(res.groupsKey);
     }
     touched.forEach(notify);
   } catch (e) {
@@ -277,6 +321,7 @@ onSessionChange((s) => {
   // Saiu: limpa a cópia em memória (a fila fica guardada até entrar de novo).
   collections.clear();
   lastSeq = 0;
+  groupsKey = null;
   notifyAll();
 });
 

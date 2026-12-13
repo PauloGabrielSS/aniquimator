@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
+import { muiTheme } from "./theme/build";
+import "./styles/tailwind.css";
 
 import Home from "./routes/Home";
 //import Generator from "./routes/generator/generator";
@@ -16,12 +18,6 @@ import Home from "./routes/Home";
 //import Roller from "./routes/roller/roller";
 //import RollerScoped from "./routes/roller/roller-scoped";
 //import CharacterSheet from "./routes/character-sheet/character-sheet";
-import { lightFabula, darkFabula } from "./themes/Fabula";
-import { lightHigh, darkHigh } from "./themes/High";
-import { lightTechno, darkTechno } from "./themes/Techno";
-import { lightNatural, darkNatural } from "./themes/Natural";
-import { lightBravely, darkBravely } from "./themes/Bravely";
-import { lightObscura, darkObscura } from "./themes/Obscura";
 
 import {
   ThemeProvider as AppThemeProvider,
@@ -30,6 +26,8 @@ import {
 import ErrorBoundary from "./ErrorBoundary";
 import LoginGate from "./components/auth/LoginGate";
 import LoadingPage from "./components/common/LoadingPage";
+import { TooltipProvider } from "./components/ui/tooltip";
+import { Toaster } from "./components/shell/toast";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 
 window.addEventListener("vite:preloadError", (event) => {
@@ -56,34 +54,53 @@ const CombatSimulatorEncounters = React.lazy(() =>
 );
 const Generator = React.lazy(() => import("./routes/generator/generator"));
 const Roller = React.lazy(() => import("./routes/roller/roller"));
+const Groups = React.lazy(() => import("./routes/groups/Groups"));
+const GroupPage = React.lazy(() => import("./routes/groups/GroupPage"));
+const JoinGroup = React.lazy(() => import("./routes/groups/JoinGroup"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 
-const themes = {
-  Fabula: { light: lightFabula, dark: darkFabula },
-  High: { light: lightHigh, dark: darkHigh },
-  Techno: { light: lightTechno, dark: darkTechno },
-  Natural: { light: lightNatural, dark: darkNatural },
-  Bravely: { light: lightBravely, dark: darkBravely },
-  Obscura: { light: lightObscura, dark: darkObscura },
-};
 
 const App = () => {
-  const { selectedTheme, isDarkMode } = useThemeContext();
-  const currentTheme = themes[selectedTheme]
-    ? isDarkMode
-      ? themes[selectedTheme].dark
-      : themes[selectedTheme].light
-    : themes.Fabula.light;
+  const { activePalette, isDarkMode } = useThemeContext();
+  const currentTheme = React.useMemo(
+    () => muiTheme(activePalette, isDarkMode),
+    [activePalette, isDarkMode]
+  );
 
   return (
     <React.StrictMode>
       <ThemeProvider theme={currentTheme}>
         <CssBaseline />
+        <TooltipProvider delayDuration={300}>
         <LoginGate>
         <BrowserRouter>
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route
+                path="/groups"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <Groups />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/groups/:groupId"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <GroupPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/join/:code"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <JoinGroup />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/pc-gallery/:playerId"
                 element={
@@ -176,6 +193,8 @@ const App = () => {
           </ErrorBoundary>
         </BrowserRouter>
         </LoginGate>
+        <Toaster />
+        </TooltipProvider>
       </ThemeProvider>
     </React.StrictMode>
   );

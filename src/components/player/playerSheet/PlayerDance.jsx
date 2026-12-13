@@ -60,9 +60,9 @@ export default function PlayerDance({ player }) {
           <Paper
             elevation={3}
             sx={{
-              borderRadius: "8px",
-              border: "2px solid",
-              borderColor: secondary,
+              borderRadius: "14px",
+              border: "1px solid",
+              borderColor: "divider",
               display: "flex",
             }}
           >

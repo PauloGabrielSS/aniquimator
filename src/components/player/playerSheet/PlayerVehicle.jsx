@@ -328,17 +328,17 @@ export default function PlayerVehicle({
         sx={
           isCharacterSheet
             ? {
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
                 display: "flex",
                 flexDirection: "column",
                 boxShadow: "none",
               }
             : {
-                borderRadius: "8px",
-                border: "2px solid",
-                borderColor: secondary,
+                borderRadius: "14px",
+                border: "1px solid",
+                borderColor: "divider",
                 display: "flex",
               }
         }

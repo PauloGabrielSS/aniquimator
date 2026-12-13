@@ -1,20 +1,10 @@
 import React, { useEffect } from "react";
 import { Container } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
-import AppBar from "./appbar/AppBar";
-import CompactAppBar from "./appbar/CompactAppBar";
-import { useThemeContext } from "../ThemeContext";
+import TopBar from "./shell/TopBar";
+import NpcBarExtras from "./shell/NpcBarExtras";
 import { globalConfirm } from "../utility/globalConfirm";
 import { useTranslate } from "../translation/translate";
-import AutoSaveIndicator from "./common/AutoSaveIndicator";
-
-type ThemeValue =
-  | "Fabula"
-  | "High"
-  | "Techno"
-  | "Natural"
-  | "Bravely"
-  | "Obscura";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -36,19 +26,6 @@ const Layout: React.FC<LayoutProps> = ({
   loading,
 }) => {
   const { t } = useTranslate();
-  const { selectedTheme, isDarkMode, setTheme, toggleDarkMode } =
-    useThemeContext();
-
-  const handleSelectTheme = (theme: ThemeValue) => {
-    setTheme(theme);
-  };
-
-  useEffect(() => {
-    // Ensure theme and mode are in sync with localStorage
-    localStorage.setItem("selectedTheme", selectedTheme);
-    localStorage.setItem("isDarkMode", JSON.stringify(isDarkMode));
-  }, [selectedTheme, isDarkMode]);
-
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -152,36 +129,19 @@ const Layout: React.FC<LayoutProps> = ({
 
   return (
     <>
-      {!loading && (isNpcEdit || isPcEdit) ? (
-        <CompactAppBar
-          isNpcEdit={isNpcEdit}
-          isPcEdit={isPcEdit}
-          selectedTheme={selectedTheme}
-          handleSelectTheme={handleSelectTheme}
-          isDarkMode={isDarkMode}
-          handleToggleDarkMode={toggleDarkMode}
-          showGoBackButton={!isHomepage}
-          handleNavigation={handleNavigation}
-        />
-      ) : (
-        <AppBar
-          isNpcEdit={isNpcEdit}
-          selectedTheme={selectedTheme}
-          handleSelectTheme={handleSelectTheme}
-          isDarkMode={isDarkMode}
-          handleToggleDarkMode={toggleDarkMode}
-          showGoBackButton={!isHomepage}
-          handleNavigation={handleNavigation}
-        />
-      )}
+      <TopBar
+        showBack={!isHomepage}
+        onBack={handleNavigation}
+        compact={!loading && (isNpcEdit || isPcEdit)}
+        extra={!loading && isNpcEdit ? <NpcBarExtras /> : null}
+      />
       {fullWidth ? (
-        <div style={{ marginTop: "5em" }}>{children}</div>
+        <div style={{ paddingTop: 64 }}>{children}</div>
       ) : (
-        <Container style={{ marginTop: "6em", alignItems: "center" }}>
+        <Container maxWidth="lg" style={{ paddingTop: 80, paddingBottom: 48 }}>
           {children}
         </Container>
       )}
-      <AutoSaveIndicator />
     </>
   );
 };

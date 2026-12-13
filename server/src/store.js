@@ -27,7 +27,60 @@ CREATE TABLE IF NOT EXISTS docs (
 
 CREATE INDEX IF NOT EXISTS docs_seq_idx ON docs (seq);
 CREATE INDEX IF NOT EXISTS docs_owner_idx ON docs (owner_uid);
+
+-- Grupos (mesas de RPG): quem é membro vê as fichas que os outros
+-- membros colocaram no grupo (campo "groups" do documento).
+CREATE TABLE IF NOT EXISTS groups (
+  id TEXT PRIMARY KEY,
+  owner_uid TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  theme TEXT,
+  invite_code TEXT NOT NULL UNIQUE,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  uid TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'player',
+  joined_at BIGINT NOT NULL,
+  PRIMARY KEY (group_id, uid)
+);
+CREATE INDEX IF NOT EXISTS group_members_uid_idx ON group_members (uid);
+
+-- Convites por e-mail para quem ainda não entrou no site: viram
+-- participação automaticamente no primeiro login com esse e-mail.
+CREATE TABLE IF NOT EXISTS group_invites (
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  invited_by TEXT NOT NULL,
+  created_at BIGINT NOT NULL,
+  PRIMARY KEY (group_id, email)
+);
+CREATE INDEX IF NOT EXISTS group_invites_email_idx ON group_invites (email);
+CREATE INDEX IF NOT EXISTS users_email_idx ON users (lower(email));
 `;
+
+// Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
+export const SHAREABLE = ["player-personal", "npc-personal"];
+// Coleções que só o dono vê, sempre.
+export const OWNER_ONLY = ["encounters", "rolls-prepared"];
+
+// Condição SQL "o usuário $n pode ver este documento" (alias d).
+export function visibleSql(n) {
+  return `(
+    d.owner_uid = $${n}
+    OR d.collection <> ALL (ARRAY['${[...SHAREABLE, ...OWNER_ONLY].join("','")}'])
+    OR (d.collection = 'npc-personal' AND d.data->>'published' = 'true')
+    OR (
+      d.collection IN ('${SHAREABLE.join("','")}')
+      AND jsonb_typeof(d.data->'groups') = 'array'
+      AND d.data->'groups' ?| ARRAY(SELECT gm.group_id FROM group_members gm WHERE gm.uid = $${n})
+    )
+  )`;
+}
 
 export const SQL = {
   upsertUser: `
@@ -40,8 +93,12 @@ export const SQL = {
   maxSeq: `SELECT COALESCE(MAX(seq), 0)::bigint AS seq FROM docs`,
 
   listCollection: `
-    SELECT id, data, seq FROM docs
-    WHERE collection = $1 AND NOT deleted`,
+    SELECT d.id, d.data, d.seq, d.owner_uid FROM docs d
+    WHERE d.collection = $1 AND NOT d.deleted AND ${visibleSql(2)}`,
+
+  getVisibleDoc: `
+    SELECT d.id, d.data, d.owner_uid, d.seq FROM docs d
+    WHERE d.collection = $1 AND d.id = $2 AND NOT d.deleted AND ${visibleSql(3)}`,
 
   getDoc: `
     SELECT id, data, owner_uid, deleted, seq FROM docs
@@ -67,11 +124,29 @@ export const SQL = {
     WHERE collection = $1 AND id = $2 AND owner_uid = $3 AND NOT deleted
     RETURNING seq`,
 
+  // O que o usuário não pode ver chega como "excluído": assim uma ficha
+  // retirada de um grupo some da tela de quem estava nele.
   changesSince: `
-    SELECT collection, id, data, deleted, seq FROM docs
-    WHERE seq > $1
-    ORDER BY seq
+    SELECT d.collection, d.id, d.seq, d.owner_uid,
+           (d.deleted OR NOT ${visibleSql(3)}) AS hidden,
+           CASE WHEN d.deleted OR NOT ${visibleSql(3)} THEN NULL ELSE d.data END AS data
+    FROM docs d
+    WHERE d.seq > $1
+    ORDER BY d.seq
     LIMIT $2`,
+
+  // Tira um grupo do campo "groups" das fichas (ao sair / excluir o grupo).
+  // $2 NULL = de todos os donos.
+  unshareGroup: `
+    UPDATE docs
+      SET data = jsonb_set(data, '{groups}', (data->'groups') - $1::text),
+          seq = nextval('docs_seq'),
+          updated_at = $3
+    WHERE NOT deleted
+      AND jsonb_typeof(data->'groups') = 'array'
+      AND data->'groups' ? $1::text
+      AND ($2::text IS NULL OR owner_uid = $2::text)
+    RETURNING id`,
 
   exportMine: `
     SELECT collection, id, data, created_at, updated_at FROM docs
@@ -102,16 +177,24 @@ export function createStore(pool) {
       return toNum(rows[0].seq);
     },
 
-    async listCollection(collection) {
-      const { rows } = await q(SQL.listCollection, [collection]);
-      return rows.map((r) => ({ id: r.id, data: r.data, seq: toNum(r.seq) }));
+    // Documentos da coleção que o usuário pode ver.
+    async listCollection(collection, uid) {
+      const { rows } = await q(SQL.listCollection, [collection, uid]);
+      return rows.map((r) => ({ id: r.id, data: r.data, seq: toNum(r.seq), owner: r.owner_uid }));
     },
 
+    // Um documento, sem filtro de visibilidade (uso interno).
     async getDoc(collection, id) {
       const { rows } = await q(SQL.getDoc, [collection, id]);
       const r = rows[0];
       if (!r || r.deleted) return null;
       return { id: r.id, data: r.data, owner: r.owner_uid, seq: toNum(r.seq) };
+    },
+
+    async getVisibleDoc(collection, id, uid) {
+      const { rows } = await q(SQL.getVisibleDoc, [collection, id, uid]);
+      const r = rows[0];
+      return r ? { id: r.id, data: r.data, owner: r.owner_uid, seq: toNum(r.seq) } : null;
     },
 
     // Retorna { ok: true, seq } ou { ok: false } se o dono for outra pessoa.
@@ -134,13 +217,14 @@ export function createStore(pool) {
       return existing ? { ok: false } : { ok: true };
     },
 
-    async changesSince(since, limit = 500) {
-      const { rows } = await q(SQL.changesSince, [since, limit]);
+    async changesSince(since, uid, limit = 500) {
+      const { rows } = await q(SQL.changesSince, [since, limit, uid]);
       return rows.map((r) => ({
         collection: r.collection,
         id: r.id,
-        data: r.deleted ? null : r.data,
-        deleted: r.deleted,
+        data: r.hidden ? null : r.data,
+        deleted: Boolean(r.hidden),
+        owner: r.hidden ? undefined : r.owner_uid,
         seq: toNum(r.seq),
       }));
     },

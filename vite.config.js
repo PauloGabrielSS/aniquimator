@@ -1,31 +1,38 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import svgr from 'vite-plugin-svgr';
-import path from 'path';
+import tailwindcss from "@tailwindcss/vite";
+import svgr from "vite-plugin-svgr";
+import path from "path";
 
 export default defineConfig({
-  plugins: [react(), svgr({
-    svgrOptions: {
-      icon: true,
-    },
-  })],
+  plugins: [
+    react(),
+    // Tailwind v4 (usado pelos componentes shadcn/ui + Animate UI em src/components/ui)
+    tailwindcss(),
+    svgr({
+      svgrOptions: {
+        icon: true,
+      },
+    }),
+  ],
   server: {
     port: 3000,
-    open: true, // Automatically opens the browser
+    open: true,
   },
-  base: "/", // Ensures correct path resolution
+  base: "/",
   resolve: {
     alias: {
-      '@routes': path.resolve(__dirname, 'src/routes'),
-      '@local-db': path.resolve(__dirname, 'src/local-db'),
+      "@": path.resolve(__dirname, "src"),
+      "@routes": path.resolve(__dirname, "src/routes"),
+      "@local-db": path.resolve(__dirname, "src/local-db"),
     },
-    extensions: ['.js', '.jsx', '.ts', '.tsx'],
+    extensions: [".js", ".jsx", ".ts", ".tsx"],
   },
   // sql.js (SQLite em WebAssembly) é CommonJS; o Vite precisa pré-processá-lo.
   optimizeDeps: {
-    include: ['sql.js'],
+    include: ["sql.js"],
   },
   build: {
-    chunkSizeWarningLimit: 500,   
+    chunkSizeWarningLimit: 500,
   },
 });

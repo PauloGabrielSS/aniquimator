@@ -74,9 +74,9 @@ export default function EditPlayerAffinities({
       elevation={3}
       sx={{
         p: "15px",
-        borderRadius: "8px",
-        border: "2px solid",
-        borderColor: secondary,
+        borderRadius: "14px",
+        border: "1px solid",
+        borderColor: "divider",
       }}
     >
       <Grid container>

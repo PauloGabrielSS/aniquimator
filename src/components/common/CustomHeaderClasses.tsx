@@ -36,9 +36,9 @@ const CustomHeaderClasses: React.FC<CustomHeaderClassesProps> = ({
   ? `#ffffff`
   : `#000000`;
 
-  const background = theme.mode === 'dark'
-  ? `#212425`
-  : `#ffffff`;
+  const background = theme.background.paper;
+  const dark = theme.mode === 'dark';
+  const accent = dark ? theme.secondary : theme.primary;
 
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { t } = useTranslate();
@@ -49,13 +49,15 @@ const CustomHeaderClasses: React.FC<CustomHeaderClassesProps> = ({
         variant="h2"
         component="legend"
         sx={{
-          color: theme.white,
-          backgroundColor: theme.primary,
-          textTransform: "uppercase",
-          padding: "5px 10px",
-          borderRadius: type === "top" ? "8px 8px 0 0" : 0,
+          color: dark ? theme.text.primary : theme.primary,
+          backgroundColor: theme.ternary,
+          fontFamily: "Inter, system-ui, sans-serif",
+          fontWeight: 600,
+          padding: "6px 10px",
+          borderRadius: type === "top" ? "12px 12px 0 0" : 0,
+          borderLeft: `3px solid ${accent}`,
           margin: type === "top" ? "-30px 0 0 -30px" : "0 0 0 -30px",
-          fontSize: isMobile ? "1em" : "1.5em",
+          fontSize: isMobile ? "1rem" : "1.125rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -68,7 +70,7 @@ const CustomHeaderClasses: React.FC<CustomHeaderClassesProps> = ({
             sx={{ px: 1, "&:hover": { color: theme.primary } }}
             onClick={editClassName}
           >
-            <Edit fontSize="large" style={{ color: "white" }}/>
+            <Edit style={{ color: accent }}/>
           </IconButton>
         </Tooltip>}
         <div style={{ flex: 1, textAlign: "left", paddingLeft: isEditMode ? 0 : 10 }}>
