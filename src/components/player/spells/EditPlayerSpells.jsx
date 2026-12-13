@@ -174,6 +174,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                 {
                   spellType: spell,
                   name: "New Arcana",
+                  _new: true,
                   domain: "",
                   description: "",
                   domainDesc: "",
@@ -193,6 +194,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                 {
                   spellType: spell,
                   name: "New Arcana",
+                  _new: true,
                   domain: "",
                   description: "",
                   domainDesc: "",
@@ -675,7 +677,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
       const idx = (cls.spells || []).findIndex((sp) => sp && sp._new);
       if (idx >= 0) {
         const { _new, ...clean } = cls.spells[idx];
-        handleEditDefaultSpell(clean, cls.name, idx);
+        if (String(clean.spellType).startsWith("arcanist")) handleEditArcanistSpell(clean, cls.name, idx);
+        else handleEditDefaultSpell(clean, cls.name, idx);
         setPlayer((prev) => ({
           ...prev,
           classes: prev.classes.map((c) =>

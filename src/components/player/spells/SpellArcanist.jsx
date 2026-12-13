@@ -26,6 +26,8 @@ function ArcanaBadge({ arcana, size = "lg" }) {
 
 function Phase({ icon: Icon, label, title, children, tone }) {
   const empty = !children || !String(children).trim();
+  // Títulos genéricos ("Fundir", "Dispensar"…) já aparecem no rótulo.
+  const generic = !title || /^(fundir|merge|pulsar|pulse|dispensar|dismiss)$/i.test(String(title).trim());
   return (
     <div className={cn("rounded-xl border px-3 py-2.5", tone)}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -33,7 +35,7 @@ function Phase({ icon: Icon, label, title, children, tone }) {
           <Icon className="size-3.5" />
           {label}
         </span>
-        {title && <span className="text-sm font-semibold">{title}</span>}
+        {!generic && <span className="text-sm font-semibold">{title}</span>}
       </div>
       <div className="mt-1 text-sm text-foreground/85">{empty ? <span className="text-muted-foreground">—</span> : <Markdown>{children}</Markdown>}</div>
     </div>
@@ -50,6 +52,8 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode }) {
     .map((d) => d.trim())
     .filter(Boolean);
   const name = arcana.name === "New Arcana" ? "Novo Arcano" : arcana.name;
+  // A referência do livro já aparece acima do nome: tira o "(Livro, p. X)" do fim da descrição.
+  const description = String(arcana.description || "").replace(/\s*\([^()]*,\s*p\.\s*\d+\)\s*$/, "");
 
   return (
     <article className={cn("tw mb-3 overflow-hidden rounded-2xl border bg-background/40 text-left", !showInPlayerSheet && "opacity-75")}>
@@ -72,7 +76,7 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode }) {
               </Tooltip>
             )}
           </div>
-          {arcana.description && <p className="mt-0.5 text-sm italic text-muted-foreground">{arcana.description}</p>}
+          {description && <p className="mt-0.5 text-sm italic text-muted-foreground">{description}</p>}
           {domains.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {domains.map((d) => (
