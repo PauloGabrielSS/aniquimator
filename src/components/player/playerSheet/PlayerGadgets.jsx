@@ -1,894 +1,239 @@
 import React, { useState } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  IconButton,
-  Button,
-  Tooltip,
-  Divider,
-  Dialog,
-  DialogContent,
-  DialogActions,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import ReactMarkdown from "react-markdown";
+import { Bot, Check, Crosshair, FlaskConical, Lock, Orbit, Syringe, Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
-import { Info, Casino, CheckCircle } from "@mui/icons-material";
-import SpellTinkererAlchemy from "../spells/SpellTinkererAlchemy";
-import SpellTinkererInfusion from "../spells/SpellTinkererInfusion";
-import SpellTinkererMagitech from "../spells/SpellTinkererMagitech";
+import { AlchemyRoller } from "../spells/SpellTinkererAlchemy";
+import { infusionType } from "../spells/SpellTinkererInfusion";
+import { Md, RANK_LABELS } from "../spells/TinkererParts";
+import { damageType } from "../../../libs/damageTypes";
+import { TypeIcon } from "../stats/types";
 
-const ranks = ["Basic", "Advanced", "Superior"]; // Define ranks
-const elements = ["physical", "wind", "bolt", "earth", "fire", "ice"];
+const CANNON_TYPES = ["physical", "wind", "bolt", "earth", "fire", "ice"];
+
+function Block({ icon: Icon, title, badge, children }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-background/50 p-3">
+      <div className="flex items-center gap-2">
+        <span className="grid size-7 place-items-center rounded-lg bg-primary/15 text-primary">
+          <Icon className="size-4" />
+        </span>
+        <h4 className="text-sm font-bold uppercase tracking-wide">{title}</h4>
+        {badge && <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{badge}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function magicannon(type, equipped) {
+  return {
+    base: { category: "Firearm", name: "Magicannon", cost: 0, att1: "dexterity", att2: "insight", prec: 1, damage: 10, type: "physical", hands: 2, ranged: true, martial: false },
+    name: "Magicannon", category: "Firearm", melee: false, ranged: true, type, hands: 2, att1: "dexterity", att2: "insight",
+    martial: false, damageBonus: false, damageReworkBonus: false, precBonus: false, rework: false, quality: "", qualityCost: "0",
+    totalBonus: 0, selectedQuality: "", cost: 0, damage: 10, prec: 1, damageModifier: 0, precModifier: 0, defModifier: 0,
+    mDefModifier: 0, isEquipped: equipped, dataType: "weapon", magicannon: true,
+  };
+}
+
 export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
+  const [cannonType, setCannonType] = useState("physical");
+  const [equip, setEquip] = useState(true);
+  const [useIp, setUseIp] = useState(true);
+  const [flash, setFlash] = useState(null);
 
-  const [selectedAlchemy, setSelectedAlchemy] = useState(null);
-  const [selectedInfusion, setSelectedInfusion] = useState(null);
-  const [selectedMagitech, setSelectedMagitech] = useState(null);
-  const [openModal, setOpenModal] = useState(false);
+  const all = (player.classes || []).flatMap((c) => (c.spells || []).filter(Boolean));
+  const visible = (type) => all.find((s) => s.spellType === type && s.showInPlayerSheet !== false);
+  const alchemy = visible("tinkerer-alchemy");
+  const infusion = visible("tinkerer-infusion");
+  const magitech = visible("tinkerer-magitech");
+  if (!alchemy && !infusion && !magitech) return null;
 
-  const [openRollAlchemyModal, setOpenRollAlchemyModal] = useState(false);
-  const [openMagicannonModal, setOpenMagicannonModal] = useState(false);
-  const [selectedRank, setSelectedRank] = useState("Basic");
-  const [rolledDice, setRolledDice] = useState([0, 0, 0, 0]); // Array to hold rolled dice values
-  const [rolledResult, setRolledResult] = useState({ combinations: [] });
-  const [useIP, setUseIP] = useState(true);
-
-  const [selectedElement, setSelectedElement] = useState("physical");
-  const [useMagicannonIP, setUseMagicannonIP] = useState(true);
-  const [equipMagicannon, setEquipMagicannon] = useState(true);
-
-  const handleOpenModal = (gadget) => {
-    if (gadget.spellType === "tinkerer-alchemy") {
-      setSelectedAlchemy(gadget);
-    } else if (gadget.spellType === "tinkerer-infusion") {
-      setSelectedInfusion(gadget);
-    } else if (gadget.spellType === "tinkerer-magitech") {
-      setSelectedMagitech(gadget);
-    }
-
-    setOpenModal(true);
+  const ip = player.stats?.ip?.current ?? 0;
+  const mp = player.stats?.mp?.current ?? 0;
+  const can = isEditMode && !!setPlayer;
+  const spendStat = (key, n) =>
+    setPlayer((p) => ({ ...p, stats: { ...p.stats, [key]: { ...p.stats[key], current: Math.max(0, (p.stats[key]?.current || 0) - n) } } }));
+  const done = (id) => {
+    setFlash(id);
+    setTimeout(() => setFlash((f) => (f === id ? null : f)), 1500);
   };
-
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    setSelectedAlchemy(null);
-    setSelectedInfusion(null);
-    setSelectedMagitech(null);
-    setOpenMagicannonModal(false);
-    setSelectedElement("physical");
-    setUseMagicannonIP(true);
-    setEquipMagicannon(true);
-  };
-
-  const handleCloseRollAlchemyModal = () => {
-    setOpenRollAlchemyModal(false);
-    setSelectedAlchemy(null);
-  };
-
-  const handleRollSetup = (alchemy) => {
-    setSelectedAlchemy(alchemy);
-    if (alchemy && alchemy.rank) {
-      setSelectedRank(ranks[alchemy.rank - 1]); // Set selected rank based on alchemy.rank
-    }
-    setOpenRollAlchemyModal(true);
-  };
-
-  const handleRankChange = (event) => {
-    setSelectedRank(event.target.value);
-  };
-
-  const handleRoll = () => {
-    let numDice = 0;
-    let ipCost = 0;
-
-    // Determine number of dice and IP cost based on selected rank
-    if (selectedRank === "Basic") {
-      numDice = 2;
-      ipCost = 3;
-    } else if (selectedRank === "Advanced") {
-      numDice = 3;
-      ipCost = 4;
-    } else if (selectedRank === "Superior") {
-      numDice = 4;
-      ipCost = 5;
-    }
-
-    // Check if player has enough IP
-    if (player.stats.ip.current < ipCost && useIP) {
-      window.electron.alert(
-        t("You don't have enough IP to roll this alchemy!")
-      );
-      return;
-    }
-
-    // Update player's IP
-    if (useIP) {
-      player.stats.ip.current -= ipCost;
-      setPlayer({ ...player });
-    }
-
-    // Simulate rolling the dice
-    const rolledValues = Array.from(
-      { length: numDice },
-      () => Math.floor(Math.random() * 20) + 1
+  const UseButton = ({ id, cost, stat = "ip", label = "Usar", onUse }) => {
+    const have = stat === "ip" ? ip : mp;
+    const pay = stat === "ip" ? useIp : true;
+    const lacking = pay && have < cost;
+    return (
+      <Button
+        size="sm"
+        variant={flash === id ? "secondary" : "outline"}
+        disabled={!can || lacking}
+        title={lacking ? `${stat === "ip" ? "PI" : "PM"} insuficientes` : undefined}
+        onClick={() => {
+          if (pay) spendStat(stat, cost);
+          onUse && onUse();
+          done(id);
+        }}
+      >
+        {flash === id ? <Check className="size-3.5" /> : null}
+        {label} · {cost} {stat === "ip" ? "PI" : "PM"}
+      </Button>
     );
-
-    setRolledDice(rolledValues);
-
-    // Simulate roll and get combinations
-    const rollResult = simulateRoll(rolledValues, selectedAlchemy);
-
-    // Display result or handle further logic as needed
-    console.log("Dice rolled:", rolledValues);
-    console.log("Combinations:", rollResult.combinations);
-
-    // Update state or perform further actions with rollResult
-    setRolledResult(rollResult); // Assuming you have a state setter for rollResult
   };
 
-  // Simulate the roll and return the result
-  const simulateRoll = (diceValues, alchemy) => {
-    const result = {
-      combinations: [],
-    };
-
-    // Iterate over all combinations of dice assignments
-    for (let i = 0; i < diceValues.length; i++) {
-      for (let j = 0; j < diceValues.length; j++) {
-        const targetRoll = diceValues[i];
-        const effectRoll = diceValues[j];
-
-        // Find corresponding targets and effects for the rolled values
-        const matchedTarget = alchemy.targets.find(
-          (target) =>
-            targetRoll >= target.rangeFrom && targetRoll <= target.rangeTo
-        );
-        const matchedEffect = alchemy.effects.find(
-          (effect) => effect.dieValue === effectRoll
-        );
-
-        if (matchedTarget && matchedEffect) {
-          // Create a combination with specific target and effect
-          const combination = {
-            target: matchedTarget.effect,
-            effect: matchedEffect.effect,
-          };
-          result.combinations.push(combination);
-        }
-
-        // Create combinations with any effects
-      }
-    }
-
-    const anyEffects = alchemy.effects.filter(
-      (effect) => effect.dieValue === 0
-    );
-
-    // Combination with specific target and any effect
-    diceValues.forEach((diceValue) => {
-      anyEffects.forEach((anyEffect) => {
-        const targetRoll = diceValue;
-        const matchedTarget = alchemy.targets.find(
-          (target) =>
-            targetRoll >= target.rangeFrom && targetRoll <= target.rangeTo
-        );
-        const combination = {
-          target: matchedTarget.effect,
-          effect: anyEffect.effect,
-        };
-        result.combinations.push(combination);
-      });
-    });
-
-    return result;
-  };
-
-  const magicannonItem = {
-    base: {
-      category: "Firearm",
-      name: "Magicannon",
-      cost: 0,
-      att1: "dexterity",
-      att2: "insight",
-      prec: 1,
-      damage: 10,
-      type: "physical",
-      hands: 2,
-      ranged: true,
-      martial: false,
-    },
-    name: "Magicannon",
-    category: "Firearm",
-    melee: false,
-    ranged: true,
-    type: selectedElement,
-    hands: 2,
-    att1: "dexterity",
-    att2: "insight",
-    martial: false,
-    damageBonus: false,
-    damageReworkBonus: false,
-    precBonus: false,
-    rework: false,
-    quality: "",
-    qualityCost: "0",
-    totalBonus: 0,
-    selectedQuality: "",
-    cost: 0,
-    damage: 10,
-    prec: 1,
-    damageModifier: 0,
-    precModifier: 0,
-    defModifier: 0,
-    mDefModifier: 0,
-    isEquipped: equipMagicannon,
-    dataType: "weapon",
-    magicannon: true,
-  };
-
-  const handleCreateMagicannon = () => {
-    // Use IP if checked
-    if (useMagicannonIP) {
-      // Update player's IP
-      player.stats.ip.current -= 3;
-      setPlayer({ ...player });
-    }
-  
-    // Check if player already has a Magicannon
-    const weapons = player.weapons || [];
-    const hasMagicannon = weapons.some(weapon => weapon.magicannon === true);
-  
-    if (hasMagicannon) {
-      // Delete the existing Magicannon
-      setPlayer(prevPlayer => ({
-        ...prevPlayer,
-        weapons: prevPlayer.weapons ? prevPlayer.weapons.filter(weapon => !weapon.magicannon) : []
-      }));
-    }
-  
-    if (equipMagicannon) {
-      // Unequip any currently equipped weapons or shields
-      setPlayer(prevPlayer => ({
-        ...prevPlayer,
-        weapons: prevPlayer.weapons ? prevPlayer.weapons.map(weapon => ({
-          ...weapon,
-          isEquipped: false
-        })) : [],
-        shields: prevPlayer.shields ? prevPlayer.shields.map(shield => ({
-          ...shield,
-          isEquipped: false
-        })) : []
-      }));
-    }
-  
-    // Add Magicannon weapon to the player weapons
-    setPlayer(prevPlayer => ({
-      ...prevPlayer,
-      weapons: [...(prevPlayer.weapons || []), magicannonItem]
+  const createCannon = () =>
+    setPlayer((p) => ({
+      ...p,
+      weapons: [
+        ...(p.weapons || []).filter((w) => !w.magicannon).map((w) => (equip ? { ...w, isEquipped: false } : w)),
+        magicannon(cannonType, equip),
+      ],
+      shields: equip ? (p.shields || []).map((s) => ({ ...s, isEquipped: false })) : p.shields,
     }));
-  
-    // Close modal
-    handleCloseModal();
-  };
-  
-
-  /* All alchemy spells from all classes */
-  const alchemySpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "tinkerer-alchemy" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.className.localeCompare(b.className));
-
-  const infusionSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "tinkerer-infusion" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.className.localeCompare(b.className));
-
-  const magitechSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "tinkerer-magitech" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.className.localeCompare(b.className));
+  const hasCannon = (player.weapons || []).find((w) => w.magicannon);
+  const magispheres = all.filter((s) => s.spellType === "default" && s.isMagisphere);
+  const mRank = magitech?.rank || 1;
 
   return (
-    <>
-      {(alchemySpells.length > 0 ||
-        infusionSpells.length > 0 ||
-        magitechSpells.length > 0) && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: "#fff",
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("Gadgets")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {alchemySpells.map((alchemy, index) => (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  key={index}
-                  sx={{ display: "flex", alignItems: "stretch" }}
-                >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      {t("Alchemy") +
-                        " (" +
-                        (alchemy.rank ? t(ranks[alchemy.rank - 1]) : "") +
-                        ") " +
-                        " - " +
-                        t(alchemy.className)}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Info")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => handleOpenModal(alchemy)}
-                        >
-                          <Info />
-                        </IconButton>
-                      </Tooltip>
-                      {isEditMode && (
-                        <Tooltip title={t("Roll")}>
-                          <IconButton
-                            sx={{ padding: "0px", marginLeft: "5px" }}
-                            onClick={() => handleRollSetup(alchemy)}
-                          >
-                            <Casino />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </Grid>
-                </Grid>
-              ))}
-              {infusionSpells.map((infusion, index) => (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  key={index}
-                  sx={{ display: "flex", alignItems: "stretch" }}
-                >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      {t("Infusion") +
-                        " (" +
-                        (infusion.rank ? t(ranks[infusion.rank - 1]) : "") +
-                        ") " +
-                        " - " +
-                        t(infusion.className)}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Info")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => handleOpenModal(infusion)}
-                        >
-                          <Info />
-                        </IconButton>
-                      </Tooltip>
-                    </div>
-                  </Grid>
-                </Grid>
-              ))}
-              {magitechSpells.map((magitech, index) => (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  key={index}
-                  sx={{ display: "flex", alignItems: "stretch" }}
-                >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      {t("Magitech") +
-                        " (" +
-                        (magitech.rank ? t(ranks[magitech.rank - 1]) : "") +
-                        ") " +
-                        " - " +
-                        t(magitech.className)}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Info")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => handleOpenModal(magitech)}
-                        >
-                          <Info />
-                        </IconButton>
-                      </Tooltip>
-                    </div>
-                  </Grid>
-                </Grid>
-              ))}
-              {magitechSpells.some((magitech) => magitech.rank >= 2) && (
-                <Grid
-                  item
-                  container
-                  xs={12}
-                  md={6}
-                  sx={{ display: "flex", alignItems: "stretch" }}
-                >
-                  <Grid item xs={10} sx={{ display: "flex" }}>
-                    <Typography
-                      id="spell-left-name"
-                      variant="h2"
-                      sx={{
-                        fontWeight: "bold",
-                        textTransform: "uppercase",
-                        backgroundColor: primary,
-                        padding: "5px",
-                        paddingLeft: "10px",
-                        color: "#fff",
-                        borderRadius: "8px 0 0 8px",
-                        display: "flex",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      {t("Magicannon")}
-                    </Typography>
-                  </Grid>
-                  <Grid
-                    item
-                    xs={2}
-                    sx={{ display: "flex", alignItems: "stretch" }}
-                  >
-                    <div
-                      id="spell-right-controls"
-                      style={{
-                        padding: "10px",
-                        backgroundColor: ternary,
-                        borderRadius: "0 8px 8px 0",
-                        marginRight: "15px",
-                        display: "flex",
-                        alignItems: "center",
-                        flexDirection: "row",
-                      }}
-                      className="spell-right-controls"
-                    >
-                      <Tooltip title={t("Activate")}>
-                        <IconButton
-                          sx={{ padding: "0px" }}
-                          onClick={() => setOpenMagicannonModal(true)}
-                        >
-                          <CheckCircle />
-                        </IconButton>
-                      </Tooltip>
-                    </div>
-                  </Grid>
-                </Grid>
-              )}
-            </Grid>
-            <Dialog
-              open={openModal}
-              onClose={handleCloseModal}
-              PaperProps={{
-                sx: {
-                  width: "80%",
-                  maxWidth: "lg",
-                },
-              }}
-            >
-              <DialogContent>
-                {selectedAlchemy !== null && (
-                  <SpellTinkererAlchemy
-                    alchemy={selectedAlchemy}
-                    isEditMode={false}
-                  />
-                )}
-                {selectedInfusion !== null && (
-                  <SpellTinkererInfusion
-                    infusion={selectedInfusion}
-                    isEditMode={false}
-                  />
-                )}
-                {selectedMagitech !== null && (
-                  <SpellTinkererMagitech
-                    magitech={selectedMagitech}
-                    isEditMode={false}
-                  />
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button variant="contained" color="primary" onClick={handleCloseModal}>
-                  OK
-                </Button>
-              </DialogActions>
-            </Dialog>
-            <Dialog
-              open={openRollAlchemyModal}
-              onClose={handleCloseRollAlchemyModal}
-              PaperProps={{
-                sx: {
-                  width: "80%",
-                  maxWidth: "lg",
-                },
-              }}
-            >
-              <DialogContent>
-                <Typography variant="h2">{t("Alchemy Roll")}</Typography>
+    <div className="tw mt-3">
+      <SectionCard
+        icon={Wrench}
+        title="Invenções"
+        subtitle={`Inventor · ${ip} PI · ${mp} PM`}
+        action={
+          can && (
+            <label className="flex items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} /> Gastar PI
+            </label>
+          )
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {alchemy && (
+            <Block icon={FlaskConical} title="Alquimia" badge={`Grau ${RANK_LABELS[(alchemy.rank || 1) - 1]}`}>
+              <AlchemyRoller
+                alchemy={alchemy}
+                rank={alchemy.rank || 1}
+                spend={can && useIp ? (n) => spendStat("ip", n) : undefined}
+                ip={ip}
+              />
+            </Block>
+          )}
 
-                <Typography variant="h3" sx={{ mt: 2 }}>
-                  {t("Character LVL") + ": " + player.lvl} {" / "}
-                  {t("Current IP") + ": " + player.stats.ip.current}
-                </Typography>
-                <Grid container spacing={2}>
-                  <Grid item xs={8}>
-                    <FormControl fullWidth sx={{ mt: 3 }}>
-                      <InputLabel id="rank-select-label">
-                        {t("Select Rank")}
-                      </InputLabel>
-                      <Select
-                        labelId="rank-select-label"
-                        id="rank-select"
-                        value={selectedRank}
-                        label={t("Select Rank")}
-                        onChange={handleRankChange}
-                      >
-                        {selectedAlchemy &&
-                          selectedAlchemy.rank &&
-                          ranks
-                            .filter(
-                              (rank, index) => index < selectedAlchemy.rank
-                            ) // Filter ranks based on selectedAlchemy.rank
-                            .map((rank, index) => (
-                              <MenuItem key={index} value={rank}>
-                                {t(rank) +
-                                  " (" +
-                                  t("IP Cost") +
-                                  ": " +
-                                  (index + 3) +
-                                  ")"}
-                              </MenuItem>
-                            ))}
-                      </Select>
-                    </FormControl>
-                  </Grid>
-                  <Grid item xs={4}>
-                    <FormControl fullWidth sx={{ mt: 3 }}>
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={useIP}
-                            onChange={(e) => setUseIP(e.target.checked)}
-                          />
-                        }
-                        label={t("Use IP")}
-                      />
-                    </FormControl>
-                  </Grid>
-                </Grid>
-                {/* Display possible combinations based on selectedRank */}
-                {rolledResult && rolledResult.combinations.length > 0 && (
-                  <Typography variant="h3" sx={{ mt: 2 }}>
-                    {t("Rolled Dice")}: {rolledDice.join(", ")}
-                  </Typography>
-                )}
-                {rolledResult && rolledResult.combinations.length > 0 && (
-                  <>
-                    <Typography variant="h3" sx={{ mt: 2 }}>
-                      {t("Combinations")}:
-                    </Typography>
-                    <ol>
-                      {rolledResult &&
-                        rolledResult.combinations &&
-                        (() => {
-                          const allCombinations = rolledResult.combinations.map(
-                            (combination) => ({
-                              target: combination.target,
-                              effect: combination.effect,
-                              combined:
-                                combination.target + " " + combination.effect,
-                            })
-                          );
+          {infusion && (
+            <Block icon={Syringe} title="Infusões" badge="Ao acertar um ataque">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2">
+                {(infusion.effects || []).map((e, i) => {
+                  const locked = (e.infusionRank || 1) > (infusion.rank || 1);
+                  const text = t(e.effect);
+                  const d = infusionType(text);
+                  return (
+                    <div key={i} className={cn("flex flex-col gap-1.5 rounded-lg border p-2.5", locked && "opacity-40")}>
+                      <div className="flex items-center gap-2">
+                        {d ? (
+                          <span className="grid size-6 place-items-center rounded-md [&_svg]:size-3.5" style={{ background: d.color + "22" }}>
+                            <TypeIcon type={d.key} />
+                          </span>
+                        ) : (
+                          <Syringe className="size-4 text-primary" />
+                        )}
+                        <span className="text-sm font-bold">{t(e.name)}</span>
+                        {locked ? (
+                          <Lock className="ml-auto size-3.5 text-muted-foreground" />
+                        ) : (
+                          <span className="ml-auto">
+                            <UseButton id={`inf${i}`} cost={2} />
+                          </span>
+                        )}
+                      </div>
+                      <Md className="text-xs text-muted-foreground">{text}</Md>
+                    </div>
+                  );
+                })}
+              </div>
+            </Block>
+          )}
 
-                          const uniqueCombinations = Array.from(
-                            new Set(
-                              allCombinations.map((item) => item.combined)
-                            )
-                          ).map((combined) =>
-                            allCombinations.find(
-                              (item) => item.combined === combined
-                            )
-                          );
-
-                          uniqueCombinations.sort((a, b) => {
-                            if (a.target < b.target) return -1;
-                            if (a.target > b.target) return 1;
-                            if (a.effect < b.effect) return -1;
-                            if (a.effect > b.effect) return 1;
-                            return 0;
-                          });
-
-                          return (
-                            <>
-                              {uniqueCombinations.map(
-                                (uniqueCombination, index) => (
-                                  <li key={index}>
-                                    <strong>{uniqueCombination.target}</strong>{" "}
-                                    <em>{uniqueCombination.effect}</em>
-                                  </li>
-                                )
-                              )}
-                              {uniqueCombinations.length <
-                                allCombinations.length && (
-                                <Typography
-                                  variant="body1"
-                                  sx={{
-                                    mt: 3,
-                                    fontStyle: "italic",
-                                    fontWeight: "bold",
-                                  }}
-                                >
-                                  {t("Only unique combinations are shown")}.
-                                </Typography>
-                              )}
-                            </>
-                          );
-                        })()}
-                    </ol>
-                  </>
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  variant="contained"
-                  onClick={handleCloseRollAlchemyModal}
-                  color="secondary"
-                >
-                  {t("Cancel")}
-                </Button>
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleRoll} /*onClick={handleRoll}*/
-                >
-                  {t("Roll")}
-                </Button>
-              </DialogActions>
-            </Dialog>
-            <Dialog
-              open={openMagicannonModal}
-              onClose={handleCloseModal}
-              PaperProps={{
-                sx: {
-                  width: "80%",
-                  maxWidth: "lg",
-                },
-              }}
-            >
-              <DialogContent>
-                <Typography variant="h2">{t("Magicannon")}</Typography>
-                <div
-                  style={{
-                    borderBottom: "1px solid black",
-                    marginBottom: "10px",
-                  }}
-                >
-                  <ReactMarkdown>
-                    {t(
-                      "Magicannon_desc1"
-                    )}
-                  </ReactMarkdown>
-                  <ReactMarkdown>
-                    {t(
-                      "Magicannon_desc2"
-                    )}
-                  </ReactMarkdown>
+          {magitech && (
+            <Block icon={Bot} title="Magitecnologia" badge={`Grau ${RANK_LABELS[mRank - 1]}`}>
+              <div className="grid gap-2 lg:grid-cols-3">
+                {/* Controle */}
+                <div className="flex flex-col gap-2 rounded-lg border p-2.5">
+                  <div className="flex items-center gap-2">
+                    <Bot className="size-4 text-primary" />
+                    <span className="text-sm font-bold">{t("Magitech Override")}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">Teste Oposto 【AST + AST】 contra um constructo soldado próximo; controla até o fim da cena.</p>
+                  <div className="mt-auto"><UseButton id="override" cost={10} stat="mp" /></div>
                 </div>
-                <Typography variant="body1">
-                  {t(
-                    "Do you want to create a new Magicannon? Creating a new Magicannon will replace any current Magicannon."
+
+                {/* Magicanhão */}
+                <div className={cn("flex flex-col gap-2 rounded-lg border p-2.5", mRank < 2 && "opacity-40")}>
+                  <div className="flex items-center gap-2">
+                    <Crosshair className="size-4 text-primary" />
+                    <span className="text-sm font-bold">{t("Magicannon")}</span>
+                    {mRank < 2 && <Lock className="ml-auto size-3.5" />}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Precisão 【DES + AST】 +1 · Dano 【RA + 10】 · duas mãos · à distância</p>
+                  {mRank >= 2 && (
+                    <>
+                      <div className="flex flex-wrap gap-1">
+                        {CANNON_TYPES.map((k) => {
+                          const dt = damageType(k);
+                          const on = cannonType === k;
+                          return (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setCannonType(k)}
+                              className={cn("flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "opacity-70 hover:opacity-100")}
+                              style={on ? { borderColor: dt.color, background: dt.color + "22", color: dt.color } : undefined}
+                            >
+                              <TypeIcon type={k} /> {dt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <label className="flex items-center gap-1.5 text-xs">
+                        <input type="checkbox" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
+                      </label>
+                      {hasCannon && (
+                        <span className="text-[11px] text-muted-foreground">
+                          Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
+                        </span>
+                      )}
+                      <div className="mt-auto"><UseButton id="cannon" cost={3} label="Criar" onUse={createCannon} /></div>
+                    </>
                   )}
-                </Typography>
-                {/* Select type of damage from elements const */}
-                <Select
-                  value={selectedElement}
-                  onChange={(e) => setSelectedElement(e.target.value)}
-                >
-                  {elements.map((element) => (
-                    <MenuItem key={element} value={element}>
-                      {t(element)}
-                    </MenuItem>
-                  ))}
-                </Select>
-                {/* Select if you want to use the IP */}
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={useMagicannonIP}
-                      onChange={(e) => setUseMagicannonIP(e.target.checked)}
-                    />
-                  }
-                  label={t("Use IP")}
-                />
-                {/* Select if you want to automatically equip the magicannon */}
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={equipMagicannon}
-                      onChange={(e) => setEquipMagicannon(e.target.checked)}
-                    />
-                  }
-                  label={t("Equip Magicannon after creation")}
-                />
-              </DialogContent>
-              <DialogActions>
-                <Button
-                  variant="contained"
-                  color="secondary"
-                  onClick={handleCloseModal}
-                >
-                  {t("Cancel")}
-                </Button>
-                <Button
-                  variant="contained"
-                  onClick={handleCreateMagicannon}
-                  disabled={useMagicannonIP && player.stats.ip.current < 3}
-                  color="primary"
-                >
-                  {t("Create Magicannon")}
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Paper>
-        </>
-      )}
-    </>
+                </div>
+
+                {/* Magisferas */}
+                <div className={cn("flex flex-col gap-2 rounded-lg border p-2.5", mRank < 3 && "opacity-40")}>
+                  <div className="flex items-center gap-2">
+                    <Orbit className="size-4 text-primary" />
+                    <span className="text-sm font-bold">{t("Magispheres")}</span>
+                    {mRank < 3 && <Lock className="ml-auto size-3.5" />}
+                  </div>
+                  {mRank >= 3 &&
+                    (magispheres.length ? (
+                      <ul className="flex flex-col gap-1.5">
+                        {magispheres.map((s, i) => (
+                          <li key={i} className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1">
+                            <span className="min-w-0 flex-1 truncate text-xs font-semibold">{t(s.name)}</span>
+                            <UseButton id={`ms${i}`} cost={2} label="Criar" />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Nenhuma magisfera. Adicione feitiços marcados como magisfera na aba Feitiços.</p>
+                    ))}
+                </div>
+              </div>
+            </Block>
+          )}
+        </div>
+      </SectionCard>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } fr
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS, damageColor } from "./TinkererParts";
+import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
 const DICE = [2, 3, 4];
 const MIX = ["básica", "avançada", "superior"];
@@ -42,32 +42,144 @@ function Die({ value, role, onClick, disabled }) {
   );
 }
 
+/**
+ * Rolagem de mistura: rola os d20, o jogador escolhe um dado para o alvo e um
+ * dado (ou um efeito "Qualquer") para o efeito. `spend` (opcional) gasta os PI.
+ */
+export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
+  const { t } = useTranslate();
+  const targets = alchemy.targets || [];
+  const effects = alchemy.effects || [];
+  const anyEffects = effects.filter((e) => e.dieValue === 0);
+  const [mix, setMix] = useState(rank);
+  const [dice, setDice] = useState([]);
+  const [tIdx, setTIdx] = useState(null);
+  const [eIdx, setEIdx] = useState(null);
+  const [anyIdx, setAnyIdx] = useState(null);
+  const [useIp, setUseIp] = useState(true);
+  const cost = mix + 2;
+  const short = spend && useIp && ip != null && ip < cost;
+
+  React.useEffect(() => setMix((m) => Math.min(m, rank) || rank), [rank]);
+
+  const tVal = tIdx != null ? dice[tIdx] : null;
+  const eVal = eIdx != null ? dice[eIdx] : null;
+  const tRow = tVal != null ? targets.find((r) => tVal >= r.rangeFrom && tVal <= r.rangeTo) : null;
+  const eRow = anyIdx != null ? anyEffects[anyIdx] : eVal != null ? effects.find((r) => r.dieValue === eVal) : null;
+  React.useEffect(() => { onResult && onResult(tRow || null, eRow || null); }, [tRow, eRow]); // eslint-disable-line
+
+  const roll = () => {
+    if (short) return;
+    if (spend && useIp) spend(cost);
+    setDice(Array.from({ length: DICE[mix - 1] || 2 }, d20));
+    setTIdx(null);
+    setEIdx(null);
+    setAnyIdx(null);
+  };
+  const pick = (i) => {
+    if (i === tIdx) return setTIdx(null);
+    if (i === eIdx) return setEIdx(null);
+    if (tIdx == null) setTIdx(i);
+    else if (eIdx == null && anyIdx == null) setEIdx(i);
+  };
+  const pickAny = (i) => {
+    setEIdx(null);
+    setAnyIdx(anyIdx === i ? null : i);
+  };
+  const effectDone = eIdx != null || anyIdx != null;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Dices className="size-4 text-primary" />
+        <span className="text-sm font-bold uppercase tracking-wide">Preparar mistura</span>
+        <div className="flex gap-1">
+          {MIX.slice(0, rank).map((m, i) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMix(i + 1)}
+              className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", mix === i + 1 ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
+            >
+              {m} · {i + 3} PI
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {spend && (
+            <label className="flex items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} className="accent-[var(--color-primary)]" />
+              Gastar {cost} PI{ip != null ? ` (tem ${ip})` : ""}
+            </label>
+          )}
+          <Button size="sm" onClick={roll} disabled={short}>
+            {dice.length ? <RotateCcw className="size-4" /> : <Dices className="size-4" />}
+            {dice.length ? "Rolar de novo" : `Rolar ${DICE[mix - 1]}d20`}
+          </Button>
+        </div>
+      </div>
+      {short && <span className="text-xs font-medium text-red-500">PI insuficientes para esta mistura.</span>}
+      {dice.length > 0 ? (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            {dice.map((v, i) => (
+              <Die
+                key={i}
+                value={v}
+                role={i === tIdx ? "target" : i === eIdx ? "effect" : null}
+                onClick={() => pick(i)}
+                disabled={tIdx != null && effectDone && i !== tIdx && i !== eIdx}
+              />
+            ))}
+            <span className="text-xs text-muted-foreground">
+              {tIdx == null ? "Clique no dado para o ALVO" : !effectDone ? "Agora o dado para o EFEITO, ou um efeito “Qualquer”" : "Clique de novo para trocar"}
+            </span>
+          </div>
+          {anyEffects.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold uppercase text-muted-foreground">Efeito {t("Any")}:</span>
+              {anyEffects.map((e, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => pickAny(i)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs transition-colors",
+                    anyIdx === i ? "border-solid border-emerald-500 bg-emerald-500/15 font-semibold" : "hover:bg-muted"
+                  )}
+                >
+                  {t(e.effect)}
+                  <DamageChips text={t(e.effect)} />
+                </button>
+              ))}
+            </div>
+          )}
+          {(tRow || eRow) && (
+            <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
+              <Sparkles className="mr-1 inline size-4 text-primary" />
+              <b>{tRow ? t(tRow.effect) : "…"}</b> {eRow ? t(eRow.effect) : "…"}
+              {eRow && <DamageChips text={t(eRow.effect)} className="mt-1.5" />}
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Role os dados e escolha qual vai para o alvo e qual para o efeito. Os efeitos “{t("Any")}” podem ser escolhidos no lugar do dado de efeito.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTargets, onEditEffects, isEditMode }) {
   const { t } = useTranslate();
   const rank = alchemy.rank || 1;
   const hidden = alchemy.showInPlayerSheet === false;
   const targets = alchemy.targets || [];
   const effects = alchemy.effects || [];
-  const [dice, setDice] = useState([]);
-  const [tIdx, setTIdx] = useState(null);
-  const [eIdx, setEIdx] = useState(null);
-
-  const roll = () => {
-    setDice(Array.from({ length: DICE[rank - 1] || 2 }, d20));
-    setTIdx(null);
-    setEIdx(null);
-  };
-  const pick = (i) => {
-    if (i === tIdx) return setTIdx(null);
-    if (i === eIdx) return setEIdx(null);
-    if (tIdx == null) setTIdx(i);
-    else if (eIdx == null) setEIdx(i);
-  };
-  const tVal = tIdx != null ? dice[tIdx] : null;
-  const eVal = eIdx != null ? dice[eIdx] : null;
-  const tRow = tVal != null ? targets.find((r) => tVal >= r.rangeFrom && tVal <= r.rangeTo) : null;
-  const eRow = eVal != null ? effects.find((r) => r.dieValue === eVal) : null;
   const anyEffects = effects.filter((e) => e.dieValue === 0);
+  const [hl, setHl] = useState([null, null]);
+  const [tRow, eRow] = hl;
 
   return (
     <div className="tw flex flex-col gap-4">
@@ -98,48 +210,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
         })}
       </div>
 
-      {/* Rolagem */}
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
-        <PartTitle
-          icon={Dices}
-          right={
-            <Button size="sm" onClick={roll}>
-              {dice.length ? <RotateCcw className="size-4" /> : <Dices className="size-4" />}
-              {dice.length ? "Rolar de novo" : `Preparar mistura (${DICE[rank - 1]}d20)`}
-            </Button>
-          }
-        >
-          Preparar mistura {MIX[rank - 1]}
-        </PartTitle>
-        {dice.length > 0 ? (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              {dice.map((v, i) => (
-                <Die
-                  key={i}
-                  value={v}
-                  role={i === tIdx ? "target" : i === eIdx ? "effect" : null}
-                  onClick={() => pick(i)}
-                  disabled={tIdx != null && eIdx != null && i !== tIdx && i !== eIdx}
-                />
-              ))}
-              <span className="text-xs text-muted-foreground">
-                {tIdx == null ? "Clique no dado para o ALVO" : eIdx == null ? "Agora o dado para o EFEITO" : "Clique de novo para trocar"}
-              </span>
-            </div>
-            {(tRow || eRow) && (
-              <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
-                <Sparkles className="mr-1 inline size-4 text-primary" />
-                <b>{tRow ? t(tRow.effect) : "…"}</b>{" "}
-                {eRow ? t(eRow.effect) : "…"}
-                {eRow && <DamageChips text={t(eRow.effect)} className="mt-1.5" />}
-              </div>
-            )}
-          </>
-        ) : (
-          <p className="text-xs text-muted-foreground">Role os dados aqui mesmo e escolha qual vai para o alvo e qual para o efeito.</p>
-        )}
-      </div>
+      <AlchemyRoller alchemy={alchemy} rank={rank} onResult={(a, b) => setHl([a, b])} />
 
       {/* Alvos */}
       <div className="flex flex-col gap-2">
@@ -175,7 +246,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
         {anyEffects.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {anyEffects.map((e, i) => (
-              <span key={i} className="flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs">
+              <span key={i} className={cn("flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs", e === eRow && "border-solid border-emerald-500 bg-emerald-500/10")}>
                 <span className="rounded bg-foreground px-1.5 py-px text-[10px] font-bold uppercase text-background">{t("Any")}</span>
                 {t(e.effect)}
                 <DamageChips text={t(e.effect)} />
@@ -188,13 +259,11 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             .filter((e) => e.dieValue !== 0)
             .map((e, i) => {
               const text = t(e.effect);
-              const color = damageColor(text);
               const hit = e === eRow;
               return (
                 <li
                   key={i}
                   className={cn("flex items-start gap-3 rounded-lg border p-2 text-sm transition-colors", hit && "border-emerald-500 bg-emerald-500/10")}
-                  style={color ? { borderLeft: `3px solid ${color}` } : undefined}
                 >
                   <span className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/15 text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-300">
                     {e.dieValue}

@@ -208,7 +208,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
 
         {(eq.armor.length > 0 || eq.shields.length > 0 || eq.accessories.length > 0) && (
           <Section icon={Shield} title="Proteção e acessórios">
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid items-start gap-2 md:grid-cols-2 xl:grid-cols-3">
               {eq.armor.map((a, i) => (
                 <ArmorCard key={`a${i}`} item={a} icon={Shirt} kind="Armadura" t={t} muted={eq.hasArmorModule} />
               ))}

@@ -7,7 +7,7 @@ import { TypeIcon } from "../stats/types";
 import { HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
 /** Tipo de dano da infusão: a palavra em negrito ("se torna **gelo**"). */
-function infusionType(text) {
+export function infusionType(text) {
   const bold = [...String(text).toLowerCase().matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
   for (const w of bold) {
     const d = DAMAGE_TYPES.find((x) => x.key !== "physical" && x.re.test(w));

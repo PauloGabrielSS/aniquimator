@@ -22,12 +22,14 @@ export const damageType = (key) => DAMAGE_TYPES.find((d) => d.key === key) || nu
 export function detectDamageTypes(text) {
   const t = String(text || "").toLowerCase();
   const found = [];
-  const re = /danos?\s+(?:de\s+|do\s+|da\s+)?([a-zà-ú]+(?:\s+[a-zà-ú]+)?)/g;
+  const re = /danos?\s+((?:(?:de|do|da|dos|das)\s+)?[a-zà-ú]+(?:\s*(?:,|\be\b|\bou\b)\s*(?:(?:de|do|da)\s+)?[a-zà-ú]+)*)/g;
   let m;
   while ((m = re.exec(t))) {
     const words = m[1];
-    for (const d of DAMAGE_TYPES) {
-      if (d.re.test(words) && !found.includes(d.key)) found.push(d.key);
+    for (const w of words.split(/\s*(?:,|\be\b|\bou\b)\s*/)) {
+      for (const d of DAMAGE_TYPES) {
+        if (d.re.test(w) && !found.includes(d.key)) found.push(d.key);
+      }
     }
   }
   return found;

@@ -124,7 +124,7 @@ export default function PlayerSkills({ player }) {
               <span className="rounded-md bg-muted px-1.5 py-px text-[10px] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />
             </p>
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className="grid items-start gap-2 md:grid-cols-2">
               {g.skills.map((s, i) => (
                 <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} />
               ))}
