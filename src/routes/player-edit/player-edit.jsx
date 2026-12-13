@@ -527,6 +527,8 @@ export default function PlayerEdit() {
                   />
                   <PlayerTherioforms
                     player={playerTemp}
+                    setPlayer={setPlayerTemp}
+                    isEditMode={isOwner}
                   />
                   <PlayerGourmet
                     player={playerTemp}

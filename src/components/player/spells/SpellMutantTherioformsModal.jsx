@@ -1,297 +1,95 @@
-import { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  TextField,
-  FormControlLabel,
-  Switch,
-} from "@mui/material";
+import React, { useEffect, useState } from "react";
+import { Check, Plus, Search, Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import { Close, Delete } from "@mui/icons-material";
-import CustomTextarea from "../../common/CustomTextarea";
+import { THERIOFORMS, FormBadge, FormCard } from "./mutantParts";
 
-const availableTherioforms = [
-  {
-    name: "mutant_therioform_amphibia",
-    genoclepsis: "mutant_therioform_amphibia_geno",
-    description: "mutant_therioform_amphibia_desc",
-  },
-  {
-    name: "mutant_therioform_arpaktida",
-    genoclepsis: "mutant_therioform_arpaktida_geno",
-    description: "mutant_therioform_arpaktida_desc",
-  },
-  {
-    name: "mutant_therioform_dynamotheria",
-    genoclepsis: "mutant_therioform_dynamotheria_geno",
-    description: "mutant_therioform_dynamotheria_desc",
-  },
-  {
-    name: "mutant_therioform_electrophora",
-    genoclepsis: "mutant_therioform_electrophora_geno",
-    description: "mutant_therioform_electrophora_desc",
-  },
-  {
-    name: "mutant_therioform_neurophagoida",
-    genoclepsis: "mutant_therioform_neurophagoida_geno",
-    description: "mutant_therioform_neurophagoida_desc",
-  },
-  {
-    name: "mutant_therioform_placophora",
-    genoclepsis: "mutant_therioform_placophora_geno",
-    description: "mutant_therioform_placophora_desc",
-  },
-  {
-    name: "mutant_therioform_pneumophora",
-    genoclepsis: "mutant_therioform_pneumophora_geno",
-    description: "mutant_therioform_pneumophora_desc",
-  },
-  {
-    name: "mutant_therioform_polypoda",
-    genoclepsis: "mutant_therioform_polypoda_geno",
-    description: "mutant_therioform_polypoda_desc",
-  },
-  {
-    name: "mutant_therioform_pterotheria",
-    genoclepsis: "mutant_therioform_pterotheria_geno",
-    description: "mutant_therioform_pterotheria_desc",
-  },
-  {
-    name: "mutant_therioform_pyrophora",
-    genoclepsis: "mutant_therioform_pyrophora_geno",
-    description: "mutant_therioform_pyrophora_desc",
-  },
-  {
-    name: "mutant_therioform_tachytheria",
-    genoclepsis: "mutant_therioform_tachytheria_geno",
-    description: "mutant_therioform_tachytheria_desc",
-  },
-  {
-    name: "mutant_therioform_toxicophora",
-    genoclepsis: "mutant_therioform_toxicophora_geno",
-    description: "mutant_therioform_toxicophora_desc",
-  },
-  {
-    name: "mutant_therioform_custom_name",
-    genoclepsis: "",
-    description: "",
-    customName: "",
-  },
-];
-
-export default function SpellMutantTherioformsModal({
-  open,
-  onClose,
-  onSave,
-  mutant,
-}) {
+/** Escolher as terioformas aprendidas (Teriomorfose ensina uma por nível). */
+export default function SpellMutantTherioformsModal({ open, onClose, onSave, mutant }) {
   const { t } = useTranslate();
-  const [currentTherioforms, setCurrentTherioforms] = useState(mutant?.therioforms || []);
-  const [showInPlayerSheet, setShowInPlayerSheet] = useState(
-    mutant ? !!mutant.showInPlayerSheet : true
-  );
+  const [current, setCurrent] = useState(mutant?.therioforms || []);
+  const [show, setShow] = useState(mutant ? mutant.showInPlayerSheet !== false : true);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (mutant) {
-      setShowInPlayerSheet(!!mutant.showInPlayerSheet);
+    if (open) {
+      setCurrent(mutant?.therioforms || []);
+      setShow(mutant ? mutant.showInPlayerSheet !== false : true);
+      setQ("");
     }
-    setCurrentTherioforms(mutant?.therioforms || []);
-  }, [mutant]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleAddTherioform = () => {
-    setCurrentTherioforms([
-      ...currentTherioforms,
-      {
-        name: "mutant_therioform_custom_name",
-        genoclepsis: "",
-        description: "",
-        customName: "",
-      },
-    ]);
-  };
-
-  const handleTherioformChange = (index, field, value) => {
-    const updatedTherioforms = [...currentTherioforms];
-
-    if (field === "name") {
-      const selectedTherioform = availableTherioforms.find((therioform) => therioform.name === value);
-
-      if (selectedTherioform) {
-        updatedTherioforms[index] = {
-          ...selectedTherioform,
-          customName:
-            selectedTherioform.name === "mutant_therioform_custom_name"
-              ? updatedTherioforms[index].customName
-              : "",
-        };
-      }
-    } else {
-      updatedTherioforms[index][field] = value;
-    }
-
-    setCurrentTherioforms(updatedTherioforms);
-  };
-
-  const handleDeleteTherioform = (index) => {
-    setCurrentTherioforms(currentTherioforms.filter((_, i) => i !== index));
-  };
-
-  const handleSave = () => {
-    onSave(mutant.index, {
-      ...mutant,
-      therioforms: currentTherioforms,
-      showInPlayerSheet: showInPlayerSheet,
-    });
-  };
+  const owned = new Set(current.map((f) => f.name));
+  const catalog = THERIOFORMS.filter((f) => {
+    const s = q.trim().toLowerCase();
+    return !s || t(f.name).toLowerCase().includes(s) || t(f.description).toLowerCase().includes(s) || t(f.genoclepsis).toLowerCase().includes(s);
+  });
+  const toggle = (f) => setCurrent((c) => (c.some((x) => x.name === f.name) ? c.filter((x) => x.name !== f.name) : [...c, { ...f, customName: "" }]));
+  const setCustom = (i, patch) => setCurrent((c) => c.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const save = () => onSave(mutant.index, { ...mutant, therioforms: current, showInPlayerSheet: show });
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "lg" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("mutant_edit")}
-      </DialogTitle>
-      <Button
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </Button>
-      <DialogContent>
-        <Grid container spacing={2}>
-          {currentTherioforms.map((therioform, index) => (
-            <Grid
-              item
-              xs={12}
-              sm={12}
-              md={12}
-              lg={12}
-              key={index}
-              container
-              spacing={1}
-              alignItems="flex-start"
-            >
-              <Grid item xs={12} sm={4}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("mutant_therioform_type")}</InputLabel>
-                  <Select
-                    value={therioform.name}
-                    onChange={(e) =>
-                      handleTherioformChange(index, "name", e.target.value)
-                    }
-                  >
-                    {availableTherioforms.map((availableTherioform) => (
-                      <MenuItem key={availableTherioform.name} value={availableTherioform.name}>
-                        {availableTherioform.name === "mutant_therioform_custom_name"
-                          ? t("mutant_therioform_custom")
-                          : t(availableTherioform.name)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Terioformas</DialogTitle>
+          <DialogDescription>Sempre que adquirir Teriomorfose, você aprende uma terioforma (Atlas: Techno Fantasy, p. 155–156).</DialogDescription>
+        </DialogHeader>
 
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  label={t("mutant_genoclepsis_suggestions")}
-                  value={
-                    therioform.name === "mutant_therioform_custom_name"
-                      ? therioform.genoclepsis || ""
-                      : t(therioform.genoclepsis)
-                  }
-                  onChange={(e) =>
-                    handleTherioformChange(index, "genoclepsis", e.target.value)
-                  }
-                  readOnly={therioform.name !== "mutant_therioform_custom_name"}
-                  multiline
-                  rows={2}
-                />
-              </Grid>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-auto text-sm font-semibold">Aprendidas: {current.length}</span>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha</label>
+        </div>
 
-              {therioform.name === "mutant_therioform_custom_name" && (
-                <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label={t("mutant_therioform_custom_name")}
-                    value={therioform.customName}
-                    onChange={(e) =>
-                      handleTherioformChange(index, "customName", e.target.value)
-                    }
-                  />
-                </Grid>
-              )}
+        {current.map((f, i) => [f, i]).filter(([f]) => f.name === "mutant_therioform_custom_name").map(([f, i]) => (
+          <div key={i} className="flex flex-col gap-2 rounded-xl border border-dashed p-3">
+            <div className="flex items-center gap-2">
+              <FormBadge name={f.name} size="sm" />
+              <input value={f.customName || ""} onChange={(e) => setCustom(i, { customName: e.target.value })} placeholder="Nome da terioforma" className="h-8 flex-1 rounded-md border bg-background px-2 text-sm" />
+              <button type="button" onClick={() => setCurrent((c) => c.filter((_, j) => j !== i))} className="rounded p-1.5 text-muted-foreground hover:text-red-500" aria-label="Remover"><Trash2 className="size-4" /></button>
+            </div>
+            <input value={f.genoclepsis || ""} onChange={(e) => setCustom(i, { genoclepsis: e.target.value })} placeholder="Sugestões de Genoclepse" className="h-8 rounded-md border bg-background px-2 text-sm" />
+            <textarea value={f.description || ""} onChange={(e) => setCustom(i, { description: e.target.value })} rows={2} placeholder="Efeito" className="rounded-md border bg-background px-2 py-1.5 font-[inherit] text-sm" />
+          </div>
+        ))}
 
-              <Grid item xs={12} sm={3}>
-                <CustomTextarea
-                  label={t("mutant_therioform_description")}
-                  value={
-                    therioform.name === "mutant_therioform_custom_name" ? therioform.description : t(therioform.description)
-                  }
-                  readOnly={therioform.name !== "mutant_therioform_custom_name"}
-                  onChange={(e) =>
-                    therioform.name === "mutant_therioform_custom_name" &&
-                    handleTherioformChange(index, "description", e.target.value)
-                  }
-                />
-              </Grid>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" className="h-9 rounded-md border bg-background pl-8 pr-2 text-sm" />
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setCurrent((c) => [...c, { name: "mutant_therioform_custom_name", customName: "", genoclepsis: "", description: "" }])}>
+            <Plus className="size-4" /> Terioforma própria
+          </Button>
+        </div>
 
-              <Grid item xs={12} sm={1}>
-                <Button
-                  onClick={() => handleDeleteTherioform(index)}
-                  variant="outlined"
-                  color="error"
-                  sx={{ minWidth: "auto", padding: 1 }}
-                >
-                  <Delete />
-                </Button>
-              </Grid>
-            </Grid>
-          ))}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
+          {catalog.map((f) => {
+            const has = owned.has(f.name);
+            return (
+              <FormCard
+                key={f.name}
+                form={f}
+                active={has}
+                action={
+                  <Button size="sm" variant={has ? "secondary" : "outline"} onClick={() => toggle(f)} className={cn("shrink-0", has && "text-lime-700 dark:text-lime-300")}>
+                    {has ? <><Check className="size-3.5" /> Aprendida</> : <><Plus className="size-3.5" /> Aprender</>}
+                  </Button>
+                }
+              />
+            );
+          })}
+        </div>
 
-          <Grid item xs={12}>
-            <Button onClick={handleAddTherioform} variant="outlined" fullWidth>
-              {t("mutant_add")}
-            </Button>
-          </Grid>
-
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={showInPlayerSheet}
-                  onChange={(e) => setShowInPlayerSheet(e.target.checked)}
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-        </Grid>
+        <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex justify-end gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar</Button>
+        </div>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button onClick={handleSave} variant="contained">
-          {t("Save")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

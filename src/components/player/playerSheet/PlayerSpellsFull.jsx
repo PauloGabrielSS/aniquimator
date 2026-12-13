@@ -159,6 +159,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "therioform" && (
                           <SpellMutant
                             mutant={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}

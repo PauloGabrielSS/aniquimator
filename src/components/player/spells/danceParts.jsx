@@ -41,9 +41,10 @@ export function DanceBadge({ name, active, size = "md" }) {
 
 export function DurationChip({ dan, t }) {
   const lasting = isLasting(dan);
-  const label = dan.name === "dance_custom_name" ? dan.duration || "—" : t(dan.duration);
+  const full = dan.name === "dance_custom_name" ? dan.duration || "—" : t(dan.duration);
+  const label = lasting ? "Até seu próximo turno" : "Instantânea";
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", lasting ? "bg-sky-500/12 text-sky-700 dark:text-sky-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300")}>
+    <span title={full} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold", lasting ? "bg-sky-500/12 text-sky-700 dark:text-sky-300" : "bg-amber-500/12 text-amber-700 dark:text-amber-300")}>
       {lasting ? <Clock className="size-3" /> : <Zap className="size-3" />}
       {label}
     </span>

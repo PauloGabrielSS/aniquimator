@@ -1709,6 +1709,9 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                               onEditTherioforms={() =>
                                 handleEditMutantTherioforms(spell, cls.name, index)
                               }
+                              onUpdate={(patch) => handleDeckUpdate(cls.name, index, patch)}
+                              setPlayer={setPlayer}
+                              player={player}
                               isEditMode={isEditMode}
                             />
                           )}

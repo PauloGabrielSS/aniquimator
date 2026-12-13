@@ -1,10 +1,11 @@
 import React from "react";
-import { Backpack, Droplet } from "lucide-react";
+import { Backpack, Droplet, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const KIND = {
   mp: { color: "#0284c7", icon: Droplet, unit: "PM" },
   ip: { color: "#059669", icon: Backpack, unit: "PI" },
+  hp: { color: "#e11d48", icon: Heart, unit: "PV" },
 };
 
 /**

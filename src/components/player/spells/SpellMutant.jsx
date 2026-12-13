@@ -1,254 +1,38 @@
-import React from "react";
-import {
-  Typography,
-  Grid,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Button,
-} from "@mui/material";
-import { VisibilityOff, ExpandMore, Transform } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import React, { useState } from "react";
+import { ChevronDown, EyeOff, Info, Pencil, Settings2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
+import { MutantPanel } from "./mutantParts";
 
-function ThemedSpellMutant({ mutant, onEditTherioforms, isEditMode, onEdit }) {
+/** Mutante na aba Feitiços. */
+export default function SpellMutant({ mutant, onEditTherioforms, isEditMode, onEdit, onUpdate, setPlayer, player }) {
   const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const gradientColor = isDarkMode ? "#1f1f1f" : "#fff";
-
-  const showInPlayerSheet =
-    mutant.showInPlayerSheet || mutant.showInPlayerSheet === undefined;
-
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
-
-  const components = {
-    p: ({ ...props }) => <p style={inlineStyles} {...props} />,
-  };
-
+  const [rules, setRules] = useState(false);
+  const hidden = mutant.showInPlayerSheet === false;
   return (
-    <>
-      <Accordion sx={{ marginY: 1 }}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-            <Transform />
-          </Icon>
-          <Typography variant="h4">{t("mutant_details")}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <ReactMarkdown>{t("mutant_details_1")}</ReactMarkdown>
-        </AccordionDetails>
-      </Accordion>
-      {isEditMode && (
-        <Grid
-          item
-          xs
-          style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-        >
-          <Button
-            onClick={onEdit}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("mutant_therioforms")}
-          </Button>
-          <Button
-            onClick={onEditTherioforms}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("mutant_settings_modal")}
-          </Button>
-          {!showInPlayerSheet && (
-            <Tooltip title={t("mutant_therioforms_not_shown_tooltip")}>
-              <Icon>
-                <VisibilityOff style={{ color: "black" }} />
-              </Icon>
-            </Tooltip>
-          )}
-        </Grid>
-      )}
-
-      {/* THERIOFORMS */}
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: "20px",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-              minHeight: "40px",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-              }}
-            >
-              {t("mutant_therioform")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-              minHeight: "40px",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-              }}
-            >
-              {t("mutant_genoclepsis_suggestions")}
-            </Typography>
-          </Grid>
-        </Grid>
+    <div className="tw flex flex-col gap-3">
+      <div className="rounded-xl border bg-muted/30">
+        <button type="button" onClick={() => setRules((r) => !r)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium">
+          <Info className="size-4 text-primary" /> Como a Teriomorfose funciona
+          <ChevronDown className={cn("ml-auto size-4 transition-transform", rules && "rotate-180")} />
+        </button>
+        {rules && (
+          <div className="flex flex-col gap-1.5 px-4 pb-3 text-sm text-muted-foreground [&_p]:m-0">
+            <p>Use uma ação e gaste um terço dos seus PV atuais (para baixo) para manifestar até duas terioformas que aprendeu (Atlas: Techno Fantasy, p. 155).</p>
+            <ReactMarkdown>{t("mutant_details_1")}</ReactMarkdown>
+          </div>
+        )}
       </div>
-
-      {mutant.therioforms && mutant.therioforms.length === 0 ? (
-        <Typography
-          sx={{
-            padding: "3px 17px",
-            textAlign: "center",
-            color: theme.primary,
-            borderBottom: `1px solid ${theme.secondary}`,
-            fontStyle: "italic",
-          }}
-        >
-          {t("No therioforms available")}
-        </Typography>
-      ) : (
-        mutant.therioforms &&
-        mutant.therioforms.map((therioform, i) => (
-          <React.Fragment key={i}>
-            <div
-              style={{
-                background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-                padding: "3px 17px",
-                display: "flex",
-                justifyContent: "space-between",
-                borderTop: `1px solid ${theme.secondary}`,
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs={6}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography
-                    fontWeight="bold"
-                    style={{ flexGrow: 1, marginRight: "5px" }}
-                  >
-                    {therioform.name === "mutant_therioform_custom_name"
-                      ? therioform.customName
-                      : t(therioform.name)}
-                  </Typography>
-                </Grid>
-                <Grid
-                  item
-                  xs={6}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {therioform.name === "mutant_therioform_custom_name"
-                      ? therioform.genoclepsis
-                      : t(therioform.genoclepsis)}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-              {isEditMode && (
-                <Grid
-                  item
-                  xs
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexShrink: 0,
-                    minHeight: 34,
-                  }}
-                ></Grid>
-              )}
-            </div>
-            <Grid
-              container
-              justifyContent="flex-start"
-              sx={{
-                background: "transparent",
-                padding: "3px 17px",
-                marginBottom: "6px",
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs={12}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {therioform.name === "mutant_therioform_custom_name"
-                      ? therioform.description
-                      : t(therioform.description)}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-            </Grid>
-          </React.Fragment>
-        ))
+      {isEditMode && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={onEditTherioforms}><Pencil className="size-4" /> Escolher terioformas</Button>
+          {onEdit && <Button size="sm" variant="outline" onClick={onEdit}><Settings2 className="size-4" /> Configurar</Button>}
+          {hidden && <span className="flex items-center gap-1 text-xs text-muted-foreground"><EyeOff className="size-3.5" /> Oculto na ficha</span>}
+        </div>
       )}
-    </>
-  );
-}
-
-export default function SpellMutant(props) {
-  const theme = useCustomTheme();
-  return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellMutant {...props} />
-    </ThemeProvider>
+      <MutantPanel data={mutant} player={player} onUpdate={isEditMode ? onUpdate : null} setPlayer={isEditMode ? setPlayer : null} editable={isEditMode} />
+    </div>
   );
 }
