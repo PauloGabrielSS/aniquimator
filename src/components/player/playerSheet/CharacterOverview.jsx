@@ -270,6 +270,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
 
   // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
   const [selection, setSelection] = useState([]);
+  const [mod, setMod] = useState(0); // modificador escolhido antes de rolar
   const [roll, setRoll] = useState(null);
   const [photoOpen, setPhotoOpen] = useState(false);
 
@@ -287,12 +288,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       if (i !== -1) return sel.filter((_, k) => k !== i);
       return sel.length >= MAX_DICE ? sel : [...sel, short];
     });
-  const doRoll = (sel = selection) => {
+  const doRoll = (sel = selection, m = mod) => {
     if (!sel.length) return;
-    const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })));
+    const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })), m);
     setRoll({ ...r, selection: sel });
+    setMod(0);
     shareRoll(player, {
       title: `Teste de ${sel.join(" + ")}`,
+      text: r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : undefined,
       dice: r.dice,
       total: r.total,
       totalLabel: "Resultado",
@@ -671,10 +674,15 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         selection={selection}
         sizes={sizes}
         onRoll={() => doRoll()}
-        onClear={() => setSelection([])}
+        onClear={() => {
+          setSelection([]);
+          setMod(0);
+        }}
+        mod={mod}
+        onModChange={setMod}
         onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
       />
-      <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.selection)} />
+      <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.selection, roll.mod)} />
     </section>
   );
 }

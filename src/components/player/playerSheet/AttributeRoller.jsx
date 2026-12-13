@@ -1,22 +1,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Copy, Dices, RotateCcw, X } from "lucide-react";
+import { Copy, Dices, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export const MAX_DICE = 4;
 
-/** Rola os dados dos atributos escolhidos. dice: [{ attr, size }] */
-export function rollDice(dice) {
+/** Rola os dados dos atributos escolhidos. dice: [{ attr, size }]; mod: bônus/penalidade fixo. */
+export function rollDice(dice, mod = 0) {
   const results = dice.map((d) => ({ ...d, value: Math.floor(Math.random() * d.size) + 1 }));
   const values = results.map((r) => r.value);
   const two = results.length === 2;
   return {
     id: Date.now() + Math.random(),
     dice: results,
-    total: values.reduce((a, b) => a + b, 0),
+    mod: Number(mod) || 0,
+    total: values.reduce((a, b) => a + b, 0) + (Number(mod) || 0),
     high: Math.max(...values),
     // Regras do Livro Básico: crítico com dois dados iguais de 6 ou mais;
     // falha crítica com dois 1.
@@ -29,9 +30,45 @@ export function rollDice(dice) {
  * Barra flutuante (canto inferior direito) com os atributos selecionados.
  * selection: ["DES", "AST"]; dice: { DES: 8, ... } (dados atuais)
  */
-export function RollBar({ selection, sizes, onRoll, onClear, onDouble }) {
+export const fmtMod = (m) => (m > 0 ? `+${m}` : m < 0 ? `−${Math.abs(m)}` : "");
+
+/** Modificador antes de rolar: botões − / + e campo para digitar. */
+function ModStepper({ value, onChange }) {
+  const set = (v) => onChange(Math.max(-99, Math.min(99, Math.trunc(Number(v) || 0))));
+  return (
+    <div className="flex items-center rounded-xl border bg-background" title="Modificador (bônus ou penalidade)">
+      <Button variant="ghost" size="icon-sm" className="rounded-r-none" onClick={() => set(value - 1)} aria-label="Diminuir modificador">
+        <Minus />
+      </Button>
+      <input
+        inputMode="numeric"
+        value={value === 0 ? "" : value > 0 ? `+${value}` : String(value)}
+        placeholder="±0"
+        onChange={(e) => {
+          const raw = e.target.value.replace(/[^0-9-]/g, "");
+          set(raw === "" || raw === "-" ? 0 : raw);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp") (e.preventDefault(), set(value + 1));
+          if (e.key === "ArrowDown") (e.preventDefault(), set(value - 1));
+        }}
+        className={cn(
+          "h-7 w-10 bg-transparent text-center text-sm font-semibold tabular-nums outline-none placeholder:text-muted-foreground/60",
+          value > 0 && "text-emerald-600 dark:text-emerald-400",
+          value < 0 && "text-rose-600 dark:text-rose-400"
+        )}
+        aria-label="Modificador"
+      />
+      <Button variant="ghost" size="icon-sm" className="rounded-l-none" onClick={() => set(value + 1)} aria-label="Aumentar modificador">
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
+export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange }) {
   const reduce = useReducedMotion();
-  const label = selection.map((s) => `${s} d${sizes[s]}`).join(" + ");
+  const label = selection.map((s) => `${s} d${sizes[s]}`).join(" + ") + (mod ? ` ${fmtMod(mod)}` : "");
   return createPortal(
     <AnimatePresence>
       {selection.length > 0 && (
@@ -55,6 +92,7 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble }) {
               <Copy /> Dobrar
             </Button>
           )}
+          {onModChange && <ModStepper value={mod} onChange={onModChange} />}
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">
             <X />
           </Button>
@@ -105,7 +143,9 @@ export function RollResultDialog({ roll, onClose, onReroll }) {
       <DialogContent className="tw sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Teste de {title}</DialogTitle>
-          <DialogDescription>{roll ? roll.dice.map((d) => `d${d.size}`).join(" + ") : ""}</DialogDescription>
+          <DialogDescription>
+            {roll ? roll.dice.map((d) => `d${d.size}`).join(" + ") + (roll.mod ? ` ${fmtMod(roll.mod)}` : "") : ""}
+          </DialogDescription>
         </DialogHeader>
         {roll && (
           <div className="space-y-4">
@@ -148,7 +188,10 @@ export function RollResultDialog({ roll, onClose, onReroll }) {
                     <div className="rounded-xl border p-3">
                       <div className="text-[11px] font-semibold text-muted-foreground">RESULTADO</div>
                       <div className="text-3xl font-bold tabular-nums">{roll.total}</div>
-                      <div className="text-[11px] text-muted-foreground">{roll.dice.map((d) => d.value).join(" + ")}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {roll.dice.map((d) => d.value).join(" + ")}
+                        {roll.mod ? <span className={roll.mod > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}> {fmtMod(roll.mod)}</span> : null}
+                      </div>
                     </div>
                     <div className="rounded-xl border p-3">
                       <div className="text-[11px] font-semibold text-muted-foreground">ROLAGEM ALTA</div>
