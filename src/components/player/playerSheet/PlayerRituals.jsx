@@ -1,656 +1,285 @@
-import React, { useState } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  Divider,
-  Checkbox,
-  FormControlLabel,
-  Button,
-  FormControl,
-  FormLabel,
-  RadioGroup,
-  Radio,
-  Input,
-  InputLabel,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import React, { useMemo, useState } from "react";
+import { Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
+import attributes from "../../../libs/attributes";
+import { DISCIPLINES, ritualDisciplines } from "../../../libs/ritualDisciplines";
 import Clock from "./Clock";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
 
-export default function PlayerRituals({
-  player,
-  clockSections,
-  setClockSections,
-  clockState,
-  setClockState,
-  isEditMode,
-  isCharacterSheet,
-}) {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const custom = useCustomTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
+// Livro Básico, Rituais (p. 119–121): potência define PM, ND e seções do relógio; área multiplica o PM.
+const POWERS = [
+  { id: "minor", label: "Menor", pm: 20, nd: 7, clock: 4, ex: "Lampejo, bloquear passagem, quebrar vidro" },
+  { id: "medium", label: "Média", pm: 30, nd: 10, clock: 6, ex: "Ilusão, tratar doença, localizar algo" },
+  { id: "major", label: "Maior", pm: 40, nd: 13, clock: 6, ex: "Sentir pensamentos, dissipar maldição, mudar o clima" },
+  { id: "extreme", label: "Extrema", pm: 50, nd: 16, clock: 8, ex: "Enfraquecer um deus, evitar uma catástrofe" },
+];
+const AREAS = [
+  { id: "individual", label: "Individual", mult: 1, ex: "Uma criatura, um objeto, uma árvore" },
+  { id: "small", label: "Pequena", mult: 2, ex: "Algumas pessoas, um cômodo, uma casa" },
+  { id: "large", label: "Grande", mult: 3, ex: "Uma multidão, um galeão, um salão" },
+  { id: "huge", label: "Enorme", mult: 4, ex: "Uma fortaleza, um lago, uma aldeia" },
+];
 
-  const [power, setPower] = useState("minor");
-  const [area, setArea] = useState("individual");
-  const [ingredient, setIngredient] = useState(false);
-  const [itemHeld, setItemHeld] = useState(false);
-  const [dlReduction, setDLReduction] = useState(2);
-  const [fastRitual, setFastRitual] = useState(false);
+const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+function attrDie(player, key) {
+  const s = player.statuses || {};
+  const a = player.attributes || {};
+  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.filter((k) => s[k]).length * 2, 6, 12);
+  if (key === "dexterity") return calc(a.dexterity, ["slow", "enraged"], ["dexUp"]);
+  if (key === "insight") return calc(a.insight, ["dazed", "enraged"], ["insUp"]);
+  if (key === "might") return calc(a.might, ["weak", "poisoned"], ["migUp"]);
+  return calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]);
+}
+const short = (k) => attributes[k]?.shortcaps || attributes[k === "will" ? "willpower" : k]?.shortcaps || "?";
 
-  const ingredientMod = ingredient ? 0.5 : 1;
-  const itemHeldMod = itemHeld ? dlReduction : 0;
-
-  function calcPM() {
-    return powerPMs[power] * areaPMs[area] * ingredientMod;
-  }
-
-  function calcLD() {
-    return powerLDs[power] - itemHeldMod;
-  }
-
-  function calcClock() {
-    let clockValue = powerClocks[power];
-    if (fastRitual && clockValue >= 6) {
-      clockValue -= 2;
-    }
-    return clockValue;
-  }
-
-  const hasRitualism = player.classes.some(
-    (playerClass) => playerClass.benefits.rituals.ritualism
-  );
-
-  const hasSpiritism = player.classes.some((playerClass) =>
-    playerClass.skills.some(
-      (skill) =>
-        skill.currentLvl > 0 && skill.specialSkill === "Ritual Spiritism"
-    )
-  );
-
-  const hasArcanism = player.classes.some((playerClass) =>
-    playerClass.skills.some(
-      (skill) =>
-        skill.currentLvl > 0 && skill.specialSkill === "Ritual Arcanism"
-    )
-  );
-
-  const hasElementalism = player.classes.some((playerClass) =>
-    playerClass.skills.some(
-      (skill) =>
-        skill.currentLvl > 0 && skill.specialSkill === "Ritual Elementalism"
-    )
-  );
-
-  const hasEntropism = player.classes.some((playerClass) =>
-    playerClass.skills.some(
-      (skill) =>
-        skill.currentLvl > 0 && skill.specialSkill === "Ritual Entropism"
-    )
-  );
-
-  const hasChimerism = player.classes.some((playerClass) =>
-    playerClass.skills.some(
-      (skill) =>
-        skill.currentLvl > 0 && skill.specialSkill === "Ritual Chimerism"
-    )
-  );
-
-  const resetClock = () => {
-    setClockState(new Array(clockSections).fill(false));
-  };
-
-  const setNewClock = () => {
-    setClockSections(calcClock());
-    resetClock();
-  };
-
+function Segmented({ items, value, onChange, render }) {
   return (
-    <>
-      {(hasRitualism ||
-        hasSpiritism ||
-        hasArcanism ||
-        hasElementalism ||
-        hasEntropism ||
-        hasChimerism) && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={
-              isCharacterSheet
-                ? {
-                    borderRadius: "14px",
-                    border: "1px solid",
-                    borderColor: "divider",
-                    display: "flex",
-                    flexDirection: "column",
-                    boxShadow: "none",
-                  }
-                : {
-                    borderRadius: "14px",
-                    border: "1px solid",
-                    borderColor: "divider",
-                    display: "flex",
-                  }
-            }
-          >
-            {isCharacterSheet ? (
-              <Typography
-                variant="h1"
-                sx={{
-                  textTransform: "uppercase",
-                  padding: "5px", // Adjust padding instead of margins
-                  backgroundColor: primary,
-                  color: custom.white,
-                  borderRadius: "8px 8px 0 0", // Rounded corners only at the top
-                  fontSize: "1.5em",
-                }}
-                align="center"
-              >
-                {t("Rituals")}
-              </Typography>
-            ) : (
-              <Typography
-                variant="h1"
-                sx={{
-                  writingMode: "vertical-lr",
-                  textTransform: "uppercase",
-                  marginLeft: "-1px",
-                  marginRight: "10px",
-                  marginTop: "-1px",
-                  marginBottom: "-1px",
-                  backgroundColor: primary,
-                  color: custom.white,
-                  borderRadius: "0 8px 8px 0",
-                  transform: "rotate(180deg)",
-                  fontSize: "2em",
-                  minHeight: "100px",
-                }}
-                align="center"
-              >
-                {t("Rituals")}
-              </Typography>
-            )}
-            <Grid container spacing={2} sx={{ padding: "0.7em" }}>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasArcanism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Arcanism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasChimerism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Chimerism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasElementalism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Elementalism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasEntropism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Entropism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasRitualism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Ritualism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              <Grid item xs={4} md={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={hasSpiritism}
-                      sx={{ pointerEvents: "none", opacity: 1 }}
-                    />
-                  }
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Spiritism")}
-                    </Typography>
-                  }
-                />
-              </Grid>
-              {isEditMode && (
-                <Grid container spacing={2} sx={{ padding: "1em" }}>
-                  <Grid item xs={12} md={8}>
-                    <Rituals
-                      power={power}
-                      setPower={setPower}
-                      area={area}
-                      setArea={setArea}
-                      ingredient={ingredient}
-                      setIngredient={setIngredient}
-                      itemHeld={itemHeld}
-                      setItemHeld={setItemHeld}
-                      fastRitual={fastRitual}
-                      setFastRitual={setFastRitual}
-                      dlReduction={dlReduction}
-                      setDLReduction={setDLReduction}
-                      calcPM={calcPM()}
-                      calcLD={calcLD()}
-                      calcClock={calcClock()}
-                    />
-                  </Grid>
-
-                  <Grid
-                    container
-                    justifyContent="center"
-                    alignItems="center"
-                    item
-                    xs={12}
-                    md={4}
-                    sx={{ textAlign: "center" }}
-                  >
-                    <Clock
-                      numSections={clockSections}
-                      size={200}
-                      state={clockState}
-                      setState={setClockState}
-                    />
-                  </Grid>
-
-                  <Grid item xs={12} md={8}>
-                    <Button
-                      variant="contained"
-                      sx={{ width: "100%" }}
-                      onClick={setNewClock}
-                    >
-                      {t("Set New Clock")}
-                    </Button>
-                  </Grid>
-                  <Grid item xs={12} md={4}>
-                    <Button
-                      variant="outlined"
-                      sx={{ width: "100%" }}
-                      onClick={resetClock}
-                    >
-                      {t("Reset Clock")}
-                    </Button>
-                  </Grid>
-                </Grid>
-              )}
-            </Grid>
-          </Paper>
-        </>
-      )}
-    </>
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      {items.map((it) => (
+        <button
+          key={it.id}
+          type="button"
+          onClick={() => onChange(it.id)}
+          className={cn(
+            "flex flex-col rounded-lg border px-2.5 py-2 text-left transition-colors",
+            value === it.id ? "border-primary bg-primary/10" : "hover:bg-muted"
+          )}
+          title={it.ex}
+        >
+          {render(it, value === it.id)}
+        </button>
+      ))}
+    </div>
   );
 }
 
-const powerPMs = {
-  minor: 20,
-  medium: 30,
-  major: 40,
-  extreme: 50,
-};
-
-const powerLDs = {
-  minor: 7,
-  medium: 10,
-  major: 13,
-  extreme: 16,
-};
-
-const powerClocks = {
-  minor: 4,
-  medium: 6,
-  major: 6,
-  extreme: 8,
-};
-
-const areaPMs = {
-  individual: 1,
-  small: 2,
-  large: 3,
-  huge: 4,
-};
-
-function Rituals({
-  power,
-  setPower,
-  area,
-  setArea,
-  ingredient,
-  setIngredient,
-  itemHeld,
-  setItemHeld,
-  fastRitual,
-  setFastRitual,
-  dlReduction,
-  setDLReduction,
-  calcPM,
-  calcLD,
-  calcClock,
-}) {
+/** Rituais: disciplinas disponíveis, calculadora de custo/ND/relógio, teste e relógio de ritual. */
+export default function PlayerRituals({ player, setPlayer, clockSections, setClockSections, clockState, setClockState, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
+  const list = useMemo(() => ritualDisciplines(player, t), [player.classes, t]); // eslint-disable-line
+  const [disc, setDisc] = useState(null);
+  const [power, setPower] = useState("minor");
+  const [area, setArea] = useState("individual");
+  const [ingredient, setIngredient] = useState(false);
+  const [item, setItem] = useState(false);
+  const [itemDl, setItemDl] = useState(2);
+  const [fast, setFast] = useState(false);
+  const [alt, setAlt] = useState(false);
+  const [useMp, setUseMp] = useState(true);
+  const [roll, setRoll] = useState(null);
+
+  if (!list.length) return null;
+  const d = list.find((x) => x.key === disc) || list[0];
+  const P = POWERS.find((p) => p.id === power);
+  const A = AREAS.find((a) => a.id === area);
+  const pm = Math.ceil(P.pm * A.mult * (ingredient ? 0.5 : 1));
+  const nd = P.nd - (item ? Number(itemDl) || 0 : 0);
+  const clock = fast && P.clock >= 6 ? P.clock - 2 : P.clock;
+  const attrs = d.key === "chimerism" && alt ? DISCIPLINES.chimerism.alt : d.attrs;
+  const mpNow = player.stats?.mp?.current ?? 0;
+  const can = isEditMode && !!setPlayer;
+  const lack = useMp && mpNow < pm;
+
+  const doRoll = () => {
+    const s1 = attrDie(player, attrs[0]);
+    const s2 = attrDie(player, attrs[1]);
+    const d1 = 1 + Math.floor(Math.random() * s1);
+    const d2 = 1 + Math.floor(Math.random() * s2);
+    const bonus = player.modifiers?.magicPrec || 0;
+    const total = d1 + d2 + bonus;
+    const crit = d1 === d2 && d1 >= 6;
+    const fumble = d1 === 1 && d2 === 1;
+    if (can && useMp) {
+      setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - pm) } } }));
+    }
+    setRoll({ d1, d2, s1, s2, bonus, total, crit, fumble, ok: !fumble && (crit || total >= nd), nd, pm: can && useMp ? pm : 0 });
+  };
+  const newClock = () => {
+    setClockSections && setClockSections(clock);
+    setClockState && setClockState(new Array(clock).fill(false));
+  };
+  const filled = (clockState || []).filter(Boolean).length;
 
   return (
-    <>
-      <Paper
-        elevation={3}
-        sx={{
-          p: "14px",
-          borderRadius: "14px",
-          border: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Grid container>
-          <Grid item xs={4}>
-            <FormControl component="fieldset">
-              <FormLabel
-                component="legend"
-                sx={{ fontSize: { xs: "0.9em", sm: "1.1em", md: "1.3em" } }}
-              >
-                {t("Potency")}
-              </FormLabel>
-              <RadioGroup
-                aria-label="power"
-                name="power-group"
-                value={power}
-                onChange={(e) => {
-                  setPower(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="minor"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Minor")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="medium"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Medium")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="major"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Major")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="extreme"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Extreme")}
-                    </Typography>
-                  }
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={4}>
-            <FormControl component="fieldset">
-              <FormLabel
-                component="legend"
-                sx={{ fontSize: { xs: "0.9em", sm: "1.1em", md: "1.3em" } }}
-              >
-                {t("Area")}
-              </FormLabel>
-              <RadioGroup
-                aria-label="area"
-                name="area-group"
-                value={area}
-                onChange={(e) => {
-                  setArea(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="individual"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Individual")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="small"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Small")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="large"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Large")}
-                    </Typography>
-                  }
-                />
-                <FormControlLabel
-                  value="huge"
-                  control={<Radio />}
-                  label={
-                    <Typography
-                      sx={{
-                        fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                      }}
-                    >
-                      {t("Huge")}
-                    </Typography>
-                  }
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={4}>
-            <FormControl component="fieldset">
-              <FormLabel
-                component="legend"
-                sx={{ fontSize: { xs: "0.9em", sm: "1.1em", md: "1.3em" } }}
-              >
-                {t("Reductions")}
-              </FormLabel>
+    <div className="tw mt-3">
+      <SectionCard icon={Wand2} title="Rituais" subtitle={list.map((x) => x.label).join(" · ")}>
+        <div className="flex flex-col gap-4">
+          {/* Disciplinas */}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {list.map((x) => {
+              const on = x.key === d.key;
+              const at = x.key === "chimerism" && alt ? DISCIPLINES.chimerism.alt : x.attrs;
+              return (
+                <button
+                  key={x.key}
+                  type="button"
+                  onClick={() => setDisc(x.key)}
+                  className={cn("flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors", on ? "border-2" : "hover:bg-muted/60")}
+                  style={on ? { borderColor: x.tone, background: x.tone + "14" } : undefined}
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="size-4" style={{ color: x.tone }} />
+                    <span className="font-bold">{x.label}</span>
+                    <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold">【{short(at[0])} + {short(at[1])}】</span>
+                  </span>
+                  <span className="text-[11px] leading-snug text-muted-foreground">
+                    {x.sources.map((s, i) => (
+                      <span key={i}>
+                        {i > 0 && " · "}
+                        {s.label}
+                        {s.limited && <span className="text-amber-600 dark:text-amber-400"> (com restrições)</span>}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {d.key === "chimerism" && (
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={alt} onChange={(e) => setAlt(e.target.checked)} /> Quimerismo com 【VIG + VON】 (escolha feita ao adquirir o poder)
+            </label>
+          )}
 
-              <FormControlLabel
-                control={<Checkbox value={ingredient} />}
-                onChange={(e) => {
-                  setIngredient(e.target.checked);
-                }}
-                label={
-                  <Typography
-                    sx={{
-                      fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                    }}
-                  >
-                    {t("Using special ingredient")}
-                  </Typography>
-                }
-              />
-
-              <FormControlLabel
-                control={<Checkbox value={itemHeld} />}
-                onChange={(e) => {
-                  setItemHeld(e.target.checked);
-                }}
-                label={
-                  <Typography
-                    sx={{
-                      fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                    }}
-                  >
-                    {t("Relevant item held")}
-                  </Typography>
-                }
-              />
-              {itemHeld && (
-                <FormControl variant="standard" fullWidth>
-                  <InputLabel htmlFor="dlReduction">
-                    {t("DL Reduction")}
-                  </InputLabel>
-                  <Input
-                    id="dlReduction"
-                    type="number"
-                    value={dlReduction}
-                    onChange={(e) => setDLReduction(e.target.value)}
-                  />
-                </FormControl>
+          {/* Potência e área */}
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Potência</span>
+            <Segmented
+              items={POWERS}
+              value={power}
+              onChange={setPower}
+              render={(p) => (
+                <>
+                  <span className="text-sm font-bold">{p.label}</span>
+                  <span className="text-[11px] text-muted-foreground">{p.pm} PM · ND {p.nd} · {p.clock} seções</span>
+                </>
               )}
+            />
+            <p className="text-[11px] text-muted-foreground">Ex.: {P.ex}.</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Área</span>
+            <Segmented
+              items={AREAS}
+              value={area}
+              onChange={setArea}
+              render={(a) => (
+                <>
+                  <span className="text-sm font-bold">{a.label}</span>
+                  <span className="text-[11px] text-muted-foreground">PM ×{a.mult}</span>
+                </>
+              )}
+            />
+            <p className="text-[11px] text-muted-foreground">Ex.: {A.ex}.</p>
+          </div>
 
-              <FormControlLabel
-                control={<Checkbox value={fastRitual} />}
-                onChange={(e) => {
-                  setFastRitual(e.target.checked);
-                }}
-                label={
-                  <Typography
-                    sx={{
-                      fontSize: { xs: "0.8em", sm: "1.0em", md: "1.2em" },
-                    }}
-                  >
-                    {t("Fast Ritual")}
-                  </Typography>
-                }
+          {/* Redutores */}
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={ingredient} onChange={(e) => setIngredient(e.target.checked)} />
+              <FlaskConical className="size-4 text-emerald-500" /> Ingrediente raro (PM pela metade)
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={item} onChange={(e) => setItem(e.target.checked)} /> Item relevante: ND −
+              <input
+                type="number"
+                min={0}
+                max={10}
+                value={itemDl}
+                onChange={(e) => setItemDl(e.target.value)}
+                disabled={!item}
+                className="h-7 w-12 rounded-md border bg-background px-1.5 text-sm disabled:opacity-50"
               />
-            </FormControl>
-          </Grid>
-        </Grid>
-        <Divider />
-        <Grid container sx={{ m: 1 }}>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {calcPM} {t("MP")}
-            </Typography>
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {calcLD} {t("DL")}
-            </Typography>
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {t("Clock")} {calcClock}
-            </Typography>
-          </Grid>
-        </Grid>
-      </Paper>
-    </>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={fast} onChange={(e) => setFast(e.target.checked)} />
+              <Timer className="size-4 text-sky-500" /> Ritual rápido (relógio −2, mín. 4)
+            </label>
+          </div>
+
+          {/* Resultado */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ["Custo", `${pm} PM`, "text-sky-600 dark:text-sky-300"],
+              ["ND", nd, ""],
+              ["Relógio", `${clock} seções`, ""],
+              ["Teste", `【${short(attrs[0])} + ${short(attrs[1])}】`, ""],
+            ].map(([l, v, c]) => (
+              <div key={l} className="flex flex-col items-center rounded-xl border bg-muted/30 p-2.5">
+                <span className="text-[10px] font-bold uppercase text-muted-foreground">{l}</span>
+                <span className={cn("text-xl font-black tabular-nums", c)}>{v}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Ações */}
+          <div className="flex flex-wrap items-center gap-2">
+            {can && (
+              <label className="flex items-center gap-1.5 text-xs">
+                <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+                <Droplet className="size-3.5 text-sky-500" /> Gastar {pm} PM <span className="text-muted-foreground">(tem {mpNow})</span>
+              </label>
+            )}
+            <div className="ml-auto flex gap-1.5">
+              {setClockSections && (
+                <Button size="sm" variant="outline" onClick={newClock}>
+                  <ClockIcon className="size-4" /> Relógio de {clock}
+                </Button>
+              )}
+              <Button size="sm" onClick={doRoll} disabled={can && lack}>
+                <Dices className="size-4" /> Rolar teste (ND {nd})
+              </Button>
+            </div>
+          </div>
+          {can && lack && <span className="text-xs font-medium text-red-500">PM insuficientes para este ritual.</span>}
+
+          {roll && (
+            <div className={cn("flex flex-wrap items-center gap-4 rounded-xl border-2 p-3", roll.ok ? "border-emerald-500 bg-emerald-500/10" : "border-red-500 bg-red-500/10")}>
+              <div className="flex items-center gap-2">
+                <span className="grid size-11 place-items-center rounded-xl border-2 text-lg font-bold tabular-nums">{roll.d1}</span>
+                <span className="text-muted-foreground">+</span>
+                <span className="grid size-11 place-items-center rounded-xl border-2 text-lg font-bold tabular-nums">{roll.d2}</span>
+                {roll.bonus ? <span className="text-sm text-muted-foreground">{roll.bonus > 0 ? `+${roll.bonus}` : roll.bonus}</span> : null}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold uppercase text-muted-foreground">Resultado</span>
+                <span className="text-3xl font-black tabular-nums">{roll.total}</span>
+              </div>
+              <div className="min-w-0 flex-1 text-sm">
+                <b className={roll.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
+                  {roll.crit ? "Sucesso crítico!" : roll.fumble ? "Falha crítica!" : roll.ok ? "Sucesso" : "Falha"}
+                </b>{" "}
+                {roll.ok ? "O ritual tem o efeito desejado." : "O mestre descreve como o efeito se distorce de forma catastrófica."}
+                {roll.pm ? <span className="ml-1 text-xs text-sky-600 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
+              </div>
+              <button type="button" onClick={() => setRoll(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
+                <RotateCcw className="size-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Relógio de ritual (conflitos) */}
+          {clockState && setClockState && (
+            <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/20 p-3 sm:flex-row">
+              <Clock numSections={clockSections} size={140} state={clockState} setState={setClockState} />
+              <div className="flex flex-col gap-1.5 text-sm">
+                <span className="font-bold">Relógio de ritual: {filled}/{clockSections}</span>
+                <span className="text-xs text-muted-foreground">
+                  Em conflitos, inicie com a ação Objetivo; qualquer um pode preencher seções com Objetivo. Com o relógio completo, quem iniciou faz o teste de Magia. Clique nas seções para marcar.
+                </span>
+                <Button size="sm" variant="ghost" className="self-start" onClick={() => setClockState(new Array(clockSections).fill(false))}>
+                  <RotateCcw className="size-3.5" /> Limpar relógio
+                </Button>
+              </div>
+            </div>
+          )}
+          <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+            <Info className="mt-px size-3.5 shrink-0" /> O mestre define potência e área do ritual. Outros personagens podem apoiar, tornando o teste um teste em grupo (Livro Básico, p. 120).
+          </p>
+        </div>
+      </SectionCard>
+    </div>
   );
 }

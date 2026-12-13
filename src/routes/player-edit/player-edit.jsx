@@ -448,6 +448,7 @@ export default function PlayerEdit() {
                   <InfoQuirkCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
                   <PlayerRituals
                     player={playerTemp}
+                    setPlayer={setPlayerTemp}
                     isEditMode={isOwner}
                     clockSections={ritualClockSections}
                     setClockSections={setRitualClockSections}
