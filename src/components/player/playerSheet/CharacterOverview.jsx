@@ -96,7 +96,7 @@ function LevelBadge({ level, exp }) {
       aria-valuenow={Math.min(exp || 0, 10)}
     >
       <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
-        <rect x="1.5" y="1.5" style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }} rx="11" className="fill-none stroke-muted" strokeWidth="3" />
+        <rect x="1.5" y="1.5" style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }} rx="11" className="fill-none stroke-muted-foreground/25" strokeWidth="3" />
         <rect
           x="1.5"
           y="1.5"
@@ -105,7 +105,7 @@ function LevelBadge({ level, exp }) {
           pathLength="100"
           strokeDasharray={`${pct} 100`}
           strokeLinecap="round"
-          className={cn("fill-none transition-[stroke-dasharray] duration-700", ready ? "stroke-amber-400" : "stroke-primary")}
+          className={cn("fill-none transition-[stroke-dasharray] duration-700", ready ? "stroke-emerald-400" : "stroke-amber-400")}
           strokeWidth="3"
         />
       </svg>
