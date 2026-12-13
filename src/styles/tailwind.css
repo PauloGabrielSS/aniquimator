@@ -97,6 +97,20 @@
     margin: 0;
   }
 
+  .tw dl,
+  .tw dd,
+  .tw figure,
+  .tw blockquote {
+    margin: 0;
+  }
+
+  .tw ul,
+  .tw ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .tw a {
     color: inherit;
     text-decoration: inherit;
