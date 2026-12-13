@@ -125,7 +125,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           <AccountMenu />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu">
+              <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Menu">
                 <Menu className="size-[18px]" />
               </Button>
             </SheetTrigger>
