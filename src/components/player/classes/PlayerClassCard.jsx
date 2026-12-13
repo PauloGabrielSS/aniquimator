@@ -776,21 +776,28 @@ export default function PlayerClassCard({
 }
 
 
-/** Nível da habilidade em estrelas: cheias até o nível atual, vazadas até o máximo. */
-export function SkillStars({ current, max, size = "size-3.5" }) {
+/** Estrela de quatro pontas (o "brilho" característico do nível de habilidade). */
+function SparkStar({ on, className }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn(className, "shrink-0 transition-colors")}>
+      <path
+        d="M12 1.5c.7 5.6 3.9 9.1 10.5 10.5-6.6 1.4-9.8 4.9-10.5 10.5-.7-5.6-3.9-9.1-10.5-10.5C8.1 10.6 11.3 7.1 12 1.5Z"
+        className={on ? "fill-amber-400 stroke-amber-500/70 dark:fill-amber-300 dark:stroke-amber-200/40" : "fill-foreground/[0.07] stroke-foreground/25"}
+        strokeWidth="1.25"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Nível da habilidade em estrelas: douradas até o nível atual, vazias até o máximo. */
+export function SkillStars({ current, max, size = "size-4" }) {
   const total = Math.max(1, max || 1);
   return (
-    <span className="flex shrink-0 items-center gap-px" role="img" aria-label={`Nível ${current} de ${total}`}>
-      {Array.from({ length: total }, (_, i) => {
-        const on = i < current;
-        return (
-          <Star
-            key={i}
-            strokeWidth={on ? 0 : 1.75}
-            className={cn(size, "transition-colors", on ? "fill-primary text-primary" : "fill-transparent text-foreground/25")}
-          />
-        );
-      })}
+    <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label={`Nível ${current} de ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <SparkStar key={i} on={i < current} className={size} />
+      ))}
     </span>
   );
 }

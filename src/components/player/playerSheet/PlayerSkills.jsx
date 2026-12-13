@@ -8,7 +8,7 @@ import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 
 function LevelPips({ value, max }) {
-  return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3" />;
+  return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
 }
 
 function SkillRow({ skill, t }) {
