@@ -1664,6 +1664,10 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                                 handleEditSymbolSymbols(spell, cls.name, index)
                               }
                               isEditMode={isEditMode}
+                              player={player}
+                              onChangeActive={(active) =>
+                                handleDeckUpdate(cls.name, index, { active })
+                              }
                             />
                           )}
                           {spell.spellType === "dance" && (

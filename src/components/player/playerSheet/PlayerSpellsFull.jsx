@@ -140,6 +140,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "symbol" && (
                           <SpellSymbolist
                             symbol={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}

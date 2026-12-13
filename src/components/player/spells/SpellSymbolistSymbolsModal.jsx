@@ -61,8 +61,6 @@ function SymbolTile({ sym, onChange, onRemove }) {
       </button>
       <SymbolSigil
         meta={meta}
-        choice={sym.choice ?? null}
-        onPick={meta.options ? (i) => onChange({ ...sym, choice: i }) : undefined}
         size={150}
       />
       {custom ? (
@@ -88,48 +86,10 @@ function SymbolTile({ sym, onChange, onRemove }) {
         </>
       )}
       {meta.options && (
-        <div className="flex flex-wrap justify-center gap-1">
-          {meta.options.map((o, i) => {
-            const on = sym.choice === i;
-            return (
-              <button
-                key={o}
-                type="button"
-                onClick={() => onChange({ ...sym, choice: i })}
-                className={cn(
-                  "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
-                  on ? "font-semibold text-[#0b1020]" : "border-white/15 text-slate-300 hover:border-white/40"
-                )}
-                style={on ? { background: meta.color, borderColor: meta.color } : undefined}
-              >
-                {o}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {meta.modes && (
-        <div className="flex gap-1">
-          {meta.modes.map((m) => {
-            const on = (sym.mode || "gain") === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onChange({ ...sym, mode: m.id })}
-                className={cn(
-                  "rounded-md border px-2 py-0.5 text-[11px]",
-                  on ? "border-white/50 bg-white/10 text-white" : "border-white/15 text-slate-400"
-                )}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {meta.options && sym.choice == null && (
-        <span className="text-[11px] italic text-amber-300/80">Escolha uma opção (ou clique num astro)</span>
+        <span className="text-center text-[11px] text-slate-400">
+          Escolha ao criar: {meta.options.join(" · ")}
+          {meta.modes ? ` (${meta.modes.map((m) => m.label.toLowerCase()).join(" ou ")})` : ""}
+        </span>
       )}
     </div>
   );
@@ -157,7 +117,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
     return !s || m.title.toLowerCase().includes(s) || t(`${k}_desc`).toLowerCase().includes(s);
   });
 
-  const add = (name) => setCurrent((c) => [...c, { name, effect: `${name}_desc`, customName: "", choice: null }]);
+  const add = (name) => setCurrent((c) => [...c, { name, effect: `${name}_desc`, customName: "" }]);
   const addCustom = () =>
     setCurrent((c) => [...c, { name: "symbol_custom_name", effect: "", customName: "" }]);
 
@@ -175,7 +135,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
           <DialogDescription asChild>
             <div className="[&_p]:m-0">
               <ReactMarkdown>{t("symbol_details_1")}</ReactMarkdown>
-              <p className="mt-1 text-xs">Atlas: Alta Fantasia, p. 144. Clique nos astros da borda para escolher a opção.</p>
+              <p className="mt-1 text-xs">Atlas: Alta Fantasia, p. 144. As opções (tipo de dano, condição etc.) são escolhidas ao criar o símbolo, em “Ativos”.</p>
             </div>
           </DialogDescription>
         </DialogHeader>
@@ -183,7 +143,7 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Aprendidos ({current.length})
+              Aprendidos ({current.length}) · o poder Simbolismo ensina dois por nível
             </h3>
             <label className="flex items-center gap-2 text-sm">
               <Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha

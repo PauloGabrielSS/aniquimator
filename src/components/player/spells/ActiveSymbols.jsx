@@ -1,0 +1,284 @@
+import React, { useMemo, useState } from "react";
+import { Flame, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
+import SymbolSigil from "./SymbolSigil";
+import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
+
+/** Nível de Simbolismo do personagem (limite de ativos = NP + 1). */
+export function symbolismLevel(player) {
+  let lvl = 0;
+  (player?.classes || []).forEach((c) =>
+    (c.skills || []).forEach((s) => {
+      if (s.skillName === "Symbolism") lvl = Math.max(lvl, Number(s.currentLvl) || 0);
+    })
+  );
+  return lvl;
+}
+
+const HOW = [
+  { id: "self", label: "Em mim" },
+  { id: "ally", label: "Aliado" },
+  { id: "enemy", label: "Inimigos (ataque livre)" },
+];
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+function CreatePanel({ learned, free, onCreate, onCancel }) {
+  const [name, setName] = useState(learned[0]?.name);
+  const [choice, setChoice] = useState(null);
+  const [mode, setMode] = useState("gain");
+  const [how, setHow] = useState("self");
+  const [targets, setTargets] = useState("");
+  const [copies, setCopies] = useState(1);
+  const sym = learned.find((s) => s.name === name) || learned[0];
+  const meta = symbolMeta(sym);
+  const needsChoice = !!meta.options;
+  const count = how === "enemy" ? copies : 1;
+  const over = count > free;
+  const ok = sym && (!needsChoice || choice != null) && !over;
+
+  const create = () => {
+    const names = targets.split(",").map((s) => s.trim()).filter(Boolean);
+    const base = { name: sym.name, customName: sym.customName, effect: sym.effect };
+    if (needsChoice) Object.assign(base, { choice, ...(meta.modes ? { mode } : {}) });
+    const list = Array.from({ length: count }, (_, i) => ({
+      ...base,
+      id: uid(),
+      how,
+      target: how === "self" ? "Eu" : names[i] || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"),
+    }));
+    onCreate(list);
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold">Criar símbolo · ação Inventário, 2 PI</span>
+        <button type="button" onClick={onCancel} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Cancelar">
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {learned.map((s, i) => {
+          const m = symbolMeta(s);
+          const on = s.name === sym?.name && (s.customName || "") === (sym?.customName || "");
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => { setName(s.name); setChoice(null); }}
+              className={cn("rounded-full border px-2.5 py-1 text-xs font-medium transition-colors", on ? "text-[#0b1020]" : "hover:bg-muted")}
+              style={on ? { background: m.color, borderColor: m.color } : { borderColor: m.color + "66" }}
+            >
+              {m.title}
+            </button>
+          );
+        })}
+      </div>
+
+      {sym && (
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+          <div className="shrink-0 rounded-xl bg-[#0b1020] p-1">
+            <SymbolSigil meta={meta} choice={choice} onPick={needsChoice ? setChoice : undefined} size={120} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            {needsChoice && (
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-medium text-muted-foreground">Escolha</span>
+                <div className="flex flex-wrap gap-1">
+                  {meta.options.map((o, i) => (
+                    <button
+                      key={o}
+                      type="button"
+                      onClick={() => setChoice(i)}
+                      className={cn("rounded-full border px-2 py-0.5 text-xs", choice === i ? "font-semibold text-[#0b1020]" : "hover:bg-muted")}
+                      style={choice === i ? { background: meta.color, borderColor: meta.color } : undefined}
+                    >
+                      {o}
+                    </button>
+                  ))}
+                </div>
+                {meta.modes && (
+                  <div className="flex gap-1">
+                    {meta.modes.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMode(m.id)}
+                        className={cn("rounded-md border px-2 py-0.5 text-xs", mode === m.id ? "border-primary bg-primary/15" : "text-muted-foreground")}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted-foreground">Aplicar</span>
+              <div className="flex flex-wrap gap-1">
+                {HOW.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => setHow(h.id)}
+                    className={cn("rounded-md border px-2 py-1 text-xs", how === h.id ? "border-primary bg-primary/15 font-semibold" : "text-muted-foreground hover:bg-muted")}
+                  >
+                    {h.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {how !== "self" && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={targets}
+                  onChange={(e) => setTargets(e.target.value)}
+                  placeholder={how === "enemy" ? "Nomes dos inimigos, separados por vírgula" : "Nome do aliado"}
+                  className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+                />
+                {how === "enemy" && (
+                  <div className="flex items-center gap-1 text-xs">
+                    Atingidos
+                    <Button size="icon" variant="outline" className="size-7" onClick={() => setCopies((c) => Math.max(1, c - 1))}><Minus className="size-3" /></Button>
+                    <span className="w-5 text-center font-semibold tabular-nums">{copies}</span>
+                    <Button size="icon" variant="outline" className="size-7" onClick={() => setCopies((c) => c + 1)}><Plus className="size-3" /></Button>
+                  </div>
+                )}
+              </div>
+            )}
+            {how === "enemy" && <span className="text-[11px] text-muted-foreground">Cada cópia conta como um símbolo ativo.</span>}
+            {over && (
+              <span className="text-xs font-medium text-red-500">
+                Limite atingido: destrua {count - free} símbolo{count - free > 1 ? "s" : ""} ativo{count - free > 1 ? "s" : ""} antes.
+              </span>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>
+              <Button size="sm" disabled={!ok} onClick={create}>
+                <Sparkles className="size-4" /> Criar {count > 1 ? `${count} cópias` : ""}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Símbolos ativos (criados em jogo): quantos estão ativos, o limite (NP + 1)
+ * e a configuração de cada um (opção escolhida e em quem está).
+ */
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true }) {
+  const [creating, setCreating] = useState(false);
+  const [open, setOpen] = useState(null);
+  const limit = level > 0 ? level + 1 : 0;
+  const free = Math.max(0, limit - active.length);
+  const set = (list) => onChange && onChange(list);
+
+  const add = (list) => {
+    // Uma criatura só carrega um símbolo: o novo substitui o anterior.
+    const names = new Set(list.map((s) => s.target.toLowerCase()));
+    set([...active.filter((a) => !names.has((a.target || "").toLowerCase())), ...list]);
+    setCreating(false);
+  };
+
+  const learnedValid = useMemo(() => learned.filter((s) => SYMBOLS[s.name] || s.customName), [learned]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Flame className="size-4 text-primary" />
+        <span className="text-sm font-semibold">Ativos</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", limit && active.length >= limit ? "bg-amber-500/20 text-amber-600 dark:text-amber-300" : "bg-primary/15 text-primary")}>
+          {active.length} / {limit || "—"}
+        </span>
+        {limit > 0 && (
+          <div className="flex gap-1" aria-hidden>
+            {Array.from({ length: Math.max(limit, active.length) }, (_, i) => (
+              <span key={i} className={cn("size-2.5 rounded-full border border-primary", i < active.length && "bg-primary", i >= limit && "border-red-500 bg-red-500")} />
+            ))}
+          </div>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {level > 0 ? `Simbolismo NP ${level} → até ${limit} ativos` : "Aprenda Simbolismo para criar símbolos"}
+        </span>
+        {editable && (
+          <div className="ml-auto flex gap-1">
+            {active.length > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => set([])}>
+                Destruir todos
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setCreating(true)} disabled={!learnedValid.length || creating}>
+              <Plus className="size-4" /> Criar símbolo
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} />}
+
+      {active.length === 0 ? (
+        !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {active.map((a, i) => {
+            const meta = symbolMeta(a);
+            const choice = symbolChoiceLabel(a);
+            const expanded = open === a.id;
+            return (
+              <li key={a.id || i} className="rounded-xl border bg-card" style={{ borderLeft: `3px solid ${meta.color}` }}>
+                <div className="flex items-center gap-2 p-1.5 pr-2">
+                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="shrink-0 rounded-lg bg-[#0b1020]" title="Ver efeito">
+                    <SymbolSigil meta={meta} choice={a.choice ?? null} size={52} />
+                  </button>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="text-left">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{meta.prefix} </span>
+                      <span className="font-serif text-sm font-semibold uppercase tracking-wide" style={{ color: meta.color }}>{meta.title}</span>
+                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      {choice && <span className="rounded-full px-2 py-px font-semibold text-[#0b1020]" style={{ background: meta.color }}>{choice}</span>}
+                      <span className="text-muted-foreground">em</span>
+                      {editable ? (
+                        <input
+                          value={a.target || ""}
+                          onChange={(e) => set(active.map((x) => (x.id === a.id ? { ...x, target: e.target.value } : x)))}
+                          className="h-6 w-32 min-w-0 rounded border bg-background px-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                          aria-label="Portador"
+                        />
+                      ) : (
+                        <span className="font-medium">{a.target}</span>
+                      )}
+                      <span className="text-muted-foreground">· {HOW.find((h) => h.id === a.how)?.label || ""}</span>
+                    </div>
+                  </div>
+                  {editable && (
+                    <button
+                      type="button"
+                      onClick={() => set(active.filter((x) => x.id !== a.id))}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
+                      title="Destruir símbolo"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  )}
+                </div>
+                {expanded && (
+                  <div className="border-t px-3 py-2">
+                    <SymbolDescription sym={a} className="text-muted-foreground [&_strong]:text-foreground" />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

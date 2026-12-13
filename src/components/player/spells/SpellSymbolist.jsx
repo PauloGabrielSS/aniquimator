@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils";
 import ReactMarkdown from "react-markdown";
 import { useTranslate } from "../../../translation/translate";
 import SymbolSeals from "./SymbolSeals";
+import ActiveSymbols, { symbolismLevel } from "./ActiveSymbols";
 
-export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit }) {
+export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit, player, onChangeActive }) {
   const { t } = useTranslate();
   const [rules, setRules] = useState(false);
   const show = symbol.showInPlayerSheet || symbol.showInPlayerSheet === undefined;
@@ -46,6 +47,19 @@ export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEd
         </div>
       )}
 
+      {player && (
+        <div className="rounded-xl border p-3">
+          <ActiveSymbols
+            learned={symbols}
+            active={symbol.active || []}
+            level={symbolismLevel(player)}
+            onChange={onChangeActive}
+            editable={!!onChangeActive}
+          />
+        </div>
+      )}
+
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aprendidos ({symbols.length})</span>
       {symbols.length === 0 && isEditMode ? (
         <button
           type="button"
