@@ -3,7 +3,7 @@ import { Backpack, Check, Crosshair, Droplet, Heart, Plus, Search, Shield, Spark
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import classList from "../../../libs/classes";
-import { ClassIcon } from "../../../libs/classIcons";
+import { ClassBadge } from "../../../libs/classIcons";
 
 const BOOK_ORDER = ["core", "rework", "codex", "high", "techno", "natural", "homebrew"];
 
@@ -105,9 +105,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, t }) {
                       )}
                     >
                       <span className="flex items-start justify-between gap-2">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/12 text-primary">
-                          <ClassIcon name={c.name} className="size-8" iconClassName="size-[18px]" />
-                        </span>
+                        <ClassBadge name={c.name} size="md" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{blank ? "Classe em branco" : t(c.name)}</span>
                           <span className="block truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : (t(c.book) || c.book).trim()}</span>

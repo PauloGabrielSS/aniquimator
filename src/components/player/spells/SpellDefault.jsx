@@ -72,10 +72,6 @@ export default function SpellDefault({
             )}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
-            <Meta icon={Droplet} label="PM" className="bg-sky-500/10">
-              {mp}
-              {maxTargets !== 1 ? ` × ${t("T")}` : ""}
-            </Meta>
             {targetDesc && (
               <Meta icon={Target} label="Alvo">
                 {targetDesc}
@@ -93,6 +89,25 @@ export default function SpellDefault({
             )}
           </div>
         </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              className="flex shrink-0 cursor-help flex-col items-center justify-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300"
+            >
+              <span className="flex items-baseline gap-0.5 text-lg font-bold leading-none tabular-nums">
+                {mp ?? 0}
+                {maxTargets !== 1 && <span className="text-xs font-semibold">×A</span>}
+              </span>
+              <span className="mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                <Droplet className="size-2.5" /> PM
+              </span>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            {maxTargets !== 1 ? `${mp} PM por alvo${maxTargets > 1 ? ` (até ${maxTargets} alvos)` : ""}` : `Custa ${mp} PM`}
+          </TooltipContent>
+        </Tooltip>
         {isEditMode && (
           <button
             type="button"

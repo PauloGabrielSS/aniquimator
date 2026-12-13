@@ -1,369 +1,306 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Cog, Eye, Minus, Plus, Trash2, Zap } from "lucide-react";
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  TextField,
-  FormControl,
-  ToggleButton,
-  Select,
-  MenuItem,
-  IconButton,
-  FormControlLabel,
-  Switch,
-  Autocomplete,
-} from "@mui/material";
-import attributes from "../../../libs/attributes";
-import { useTranslate } from "../../../translation/translate";
-import CustomTextarea from "../../common/CustomTextarea";
-import { OffensiveSpellIcon } from "../../icons";
-import { Close } from "@mui/icons-material";
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import MarkdownField from "../../shell/MarkdownField";
+import SpellDefault from "./SpellDefault";
 
-export default function SpellDefaultModal({
-  open,
-  onClose,
-  onSave,
-  onDelete,
-  spell,
-}) {
-  const { t } = useTranslate();
-  const [editedSpell, setEditedSpell] = useState(spell || {});
-  const [inputDuration, setInputDuration] = useState(
-    editedSpell.duration || ""
+const ATTRS = [
+  { key: "dexterity", label: "DES", name: "Destreza" },
+  { key: "insight", label: "AST", name: "Astúcia" },
+  { key: "might", label: "VIG", name: "Vigor" },
+  { key: "will", label: "VON", name: "Vontade" },
+];
+
+const TARGETS = ["Você", "Uma criatura", "Até duas criaturas", "Até três criaturas", "Até quatro criaturas", "Até cinco criaturas", "Uma arma equipada", "Especial"];
+const DURATIONS = ["Instantânea", "Cena", "Especial"];
+
+/** Quantos alvos cabem na descrição escolhida (para sugerir o “× A”). */
+const TARGET_COUNT = { "Até duas criaturas": 2, "Até três criaturas": 3, "Até quatro criaturas": 4, "Até cinco criaturas": 5 };
+
+function Section({ title, hint, children, className }) {
+  return (
+    <section className={cn("space-y-2", className)}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
+        {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </section>
   );
-  const [inputTarget, setInputTarget] = useState(editedSpell.targetDesc || "");
+}
 
-  const duration = [t("Scene"), t("Instantaneous"), t("Special")];
+function Chips({ options, value, onPick }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {options.map((o) => {
+        const on = (value || "").trim().toLowerCase() === o.toLowerCase();
+        return (
+          <button
+            key={o}
+            type="button"
+            onClick={() => onPick(o)}
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+              on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
+            )}
+          >
+            {o}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-  const target = [
-    t("Self"),
-    t("One creature"),
-    t("Up to two creatures"),
-    t("Up to three creatures"),
-    t("Up to four creatures"),
-    t("Up to five creatures"),
-    t("One equipped weapon"),
-    t("Special"),
-  ];
+function Stepper({ value, onChange, min = 0, max = 999, label }) {
+  const v = Number(value) || 0;
+  return (
+    <div className="flex h-10 items-center overflow-hidden rounded-lg border bg-background">
+      <button type="button" aria-label={`Diminuir ${label}`} disabled={v <= min} onClick={() => onChange(Math.max(min, v - 1))} className="grid h-full w-9 place-items-center border-r text-muted-foreground hover:bg-muted disabled:opacity-30">
+        <Minus className="size-3.5" />
+      </button>
+      <input
+        value={v}
+        inputMode="numeric"
+        aria-label={label}
+        onChange={(e) => {
+          const n = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
+          onChange(Math.max(min, Math.min(max, n)));
+        }}
+        className="h-full w-14 bg-transparent text-center text-base font-semibold tabular-nums outline-none"
+      />
+      <button type="button" aria-label={`Aumentar ${label}`} disabled={v >= max} onClick={() => onChange(Math.min(max, v + 1))} className="grid h-full w-9 place-items-center border-l text-muted-foreground hover:bg-muted disabled:opacity-30">
+        <Plus className="size-3.5" />
+      </button>
+    </div>
+  );
+}
 
-  // useEffect(() => {
-  //   setEditedSpell(spell || {});
-  // }, [spell]);
+function AttrPicker({ value, onChange, label }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-4 gap-1 rounded-lg bg-muted/60 p-1">
+      {ATTRS.map((a) => (
+        <button
+          key={a.key}
+          type="button"
+          role="radio"
+          aria-checked={value === a.key}
+          title={a.name}
+          onClick={() => onChange(a.key)}
+          className={cn(
+            "rounded-md py-1.5 text-xs font-bold transition-colors",
+            value === a.key ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
+          )}
+        >
+          {a.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Editor de feitiço comum, com prévia de como fica na ficha. */
+export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spell }) {
+  const [s, setS] = useState(spell || {});
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
-    if (spell) {
-      setEditedSpell(spell || {});
-      setInputDuration(spell.duration || "");
-      setInputTarget(spell.targetDesc || "");
+    if (spell && open) {
+      setS({ ...spell, name: spell.name === "New Spell" ? "" : spell.name });
+      setConfirmDelete(false);
     }
-  }, [spell]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleChange = (field, value) => {
-    setEditedSpell((prev) => ({ ...prev, [field]: value }));
+  const set = (field, value) => setS((prev) => ({ ...prev, [field]: value }));
+  const multi = (s.maxTargets ?? 1) !== 1;
+
+  // Escolher o alvo já ajusta o “× A”: “Até três criaturas” → até 3 alvos.
+  const pickTarget = (t) =>
+    setS((prev) => ({
+      ...prev,
+      targetDesc: t,
+      maxTargets: TARGET_COUNT[t] || (t === "Especial" ? prev.maxTargets ?? 1 : 1),
+    }));
+
+  const toggleOffensive = (on) =>
+    setS((prev) => ({
+      ...prev,
+      isOffensive: on,
+      // Padrão do livro para feitiços ofensivos: 【AST + VON】
+      ...(on && (!prev.attr1 || (prev.attr1 === "dexterity" && prev.attr2 === "dexterity")) ? { attr1: "insight", attr2: "will" } : {}),
+    }));
+
+  const save = () => {
+    const out = { ...s, name: (s.name || "").trim() || "Novo feitiço" };
+    delete out._new;
+    onSave(spell.index, out);
   };
 
-  const handleSave = () => {
-    onSave(spell.index, editedSpell);
-  };
-
-  const handleDelete = () => {
-    onDelete(spell.index);
-  };
-
-  const handleDurationChange = (event, newValue) => {
-    setInputDuration(newValue);
-    handleChange("duration", newValue);
-  };
-
-  const handleDurationInputChange = (event, newValue) => {
-    setInputDuration(newValue);
-    handleChange("duration", newValue);
-  };
-
-  const handleTargetChange = (event, newValue) => {
-    setInputTarget(newValue);
-    handleChange("targetDesc", newValue);
-  };
-
-  const handleTargetInputChange = (event, newValue) => {
-    setInputTarget(newValue);
-    handleChange("targetDesc", newValue);
+  const preview = {
+    ...s,
+    spellName: (s.name || "").trim() || "Novo feitiço",
+    showInPlayerSheet: s.showInPlayerSheet === undefined || s.showInPlayerSheet,
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "80%",
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("Edit Spell")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={7}>
-            <TextField
-              label={t("Spell Name")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.name || ""}
-              onChange={(e) => handleChange("name", e.target.value)}
-              inputProps={{ maxLength: 50 }}
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle>{spell?.name && spell.name !== "New Spell" ? "Editar feitiço" : "Novo feitiço"}</DialogTitle>
+          <DialogDescription>Preencha o que o livro diz. A prévia abaixo mostra como fica na ficha.</DialogDescription>
+        </DialogHeader>
+
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <div className="rounded-xl border border-dashed bg-muted/30 p-2">
+            <p className="mb-1.5 flex items-center gap-1 px-1 text-[11px] font-medium text-muted-foreground">
+              <Eye className="size-3" /> Prévia
+            </p>
+            <SpellDefault
+              spellName={preview.spellName}
+              mp={s.mp ?? 0}
+              maxTargets={s.maxTargets ?? 1}
+              targetDesc={s.targetDesc}
+              duration={s.duration}
+              description={s.description}
+              isOffensive={s.isOffensive}
+              attr1={s.attr1}
+              attr2={s.attr2}
+              isMagisphere={s.isMagisphere}
+              showInPlayerSheet={preview.showInPlayerSheet}
+              isEditMode={false}
             />
-          </Grid>
-          <Grid item xs={12} sm={1}>
-            <FormControl
-              variant="standard"
-              fullWidth
-              style={{ height: "100%" }}
+          </div>
+
+          <Section title="Nome">
+            <Input autoFocus value={s.name || ""} maxLength={50} placeholder="ex.: Bola de Fogo" onChange={(e) => set("name", e.target.value)} className="h-10 text-base font-medium" />
+          </Section>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Section title="Custo em PM">
+              <div className="flex flex-wrap items-center gap-2">
+                <Stepper value={s.mp ?? 0} onChange={(v) => set("mp", v)} label="custo em PM" />
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={multi} onCheckedChange={(v) => set("maxTargets", v ? Math.max(2, s.maxTargets || 2) : 1)} />
+                  por alvo <span className="text-muted-foreground">(× A)</span>
+                </label>
+              </div>
+              {multi && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Máximo de alvos</span>
+                  <Stepper value={s.maxTargets ?? 2} min={2} max={99} onChange={(v) => set("maxTargets", v)} label="máximo de alvos" />
+                </div>
+              )}
+            </Section>
+
+            <Section title="Duração">
+              <Input value={s.duration || ""} maxLength={50} placeholder="ex.: Cena" onChange={(e) => set("duration", e.target.value)} className="h-10" />
+              <Chips options={DURATIONS} value={s.duration} onPick={(v) => set("duration", v)} />
+            </Section>
+          </div>
+
+          <Section title="Alvo">
+            <Input value={s.targetDesc || ""} maxLength={100} placeholder="ex.: Até três criaturas" onChange={(e) => set("targetDesc", e.target.value)} className="h-10" />
+            <Chips options={TARGETS} value={s.targetDesc} onPick={pickTarget} />
+          </Section>
+
+          <Section title="Tipo">
+            <label
+              className={cn(
+                "flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3 transition-colors",
+                s.isOffensive && "border-amber-500/50 bg-amber-500/10"
+              )}
             >
-              <ToggleButton
-                value={editedSpell.isOffensive || false}
-                selected={editedSpell.isOffensive}
-                onChange={() =>
-                  handleChange("isOffensive", !editedSpell.isOffensive)
-                }
-                aria-label="offensive-toggle"
-                style={{
-                  height: "100%",
-                }}
-              >
-                <OffensiveSpellIcon />
-              </ToggleButton>
-            </FormControl>
-          </Grid>
-          <Grid item xs={6} sm={2}>
-            <TextField
-              type="number"
-              label={t("MP x Target")}
-              variant="outlined"
-              fullWidth
-              value={
-                editedSpell.mp === null || editedSpell.mp === undefined
-                  ? ""
-                  : editedSpell.mp.toString()
-              }
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 999)
-                ) {
-                  handleChange("mp", value === "" ? 0 : parseInt(value, 10));
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                } else if (value > 999) {
-                  value = 999;
-                }
-                handleChange("mp", value);
-              }}
-            />
-          </Grid>
-          <Grid item xs={6} sm={2}>
-            <TextField
-              type="number"
-              label={t("Max Targets")}
-              variant="outlined"
-              fullWidth
-              value={
-                editedSpell.maxTargets === null ||
-                editedSpell.maxTargets === undefined
-                  ? ""
-                  : editedSpell.maxTargets.toString()
-              }
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 999)
-                ) {
-                  handleChange(
-                    "maxTargets",
-                    value === "" ? 0 : parseInt(value, 10)
-                  );
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                } else if (value > 999) {
-                  value = 999;
-                }
-                handleChange("maxTargets", value);
-              }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            {/* <TextField
-              label={t("Target Description")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.targetDesc || ""}
-              onChange={(e) => handleChange("targetDesc", e.target.value)}
-              inputProps={{ maxLength: 100 }}
-            /> */}
-            <Autocomplete
-              id="target-autocomplete"
-              options={target}
-              value={inputTarget}
-              onChange={handleTargetChange}
-              onInputChange={handleTargetInputChange}
-              freeSolo
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label={t("Target Description")}
-                  fullWidth
-                  inputProps={{ ...params.inputProps, maxLength: 100 }}
-                />
-              )}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            {/* <TextField
-              label={t("Duration")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.duration || ""}
-              onChange={(e) => handleChange("duration", e.target.value)}
-              inputProps={{ maxLength: 100 }}
-            /> */}
-            <Autocomplete
-              id="duration-autocomplete"
-              options={duration}
-              value={inputDuration}
-              onChange={handleDurationChange}
-              onInputChange={handleDurationInputChange}
-              freeSolo
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label={t("Duration")}
-                  fullWidth
-                  inputProps={{ ...params.inputProps, maxLength: 50 }}
-                />
-              )}
-            />
-          </Grid>
-          {editedSpell.isOffensive ? (
-            <>
-              <Grid item xs={6} sm={6}>
-                <Select
-                  fullWidth
-                  value={editedSpell.attr1 || "dexterity"}
-                  onChange={(e) => handleChange("attr1", e.target.value)}
-                >
-                  <MenuItem value={"dexterity"}>
-                    {attributes["dexterity"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"insight"}>
-                    {attributes["insight"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"might"}>
-                    {attributes["might"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"will"}>
-                    {attributes["will"].shortcaps}
-                  </MenuItem>
-                </Select>
-              </Grid>
-              <Grid item xs={6} sm={6}>
-                <Select
-                  fullWidth
-                  value={editedSpell.attr2 || "dexterity"}
-                  onChange={(e) => handleChange("attr2", e.target.value)}
-                >
-                  <MenuItem value={"dexterity"}>
-                    {attributes["dexterity"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"insight"}>
-                    {attributes["insight"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"might"}>
-                    {attributes["might"].shortcaps}
-                  </MenuItem>
-                  <MenuItem value={"will"}>
-                    {attributes["will"].shortcaps}
-                  </MenuItem>
-                </Select>
-              </Grid>
-            </>
-          ) : null}
-          <Grid item xs={12} sm={12}>
-            <CustomTextarea
-              label={t("Description")}
-              fullWidth
-              value={editedSpell.description || ""}
-              onChange={(e) => handleChange("description", e.target.value)}
-              maxRows={10}
+              <span className="flex items-start gap-2.5">
+                <Zap className={cn("mt-0.5 size-4 shrink-0", s.isOffensive ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} />
+                <span>
+                  <span className="block text-sm font-semibold">Feitiço ofensivo</span>
+                  <span className="block text-xs text-muted-foreground">Causa dano ou efeito contra alvos: exige um Teste Mágico contra a Defesa Mágica.</span>
+                </span>
+              </span>
+              <Switch checked={!!s.isOffensive} onCheckedChange={toggleOffensive} />
+            </label>
+            {s.isOffensive && (
+              <div className="grid gap-2 rounded-xl border p-3 sm:grid-cols-[auto_1fr_auto_1fr] sm:items-center">
+                <span className="text-xs font-medium text-muted-foreground">Teste Mágico【</span>
+                <AttrPicker value={s.attr1 || "insight"} onChange={(v) => set("attr1", v)} label="Primeiro atributo" />
+                <span className="text-center text-sm font-bold text-muted-foreground">+</span>
+                <div className="flex items-center gap-2">
+                  <AttrPicker value={s.attr2 || "will"} onChange={(v) => set("attr2", v)} label="Segundo atributo" />
+                  <span className="text-xs font-medium text-muted-foreground">】</span>
+                </div>
+              </div>
+            )}
+          </Section>
+
+          <Section title="Efeito" hint="Use 【】 para fórmulas, ex.: 【AR + 15】">
+            <MarkdownField
+              value={s.description || ""}
+              onChange={(v) => set("description", v)}
               maxLength={1500}
+              minRows={4}
+              placeholder="O que o feitiço faz, como no livro."
+              brackets
             />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={
-                    editedSpell.showInPlayerSheet === undefined ||
-                    editedSpell.showInPlayerSheet ||
-                    false
-                  }
-                  onChange={(e) =>
-                    handleChange("showInPlayerSheet", e.target.checked)
-                  }
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={editedSpell.isMagisphere || false}
-                  onChange={(e) =>
-                    handleChange("isMagisphere", e.target.checked)
-                  }
-                />
-              }
-              label={t("Is a Magisphere?")}
-            />
-          </Grid>
-        </Grid>
+          </Section>
+
+          <Section title="Opções">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                <span>
+                  <span className="block text-sm font-medium">Mostrar na ficha</span>
+                  <span className="block text-xs text-muted-foreground">Aparece na ficha de combate</span>
+                </span>
+                <Switch checked={preview.showInPlayerSheet} onCheckedChange={(v) => set("showInPlayerSheet", v)} />
+              </label>
+              <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                <span>
+                  <span className="flex items-center gap-1 text-sm font-medium">
+                    <Cog className="size-3.5" /> Magisfera
+                  </span>
+                  <span className="block text-xs text-muted-foreground">Feitiço vindo de uma magisfera</span>
+                </span>
+                <Switch checked={!!s.isMagisphere} onCheckedChange={(v) => set("isMagisphere", v)} />
+              </label>
+            </div>
+          </Section>
+        </div>
+
+        <DialogFooter className="flex-row items-center gap-2 border-t px-5 py-3 sm:justify-between">
+          {confirmDelete ? (
+            <span className="flex items-center gap-2 text-sm">
+              Apagar este feitiço?
+              <Button size="sm" variant="destructive" onClick={() => onDelete(spell.index)}>
+                Apagar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                Não
+              </Button>
+            </span>
+          ) : (
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => setConfirmDelete(true)}>
+              <Trash2 /> Apagar
+            </Button>
+          )}
+          <span className="ml-auto flex gap-2">
+            <Button variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button onClick={save}>Salvar</Button>
+          </span>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant="contained" color="error" onClick={handleDelete}>
-          {t("Delete Spell")}
-        </Button>
-        <Button variant="contained" color="primary" onClick={handleSave}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

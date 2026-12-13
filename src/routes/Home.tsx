@@ -156,6 +156,17 @@ export default function Home() {
                 akashics.moe
               </a>
             </p>
+            <p>
+              Ícones das classes:{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="https://game-icons.net" target="_blank" rel="noreferrer">
+                game-icons.net
+              </a>{" "}
+              (Lorc, Delapouite e Aussiesim), sob licença{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+                CC BY 3.0
+              </a>
+              .
+            </p>
             <p className="flex gap-3">
               <a className="underline underline-offset-2 hover:text-foreground" href="/privacidade.html">
                 Política de Privacidade

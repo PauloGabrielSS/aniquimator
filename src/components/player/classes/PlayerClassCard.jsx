@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
-import { ClassIcon, classBook } from "../../../libs/classIcons";
+import { ClassBadge, classBook } from "../../../libs/classIcons";
 import EditClassNameModal from "./EditClassNameModal";
 import AddSkillModal from "./AddSkillModal";
 import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
@@ -418,13 +418,8 @@ export default function PlayerClassCard({
       {/* ---------- Cabeçalho: nome, nível, barra de 10 níveis ---------- */}
       <header className="border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <span
-            className={cn(
-              "relative grid size-14 shrink-0 place-items-center rounded-2xl shadow-md ring-1 ring-inset ring-white/15",
-              mastered ? "bg-gradient-to-br from-amber-400 to-amber-600 text-white" : "bg-gradient-to-br from-primary to-primary/75 text-primary-foreground"
-            )}
-          >
-            <ClassIcon name={classItem.name} className="size-11" iconClassName="size-7" />
+          <span className="relative">
+            <ClassBadge name={classItem.name} size="lg" mastered={mastered} className="shadow-md" />
             {mastered && (
               <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-white shadow ring-2 ring-card">
                 <Crown className="size-3" />

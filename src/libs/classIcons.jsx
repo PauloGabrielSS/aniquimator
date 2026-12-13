@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   Axe,
   Biohazard,
@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import classList from "./classes";
+import { CLASS_ICON_PATHS } from "./classIconPaths";
 
 /** Ícone provisório (lucide) de cada classe, até chegarem os ícones desenhados. */
 const FALLBACK = {
@@ -86,32 +87,87 @@ export const classSlug = (name = "") =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-/**
- * Classes que já têm ícone desenhado em public/class-icons/<slug>.webp.
- * Ao adicionar um ícone novo, coloque o slug aqui.
- */
-export const CLASS_ICON_FILES = new Set([]);
-
 /** Livro de origem da classe (ou null para classes criadas pelo usuário). */
 export function classBook(name) {
   return classList.find((c) => c.name === name)?.book || null;
 }
 
-/** Ícone da classe: imagem desenhada, se existir; senão o ícone provisório. */
+/** Cor de identidade de cada classe (usada no fundo do ícone). */
+export const CLASS_COLORS = {
+  Arcanist: "#6d4bd1",
+  "Arcanist-Rework": "#6d4bd1",
+  Chimerist: "#3f8f5a",
+  Darkblade: "#4b3a6b",
+  Elementalist: "#d4562a",
+  Entropist: "#7a3fb8",
+  Fury: "#b3262f",
+  Guardian: "#3e6fb0",
+  Loremaster: "#8a6a2f",
+  Orator: "#c0397a",
+  Rogue: "#3b4a5c",
+  Sharpshooter: "#5b7a2c",
+  Spiritist: "#d9a520",
+  Tinkerer: "#9a6b2f",
+  Wayfarer: "#2f8a7e",
+  Weaponmaster: "#7d5a3a",
+  "Ace of Cards": "#a8283c",
+  Necromancer: "#5a3d74",
+  Chanter: "#2f7fb8",
+  Commander: "#2e5ea8",
+  Dancer: "#d0457f",
+  Symbolist: "#6b5a9e",
+  Esper: "#8b3fc7",
+  Mutant: "#4c9a2a",
+  Pilot: "#4a6b86",
+  Floralist: "#d0577d",
+  Gourmet: "#cc7a1f",
+  Invoker: "#2f97a8",
+  Merchant: "#b58a12",
+  Astrologer: "#304c9a",
+  Outlaw: "#8b4b2a",
+  "Magic Knight": "#3a5b9e",
+  Soulforger: "#c25a2b",
+  "Crimson Blade": "#9e1b32",
+  Trickster: "#7c3fa8",
+};
+export const classColor = (name) => CLASS_COLORS[name] || null;
+
+/** Ícone da classe (game-icons.net, desenhado na cor do texto); senão o provisório. */
 export function ClassIcon({ name, className, iconClassName }) {
-  const slug = classSlug(name);
-  const [broken, setBroken] = useState(false);
-  if (CLASS_ICON_FILES.has(slug) && !broken) {
+  const icon = CLASS_ICON_PATHS[name];
+  if (icon) {
     return (
-      <img
-        src={`/class-icons/${slug}.webp`}
-        alt=""
-        draggable={false}
-        onError={() => setBroken(true)}
-        className={cn("object-contain [image-rendering:pixelated]", className)}
-      />
+      <svg viewBox={icon.viewBox} className={cn(iconClassName || className)} aria-hidden="true" fill="currentColor">
+        <path d={icon.d} />
+      </svg>
     );
   }
   const Icon = FALLBACK[name] || GraduationCap;
   return <Icon className={cn(iconClassName || className)} aria-hidden="true" />;
+}
+
+/** Ícone já dentro de uma "medalha" com a cor da classe. */
+export function ClassBadge({ name, size = "md", mastered = false, className }) {
+  const color = classColor(name);
+  const dims = { sm: "size-7 rounded-lg", md: "size-9 rounded-xl", lg: "size-14 rounded-2xl" }[size];
+  const icon = { sm: "size-[18px]", md: "size-6", lg: "size-9" }[size];
+  return (
+    <span
+      className={cn(
+        "relative grid shrink-0 place-items-center text-white shadow-sm ring-1 ring-inset ring-white/20",
+        !color && "bg-primary text-primary-foreground",
+        dims,
+        className
+      )}
+      style={
+        mastered
+          ? { background: "linear-gradient(145deg, #fbbf24, #b45309)" }
+          : color
+            ? { background: `linear-gradient(145deg, ${color}, color-mix(in oklab, ${color} 62%, black))` }
+            : undefined
+      }
+    >
+      <ClassIcon name={name} iconClassName={cn(icon, "drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]")} />
+    </span>
+  );
 }

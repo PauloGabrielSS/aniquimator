@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Bold, Eye, Italic, List, PenLine, Quote } from "lucide-react";
+import { Bold, Brackets, Eye, Italic, List, PenLine, Quote } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const TOOLS = [
   { id: "list", icon: List, label: "Lista", prefix: "- " },
   { id: "quote", icon: Quote, label: "Citação", prefix: "> " },
 ];
+const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】", wrap: ["【", "】"], placeholder: "AST + VON" };
 
 export function Markdown({ children, className }) {
   return (
@@ -39,7 +40,9 @@ export default function MarkdownField({
   minRows = 3,
   emptyText = "Nada escrito ainda.",
   className,
+  brackets = false,
 }) {
+  const tools = brackets ? [...TOOLS, BRACKET_TOOL] : TOOLS;
   const ref = useRef(null);
   const [preview, setPreview] = useState(false);
   const text = value || "";
@@ -98,7 +101,7 @@ export default function MarkdownField({
       {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
       <div className="overflow-hidden rounded-xl border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
         <div className="flex items-center gap-0.5 border-b bg-muted/40 px-1.5 py-1">
-          {TOOLS.map((tool) => (
+          {tools.map((tool) => (
             <Tooltip key={tool.id}>
               <TooltipTrigger asChild>
                 <button

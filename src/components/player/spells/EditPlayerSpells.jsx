@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTheme } from "@mui/material/styles";
 import { Paper, Grid, TextField, Button, Divider } from "@mui/material";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -153,8 +153,9 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                 {
                   spellType: spell,
                   name: "New Spell",
+                  _new: true,
                   mp: 0,
-                  maxTargets: 0,
+                  maxTargets: 1,
                   targetDesc: "",
                   duration: "",
                   description: "",
@@ -667,6 +668,25 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
     setEditingSpellIndex(spellIndex);
     setOpenSpellDefaultModal(true);
   };
+
+  // Feitiço recém-criado: abre o editor na hora.
+  useEffect(() => {
+    for (const cls of player.classes || []) {
+      const idx = (cls.spells || []).findIndex((sp) => sp && sp._new);
+      if (idx >= 0) {
+        const { _new, ...clean } = cls.spells[idx];
+        handleEditDefaultSpell(clean, cls.name, idx);
+        setPlayer((prev) => ({
+          ...prev,
+          classes: prev.classes.map((c) =>
+            c.name === cls.name ? { ...c, spells: c.spells.map((sp, i) => (i === idx ? clean : sp)) } : c
+          ),
+        }));
+        break;
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.classes]);
 
   const handleEditArcanistSpell = (spell, spellClass, spellIndex) => {
     setSpellBeingEdited(spell);
