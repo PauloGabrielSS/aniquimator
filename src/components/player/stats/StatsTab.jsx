@@ -173,7 +173,7 @@ function AffinitiesCard({ player, setPlayer, isEditMode }) {
           const current = player.affinities?.[type] || "";
           return (
             <div key={type} className="flex items-center gap-2 rounded-xl border bg-background/40 py-1.5 pl-2.5 pr-1.5">
-              <span className="flex w-24 shrink-0 items-center gap-1.5 text-sm font-medium">
+              <span className="flex w-[7.25rem] shrink-0 items-center gap-1.5 text-sm font-medium">
                 <span className="flex scale-90">
                   <TypeIcon type={type} disabled={!current} />
                 </span>

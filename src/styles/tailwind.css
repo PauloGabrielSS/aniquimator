@@ -164,6 +164,7 @@
 .legacy-cards .MuiPaper-root > .MuiTypography-h1:first-child {
   writing-mode: horizontal-tb !important;
   transform: none !important;
+  font-family: inherit !important;
   margin: 0 !important;
   padding: 0.8rem 1.25rem 0.8rem 3.4rem !important;
   border-radius: 0 !important;
