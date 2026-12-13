@@ -1,364 +1,236 @@
-import { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  TextField,
-} from "@mui/material";
-import { useTranslate } from "../../../translation/translate";
-import { Close, Delete } from "@mui/icons-material";
-import CustomTextarea from "../../common/CustomTextarea";
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, Plus, Search, Trash2, Sparkles } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { SYMBOLS, SYMBOL_ORDER, symbolMeta } from "../../../libs/symbolSigils";
+import SymbolSigil from "./SymbolSigil";
 
-const availableSymbols = [
-  {
-    name: "symbol_binding",
-    effect: "symbol_binding_desc",
-  },
-  {
-    name: "symbol_creation",
-    effect: "symbol_creation_desc",
-  },
-  {
-    name: "symbol_despair",
-    effect: "symbol_despair_desc",
-  },
-  {
-    name: "symbol_destiny",
-    effect: "symbol_destiny_desc",
-  },
-  {
-    name: "symbol_elements",
-    effect: "symbol_elements_desc",
-  },
-  {
-    name: "symbol_enmity",
-    effect: "symbol_enmity_desc",
-  },
-  {
-    name: "symbol_flux",
-    effect: "symbol_flux_desc",
-  },
-  {
-    name: "symbol_forbiddance",
-    effect: "symbol_forbiddance_desc",
-  },
-  {
-    name: "symbol_growth",
-    effect: "symbol_growth_desc",
-  },
-  {
-    name: "symbol_metamorphosis",
-    effect: "symbol_metamorphosis_desc",
-  },
-  {
-    name: "symbol_prosperity",
-    effect: "symbol_prosperity_desc",
-  },
-  {
-    name: "symbol_protection",
-    effect: "symbol_protection_desc",
-  },
-  {
-    name: "symbol_rebellion",
-    effect: "symbol_rebellion_desc",
-  },
-  {
-    name: "symbol_rebirth",
-    effect: "symbol_rebirth_desc",
-  },
-  {
-    name: "symbol_revenge",
-    effect: "symbol_revenge_desc",
-  },
-  {
-    name: "symbol_sacrifice",
-    effect: "symbol_sacrifice_desc",
-  },
-  {
-    name: "symbol_sorcery",
-    effect: "symbol_sorcery_desc",
-  },
-  {
-    name: "symbol_truth",
-    effect: "symbol_truth_desc",
-  },
-  {
-    name: "symbol_weakness",
-    effect: "symbol_weakness_desc",
-  },
-  {
-    name: "symbol_custom_name",
-    effect: "",
-    customName: "",
-  },
-];
+/** Opções escolhidas, com rótulo (inclui ganhar/perder do Fluxo). */
+export function symbolChoiceLabel(sym) {
+  const meta = symbolMeta(sym);
+  if (!meta.options || sym.choice == null) return null;
+  const opt = meta.options[sym.choice];
+  if (!opt) return null;
+  const mode = meta.modes?.find((m) => m.id === sym.mode);
+  return mode ? `${opt} · ${mode.label}` : opt;
+}
 
-export default function SpellSymbolistSymbolsModal({
-  open,
-  onClose,
-  onSave,
-  symbol,
-}) {
-  const { t } = useTranslate();
-  const [currentSymbols, setCurrentSymbols] = useState(symbol?.symbols || []);
-  const [showInPlayerSheet, setShowInPlayerSheet] = useState(
-    symbol ? !!symbol.showInPlayerSheet : true
+function SymbolTile({ sym, onChange, onRemove }) {
+  const meta = symbolMeta(sym);
+  const custom = !SYMBOLS[sym.name];
+  return (
+    <div
+      className="relative flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1020] p-4 text-slate-200"
+      style={{ boxShadow: `inset 0 0 40px ${meta.color}14` }}
+    >
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute right-2 top-2 rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-red-400"
+        aria-label="Remover símbolo"
+      >
+        <Trash2 className="size-4" />
+      </button>
+      <SymbolSigil
+        meta={meta}
+        choice={sym.choice ?? null}
+        onPick={meta.options ? (i) => onChange({ ...sym, choice: i }) : undefined}
+        size={150}
+      />
+      {custom ? (
+        <div className="flex w-full flex-col gap-2">
+          <input
+            value={sym.customName || ""}
+            onChange={(e) => onChange({ ...sym, customName: e.target.value })}
+            placeholder="Nome do símbolo"
+            className="w-full rounded-md border border-white/15 bg-white/5 px-2 py-1.5 text-center font-serif text-base uppercase tracking-[0.12em] text-slate-100 outline-none focus:border-white/40"
+          />
+          <textarea
+            value={sym.effect || ""}
+            onChange={(e) => onChange({ ...sym, effect: e.target.value })}
+            placeholder="Efeito"
+            rows={3}
+            className="w-full resize-none rounded-md border border-white/15 bg-white/5 px-2 py-1.5 font-[inherit] text-sm text-slate-200 outline-none focus:border-white/40"
+          />
+        </div>
+      ) : (
+        <>
+          <div className="font-serif text-lg uppercase tracking-[0.14em]" style={{ color: meta.color }}>
+            {meta.title}
+          </div>
+          <p className="text-center text-xs leading-snug text-slate-300">{meta.summary}</p>
+        </>
+      )}
+      {meta.options && (
+        <div className="flex flex-wrap justify-center gap-1">
+          {meta.options.map((o, i) => {
+            const on = sym.choice === i;
+            return (
+              <button
+                key={o}
+                type="button"
+                onClick={() => onChange({ ...sym, choice: i })}
+                className={cn(
+                  "rounded-full border px-2 py-0.5 text-[11px] transition-colors",
+                  on ? "font-semibold text-[#0b1020]" : "border-white/15 text-slate-300 hover:border-white/40"
+                )}
+                style={on ? { background: meta.color, borderColor: meta.color } : undefined}
+              >
+                {o}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {meta.modes && (
+        <div className="flex gap-1">
+          {meta.modes.map((m) => {
+            const on = (sym.mode || "gain") === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onChange({ ...sym, mode: m.id })}
+                className={cn(
+                  "rounded-md border px-2 py-0.5 text-[11px]",
+                  on ? "border-white/50 bg-white/10 text-white" : "border-white/15 text-slate-400"
+                )}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {meta.options && sym.choice == null && (
+        <span className="text-[11px] italic text-amber-300/80">Escolha uma opção (ou clique num astro)</span>
+      )}
+    </div>
   );
+}
+
+export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symbol }) {
+  const [current, setCurrent] = useState(symbol?.symbols || []);
+  const [show, setShow] = useState(symbol ? symbol.showInPlayerSheet !== false : true);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (symbol) {
-      setShowInPlayerSheet(!!symbol.showInPlayerSheet);
+    if (open) {
+      setCurrent(symbol?.symbols || []);
+      setShow(symbol ? symbol.showInPlayerSheet !== false : true);
+      setQ("");
     }
-    setCurrentSymbols(symbol?.symbols || []);
-  }, [symbol]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleAddSymbol = () => {
-    setCurrentSymbols([
-      ...currentSymbols,
-      {
-        name: "symbol_custom_name",
-        effect: "",
-        customName: "",
-      },
-    ]);
-  };
+  const owned = useMemo(() => new Set(current.map((s) => s.name)), [current]);
+  const catalog = SYMBOL_ORDER.filter((k) => {
+    const m = SYMBOLS[k];
+    const s = q.trim().toLowerCase();
+    return !s || m.title.toLowerCase().includes(s) || m.summary.toLowerCase().includes(s);
+  });
 
-  const handleSymbolChange = (index, field, value) => {
-    const updatedSymbols = [...currentSymbols];
+  const add = (name) => setCurrent((c) => [...c, { name, effect: `${name}_desc`, customName: "", choice: null }]);
+  const addCustom = () =>
+    setCurrent((c) => [...c, { name: "symbol_custom_name", effect: "", customName: "" }]);
 
-    if (field === "name") {
-      const selectedSymbol = availableSymbols.find((sym) => sym.name === value);
-
-      if (selectedSymbol) {
-        updatedSymbols[index] = {
-          ...selectedSymbol,
-          customName:
-          selectedSymbol.name === "symbol_custom_name"
-              ? updatedSymbols[index].customName
-              : "",
-        };
-      }
-    } else {
-      updatedSymbols[index][field] = value;
-    }
-
-    setCurrentSymbols(updatedSymbols);
-  };
-
-  const handleDeleteSymbol = (index) => {
-    setCurrentSymbols(currentSymbols.filter((_, i) => i !== index));
-  };
-
-  const handleSave = () => {
-    onSave(symbol.index, {
-      ...symbol,
-      symbols: currentSymbols,
-      showInPlayerSheet: showInPlayerSheet,
-    });
+  const save = () => {
+    onSave(symbol.index, { ...symbol, symbols: current, showInPlayerSheet: show });
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "lg" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("symbol_edit_symbols_modal")}
-      </DialogTitle>
-      <Button
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </Button>
-      <DialogContent>
-        <Grid container spacing={2}>
-          {currentSymbols.map((sym, index) => (
-            <Grid
-              item
-              xs={12}
-              sm={12}
-              md={12}
-              lg={12}
-              key={index}
-              container
-              spacing={1}
-              alignItems="center"
-              sx={{
-                padding: { xs: "8px 0", sm: "12px 0" },
-                borderBottom: "1px solid rgba(0, 0, 0, 0.12)",
-              }}
-            >
-              <Grid item xs={12} sm={5} md={5}>
-                <FormControl fullWidth>
-                  <InputLabel
-                    sx={{ fontSize: { xs: "0.75rem", sm: "0.9rem" } }}
-                  >
-                    {t("symbol_symbol")}
-                  </InputLabel>
-                  <Select
-                    label={t("symbol_symbol")}
-                    value={sym.name}
-                    onChange={(e) =>
-                      handleSymbolChange(index, "name", e.target.value)
-                    }
-                    sx={{
-                      fontSize: { xs: "0.85rem", sm: "1rem" }, // Adjust font size
-                      height: { xs: "40px", sm: "48px", md: "56px" }, // Adjust height for smaller screens
-                      "& .MuiInputBase-input": {
-                        fontSize: { xs: "0.85rem", sm: "1rem" }, // Ensure input text scales properly
-                      },
-                    }}
-                  >
-                    {availableSymbols.map((option) => (
-                      <MenuItem
-                        key={option.name}
-                        value={option.name}
-                        sx={{ fontSize: { xs: "0.85rem", sm: "1rem" } }}
-                      >
-                        {t(option.name)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="size-5 text-primary" /> Símbolos das Constelações
+          </DialogTitle>
+          <DialogDescription>
+            Gaste 2 PI na ação Inventário para criar um símbolo aprendido em você, num aliado ou via ataque livre
+            (Alta Fantasia, Simbolista). Clique nos astros da borda para escolher a opção.
+          </DialogDescription>
+        </DialogHeader>
 
-              <Grid item xs={10} sm={6} md={6}>
-                <TextField
-                  label={t("symbol_name")}
-                  value={
-                    sym.name === "symbol_custom_name"
-                      ? sym.customName
-                      : t(sym.name)
-                  }
-                  onChange={(e) =>
-                    handleSymbolChange(index, "customName", e.target.value)
-                  }
-                  disabled={sym.name !== "symbol_custom_name"}
-                  fullWidth
-                  sx={{
-                    "& .MuiInputBase-root": {
-                      fontSize: { xs: "0.85rem", sm: "1rem" }, // Smaller font on mobile
-                      height: { xs: "40px", sm: "48px", md: "56px" }, // Adjusted height
-                    },
-                    "& .MuiInputLabel-root": {
-                      fontSize: { xs: "0.75rem", sm: "0.9rem" }, // Smaller label
-                    },
-                  }}
-                  inputProps={{ maxLength: 200 }}
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Aprendidos ({current.length})
+            </h3>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha
+            </label>
+          </div>
+          {current.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-4 text-center text-sm italic text-muted-foreground">
+              Nenhum símbolo aprendido ainda. Escolha abaixo.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {current.map((sym, i) => (
+                <SymbolTile
+                  key={i}
+                  sym={sym}
+                  onChange={(next) => setCurrent((c) => c.map((s, j) => (j === i ? next : s)))}
+                  onRemove={() => setCurrent((c) => c.filter((_, j) => j !== i))}
                 />
-              </Grid>
-              <Grid
-                item
-                xs={2}
-                sm={1}
-                md={1}
-                display="flex"
-                justifyContent="center"
-                alignItems="center"
-              >
-                <Button
-                  color="error"
-                  variant="contained"
-                  onClick={() => handleDeleteSymbol(index)}
-                  aria-label={t("Delete")}
-                  sx={{
-                    width: "100%",
-                    height: { xs: "40px", sm: "48px", md: "56px" }, // Responsive height
-                    minHeight: "unset", // Allow natural resizing
-                    minWidth: "unset", // Allow natural resizing
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    padding: "0", // Remove extra padding inside
-                  }}
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-2 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="mr-auto text-sm font-semibold uppercase tracking-wide text-muted-foreground">Do livro</h3>
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Buscar símbolo"
+                className="h-9 rounded-md border bg-background pl-8 pr-2 text-sm outline-none focus:ring-2 focus:ring-primary/40"
+              />
+            </div>
+            <Button variant="outline" size="sm" onClick={addCustom}>
+              <Plus className="size-4" /> Personalizado
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {catalog.map((k) => {
+              const m = SYMBOLS[k];
+              const has = owned.has(k);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  disabled={has}
+                  onClick={() => add(k)}
+                  title={m.summary}
+                  className={cn(
+                    "group flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-[#0b1020] p-2 text-slate-200 transition",
+                    has ? "opacity-50" : "hover:-translate-y-0.5 hover:border-white/30"
+                  )}
                 >
-                  <Delete />
-                </Button>
-              </Grid>
-              <Grid item xs={12} sm={12} md={12}>
-                {sym.name !== "symbol_custom_name" ? (
-                  <TextField
-                    label={t("symbol_effect")}
-                    value={
-                      sym.name === "symbol_custom_name"
-                        ? sym.effect
-                        : t(sym.effect)
-                    }
-                    onChange={(e) =>
-                      handleSymbolChange(index, "effect", e.target.value)
-                    }
-                    disabled={sym.name !== "symbol_custom_name"}
-                    fullWidth
-                    sx={{
-                      "& .MuiInputBase-root": {
-                        fontSize: { xs: "0.85rem", sm: "1rem" }, // Smaller font on mobile
-                        height: { xs: "40px", sm: "48px", md: "56px" }, // Adjusted height
-                      },
-                      "& .MuiInputLabel-root": {
-                        fontSize: { xs: "0.75rem", sm: "0.9rem" }, // Smaller label
-                      },
-                    }}
-                    inputProps={{ maxLength: 200 }}
-                  />
-                ) : (
-                  <CustomTextarea
-                    label={t("symbol_effect")}
-                    fullWidth
-                    value={
-                      sym.name === "symbol_custom_name"
-                        ? sym.effect
-                        : t(sym.effect)
-                    }
-                    onChange={(e) =>
-                      handleSymbolChange(index, "effect", e.target.value)
-                    }
-                    maxRows={10}
-                    maxLength={1500}
-                    disabled={sym.name !== "symbol_custom_name"}
-                  />
-                )}
-              </Grid>
+                  <SymbolSigil meta={m} size={96} />
+                  <span className="font-serif text-sm uppercase tracking-[0.12em]" style={{ color: m.color }}>
+                    {m.title}
+                  </span>
+                  <span className="line-clamp-2 text-center text-[10px] leading-tight text-slate-400">{m.summary}</span>
+                  <span className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-300">
+                    {has ? <><Check className="size-3" /> Aprendido</> : <><Plus className="size-3" /> Adicionar</>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-              {/* Adjusted Delete Button */}
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* Add Symbol Button */}
-        <Button
-          variant="contained"
-          color="quaternary"
-          onClick={handleAddSymbol}
-          sx={{
-            width: "100%",
-            mt: 2,
-            padding: { xs: "12px", sm: "16px" }, // Adjust button padding for mobile
-          }}
-        >
-          {t("symbol_add_symbol")}
-        </Button>
+        <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex justify-end gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar símbolos</Button>
+        </div>
       </DialogContent>
-
-      <DialogActions>
-        <Button variant="contained" color="primary" onClick={handleSave}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

@@ -1,219 +1,62 @@
-import React from "react";
-import {
-  Typography,
-  Grid,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Button,
-} from "@mui/material";
-import { VisibilityOff, ExpandMore, Info } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import React, { useState } from "react";
+import { ChevronDown, EyeOff, Info, Pencil, Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import SymbolSeals from "./SymbolSeals";
 
-function ThemedSpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit }) {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const gradientColor = isDarkMode ? "#1f1f1f" : "#fff";
-
-  const showInPlayerSheet =
-    symbol.showInPlayerSheet || symbol.showInPlayerSheet === undefined;
-
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
-
-  const components = {
-    p: ({ node, ...props }) => <p style={inlineStyles} {...props} />,
-  };
+export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit }) {
+  const [rules, setRules] = useState(false);
+  const show = symbol.showInPlayerSheet || symbol.showInPlayerSheet === undefined;
+  const symbols = symbol.symbols || [];
 
   return (
-    <>
-      <Accordion sx={{ marginY: 1 }}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-            <Info />
-          </Icon>
-          <Typography variant="h4">{t("Symbols Details")}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <ReactMarkdown>{t("symbol_details_1")}</ReactMarkdown>
-        </AccordionDetails>
-      </Accordion>
-      {isEditMode && (
-        <Grid
-          item
-          xs
-          style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
+    <div className="tw flex flex-col gap-3">
+      <div className="rounded-xl border bg-muted/30">
+        <button
+          type="button"
+          onClick={() => setRules((r) => !r)}
+          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium"
         >
-          <Button
-            onClick={onEdit}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("symbol_settings_button")}
-          </Button>
-          <Button
-            onClick={onEditSymbols}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("symbol_edit_symbols_button")}
-          </Button>
-          {!showInPlayerSheet && (
-            <Tooltip title={t("Symbols not shown in player sheet")}>
-              <Icon>
-                <VisibilityOff style={{ color: "black" }} />
-              </Icon>
-            </Tooltip>
-          )}
-        </Grid>
-      )}
-
-      {/* SYMBOLS */}
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: "20px",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs={3}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-              minHeight: "40px",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-              }}
-            >
-              {t("symbol_symbol")}
-            </Typography>
-          </Grid>
-        </Grid>
+          <Info className="size-4 text-primary" /> Como os símbolos funcionam
+          <ChevronDown className={cn("ml-auto size-4 transition-transform", rules && "rotate-180")} />
+        </button>
+        {rules && (
+          <ul className="flex flex-col gap-1 px-4 pb-3 text-sm text-muted-foreground">
+            <li>• Na ação <b>Inventário</b>, gaste 2 PI para criar um símbolo que você aprendeu.</li>
+            <li>• Aplique-o em você, num aliado que você veja, ou faça um ataque livre (sem dano) que marca cada inimigo atingido.</li>
+            <li>• Uma criatura tem no máximo um símbolo; um novo substitui o anterior.</li>
+            <li>• Símbolos com astros na borda pedem uma escolha: o astro preenchido é a opção ativa.</li>
+          </ul>
+        )}
       </div>
 
-      {symbol.symbols.length === 0 ? (
-        <Typography
-          sx={{
-            padding: "3px 17px",
-            textAlign: "center",
-            color: theme.primary,
-            borderBottom: `1px solid ${theme.secondary}`,
-            fontStyle: "italic",
-          }}
-        >
-          {t("symbol_empty_symbols")}
-        </Typography>
-      ) : (
-        symbol.symbols.map((sym, i) => (
-          <React.Fragment key={i}>
-            <div
-              style={{
-                background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-                padding: "3px 17px",
-                display: "flex",
-                justifyContent: "space-between",
-                borderTop: `1px solid ${theme.secondary}`,
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs
-                  flexGrow
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography
-                    fontWeight="bold"
-                    style={{ flexGrow: 1, marginRight: "5px" }}
-                  >
-                    {sym.name === "symbol_custom_name"
-                      ? sym.customName
-                      : t(sym.name)}
-                  </Typography>
-                </Grid>
-              </Grid>
-              {isEditMode && (
-                <Grid
-                  item
-                  xs
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexShrink: 0,
-                    minHeight: 34,
-                  }}
-                ></Grid>
-              )}
-            </div>
-            <Grid
-              container
-              justifyContent="flex-start"
-              sx={{
-                background: "transparent",
-                padding: "3px 17px",
-                marginBottom: "6px",
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs={12}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <ReactMarkdown components={components}>
-                    {sym.name === "symbol_custom_name"
-                      ? sym.effect
-                      : t(sym.effect)}
-                  </ReactMarkdown>
-                </Grid>
-              </Grid>
-            </Grid>
-          </React.Fragment>
-        ))
+      {isEditMode && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={onEditSymbols}>
+            <Pencil className="size-4" /> Escolher símbolos
+          </Button>
+          <Button size="sm" variant="outline" onClick={onEdit}>
+            <Settings2 className="size-4" /> Configurar
+          </Button>
+          {!show && (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <EyeOff className="size-3.5" /> Oculto na ficha
+            </span>
+          )}
+        </div>
       )}
-    </>
-  );
-}
 
-export default function SpellSymbolist(props) {
-  const theme = useCustomTheme();
-  return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellSymbolist {...props} />
-    </ThemeProvider>
+      {symbols.length === 0 && isEditMode ? (
+        <button
+          type="button"
+          onClick={onEditSymbols}
+          className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground hover:border-primary hover:text-primary"
+        >
+          Nenhum símbolo aprendido. Clique para escolher no livro.
+        </button>
+      ) : (
+        <SymbolSeals symbols={symbols} size={130} />
+      )}
+    </div>
   );
 }
