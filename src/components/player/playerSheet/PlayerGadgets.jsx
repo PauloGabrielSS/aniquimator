@@ -117,6 +117,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                 rank={alchemy.rank || 1}
                 spend={can && useIp ? (n) => spendStat("ip", n) : undefined}
                 ip={ip}
+                showToggle={false}
               />
             </Block>
           )}

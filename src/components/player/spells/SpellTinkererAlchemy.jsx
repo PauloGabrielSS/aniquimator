@@ -46,7 +46,7 @@ function Die({ value, role, onClick, disabled }) {
  * Rolagem de mistura: rola os d20, o jogador escolhe um dado para o alvo e um
  * dado (ou um efeito "Qualquer") para o efeito. `spend` (opcional) gasta os PI.
  */
-export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
+export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showToggle = true }) {
   const { t } = useTranslate();
   const targets = alchemy.targets || [];
   const effects = alchemy.effects || [];
@@ -58,7 +58,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
   const [anyIdx, setAnyIdx] = useState(null);
   const [useIp, setUseIp] = useState(true);
   const cost = mix + 2;
-  const short = spend && useIp && ip != null && ip < cost;
+  const short = spend && (useIp || !showToggle) && ip != null && ip < cost;
 
   React.useEffect(() => setMix((m) => Math.min(m, rank) || rank), [rank]);
 
@@ -70,7 +70,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
 
   const roll = () => {
     if (short) return;
-    if (spend && useIp) spend(cost);
+    if (spend && (useIp || !showToggle)) spend(cost);
     setDice(Array.from({ length: DICE[mix - 1] || 2 }, d20));
     setTIdx(null);
     setEIdx(null);
@@ -106,7 +106,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {spend && (
+          {spend && showToggle && (
             <label className="flex items-center gap-1.5 text-xs">
               <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} className="accent-[var(--color-primary)]" />
               Gastar {cost} PI{ip != null ? ` (tem ${ip})` : ""}
@@ -118,7 +118,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult }) {
           </Button>
         </div>
       </div>
-      {short && <span className="text-xs font-medium text-red-500">PI insuficientes para esta mistura.</span>}
+      {short && <span className="text-xs font-medium text-red-500">PI insuficientes para criar esta mistura ({cost} PI).</span>}
       {dice.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-3">
