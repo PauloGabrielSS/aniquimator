@@ -113,7 +113,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete }) {
   const { kind, item } = entry;
   const K = KINDS[kind];
   const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
-  const name = kind === "custom" ? normalizeCustom(item).name : item.name;
+  const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
   const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : "Acessório";
   const quality = plain(item.quality);
   const on = !!item.isEquipped;
@@ -272,7 +272,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                     <Hand className={cn("size-3", i === 0 && "-scale-x-100")} /> Mão {i === 0 ? "principal" : "secundária"}
                   </span>
                   <span className={cn("truncate text-sm font-semibold", !e && "text-muted-foreground")}>
-                    {e ? (same ? "↳ (duas mãos)" : e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name) : "Livre"}
+                    {e ? (same ? "↳ (duas mãos)" : t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name || "")) : "Livre"}
                   </span>
                 </div>
               );
@@ -282,7 +282,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                   <I className="size-3" /> {label}
                 </span>
-                <span className={cn("truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? e.item.name : "Nenhum"}</span>
+                <span className={cn("truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? t(e.item.name || "") : "Nenhum"}</span>
               </div>
             ))}
           </div>
@@ -370,7 +370,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>
         <AlertDialogContent className="tw">
           <AlertDialogHeader>
-            <AlertDialogTitle>Remover {confirm?.item?.name || "item"}?</AlertDialogTitle>
+            <AlertDialogTitle>Remover {confirm?.item?.name ? t(confirm.item.name) : "item"}?</AlertDialogTitle>
             <AlertDialogDescription>O item sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
