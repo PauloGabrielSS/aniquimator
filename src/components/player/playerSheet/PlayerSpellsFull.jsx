@@ -183,6 +183,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "deck" && (
                           <SpellDeck
                             deck={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}

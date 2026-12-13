@@ -1792,6 +1792,13 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                                 handleDeckUpdate(cls.name, index, updatedDeck)
                               }
                               isEditMode={isEditMode}
+                              player={player}
+                              onSpendMp={(n) =>
+                                setPlayer((p) => ({
+                                  ...p,
+                                  stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.min(p.stats.mp.max, Math.max(0, p.stats.mp.current - n)) } },
+                                }))
+                              }
                             />
                           )}
                         </React.Fragment>
