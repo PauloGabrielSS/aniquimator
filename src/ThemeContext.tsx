@@ -21,6 +21,9 @@ import {
 import { cssVars, tokens } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
+/** Tema visual: só acrescenta detalhes (texturas, títulos), não muda as cores. */
+export type ThemeStyle = "default" | "blotch";
+export const THEME_STYLES: ThemeStyle[] = ["default", "blotch"];
 
 interface ThemeContextProps {
   /** Paleta escolhida pela pessoa. */
@@ -35,6 +38,8 @@ interface ThemeContextProps {
   isBlack: boolean;
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
+  themeStyle: ThemeStyle;
+  setThemeStyle: (s: ThemeStyle) => void;
   isDarkMode: boolean;
   /** Paleta do grupo que está aberto (null fora de um grupo). */
   groupPalette: PaletteId | null;
@@ -97,6 +102,10 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [customColor, setCustomColorState] = useState<string>(initialCustomColor);
   const [palette, setPaletteState] = useState<PersonalPaletteId>(initialPalette);
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
+  const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => {
+    const saved = read("aniq.style");
+    return (THEME_STYLES as string[]).includes(saved || "") ? (saved as ThemeStyle) : "default";
+  });
   const [prefersDark, setPrefersDark] = useState<boolean>(systemDark);
   const [groupPalette, setGroupPalette] = useState<PaletteId | null>(null);
   const [followGroupThemes, setFollowState] = useState<boolean>(
@@ -132,6 +141,15 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setModeState(m);
     write("aniq.mode", m);
   }, []);
+
+  const setThemeStyle = useCallback((st: ThemeStyle) => {
+    setThemeStyleState(st);
+    write("aniq.style", st);
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.style = themeStyle;
+  }, [themeStyle]);
 
   const setFollowGroupThemes = useCallback((v: boolean) => {
     setFollowState(v);
@@ -179,6 +197,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       isBlack,
       mode,
       setMode,
+      themeStyle,
+      setThemeStyle,
       isDarkMode,
       groupPalette,
       setGroupPalette,
@@ -197,6 +217,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       isBlack,
       mode,
       setMode,
+      themeStyle,
+      setThemeStyle,
       isDarkMode,
       groupPalette,
       followGroupThemes,

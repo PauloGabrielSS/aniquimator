@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { PALETTES, getPalette, type PaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
-import { useThemeContext, type ThemeMode } from "@/ThemeContext";
+import { useThemeContext, type ThemeMode, type ThemeStyle } from "@/ThemeContext";
 import ColorPicker from "./ColorPicker";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
@@ -90,6 +90,67 @@ export function ModeSwitch() {
           <span className="relative">{label}</span>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Escolha do tema visual (detalhes), independente das cores. */
+function StylePicker() {
+  const { themeStyle, setThemeStyle } = useThemeContext();
+  const options: { id: ThemeStyle; name: string; hint: string }[] = [
+    { id: "default", name: "Padrão", hint: "Limpo, sem detalhes" },
+    { id: "blotch", name: "Blotch", hint: "Meio-tom e respingos" },
+  ];
+  return (
+    <div className="space-y-2">
+      <span className="text-xs font-medium text-muted-foreground">Tema</span>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((o) => {
+          const on = themeStyle === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setThemeStyle(o.id)}
+              className={cn(
+                "overflow-hidden rounded-lg border text-left transition-colors",
+                on ? "border-primary ring-2 ring-primary/30" : "hover:border-foreground/30"
+              )}
+            >
+              <span className="relative block h-12 overflow-hidden bg-muted">
+                {o.id === "blotch" ? (
+                  <>
+                    <span
+                      className="absolute inset-0"
+                      style={{ backgroundImage: "radial-gradient(circle, var(--primary) 0 36%, transparent 40%)", backgroundSize: "9px 9px", opacity: 0.8 }}
+                    />
+                    <span
+                      className="absolute inset-x-0 bottom-0 flex h-7 items-center pl-2"
+                      style={{ background: "#1c1c1e", clipPath: "polygon(0 22%, 100% 0, 100% 100%, 0 100%)" }}
+                    >
+                      <span className="mt-1 -rotate-2 text-[13px] uppercase text-white" style={{ fontFamily: "Anton, Impact, sans-serif" }}>
+                        Blotch
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="absolute inset-x-2 bottom-2 flex h-5 items-center rounded-md border bg-card px-1.5">
+                    <span className="h-1.5 w-10 rounded-full bg-primary/60" />
+                  </span>
+                )}
+              </span>
+              <span className="block px-2 py-1.5">
+                <span className="flex items-center justify-between text-xs font-semibold">
+                  {o.name}
+                  {on && <Check className="size-3.5 text-primary" />}
+                </span>
+                <span className="block text-[10px] text-muted-foreground">{o.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -200,6 +261,8 @@ export default function ThemePanel() {
           </div>
 
           <ModeSwitch />
+
+          <StylePicker />
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">
