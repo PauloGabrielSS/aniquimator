@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -68,6 +68,7 @@ import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { validateCharacter } from "../../utility/validateJson";
 import { newPlayer } from "../../libs/newPlayer";
 import { getPalette } from "../../theme/palettes";
+import ImagePicker from "@/components/shell/ImagePicker";
 
 const EMPTY_FOLDERS_KEY = "aniquimator.pcFolders";
 const SORTS = {
@@ -95,7 +96,7 @@ const saveEmptyFolders = (list) => {
 const cleanFolder = (name) => String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
 
 /** Item da barra lateral (pasta, grupo ou filtro). Aceita soltar personagens. */
-function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, menu }) {
+function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, image, menu }) {
   const [over, setOver] = useState(false);
   return (
     <div
@@ -123,7 +124,9 @@ function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, m
         className="flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-left text-sm"
         aria-pressed={active}
       >
-        {swatch ? (
+        {image ? (
+          <img src={image} alt="" className="size-5 shrink-0 rounded object-cover" />
+        ) : swatch ? (
           <span className="size-3.5 shrink-0 rounded" style={{ background: swatch }} />
         ) : (
           <Icon className="size-4 shrink-0" />
@@ -148,37 +151,64 @@ export default function PlayerGallery() {
   const characters = list || [];
   const { groups } = useGroups();
 
+  // Pastas: cada uma é um registro { uid, name, image } (só o dono vê).
+  const folderQuery = useMemo(
+    () => (user ? query(collection(firestore, "pc-folders"), where("uid", "==", user.uid)) : null),
+    [user]
+  );
+  const [folderList, foldersLoading] = useCollectionData(folderQuery, { idField: "id" });
+  const folderDocs = folderList || [];
+  const folderDoc = (name) => folderDocs.find((f) => f.name === name);
+
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState(() => localStorage.getItem("aniquimator.pcSort") || "name-asc");
   const [view, setView] = useState({ type: "all" }); // all | none | folder | group
-  const [emptyFolders, setEmptyFolders] = useState(readEmptyFolders);
+
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
-  const [folderDialog, setFolderDialog] = useState(null); // { mode: "new"|"rename", from?, value, moveId? }
+  const [folderDialog, setFolderDialog] = useState(null); // { mode: "new"|"edit", from?, value, image, moveId? }
   const [confirm, setConfirm] = useState(null);
   const fileRef = useRef(null);
 
   /* ---------- Pastas ---------- */
   const folders = useMemo(() => {
-    const names = new Set(emptyFolders);
+    const names = new Set(folderDocs.map((f) => f.name));
     characters.forEach((c) => c.folder && names.add(c.folder));
     return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [characters, emptyFolders]);
+  }, [characters, folderDocs]);
+
+  // Pastas vazias criadas antes neste aparelho (guardadas no navegador) viram registros.
+  useEffect(() => {
+    if (!user || foldersLoading || !folderList) return;
+    const old = readEmptyFolders();
+    if (!old.length) return;
+    saveEmptyFolders([]);
+    old
+      .filter((n) => !folderList.some((f) => f.name === n))
+      .forEach((name) => addDoc(collection(firestore, "pc-folders"), { uid: user.uid, name, image: "" }));
+  }, [user, foldersLoading, folderList]);
   const countIn = (f) => characters.filter((c) => (c.folder || "") === f).length;
 
   const setFolderOf = async (id, folder) => {
     await updateDoc(doc(firestore, "player-personal", id), { folder: cleanFolder(folder) });
   };
 
+  const ensureFolderDoc = async (name, image) => {
+    const existing = folderDoc(name);
+    if (existing) {
+      if (image !== undefined && image !== existing.image) {
+        await updateDoc(doc(firestore, "pc-folders", existing.id), { image });
+      }
+      return;
+    }
+    await addDoc(collection(firestore, "pc-folders"), { uid: user.uid, name, image: image || "" });
+  };
+
   const moveTo = async (id, folder) => {
     const name = cleanFolder(folder);
     await setFolderOf(id, name);
-    if (name && emptyFolders.includes(name)) {
-      const next = emptyFolders.filter((f) => f !== name);
-      setEmptyFolders(next);
-      saveEmptyFolders(next);
-    }
+    if (name) await ensureFolderDoc(name);
     const c = characters.find((x) => x.id === id);
     toast.success(name ? `${c?.name || "Personagem"} → ${name}` : `${c?.name || "Personagem"} saiu da pasta`);
   };
@@ -187,22 +217,25 @@ export default function PlayerGallery() {
     e.preventDefault();
     const name = cleanFolder(folderDialog.value);
     if (!name) return;
-    if (folderDialog.mode === "rename") {
+    const image = folderDialog.image || "";
+    if (folderDialog.mode === "edit") {
       const from = folderDialog.from;
+      if (name !== from && folders.includes(name)) return toast.error("Já existe uma pasta com esse nome.");
+      const existing = folderDoc(from);
+      if (existing) await updateDoc(doc(firestore, "pc-folders", existing.id), { name, image });
+      else await addDoc(collection(firestore, "pc-folders"), { uid: user.uid, name, image });
       if (name !== from) {
         await Promise.all(characters.filter((c) => c.folder === from).map((c) => setFolderOf(c.id, name)));
-        const next = emptyFolders.map((f) => (f === from ? name : f));
-        setEmptyFolders(next);
-        saveEmptyFolders(next);
         if (view.type === "folder" && view.name === from) setView({ type: "folder", name });
       }
-    } else if (folderDialog.moveId) {
-      await moveTo(folderDialog.moveId, name);
-    } else if (!folders.includes(name)) {
-      const next = [...emptyFolders, name];
-      setEmptyFolders(next);
-      saveEmptyFolders(next);
-      setView({ type: "folder", name });
+    } else {
+      if (folders.includes(name)) {
+        await ensureFolderDoc(name, image || undefined);
+      } else {
+        await addDoc(collection(firestore, "pc-folders"), { uid: user.uid, name, image });
+      }
+      if (folderDialog.moveId) await moveTo(folderDialog.moveId, name);
+      else setView({ type: "folder", name });
     }
     setFolderDialog(null);
   };
@@ -213,9 +246,7 @@ export default function PlayerGallery() {
       text: "Os personagens não são apagados: voltam para “Sem pasta”.",
       action: async () => {
         await Promise.all(characters.filter((c) => c.folder === name).map((c) => setFolderOf(c.id, "")));
-        const next = emptyFolders.filter((f) => f !== name);
-        setEmptyFolders(next);
-        saveEmptyFolders(next);
+        await Promise.all(folderDocs.filter((f) => f.name === name).map((f) => deleteDoc(doc(firestore, "pc-folders", f.id))));
         if (view.type === "folder" && view.name === name) setView({ type: "all" });
       },
     });
@@ -327,7 +358,7 @@ export default function PlayerGallery() {
       <div>
         <div className="mb-1 flex items-center justify-between px-2.5">
           <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">PASTAS</span>
-          <Button variant="ghost" size="icon-xs" aria-label="Nova pasta" onClick={() => setFolderDialog({ mode: "new", value: "" })}>
+          <Button variant="ghost" size="icon-xs" aria-label="Nova pasta" onClick={() => setFolderDialog({ mode: "new", value: "", image: "" })}>
             <FolderPlus />
           </Button>
         </div>
@@ -339,6 +370,7 @@ export default function PlayerGallery() {
                 key={f}
                 active={active}
                 icon={active ? FolderOpen : Folder}
+                image={folderDoc(f)?.image}
                 label={f}
                 count={countIn(f)}
                 onClick={() => setView({ type: "folder", name: f })}
@@ -355,8 +387,8 @@ export default function PlayerGallery() {
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
-                      <DropdownMenuItem onSelect={() => setFolderDialog({ mode: "rename", from: f, value: f })}>
-                        <Pencil /> Renomear
+                      <DropdownMenuItem onSelect={() => setFolderDialog({ mode: "edit", from: f, value: f, image: folderDoc(f)?.image || "" })}>
+                        <Pencil /> Editar (nome e imagem)
                       </DropdownMenuItem>
                       <DropdownMenuItem variant="destructive" onSelect={() => removeFolder(f)}>
                         <Trash2 /> Apagar pasta
@@ -448,7 +480,7 @@ export default function PlayerGallery() {
           ))}
           <button
             type="button"
-            onClick={() => setFolderDialog({ mode: "new", value: "" })}
+            onClick={() => setFolderDialog({ mode: "new", value: "", image: "" })}
             className="shrink-0 rounded-full border border-dashed px-3 py-1 text-xs text-muted-foreground"
           >
             + Pasta
@@ -462,9 +494,27 @@ export default function PlayerGallery() {
         <section className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="mr-auto flex items-center gap-2 text-lg font-semibold">
-              {view.type === "folder" ? <FolderOpen className="size-5 text-muted-foreground" /> : view.type === "group" ? <UsersRound className="size-5 text-muted-foreground" /> : null}
+              {view.type === "folder" ? (
+                folderDoc(view.name)?.image ? (
+                  <img src={folderDoc(view.name).image} alt="" className="size-9 rounded-lg object-cover" />
+                ) : (
+                  <FolderOpen className="size-5 text-muted-foreground" />
+                )
+              ) : view.type === "group" ? (
+                <UsersRound className="size-5 text-muted-foreground" />
+              ) : null}
               {viewTitle}
               <span className="text-sm font-normal text-muted-foreground">{visible.length}</span>
+              {view.type === "folder" && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Editar pasta"
+                  onClick={() => setFolderDialog({ mode: "edit", from: view.name, value: view.name, image: folderDoc(view.name)?.image || "" })}
+                >
+                  <Pencil />
+                </Button>
+              )}
             </h2>
             <div className="relative w-full sm:w-60">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -554,7 +604,7 @@ export default function PlayerGallery() {
                           onPrint={() => navigate(`/character-sheet/${c.id}`, { state: { from: "/pc-gallery" } })}
                           onDuplicate={() => duplicate(c)}
                           onMove={(f) => moveTo(c.id, f)}
-                          onNewFolder={() => setFolderDialog({ mode: "new", value: "", moveId: c.id })}
+                          onNewFolder={() => setFolderDialog({ mode: "new", value: "", image: "", moveId: c.id })}
                           onLink={() => copyLink(c)}
                           onExport={() => exportJson(c)}
                           onDelete={() => remove(c)}
@@ -597,10 +647,10 @@ export default function PlayerGallery() {
 
       {/* Nova pasta / renomear */}
       <Dialog open={!!folderDialog} onOpenChange={(v) => !v && setFolderDialog(null)}>
-        <DialogContent className="tw sm:max-w-sm">
+        <DialogContent className="tw sm:max-w-md">
           <form onSubmit={submitFolder} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>{folderDialog?.mode === "rename" ? "Renomear pasta" : "Nova pasta"}</DialogTitle>
+              <DialogTitle>{folderDialog?.mode === "edit" ? "Editar pasta" : "Nova pasta"}</DialogTitle>
               <DialogDescription>
                 {folderDialog?.moveId ? "O personagem será movido para ela." : "Ex.: Campanha de Ardis, Rascunhos, Aposentados."}
               </DialogDescription>
@@ -612,12 +662,21 @@ export default function PlayerGallery() {
               placeholder="Nome da pasta"
               onChange={(e) => setFolderDialog((d) => ({ ...d, value: e.target.value }))}
             />
+            <div>
+              <p className="mb-2 text-sm font-medium">Imagem da pasta (opcional)</p>
+              <ImagePicker
+                preset="folder"
+                compact
+                value={folderDialog?.image || ""}
+                onChange={(image) => setFolderDialog((d) => ({ ...d, image }))}
+              />
+            </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setFolderDialog(null)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={!cleanFolder(folderDialog?.value)}>
-                {folderDialog?.mode === "rename" ? "Renomear" : "Criar pasta"}
+                {folderDialog?.mode === "edit" ? "Salvar" : "Criar pasta"}
               </Button>
             </DialogFooter>
           </form>

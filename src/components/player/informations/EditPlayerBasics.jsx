@@ -1,3 +1,4 @@
+import ImagePicker from "../../shell/ImagePicker";
 import React, { useCallback, useState } from "react";
 import { Add, Remove } from "@mui/icons-material";
 import {
@@ -288,71 +289,21 @@ export default function EditPlayerBasics({
           </FormControl>
         </Grid>
         {isEditMode ? (
-          <>
-            <Grid item xs={12} sm={8}>
-              <TextField
-                id="imgurl"
-                label={t("Image URL") + ":"}
-                value={imgUrlTemp}
-                onChange={(e) => {
-                  setImgUrlTemp(e.target.value);
-                  setIsImageError(false);
-                  setErrorMessage("");
-                }}
-                fullWidth
-                error={imgUrlTemp.length > 0 && isImageError}
-                helperText={
-                  isImageError && imgUrlTemp.length > 0 ? errorMessage : null
-                }
-              />
-            </Grid>
-            <Grid item xs={6} sm={2}>
-              <Button
-                variant="contained"
-                onClick={() => {
-                  checkImageSize(imgUrlTemp).then((result) => {
-                    if (result) {
-                      setPlayer((prevState) => {
-                        const newState = { ...prevState };
-                        newState.info.imgurl = imgUrlTemp;
-                        return newState;
-                      });
-                      setOpen(true);
-                    } else {
-                      console.log("Error on uploading image");
-                    }
-                  });
-                }}
-                sx={{ height: "56px", width: "100%" }}
-              >
-                {t("Update Image")}
-              </Button>
-              <Snackbar
-                open={open}
-                autoHideDuration={3000}
-                onClose={handleClose}
-                message={t("Image uploaded successfully!")}
-              />
-            </Grid>
-            <Grid item xs={6} sm={2}>
-              <Button
-                variant="outlined"
-                onClick={() => {
-                  setImgUrlTemp("");
-                  setIsImageError(false);
-                  setErrorMessage("");
-                  setPlayer((prevState) => {
-                    const newState = { ...prevState };
-                    newState.info.imgurl = "";
-                    return newState;
-                  });
-                }}
-                sx={{ height: "56px", width: "100%" }}
-              >
-                {t("Remove Image")}
-              </Button>
-            </Grid>
-          </>
+          <Grid item xs={12}>
+            <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+              Imagem do personagem
+            </Typography>
+            <ImagePicker
+              preset="portrait"
+              value={player.info.imgurl || ""}
+              onChange={(url) =>
+                setPlayer((prevState) => ({
+                  ...prevState,
+                  info: { ...prevState.info, imgurl: url },
+                }))
+              }
+            />
+          </Grid>
         ) : null}
       </Grid>
       {showConfetti && <Confetti />}

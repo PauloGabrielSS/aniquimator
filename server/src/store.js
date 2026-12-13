@@ -66,7 +66,7 @@ CREATE INDEX IF NOT EXISTS users_email_idx ON users (lower(email));
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
 export const SHAREABLE = ["player-personal", "npc-personal"];
 // Coleções que só o dono vê, sempre.
-export const OWNER_ONLY = ["encounters", "rolls-prepared"];
+export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders"];
 
 // Condição SQL "o usuário $n pode ver este documento" (alias d).
 export function visibleSql(n) {

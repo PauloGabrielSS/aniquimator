@@ -28,6 +28,9 @@ import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDer
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import AnimatedStatBar from "./AnimatedStatBar";
+import ImagePicker from "@/components/shell/ImagePicker";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Camera } from "lucide-react";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
 import avatar_image from "../../avatar.jpg";
 
@@ -108,6 +111,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
   // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
   const [selection, setSelection] = useState([]);
   const [roll, setRoll] = useState(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
   const toggleAttr = (short) =>
     setSelection((sel) => {
@@ -158,6 +162,18 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
               e.currentTarget.src = avatar_image;
             }}
           />
+          {isEditMode && (
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(true)}
+              className="group absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/0 to-transparent outline-none transition-colors hover:from-black/55 focus-visible:from-black/55"
+              aria-label="Trocar imagem do personagem"
+            >
+              <span className="mb-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <Camera className="size-3.5" /> Trocar imagem
+              </span>
+            </button>
+          )}
           <AnimatePresence>
             {d.crisis && (
               <motion.div
@@ -400,6 +416,23 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
           })}
         </div>
       </div>
+
+      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+        <DialogContent className="tw sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Imagem de {player.name || "personagem"}</DialogTitle>
+            <DialogDescription>Envie um arquivo (ele é reduzido e comprimido) ou use um link.</DialogDescription>
+          </DialogHeader>
+          <ImagePicker
+            preset="portrait"
+            value={info.imgurl || ""}
+            onChange={(url) => {
+              setPlayer((p) => ({ ...p, info: { ...p.info, imgurl: url } }));
+              setPhotoOpen(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
 
       <RollBar
         selection={selection}

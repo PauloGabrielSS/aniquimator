@@ -1,0 +1,96 @@
+// Reduz e comprime imagens no navegador antes de salvar, para caberem com
+// folga no banco gratuito. A imagem é recortada no formato pedido (como o
+// quadro onde aparece), redimensionada e salva em WebP (ou JPEG, se o
+// navegador não gerar WebP), baixando a qualidade até caber no limite.
+
+export const PRESETS = {
+  // Retrato do personagem: proporção 1000 × 1220.
+  portrait: { width: 500, height: 610, maxBytes: 80 * 1024, focusY: 0.2 },
+  // Capa de pasta: quadrada e pequena.
+  folder: { width: 256, height: 256, maxBytes: 24 * 1024, focusY: 0.5 },
+};
+
+const MAX_INPUT = 25 * 1024 * 1024; // arquivos maiores que isso nem são lidos
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Não foi possível ler esta imagem."));
+    };
+    img.src = url;
+  });
+}
+
+/** Tamanho aproximado, em bytes, de um data URL base64. */
+export const dataUrlBytes = (dataUrl) => {
+  const i = String(dataUrl).indexOf(",");
+  return i === -1 ? 0 : Math.floor(((dataUrl.length - i - 1) * 3) / 4);
+};
+
+export const formatBytes = (n) => (n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`);
+
+/**
+ * Converte um arquivo de imagem em data URL pequeno.
+ * Retorna { dataUrl, bytes, width, height }.
+ */
+export async function compressImage(file, preset = PRESETS.portrait) {
+  if (!file || !/^image\//.test(file.type)) throw new Error("Escolha um arquivo de imagem (JPG, PNG, WebP, GIF…).");
+  if (file.size > MAX_INPUT) throw new Error("Imagem grande demais (máximo 25 MB antes de comprimir).");
+
+  const img = await loadImage(file);
+  const { width: W, height: H, maxBytes, focusY } = preset;
+
+  // Recorte tipo "cover": preenche o quadro sem distorcer.
+  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+  const sw = W / scale;
+  const sh = H / scale;
+  const sx = (img.naturalWidth - sw) / 2;
+  const sy = Math.max(0, Math.min(img.naturalHeight - sh, (img.naturalHeight - sh) * focusY));
+
+  // Imagens pequenas não são ampliadas além do tamanho original.
+  const outW = Math.round(Math.min(W, sw));
+  const outH = Math.round(Math.min(H, sh));
+  const canvas = document.createElement("canvas");
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#ffffff"; // fundo para PNG transparente virar JPEG
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+
+  const webp = canvas.toDataURL("image/webp", 0.8).startsWith("data:image/webp");
+  const type = webp ? "image/webp" : "image/jpeg";
+  let quality = 0.82;
+  let dataUrl = canvas.toDataURL(type, quality);
+  while (dataUrlBytes(dataUrl) > maxBytes && quality > 0.4) {
+    quality -= 0.08;
+    dataUrl = canvas.toDataURL(type, quality);
+  }
+  return { dataUrl, bytes: dataUrlBytes(dataUrl), width: outW, height: outH };
+}
+
+/** Confere se um link aponta para uma imagem que abre. */
+export function checkImageUrl(url) {
+  return new Promise((resolve) => {
+    if (!/^https?:\/\/\S+$/i.test(url)) return resolve(false);
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 10000);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    img.src = url;
+  });
+}
