@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Snail,
@@ -28,6 +28,7 @@ import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDer
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import AnimatedStatBar from "./AnimatedStatBar";
+import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
 import avatar_image from "../../avatar.jpg";
 
 const CONDITION_ICON = {
@@ -70,17 +71,22 @@ function Hint({ children, title, lines, side = "top", className }) {
   );
 }
 
-function Tile({ label, value, sub, icon: Icon, tone, className, ref, ...rest }) {
+function Tile({ label, value, sub, icon: Icon, tone, className, badge, ref, ...rest }) {
   return (
     <div
       ref={ref}
       tabIndex={0}
       {...rest}
       className={cn(
-        "flex min-w-0 cursor-help flex-col items-center justify-center rounded-xl border bg-background/60 px-2 py-2 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+        "flex min-w-0 cursor-help flex-col items-center justify-center rounded-xl border bg-background/60 px-2 py-2 text-center outline-none transition-[background-color,border-color,box-shadow,transform] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
     >
+      {badge && (
+        <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground">
+          {badge}
+        </span>
+      )}
       <span className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
         {Icon && <Icon className="size-3.5" />}
         {label}
@@ -98,6 +104,22 @@ function Tile({ label, value, sub, icon: Icon, tone, className, ref, ...rest }) 
 export default function CharacterOverview({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
+
+  // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
+  const [selection, setSelection] = useState([]);
+  const [roll, setRoll] = useState(null);
+  const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
+  const toggleAttr = (short) =>
+    setSelection((sel) => {
+      const i = sel.lastIndexOf(short);
+      if (i !== -1) return sel.filter((_, k) => k !== i);
+      return sel.length >= MAX_DICE ? sel : [...sel, short];
+    });
+  const doRoll = (sel = selection) => {
+    if (!sel.length) return;
+    setRoll({ ...rollDice(sel.map((s) => ({ attr: s, size: sizes[s] }))), selection: sel });
+    setSelection([]);
+  };
   const counters = playerCounters(player);
   const statuses = player.statuses || {};
   const immunities = player.immunities || {};
@@ -174,7 +196,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
           </dl>
 
           <div className="hidden gap-2 sm:grid sm:grid-cols-4">
-            <AttrTiles d={d} />
+            <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
           </div>
           <div className="hidden grid-cols-3 gap-2 sm:grid">
             <DefenseTiles d={d} />
@@ -201,7 +223,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
 
         {/* No celular, atributos e defesas ocupam a largura toda */}
         <div className="col-span-2 grid grid-cols-4 gap-2 sm:hidden">
-          <AttrTiles d={d} />
+          <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
         </div>
         <div className="col-span-2 grid grid-cols-3 gap-2 sm:hidden">
           <DefenseTiles d={d} />
@@ -378,21 +400,51 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
           })}
         </div>
       </div>
+
+      <RollBar
+        selection={selection}
+        sizes={sizes}
+        onRoll={() => doRoll()}
+        onClear={() => setSelection([])}
+        onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
+      />
+      <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={() => roll && doRoll(roll.selection)} />
     </section>
   );
 }
 
-function AttrTiles({ d }) {
+function AttrTiles({ d, selection = [], onToggle }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
     const changed = at.current !== at.base;
+    const count = selection.filter((s) => s === a.short).length;
     return (
       <Hint
         key={a.short}
         title={`${at.name}: d${at.current}`}
-        lines={[`Base: d${at.base}`, ...at.parts, `Usado em: ${ATTR_USES[a.short]}`]}
+        lines={[
+          `Base: d${at.base}`,
+          ...at.parts,
+          `Usado em: ${ATTR_USES[a.short]}`,
+          count ? "Selecionado para o teste. Clique para tirar." : "Clique para incluir num teste.",
+        ]}
       >
         <Tile
+          role="button"
+          aria-pressed={count > 0}
+          aria-label={`${at.name} d${at.current}${count ? ", selecionado" : ""}`}
+          onClick={() => onToggle?.(a.short)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onToggle?.(a.short);
+            }
+          }}
+          className={cn(
+            "relative cursor-pointer select-none active:scale-[0.97]",
+            count > 0 && "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent"
+          )}
+          badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
           label={a.short}
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
