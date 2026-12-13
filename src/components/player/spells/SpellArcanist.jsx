@@ -8,7 +8,7 @@ import arcanaCatalog, { arcanaBooks } from "../../../libs/arcana";
 import { SpellGlyph, suggestSpellIcon, useSpellIcons } from "../../../libs/spellIcons";
 
 /** Ícone do Arcano: o do livro, ou um sugerido pelos domínios (Arcanos criados pela mesa). */
-function ArcanaBadge({ arcana, size = "lg" }) {
+export function ArcanaBadge({ arcana, size = "lg" }) {
   const icons = useSpellIcons();
   const known = ARCANA_ICONS[arcana.name];
   const icon = known ? { vb: known.vb, d: known.d } : suggestSpellIcon(icons, { name: arcana.name, description: `${arcana.domain || ""} ${arcana.description || ""}` });
@@ -43,8 +43,8 @@ function Phase({ icon: Icon, label, title, children, tone }) {
 }
 
 /** Card de um Arcano: ícone, domínios e as fases Fundir / Pulsar / Dispensar. */
-export default function SpellArcanist({ arcana, rework, onEdit, isEditMode }) {
-  const [open, setOpen] = useState(true);
+export default function SpellArcanist({ arcana, rework, onEdit, isEditMode, action, banner, defaultOpen = true, className }) {
+  const [open, setOpen] = useState(defaultOpen);
   const showInPlayerSheet = arcana.showInPlayerSheet || arcana.showInPlayerSheet === undefined;
   const fromBook = arcanaCatalog.find((a) => a.name === arcana.name);
   const domains = String(arcana.domain || "")
@@ -56,7 +56,8 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode }) {
   const description = String(arcana.description || "").replace(/\s*\([^()]*,\s*p\.\s*\d+\)\s*$/, "");
 
   return (
-    <article className={cn("tw mb-3 overflow-hidden rounded-2xl border bg-background/40 text-left", !showInPlayerSheet && "opacity-75")}>
+    <article className={cn("tw mb-3 overflow-hidden rounded-2xl border bg-background/40 text-left", !showInPlayerSheet && "opacity-75", className)}>
+      {banner}
       <header className="flex items-start gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-3 py-3">
         <ArcanaBadge arcana={arcana} />
         <div className="min-w-0 flex-1">
@@ -88,6 +89,7 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode }) {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
+          {action}
           {isEditMode && onEdit && (
             <button type="button" aria-label={`Editar ${name}`} onClick={onEdit} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
               <Pencil className="size-4" />

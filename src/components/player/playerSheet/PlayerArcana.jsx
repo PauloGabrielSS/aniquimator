@@ -1,75 +1,198 @@
-import React from "react";
-import { Grid, Typography, Paper, Divider } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import { useTranslate } from "../../../translation/translate";
-import SpellArcanist from "../spells/SpellArcanist";
+import React, { useState } from "react";
+import { Droplet, Heart, Infinity as InfinityIcon, LogOut, Sparkles, X, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
+import { Markdown } from "../../shell/MarkdownField";
+import SpellArcanist, { ArcanaBadge } from "../spells/SpellArcanist";
 
-export default function PlayerArcana({ player }) {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
+const SUMMON_COST = 40;
 
-  /* All arcana from all classes */
-  const arcana = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        (spell.spellType === "arcanist" ||
-          spell.spellType === "arcanist-rework") &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.name.localeCompare(b.name));
+function skillLevel(player, name) {
+  let lvl = 0;
+  (player.classes || []).forEach((c) =>
+    (c.skills || []).forEach((s) => {
+      if (s.skillName === name) lvl = Math.max(lvl, Number(s.currentLvl) || 0);
+    })
+  );
+  return lvl;
+}
+
+/**
+ * Arcanos na ficha de combate: invocar (fundir) por 40 PM e dispensar —
+ * voluntariamente (ativa o efeito de dispensar) ou sem efeito (fim de cena,
+ * inconsciente, saiu de cena). Livro Básico, Arcanista.
+ */
+export default function PlayerArcana({ player, setPlayer, isEditMode }) {
+  const [useMp, setUseMp] = useState(true);
+  const [dismissing, setDismissing] = useState(false);
+  const [lastDismiss, setLastDismiss] = useState(null);
+
+  const arcana = [];
+  (player.classes || []).forEach((c) =>
+    (c.spells || []).forEach((s, i) => {
+      if (s && (s.spellType === "arcanist" || s.spellType === "arcanist-rework") && s.showInPlayerSheet !== false)
+        arcana.push({ ...s, _key: `${c.name}|${i}` });
+    })
+  );
+  if (!arcana.length) return null;
+  arcana.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+
+  const can = isEditMode && !!setPlayer;
+  const merged = player.arcanum ? arcana.find((a) => a._key === player.arcanum.key) : null;
+  const mp = player.stats?.mp?.current ?? 0;
+  const regen = skillLevel(player, "Arcane Regeneration") * 5;
+  const lackMp = useMp && mp < SUMMON_COST;
+
+  const summon = (a) => {
+    if (merged || lackMp) return;
+    setLastDismiss(null);
+    setPlayer((p) => {
+      const st = { ...p.stats };
+      if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - SUMMON_COST) };
+      if (regen) st.hp = { ...st.hp, current: Math.min(st.hp.max, (st.hp.current || 0) + regen) };
+      return { ...p, stats: st, arcanum: { key: a._key, name: a.name } };
+    });
+  };
+  const dismiss = (voluntary) => {
+    if (voluntary && merged) setLastDismiss(merged);
+    setDismissing(false);
+    setPlayer((p) => {
+      const { arcanum, ...rest } = p;
+      return rest;
+    });
+  };
 
   return (
-    <>
-      {arcana.length > 0 && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: "#fff",
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("Arcana")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {arcana.map((spell, index) => (
-                <Grid item container xs={12} md={6} key={index}>
-                  <SpellArcanist
-                    arcana={spell}
-                    isEditMode={false}
-                    rework={spell.spellType === "arcanist-rework"}
-                  />
-                </Grid>
-              ))}
-            </Grid>
-          </Paper>
-        </>
-      )}
-    </>
+    <div className="tw mt-3">
+      <SectionCard
+        icon={InfinityIcon}
+        title="Arcanos"
+        subtitle={merged ? `Fundido a ${merged.name}` : "Nenhum Arcano fundido"}
+        action={
+          can && !merged && (
+            <label className="flex items-center gap-1.5 text-xs">
+              <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+              Gastar {SUMMON_COST} PM <span className="text-muted-foreground">(tem {mp})</span>
+            </label>
+          )
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {/* Arcano fundido */}
+          {merged && (
+            <div className="relative overflow-hidden rounded-2xl border-2 border-primary bg-gradient-to-br from-primary/20 via-primary/5 to-transparent p-4">
+              <div className="pointer-events-none absolute -right-10 -top-10 size-40 animate-pulse rounded-full bg-primary/20 blur-3xl" />
+              <div className="relative flex flex-wrap items-center gap-3">
+                <ArcanaBadge arcana={merged} />
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Fundido</span>
+                  <h4 className="text-xl font-black leading-tight">{merged.name}</h4>
+                </div>
+                {can && (
+                  <Button onClick={() => setDismissing(true)} className="bg-amber-500 text-black hover:bg-amber-400">
+                    <Zap className="size-4" /> Dispensar
+                  </Button>
+                )}
+              </div>
+              <div className="relative mt-3 grid items-start gap-2 md:grid-cols-2">
+                <div className="rounded-xl border border-primary/30 bg-background/70 p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
+                    <InfinityIcon className="size-3.5" /> Fundir · ativo{merged.merge && !/^(fundir|merge)$/i.test(merged.merge) ? ` — ${merged.merge}` : ""}
+                  </div>
+                  <div className="mt-1 text-sm"><Markdown>{merged.mergeDesc || "—"}</Markdown></div>
+                </div>
+                {merged.spellType === "arcanist-rework" && merged.pulseDesc && (
+                  <div className="rounded-xl border border-sky-500/30 bg-background/70 p-3">
+                    <div className="text-xs font-bold uppercase text-sky-600 dark:text-sky-300">Pulsar{merged.pulse ? ` — ${merged.pulse}` : ""}</div>
+                    <div className="mt-1 text-sm"><Markdown>{merged.pulseDesc}</Markdown></div>
+                  </div>
+                )}
+                <div className="rounded-xl border border-amber-500/30 bg-background/70 p-3">
+                  <div className="text-xs font-bold uppercase text-amber-600 dark:text-amber-300">Ao dispensar{merged.dismiss && !/^(dispensar|dismiss)$/i.test(merged.dismiss) ? ` — ${merged.dismiss}` : ""}</div>
+                  <div className="mt-1 text-sm"><Markdown>{merged.dismissDesc || "—"}</Markdown></div>
+                </div>
+              </div>
+
+              {dismissing && (
+                <div className="relative mt-3 flex flex-col gap-2 rounded-xl border bg-background p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold">Como o Arcano foi dispensado?</span>
+                    <button type="button" onClick={() => setDismissing(false)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Cancelar">
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button type="button" onClick={() => dismiss(true)} className="flex flex-col items-start gap-1 rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-3 text-left hover:bg-amber-500/20">
+                      <span className="flex items-center gap-1.5 text-sm font-bold"><Zap className="size-4 text-amber-500" /> Voluntariamente</span>
+                      <span className="text-xs text-muted-foreground">Sem usar ação, no seu turno. Ativa o efeito de dispensar.</span>
+                    </button>
+                    <button type="button" onClick={() => dismiss(false)} className="flex flex-col items-start gap-1 rounded-lg border p-3 text-left hover:bg-muted">
+                      <span className="flex items-center gap-1.5 text-sm font-bold"><LogOut className="size-4" /> Sem efeito</span>
+                      <span className="text-xs text-muted-foreground">Fim da cena, ficou inconsciente, morreu ou saiu de cena.</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Efeito de dispensar ativado */}
+          {lastDismiss && (
+            <div className="flex items-start gap-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 p-3">
+              <Zap className="mt-0.5 size-5 shrink-0 text-amber-500" />
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold">
+                  {lastDismiss.name} dispensado{lastDismiss.dismiss && !/^(dispensar|dismiss)$/i.test(lastDismiss.dismiss) ? `: ${lastDismiss.dismiss}` : ""}
+                </div>
+                <div className="mt-1 text-sm"><Markdown>{lastDismiss.dismissDesc || "—"}</Markdown></div>
+              </div>
+              <button type="button" onClick={() => setLastDismiss(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
+
+          {can && !merged && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><Sparkles className="size-3.5" /> Invocar usa uma ação e {SUMMON_COST} PM; só um Arcano fundido por vez.</span>
+              {regen > 0 && <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><Heart className="size-3.5" /> Regeneração Arcana: +{regen} PV ao invocar</span>}
+            </p>
+          )}
+          {lackMp && !merged && can && <span className="text-xs font-medium text-red-500">PM insuficientes para invocar.</span>}
+
+          {/* Lista */}
+          <div className="flex flex-col">
+            {arcana.map((a) => {
+              const isMerged = merged?._key === a._key;
+              if (isMerged) return null;
+              return (
+                <SpellArcanist
+                  key={a._key}
+                  arcana={a}
+                  rework={a.spellType === "arcanist-rework"}
+                  isEditMode={false}
+                  defaultOpen={false}
+                  className={cn(merged && "opacity-60")}
+                  action={
+                    can && (
+                      <Button
+                        size="sm"
+                        disabled={!!merged || lackMp}
+                        title={merged ? "Dispense o Arcano atual antes" : undefined}
+                        onClick={() => summon(a)}
+                        className="mr-1"
+                      >
+                        <Droplet className="size-3.5" /> Invocar
+                      </Button>
+                    )
+                  }
+                />
+              );
+            })}
+          </div>
+        </div>
+      </SectionCard>
+    </div>
   );
 }
