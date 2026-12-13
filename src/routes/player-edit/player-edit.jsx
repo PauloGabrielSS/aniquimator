@@ -48,7 +48,7 @@ import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import GenericRolls from "../../components/player/playerSheet/GenericRolls";
-import PlayerEquipment from "../../components/player/playerSheet/PlayerEquipment";
+import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
 import PlayerSkills from "../../components/player/playerSheet/PlayerSkills";
@@ -563,11 +563,13 @@ export default function PlayerEdit() {
               ) : null}
               {battleMode && (
                 <>
-                  <PlayerEquipment
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
+                  <div style={{ marginTop: 12 }}>
+                    <EquipmentPanel
+                      player={playerTemp}
+                      setPlayer={setPlayerTemp}
+                      isEditMode={isOwner}
+                    />
+                  </div>
                   <PlayerVehicle
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
