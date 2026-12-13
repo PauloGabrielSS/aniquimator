@@ -49,6 +49,7 @@ export default function CharacterCard({
   readOnly,
   onOpen,
   action,
+  meta,
   index = 0,
 }: {
   character: CharacterLike;
@@ -56,6 +57,8 @@ export default function CharacterCard({
   readOnly?: boolean;
   onOpen?: () => void;
   action?: React.ReactNode;
+  /** Texto curto extra ao lado do nível (ex.: a pasta). */
+  meta?: React.ReactNode;
   index?: number;
 }) {
   const c = character;
@@ -102,6 +105,7 @@ export default function CharacterCard({
             {ownerName && (
               <span className="truncate text-[11px] text-muted-foreground">de {ownerName}</span>
             )}
+            {meta}
           </div>
         </div>
         {action && <div className="pointer-events-auto relative z-10">{action}</div>}
