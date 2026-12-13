@@ -4,6 +4,31 @@ import { Paper, Grid, TextField, Button, Divider } from "@mui/material";
 import Autocomplete from "@mui/material/Autocomplete";
 import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
+import { SectionCard } from "../informations/EditPlayerBasics";
+import { Button as UIButton } from "@/components/ui/button";
+import { BookOpen, Plus, WandSparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** Nomes dos tipos de feitiço de classe. */
+export const SPELL_TYPE_LABELS = {
+  default: "Feitiços",
+  gamble: "Aposta",
+  arcanist: "Arcanos",
+  "arcanist-rework": "Arcanos (revisados)",
+  "tinkerer-alchemy": "Alquimia",
+  "tinkerer-infusion": "Infusões",
+  "tinkerer-magitech": "Magitecnologia",
+  magichant: "Magicanto",
+  symbol: "Símbolos",
+  dance: "Danças",
+  gift: "Dons",
+  therioform: "Terioformas",
+  "pilot-vehicle": "Veículos",
+  magiseed: "Magissementes",
+  cooking: "Culinária",
+  invocation: "Invocações",
+  deck: "Baralho",
+};
 import SpellDefault from "./SpellDefault";
 import SpellArcanistModal from "./SpellArcanistModal";
 import SpellArcanist from "./SpellArcanist";
@@ -1104,99 +1129,88 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
     setEditingSpellClass(null);
   };
 
+  const casterClasses = player.classes.filter((cls) => cls.benefits?.spellClasses?.length > 0);
+  const totalSpells = player.classes.reduce((n, c) => n + (c.spells?.length || 0), 0);
+  const typeLabel = (k) => SPELL_TYPE_LABELS[k] || k;
+
   return (
-    <>
-      {isEditMode ? (
-        <>
-          <Paper
-            elevation={3}
-            sx={{
-              p: "15px",
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-            }}
-          >
-            <Grid container>
-              <Grid item xs={12}>
-                <CustomHeader
-                  type="top"
-                  headerText={t("Spells")}
-                  showIconButton={false}
-                />
-              </Grid>
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={4}>
-                  <Autocomplete
-                    options={player.classes
-                      .filter(
-                        (cls) =>
-                          cls.benefits.spellClasses &&
-                          cls.benefits.spellClasses.length > 0
-                      )
-                      .map((cls) => t(cls.name))}
-                    value={
-                      selectedClass
-                        ? t(
-                            player.classes.find(
-                              (cls) => cls.name === selectedClass
-                            )?.name
-                          )
-                        : null
-                    }
-                    onChange={handleClassChange}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label={t("Class")}
-                        variant="outlined"
-                        fullWidth
-                      />
-                    )}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <Autocomplete
-                    options={filteredSpells}
-                    value={selectedSpell}
-                    onChange={handleSpellChange}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label={t("Select Spell")}
-                        variant="outlined"
-                        fullWidth
-                      />
-                    )}
-                    disabled={!selectedClass}
-                  />
-                </Grid>
-                <Grid item xs={6} sm={2}>
-                  <Button
-                    variant="contained"
-                    sx={{ width: "100%", height: "100%" }}
-                    disabled={!selectedSpell}
-                    onClick={() => addNewSpell(selectedSpell)}
-                  >
-                    {t("Add Blank Spell")}
-                  </Button>
-                </Grid>
-                <Grid item xs={6} sm={2}>
-                  <Button
-                    variant="outlined"
-                    sx={{ width: "100%", height: "100%" }}
-                    disabled={!selectedClass}
-                    onClick={() => setOpenCompendiumModal(true)}
-                  >
-                    {t("Add from Compendium")}
-                  </Button>
-                </Grid>
-              </Grid>
-            </Grid>
-          </Paper>
-          <Divider sx={{ my: 2 }} />
-        </>
-      ) : null}
+    <div className="tw flex flex-col gap-3">
+      {isEditMode && (
+        <SectionCard
+          icon={WandSparkles}
+          title="Feitiços"
+          subtitle={totalSpells ? `${totalSpells} no total · escolha a classe e o tipo para adicionar` : "Escolha a classe e o tipo para adicionar"}
+        >
+          {casterClasses.length === 0 ? (
+            <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+              Nenhuma classe do personagem conjura feitiços. Defina os <b>tipos de feitiço</b> de uma classe na aba Classes.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground">1. Classe</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {casterClasses.map((cls) => {
+                    const on = selectedClass === cls.name;
+                    return (
+                      <button
+                        key={cls.name}
+                        type="button"
+                        onClick={() => handleClassChange(null, on ? null : t(cls.name))}
+                        className={cn(
+                          "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                          on ? "border-primary bg-primary text-primary-foreground shadow-sm" : "hover:border-primary/50 hover:bg-muted"
+                        )}
+                      >
+                        {t(cls.name)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {selectedClass && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">2. Tipo</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredSpells.map((sp) => {
+                      const on = selectedSpell === sp;
+                      return (
+                        <button
+                          key={sp}
+                          type="button"
+                          onClick={() => handleSpellChange(null, on ? null : sp)}
+                          className={cn(
+                            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                            on ? "border-primary bg-primary/15 text-primary" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                          )}
+                        >
+                          {typeLabel(sp)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                <UIButton type="button" size="sm" disabled={!selectedSpell} onClick={() => addNewSpell(selectedSpell)}>
+                  <Plus /> {selectedSpell === "default" ? "Novo feitiço em branco" : selectedSpell ? `Adicionar ${typeLabel(selectedSpell)}` : "Adicionar"}
+                </UIButton>
+                <UIButton type="button" variant="outline" size="sm" disabled={!selectedClass} onClick={() => setOpenCompendiumModal(true)}>
+                  <BookOpen /> Do compêndio
+                </UIButton>
+                {!selectedClass && <span className="text-xs text-muted-foreground">Escolha uma classe acima.</span>}
+                {selectedClass && !selectedSpell && <span className="text-xs text-muted-foreground">Escolha o tipo, ou busque no compêndio.</span>}
+              </div>
+            </div>
+          )}
+        </SectionCard>
+      )}
+      {totalSpells === 0 && (
+        <div className="rounded-2xl border border-dashed bg-card/50 px-4 py-10 text-center">
+          <WandSparkles className="mx-auto mb-2 size-8 text-muted-foreground/60" />
+          <p className="text-sm font-medium">Nenhum feitiço ainda</p>
+        </div>
+      )}
       {player.classes
         .filter((cls) => cls.spells && cls.spells.length > 0)
         .filter(
@@ -1226,24 +1240,13 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
 
           return (
             <React.Fragment key={cls.name}>
-              <Paper
-                elevation={3}
-                sx={{
-                  p: "15px",
-                  borderRadius: "14px",
-                  border: "1px solid",
-                  borderColor: "divider",
-                }}
+              <SectionCard
+                icon={WandSparkles}
+                title={t(cls.name)}
+                subtitle={`${cls.spells.length} ${cls.spells.length === 1 ? "item" : "itens"} de magia`}
+                className="spells-class-card"
               >
-                <Grid container>
-                  <Grid item xs={12}>
-                    <CustomHeader
-                      type="top"
-                      headerText={t("Spells") + " - " + t(cls.name)}
-                      showIconButton={false}
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
+                <div>
                     {cls.spells
                       .sort((a, b) => a.spellType.localeCompare(b.spellType))
                       .map((spell, index) => (
@@ -1652,10 +1655,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                           )}
                         </React.Fragment>
                       ))}
-                  </Grid>
-                </Grid>
-              </Paper>
-              <Divider sx={{ my: 2 }} />
+                </div>
+              </SectionCard>
             </React.Fragment>
           );
         })}
@@ -1995,6 +1996,6 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         typeName={selectedClass}
         onSave={(spell) => addSpellFromCompendium(spell)}
       />
-    </>
+    </div>
   );
 }

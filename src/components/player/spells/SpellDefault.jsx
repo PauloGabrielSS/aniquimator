@@ -1,26 +1,23 @@
 import React from "react";
-import {
-  Typography,
-  IconButton,
-  Grid,
-  ThemeProvider,
-  Icon,
-  Tooltip,
-} from "@mui/material";
-import { Edit, VisibilityOff, SettingsSuggest } from "@mui/icons-material";
-import ReactMarkdown from "react-markdown";
-import { styled } from "@mui/system";
-import { OffensiveSpellIcon } from "../../icons"; // Ensure this path is correct
+import { Clock, Cog, Crosshair, Droplet, EyeOff, Pencil, Target, Zap } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
-import { CloseBracket, OpenBracket } from "../../Bracket";
 import { useTranslate } from "../../../translation/translate";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { Markdown } from "../../shell/MarkdownField";
 
-const StyledMarkdown = styled(ReactMarkdown)({
-  whiteSpace: "pre-line",
-});
+function Meta({ icon: Icon, label, children, className }) {
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px]", className)}>
+      <Icon className="size-3 shrink-0 text-muted-foreground" />
+      <span className="text-muted-foreground">{label}</span>
+      <span className="truncate font-semibold text-foreground">{children}</span>
+    </span>
+  );
+}
 
-function ThemedSpellDefault({
+/** Um feitiço comum: nome, custo, alvo, duração, descrição e teste mágico (se ofensivo). */
+export default function SpellDefault({
   spellName,
   mp,
   maxTargets,
@@ -34,246 +31,84 @@ function ThemedSpellDefault({
   showInPlayerSheet,
   isMagisphere,
   isEditMode,
-  index,
 }) {
   const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const iconColor = isDarkMode ? '#ffffff' : '#000000';
-  const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
+  const a1 = attributes[attr1]?.shortcaps;
+  const a2 = attributes[attr2]?.shortcaps;
+  const name = spellName === "New Spell" ? "Novo feitiço" : spellName;
 
   return (
-    <>
-      {/* Row 1 */}
-      {index === 0 && (
-        <div
-          style={{
-            backgroundColor: theme.primary,
-            fontFamily: "Antonio",
-            fontWeight: "normal",
-            fontSize: "1.1em",
-            padding: "2px 17px",
-            color: theme.white,
-            textTransform: "uppercase",
-            display: "flex",
-            justifyContent: "space-between",
-          }}
-        >
-          <Grid container style={{ flexGrow: 1 }}>
-            <Grid
-              item
-              xs
-              flexGrow
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "left",
-              }}
-            >
-              <Typography
-                variant="h3"
-                style={{ flexGrow: 1, marginRight: "5px" }}
-              >
-                {t("Spell")}
-              </Typography>
-            </Grid>
-            <Grid
-              item
-              xs={2}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography variant="h3">{t("MP")}</Typography>
-            </Grid>
-            <Grid
-              item
-              xs={3}
-              sm={4}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography variant="h3">{t("Target")}</Typography>
-            </Grid>
-            <Grid
-              item
-              xs={4}
-              sm={3}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Typography variant="h3">{t("Duration")}</Typography>
-            </Grid>
-          </Grid>
-          {isEditMode && (
-            <Grid
-              item
-              xs
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-            </Grid>
-          )}
-        </div>
+    <article
+      className={cn(
+        "tw mb-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left",
+        isOffensive && "border-l-2 border-l-amber-500/70",
+        !showInPlayerSheet && "opacity-75"
       )}
-      {/* Row 2 */}
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              fontSize={{ xs: "0.8rem", sm: "1rem" }}
-            >
-              {isMagisphere && (
-                <Tooltip title={t("Magisphere")}>
-                  <SettingsSuggest sx={{ fontSize: "1rem" }} />
-                </Tooltip>
-              )}{" "}
-              {spellName} {isOffensive && <OffensiveSpellIcon />}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {mp}
-              {maxTargets !== 1 ? " × " + t("T") : ""}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={3}
-            sm={4}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {targetDesc}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={4}
-            sm={3}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {duration}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            {!showInPlayerSheet && (
-              <Tooltip title={t("Spell not shown in player sheet")}>
-                <Icon>
-                  <VisibilityOff style={{ color: "black" }} />
-                </Icon>
+    >
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isOffensive && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Zap tabIndex={0} className="size-4 shrink-0 fill-amber-400 text-amber-500" aria-label="Ofensivo" />
+                </TooltipTrigger>
+                <TooltipContent>Feitiço ofensivo: exige Teste Mágico</TooltipContent>
               </Tooltip>
             )}
-            <IconButton size="small" onClick={onEdit}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
+            <h4 className="text-sm font-semibold">{name}</h4>
+            {isMagisphere && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 px-1.5 py-px text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                <Cog className="size-3" /> Magisfera
+              </span>
+            )}
+            {!showInPlayerSheet && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <EyeOff tabIndex={0} className="size-3.5 text-muted-foreground" aria-label="Oculto na ficha" />
+                </TooltipTrigger>
+                <TooltipContent>Não aparece na ficha de combate</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            <Meta icon={Droplet} label="PM" className="bg-sky-500/10">
+              {mp}
+              {maxTargets !== 1 ? ` × ${t("T")}` : ""}
+            </Meta>
+            {targetDesc && (
+              <Meta icon={Target} label="Alvo">
+                {targetDesc}
+              </Meta>
+            )}
+            {duration && (
+              <Meta icon={Clock} label="Duração">
+                {duration}
+              </Meta>
+            )}
+            {isOffensive && a1 && a2 && (
+              <Meta icon={Crosshair} label="Teste" className="bg-amber-500/10">
+                【{t(a1)} + {t(a2)}】
+              </Meta>
+            )}
+          </div>
+        </div>
+        {isEditMode && (
+          <button
+            type="button"
+            aria-label={`Editar ${name}`}
+            onClick={onEdit}
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Pencil className="size-4" />
+          </button>
         )}
       </div>
-
-      {/* Row 3 */}
-      <Grid
-        container
-        justifyContent="flex-start"
-        sx={{
-          background: "transparent",
-          padding: "3px 17px",
-          marginBottom: "6px",
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid item xs={12}>
-          <Typography component={"div"} sx={{ minHeight: "30px" }}>
-            <StyledMarkdown allowedElements={["strong", "em"]} unwrapDisallowed>
-              {description}
-            </StyledMarkdown>
-          </Typography>
-        </Grid>
-        {isOffensive && (
-          <Grid item xs={12}>
-            <Typography
-              variant="body1"
-              style={{
-                marginTop: "1px",
-                fontWeight: "bold",
-              }}
-            >
-              {t("Magic Check") + ": "}
-              <strong>
-                <OpenBracket />
-                {t(attributes[attr1].shortcaps)}
-                {t(" + ")}
-                {t(attributes[attr2].shortcaps)}
-                <CloseBracket />
-              </strong>
-            </Typography>
-          </Grid>
-        )}
-      </Grid>
-    </>
-  );
-}
-
-export default function SpellDefault(props) {
-  const theme = useCustomTheme();
-  return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellDefault {...props} />
-    </ThemeProvider>
+      {description?.trim() && (
+        <div className="mt-2 border-t border-dashed pt-2 text-sm text-foreground/85">
+          <Markdown>{description}</Markdown>
+        </div>
+      )}
+    </article>
   );
 }
