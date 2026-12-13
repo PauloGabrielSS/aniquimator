@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Backpack, Dices, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Backpack, ChevronDown, Dices, Info, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,65 @@ import { ATTRS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon, TypeName, typeList } from "./types";
 
 const DICE = [6, 8, 10, 12];
+
+/** Distribuições iniciais do livro básico. */
+const PROFILES = [
+  { name: "Pau pra toda obra", dice: [8, 8, 8, 8] },
+  { name: "Padrão", dice: [10, 8, 8, 6] },
+  { name: "Especializado", dice: [10, 10, 6, 6] },
+];
+
+/** Dica discreta (recolhida) sobre como distribuir os dados. */
+function DistributionHint({ player }) {
+  const base = ATTRS.map((a) => player.attributes?.[a.key] ?? 8);
+  const key = (arr) => [...arr].sort((x, y) => y - x).join(",");
+  const lvl = player.lvl || 5;
+  const bonusSteps = (lvl >= 40 ? 2 : lvl >= 20 ? 1 : 0);
+  const match = PROFILES.find((p) => key(p.dice) === key(base));
+  return (
+    <details className="group mt-3 rounded-xl border border-dashed text-sm">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <Info className="size-3.5 shrink-0" />
+        <span className="flex-1">
+          Como distribuir os atributos
+          {match ? (
+            <span className="ml-1.5 rounded-md bg-primary/15 px-1.5 py-px font-semibold text-primary">atual: {match.name}</span>
+          ) : bonusSteps ? (
+            <span className="ml-1.5">· inclui aumentos de nível</span>
+          ) : null}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="space-y-2.5 border-t border-dashed px-3 py-3">
+        <p className="text-xs text-muted-foreground">Na criação, escolha uma destas distribuições e atribua os dados como quiser:</p>
+        <ul className="grid gap-1.5 sm:grid-cols-3">
+          {PROFILES.map((p) => {
+            const on = match?.name === p.name;
+            return (
+              <li
+                key={p.name}
+                className={cn("flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5", on && "border-primary/50 bg-primary/10")}
+              >
+                <span className="text-xs font-semibold">{p.name}</span>
+                <span className="flex gap-0.5">
+                  {p.dice.map((d, i) => (
+                    <span key={i} className="rounded bg-muted px-1 text-[11px] font-bold tabular-nums">
+                      d{d}
+                    </span>
+                  ))}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted-foreground">
+          Nos níveis <b className="text-foreground">20</b> e <b className="text-foreground">40</b>, aumente um atributo em um passo (máximo d12).
+          {bonusSteps > 0 && ` Pelo nível atual (${lvl}), você já tem ${bonusSteps} aumento${bonusSteps > 1 ? "s" : ""}.`}
+        </p>
+      </div>
+    </details>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Atributos                                                           */
@@ -79,6 +138,7 @@ function AttributesCard({ player, setPlayer, isEditMode, updateMaxStats, d }) {
           );
         })}
       </div>
+      <DistributionHint player={player} />
     </SectionCard>
   );
 }
