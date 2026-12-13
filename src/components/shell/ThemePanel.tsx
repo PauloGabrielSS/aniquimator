@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { PALETTES, getPalette, type PaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
 import { useThemeContext, type ThemeMode } from "@/ThemeContext";
+import ColorPicker from "./ColorPicker";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "light", label: "Claro", hint: "Fundo claro", icon: Sun },
@@ -136,20 +137,9 @@ function CustomColorEditor() {
   const warn = lum > 0.6 ? "Cor muito clara: no modo claro alguns detalhes podem ficar fracos." : lum < 0.012 ? "Cor muito escura: no modo escuro os destaques ficam discretos." : "";
   return (
     <div className="space-y-2 rounded-lg border p-3">
+      <ColorPicker value={customColor} onChange={setCustomColor} />
       <div className="flex items-center gap-2">
-        <label
-          className="relative size-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border shadow-sm"
-          style={{ background: customColor }}
-          title="Abrir seletor de cor"
-        >
-          <input
-            type="color"
-            value={customColor}
-            onChange={(e) => setCustomColor(e.target.value)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-            aria-label="Seletor de cor"
-          />
-        </label>
+        <span className="size-9 shrink-0 rounded-lg border shadow-sm" style={{ background: customColor }} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium">Cor principal</p>
           <input
