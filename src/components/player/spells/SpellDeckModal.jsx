@@ -1,351 +1,120 @@
-import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  Grid,
-  Typography,
-  Box,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Switch,
-  FormControlLabel,
-  Divider,
-  Card,
-  CardContent,
-} from "@mui/material";
-import { Add, Remove, Shuffle } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import React, { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import { TypeIcon } from "../stats/types";
+import { damageType } from "../../../libs/damageTypes";
+import { SUITS, SuitIcon, PlayingCard } from "./SpellDeck";
 
+const ELEMENTS = [
+  { key: "air", dmg: "wind" },
+  { key: "fire", dmg: "fire" },
+  { key: "ice", dmg: "ice" },
+  { key: "earth", dmg: "earth" },
+];
+const DEFAULT = { Air: "air", Earth: "earth", Fire: "fire", Ice: "ice" };
+
+/** Configurar o baralho do Carteador: nome, exibição e o dano de cada naipe. */
 export default function SpellDeckModal({ open, onClose, onSave, onDelete, deck }) {
-  const { t } = useTranslate();
-  
-  const [editedDeck, setEditedDeck] = useState({
-    spellType: "deck",
-    spellName: "Ace of Cards Deck",
-    showInPlayerSheet: true,
-    
-    // Deck configuration
-    suitConfiguration: {
-      Air: 'air',
-      Earth: 'earth', 
-      Fire: 'fire',
-      Ice: 'ice'
-    },
-    
-    // Current deck state (only available during conflict)
-    cardsInDeck: 30,
-    hand: [],
-    discardPile: [],
-    
-    // Deck composition (for reference)
-    deckComposition: [
-      // Jokers
-      { type: 'joker', count: 2 },
-      // Air suit (1-7)
-      ...Array.from({length: 7}, (_, i) => ({ type: 'card', suit: 'Air', value: i + 1, count: 1 })),
-      // Earth suit (1-7)  
-      ...Array.from({length: 7}, (_, i) => ({ type: 'card', suit: 'Earth', value: i + 1, count: 1 })),
-      // Fire suit (1-7)
-      ...Array.from({length: 7}, (_, i) => ({ type: 'card', suit: 'Fire', value: i + 1, count: 1 })),
-      // Ice suit (1-7)
-      ...Array.from({length: 7}, (_, i) => ({ type: 'card', suit: 'Ice', value: i + 1, count: 1 })),
-    ]
-  });
+  const [name, setName] = useState("");
+  const [show, setShow] = useState(true);
+  const [config, setConfig] = useState(DEFAULT);
 
   useEffect(() => {
-    if (deck) {
-      setEditedDeck(prev => ({
-        ...prev,
-        ...deck,
-        suitConfiguration: deck.suitConfiguration || prev.suitConfiguration,
-        deckComposition: deck.deckComposition || prev.deckComposition,
-        hand: deck.hand || [],
-        discardPile: deck.discardPile || [],
-        cardsInDeck: deck.cardsInDeck || 30,
-      }));
+    if (open) {
+      setName(deck?.spellName && deck.spellName !== "Ace of Cards Deck" ? deck.spellName : "Baralho");
+      setShow(deck ? deck.showInPlayerSheet !== false : true);
+      setConfig({ ...DEFAULT, ...(deck?.suitConfiguration || {}) });
     }
-  }, [deck]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const handleSave = () => {
-    onSave(deck?.index || 0, editedDeck);
-  };
-
-  const handleDelete = () => {
-    if (window.confirm(t("Are you sure you want to delete this spell?"))) {
-      onDelete(deck?.index || 0);
-    }
-  };
-
-  const handleSuitConfigChange = (suit, damageType) => {
-    setEditedDeck(prev => ({
-      ...prev,
-      suitConfiguration: {
-        ...prev.suitConfiguration,
-        [suit]: damageType
-      }
-    }));
-  };
-
-  const generateNewDeck = () => {
-    const newDeck = [];
-    
-    // Add 2 jokers
-    newDeck.push({ type: 'joker', isJoker: true }, { type: 'joker', isJoker: true });
-    
-    // Add cards for each suit (1-7)
-    ['Air', 'Earth', 'Fire', 'Ice'].forEach(suit => {
-      for (let value = 1; value <= 7; value++) {
-        newDeck.push({ 
-          type: 'card', 
-          suit: suit, 
-          value: value, 
-          isJoker: false 
-        });
-      }
+  // Cada naipe deve ter um dano diferente: escolher um já usado troca os dois.
+  const pick = (suit, el) =>
+    setConfig((c) => {
+      const other = Object.keys(c).find((k) => k !== suit && c[k] === el);
+      return other ? { ...c, [suit]: el, [other]: c[suit] } : { ...c, [suit]: el };
     });
-    
-    // Shuffle the deck
-    for (let i = newDeck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [newDeck[i], newDeck[j]] = [newDeck[j], newDeck[i]];
-    }
-    
-    setEditedDeck(prev => ({
-      ...prev,
-      cardsInDeck: 30,
-      hand: [],
-      discardPile: [],
-      fullDeck: newDeck
-    }));
-  };
 
-  const drawCards = (count) => {
-    const newHand = [...(editedDeck.hand || [])];
-    const remaining = editedDeck.cardsInDeck || 0;
-    const actualDraw = Math.min(count, remaining);
-    
-    // For simulation purposes, generate random cards
-    for (let i = 0; i < actualDraw; i++) {
-      const suits = ['Air', 'Earth', 'Fire', 'Ice'];
-      const isJoker = Math.random() < 0.067; // ~2/30 chance
-      
-      if (isJoker) {
-        newHand.push({ type: 'joker', isJoker: true });
-      } else {
-        const suit = suits[Math.floor(Math.random() * suits.length)];
-        const value = Math.floor(Math.random() * 7) + 1;
-        newHand.push({ type: 'card', suit, value, isJoker: false });
-      }
-    }
-    
-    setEditedDeck(prev => ({
-      ...prev,
-      hand: newHand,
-      cardsInDeck: remaining - actualDraw
-    }));
-  };
+  const save = () =>
+    onSave(deck?.index || 0, {
+      spellType: "deck",
+      ...deck,
+      spellName: name || "Baralho",
+      showInPlayerSheet: show,
+      suitConfiguration: config,
+      hand: deck?.hand || [],
+      discardPile: deck?.discardPile || [],
+      fullDeck: deck?.fullDeck || [],
+      cardsInDeck: deck?.fullDeck?.length ?? 30,
+    });
 
-  const discardHand = () => {
-    const newDiscard = [...(editedDeck.discardPile || []), ...(editedDeck.hand || [])];
-    setEditedDeck(prev => ({
-      ...prev,
-      hand: [],
-      discardPile: newDiscard
-    }));
-  };
-
-  const resetForNewConflict = () => {
-    setEditedDeck(prev => ({
-      ...prev,
-      cardsInDeck: 30,
-      hand: [],
-      discardPile: []
-    }));
-  };
+  const preview = { suitConfiguration: config };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{deck ? t("ace_deck_edit") : t("ace_deck_add")}</DialogTitle>
-      <DialogContent>
-        <Grid container spacing={2}>
-          {/* Basic Information */}
-          <Grid item xs={12}>
-            <Typography variant="h6" gutterBottom>
-              {t("Basic Information")}
-            </Typography>
-          </Grid>
-          
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label={t("ace_deck_name")}
-              value={editedDeck.spellName || ""}
-              onChange={(e) =>
-                setEditedDeck({ ...editedDeck, spellName: e.target.value })
-              }
-            />
-          </Grid>
-          
-          <Grid item xs={12} sm={6}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={editedDeck.showInPlayerSheet !== false}
-                  onChange={(e) =>
-                    setEditedDeck({
-                      ...editedDeck,
-                      showInPlayerSheet: e.target.checked,
-                    })
-                  }
-                />
-              }
-              label={t("Show in Player Sheet")}
-            />
-          </Grid>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Baralho do Carteador</DialogTitle>
+          <DialogDescription>
+            30 cartas: 2 curingas e 4 naipes de 1 a 7. Associe cada naipe a um dano diferente entre ar, fogo, gelo e terra (Codex Extra, Carteador).
+          </DialogDescription>
+        </DialogHeader>
 
-          <Grid item xs={12}>
-            <Divider sx={{ my: 2 }} />
-            <Typography variant="h6" gutterBottom>
-              {t("ace_suit_configuration")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {t("ace_suit_configuration_hint")}
-            </Typography>
-          </Grid>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Nome do baralho</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} className="h-9 rounded-md border bg-background px-2" />
+        </label>
 
-          {/* Suit Configuration */}
-          {['Air', 'Earth', 'Fire', 'Ice'].map((suit) => (
-            <Grid item xs={12} sm={6} key={suit}>
-              <FormControl fullWidth>
-                <InputLabel>{suit} {t("ace_suit")}</InputLabel>
-                <Select
-                  value={editedDeck.suitConfiguration?.[suit] || suit.toLowerCase()}
-                  onChange={(e) => handleSuitConfigChange(suit, e.target.value)}
-                  label={`${suit} ${t("ace_suit")}`}
-                >
-                  <MenuItem value="air">{t("ace_suit_damage_air")}</MenuItem>
-                  <MenuItem value="earth">{t("ace_suit_damage_earth")}</MenuItem>
-                  <MenuItem value="fire">{t("ace_suit_damage_fire")}</MenuItem>
-                  <MenuItem value="ice">{t("ace_suit_damage_ice")}</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-          ))}
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dano de cada naipe</h3>
+          <div className="flex flex-col gap-2">
+            {Object.keys(SUITS).map((suit) => {
+              const s = SUITS[suit];
+              return (
+                <div key={suit} className="flex flex-wrap items-center gap-3 rounded-xl border p-2.5">
+                  <PlayingCard card={{ isJoker: false, suit, value: 1 }} deck={preview} size="sm" />
+                  <span className="flex w-20 items-center gap-1.5 font-semibold">
+                    <SuitIcon suit={suit} className={cn("size-4", s.red ? "text-[#e53935]" : "text-foreground")} /> {s.name}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ELEMENTS.map((e) => {
+                      const d = damageType(e.dmg);
+                      const on = config[suit] === e.key;
+                      return (
+                        <button
+                          key={e.key}
+                          type="button"
+                          onClick={() => pick(suit, e.key)}
+                          className={cn("flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors [&_svg]:size-3.5", !on && "opacity-60 hover:opacity-100")}
+                          style={on ? { background: d.color, borderColor: d.color, color: "#fff" } : { borderColor: d.color + "80", color: d.color }}
+                        >
+                          <TypeIcon type={e.dmg} /> {d.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-muted-foreground">Recomendado para baralho comum: ouros = ar, copas = fogo, espadas = gelo, paus = terra.</p>
+        </section>
 
-          <Grid item xs={12}>
-            <Divider sx={{ my: 2 }} />
-            <Typography variant="h6" gutterBottom>
-              {t("ace_deck_management")} ({t("ace_deck_conflict_only")})
-            </Typography>
-          </Grid>
+        <label className="flex items-center gap-2 text-sm"><Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha</label>
 
-          {/* Deck State */}
-          <Grid item xs={12} sm={4}>
-            <Card>
-              <CardContent>
-                <Typography variant="h6">{t("ace_cards_in_deck")}</Typography>
-                <Typography variant="h4">{editedDeck.cardsInDeck || 0}</Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          
-          <Grid item xs={12} sm={4}>
-            <Card>
-              <CardContent>
-                <Typography variant="h6">{t("ace_hand_size")}</Typography>
-                <Typography variant="h4">{editedDeck.hand ? editedDeck.hand.length : 0}</Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          
-          <Grid item xs={12} sm={4}>
-            <Card>
-              <CardContent>
-                <Typography variant="h6">{t("ace_discard_pile")}</Typography>
-                <Typography variant="h4">{editedDeck.discardPile ? editedDeck.discardPile.length : 0}</Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-
-          {/* Deck Actions */}
-          <Grid item xs={12}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
-              <Button
-                variant="outlined"
-                onClick={() => drawCards(1)}
-                disabled={!editedDeck.cardsInDeck}
-                startIcon={<Add />}
-              >
-                {t("ace_draw_1_card")}
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={() => drawCards(5)}
-                disabled={!editedDeck.cardsInDeck}
-                startIcon={<Add />}
-              >
-                {t("ace_draw_5_card")}
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={discardHand}
-                disabled={!editedDeck.hand || editedDeck.hand.length === 0}
-                startIcon={<Remove />}
-              >
-                {t("ace_discard_hand")}
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={generateNewDeck}
-                startIcon={<Shuffle />}
-              >
-                {t("ace_shufle_new_deck")}
-              </Button>
-              <Button
-                variant="contained"
-                onClick={resetForNewConflict}
-                color="primary"
-              >
-                {t("ace_reset_for_new_conflict")}
-              </Button>
-            </Box>
-          </Grid>
-
-          {/* Card Set Reference */}
-          <Grid item xs={12}>
-            <Divider sx={{ my: 2 }} />
-            <Typography variant="h6" gutterBottom>
-              {t("ace_card_set_reference")}
-            </Typography>
-            <Box sx={{ fontSize: '0.9em' }}>
-              <Typography variant="body2"><strong>{t("ace_jackpot")}</strong> {t("ace_jackpot_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_magic_flush")}</strong> {t("ace_magic_flush_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_blinding_flush")}</strong> {t("ace_blinding_flush_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_full_status")}</strong> {t("ace_full_status_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_triple_support")}</strong> {t("ace_triple_support_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_double_trouble")}</strong> {t("ace_double_trouble_desc")}</Typography>
-              <Typography variant="body2"><strong>{t("ace_magic_pair")}</strong> {t("ace_magic_pair_desc")}</Typography>
-            </Box>
-          </Grid>
-        </Grid>
+        <div className="flex items-center gap-2 border-t pt-3">
+          {onDelete && (
+            <Button variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={() => window.confirm("Remover o baralho desta classe?") && onDelete(deck?.index || 0)}>
+              <Trash2 className="size-4" /> Remover
+            </Button>
+          )}
+          <Button variant="ghost" className="ml-auto" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar</Button>
+        </div>
       </DialogContent>
-      <DialogActions>
-        {deck && (
-          <Button onClick={handleDelete} color="error">
-            {t("Delete")}
-          </Button>
-        )}
-        <Button onClick={onClose}>{t("Cancel")}</Button>
-        <Button onClick={handleSave} variant="contained">
-          {t("Save")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }
