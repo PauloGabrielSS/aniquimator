@@ -47,6 +47,7 @@ import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
+import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
@@ -250,6 +251,7 @@ export default function PlayerEdit() {
   };
 
   const handleTabChange = (event, newTab) => {
+    if (newTab !== openTab && window.scrollY > 90) window.scrollTo({ top: 0, behavior: "smooth" });
     setOpenTab(newTab);
     updateMaxStats();
     checkEquipment();
@@ -365,81 +367,13 @@ export default function PlayerEdit() {
 
   return (
     <Layout unsavedChanges={isUpdated}>
-      <Tabs value={openTab} onChange={handleTabChange}>
-        {isSmallScreen ? (
-          <>
-            <Box
-              sx={{
-                position: "fixed",
-                bottom: 16,
-                left: 14,
-                zIndex: 1200,
-                textAlign: "center",
-              }}
-            >
-              <Fab onClick={toggleDrawer(true)} color="primary">
-                <Stack direction="column" alignItems="center" spacing={0.5}>
-                  <MenuBookIcon />
-                  <Typography variant="caption" sx={{ fontSize: "10px" }}>
-                    {t("Menu")}
-                  </Typography>
-                </Stack>
-              </Fab>
-            </Box>
-            <Drawer
-              anchor="bottom"
-              open={drawerOpen}
-              onClose={toggleDrawer(false)}
-              sx={{ zIndex: 1300 }}
-            >
-              <List>
-                <ListItem onClick={(e) => handleTabChange(e, 0)}>
-                  <CharacterSheetIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Player Sheet")} sx={{ ml: 1 }} />
-                </ListItem>
-                <Divider />
-                <ListItem onClick={(e) => handleTabChange(e, 1)}>
-                  <Info />
-                  <ListItemText primary={t("Informations")} sx={{ ml: 1 }} />
-                </ListItem>
-                <ListItem onClick={(e) => handleTabChange(e, 2)}>
-                  <StatsIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Stats")} sx={{ ml: 1 }} />
-                </ListItem>
-                <ListItem onClick={(e) => handleTabChange(e, 3)}>
-                  <ClassesIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Classes")} sx={{ ml: 1 }} />
-                </ListItem>
-                <ListItem onClick={(e) => handleTabChange(e, 4)}>
-                  <SpellsIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Spells")} sx={{ ml: 1 }} />
-                </ListItem>
-                <ListItem onClick={(e) => handleTabChange(e, 5)}>
-                  <EquipmentIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Equipment")} sx={{ ml: 1 }} />
-                </ListItem>
-                <ListItem onClick={(e) => handleTabChange(e, 6)}>
-                  <NotesIcon color="black" size="1.5em" />
-                  <ListItemText primary={t("Notes")} sx={{ ml: 1 }} />
-                </ListItem>
-              </List>
-            </Drawer>
-          </>
-        ) : (
-          <TabsList primary={ternary} secondary={secondary} ternary={ternary}>
-            <Tab value={0}>{t("Player Sheet")}</Tab>
-            <Divider orientation="vertical" flexItem />
-            <Tab value={1}>{t("Informations")}</Tab>
-            <Tab value={2}>{t("Stats")}</Tab>
-            <Tab value={3}>{t("Classes")}</Tab>
-            <Tab value={4}>{t("Spells")}</Tab>
-            <Tab value={5}>{t("Equipment")}</Tab>
-            <Tab value={6}>{t("Notes")}</Tab>
-          </TabsList>
-        )}
+      <SheetTabs value={openTab} onChange={handleTabChange} />
         
-        {/* Compact View Toggle - only show when on Player Sheet tab */}
+        <SheetTabPanels value={openTab}>
         {openTab === 0 && (
+        <>
+        {/* Compact View Toggle - only show when on Player Sheet tab */}
+        {true && (
           <Grid container spacing={1} sx={{ mb: 2, paddingX: 1 }}>
             <Grid item xs={12} sx={{ display: "flex", justifyContent: "flex-end" }}>
               <Button
@@ -472,7 +406,7 @@ export default function PlayerEdit() {
           </Grid>
         )}
         
-        <TabPanel value={0}>
+
           {compactView ? (
             <Grid
               container
@@ -610,8 +544,10 @@ export default function PlayerEdit() {
               </SheetModeStack>
             </div>
           )}
-        </TabPanel>
-        <TabPanel value={1}>
+        </>
+        )}
+        {openTab === 1 && (
+        <>
           <EditPlayerBasics
             player={playerTemp}
             setPlayer={setPlayerTemp}
@@ -636,8 +572,10 @@ export default function PlayerEdit() {
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-        </TabPanel>
-        <TabPanel value={2}>
+        </>
+        )}
+        {openTab === 2 && (
+        <>
           <EditPlayerAttributes
             player={playerTemp}
             setPlayer={setPlayerTemp}
@@ -676,38 +614,47 @@ export default function PlayerEdit() {
             updateMaxStats={updateMaxStats}
             isEditMode={isOwner}
           />
-        </TabPanel>
-        <TabPanel value={3}>
+        </>
+        )}
+        {openTab === 3 && (
+        <>
           <EditPlayerClasses
             player={playerTemp}
             setPlayer={setPlayerTemp}
             updateMaxStats={updateMaxStats}
             isEditMode={isOwner}
           />
-        </TabPanel>
-        <TabPanel value={4}>
+        </>
+        )}
+        {openTab === 4 && (
+        <>
           <EditPlayerSpells
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-        </TabPanel>
-        <TabPanel value={5}>
+        </>
+        )}
+        {openTab === 5 && (
+        <>
           <EditPlayerEquipment
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-        </TabPanel>
-        <TabPanel value={6}>
+        </>
+        )}
+        {openTab === 6 && (
+        <>
           <EditPlayerNotes
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
-        </TabPanel>
+        </>
+        )}
+        </SheetTabPanels>
         <Box sx={{ height: "15vh" }} />
-      </Tabs>
       {snackbar}
     </Layout>
   );

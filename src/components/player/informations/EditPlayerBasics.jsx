@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import Confetti from "react-confetti";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
 import SpinButtons from "../../shell/SpinButtons";
@@ -124,6 +124,79 @@ function UnitInput({ value, onChange, unit, decimal, readOnly, placeholder, maxL
   );
 }
 
+/** Nível em destaque: número grande dentro de um anel que enche com a EXP. */
+function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) {
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const pct = level >= MAX_LVL ? 1 : Math.min(1, exp / 10);
+  const step =
+    "grid size-10 place-items-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30";
+  return (
+    <div className="relative flex flex-col items-center gap-3 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent px-4 py-5">
+      <div className="flex items-center gap-4 sm:gap-6">
+        {isEditMode && (
+          <button type="button" aria-label="Diminuir nível" disabled={level <= MIN_LVL} onClick={() => onChange(-1)} className={step}>
+            <Minus className="size-4" />
+          </button>
+        )}
+        <div className="relative grid size-32 place-items-center">
+          <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="60" cy="60" r={R} fill="none" strokeWidth="7" className="stroke-muted" />
+            <motion.circle
+              cx="60"
+              cy="60"
+              r={R}
+              fill="none"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeDasharray={C}
+              initial={false}
+              animate={{ strokeDashoffset: C * (1 - pct) }}
+              transition={{ type: "spring", stiffness: 120, damping: 22 }}
+              className={canLevelUp ? "stroke-amber-500" : "stroke-primary"}
+            />
+          </svg>
+          <div className="relative flex flex-col items-center leading-none">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Nível</span>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span
+                key={level}
+                initial={{ y: 14, opacity: 0, scale: 0.8 }}
+                animate={{ y: 0, opacity: 1, scale: 1 }}
+                exit={{ y: -14, opacity: 0, scale: 0.8 }}
+                transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                className="mt-1 text-5xl font-bold tabular-nums tracking-tight"
+              >
+                {level}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+        </div>
+        {isEditMode && (
+          <button type="button" aria-label="Aumentar nível" disabled={level >= MAX_LVL} onClick={() => onChange(1)} className={step}>
+            <Plus className="size-4" />
+          </button>
+        )}
+      </div>
+      {canLevelUp && isEditMode ? (
+        <Button type="button" size="sm" onClick={onLevelUp} className="animate-pulse">
+          <ChevronsUp /> Subir para o nível {level + 1}
+        </Button>
+      ) : (
+        <p className="text-center text-xs text-muted-foreground">
+          {level >= MAX_LVL ? (
+            "Nível máximo alcançado."
+          ) : (
+            <>
+              <b className="tabular-nums text-foreground">{exp}</b>/10 EXP para o nível {level + 1}
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function StatBox({ icon: Icon, label, tone, children, footer }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-background/40 p-3">
@@ -167,6 +240,47 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
 
   return (
     <div className="tw space-y-3">
+      {/* ---------- Progresso e recursos ---------- */}
+      <SectionCard icon={Trophy} title="Progresso e recursos" subtitle="Nível, experiência, zênites e pontos de Fabula">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <LevelHero
+            level={player.lvl}
+            exp={exp}
+            isEditMode={isEditMode}
+            onChange={changeLevel}
+            canLevelUp={canLevelUp}
+            onLevelUp={() => setLevelUpOpen(true)}
+          />
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+            <StatBox
+              icon={Star}
+              label="Experiência"
+              tone={canLevelUp ? "fill-amber-400 text-amber-500" : "text-amber-500"}
+              footer={
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    className={cn("h-full rounded-full", canLevelUp ? "bg-amber-500" : "bg-primary")}
+                    initial={false}
+                    animate={{ width: `${expPct}%` }}
+                    transition={{ type: "spring", stiffness: 160, damping: 24 }}
+                  />
+                </div>
+              }
+            >
+              <NumberBox value={exp} max={9999} readOnly={!isEditMode} label="experiência" onChange={(v) => setInfo("exp", v)} />
+            </StatBox>
+            <StatBox icon={Coins} label="Zênites" tone="text-yellow-600 dark:text-yellow-400">
+              <NumberBox value={info.zenit ?? 0} readOnly={!isEditMode} label="zênites" onChange={(v) => setInfo("zenit", v)} />
+              <p className="text-[11px] text-muted-foreground">Dinheiro do personagem.</p>
+            </StatBox>
+            <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-600 dark:text-sky-400">
+              <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
+              <p className="text-[11px] text-muted-foreground">Para evocar Traços e Laços.</p>
+            </StatBox>
+          </div>
+        </div>
+      </SectionCard>
+
       {/* ---------- Quem é o personagem ---------- */}
       <SectionCard icon={UserRound} title="Personagem" subtitle="Quem ele é: nome, aparência e descrição">
         <div className="space-y-4">
@@ -232,75 +346,6 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
               <ImagePicker preset="portrait" value={info.imgurl || ""} onChange={(url) => setInfo("imgurl", url)} />
             </div>
           )}
-        </div>
-      </SectionCard>
-
-      {/* ---------- Progresso e recursos ---------- */}
-      <SectionCard icon={Trophy} title="Progresso e recursos" subtitle="Nível, experiência, zênites e pontos de Fabula">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatBox icon={ChevronsUp} label="Nível" tone="text-primary">
-            <div className="flex h-10 items-center overflow-hidden rounded-lg border bg-background">
-              <button
-                type="button"
-                aria-label="Diminuir nível"
-                disabled={!isEditMode || player.lvl <= MIN_LVL}
-                onClick={() => changeLevel(-1)}
-                className="grid h-full w-10 place-items-center border-r text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
-              >
-                <Minus className="size-4" />
-              </button>
-              <span className="flex-1 text-center text-lg font-semibold tabular-nums">{player.lvl}</span>
-              <button
-                type="button"
-                aria-label="Aumentar nível"
-                disabled={!isEditMode || player.lvl >= MAX_LVL}
-                onClick={() => changeLevel(1)}
-                className="grid h-full w-10 place-items-center border-l text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
-              >
-                <Plus className="size-4" />
-              </button>
-            </div>
-            <p className="text-[11px] text-muted-foreground">De {MIN_LVL} a {MAX_LVL}. Ajusta PV e PM máximos.</p>
-          </StatBox>
-
-          <StatBox
-            icon={Star}
-            label="Experiência"
-            tone={canLevelUp ? "fill-amber-400 text-amber-500" : "text-amber-500"}
-            footer={
-              <div className="space-y-1.5">
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <motion.div
-                    className={cn("h-full rounded-full", canLevelUp ? "bg-amber-500" : "bg-primary")}
-                    initial={false}
-                    animate={{ width: `${expPct}%` }}
-                    transition={{ type: "spring", stiffness: 160, damping: 24 }}
-                  />
-                </div>
-                {canLevelUp && isEditMode ? (
-                  <Button type="button" size="sm" className="h-7 w-full" onClick={() => setLevelUpOpen(true)}>
-                    <ChevronsUp /> Subir de nível
-                  </Button>
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    {player.lvl >= MAX_LVL ? "Nível máximo." : `Faltam ${Math.max(0, 10 - exp)} EXP para o nível ${player.lvl + 1}.`}
-                  </p>
-                )}
-              </div>
-            }
-          >
-            <NumberBox value={exp} max={9999} readOnly={!isEditMode} label="experiência" onChange={(v) => setInfo("exp", v)} />
-          </StatBox>
-
-          <StatBox icon={Coins} label="Zênites" tone="text-yellow-600 dark:text-yellow-400">
-            <NumberBox value={info.zenit ?? 0} readOnly={!isEditMode} label="zênites" onChange={(v) => setInfo("zenit", v)} />
-            <p className="text-[11px] text-muted-foreground">Dinheiro do personagem.</p>
-          </StatBox>
-
-          <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-600 dark:text-sky-400">
-            <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
-            <p className="text-[11px] text-muted-foreground">Para evocar Traços e Laços.</p>
-          </StatBox>
         </div>
       </SectionCard>
 
