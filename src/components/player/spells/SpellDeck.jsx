@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
-  Check, Droplet, Hand, Layers, Pencil, Play, Shuffle, Sparkles, Square, Undo2, X, Zap, Flag, ScrollText,
+  Check, Droplet, Hand, Layers, Wind, Flame, Snowflake, Mountain, Sun, Moon, Skull, Swords, Pencil, Play, Shuffle, Sparkles, Square, Undo2, X, Zap, Flag, ScrollText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -149,7 +149,10 @@ export function SuitIcon({ suit, className }) {
 }
 const faceValue = (v) => (v === 1 ? "A" : v);
 
-/* Carta de baralho. */
+/* Ícone do elemento em traço fino, na cor da carta. */
+const ELEMENT_ICONS = { wind: Wind, fire: Flame, ice: Snowflake, earth: Mountain, bolt: Zap, light: Sun, dark: Moon, poison: Skull, physical: Swords };
+
+/* Carta de baralho, com inclinação 3D (tilt) e brilho ao passar o mouse. */
 export function PlayingCard({ card, deck, size = "md", selected, preview, onClick, dim }) {
   const W = { sm: "w-11", md: "w-[4.6rem] sm:w-[5.2rem]", lg: "w-24" }[size];
   const small = size === "sm";
@@ -160,39 +163,52 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
   const color = red ? "text-[#c8102e]" : "text-[#16161a]";
   const el = !joker ? elementOf(deck, card.suit) : null;
   const dt = el ? damageType(el) : null;
+  const ElIcon = el ? ELEMENT_ICONS[el] : null;
   const label = joker ? (assigned ? faceValue(card.value) : "J") : faceValue(card.value);
-  const Pip = ({ cls }) => (joker && !assigned ? <span className={cn("leading-none", cls)}>★</span> : <SuitIcon suit={card.suit} className={cls} />);
+  const ref = useRef(null);
+  const [tilt, setTilt] = useState(null); // { rx, ry, gx, gy }
+  const interactive = !small;
+
+  const onMove = (e) => {
+    if (!interactive) return;
+    const r = ref.current.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    setTilt({ rx: (0.5 - py) * 22, ry: (px - 0.5) * 22, gx: px * 100, gy: py * 100 });
+  };
+  const lift = selected ? -12 : tilt ? -6 : 0;
+  const transform = `perspective(600px) rotateX(${tilt?.rx || 0}deg) rotateY(${tilt?.ry || 0}deg) translateY(${lift}px) scale(${tilt ? 1.06 : 1})`;
+
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       disabled={!onClick}
+      onPointerMove={onMove}
+      onPointerLeave={() => setTilt(null)}
       title={joker ? "Curinga: vale qualquer valor e naipe" : `${card.value} de ${s.name}${dt ? ` (${dt.label})` : ""}`}
+      style={{ transform, transformStyle: "preserve-3d", transition: tilt ? "transform 60ms linear, box-shadow 150ms" : "transform 350ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms" }}
       className={cn(
-        "group relative aspect-[5/7] shrink-0 select-none overflow-hidden rounded-[9px] border border-black/10 bg-white text-left shadow-[0_1px_3px_rgba(0,0,0,.18)] transition-all duration-150",
+        "relative aspect-[5/7] shrink-0 select-none overflow-hidden rounded-[9px] border border-black/10 bg-white text-left shadow-[0_1px_3px_rgba(0,0,0,.18)] will-change-transform",
         W,
         color,
-        onClick && "cursor-pointer hover:-translate-y-1.5 hover:shadow-lg",
-        selected && "-translate-y-3 shadow-xl ring-[3px] ring-primary ring-offset-2 ring-offset-background",
+        onClick && "cursor-pointer",
+        tilt && "z-10 shadow-[0_14px_28px_rgba(0,0,0,.35)]",
+        selected && "shadow-xl ring-[3px] ring-primary ring-offset-2 ring-offset-background",
         preview && !selected && "ring-2 ring-amber-400 ring-offset-1 ring-offset-background",
         dim && "opacity-40"
       )}
     >
       {/* moldura fina com aberturas nos cantos dos índices */}
       <svg viewBox="0 0 50 70" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
-        <path d="M15 6.5H43.5V54M6.5 18V63.5H35" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
+        <path d="M13.5 6.5H43.5V56.5M6.5 13.5V63.5H36.5" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
       </svg>
-      {/* índices */}
-      <span className={cn("absolute flex flex-col items-center font-sans font-light leading-none tracking-tight", small ? "left-[3px] top-[2px] text-[11px]" : "left-[5px] top-[4px] text-[17px]")}>
-        {label}
-        <Pip cls={small ? "mt-px size-[7px] text-[7px]" : "mt-0.5 size-[9px] text-[9px]"} />
-      </span>
-      <span className={cn("absolute flex rotate-180 flex-col items-center font-sans font-light leading-none tracking-tight", small ? "bottom-[2px] right-[3px] text-[11px]" : "bottom-[4px] right-[5px] text-[17px]")}>
-        {label}
-        <Pip cls={small ? "mt-px size-[7px] text-[7px]" : "mt-0.5 size-[9px] text-[9px]"} />
-      </span>
+      {/* índices: só o número */}
+      <span className={cn("absolute font-sans font-medium leading-none tracking-tight", small ? "left-[3px] top-[3px] text-[11px]" : "left-[5px] top-[5px] text-[17px]")}>{label}</span>
+      <span className={cn("absolute rotate-180 font-sans font-medium leading-none tracking-tight", small ? "bottom-[3px] right-[3px] text-[11px]" : "bottom-[5px] right-[5px] text-[17px]")}>{label}</span>
       {/* centro */}
-      <span className="absolute inset-0 flex flex-col items-center justify-center">
+      <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ transform: tilt ? "translateZ(18px)" : undefined }}>
         {joker && !assigned ? (
           <>
             <span className={cn("bg-gradient-to-br from-amber-400 via-fuchsia-500 to-indigo-600 bg-clip-text font-black leading-none text-transparent", small ? "text-xl" : "text-4xl")}>★</span>
@@ -201,12 +217,25 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
         ) : (
           <SuitIcon suit={card.suit} className={small ? "size-5" : "size-10"} />
         )}
-        {!small && dt && (
-          <span className="mt-1.5 flex [&_svg]:size-3.5" title={dt.label}>
-            <TypeIcon type={el} />
+        {!small && ElIcon && (
+          <span className="mt-1.5 grid size-5 place-items-center rounded-full border" style={{ borderColor: "currentColor", opacity: 0.7 }} title={dt?.label}>
+            <ElIcon className="size-3" strokeWidth={1.6} />
           </span>
         )}
       </span>
+      {/* brilho */}
+      {tilt && (
+        <span
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+          style={{ background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,.95), rgba(255,255,255,0) 55%)` }}
+        />
+      )}
+      {tilt && (
+        <span
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `linear-gradient(${105 + tilt.ry * 2}deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%)` }}
+        />
+      )}
       {selected && (
         <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
           <Check className="size-3" />
