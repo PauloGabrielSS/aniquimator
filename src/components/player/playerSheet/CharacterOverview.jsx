@@ -80,6 +80,42 @@ export function BoneBroken({ className, ...props }) {
   );
 }
 
+/** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
+function LevelBadge({ level, exp }) {
+  const maxed = (level ?? 0) >= 50;
+  const pct = maxed ? 100 : Math.min(100, Math.max(0, ((exp || 0) / 10) * 100));
+  const ready = !maxed && (exp || 0) >= 10;
+  return (
+    <span
+      className="relative inline-flex shrink-0 p-[4px]"
+      title={maxed ? "Nível máximo" : `${exp || 0}/10 EXP${ready ? " — pronto para subir!" : ` · faltam ${10 - (exp || 0)} para o nível ${(level ?? 0) + 1}`}`}
+      role="progressbar"
+      aria-label="EXP até o próximo nível"
+      aria-valuemin={0}
+      aria-valuemax={10}
+      aria-valuenow={Math.min(exp || 0, 10)}
+    >
+      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
+        <rect x="1.5" y="1.5" style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }} rx="11" className="fill-none stroke-muted" strokeWidth="3" />
+        <rect
+          x="1.5"
+          y="1.5"
+          style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }}
+          rx="11"
+          pathLength="100"
+          strokeDasharray={`${pct} 100`}
+          strokeLinecap="round"
+          className={cn("fill-none transition-[stroke-dasharray] duration-700", ready ? "stroke-amber-400" : "stroke-primary")}
+          strokeWidth="3"
+        />
+      </svg>
+      <span className={cn("relative rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground", ready && "animate-pulse")}>
+        Nível {level}
+      </span>
+    </span>
+  );
+}
+
 /** EXP com barra até o próximo nível (10 EXP por nível). */
 function ExpPill({ exp, level }) {
   const ready = exp >= 10;
@@ -303,9 +339,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
                 </p>
               )}
             </div>
-            <span className="shrink-0 rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground">
-              Nível {player.lvl}
-            </span>
+            <LevelBadge level={player.lvl} exp={info.exp ?? 0} />
           </div>
 
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">

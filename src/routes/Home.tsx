@@ -157,11 +157,11 @@ export default function Home() {
               </a>
             </p>
             <p>
-              Ícones de classes, feitiços e Arcanos:{" "}
+              Ícones de classes, habilidades, feitiços e Arcanos:{" "}
               <a className="underline underline-offset-2 hover:text-foreground" href="https://game-icons.net" target="_blank" rel="noreferrer">
                 game-icons.net
               </a>{" "}
-              (Lorc, Delapouite, Aussiesim, Cathelineau, Sbed e Zeromancer), sob licença{" "}
+              (Lorc, Delapouite, Aussiesim, Cathelineau, Sbed, Zeromancer, Skoll, Faithtoken, DarkZaitzev e Zajkonur), sob licença{" "}
               <a className="underline underline-offset-2 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
                 CC BY 3.0
               </a>

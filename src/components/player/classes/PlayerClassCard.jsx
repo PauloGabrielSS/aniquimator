@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { SkillIcon } from "../../../libs/skillIcons";
 import { Markdown } from "../../shell/MarkdownField";
 import { ClassBadge, classBook } from "../../../libs/classIcons";
 import EditClassNameModal from "./EditClassNameModal";
@@ -592,6 +593,7 @@ export default function PlayerClassCard({
             {classItem.skills.map((skill, index) => (
               <SkillItem
                 key={index}
+                skillKey={skill.skillName}
                 name={isHomebrew ? skill.skillName : t(skill.skillName)}
                 description={isHomebrew ? skill.description : t(skill.description)}
                 current={skill.currentLvl}
@@ -813,7 +815,7 @@ export function SkillStars({ current, max, size = "size-4" }) {
 }
 
 /** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
-function SkillItem({ name, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit }) {
+function SkillItem({ name, skillKey, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit }) {
   const [open, setOpen] = useState(false);
   const active = current > 0;
   return (
@@ -826,6 +828,7 @@ function SkillItem({ name, description, current, max, isEditMode, canIncrease, o
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+          <SkillIcon skillName={skillKey} className={cn("size-5", active ? "text-primary" : "text-muted-foreground")} />
           <span className={cn("truncate text-sm font-semibold", !active && "text-muted-foreground")}>{name || "Sem nome"}</span>
         </button>
         <SkillStars current={current} max={max} />

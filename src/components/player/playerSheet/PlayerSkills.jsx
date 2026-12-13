@@ -7,6 +7,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 import { ClassBadge } from "../../../libs/classIcons";
+import { SkillIcon } from "../../../libs/skillIcons";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
@@ -24,6 +25,11 @@ function SkillRow({ skill, t }) {
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50"
       >
+        {skill.heroic ? (
+          <Crown className="size-5 shrink-0 text-amber-500" />
+        ) : (
+          <SkillIcon skillName={skill.skillName} className="size-6 text-primary" />
+        )}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{name}</span>
