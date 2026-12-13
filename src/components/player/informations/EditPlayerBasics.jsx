@@ -23,7 +23,7 @@ const MAX_LVL = 50;
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
 export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
   return (
-    <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
+    <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground", className)}>
       <header className="flex items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
