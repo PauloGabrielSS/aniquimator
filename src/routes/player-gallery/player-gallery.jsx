@@ -433,7 +433,7 @@ export default function PlayerGallery() {
     <Layout>
       <PageHeader
         title="Personagens"
-        description={`${characters.length} personagem${characters.length === 1 ? "" : "s"}. Organize em pastas e coloque nos grupos da sua mesa.`}
+        description={`${characters.length} ${characters.length === 1 ? "personagem" : "personagens"}. Organize em pastas e coloque nos grupos da sua mesa.`}
         actions={
           <>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
