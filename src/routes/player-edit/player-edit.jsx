@@ -268,7 +268,7 @@ export default function PlayerEdit() {
         let mpBonus = 0;
         let ipBonus = 0;
 
-        playerTemp.classes.forEach((cls) => {
+        (prevPlayer.classes || []).forEach((cls) => {
           // Ensure playerTemp.classes exists and is an array
           if (cls.benefits) {
             hpBonus += cls.benefits.hpplus || 0;

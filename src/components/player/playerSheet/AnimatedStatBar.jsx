@@ -79,16 +79,16 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
           {display}
           <span className="font-normal text-muted-foreground">/{max}</span>
           <AnimatePresence>
-            {deltas.map((d) => (
+            {deltas.slice(-1).map((d) => (
               <motion.span
                 key={d.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: -14 }}
-                exit={{ opacity: 0, y: -22 }}
-                transition={{ duration: 0.45, ease: "easeOut" }}
+                initial={{ opacity: 0, x: 6, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -4 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
                 className={cn(
-                  "pointer-events-none absolute -right-1 top-0 translate-x-full pl-1 text-xs font-bold",
-                  d.diff < 0 ? "text-rose-500" : "text-emerald-500"
+                  "pointer-events-none absolute right-full top-1/2 mr-1.5 -translate-y-1/2 whitespace-nowrap rounded-md px-1 text-[11px] font-bold leading-4",
+                  d.diff < 0 ? "bg-rose-500/12 text-rose-600 dark:text-rose-400" : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
                 )}
               >
                 {d.diff > 0 ? `+${d.diff}` : d.diff}

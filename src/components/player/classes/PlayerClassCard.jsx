@@ -6,6 +6,8 @@ import {
   Typography,
   Button,
   Box,
+  ToggleButton,
+  ToggleButtonGroup,
   Divider,
   Alert,
 } from "@mui/material";
@@ -25,6 +27,10 @@ import spellClasses from "../../../libs/spellClasses";
 import Export from "../../Export";
 import { firestore } from "../../../firebase";
 import { query, orderBy, collection, where, getDocs } from "@local-db/firestore";
+
+const CHOICE_BONUS = 5;
+const isHpMpChoice = (text) =>
+  /hit points or mind points|pv ou pm/i.test(String(text || ""));
 
 export default function PlayerClassCard({
   allClasses,
@@ -130,6 +136,7 @@ export default function PlayerClassCard({
     },
     martials: classItem.benefits.martials || {},
     custom: classItem.benefits.custom || [],
+    hpmpChoice: classItem.benefits.hpmpChoice || null,
     spellClasses: classItem.benefits.spellClasses || [],
   });
 
@@ -204,6 +211,7 @@ export default function PlayerClassCard({
       },
       martials: classItem.benefits.martials || {},
       custom: classItem.benefits.custom || [],
+      hpmpChoice: classItem.benefits.hpmpChoice || null,
       spellClasses: classItem.benefits.spellClasses || [],
     });
   };
@@ -275,6 +283,22 @@ export default function PlayerClassCard({
     setMaxLevel(1);
     setDescription("");
     setSpecialSkill("");
+  };
+
+  // Benefício "PV ou PM +5, à sua escolha" (carteador, necromante,
+  // dançarino, floralista, invocador): guarda a escolha e soma o bônus.
+  const choice = classItem.benefits?.hpmpChoice;
+  const fixedHp = (classItem.benefits?.hpplus || 0) - (choice === "hp" ? CHOICE_BONUS : 0);
+  const fixedMp = (classItem.benefits?.mpplus || 0) - (choice === "mp" ? CHOICE_BONUS : 0);
+  const chooseHpMp = (value) => {
+    if (!value || value === choice) return;
+    const b = classItem.benefits || {};
+    onSaveBenefits({
+      ...b,
+      hpmpChoice: value,
+      hpplus: fixedHp + (value === "hp" ? CHOICE_BONUS : 0),
+      mpplus: fixedMp + (value === "mp" ? CHOICE_BONUS : 0),
+    });
   };
 
   const handleEditHeroicSkill = () => {
@@ -382,25 +406,28 @@ export default function PlayerClassCard({
               <CustomHeader2
                 headerText={`${t(classItem.name)} ${t("Free Benefits")}`}
                 buttonText={t("Edit Benefits")}
-                onButtonClick={() => setOpenEditBenefitsModal(true)}
+                onButtonClick={() => {
+                  handleResetBenefits();
+                  setOpenEditBenefitsModal(true);
+                }}
                 isEditMode={isEditMode}
               />
             </Grid>
             <Grid item xs={12} style={{ margin: "-20px 0 0 0" }}>
               <ul>
-                {classItem.benefits.hpplus !== 0 && (
+                {fixedHp !== 0 && (
                   <li>
                     <Typography>
                       {t("Permanently increase your maximum Hit Points by")}{" "}
-                      {classItem.benefits.hpplus}.
+                      {fixedHp}.
                     </Typography>
                   </li>
                 )}
-                {classItem.benefits.mpplus !== 0 && (
+                {fixedMp !== 0 && (
                   <li>
                     <Typography>
                       {t("Permanently increase your maximum Mind Points by")}{" "}
-                      {classItem.benefits.mpplus}.
+                      {classItem.benefits.mpplus - (classItem.benefits.hpmpChoice === "mp" ? CHOICE_BONUS : 0)}.
                     </Typography>
                   </li>
                 )}
@@ -462,11 +489,42 @@ export default function PlayerClassCard({
                       </li>
                     )}
                     {classItem.benefits.custom &&
-                      classItem.benefits.custom.map((custombenefit, index) => (
-                        <li key={index}>
-                          <Typography>{custombenefit}</Typography>
-                        </li>
-                      ))}
+                      classItem.benefits.custom.map((custombenefit, index) =>
+                        isHpMpChoice(custombenefit) ? (
+                          <li key={index}>
+                            <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                              <Typography>
+                                Aumente permanentemente seus PV ou PM máximos em 5 (à sua escolha):
+                              </Typography>
+                              <ToggleButtonGroup
+                                size="small"
+                                exclusive
+                                color="primary"
+                                value={classItem.benefits.hpmpChoice || null}
+                                onChange={(_e, v) => isEditMode && chooseHpMp(v)}
+                                disabled={!isEditMode}
+                                aria-label="Escolha do bônus"
+                              >
+                                <ToggleButton value="hp" sx={{ px: 1.5, py: 0.25 }}>
+                                  PV +5
+                                </ToggleButton>
+                                <ToggleButton value="mp" sx={{ px: 1.5, py: 0.25 }}>
+                                  PM +5
+                                </ToggleButton>
+                              </ToggleButtonGroup>
+                              {!classItem.benefits.hpmpChoice && (
+                                <Typography variant="body2" color="warning.main">
+                                  Escolha um para aplicar o bônus.
+                                </Typography>
+                              )}
+                            </Box>
+                          </li>
+                        ) : (
+                          <li key={index}>
+                            <Typography>{t(custombenefit)}</Typography>
+                          </li>
+                        )
+                      )}
                   </>
                 )}
               </ul>

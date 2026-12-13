@@ -5,8 +5,6 @@ import {
   Merge,
   UserPen,
   LogOut,
-  Languages,
-  Check,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -14,9 +12,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { getCurrentUser, setLocalUserName, signOut } from "@local-db/auth";
 import { exportBackup, importBackup, restoreBackup } from "@local-db/backup";
 import { CLOUD } from "@local-db/config";
-import { languageOptions } from "@/translation/translate";
 import { toast } from "./toast";
 
 export function initials(name?: string | null) {
@@ -38,14 +32,6 @@ export default function AccountMenu() {
     | null;
   const fileRef = React.useRef<HTMLInputElement | null>(null);
   const modeRef = React.useRef<"merge" | "replace">("merge");
-  const language = React.useMemo(() => {
-    try {
-      return localStorage.getItem("selectedLanguage") ?? "pt-BR";
-    } catch {
-      return "pt-BR";
-    }
-  }, []);
-
   const handleExport = async () => {
     try {
       toast("Preparando backup…");
@@ -94,22 +80,6 @@ export default function AccountMenu() {
     }
   };
 
-  const changeLanguage = (code: string) => {
-    if (code === language) return;
-    if (
-      window.location.pathname.includes("npc-gallery") &&
-      !window.confirm("Trocar o idioma recarrega a página. Continuar?")
-    ) {
-      return;
-    }
-    try {
-      localStorage.setItem("selectedLanguage", code);
-    } catch {
-      /* ignora */
-    }
-    window.location.reload();
-  };
-
   const logout = async () => {
     if (window.confirm("Sair da sua conta neste aparelho?")) await signOut();
   };
@@ -155,19 +125,6 @@ export default function AccountMenu() {
               <UserPen /> Meu nome
             </DropdownMenuItem>
           )}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Languages className="size-4 text-muted-foreground" /> Idioma
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              {languageOptions.map((o) => (
-                <DropdownMenuItem key={o.code} onSelect={() => changeLanguage(o.code)}>
-                  <Check className={o.code === language ? "opacity-100" : "opacity-0"} />
-                  {o.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
           {CLOUD && (
             <>
               <DropdownMenuSeparator />

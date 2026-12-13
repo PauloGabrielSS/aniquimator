@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import data from "./data.json";
 
 export const languageOptions = [
@@ -84,12 +84,11 @@ const replaceKey = (key, noSpan, language, params) => {
   }
 };
 
-export const useTranslate = (allowedLanguages) => {
-  const [language, setLanguage] = useState("en");
+// Por enquanto o Aniquimator fica travado em português (Brasil).
+export const APP_LANGUAGE = "pt-BR";
 
-  useEffect(() => {
-    setLanguage(localStorage.getItem("selectedLanguage") || "pt-BR");
-  }, []);
+export const useTranslate = (allowedLanguages) => {
+  const [language, setLanguage] = useState(APP_LANGUAGE);
 
   if (
     allowedLanguages &&
@@ -106,7 +105,7 @@ export const useTranslate = (allowedLanguages) => {
 };
 
 export const t = (key, params, noSpan, allowedLanguages) => {
-  let language = localStorage.getItem("selectedLanguage") || "pt-BR";
+  let language = APP_LANGUAGE;
   if (
     allowedLanguages &&
     allowedLanguages.length > 0 &&
