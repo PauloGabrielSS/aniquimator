@@ -1776,6 +1776,13 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                               onWellspringToggle={(wellspringName) =>
                                 handleWellspringToggle(cls.name, index, wellspringName)
                               }
+                              onUpdate={(patch) => handleDeckUpdate(cls.name, index, patch)}
+                              onSpendMp={(n) =>
+                                setPlayer((p) => ({
+                                  ...p,
+                                  stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - n) } },
+                                }))
+                              }
                               player={player}
                               index={index}
                               isEditMode={isEditMode}

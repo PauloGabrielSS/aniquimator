@@ -177,6 +177,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "invocation" && (
                           <SpellInvoker
                             invoker={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}
