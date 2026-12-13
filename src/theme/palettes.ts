@@ -12,6 +12,9 @@ export type PaletteId =
   | "ambar"
   | "grafite";
 
+/** Paleta pessoal: uma preset ou a cor personalizada. */
+export type PersonalPaletteId = PaletteId | "custom";
+
 export interface PalettePreset {
   id: PaletteId;
   name: string;
@@ -32,11 +35,23 @@ export const PALETTES: PalettePreset[] = [
 
 export const DEFAULT_PALETTE: PaletteId = "esmeralda";
 
+// Cor personalizada (definida pelo ThemeContext a partir do que a pessoa escolheu).
+let customBase = "#2f6b5b";
+export const setCustomBase = (hex: string) => {
+  if (/^#[0-9a-f]{6}$/i.test(hex)) customBase = hex.toLowerCase();
+};
+export const getCustomBase = () => customBase;
+export const isHexColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+
 export const getPalette = (id?: string | null): PalettePreset =>
-  PALETTES.find((p) => p.id === id) ?? PALETTES[0];
+  id === "custom"
+    ? ({ id: "custom" as PaletteId, name: "Personalizada", hint: "Sua cor", base: customBase } as PalettePreset)
+    : PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 
 export const isPaletteId = (id: unknown): id is PaletteId =>
   typeof id === "string" && PALETTES.some((p) => p.id === id);
+
+export const isPersonalPaletteId = (id: unknown): id is PersonalPaletteId => id === "custom" || isPaletteId(id);
 
 // Nomes dos temas antigos (salvos no navegador) → paleta nova.
 export const LEGACY_THEMES: Record<string, PaletteId> = {

@@ -19,6 +19,19 @@ export function mix(a: string, b: string, t: number): string {
 const WHITE = "#ffffff";
 const INK = "#0b0b0c";
 
+/** Luminância relativa (0 = preto, 1 = branco). */
+export function luminance(hex: string): number {
+  const h = hex.replace("#", "");
+  const ch = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** Texto legível sobre a cor: branco ou quase preto. */
+export const readableOn = (hex: string) => (luminance(hex) > 0.36 ? INK : WHITE);
+
 export interface Tokens {
   /** Cor-base da paleta (cabeçalhos da ficha, botões principais no claro). */
   base: string;
@@ -38,8 +51,27 @@ export interface Tokens {
   destructive: string;
 }
 
-export function tokens(paletteId: string, dark: boolean): Tokens {
+export function tokens(paletteId: string, dark: boolean, black = false): Tokens {
   const base = getPalette(paletteId).base;
+  if (dark && black) {
+    // "Preto": fundo preto puro (bom para telas OLED e ambientes escuros).
+    return {
+      base,
+      background: "#000000",
+      foreground: "#ededeb",
+      card: mix(base, "#0a0a0b", 0.95),
+      muted: mix(base, "#121214", 0.92),
+      mutedForeground: "#9a9792",
+      border: mix(base, "#1f1f22", 0.9),
+      primary: mix(base, WHITE, 0.45),
+      primaryForeground: "#111111",
+      accent: mix(base, "#121214", 0.78),
+      accentForeground: "#ededeb",
+      soft: mix(base, "#0a0a0b", 0.82),
+      mid: mix(base, WHITE, 0.12),
+      destructive: "#ef4444",
+    };
+  }
   if (!dark) {
     return {
       base,
@@ -50,7 +82,7 @@ export function tokens(paletteId: string, dark: boolean): Tokens {
       mutedForeground: "#6b6864",
       border: mix(base, "#e7e5e1", 0.9),
       primary: base,
-      primaryForeground: WHITE,
+      primaryForeground: readableOn(base),
       accent: mix(base, WHITE, 0.88),
       accentForeground: mix(base, INK, 0.35),
       soft: mix(base, WHITE, 0.9),
@@ -106,8 +138,8 @@ const UI_FONT = ["Inter", "system-ui", "sans-serif"].join(",");
 const HEADING_FONT = ["Antonio", "Inter", "sans-serif"].join(",");
 
 /** Tema do Material UI (telas de edição antigas), derivado da mesma paleta. */
-export function muiTheme(paletteId: string, dark: boolean): Theme {
-  const t = tokens(paletteId, dark);
+export function muiTheme(paletteId: string, dark: boolean, black = false): Theme {
+  const t = tokens(paletteId, dark, black);
   const radius = 10;
   const heading = (fontSize: string) => ({
     fontFamily: HEADING_FONT,
@@ -121,7 +153,10 @@ export function muiTheme(paletteId: string, dark: boolean): Theme {
       mode: dark ? "dark" : "light",
       // Os cabeçalhos da ficha usam primary como fundo com texto branco,
       // por isso no escuro a base é só levemente clareada.
-      primary: { main: dark ? mix(t.base, WHITE, 0.12) : t.base, contrastText: WHITE },
+      primary: {
+        main: dark ? mix(t.base, WHITE, 0.12) : t.base,
+        contrastText: readableOn(dark ? mix(t.base, WHITE, 0.12) : t.base),
+      },
       secondary: { main: dark ? mix(t.base, WHITE, 0.45) : mix(t.base, WHITE, 0.45) },
       ternary: { main: t.soft },
       quaternary: { main: t.mid },
@@ -188,7 +223,7 @@ export function muiTheme(paletteId: string, dark: boolean): Theme {
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            backgroundColor: dark ? mix(t.base, "#1a1a1d", 0.92) : WHITE,
+            backgroundColor: dark ? mix(t.base, black ? "#0d0d0f" : "#1a1a1d", 0.92) : WHITE,
             "& .MuiOutlinedInput-notchedOutline": { borderColor: t.border },
             "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: t.mutedForeground },
             "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: t.primary, borderWidth: 1 },

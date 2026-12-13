@@ -11,19 +11,28 @@ import React, {
 import {
   DEFAULT_PALETTE,
   LEGACY_THEMES,
+  isHexColor,
   isPaletteId,
+  isPersonalPaletteId,
+  setCustomBase,
   type PaletteId,
+  type PersonalPaletteId,
 } from "./theme/palettes";
 import { cssVars, tokens } from "./theme/build";
 
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "light" | "dark" | "black" | "system";
 
 interface ThemeContextProps {
   /** Paleta escolhida pela pessoa. */
-  palette: PaletteId;
-  setPalette: (id: PaletteId) => void;
+  palette: PersonalPaletteId;
+  setPalette: (id: PersonalPaletteId) => void;
+  /** Cor da paleta personalizada (hex). */
+  customColor: string;
+  setCustomColor: (hex: string) => void;
   /** Paleta em uso agora (a do grupo aberto, se houver e estiver permitido). */
-  activePalette: PaletteId;
+  activePalette: PersonalPaletteId;
+  /** Modo "Preto" (fundo preto puro). */
+  isBlack: boolean;
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
   isDarkMode: boolean;
@@ -34,7 +43,7 @@ interface ThemeContextProps {
   setFollowGroupThemes: (v: boolean) => void;
 
   // Compatibilidade com as telas antigas
-  selectedTheme: PaletteId;
+  selectedTheme: PersonalPaletteId;
   setTheme: (id: string) => void;
   toggleDarkMode: () => void;
 }
@@ -56,9 +65,16 @@ const write = (key: string, value: string) => {
   }
 };
 
-function initialPalette(): PaletteId {
+function initialCustomColor(): string {
+  const saved = read("aniq.customColor");
+  const color = isHexColor(saved) ? saved : "#2f6b5b";
+  setCustomBase(color);
+  return color;
+}
+
+function initialPalette(): PersonalPaletteId {
   const saved = read("aniq.palette");
-  if (isPaletteId(saved)) return saved;
+  if (isPersonalPaletteId(saved)) return saved;
   const legacy = read("selectedTheme");
   if (legacy && LEGACY_THEMES[legacy]) return LEGACY_THEMES[legacy];
   return DEFAULT_PALETTE;
@@ -66,7 +82,7 @@ function initialPalette(): PaletteId {
 
 function initialMode(): ThemeMode {
   const saved = read("aniq.mode");
-  if (saved === "light" || saved === "dark" || saved === "system") return saved;
+  if (saved === "light" || saved === "dark" || saved === "black" || saved === "system") return saved;
   const legacy = read("isDarkMode");
   if (legacy === "true") return "dark";
   if (legacy === "false") return "light";
@@ -78,7 +94,8 @@ const systemDark = () =>
   window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [palette, setPaletteState] = useState<PaletteId>(initialPalette);
+  const [customColor, setCustomColorState] = useState<string>(initialCustomColor);
+  const [palette, setPaletteState] = useState<PersonalPaletteId>(initialPalette);
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const [prefersDark, setPrefersDark] = useState<boolean>(systemDark);
   const [groupPalette, setGroupPalette] = useState<PaletteId | null>(null);
@@ -94,13 +111,21 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const isDarkMode = mode === "dark" || (mode === "system" && prefersDark);
-  const activePalette =
+  const isDarkMode = mode === "dark" || mode === "black" || (mode === "system" && prefersDark);
+  const isBlack = mode === "black";
+  const activePalette: PersonalPaletteId =
     followGroupThemes && groupPalette ? groupPalette : palette;
 
-  const setPalette = useCallback((id: PaletteId) => {
+  const setPalette = useCallback((id: PersonalPaletteId) => {
     setPaletteState(id);
     write("aniq.palette", id);
+  }, []);
+
+  const setCustomColor = useCallback((hex: string) => {
+    if (!isHexColor(hex)) return;
+    setCustomBase(hex);
+    setCustomColorState(hex.toLowerCase());
+    write("aniq.customColor", hex.toLowerCase());
   }, []);
 
   const setMode = useCallback((m: ThemeMode) => {
@@ -129,9 +154,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Aplica as variáveis CSS (componentes novos) e a classe .dark no <html>.
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const t = tokens(activePalette, isDarkMode);
+    setCustomBase(customColor);
+    const t = tokens(activePalette, isDarkMode, isBlack);
     for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
     root.classList.toggle("dark", isDarkMode);
+    root.classList.toggle("black", isBlack);
     root.style.colorScheme = isDarkMode ? "dark" : "light";
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) {
@@ -140,13 +167,16 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", t.background);
-  }, [activePalette, isDarkMode]);
+  }, [activePalette, isDarkMode, isBlack, customColor]);
 
   const value = useMemo<ThemeContextProps>(
     () => ({
       palette,
       setPalette,
+      customColor,
+      setCustomColor,
       activePalette,
+      isBlack,
       mode,
       setMode,
       isDarkMode,
@@ -161,7 +191,10 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     [
       palette,
       setPalette,
+      customColor,
+      setCustomColor,
       activePalette,
+      isBlack,
       mode,
       setMode,
       isDarkMode,
