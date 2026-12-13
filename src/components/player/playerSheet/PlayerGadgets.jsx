@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Bot, Check, Crosshair, FlaskConical, Lock, Orbit, Syringe, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -104,7 +105,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
         action={
           can && (
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} /> Gastar PI
+              <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" /> Gastar PI
             </label>
           )
         }

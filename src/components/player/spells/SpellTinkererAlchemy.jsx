@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -108,7 +109,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
         <div className="ml-auto flex items-center gap-2">
           {spend && showToggle && (
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} className="accent-[var(--color-primary)]" />
+              <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" />
               Gastar {cost} PI{ip != null ? ` (tem ${ip})` : ""}
             </label>
           )}

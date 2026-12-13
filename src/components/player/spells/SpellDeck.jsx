@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import {
   Check, Droplet, Hand, Layers, Wind, Flame, Snowflake, Mountain, Sun, Moon, Skull, Swords, Pencil, Play, Shuffle, Sparkles, Square, Undo2, X, Zap, Flag, ScrollText,
 } from "lucide-react";
@@ -517,7 +518,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
             <span className="text-sm font-bold">{selected.length} carta{selected.length > 1 ? "s" : ""} selecionada{selected.length > 1 ? "s" : ""}</span>
             {onSpendMp && (
               <label className="flex items-center gap-1.5 text-xs">
-                <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+                <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
                 <Droplet className="size-3.5 text-sky-500" /> Gastar {mpCost} PM{mp != null ? ` (tem ${mp})` : ""}
               </label>
             )}

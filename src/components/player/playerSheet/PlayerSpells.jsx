@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { ChevronDown, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -116,12 +117,12 @@ function CastPanel({ spell, player, setPlayer, onClose }) {
           </div>
         )}
         <label className="flex items-center gap-1.5 text-xs">
-          <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+          <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
           <Droplet className="size-3.5 text-sky-500" /> Gastar <b>{cost} PM</b> <span className="text-muted-foreground">(tem {mp})</span>
         </label>
         {spell.isMagisphere && (
           <label className="flex items-center gap-1.5 text-xs">
-            <input type="checkbox" checked={useIp} onChange={(e) => setUseIp(e.target.checked)} />
+            <Switch checked={useIp} onCheckedChange={setUseIp} className="scale-90" />
             <Package className="size-3.5 text-amber-500" /> Magisfera: <b>2 PI</b> <span className="text-muted-foreground">(tem {ip})</span>
           </label>
         )}

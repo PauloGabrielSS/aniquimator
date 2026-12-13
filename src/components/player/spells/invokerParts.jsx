@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Droplet, Droplets, Flame, Mountain, Sparkles, Users, Wind, Zap, Skull, HeartPulse, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -175,7 +176,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
       {editable && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs">
           <label className="flex items-center gap-1.5">
-            <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+            <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
             <Droplet className="size-3.5 text-sky-500" /> Gastar PM{mp != null ? ` (tem ${mp})` : ""}
           </label>
           {linked > 0 && (

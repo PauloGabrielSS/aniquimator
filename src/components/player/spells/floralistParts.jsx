@@ -1,4 +1,5 @@
 import React from "react";
+import { Switch } from "@/components/ui/switch";
 import ReactMarkdown from "react-markdown";
 import { ChevronRight, Droplet, Flag, Minus, Plus, Shovel, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -232,7 +233,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
         <span className="font-semibold uppercase tracking-wide text-muted-foreground">Magissementes conhecidas ({known.length})</span>
         {can && onSpendMp && (
           <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-muted-foreground">
-            <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+            <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
             <Droplet className="size-3.5 text-sky-500" /> Gastar PM ao plantar{mp != null ? ` (tem ${mp})` : ""}
           </label>
         )}

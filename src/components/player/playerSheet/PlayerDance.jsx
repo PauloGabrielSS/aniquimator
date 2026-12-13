@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { AlertTriangle, Droplet, Footprints, Music, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                 {can && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                     <label className="flex items-center gap-1.5">
-                      <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+                      <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
                       <Droplet className="size-3.5 text-sky-500" /> Gastar PM <span className="text-muted-foreground">(tem {mp})</span>
                     </label>
                     {last && <span className="text-muted-foreground">Última dança: <b>{danceName(last, t)}</b> — outra dança custa 5 PM</span>}

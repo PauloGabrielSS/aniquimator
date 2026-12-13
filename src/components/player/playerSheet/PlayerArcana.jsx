@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Droplet, Heart, Infinity as InfinityIcon, LogOut, Sparkles, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
         action={
           can && !merged && (
             <label className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+              <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
               Gastar {SUMMON_COST} PM <span className="text-muted-foreground">(tem {mp})</span>
             </label>
           )

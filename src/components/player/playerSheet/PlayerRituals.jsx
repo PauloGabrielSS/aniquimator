@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -255,7 +256,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           <div className="flex flex-wrap items-center gap-2">
             {can && (
               <label className="flex items-center gap-1.5 text-xs">
-                <input type="checkbox" checked={useMp} onChange={(e) => setUseMp(e.target.checked)} />
+                <Switch checked={useMp} onCheckedChange={setUseMp} className="scale-90" />
                 <Droplet className="size-3.5 text-sky-500" /> Gastar {pm} PM <span className="text-muted-foreground">(tem {mpNow})</span>
               </label>
             )}
