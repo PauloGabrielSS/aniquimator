@@ -97,7 +97,10 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, t }) {
                     <button
                       type="button"
                       disabled={has}
-                      onClick={() => onPick(c)}
+                      onClick={() => {
+                        setQuery("");
+                        onPick(c);
+                      }}
                       className={cn(
                         "group flex h-full w-full flex-col gap-2 rounded-xl border p-3 text-left transition-colors",
                         has ? "cursor-default opacity-50" : "hover:border-primary/60 hover:bg-primary/5",
