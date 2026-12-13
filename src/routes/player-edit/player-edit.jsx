@@ -109,7 +109,7 @@ export default function PlayerEdit() {
 
   const [player] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
-  const [showScrollTop] = useState(true);
+  const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
   const [openTab, setOpenTab] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
