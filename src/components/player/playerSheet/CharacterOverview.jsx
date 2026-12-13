@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from "motion/react";
 import {
   Snail,
   Orbit,
-  BatteryLow,
-  HeartCrack,
+  Bone,
+  Tornado,
   Flame,
   Biohazard,
   ArrowUp,
@@ -31,14 +31,60 @@ import AnimatedStatBar from "./AnimatedStatBar";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Camera } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "./AttributeRoller";
 import avatar_image from "../../avatar.jpg";
+
+/** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
+function BoneBroken({ className, ...props }) {
+  const id = React.useId().replace(/:/g, "");
+  const bone =
+    "M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z";
+  const crack = "0,0 9.5,10.5 11.5,10.5 12.5,13.5 14,14 24,24";
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cn("lucide", className)}
+      aria-hidden="true"
+      {...props}
+    >
+      <defs>
+        <clipPath id={`${id}a`}>
+          <polygon points={`${crack} 24,0`} />
+        </clipPath>
+        <clipPath id={`${id}b`}>
+          <polygon points={`${crack} 0,24`} />
+        </clipPath>
+      </defs>
+      <g transform="translate(1.2 -1.2)">
+        <path d={bone} clipPath={`url(#${id}a)`} />
+      </g>
+      <g transform="translate(-1.2 1.2)">
+        <path d={bone} clipPath={`url(#${id}b)`} />
+      </g>
+    </svg>
+  );
+}
 
 const CONDITION_ICON = {
   slow: Snail,
   dazed: Orbit,
-  weak: BatteryLow,
-  shaken: HeartCrack,
+  weak: BoneBroken,
+  shaken: Tornado,
   enraged: Flame,
   poisoned: Biohazard,
 };
@@ -112,6 +158,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
   const [selection, setSelection] = useState([]);
   const [roll, setRoll] = useState(null);
   const [photoOpen, setPhotoOpen] = useState(false);
+
+  const setAffinity = (type, value) =>
+    setPlayer((p) => {
+      const affinities = { ...(p.affinities || {}) };
+      if (value) affinities[type] = value;
+      else delete affinities[type];
+      return { ...p, affinities };
+    });
   const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
   const toggleAttr = (short) =>
     setSelection((sel) => {
@@ -392,26 +446,65 @@ export default function CharacterOverview({ player, setPlayer, isEditMode }) {
         <h3 className="mb-2 text-sm font-semibold">Afinidades</h3>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-9">
           {typeList.map((type) => {
-            const aff = AFFINITY[player.affinities?.[type]];
-            return (
-              <Hint
-                key={type}
-                title={<TypeName type={type} />}
-                lines={[aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro."]}
+            const current = player.affinities?.[type] || "";
+            const aff = AFFINITY[current];
+            const tile = (
+              <button
+                type="button"
+                aria-disabled={!isEditMode}
+                className={cn(
+                  "flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  isEditMode ? "cursor-pointer hover:border-primary/50" : "cursor-help",
+                  aff ? aff.tone : "text-muted-foreground"
+                )}
               >
-                <div
-                  tabIndex={0}
-                  className={cn(
-                    "flex cursor-help items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    aff ? aff.tone : "text-muted-foreground"
-                  )}
-                >
-                  <span className="flex scale-90">
-                    <TypeIcon type={type} disabled={!aff} />
-                  </span>
-                  {aff ? aff.label : <span className="opacity-40">—</span>}
-                </div>
-              </Hint>
+                <span className="flex scale-90">
+                  <TypeIcon type={type} disabled={!aff} />
+                </span>
+                {aff ? aff.label : <span className="opacity-40">—</span>}
+              </button>
+            );
+            const hint = {
+              title: <TypeName type={type} />,
+              lines: [aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.", isEditMode ? "Clique para mudar." : ""],
+            };
+            if (!isEditMode) {
+              return (
+                <Hint key={type} {...hint}>
+                  {tile}
+                </Hint>
+              );
+            }
+            return (
+              <DropdownMenu key={type}>
+                <Hint {...hint}>
+                  <DropdownMenuTrigger asChild>{tile}</DropdownMenuTrigger>
+                </Hint>
+                <DropdownMenuContent align="center" className="tw w-56">
+                  <DropdownMenuLabel className="flex items-center gap-1.5">
+                    <span className="flex scale-90">
+                      <TypeIcon type={type} />
+                    </span>
+                    <TypeName type={type} />
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup value={current} onValueChange={(v) => setAffinity(type, v)}>
+                    <DropdownMenuRadioItem value="">
+                      <span className="w-6 text-xs font-bold text-muted-foreground">—</span>
+                      <span>Normal</span>
+                    </DropdownMenuRadioItem>
+                    {Object.entries(AFFINITY).map(([key, a]) => (
+                      <DropdownMenuRadioItem key={key} value={key}>
+                        <span className={cn("w-6 rounded text-center text-xs font-bold", a.tone)}>{a.label}</span>
+                        <span className="flex flex-col leading-tight">
+                          {a.name}
+                          <span className="text-[11px] text-muted-foreground">{a.effect}</span>
+                        </span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             );
           })}
         </div>
