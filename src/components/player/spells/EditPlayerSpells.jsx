@@ -8,7 +8,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
 import { BookOpen, Plus, WandSparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import SpellBookPicker, { bookSpellsFor } from "./SpellBookPicker";
+import SpellBookPicker, { bookSpellsFor, isMagisphereClass } from "./SpellBookPicker";
 
 /** Nomes dos tipos de feitiço de classe. */
 export const SPELL_TYPE_LABELS = {
@@ -1076,6 +1076,52 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
     }));
   };
 
+  // Tipos que guardam uma coleção (símbolos, danças, dons…): o catálogo do livro fica na janela própria de cada um.
+  const CATALOGS = {
+    symbol: { open: handleEditSymbolSymbols, what: "os símbolos", book: "Atlas: Alta Fantasia" },
+    dance: { open: handleEditDancerDances, what: "as danças", book: "Atlas: Alta Fantasia" },
+    magichant: { open: handleEditChantKey, what: "as chaves do magicanto", book: "Atlas: Alta Fantasia" },
+    gift: { open: handleEditGiftGifts, what: "os dons", book: "Atlas: Tecno Fantasia" },
+    therioform: { open: handleEditMutantTherioforms, what: "as terioformas", book: "Atlas: Tecno Fantasia" },
+    "pilot-vehicle": { open: handleEditPilotVehicles, what: "os veículos", book: "Atlas: Tecno Fantasia" },
+    magiseed: { open: handleEditMagiseedMagiseeds, what: "as magissementes", book: "Atlas: Fantasia Natural" },
+    cooking: { open: handleEditGourmetCooking, what: "os ingredientes e pratos", book: "Atlas: Fantasia Natural" },
+    invocation: { open: handleEditInvokerInvocations, what: "as invocações", book: "Atlas: Fantasia Natural" },
+    deck: { open: handleEditDeckSpell, what: "o baralho", book: "Codex Extra" },
+    gamble: { open: handleEditGambleSpell, what: "a Aposta", book: "Livro Básico" },
+    "tinkerer-alchemy": { open: handleEditAlchemyEffects, what: "os efeitos de alquimia", book: "Livro Básico" },
+    "tinkerer-infusion": { open: handleEditInfusionSpell, what: "as infusões", book: "Livro Básico" },
+    "tinkerer-magitech": { open: handleEditMagitechRank, what: "o nível de magitecnologia", book: "Livro Básico" },
+  };
+  const pendingCatalog = React.useRef(null);
+
+  /** Abre o catálogo do tipo: usa o que já existe na classe ou cria e abre. */
+  const openCatalog = (type) => {
+    const cls = player.classes.find((c) => c.name === selectedClass);
+    const idx = (cls?.spells || []).findIndex((sp) => sp.spellType === type);
+    if (idx >= 0) {
+      CATALOGS[type].open(cls.spells[idx], cls.name, idx);
+      setSelectedClass(null);
+      setSelectedSpell(null);
+    } else {
+      pendingCatalog.current = { cls: selectedClass, type };
+      addNewSpell(type);
+    }
+  };
+
+  // Recém-criado pelo catálogo: abre a janela de escolha assim que existir.
+  useEffect(() => {
+    const p = pendingCatalog.current;
+    if (!p) return;
+    const cls = (player.classes || []).find((c) => c.name === p.cls);
+    const idx = (cls?.spells || []).findIndex((sp) => sp.spellType === p.type);
+    if (idx >= 0) {
+      pendingCatalog.current = null;
+      CATALOGS[p.type].open(cls.spells[idx], cls.name, idx);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.classes]);
+
   const handleSaveEditedSpell = (spellIndex, editedSpell) => {
     setPlayer((prev) => ({
       ...prev,
@@ -1215,56 +1261,76 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                   </div>
                 </div>
               )}
-              {selectedClass && selectedSpell && (
-                <div className="space-y-1.5 border-t pt-3">
-                  <p className="text-xs font-medium text-muted-foreground">3. Como adicionar</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => addNewSpell(selectedSpell)}
-                      className="group flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/5"
-                    >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                        <Plus className="size-5" />
-                      </span>
-                      <span>
-                        <span className="block text-sm font-semibold">Criar do zero</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {selectedSpell === "default"
-                            ? "Feitiço em branco: você define nome, custo, alvo, duração e efeito. O editor abre em seguida."
-                            : String(selectedSpell).startsWith("arcanist")
-                              ? "Arcano em branco. No editor dá para escolher um Arcano dos livros e preencher tudo."
-                              : `Adiciona ${typeLabel(selectedSpell)} em branco para você configurar.`}
-                        </span>
-                      </span>
-                    </button>
-                    {selectedSpell === "default" &&
-                      (() => {
-                        const count = bookSpellsFor(selectedClass).length;
-                        return (
-                          <button
-                            type="button"
-                            disabled={!count}
-                            onClick={() => setBookPickerOpen(true)}
-                            className="group flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-transparent"
-                          >
-                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground shadow-sm">
-                              <BookOpen className="size-5" />
-                            </span>
-                            <span>
-                              <span className="block text-sm font-semibold">Escolher da classe</span>
-                              <span className="block text-xs text-muted-foreground">
-                                {count
-                                  ? `${count} feitiços prontos de ${t(selectedClass)} no livro, com ícone e prévia. Adicione vários de uma vez.`
-                                  : `Ainda não há feitiços prontos de ${t(selectedClass)} cadastrados. Use “Criar do zero”.`}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })()}
+              {selectedClass && selectedSpell && (() => {
+                const catalog = CATALOGS[selectedSpell];
+                const isArcana = String(selectedSpell).startsWith("arcanist");
+                const existing = (player.classes.find((c) => c.name === selectedClass)?.spells || []).some((sp) => sp.spellType === selectedSpell);
+                const bookCount = selectedSpell === "default" ? bookSpellsFor(selectedClass).length : 0;
+                const magis = isMagisphereClass(selectedClass);
+                const Option = ({ icon: Icon, title, desc, onClick, disabled, primary }) => (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={onClick}
+                    className="group flex items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:border-primary/60 hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:bg-transparent"
+                  >
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl shadow-sm", primary ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+                      <Icon className="size-5" />
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold">{title}</span>
+                      <span className="block text-xs text-muted-foreground">{desc}</span>
+                    </span>
+                  </button>
+                );
+                return (
+                  <div className="space-y-1.5 border-t pt-3">
+                    <p className="text-xs font-medium text-muted-foreground">3. Como adicionar</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {catalog ? (
+                        <Option
+                          primary
+                          icon={BookOpen}
+                          title={existing ? `Abrir ${typeLabel(selectedSpell)}` : "Escolher do livro"}
+                          desc={`Abre ${catalog.what} do ${catalog.book} para marcar o que o personagem tem${existing ? " (já está na ficha)" : ""}. Também dá para criar itens próprios lá.`}
+                          onClick={() => openCatalog(selectedSpell)}
+                        />
+                      ) : (
+                        <>
+                          <Option
+                            primary
+                            icon={Plus}
+                            title="Criar do zero"
+                            desc={
+                              isArcana
+                                ? "Arcano em branco. No editor dá para escolher um Arcano dos livros e preencher tudo."
+                                : "Feitiço em branco: você define nome, custo, alvo, duração e efeito. O editor abre em seguida."
+                            }
+                            onClick={() => addNewSpell(selectedSpell)}
+                          />
+                          {selectedSpell === "default" && (
+                            <Option
+                              icon={BookOpen}
+                              title={magis ? "Criar magisferas" : "Escolher da classe"}
+                              desc={
+                                bookCount
+                                  ? magis
+                                    ? `${bookCount} feitiços das listas de Elementalista, Entropista e Espiritualista para guardar em magisferas.`
+                                    : `${bookCount} feitiços prontos de ${t(selectedClass)} no livro, com ícone e prévia. Adicione vários de uma vez.`
+                                  : selectedClass === "Chimerist"
+                                    ? "O Quimerista aprende feitiços das criaturas que estuda: crie cada um do zero."
+                                    : `Ainda não há feitiços prontos de ${t(selectedClass)} cadastrados. Use “Criar do zero”.`
+                              }
+                              disabled={!bookCount}
+                              onClick={() => setBookPickerOpen(true)}
+                            />
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               {(!selectedClass || !selectedSpell) && (
                 <p className="border-t pt-3 text-xs text-muted-foreground">
                   {!selectedClass ? "Escolha uma classe acima." : "Escolha o tipo acima."}

@@ -8,9 +8,22 @@ import { spellList } from "../../../libs/classes";
 import { useTranslate } from "../../../translation/translate";
 import SpellDefault from "./SpellDefault";
 
+/**
+ * De quais listas do livro cada classe pode tirar feitiços.
+ * O Inventor cria Magisferas com feitiços de Elementalista, Entropista e
+ * Espiritualista (Livro Básico, p. 211).
+ */
+const MAGISPHERE_SOURCES = ["Elementalist", "Entropist", "Spiritist"];
+export function spellSourcesFor(className) {
+  if (className === "Tinkerer") return MAGISPHERE_SOURCES;
+  return spellList.some((s) => s.class === className) ? [className] : [];
+}
+export const isMagisphereClass = (className) => className === "Tinkerer";
+
 /** Feitiços dos livros disponíveis para uma classe. */
 export function bookSpellsFor(className) {
-  return spellList.filter((s) => s.class === className);
+  const sources = spellSourcesFor(className);
+  return spellList.filter((s) => sources.includes(s.class));
 }
 
 /**
@@ -21,17 +34,26 @@ export default function SpellBookPicker({ open, onOpenChange, className, owned =
   const { t } = useTranslate();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all"); // all | offensive | support
-  const [magisphere, setMagisphere] = useState(false);
+  const [magisphere, setMagisphere] = useState(isMagisphereClass(className));
+  const [source, setSource] = useState("all");
+  const sources = spellSourcesFor(className);
+  React.useEffect(() => {
+    if (open) {
+      setMagisphere(isMagisphereClass(className));
+      setSource("all");
+    }
+  }, [open, className]);
   const [added, setAdded] = useState([]);
 
   const list = useMemo(() => {
     const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     return bookSpellsFor(className)
       .map((s) => ({ ...s, tName: t(s.name), tDesc: t(s.description), tTarget: t(s.targetDesc), tDuration: t(s.duration) }))
+      .filter((s) => source === "all" || s.class === source)
       .filter((s) => (filter === "all" ? true : filter === "offensive" ? s.isOffensive : !s.isOffensive))
       .filter((s) => !q || norm(s.tName).includes(norm(q)) || norm(s.tDesc).includes(norm(q)))
       .sort((a, b) => a.tName.localeCompare(b.tName, "pt-BR"));
-  }, [className, q, filter, t]);
+  }, [className, q, filter, source, t]);
 
   const ownedSet = new Set([...owned, ...added].map((n) => String(n).toLowerCase()));
 
@@ -48,8 +70,12 @@ export default function SpellBookPicker({ open, onOpenChange, className, owned =
     >
       <DialogContent className="tw flex max-h-[88vh] flex-col gap-3 sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Feitiços de {t(className)}</DialogTitle>
-          <DialogDescription>Feitiços prontos do livro. Clique em “Adicionar” em quantos quiser; dá para editar tudo depois.</DialogDescription>
+          <DialogTitle>{isMagisphereClass(className) ? "Magisferas" : `Feitiços de ${t(className)}`}</DialogTitle>
+          <DialogDescription>
+            {isMagisphereClass(className)
+              ? "Cada magisfera guarda um feitiço das listas de Elementalista, Entropista ou Espiritualista (Livro Básico, p. 211). Clique em “Adicionar” em quantos quiser."
+              : "Feitiços prontos do livro. Clique em “Adicionar” em quantos quiser; dá para editar tudo depois."}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -85,6 +111,24 @@ export default function SpellBookPicker({ open, onOpenChange, className, owned =
             <Switch checked={magisphere} onCheckedChange={setMagisphere} />
           </label>
         </div>
+
+        {sources.length > 1 && (
+          <div className="flex flex-wrap gap-1">
+            {["all", ...sources].map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => setSource(src)}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                  source === src ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                )}
+              >
+                {src === "all" ? "Todas as listas" : t(src)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
           {list.length === 0 ? (
