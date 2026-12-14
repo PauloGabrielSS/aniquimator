@@ -101,6 +101,9 @@ function StylePicker() {
     { id: "default", name: "Padrão", hint: "Limpo, sem textura" },
     { id: "arcano", name: "Arcano", hint: "Colmeia e losangos" },
     { id: "masmorra", name: "Masmorra", hint: "Pedras e tijolos" },
+    { id: "celeste", name: "Celeste", hint: "Estrelas e constelações" },
+    { id: "draconico", name: "Dracônico", hint: "Escamas sobrepostas" },
+    { id: "tapecaria", name: "Tapeçaria", hint: "Losangos costurados" },
   ];
   // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
   const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
@@ -115,6 +118,24 @@ function StylePicker() {
       size: "40px 20px",
       head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M0 0.8H32M0 8H32M0 15.2H32M10 0.8V8M26 0.8V8M2 8V15.2M18 8V15.2'/%3E%3C/g%3E%3C/svg%3E\")",
       headSize: "16px 8px",
+    },
+    celeste: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23000'%3E%3Ccircle cx='10' cy='12' r='1'/%3E%3Ccircle cx='52' cy='8' r='0.7'/%3E%3Ccircle cx='34' cy='40' r='1.3'/%3E%3Ccircle cx='78' cy='56' r='0.8'/%3E%3Ccircle cx='18' cy='70' r='0.7'/%3E%3Ccircle cx='60' cy='82' r='1.1'/%3E%3Ccircle cx='84' cy='20' r='0.6'/%3E%3Cpath d='M66 26l1.6 4.4L72 32l-4.4 1.6L66 38l-1.6-4.4L60 32l4.4-1.6z'/%3E%3Cpath d='M18 40l1 2.6l2.6 1l-2.6 1l-1 2.6l-1-2.6l-2.6-1l2.6-1z'/%3E%3C/g%3E%3Cpath d='M10 12L34 40L18 70M66 32L78 56' fill='none' stroke='%23000' stroke-width='0.5' stroke-dasharray='2 3'/%3E%3C/svg%3E\")",
+      size: "45px 45px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='%23000'%3E%3Ccircle cx='5' cy='6' r='0.9'/%3E%3Ccircle cx='15' cy='3' r='0.6'/%3E%3Ccircle cx='9' cy='19' r='0.7'/%3E%3Cpath d='M18 12l0.9 2.4l2.4 0.9l-2.4 0.9l-0.9 2.4l-0.9-2.4l-2.4-0.9l2.4-0.9z'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "14px 14px",
+    },
+    draconico: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M0 20a20 20 0 0 1 40 0'/%3E%3Cpath d='M-20 40a20 20 0 0 1 40 0M20 40a20 20 0 0 1 40 0'/%3E%3Cpath d='M6 20a14 14 0 0 1 28 0M-14 40a14 14 0 0 1 28 0M26 40a14 14 0 0 1 28 0' stroke-width='0.6' stroke-dasharray='1.5 2.5'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "20px 20px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M0 20a20 20 0 0 1 40 0'/%3E%3Cpath d='M-20 40a20 20 0 0 1 40 0M20 40a20 20 0 0 1 40 0'/%3E%3Cpath d='M6 20a14 14 0 0 1 28 0M-14 40a14 14 0 0 1 28 0M26 40a14 14 0 0 1 28 0' stroke-width='0.6' stroke-dasharray='1.5 2.5'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "10px 10px",
+    },
+    tapecaria: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M20 0L40 20L20 40L0 20Z' fill='%23000' fill-opacity='0.35'/%3E%3Cpath d='M0 0L40 40M40 0L0 40' fill='none' stroke='%23000' stroke-width='1' stroke-dasharray='2.5 3'/%3E%3C/svg%3E\")",
+      size: "24px 24px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg stroke='%23000' fill='none'%3E%3Cpath d='M0 7H14M7 0V14' stroke-width='2' stroke-opacity='0.55'/%3E%3Cpath d='M0 2.5H14M2.5 0V14' stroke-width='0.7'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "8px 8px",
     },
   };
   return (

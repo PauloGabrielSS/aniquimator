@@ -22,9 +22,9 @@ import { cssVars, tokens } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
 /** Tema visual: só acrescenta detalhes (texturas, títulos), não muda as cores. */
-export type ThemeStyle = "default" | "blotch" | "arcano" | "masmorra";
+export type ThemeStyle = "default" | "blotch" | "arcano" | "masmorra" | "celeste" | "draconico" | "tapecaria";
 // Blotch está desativado por enquanto (o CSS continua no projeto para voltar depois).
-export const THEME_STYLES: ThemeStyle[] = ["default", "arcano", "masmorra"];
+export const THEME_STYLES: ThemeStyle[] = ["default", "arcano", "masmorra", "celeste", "draconico", "tapecaria"];
 
 interface ThemeContextProps {
   /** Paleta escolhida pela pessoa. */
