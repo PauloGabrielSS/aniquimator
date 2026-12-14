@@ -286,7 +286,7 @@ export async function chatSummary(groupId) {
 
 
 /** Presença dos membros do grupo, atualizada a cada ~8 s com a página visível. */
-export function useGroupPresence(groupId, ms = 8000) {
+export function useGroupPresence(groupId, ms = 12000) {
   const [map, setMap] = useState(null);
   useEffect(() => {
     if (!GROUPS_AVAILABLE || !groupId) return undefined;

@@ -24,7 +24,7 @@ const PAGE = 60;
 const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
 
 /** Última mensagem de cada conversa + quantas estão sem ler (atualiza sozinho). */
-export function useChatSummary(groupId: string, me?: string, ms = 15000) {
+export function useChatSummary(groupId: string, me?: string, ms = 30000) {
   const [threads, setThreads] = React.useState<Thread[]>([]);
   const [, force] = React.useState(0);
   const refresh = React.useCallback(() => {

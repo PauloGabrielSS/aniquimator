@@ -197,7 +197,7 @@ export const SQL = {
       AND jsonb_typeof(data->'groups') = 'array'
       AND data->'groups' ? $1::text
       AND ($2::text IS NULL OR owner_uid = $2::text)
-    RETURNING id`,
+    RETURNING id, seq`,
 
   exportMine: `
     SELECT collection, id, data, created_at, updated_at FROM docs
@@ -208,7 +208,20 @@ export const SQL = {
 const toNum = (v) => (v === null || v === undefined ? v : Number(v));
 
 export function createStore(pool) {
-  const q = (text, params) => pool.query(text, params);
+  // Maior "seq" que este processo conhece. Começa vazio (null) e é preenchido
+  // por maxSeq(); depois, toda gravação que devolve seq o atualiza. Com ele a
+  // API responde "nada novo" sem ir ao banco.
+  let seqHint = null;
+  const q = async (text, params) => {
+    const result = await pool.query(text, params);
+    if (seqHint !== null && /\bseq\b/i.test(text) && /^\s*(INSERT|UPDATE|DELETE|WITH)/i.test(text)) {
+      for (const r of result.rows || []) {
+        const v = Number(r.seq);
+        if (Number.isFinite(v) && v > seqHint) seqHint = v;
+      }
+    }
+    return result;
+  };
 
   return {
     async migrate() {
@@ -263,7 +276,26 @@ export function createStore(pool) {
 
     async maxSeq() {
       const { rows } = await q(SQL.maxSeq);
-      return toNum(rows[0].seq);
+      const seq = toNum(rows[0].seq);
+      seqHint = Math.max(seqHint ?? 0, seq);
+      return seq;
+    },
+
+    /** Maior seq conhecido por este processo (null = ainda não consultado). */
+    seqHint() {
+      return seqHint;
+    },
+
+    /** Imagem embutida (data URL) de um grupo, usuário ou personagem. */
+    async getImage(kind, id) {
+      const sql =
+        kind === "group"
+          ? `SELECT image AS img FROM groups WHERE id = $1`
+          : kind === "user"
+          ? `SELECT COALESCE(avatar, picture) AS img FROM users WHERE uid = $1`
+          : `SELECT data->'info'->>'imgurl' AS img FROM docs WHERE collection = 'player-personal' AND id = $1 AND NOT deleted`;
+      const { rows } = await q(sql, [id]);
+      return rows[0]?.img || null;
     },
 
     // Documentos da coleção que o usuário pode ver.

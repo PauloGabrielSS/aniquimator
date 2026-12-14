@@ -189,6 +189,36 @@ function cleanGroupFields(body) {
 export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const presence = createPresence();
+  const imageCache = new Map(); // imagens já decodificadas (as mais recentes)
+
+  // Contadores em memória para responder às consultas periódicas sem ir ao banco
+  // quando nada mudou (deixa o Neon dormir).
+  let groupsRev = 1; // muda a cada alteração em qualquer grupo
+  const keyCache = new Map(); // uid -> { rev, key }
+  const chatLast = new Map(); // groupId -> id da última mensagem
+  const chatRev = new Map(); // groupId -> versão (envio/remoção)
+  const summaryCache = new Map(); // uid ou uid:grupo -> { sig, threads }
+  const bumpChat = (gid, lastId) => {
+    if (lastId) chatLast.set(gid, Math.max(chatLast.get(gid) || 0, lastId));
+    chatRev.set(gid, (chatRev.get(gid) || 0) + 1);
+  };
+  async function ensureChatLast(gids) {
+    const missing = gids.filter((g) => !chatLast.has(g));
+    if (!missing.length) return;
+    const found = await chat.lastIds(missing);
+    missing.forEach((g) => {
+      chatLast.set(g, found[g] || 0);
+      if (!chatRev.has(g)) chatRev.set(g, 0);
+    });
+  }
+  async function groupsKeyOf(uid) {
+    const hit = keyCache.get(uid);
+    if (hit && hit.rev === groupsRev) return hit;
+    const { key, ids } = await groups.key(uid);
+    const entry = { rev: groupsRev, key, ids };
+    keyCache.set(uid, entry);
+    return entry;
+  }
   const memberCache = new Map(); // groupId -> { uids, at } (evita ir ao banco a cada consulta)
   async function membersOf(groupId) {
     const hit = memberCache.get(groupId);
@@ -236,8 +266,16 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     return group;
   }
 
+  // Imagens servidas à parte: o caminho /api/img/... vira um endereço completo da API.
+  const API_BASE = (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+  const abs = (u) => (typeof u === "string" && u.startsWith("/api/img/") ? API_BASE + u : u);
   const withPresence = (g) =>
-    g && { ...g, members: (g.members || []).map((m) => ({ ...m, presence: presence.status(m.uid) })) };
+    g && {
+      ...g,
+      image: abs(g.image),
+      members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: presence.status(m.uid) })),
+      characters: (g.characters || []).map((c) => (c.info?.imgurl ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl) } } : c)),
+    };
 
   async function myGroup(id, uid) {
     return withPresence((await groups.listForUser(uid)).find((g) => g.id === id) || null);
@@ -291,7 +329,8 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
           theme: "theme" in body ? body.theme : group.theme,
         });
         await groups.update(id, fields);
-        if ("image" in body) await groups.setImage(id, cleanImage(body.image));
+        // O link /api/img/... é a própria imagem já salva: não regrava.
+        if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));
         if ("discordWebhook" in body) await groups.setWebhook(id, cleanWebhook(body.discordWebhook));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
@@ -421,6 +460,22 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     // /api/groups/:id/chat/summary    GET  -> última mensagem de cada conversa
     // /api/groups/:id/chat/:msgId     DELETE
     if (p[1] === "chat" && chat) {
+      // Atalho: "tem mensagem nova depois de X?" respondido da memória.
+      if (p.length === 2 && method === "GET") {
+        const after = Math.max(0, Number(new URL(req.url, "http://localhost").searchParams.get("after")) || 0);
+        if (after && chatLast.has(id) && after >= chatLast.get(id) && (await membersOf(id)).includes(user.uid)) {
+          return send(res, 200, { messages: [] }, cors);
+        }
+      }
+      if (p.length === 3 && p[2] === "summary" && method === "GET" && (await membersOf(id)).includes(user.uid)) {
+        await ensureChatLast([id]);
+        const sig = `${chatRev.get(id) || 0}`;
+        const hit = summaryCache.get(`${user.uid}:${id}`);
+        if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads }, cors);
+        const threads = await chat.summary(id, user.uid);
+        summaryCache.set(`${user.uid}:${id}`, { sig, threads });
+        return send(res, 200, { threads }, cors);
+      }
       const group = await loadGroup(id, user);
       if (p.length === 3 && p[2] === "summary" && method === "GET") {
         return send(res, 200, { threads: await chat.summary(id, user.uid) }, cors);
@@ -429,6 +484,7 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
         const url = new URL(req.url, "http://localhost");
         const peer = url.searchParams.get("with") || null;
         if (peer && !(await groups.role(id, peer))) throw httpError(404, "Essa pessoa não está no grupo.");
+        await ensureChatLast([id]);
         const messages = await chat.list(id, user.uid, peer, {
           after: Math.max(0, Number(url.searchParams.get("after")) || 0),
           before: Math.max(0, Number(url.searchParams.get("before")) || 0),
@@ -444,11 +500,14 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
         const last = chatLimiter.get(user.uid) || 0;
         if (Date.now() - last < 400) throw httpError(429, "Devagar! Espere um instante.");
         chatLimiter.set(user.uid, Date.now());
-        return send(res, 201, { message: await chat.send(id, user.uid, to, text) }, cors);
+        const message = await chat.send(id, user.uid, to, text);
+        bumpChat(id, message.id);
+        return send(res, 201, { message }, cors);
       }
       if (p.length === 3 && method === "DELETE") {
         const ok = await chat.remove(id, Number(p[2]) || 0, user.uid, group.owner_uid === user.uid);
         if (!ok) throw httpError(403, "Você só pode apagar as suas mensagens.");
+        bumpChat(id, 0);
         return send(res, 200, { ok: true }, cors);
       }
     }
@@ -517,6 +576,34 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
       );
     }
 
+    // ---- Imagens (públicas, endereço com o hash do conteúdo → cache de 1 ano) ----
+    if (parts[1] === "img" && parts.length === 5 && method === "GET") {
+      const [, , kind, rawId, hash] = parts;
+      const id = decodeURIComponent(rawId);
+      if (!["group", "user", "char"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+        throw httpError(404, "Imagem não encontrada.");
+      }
+      const cacheKey = `${kind}:${id}:${hash}`;
+      let img = imageCache.get(cacheKey);
+      if (!img) {
+        const dataUrl = await store.getImage(kind, id);
+        const m = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+        if (!m || crypto.createHash("md5").update(dataUrl).digest("hex").slice(0, 16) !== hash) {
+          throw httpError(404, "Imagem não encontrada.");
+        }
+        img = { type: m[1], buf: Buffer.from(m[2], "base64") };
+        imageCache.set(cacheKey, img);
+        if (imageCache.size > 300) imageCache.delete(imageCache.keys().next().value);
+      }
+      res.writeHead(200, {
+        "Content-Type": img.type,
+        "Content-Length": img.buf.length,
+        "Cache-Control": "public, max-age=31536000, immutable",
+        ...cors,
+      });
+      return res.end(img.buf);
+    }
+
     // ---- Bot DRolling (autenticado pelo token de cada canal vinculado) ----
     if (parts[1] === "bot") {
       if (parts[2] === "link" && method === "POST") {
@@ -534,6 +621,7 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
           linkedAt: Date.now(),
         };
         await groups.linkDiscord(group.id, hashToken(token), channel);
+        groupsRev++;
         bot.forget(group.id);
         bot.remember(hashToken(token), group.id);
         return send(res, 200, { token, group: { id: group.id, name: group.name } }, cors);
@@ -567,6 +655,7 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
         if (g) {
           await groups.unlinkDiscord(g.id);
           bot.forget(g.id);
+          groupsRev++;
         }
         return send(res, 200, { ok: true }, cors);
       }
@@ -605,7 +694,8 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
         const body = await readJson(req);
         const current = (await store.getProfile(user.uid)).custom;
         const name = "name" in body ? cleanText(body.name, 40, "O nome") || null : current.name;
-        const picture = "picture" in body ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
+        const keep = String(body.picture || "").includes("/api/img/");
+        const picture = "picture" in body && !keep ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
         if (picture && picture.length > 120 * 1024) throw httpError(400, "Foto grande demais.");
         await store.setProfile(user.uid, { name, picture });
         return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
@@ -665,10 +755,19 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     if (parts[1] === "changes" && method === "GET") {
       const since = Math.max(0, Number(url.searchParams.get("since")) || 0);
       const limit = 500;
+      // Nada novo desde a última consulta? Responde da memória, sem acordar o banco.
+      const hint = store.seqHint ? store.seqHint() : null;
+      const cachedKey = keyCache.get(user.uid);
+      if (hint !== null && since >= hint && cachedKey && cachedKey.rev === groupsRev) {
+        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key }, cors);
+      }
+      const snapshot = hint ?? (await store.maxSeq());
       const changes = await store.changesSince(since, user.uid, limit);
-      const seq = changes.length ? changes[changes.length - 1].seq : since;
-      const { key } = await groups.key(user.uid);
-      return send(res, 200, { seq, changes, more: changes.length === limit, groupsKey: key }, cors);
+      const more = changes.length === limit;
+      const lastSeqSeen = changes.length ? changes[changes.length - 1].seq : since;
+      const seq = more ? lastSeqSeen : Math.max(lastSeqSeen, Math.min(snapshot, (store.seqHint ? store.seqHint() : null) ?? snapshot), since);
+      const { key } = await groupsKeyOf(user.uid);
+      return send(res, 200, { seq, changes, more, groupsKey: key }, cors);
     }
 
     if (parts[1] === "import" && method === "POST") {
@@ -693,10 +792,25 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
 
     // /api/chat/summary -> conversas de todos os meus grupos (sino de avisos)
     if (parts[1] === "chat" && parts[2] === "summary" && method === "GET" && chat) {
-      return send(res, 200, { threads: await chat.summaryAll(user.uid) }, cors);
+      const { ids } = await groupsKeyOf(user.uid);
+      await ensureChatLast(ids);
+      const sig = `${groupsRev}|` + ids.map((g) => `${g}:${chatRev.get(g) || 0}`).join(",");
+      const hit = summaryCache.get(user.uid);
+      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads }, cors);
+      const threads = await chat.summaryAll(user.uid);
+      summaryCache.set(user.uid, { sig, threads });
+      return send(res, 200, { threads }, cors);
     }
 
-    if (parts[1] === "groups") return groupRoutes(req, res, parts.slice(2), method, user);
+    if (parts[1] === "groups") {
+      const out = await groupRoutes(req, res, parts.slice(2), method, user);
+      if (method !== "GET") {
+        groupsRev++;
+        // Sair/excluir grupo mexe em fichas por fora do store: atualiza o seq conhecido.
+        await store.maxSeq().catch(() => {});
+      }
+      return out;
+    }
 
     if (parts[1] === "export" && method === "GET") {
       return send(res, 200, { user, docs: await store.exportMine(user.uid) }, cors);

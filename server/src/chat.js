@@ -56,6 +56,16 @@ export function createChat(pool) {
       return rows.length > 0;
     },
 
+    /** Id da última mensagem de cada grupo (0 quando não há). */
+    async lastIds(groupIds) {
+      if (!groupIds.length) return {};
+      const { rows } = await q(
+        `SELECT group_id, max(id) AS last FROM group_messages WHERE group_id = ANY($1::text[]) GROUP BY group_id`,
+        [groupIds]
+      );
+      return Object.fromEntries(rows.map((r) => [r.group_id, Number(r.last)]));
+    },
+
     /** Última mensagem de cada conversa minha em todos os meus grupos (sino de avisos). */
     async summaryAll(me) {
       const { rows } = await q(

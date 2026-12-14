@@ -41,7 +41,7 @@ export default function NotificationBell() {
   React.useEffect(() => {
     if (!GROUPS_AVAILABLE || !user) return undefined;
     refresh();
-    const t = window.setInterval(() => document.visibilityState === "visible" && refresh(), 15000);
+    const t = window.setInterval(() => document.visibilityState === "visible" && refresh(), 30000);
     const onVis = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVis);
     return () => {

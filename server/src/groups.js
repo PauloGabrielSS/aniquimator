@@ -48,7 +48,10 @@ export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && em
 const SQL = {
   myGroups: `
     SELECT g.id, g.owner_uid, g.name, g.description, g.theme, g.invite_code,
-           g.created_at, g.updated_at, g.image, g.effects, g.discord_webhook,
+           g.created_at, g.updated_at,
+           CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
+           CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
+           g.effects, g.discord_webhook,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -56,7 +59,9 @@ const SQL = {
   membersOfMyGroups: `
     SELECT m.group_id, m.uid, m.role, m.joined_at,
            COALESCE(u.display_name, u.name) AS name, u.email,
-           COALESCE(u.avatar, u.picture) AS picture, u.last_seen
+           CASE WHEN COALESCE(u.avatar, u.picture) LIKE 'data:%' THEN NULL ELSE COALESCE(u.avatar, u.picture) END AS picture,
+           CASE WHEN COALESCE(u.avatar, u.picture) LIKE 'data:%' THEN left(md5(COALESCE(u.avatar, u.picture)), 16) END AS picture_hash,
+           u.last_seen
     FROM group_members m LEFT JOIN users u ON u.uid = m.uid
     WHERE m.group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
     ORDER BY m.joined_at`,
@@ -65,7 +70,8 @@ const SQL = {
   rosterOfMyGroups: `
     SELECT d.id, d.owner_uid, g.gid AS group_id,
            d.data->>'name' AS name,
-           d.data->'info'->>'imgurl' AS img,
+           CASE WHEN d.data->'info'->>'imgurl' LIKE 'data:%' THEN NULL ELSE d.data->'info'->>'imgurl' END AS img,
+           CASE WHEN d.data->'info'->>'imgurl' LIKE 'data:%' THEN left(md5(d.data->'info'->>'imgurl'), 16) END AS img_hash,
            d.data->'info'->>'identity' AS identity,
            d.data->'info'->>'age' AS age,
            d.data->'info'->>'height' AS height,
@@ -173,6 +179,9 @@ const SQL = {
 
 const seenCache = new Map();
 
+/** Caminho da imagem servida à parte (o app completa com o endereço da API). */
+export const imgPath = (kind, id, hash) => `/api/img/${kind}/${encodeURIComponent(id)}/${hash}`;
+
 export function createGroupStore(pool, docsSql) {
   const q = (text, params) => pool.query(text, params);
   const now = () => Date.now();
@@ -201,7 +210,8 @@ export function createGroupStore(pool, docsSql) {
           isOwner,
           // Só o mestre vê o código e os e-mails (para gerenciar convites).
           inviteCode: isOwner ? g.invite_code : null,
-          image: g.image || null,
+          // Imagens enviadas (base64) viram um link curto com cache (/api/img/...).
+          image: g.image_hash ? imgPath("group", g.id, g.image_hash) : g.image || null,
           // O link do webhook é segredo: só o mestre vê; os outros só sabem se está ligado.
           discord: Boolean(g.discord_webhook || g.discord_bot),
           // Canal ligado pelo bot DRolling (/aniquimator vincular): servidor e canal.
@@ -216,7 +226,7 @@ export function createGroupStore(pool, docsSql) {
               uid: m.uid,
               role: m.role,
               name: m.name || (m.email ? m.email.split("@")[0] : "Jogador"),
-              picture: m.picture || null,
+              picture: m.picture_hash ? imgPath("user", m.uid, m.picture_hash) : m.picture || null,
               email: isOwner ? m.email : undefined,
               joinedAt: Number(m.joined_at),
               lastSeen: m.last_seen ? Number(m.last_seen) : null,
@@ -230,7 +240,7 @@ export function createGroupStore(pool, docsSql) {
               name: c.name || "Sem nome",
               lvl: Number(c.lvl) || undefined,
               info: {
-                imgurl: c.img && c.img.length < 200000 ? c.img : undefined,
+                imgurl: c.img_hash ? imgPath("char", c.id, c.img_hash) : c.img && c.img.length < 2000 ? c.img : undefined,
                 identity: c.identity || undefined,
                 age: c.age ? String(c.age).slice(0, 20) : undefined,
                 height: c.height ? String(c.height).slice(0, 20) : undefined,
@@ -431,7 +441,7 @@ export function createGroupStore(pool, docsSql) {
     // Presença: grava no máximo uma vez por minuto por pessoa.
     async seen(uid) {
       const t = now();
-      if (seenCache.get(uid) > t - 60000) return;
+      if (seenCache.get(uid) > t - 10 * 60 * 1000) return; // grava no banco no máximo a cada 10 min
       seenCache.set(uid, t);
       await q(SQL.seen, [uid, t]);
     },
