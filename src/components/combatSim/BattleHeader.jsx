@@ -1,24 +1,21 @@
 import React from "react";
-import {
-  Typography,
-  Box,
-  Button,
-  TextField,
-  Icon,
-  IconButton,
-  Tooltip,
-  Chip,
-} from "@mui/material";
-import {
-  Edit,
-  ArrowRight,
-  ArrowLeft,
-  Save,
-  AutoAwesome,
-} from "@mui/icons-material";
-import { t, replacePlaceholders } from "../../translation/translate";
-import { useTheme } from "@mui/material/styles";
+import { motion, AnimatePresence } from "motion/react";
+import { Check, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { LiquidButton } from "@/components/ui/liquid-button";
+import { cn } from "@/lib/utils";
 
+const ago = (date) => {
+  if (!date) return null;
+  const s = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
+  if (s < 10) return "agora";
+  if (s < 60) return `há ${s} s`;
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  return `há ${Math.floor(s / 3600)} h`;
+};
+
+/** Topo do encontro: nome editável, rodada e salvamento. */
 export default function BattleHeader({
   encounterName,
   isEditing,
@@ -27,247 +24,88 @@ export default function BattleHeader({
   handleBlur,
   handleKeyPress,
   handleSaveState,
-  timeAgo,
   round,
   handleIncreaseRound,
   handleDecreaseRound,
   isMobile,
+  isDifferentUser,
   isAutoSaveEnabled = false,
   lastManualSaved = null,
   lastAutoSaved = null,
   isDirty = false,
 }) {
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === "dark";
-
-  // Format the autosave time more concisely
-  const formatAutoSaveTime = () => {
-    if (!lastAutoSaved) return null;
-    const now = new Date();
-    const diffSeconds = Math.floor((now - lastAutoSaved) / 1000);
-    const minutes = Math.floor(diffSeconds / 60);
-    const translated = replacePlaceholders(t("combat_sim_auto_saved"), {
-      minutes,
-    });
-    return translated;
-  };
-
-  const autoSaveTimeText = formatAutoSaveTime();
-
+  const saved = lastAutoSaved || lastManualSaved;
   return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        bgcolor: isDarkMode ? "#333333" : "#ffffff",
-        paddingX: 2,
-        paddingY: 1,
-        borderRadius: 3,
-        position: "relative",
-      }}
-    >
-      {/* Encounter Name Section (Left) */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          flex: "1 1 auto",
-          minWidth: 0,
-          mr: 1,
-        }}
-      >
+    <div className="tw flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-card-foreground shadow-sm">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Swords className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
         {isEditing ? (
-          <TextField
+          <Input
+            autoFocus
             value={encounterName}
             onChange={handleEncounterNameChange}
             onBlur={handleBlur}
             onKeyDown={handleKeyPress}
-            autoFocus
-            variant="standard"
-            error={encounterName.trim() === ""}
-            helperText={
-              encounterName.trim() === ""
-                ? t("combat_sim_empty_name_warning")
-                : ""
-            }
-            inputProps={{ maxLength: 100 }}
-            sx={{ width: "100%" }}
+            maxLength={200}
+            className={cn("h-8 max-w-md font-semibold", !encounterName?.trim() && "border-destructive")}
+            aria-label="Nome do encontro"
           />
         ) : (
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 0.5,
-              cursor: "pointer",
-            }}
-            onClick={handleEditClick}
+          <button
+            type="button"
+            onClick={isDifferentUser ? undefined : handleEditClick}
+            className="group flex max-w-full items-center gap-1.5 text-left"
+            title={isDifferentUser ? undefined : "Renomear encontro"}
           >
-            <Tooltip title={t("combat_sim_edit_name")}>
-              <Typography
-                variant={isMobile ? "h6" : "h4"}
-                noWrap
-                sx={{
-                  "&:hover": { textDecoration: "underline" },
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {encounterName}
-              </Typography>
-            </Tooltip>
-            <Tooltip title={t("combat_sim_edit_name")}>
-              <Icon sx={{ flexShrink: 0 }}>
-                {" "}
-                {}
-                <Edit fontSize={isMobile ? "small" : "medium"} />
-              </Icon>
-            </Tooltip>
-          </Box>
+            <h1 className="truncate text-lg font-semibold leading-tight">{encounterName || "Encontro"}</h1>
+            {!isDifferentUser && <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />}
+          </button>
         )}
-      </Box>
-
-      {/* Center Section for Round - Always Centered */}
-      <Box
-        sx={{
-          position: "absolute",
-          left: "50%",
-          transform: "translateX(-50%)",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <Tooltip title={t("combat_sim_previous_round")}>
-          <IconButton
-            onClick={handleDecreaseRound}
-            color={isDarkMode ? "#fff" : "primary"}
-            size="small"
-            sx={{ padding: 1 }}
-            disabled={round <= 1}
-          >
-            <ArrowLeft fontSize={isMobile ? "small" : "medium"} />
-          </IconButton>
-        </Tooltip>
-        <Typography
-          variant="h5"
-          sx={{
-            marginX: { xs: 1, sm: 2 },
-            textTransform: "uppercase",
-            fontWeight: "medium",
-            fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-            whiteSpace: "nowrap",
-          }}
-        >
-          {`${t("combat_sim_round")}: ${round}`}
-        </Typography>
-        <Tooltip title={t("combat_sim_next_round")}>
-          <IconButton
-            onClick={handleIncreaseRound}
-            color={isDarkMode ? "#fff" : "primary"}
-            size="small"
-            sx={{ padding: 1 }}
-          >
-            <ArrowRight fontSize={isMobile ? "small" : "medium"} />
-          </IconButton>
-        </Tooltip>
-      </Box>
-
-      {/* Save Button & Status Section (Right) */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          flexShrink: 0,
-          ml: 1,
-        }}
-      >
-        {/* Status Indicators (Chip + Text) - Hidden on mobile */}
-        <Box
-          sx={{
-            display: { xs: "none", md: "flex" },
-            alignItems: "center",
-            gap: 1,
-            mr: 1,
-          }}
-        >
-          {isAutoSaveEnabled && (
-            <Tooltip title={t("combat_sim_autosave_enabled")}>
-              <Chip
-                icon={<AutoAwesome sx={{ fontSize: "16px !important" }} />}
-                size="small"
-                label={t("combat_sim_autosave")}
-                color="success"
-                variant="outlined"
-                sx={{ height: "24px", fontSize: "0.75rem", cursor: "default" }}
-              />
-            </Tooltip>
-          )}
-          
-          {/* Save time text */}
-          {isAutoSaveEnabled && lastAutoSaved > lastManualSaved ? (
+        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          {isDirty ? (
+            <span className="text-amber-600 dark:text-amber-400">Alterações não salvas</span>
+          ) : saved ? (
             <>
-              {autoSaveTimeText && (
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  whiteSpace="nowrap"
-                >
-                  {autoSaveTimeText}
-                </Typography>
-              )}
+              <CloudCheck className="size-3.5" /> Salvo {ago(saved)}
+              {isAutoSaveEnabled && " · salvamento automático"}
             </>
           ) : (
-            // Show manual save time only if autosave is OFF and it's been saved before
-            timeAgo !== "Not saved yet" && (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                whiteSpace="nowrap"
-              >
-                {timeAgo}
-              </Typography>
-            )
+            isAutoSaveEnabled && "Salvamento automático ligado"
           )}
-        </Box>
+        </p>
+      </div>
 
-        {/* Save Button */}
-        {isMobile ? (
-          <Tooltip title={t("combat_sim_save")}>
-            <IconButton
-              onClick={handleSaveState}
-              color="white"
-              size="small"
-              disabled={!isDirty}
-              sx={{
-                backgroundColor: "primary.main",
-                margin: 0,
-              }}
+      {/* Rodada */}
+      <div className="flex items-center rounded-xl border bg-background">
+        <Button variant="ghost" size="icon-sm" onClick={handleDecreaseRound} disabled={round <= 1 || isDifferentUser} aria-label="Rodada anterior">
+          <ChevronLeft />
+        </Button>
+        <div className="min-w-24 px-1 text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rodada</p>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.p
+              key={round}
+              initial={{ y: 10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -10, opacity: 0 }}
+              className="text-xl font-bold leading-none tabular-nums"
             >
-              <Save fontSize="medium" />
-            </IconButton>
-          </Tooltip>
-        ) : (
-          <Button
-            variant="contained"
-            color="primary"
-            disabled={!isDirty}
-            onClick={handleSaveState}
-            startIcon={<Save />}
-            size="medium"
-            sx={{
-              fontWeight: "bold",
-              fontSize: { sm: "0.75rem", md: "0.8rem", lg: "0.875rem" },
-              borderRadius: 50,
-              whiteSpace: "nowrap",
-              px: 2,
-            }}
-          >
-            {t("combat_sim_save")}
-          </Button>
-        )}
-      </Box>
-    </Box>
+              {round}
+            </motion.p>
+          </AnimatePresence>
+        </div>
+        <Button variant="ghost" size="icon-sm" onClick={handleIncreaseRound} disabled={isDifferentUser} aria-label="Próxima rodada">
+          <ChevronRight />
+        </Button>
+      </div>
+
+      {!isDifferentUser && (
+        <LiquidButton onClick={handleSaveState} variant={isDirty ? "default" : "outline"} size={isMobile ? "sm" : "default"}>
+          {isDirty ? <Save /> : <Check />} {isDirty ? "Salvar" : "Salvo"}
+        </LiquidButton>
+      )}
+    </div>
   );
 }

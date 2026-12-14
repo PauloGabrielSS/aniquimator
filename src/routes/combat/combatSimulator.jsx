@@ -38,7 +38,10 @@ import {
   setDoc,
   getDoc,
   getDocs,
+  updateDoc,
 } from "@local-db/firestore";
+import PartyPanel from "../../components/combatSim/PartyPanel";
+import { useGroups } from "@local-db/groups";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
 
@@ -190,6 +193,29 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
 
   // ========== User states ==========
   const isDifferentUser = encounter?.uid !== user?.uid;
+
+  // ---- Jogadores dos grupos do mestre no encontro ----
+  const { groups: myGroups } = useGroups();
+  const mastersGroup = (myGroups || []).some((g) => g.isOwner);
+  const party = encounter?.party || [];
+  const updateParty = useCallback(
+    (next) => {
+      setEncounter((prev) => (prev ? { ...prev, party: next } : prev));
+      updateDoc(doc(firestore, "encounters", id), { party: next }).catch((e) => console.error(e));
+    },
+    [id]
+  );
+  // Nova rodada: todo mundo volta a poder agir.
+  const lastRound = useRef(null);
+  useEffect(() => {
+    const r = encounter?.round;
+    if (lastRound.current !== null && r !== lastRound.current && !isDifferentUser && party.some((m) => m.acted)) {
+      updateParty(party.map((m) => ({ ...m, acted: false })));
+    }
+    lastRound.current = r ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encounter?.round]);
+  const partyHeight = party.length ? 168 : mastersGroup && !isDifferentUser ? 76 : 0;
   const isPrivate = encounter?.private && isDifferentUser;
 
   function addLog(
@@ -1402,6 +1428,8 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
         addLog={addLog}
       />
 
+      <PartyPanel party={party} onChange={updateParty} readOnly={isDifferentUser} />
+
       {isMobile && (
         <NpcSelector // NPC Selector
           isMobile={isMobile}
@@ -1418,7 +1446,8 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
         sx={{
           display: "flex",
           gap: 2,
-          height: isMobile ? "calc(100vh - 195px)" : "calc(100vh - 157px)",
+          height: isMobile ? `calc(100vh - ${195 + partyHeight}px)` : `calc(100vh - ${157 + partyHeight}px)`,
+          minHeight: 420,
         }}
       >
         {/* NPC Selector */}
