@@ -52,6 +52,11 @@ import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
+import NpcSheet from "../../components/npc/NpcSheet";
+import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
+import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
+import { NpcAttacksForm, NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
+import NpcHitChance from "../../components/npc/forms/NpcHitChance";
 import { RANK_LABEL } from "../../components/npc/NpcCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -317,7 +322,7 @@ export default function NpcEdit() {
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
-              <NpcPretty npc={npcTemp} ref={prettyRef} npcImage={npcTemp.imgurl} collapse={true} />
+              <NpcSheet npc={npcTemp} ref={prettyRef} />
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">
               <NpcSkillMeter npc={npcTemp} />
@@ -364,41 +369,39 @@ export default function NpcEdit() {
 
               <div className="space-y-4 pb-24">
                 <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
-                  <EditBasics npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcBasicsForm npc={npcTemp} setNpc={setNpcTemp} />
                 </NpcSection>
 
                 <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <div>
-                      <ExplainAffinities npc={npcTemp} />
-                      <EditAffinities npc={npcTemp} setNpc={setNpcTemp} />
-                    </div>
-                    <div>
-                      <EditExtra npc={npcTemp} setNpc={setNpcTemp} />
-                    </div>
+                  <NpcAffinitiesForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <div className="npc-legacy mt-5 border-t pt-4">
+                    <p className="tw mb-1 text-sm font-semibold">Bônus e imunidades a condições</p>
+                    <EditExtra npc={npcTemp} setNpc={setNpcTemp} />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Ataques básicos e com armas">
-                  <EditAttacks npc={npcTemp} setNpc={setNpcTemp} />
-                  <EditWeaponAttacks npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcAttacksForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <div className="npc-legacy mt-5 border-t pt-2">
+                    <EditWeaponAttacks npc={npcTemp} setNpc={setNpcTemp} />
+                  </div>
                 </NpcSection>
 
                 <NpcSection id="npc-magias" icon={Sparkles} title="Magias">
-                  <EditSpells npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcSpellsForm npc={npcTemp} setNpc={setNpcTemp} />
                 </NpcSection>
 
                 <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="Outras ações, regras especiais, equipamento raro e notas">
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <EditActions npc={npcTemp} setNpc={setNpcTemp} />
-                    <EditSpecial npc={npcTemp} setNpc={setNpcTemp} />
-                    <EditRareGear npc={npcTemp} setNpc={setNpcTemp} />
-                    <EditNotes npc={npcTemp} setNpc={setNpcTemp} />
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="raregear" title="Equipamento raro" addLabel="Item" namePlaceholder="Ex.: Lâmina rúnica" empty="Nenhum equipamento raro." />
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="notes" title="Notas" addLabel="Nota" namePlaceholder="Ex.: Táticas" empty="Nenhuma nota." />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Simule a precisão contra uma defesa">
-                  <Probs />
+                  <NpcHitChance npc={npcTemp} />
                 </NpcSection>
               </div>
             </>

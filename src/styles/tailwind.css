@@ -701,3 +701,35 @@ html:is([data-style="arcano"], [data-style="masmorra"], [data-style="celeste"], 
 @media (prefers-reduced-motion: reduce) {
   .aq-level-ready-stroke { animation: none; }
 }
+
+/* Editores antigos (MUI) dentro das seções novas do NPC: visual mais próximo do resto. */
+.npc-legacy .MuiOutlinedInput-root {
+  border-radius: 0.5rem;
+  background: var(--background);
+  font-size: 0.875rem;
+}
+.npc-legacy .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline {
+  border-color: var(--border);
+}
+.npc-legacy .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ring);
+  border-width: 1px;
+}
+.npc-legacy .MuiInputLabel-root {
+  font-size: 0.8rem;
+}
+.npc-legacy .MuiButton-root {
+  text-transform: none;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+.npc-legacy .MuiPaper-root,
+.npc-legacy .MuiCard-root {
+  background: color-mix(in oklab, var(--muted) 40%, transparent) !important;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: none !important;
+}
+.npc-legacy .MuiDivider-root {
+  border-color: var(--border);
+}

@@ -26,6 +26,7 @@ import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
 import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
 import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
+import NpcSheet from "../../components/npc/NpcSheet";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -654,7 +655,7 @@ function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, editUrl }) {
 
   return (
     <div className="space-y-1.5">
-      <NpcPretty npc={npc} ref={ref} npcImage={npc.imgurl} collapse={collapse} onClick={() => setCollapse(!collapse)} />
+      <NpcSheet npc={npc} ref={ref} compact={!collapse} onToggle={() => setCollapse(!collapse)} />
       <div className="tw flex flex-wrap items-center gap-1">
         <Button variant="outline" size="sm" onClick={() => navigate(editUrl)}>
           <Pencil /> Editar
