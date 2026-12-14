@@ -98,13 +98,29 @@ export function ModeSwitch() {
 function StylePicker() {
   const { themeStyle, setThemeStyle } = useThemeContext();
   const options: { id: ThemeStyle; name: string; hint: string }[] = [
-    { id: "default", name: "Padrão", hint: "Limpo, sem detalhes" },
-    { id: "blotch", name: "Blotch", hint: "Meio-tom e respingos" },
+    { id: "default", name: "Padrão", hint: "Limpo, sem textura" },
+    { id: "arcano", name: "Arcano", hint: "Colmeia e losangos" },
+    { id: "masmorra", name: "Masmorra", hint: "Pedras e tijolos" },
   ];
+  // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
+  const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
+    arcano: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "28px 50px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 0L22 11L11 22L0 11Z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E\")",
+      headSize: "11px 11px",
+    },
+    masmorra: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.4'%3E%3Cpath d='M0 1H96M0 24H96M0 47H96M30 1V24M78 1V24M6 24V47M54 24V47'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "40px 20px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M0 0.8H32M0 8H32M0 15.2H32M10 0.8V8M26 0.8V8M2 8V15.2M18 8V15.2'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "16px 8px",
+    },
+  };
   return (
     <div className="space-y-2">
       <span className="text-xs font-medium text-muted-foreground">Tema</span>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {options.map((o) => {
           const on = themeStyle === o.id;
           return (
@@ -119,26 +135,21 @@ function StylePicker() {
               )}
             >
               <span className="relative block h-12 overflow-hidden bg-muted">
-                {o.id === "blotch" ? (
-                  <>
-                    <span
-                      className="absolute inset-0"
-                      style={{ backgroundImage: "radial-gradient(circle, var(--primary) 0 36%, transparent 40%)", backgroundSize: "9px 9px", opacity: 0.8 }}
-                    />
-                    <span
-                      className="absolute inset-x-0 bottom-0 flex h-7 items-center pl-2"
-                      style={{ background: "#1c1c1e", clipPath: "polygon(0 22%, 100% 0, 100% 100%, 0 100%)" }}
-                    >
-                      <span className="mt-1 -rotate-2 text-[13px] uppercase text-white" style={{ fontFamily: "Anton, Impact, sans-serif" }}>
-                        Blotch
-                      </span>
-                    </span>
-                  </>
-                ) : (
-                  <span className="absolute inset-x-2 bottom-2 flex h-5 items-center rounded-md border bg-card px-1.5">
-                    <span className="h-1.5 w-10 rounded-full bg-primary/60" />
-                  </span>
+                {preview[o.id] && (
+                  <span
+                    className="absolute inset-0 bg-foreground opacity-[0.16]"
+                    style={{ WebkitMaskImage: preview[o.id].bg, maskImage: preview[o.id].bg, WebkitMaskSize: preview[o.id].size, maskSize: preview[o.id].size }}
+                  />
                 )}
+                <span className="absolute inset-x-2 bottom-2 flex h-5 items-center overflow-hidden rounded-md border bg-card px-1.5">
+                  {preview[o.id] && (
+                    <span
+                      className="absolute inset-0 bg-primary opacity-40"
+                      style={{ WebkitMaskImage: preview[o.id].head, maskImage: preview[o.id].head, WebkitMaskSize: preview[o.id].headSize, maskSize: preview[o.id].headSize }}
+                    />
+                  )}
+                  <span className="relative h-1.5 w-10 rounded-full bg-primary/60" />
+                </span>
               </span>
               <span className="block px-2 py-1.5">
                 <span className="flex items-center justify-between text-xs font-semibold">
@@ -262,7 +273,7 @@ export default function ThemePanel() {
 
           <ModeSwitch />
 
-          {/* Temas visuais (Blotch) desativados por enquanto. */}
+          <StylePicker />
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">

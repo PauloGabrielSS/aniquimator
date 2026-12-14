@@ -40,8 +40,7 @@ export function Toaster() {
   );
   return (
     <div
-      style={{ bottom: "calc(1rem + var(--aniq-dock-h, 0px))" }}
-      className="pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2"
+      className="aq-above-dock pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2"
       role="status"
       aria-live="polite"
     >
