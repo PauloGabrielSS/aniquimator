@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crown, Search, Swords } from "lucide-react";
+import { ChevronDown, Crown, Search, Send, Swords } from "lucide-react";
+import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -13,10 +15,64 @@ function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
 }
 
-function SkillRow({ skill, t }) {
+// Habilidades cujo texto fala em aliados podem ser enviadas a eles.
+const ALLY_RE = /aliad[oa]s?|companheir[oa]s?/i;
+const DURATIONS = ["", "Até o fim da cena", "Até o seu próximo turno", "Instantâneo", "Até ser usado"];
+
+const plain = (md) =>
+  String(md || "")
+    .replace(/\*\*|__|\*|`|#+\s/g, "")
+    .replace(/\[(.*?)\]\(.*?\)/g, "$1")
+    .trim();
+
+/** Enviar o efeito de uma habilidade para aliados do grupo (aparece na ficha deles). */
+function SendToAllies({ skill, name, desc, allies, player }) {
+  const [ids, setIds] = useState([]);
+  const [duration, setDuration] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await applyToAllies(allies, ids, {
+        title: skill.heroic ? name : `${name}${skill.currentLvl ? ` (NH ${skill.currentLvl})` : ""}`,
+        text: plain(desc).slice(0, 780),
+        duration,
+        fromName: player?.name || "Aliado",
+      });
+      setIds([]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-3 space-y-2 rounded-xl border border-violet-500/30 bg-violet-500/5 p-2.5">
+      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Enviar a aliados do grupo" />
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          aria-label="Duração do efeito"
+          className="h-8 rounded-lg border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {DURATIONS.map((d) => (
+            <option key={d} value={d}>
+              {d || "Duração (opcional)"}
+            </option>
+          ))}
+        </select>
+        <LiquidButton size="sm" className="ml-auto" disabled={!ids.length || busy} onClick={send}>
+          <Send className="size-3.5" /> Enviar{ids.length > 1 ? ` (${ids.length})` : ""}
+        </LiquidButton>
+      </div>
+    </div>
+  );
+}
+
+function SkillRow({ skill, t, allies, player }) {
   const [open, setOpen] = useState(false);
   const name = skill.isHomebrew ? skill.skillName : t(skill.skillName);
   const desc = skill.isHomebrew ? skill.description : t(skill.description);
+  const forAllies = allies?.length > 0 && ALLY_RE.test(plain(desc));
   return (
     <li className={cn("overflow-hidden rounded-xl border transition-colors", open ? "border-primary/40 bg-background/70" : "bg-background/40")}>
       <button
@@ -33,6 +89,11 @@ function SkillRow({ skill, t }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{name}</span>
+            {forAllies && (
+              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-violet-500/15 px-1.5 py-px text-[10px] font-bold text-violet-700 dark:text-violet-300" title="Pode ser enviada a aliados do grupo">
+                <Send className="size-3" /> Aliados
+              </span>
+            )}
             {skill.heroic && (
               <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
                 <Crown className="size-3" /> Heroica
@@ -61,6 +122,7 @@ function SkillRow({ skill, t }) {
           >
             <div className="border-t px-3 py-2.5">
               {desc?.trim() ? <Markdown className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
+              {forAllies && <SendToAllies skill={skill} name={name} desc={desc} allies={allies} player={player} />}
             </div>
           </motion.div>
         )}
@@ -73,6 +135,7 @@ function SkillRow({ skill, t }) {
 export default function PlayerSkills({ player }) {
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
+  const allies = useGroupAllies(player?.id);
 
   const groups = useMemo(() => {
     return (player.classes || [])
@@ -134,7 +197,7 @@ export default function PlayerSkills({ player }) {
             </p>
             <ul className="grid items-start gap-2 md:grid-cols-2">
               {g.skills.map((s, i) => (
-                <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} />
+                <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} allies={allies} player={player} />
               ))}
             </ul>
           </div>

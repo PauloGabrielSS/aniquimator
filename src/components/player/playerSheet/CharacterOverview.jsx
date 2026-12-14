@@ -86,27 +86,26 @@ export function BoneBroken({ className, ...props }) {
 }
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
+// Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
+const XP_STEPS = [
+  [0, ["#94a3b8", "#cbd5e1"]], // cinza azulado
+  [4, ["#fcd34d", "#fbbf24"]], // âmbar
+  [7, ["#fbbf24", "#f97316"]], // âmbar → laranja
+  [9, ["#f97316", "#ef4444"]], // laranja → vermelho
+  [10, ["#34d399", "#22d3ee"]], // pronto: verde → ciano
+];
+
 function LevelBadge({ level, exp }) {
+  const gid = React.useId().replace(/:/g, "");
   const maxed = (level ?? 0) >= 50;
   const xp = Math.max(0, exp || 0);
   const pct = maxed ? 100 : Math.min(100, (xp / 10) * 100);
   const ready = !maxed && xp >= 10;
-  // Quanto mais perto de subir, mais visível: discreto → âmbar → âmbar com brilho → verde pulsando.
-  const tier = maxed ? "max" : ready ? "ready" : xp >= 7 ? "near" : xp >= 4 ? "mid" : "start";
-  const stroke = {
-    start: "stroke-primary-foreground/45",
-    mid: "stroke-amber-300/80",
-    near: "stroke-amber-400",
-    ready: "stroke-emerald-400",
-    max: "stroke-primary-foreground/60",
-  }[tier];
-  const glow = {
-    near: "drop-shadow(0 0 2px rgb(251 191 36 / 0.55))",
-    ready: "drop-shadow(0 0 4px rgb(52 211 153 / 0.75))",
-  }[tier];
+  const [c1, c2] = (maxed ? XP_STEPS[0] : XP_STEPS.filter(([min]) => xp >= min).pop())[1];
+  const opacity = maxed ? 0.5 : 0.45 + Math.min(xp, 10) * 0.055; // mais forte perto do 10
   return (
     <span
-      className={cn("relative inline-flex shrink-0 rounded-lg", tier === "ready" && "aq-level-ready")}
+      className="relative inline-flex shrink-0 rounded-[11px] p-[3px]"
       title={maxed ? "Nível máximo" : `${xp}/10 EXP${ready ? " — pronto para subir!" : ` · faltam ${10 - xp} para o nível ${(level ?? 0) + 1}`}`}
       role="progressbar"
       aria-label="EXP até o próximo nível"
@@ -115,26 +114,30 @@ function LevelBadge({ level, exp }) {
       aria-valuenow={Math.min(xp, 10)}
     >
       <span className="relative rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground">Nível {level}</span>
-      {/* A barra de EXP é a própria borda da pílula do nível. */}
-      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden style={glow ? { filter: glow } : undefined}>
+      {/* Borda de EXP: acompanha o formato da pílula, com um respiro de 3 px. */}
+      <svg
+        className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        aria-hidden
+        style={ready ? { filter: "drop-shadow(0 0 3px rgb(52 211 153 / 0.6))" } : xp >= 7 ? { filter: "drop-shadow(0 0 2px rgb(249 115 22 / 0.35))" } : undefined}
+      >
+        <defs>
+          <linearGradient id={`xp-${gid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={c1} />
+            <stop offset="100%" stopColor={c2} />
+          </linearGradient>
+        </defs>
+        <rect x="0.75" y="0.75" rx="10.25" style={{ width: "calc(100% - 1.5px)", height: "calc(100% - 1.5px)" }} className="fill-none stroke-muted-foreground/15" strokeWidth="1.5" />
         <rect
-          x="1"
-          y="1"
-          rx="7"
-          style={{ width: "calc(100% - 2px)", height: "calc(100% - 2px)" }}
-          className="fill-none stroke-primary-foreground/12"
-          strokeWidth="2"
-        />
-        <rect
-          x="1"
-          y="1"
-          rx="7"
-          style={{ width: "calc(100% - 2px)", height: "calc(100% - 2px)" }}
+          x="0.75"
+          y="0.75"
+          rx="10.25"
+          style={{ width: "calc(100% - 1.5px)", height: "calc(100% - 1.5px)", opacity }}
           pathLength="100"
           strokeDasharray={`${pct} 100`}
           strokeLinecap="round"
-          className={cn("fill-none transition-[stroke-dasharray,stroke] duration-700", stroke, tier === "ready" && "aq-level-ready-stroke")}
-          strokeWidth={tier === "start" ? 1.5 : 2}
+          stroke={`url(#xp-${gid})`}
+          className={cn("fill-none transition-[stroke-dasharray,opacity] duration-700", ready && "aq-level-ready-stroke")}
+          strokeWidth="1.5"
         />
       </svg>
     </span>
