@@ -56,6 +56,30 @@ export function createChat(pool) {
       return rows.length > 0;
     },
 
+    /** Última mensagem de cada conversa minha em todos os meus grupos (sino de avisos). */
+    async summaryAll(me) {
+      const { rows } = await q(
+        `SELECT DISTINCT ON (group_id, peer) group_id, peer, id, from_uid, text, created_at FROM (
+           SELECT group_id,
+                  CASE WHEN to_uid IS NULL THEN '' WHEN from_uid = $1 THEN to_uid ELSE from_uid END AS peer,
+                  id, from_uid, text, created_at
+           FROM group_messages
+           WHERE group_id IN (SELECT group_id FROM group_members WHERE uid = $1)
+             AND (to_uid IS NULL OR from_uid = $1 OR to_uid = $1)
+             AND created_at > $2
+         ) t ORDER BY group_id, peer, id DESC`,
+        [me, Date.now() - 30 * 24 * 60 * 60 * 1000]
+      );
+      return rows.map((r) => ({
+        groupId: r.group_id,
+        peer: r.peer || null,
+        lastId: Number(r.id),
+        lastFrom: r.from_uid,
+        lastText: String(r.text).slice(0, 120),
+        lastAt: Number(r.created_at),
+      }));
+    },
+
     /** Última mensagem de cada conversa minha no grupo (para os avisos de não lidas). */
     async summary(groupId, me) {
       const { rows } = await q(

@@ -50,8 +50,8 @@ function GroupsStrip() {
               {g.image ? (
                 <span
                   aria-hidden
-                  className="block shrink-0 rounded-lg bg-cover bg-center"
-                  style={{ width: 32, height: 32, minWidth: 32, backgroundImage: `url("${g.image}")` }}
+                  className="block shrink-0 rounded-lg border bg-muted bg-contain bg-center bg-no-repeat"
+                  style={{ width: 48, height: 32, minWidth: 48, backgroundImage: `url("${g.image}")` }}
                 />
               ) : (
                 <span

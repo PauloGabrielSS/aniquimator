@@ -77,6 +77,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
+import { openChatWindow } from "@local-db/chatDock";
 import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
@@ -538,7 +539,23 @@ export default function GroupPage() {
                     status={statusOf(c.uid) as any}
                     onOpen={() => openCharacter(c)}
                     action={
-                      c.uid === user?.uid || group.isOwner ? (
+                      <span className="flex items-center">
+                      {c.uid !== user?.uid && group.members.some((m: any) => m.uid === c.uid) && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-primary"
+                          title={`Mandar mensagem para ${memberName(c.uid) || "o jogador"}`}
+                          aria-label={`Mandar mensagem para ${memberName(c.uid) || "o jogador"}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openChatWindow(group.id, c.uid);
+                          }}
+                        >
+                          <MessageCircle />
+                        </Button>
+                      )}
+                      {(c.uid === user?.uid || group.isOwner) && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -561,7 +578,8 @@ export default function GroupPage() {
                         >
                           <UserMinus />
                         </Button>
-                      ) : undefined
+                      )}
+                      </span>
                     }
                   />
                 ))}

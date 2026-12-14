@@ -691,6 +691,11 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
       return send(res, 200, { imported, skipped }, cors);
     }
 
+    // /api/chat/summary -> conversas de todos os meus grupos (sino de avisos)
+    if (parts[1] === "chat" && parts[2] === "summary" && method === "GET" && chat) {
+      return send(res, 200, { threads: await chat.summaryAll(user.uid) }, cors);
+    }
+
     if (parts[1] === "groups") return groupRoutes(req, res, parts.slice(2), method, user);
 
     if (parts[1] === "export" && method === "GET") {

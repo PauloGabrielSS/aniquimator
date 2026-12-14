@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { CLOUD_AVAILABLE } from "@local-db/config";
 import ThemePanel, { ModeSwitch } from "./ThemePanel";
+import NotificationBell from "./NotificationBell";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
@@ -122,6 +123,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           <SaveStatus />
           <GuestBadge />
           <ThemePanel />
+          <NotificationBell />
           <AccountMenu />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

@@ -315,3 +315,9 @@ export async function removeCharacterFromGroup(groupId, charId) {
   if (res.group) upsertLocal(res.group);
   return res;
 }
+
+/** Conversas de todos os meus grupos (para o sino de avisos). */
+export async function chatSummaryAll() {
+  const res = await api("GET", "/api/chat/summary", undefined, { timeoutMs: 20000 });
+  return res.threads || [];
+}

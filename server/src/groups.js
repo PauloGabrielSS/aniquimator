@@ -67,6 +67,9 @@ const SQL = {
            d.data->>'name' AS name,
            d.data->'info'->>'imgurl' AS img,
            d.data->'info'->>'identity' AS identity,
+           d.data->'info'->>'age' AS age,
+           d.data->'info'->>'height' AS height,
+           d.data->'info'->>'weight' AS weight,
            d.data->'lvl' AS lvl,
            d.data->'classes' AS classes,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
@@ -226,9 +229,21 @@ export function createGroupStore(pool, docsSql) {
               uid: c.owner_uid,
               name: c.name || "Sem nome",
               lvl: Number(c.lvl) || undefined,
-              info: { imgurl: c.img && c.img.length < 200000 ? c.img : undefined, identity: c.identity || undefined },
+              info: {
+                imgurl: c.img && c.img.length < 200000 ? c.img : undefined,
+                identity: c.identity || undefined,
+                age: c.age ? String(c.age).slice(0, 20) : undefined,
+                height: c.height ? String(c.height).slice(0, 20) : undefined,
+                weight: c.weight ? String(c.weight).slice(0, 20) : undefined,
+              },
+              // Nível de cada classe: só o dono e o mestre veem.
               classes: Array.isArray(c.classes)
-                ? c.classes.filter((k) => k && k.name).map((k) => ({ name: String(k.name), lvl: Number(k.lvl) || undefined }))
+                ? c.classes
+                    .filter((k) => k && k.name)
+                    .map((k) => ({
+                      name: String(k.name),
+                      lvl: isOwner || c.owner_uid === uid ? Number(k.lvl) || undefined : undefined,
+                    }))
                 : [],
               groupHidden: !!c.hidden,
             })),

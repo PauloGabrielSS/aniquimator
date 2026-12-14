@@ -1,11 +1,12 @@
 import * as React from "react";
-import { motion } from "motion/react";
+import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { EyeOff, Lock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { initials } from "./AccountMenu";
+import { physicalParts } from "@/libs/playerInfo";
 import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
 
 type Stat = { current?: number; max?: number } | undefined;
@@ -15,7 +16,7 @@ export interface CharacterLike {
   name?: string;
   lvl?: number;
   uid?: string;
-  info?: { imgurl?: string; identity?: string; theme?: string };
+  info?: { imgurl?: string; identity?: string; theme?: string; age?: string; height?: string; weight?: string };
   classes?: { name?: string; lvl?: number }[];
   stats?: { hp?: Stat; mp?: Stat; ip?: Stat };
 }
@@ -109,6 +110,7 @@ export default function CharacterCard({
               e.stopPropagation();
               setZoom(true);
             }}
+            style={{ padding: 0, border: 0, background: "transparent", font: "inherit", color: "inherit", lineHeight: 0 }}
             className="pointer-events-auto relative z-10 block rounded-xl outline-none transition-transform enabled:cursor-zoom-in enabled:hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
             aria-label={img ? `Ver retrato de ${c.name || "personagem"}` : undefined}
             tabIndex={img ? 0 : -1}
@@ -168,18 +170,74 @@ export default function CharacterCard({
       )}
     {img && (
         <Dialog open={zoom} onOpenChange={setZoom}>
-          <DialogContent className="tw max-w-[min(92vw,520px)] gap-3 p-3">
-            <img src={img} alt={`Retrato de ${c.name || "personagem"}`} className="max-h-[78vh] w-full rounded-xl object-contain" />
-            <div className="px-1 pb-1">
-              <DialogTitle className="text-base">{c.name || "Sem nome"}</DialogTitle>
-              <DialogDescription className="text-xs">
-                {classes || c.info?.identity || ""}
-                {ownerName ? `${classes || c.info?.identity ? " · " : ""}de ${ownerName}` : ""}
-              </DialogDescription>
-            </div>
+          <DialogContent className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">
+            <TiltPortrait src={img} alt={`Retrato de ${c.name || "personagem"}`}>
+              <div className="space-y-1.5 px-4 pb-4 pt-3">
+                <DialogTitle className="text-base">{c.name || "Sem nome"}</DialogTitle>
+                <DialogDescription className="text-xs">
+                  {classes || c.info?.identity || ""}
+                  {ownerName ? `${classes || c.info?.identity ? " · " : ""}de ${ownerName}` : ""}
+                </DialogDescription>
+                {physicalParts(c.info || {}).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {physicalParts(c.info || {}).map((part: string) => (
+                      <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                        {part}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </TiltPortrait>
           </DialogContent>
         </Dialog>
       )}
     </motion.article>
+  );
+}
+
+
+/** Retrato ampliado com efeito de carta (inclina e brilha seguindo o ponteiro). */
+function TiltPortrait({ src, alt, children }: { src: string; alt: string; children?: React.ReactNode }) {
+  const x = useMotionValue(0.5);
+  const y = useMotionValue(0.5);
+  const sx = useSpring(x, { stiffness: 220, damping: 22 });
+  const sy = useSpring(y, { stiffness: 220, damping: 22 });
+  const rotateY = useTransform(sx, [0, 1], [-10, 10]);
+  const rotateX = useTransform(sy, [0, 1], [8, -8]);
+  const glareX = useTransform(sx, (v) => `${v * 100}%`);
+  const glareY = useTransform(sy, (v) => `${v * 100}%`);
+  const glare = useTransform(
+    [glareX, glareY] as any,
+    ([gx, gy]: any) => `radial-gradient(circle at ${gx} ${gy}, rgb(255 255 255 / 0.55), transparent 55%)`
+  );
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    x.set((e.clientX - r.left) / r.width);
+    y.set((e.clientY - r.top) / r.height);
+  };
+  const leave = () => {
+    x.set(0.5);
+    y.set(0.5);
+  };
+  return (
+    <div style={{ perspective: 1000 }} onPointerMove={move} onPointerLeave={leave}>
+      <motion.div
+        style={{ rotateX: reduce ? 0 : rotateX, rotateY: reduce ? 0 : rotateY, transformStyle: "preserve-3d" }}
+        className="relative overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)]"
+      >
+        <img src={src} alt={alt} className="block max-h-[70vh] w-full object-cover" draggable={false} />
+        {!reduce && (
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+            style={{ background: glare }}
+          />
+        )}
+        {children}
+      </motion.div>
+    </div>
   );
 }

@@ -96,7 +96,7 @@ const saveEmptyFolders = (list) => {
 const cleanFolder = (name) => String(name || "").trim().replace(/\s+/g, " ").slice(0, 40);
 
 /** Item da barra lateral (pasta, grupo ou filtro). Aceita soltar personagens. */
-function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, image, menu }) {
+function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, image, imageWide, menu }) {
   const [over, setOver] = useState(false);
   return (
     <div
@@ -127,8 +127,8 @@ function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, i
         {image ? (
           <span
             aria-hidden
-            className="block shrink-0 rounded bg-cover bg-center"
-            style={{ width: 20, height: 20, minWidth: 20, backgroundImage: `url("${image}")` }}
+            className={cn("block shrink-0 rounded bg-center bg-no-repeat", imageWide ? "bg-muted bg-contain" : "bg-cover")}
+            style={{ width: imageWide ? 30 : 20, height: 20, minWidth: imageWide ? 30 : 20, backgroundImage: `url("${image}")` }}
           />
         ) : swatch ? (
           <span className="size-3.5 shrink-0 rounded" style={{ background: swatch }} />
@@ -422,6 +422,7 @@ export default function PlayerGallery() {
                 icon={UsersRound}
                 swatch={g.theme ? getPalette(g.theme).base : null}
                 image={g.image || undefined}
+                imageWide
                 label={g.name}
                 count={characters.filter((c) => (c.groups || []).includes(g.id)).length}
                 onClick={() => setView({ type: "group", id: g.id })}
@@ -509,8 +510,8 @@ export default function PlayerGallery() {
                 groups.find((g) => g.id === view.id)?.image ? (
                   <span
                     aria-hidden
-                    className="block shrink-0 rounded-lg bg-cover bg-center"
-                    style={{ width: 36, height: 36, minWidth: 36, backgroundImage: `url("${groups.find((g) => g.id === view.id).image}")` }}
+                    className="block shrink-0 rounded-lg border bg-muted bg-contain bg-center bg-no-repeat"
+                    style={{ width: 54, height: 36, minWidth: 54, backgroundImage: `url("${groups.find((g) => g.id === view.id).image}")` }}
                   />
                 ) : (
                   <UsersRound className="size-5 text-muted-foreground" />
