@@ -21,8 +21,8 @@ export default function SymbolSeals({ symbols = [], size = 120, compact = false 
         return (
           <div
             key={i}
-            className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-[#0b1020] p-3 text-slate-200"
-            style={{ boxShadow: `inset 0 0 36px ${meta.color}14` }}
+            className="aq-sigil-card flex flex-col items-center gap-1.5 rounded-2xl p-3"
+            style={{ "--sigil": meta.color }}
           >
             <SymbolSigil meta={meta} size={size} />
             <SymbolTitle meta={meta} size={compact ? "text-sm" : "text-base"} />

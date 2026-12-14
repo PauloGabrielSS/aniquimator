@@ -97,7 +97,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
 
       {sym && (
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-          <div className="shrink-0 rounded-xl bg-[#0b1020] p-1">
+          <div className="aq-sigil-well shrink-0 rounded-xl p-1" style={{ "--sigil": meta.color }}>
             <SymbolSigil meta={meta} choice={choice} onPick={needsChoice ? setChoice : undefined} size={120} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -251,7 +251,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
             return (
               <li key={a.id || i} className="rounded-xl border bg-card" style={{ borderLeft: `3px solid ${meta.color}` }}>
                 <div className="flex items-center gap-2 p-1.5 pr-2">
-                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="shrink-0 rounded-lg bg-[#0b1020]" title="Ver efeito">
+                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="aq-sigil-well shrink-0 rounded-lg" style={{ "--sigil": meta.color }} title="Ver efeito">
                     <SymbolSigil meta={meta} choice={a.choice ?? null} size={52} />
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">

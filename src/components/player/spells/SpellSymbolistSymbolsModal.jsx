@@ -15,7 +15,7 @@ export function SymbolDescription({ sym, className }) {
   const text = SYMBOLS[sym.name] ? t(`${sym.name}_desc`) : sym.effect || "";
   if (!text) return null;
   return (
-    <div className={cn("text-left text-xs leading-relaxed text-slate-300 [&_p]:m-0 [&_strong]:text-slate-100", className)}>
+    <div className={cn("text-left text-xs leading-relaxed text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground", className)}>
       <ReactMarkdown>{text}</ReactMarkdown>
     </div>
   );
@@ -25,8 +25,8 @@ export function SymbolDescription({ sym, className }) {
 export function SymbolTitle({ meta, size = "text-lg" }) {
   return (
     <div className="flex max-w-full flex-col items-center text-center leading-tight">
-      <span className="text-[10px] uppercase tracking-[0.2em] text-slate-400">{meta.prefix}</span>
-      <span className={cn("max-w-full break-words font-serif uppercase tracking-[0.1em]", size)} style={{ color: meta.color }}>
+      <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{meta.prefix}</span>
+      <span className={cn("aq-sigil-title max-w-full break-words uppercase tracking-[0.08em]", size)} style={{ "--sigil": meta.color }}>
         {meta.title}
       </span>
     </div>
@@ -48,13 +48,13 @@ function SymbolTile({ sym, onChange, onRemove }) {
   const custom = !SYMBOLS[sym.name];
   return (
     <div
-      className="relative flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-[#0b1020] p-4 text-slate-200"
-      style={{ boxShadow: `inset 0 0 40px ${meta.color}14` }}
+      className="aq-sigil-card relative flex flex-col items-center gap-2 rounded-2xl p-4"
+      style={{ "--sigil": meta.color }}
     >
       <button
         type="button"
         onClick={onRemove}
-        className="absolute right-2 top-2 rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-red-400"
+        className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-red-400"
         aria-label="Remover símbolo"
       >
         <Trash2 className="size-4" />
@@ -69,14 +69,14 @@ function SymbolTile({ sym, onChange, onRemove }) {
             value={sym.customName || ""}
             onChange={(e) => onChange({ ...sym, customName: e.target.value })}
             placeholder="Nome do símbolo"
-            className="w-full rounded-md border border-white/15 bg-white/5 px-2 py-1.5 text-center font-serif text-base uppercase tracking-[0.12em] text-slate-100 outline-none focus:border-white/40"
+            className="w-full rounded-md border border-border bg-muted/40 px-2 py-1.5 text-center font-serif text-base uppercase tracking-[0.12em] text-foreground outline-none focus:border-ring"
           />
           <textarea
             value={sym.effect || ""}
             onChange={(e) => onChange({ ...sym, effect: e.target.value })}
             placeholder="Efeito"
             rows={3}
-            className="w-full resize-none rounded-md border border-white/15 bg-white/5 px-2 py-1.5 font-[inherit] text-sm text-slate-200 outline-none focus:border-white/40"
+            className="w-full resize-none rounded-md border border-border bg-muted/40 px-2 py-1.5 font-[inherit] text-sm text-foreground outline-none focus:border-ring"
           />
         </div>
       ) : (
@@ -86,7 +86,7 @@ function SymbolTile({ sym, onChange, onRemove }) {
         </>
       )}
       {meta.options && (
-        <span className="text-center text-[11px] text-slate-400">
+        <span className="text-center text-[11px] text-muted-foreground">
           Escolha ao criar: {meta.options.join(" · ")}
           {meta.modes ? ` (${meta.modes.map((m) => m.label.toLowerCase()).join(" ou ")})` : ""}
         </span>
@@ -193,16 +193,17 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
                   type="button"
                   disabled={has}
                   onClick={() => add(k)}
+                  style={{ "--sigil": m.color }}
                   className={cn(
-                    "group flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-[#0b1020] p-2 text-slate-200 transition",
-                    has ? "opacity-50" : "hover:-translate-y-0.5 hover:border-white/30"
+                    "aq-sigil-card group flex flex-col items-center gap-1.5 rounded-xl p-2 transition",
+                    has ? "opacity-50" : "hover:-translate-y-0.5 hover:shadow-md"
                   )}
                 >
                   <SymbolSigil meta={m} size={96} />
                   <SymbolTitle meta={m} size="text-sm" />
                   <SymbolDescription sym={{ name: k }} className="text-[11px]" />
-                  {m.options && <span className="text-[10px] text-slate-400">{m.options.join(" · ")}</span>}
-                  <span className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-slate-300">
+                  {m.options && <span className="text-[10px] text-muted-foreground">{m.options.join(" · ")}</span>}
+                  <span className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
                     {has ? <><Check className="size-3" /> Aprendido</> : <><Plus className="size-3" /> Adicionar</>}
                   </span>
                 </button>

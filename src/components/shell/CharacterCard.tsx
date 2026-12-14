@@ -124,7 +124,7 @@ export default function CharacterCard({
           </button>
           {status && (
             <span
-              className={cn("absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card", STATUS_DOT[status])}
+              className={cn("pointer-events-none absolute -bottom-0.5 -right-0.5 z-20 size-3.5 rounded-full border-2 border-card", STATUS_DOT[status])}
               title={`Jogador ${STATUS_LABEL[status]}`}
             />
           )}

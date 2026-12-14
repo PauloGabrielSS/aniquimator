@@ -73,12 +73,12 @@ export default function SymbolSigil({ meta, choice = null, onPick, size = 180, c
       <Geometry kind={meta.geometry} color={color} />
 
       {/* constelação */}
-      <g stroke="#f8fafc" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <g stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none">
         {(meta.glyph || []).map((line, i) => (
           <polyline key={i} points={line.map((p) => pt(p).join(",")).join(" ")} />
         ))}
       </g>
-      <g fill="#f8fafc">
+      <g fill="currentColor">
         {[...nodes.values()].map((p, i) => {
           const [x, y] = pt(p);
           return <circle key={i} cx={x} cy={y} r={i === 0 ? 4.2 : 3.2} />;
@@ -101,8 +101,8 @@ export default function SymbolSigil({ meta, choice = null, onPick, size = 180, c
           >
             <title>{meta.options[i]}</title>
             {onPick && <circle cx={x} cy={y} r={14} fill="transparent" />}
-            <circle cx={x} cy={y} r={on ? 8.5 : 7.5} fill={on ? color : "#0b1020"} stroke={color} strokeWidth={2} />
-            {on && <circle cx={x} cy={y} r={3} fill="#0b1020" />}
+            <circle cx={x} cy={y} r={on ? 8.5 : 7.5} fill={on ? color : "var(--card)"} stroke={color} strokeWidth={2} />
+            {on && <circle cx={x} cy={y} r={3} fill="var(--card)" />}
           </g>
         );
       })}
