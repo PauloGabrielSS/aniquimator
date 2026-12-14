@@ -308,3 +308,10 @@ export function useGroupPresence(groupId, ms = 8000) {
   }, [groupId, ms]);
   return map;
 }
+
+/** Tira um personagem do grupo (dono do personagem ou mestre). */
+export async function removeCharacterFromGroup(groupId, charId) {
+  const res = await api("POST", `/api/groups/${enc(groupId)}/characters/${enc(charId)}/remove`);
+  if (res.group) upsertLocal(res.group);
+  return res;
+}

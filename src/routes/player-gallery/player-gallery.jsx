@@ -125,7 +125,11 @@ function SideItem({ active, icon: Icon, label, count, onClick, onDrop, swatch, i
         aria-pressed={active}
       >
         {image ? (
-          <img src={image} alt="" className="size-5 shrink-0 rounded object-cover" />
+          <span
+            aria-hidden
+            className="block shrink-0 rounded bg-cover bg-center"
+            style={{ width: 20, height: 20, minWidth: 20, backgroundImage: `url("${image}")` }}
+          />
         ) : swatch ? (
           <span className="size-3.5 shrink-0 rounded" style={{ background: swatch }} />
         ) : (
@@ -503,7 +507,11 @@ export default function PlayerGallery() {
                 )
               ) : view.type === "group" ? (
                 groups.find((g) => g.id === view.id)?.image ? (
-                  <img src={groups.find((g) => g.id === view.id).image} alt="" className="size-9 rounded-lg object-cover" />
+                  <span
+                    aria-hidden
+                    className="block shrink-0 rounded-lg bg-cover bg-center"
+                    style={{ width: 36, height: 36, minWidth: 36, backgroundImage: `url("${groups.find((g) => g.id === view.id).image}")` }}
+                  />
                 ) : (
                   <UsersRound className="size-5 text-muted-foreground" />
                 )

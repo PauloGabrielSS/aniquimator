@@ -453,6 +453,23 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
       }
     }
 
+    // /api/groups/:id/characters/:charId/remove  -> tira a ficha do grupo (dono da ficha ou mestre)
+    if (p[1] === "characters" && p[3] === "remove" && p.length === 4 && method === "POST") {
+      const group = await loadGroup(id, user);
+      const charId = checkName(p[2], "Personagem");
+      const ch = await groups.charInGroup(charId, id);
+      if (!ch) return send(res, 200, { ok: true, group: await myGroup(id, user.uid) }, cors);
+      if (ch.owner_uid !== user.uid && group.owner_uid !== user.uid) {
+        throw httpError(403, "Só o dono do personagem ou o mestre podem tirá-lo do grupo.");
+      }
+      const result = await store.removeDocGroup(charId, id);
+      const effects = Array.isArray(group.effects) ? group.effects : [];
+      if (effects.some((e) => e.targetId === charId)) {
+        await groups.setEffects(id, effects.filter((e) => e.targetId !== charId));
+      }
+      return send(res, 200, { ok: true, seq: result.seq ?? null, group: await myGroup(id, user.uid) }, cors);
+    }
+
     // /api/groups/:id/members/:uid
     if (p[1] === "members" && p.length === 3 && method === "DELETE") {
       const group = await loadGroup(id, user);

@@ -48,7 +48,11 @@ function GroupsStrip() {
               className="flex min-w-[200px] items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
             >
               {g.image ? (
-                <img src={g.image} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
+                <span
+                  aria-hidden
+                  className="block shrink-0 rounded-lg bg-cover bg-center"
+                  style={{ width: 32, height: 32, minWidth: 32, backgroundImage: `url("${g.image}")` }}
+                />
               ) : (
                 <span
                   className="size-8 shrink-0 rounded-lg"

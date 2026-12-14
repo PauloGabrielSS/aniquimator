@@ -69,6 +69,7 @@ import {
   useGroupsPolling,
   removeGroupEffect,
   useGroupPresence,
+  removeCharacterFromGroup,
   createDiscordCode,
   unlinkDiscordBot,
 } from "@local-db/groups";
@@ -536,6 +537,32 @@ export default function GroupPage() {
                     locked={!canOpen(c)}
                     status={statusOf(c.uid) as any}
                     onOpen={() => openCharacter(c)}
+                    action={
+                      c.uid === user?.uid || group.isOwner ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive"
+                          title="Tirar do grupo"
+                          aria-label={`Tirar ${c.name || "personagem"} do grupo`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            ask(
+                              `Tirar ${c.name || "este personagem"} do grupo?`,
+                              c.uid === user?.uid
+                                ? "A ficha continua sua, só deixa de aparecer para a mesa. Você pode colocá-la de volta quando quiser."
+                                : `A ficha continua com ${memberName(c.uid) || "o jogador"}; só sai deste grupo. O dono pode colocá-la de volta.`,
+                              async () => {
+                                await removeCharacterFromGroup(group.id, c.id);
+                                toast.success(`${c.name || "Personagem"} saiu do grupo`);
+                              }
+                            );
+                          }}
+                        >
+                          <UserMinus />
+                        </Button>
+                      ) : undefined
+                    }
                   />
                 ))}
               </AnimatePresence>

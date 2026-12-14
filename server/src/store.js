@@ -147,6 +147,16 @@ export const SQL = {
 
   // Grava se o documento é novo, se já é seu ou se tinha sido excluído.
   // Se pertence a outra pessoa, nenhuma linha volta (o servidor responde 403).
+  // Tira um grupo da lista de grupos de uma ficha (usado pelo mestre ou pelo dono).
+  removeDocGroup: `
+    UPDATE docs SET
+      data = jsonb_set(data, '{groups}', COALESCE(
+        CASE WHEN jsonb_typeof(data->'groups') = 'array' THEN data->'groups' END, '[]'::jsonb) - $2::text),
+      updated_at = $3,
+      seq = nextval('docs_seq')
+    WHERE collection = 'player-personal' AND id = $1 AND NOT deleted
+    RETURNING seq`,
+
   upsertDoc: `
     INSERT INTO docs (collection, id, owner_uid, data, deleted, created_at, updated_at, seq)
     VALUES ($1, $2, $3, $4::jsonb, false, $5, $5, nextval('docs_seq'))
@@ -244,6 +254,11 @@ export function createStore(pool) {
 
     async setProfile(uid, { name, picture }) {
       await q(SQL.setProfile, [uid, name || null, picture || null]);
+    },
+
+    async removeDocGroup(id, groupId) {
+      const { rows } = await q(SQL.removeDocGroup, [id, groupId, Date.now()]);
+      return rows.length ? { ok: true, seq: toNum(rows[0].seq) } : { ok: false };
     },
 
     async maxSeq() {
