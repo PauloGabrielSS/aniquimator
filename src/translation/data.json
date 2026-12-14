@@ -183,7 +183,7 @@
     "pl": "Przeciwnik",
     "fr": "Adversaire",
     "es": "Adversario",
-    "pt-BR": "Adversário",
+    "pt-BR": "NPC",
     "zh": ""
   },
   {
@@ -194,7 +194,7 @@
     "pl": "Nazwa przeciwnika",
     "fr": "Nom de l'adversaire",
     "es": "Nombre de adversario",
-    "pt-BR": "Nome do Adversário",
+    "pt-BR": "Nome do NPC",
     "zh": ""
   },
   {
@@ -1030,7 +1030,7 @@
     "pl": "Kopiuj do Projektanta Przeciwników",
     "fr": "Copier dans le créateur d'adversaire",
     "es": "Copiar al diseñador de adversarios",
-    "pt-BR": "Copiar para o Criador de Adversários",
+    "pt-BR": "Copiar para o Criador de NPCs",
     "zh": "复制到敌人设计器"
   },
   {
@@ -1063,7 +1063,7 @@
     "pl": "Utwórz BNa",
     "fr": "Créer le PNJ",
     "es": "Crear PNJ",
-    "pt-BR": "Criar PNJ",
+    "pt-BR": "Criar NPC",
     "zh": "创建NPC"
   },
   {
@@ -1580,7 +1580,7 @@
     "pl": "Wyeksportuj wybranych BNów",
     "fr": "Exporter PNJs filtrés en JSON",
     "es": "Exportar los PNJs filtrados en JSON",
-    "pt-BR": "Exportar JSON de PNJs Filtrados",
+    "pt-BR": "Exportar JSON de NPCs Filtrados",
     "zh": ""
   },
   {
@@ -1591,7 +1591,7 @@
     "pl": "Wyeksportuj BNów",
     "fr": "Exporter PNJs",
     "es": "Exportar PNJs",
-    "pt-BR": "Exportar PNJs",
+    "pt-BR": "Exportar NPCs",
     "zh": "导出NPC"
   },
   {
@@ -1602,7 +1602,7 @@
     "pl": "Czy chcesz ściągnąć wszystkie pliki JSON BNów do jednego pliku ZIP?",
     "fr": "Voulez-vous télécharger tous les fichiers JSON de PNJs dans un fichier ZIP ?",
     "es": "¿Quieres descargar los archivos JSON de todos los PNJs en un archivo ZIP?",
-    "pt-BR": "Você deseja baixar todos os arquivos JSON de PNJ em um arquivo ZIP?",
+    "pt-BR": "Você deseja baixar todos os arquivos JSON de NPC em um arquivo ZIP?",
     "zh": "你要将全部NPC的JSON文件下载为一个ZIP压缩包吗？"
   },
   {
@@ -1965,7 +1965,7 @@
     "pl": "Pomóż rozwijać się Kompendium Przeciwników, publikując gotową pracę!",
     "fr": "Aidez à développer le bestiaire en publiant votre travail une fois fini!",
     "es": "¡Ayuda al Compendio de Adversarios a crecer publicando tu trabajo terminado!",
-    "pt-BR": "Ajude o Compêndio de Adversários a crescer publicando seu trabalho completo!",
+    "pt-BR": "Ajude o Compêndio de NPCs a crescer publicando seu trabalho completo!",
     "zh": "发布你完成的作品来丰富敌人图鉴！"
   },
   {
@@ -2823,7 +2823,7 @@
     "pl": "Nie znaleziono więcej przeciwników.",
     "fr": "Plus d'autres adversaires.",
     "es": "No se encontraron más adversarios.",
-    "pt-BR": "Nenhum Adversário encontrado.",
+    "pt-BR": "Nenhum NPC encontrado.",
     "zh": ""
   },
   {
@@ -2878,7 +2878,7 @@
     "pl": "BNy",
     "fr": "PNJs",
     "es": "PNJs",
-    "pt-BR": "PNJs",
+    "pt-BR": "NPCs",
     "zh": "NPC"
   },
   {
@@ -3241,7 +3241,7 @@
     "pl": "Publikuj do Kompendium Przeciwników",
     "fr": "Publier dans le bestiaire",
     "es": "Publicar en el Compendio de Adversarios",
-    "pt-BR": "Publicar no Compêndio de Adversário",
+    "pt-BR": "Publicar no Compêndio de NPCs",
     "zh": ""
   },
   {
@@ -4088,7 +4088,7 @@
     "pl": "Ta NPC jest częścią Kompedium Przeciwników.",
     "fr": "Ce PNJ fait partie du bestiaire.",
     "es": "Este PNJ es parte del Compendio de Adversarios.",
-    "pt-BR": "Esse PNJ é parte do Compêndio de Adversários.",
+    "pt-BR": "Esse NPC é parte do Compêndio de NPCs.",
     "zh": ""
   },
   {
@@ -4264,7 +4264,7 @@
     "pl": "Po osiągnięciu **20**, **40** oraz **60** poziomu wybierz jedną cechę BN-a i zwiększ rozmiar jej kości o jeden (maksymalnie k12).",
     "fr": "En atteignant les niveaux **20**, **40**, et **60**, le PNJ choisit l'un de ses attributs et l'augmente d'une taille (jusqu'à un maximum de D12).",
     "es": "Al alcanzar los niveles **20**, **40** y **60**, el PNJ elige uno de sus atributos y aumenta en un nivel el tamaño de dado (hasta un máximo de D12).",
-    "pt-BR": "Ao atingir os níveis **20**, **40** e **60**, o PNJ escolhe um de seus Atributos e aumenta-o em um tamanho de dado (até um máximo de d12).",
+    "pt-BR": "Ao atingir os níveis **20**, **40** e **60**, o NPC escolhe um de seus Atributos e aumenta-o em um tamanho de dado (até um máximo de d12).",
     "zh": ""
   },
   {
@@ -5320,7 +5320,7 @@
     "pl": "Przefiltrowani BNi:",
     "fr": "PNJs Filtrés :",
     "es": "PNJs filtrados:",
-    "pt-BR": "PNJs Filtrados:",
+    "pt-BR": "NPCs Filtrados:",
     "zh": ""
   },
   {
@@ -6860,7 +6860,7 @@
     "pl": "Submission Guidelines for Adversary Compendium",
     "fr": "Instruction pour la soumission dans le bestiaire",
     "es": "Indicaciones para publicar en el compendio de adversarios",
-    "pt-BR": "Diretrizes de envio para o Compêndio do Adversário",
+    "pt-BR": "Diretrizes de envio para o Compêndio de NPCs",
     "zh": ""
   },
   {
@@ -6937,7 +6937,7 @@
     "pl": "Invalid NPC JSON data",
     "fr": "Données JSON du NPC invalides",
     "es": "Datos de NPC incorrectos en el JSON",
-    "pt-BR": "Dados Inválidos de PNJ JSON",
+    "pt-BR": "Dados Inválidos de NPC JSON",
     "zh": ""
   },
   {
@@ -8488,7 +8488,7 @@
     "pl": "Lista Towarzyszy stworzonych w Projektancie NPC",
     "fr": "Liste des compagnons créé dans le NPC Designer",
     "es": "Lista de compañeros creados en el Diseñador de PNJs.",
-    "pt-BR": "Lista de companheiros criados no Criador de PNJ.",
+    "pt-BR": "Lista de companheiros criados no Criador de NPC.",
     "zh": ""
   },
   {
@@ -8499,7 +8499,7 @@
     "pl": "Jeżeli edytowałeś Towarzysza w Projektancie NPC, wybierz go ponownie.",
     "fr": "Si vous avez modifié votre compagnon dans le NPC Designer, resélectionner le.",
     "es": "Si has cambiado tu compañero en el Diseñador de PNJs, selecciónalo de nuevo..",
-    "pt-BR": "Se você alterou seu Companheiro no Criador de PNJ, selecione-o novamente.",
+    "pt-BR": "Se você alterou seu Companheiro no Criador de NPC, selecione-o novamente.",
     "zh": ""
   },
   {
@@ -10083,7 +10083,7 @@
     "pl": "Add NPC from JSON",
     "fr": "Ajouter un PNJ à partir d'un JSON",
     "es": "Añadir NPC desde un JSON",
-    "pt-BR": "Adicionar PNJ do JSON",
+    "pt-BR": "Adicionar NPC do JSON",
     "zh": ""
   },
   {
@@ -10094,7 +10094,7 @@
     "pl": "Add NPC from Clipboard",
     "fr": "Ajouter un PNJ à partir d'un Clipboard",
     "es": "Añadir NPC desde un Clipboard",
-    "pt-BR": "Adicionar PNJ do Clipboard",
+    "pt-BR": "Adicionar NPC do Clipboard",
     "zh": ""
   },
   {
@@ -10237,7 +10237,7 @@
     "pl": "Submission Guidelines for Adversary Compendium",
     "fr": "Indications pour contribuer au Compendium d'Adversaires",
     "es": "Envío de directrices para el compendio de adversarios",
-    "pt-BR": "Diretrizes de submissão para o Compêndio de Adversários",
+    "pt-BR": "Diretrizes de submissão para o Compêndio de NPCs",
     "zh": ""
   },
   {
@@ -10259,7 +10259,7 @@
     "pl": "Avoid using NPC data from official publications or translations, and refrain from copyrighted material.",
     "fr": "Évitez d'utiliser les données de PNJ provenant de publications ou traductions officielles, et abstenez-vous d'utiliser du contenu protégé par droits d'auteur.",
     "es": "Evitar usar datos de NPCs de publicaciones oficiales o traducciones, así como evitar todo tipo de material registrado.",
-    "pt-BR": "Evite usar dados do PNJ de publicações ou traduções oficiais e abstenha-se de material protegido por direitos autorais.",
+    "pt-BR": "Evite usar dados do NPC de publicações ou traduções oficiais e abstenha-se de material protegido por direitos autorais.",
     "zh": ""
   },
   {
@@ -10281,7 +10281,7 @@
     "pl": "When creating NPCs inspired by official sources (e.g., an ice drake inspired by the core rulebook bestiary drake), ensure changes go beyond the \"bare minimum\".",
     "fr": "Lorsque vous créez un PNJ inspiré de sources officielles (i.e. un drac de glace inspiré par le drac du bestiaire du livre de base), assurez-vous que les modifications soient plus que le \"strict minimum\".",
     "es": "A la hora de crear PNJs inspirados en fuentes oficiales (por ejemplo, un draco de hielo inspirado por el draco del bestiario del libro base), asegúrate que los cambios van más allá de \"lo mínimo\".",
-    "pt-BR": "Ao criar PNJs inspirados em fontes oficiais (por exemplo, um dragão de gelo inspirado no dragão bestiário do livro de regras básico), certifique-se de que as mudanças vão além do \"mínimo necessário\".",
+    "pt-BR": "Ao criar NPCs inspirados em fontes oficiais (por exemplo, um dragão de gelo inspirado no dragão bestiário do livro de regras básico), certifique-se de que as mudanças vão além do \"mínimo necessário\".",
     "zh": ""
   },
   {
@@ -10380,7 +10380,7 @@
     "pl": "Alter NPC names, descriptions, skill names, etc.",
     "fr": "Modifiez les noms des PNJs, les descriptions, les noms de compétences, etc.",
     "es": "Alterar el nombre de PNJs, descripciones, nombres de habilidades, etc.",
-    "pt-BR": "Alterar nomes de PNJs, descrições, nomes de habilidades, etc.",
+    "pt-BR": "Alterar nomes de NPCs, descrições, nomes de habilidades, etc.",
     "zh": ""
   },
   {
@@ -10677,7 +10677,7 @@
     "pl": "NPC Image",
     "fr": "Image du PNJ",
     "es": "Imagen de PNJ",
-    "pt-BR": "Imagem de PNJ",
+    "pt-BR": "Imagem de NPC",
     "zh": ""
   },
   {
@@ -10699,7 +10699,7 @@
     "pl": "NPC",
     "fr": "PNJ",
     "es": "PNJ",
-    "pt-BR": "PNJ",
+    "pt-BR": "NPC",
     "zh": ""
   },
   {
@@ -13488,7 +13488,7 @@
     "pl": "The target may immediately perform a **free attack** with a weapon they have equipped (or with a basic **attack**, if the target is an NPC).",
     "fr": "La cible peut immédiatement effectuer une **attaque gratuite** avec une arme dont elle est équipée (ou avec une **attaque de base** s'il s'agit d'un PNJ).",
     "es": "The target may immediately perform a **free attack** with a weapon they have equipped (or with a basic **attack**, if the target is an NPC).",
-    "pt-BR": "O alvo pode realizar imediatamente um **ataque livre** com uma arma que tenha equipado (ou com um **ataque** básico, se o alvo for um PNJ)."
+    "pt-BR": "O alvo pode realizar imediatamente um **ataque livre** com uma arma que tenha equipado (ou com um **ataque** básico, se o alvo for um NPC)."
   },
   {
     "key": "Rage",
@@ -14948,7 +14948,7 @@
     "pl": "Together with your group, create a level 5 beast, construct, elemental or plant NPC (see page 302) that becomes your companion: this creature has no initiative score and does not level up, can have a maximum of two basic attacks, gains a bonus equal to 【SL】 to Accuracy Checks and Magic Checks, and their maximum Hit Points are equal to 【(SL, multiplied by the companion's base Might size) + half your level】. Your companion doesn't get an independent turn during conflicts, but you can use an action to have them perform an action (once per turn). If your companion is affected by any turn-related effects (page 77), these are based on your turn. Your companion joins and leaves scenes when you do, and gains your same benefits for rests. If reduced to 0 HP, your companion flees the scene and rejoins you at the start of the next scene in which you are present, with current HP equal to their Crisis score.",
     "fr": "Vous et votre groupe concevez ensemble un PNJ de **niveau 5** et de type **bête**, **créature artificielle**, **élémentaire** ou **plante** (voir page **302**) qui devient votre **compagnon**. Cette créature n’a **pas de valeur d’initiative** et **ne gagne pas de niveau**. Elle peut avoir **jusqu’à deux attaques de base**, bénéficie d’un bonus égal à **【NC】** aux tests de précision et aux tests de magie, et son maximum de Points de Vie est égal à **【(NC × la taille de son dé de base de Puissance) + la moitié de votre niveau】** . Votre compagnon n'a pas de tour indépendant pendant les conflits, mais vous pouvez utiliser une action pour lui faire effectuer une action (une fois par tour). Si votre compagnon est affecté par des effets liés au tour (page **77**), ceux-ci sont basés sur votre tour. Votre compagnon rejoint et quitte les scènes en même temps que vous, et bénéficie des mêmes avantages pour les repos. S'il est réduit à 0 Point de Vie, votre compagnon fuit la scène et vous rejoint au début de la prochaine scène dans laquelle vous êtes présent, avec un nombre de PV égal à son score de **Crise**.",
     "es": "Together with your group, create a level 5 beast, construct, elemental or plant NPC (see page 302) that becomes your companion: this creature has no initiative score and does not level up, can have a maximum of two basic attacks, gains a bonus equal to 【SL】 to Accuracy Checks and Magic Checks, and their maximum Hit Points are equal to 【(SL, multiplied by the companion's base Might size) + half your level】. Your companion doesn't get an independent turn during conflicts, but you can use an action to have them perform an action (once per turn). If your companion is affected by any turn-related effects (page 77), these are based on your turn. Your companion joins and leaves scenes when you do, and gains your same benefits for rests. If reduced to 0 HP, your companion flees the scene and rejoins you at the start of the next scene in which you are present, with current HP equal to their Crisis score.",
-    "pt-BR": "Junto com seu grupo, crie um PNJ besta, construto, elemental ou planta de nível 5 (ver página 302) que se torne seu companheiro: esta criatura não tem pontuação de iniciativa e não sobe de nível, pode ter no máximo dois ataques básicos, ganha um bônus igual a 【NH】 para testes de precisão e testes de magia, e seus pontos de vida máximos são iguais a 【(NH, multiplicado pelo tamanho de potência base do companheiro) + metade do seu nível】. Seu companheiro não tem um turno independente durante os conflitos, mas você pode usar uma ação para que ele execute uma ação (uma vez por turno). Se o seu companheiro for afetado por quaisquer efeitos relacionados ao turno (página 77), eles serão baseados no seu turno. Seu companheiro entra e sai das cenas quando você faz isso e ganha os mesmos benefícios para descanso. Se reduzido a 0 PV, seu companheiro foge da cena e se junta a você no início da próxima cena em que você estiver presente, com PV atual igual ao seu valor de Crise."
+    "pt-BR": "Junto com seu grupo, crie um NPC besta, construto, elemental ou planta de nível 5 (ver página 302) que se torne seu companheiro: esta criatura não tem pontuação de iniciativa e não sobe de nível, pode ter no máximo dois ataques básicos, ganha um bônus igual a 【NH】 para testes de precisão e testes de magia, e seus pontos de vida máximos são iguais a 【(NH, multiplicado pelo tamanho de potência base do companheiro) + metade do seu nível】. Seu companheiro não tem um turno independente durante os conflitos, mas você pode usar uma ação para que ele execute uma ação (uma vez por turno). Se o seu companheiro for afetado por quaisquer efeitos relacionados ao turno (página 77), eles serão baseados no seu turno. Seu companheiro entra e sai das cenas quando você faz isso e ganha os mesmos benefícios para descanso. Se reduzido a 0 PV, seu companheiro foge da cena e se junta a você no início da próxima cena em que você estiver presente, com PV atual igual ao seu valor de Crise."
   },
   {
     "key": "Resourceful",
@@ -15468,7 +15468,7 @@
     "pl": "During a conflict, you may use an action and spend 10 mp to choose one ally that can hear you. That ally may immediately perform a free attack with a weapon they have equipped (or with a basic attack if they are an NPC). They gain a bonus equal to 【SL】 to the Accuracy Check, but treat their High Roll (HR) as 0 when calculating damage.",
     "fr": "Pendant un conflit, vous pouvez utiliser une action et dépenser 10 PM pour choisir un allié qui vous entend. Celui‑ci peut immédiatement effectuer une **attaque gratuite** avec une arme dont il est équipé (ou avec une **attaque de base** s’il s’agit d’un PNJ). Il bénéficie alors d’un bonus égal à votre **【NC】** à son test de précision, mais on considère sa **valeur haute** comme égale à 0 lorsqu’on calcule les dégâts.",
     "es": "During a conflict, you may use an action and spend 10 mp to choose one ally that can hear you. That ally may immediately perform a free attack with a weapon they have equipped (or with a basic attack if they are an NPC). They gain a bonus equal to 【SL】 to the Accuracy Check, but treat their High Roll (HR) as 0 when calculating damage.",
-    "pt-BR": "Durante um conflito, você pode usar uma ação e gastar 10 PM para escolher um aliado que possa ouvi-lo. Esse aliado pode realizar imediatamente um ataque livre com uma arma que tenha equipado (ou com um ataque básico se for um PNJ). Eles ganham um bônus igual a 【NH】 na Verificação de Precisão, mas tratam sua Rolagem Alta (RA) como 0 ao calcular o dano."
+    "pt-BR": "Durante um conflito, você pode usar uma ação e gastar 10 PM para escolher um aliado que possa ouvi-lo. Esse aliado pode realizar imediatamente um ataque livre com uma arma que tenha equipado (ou com um ataque básico se for um NPC). Eles ganham um bônus igual a 【NH】 na Verificação de Precisão, mas tratam sua Rolagem Alta (RA) como 0 ao calcular o dano."
   },
   {
     "key": "Crushing Chariot",
@@ -15908,7 +15908,7 @@
     "pl": "When you deal damage to one or more NPCs, you learn their Species and the GM chooses 【SL】 therioforms appropriate to those NPCs (see next page): if you have acquired the Theriomorphosis Skill, you may immediately pay its HP cost and use it to manifest those therioforms (even if they are not among those you have learned).",
     "fr": "Quand vous infligez des dégâts à un ou plusieurs PNJ, vous apprenez leur **espèce et le MJ choisit 【NC】 thérioformes** adaptées à ces PNJ (cf. page suivante). Si vous avez acquis la compétence **Thériomorphose**, vous pouvez immédiatement en payer le coût en PV et l’utiliser pour manifester ces **thérioformes** (même si elles ne font pas partie de celles que vous avez apprises).",
     "es": "When you deal damage to one or more NPCs, you learn their Species and the GM chooses 【SL】 therioforms appropriate to those NPCs (see next page): if you have acquired the Theriomorphosis Skill, you may immediately pay its HP cost and use it to manifest those therioforms (even if they are not among those you have learned).",
-    "pt-BR": "Quando você causa dano a um ou mais PNJs, você aprende suas Espécies e o Mestre escolhe 【NP】 as terioformas apropriadas para esses PNJs (veja a próxima página): se você adquiriu o Poder Teriomorfose, você pode pagar imediatamente seu custo de PV e usá-la para manifestar essas terioformas (mesmo que não estejam entre aquelas que você aprendeu)."
+    "pt-BR": "Quando você causa dano a um ou mais NPCs, você aprende suas Espécies e o Mestre escolhe 【NP】 as terioformas apropriadas para esses NPCs (veja a próxima página): se você adquiriu o Poder Teriomorfose, você pode pagar imediatamente seu custo de PV e usá-la para manifestar essas terioformas (mesmo que não estejam entre aquelas que você aprendeu)."
   },
   {
     "key": "Theriomorphosis",
@@ -16888,7 +16888,7 @@
     "pl": "You gain the ability to perform Rituals of the Ritualism discipline; additionally, you may use Ritualism to create, animate, and/or control vegetation, pollen, spores, and toxins (but you cannot create nor control plant-Species NPCs this way).",
     "fr": "You gain the ability to perform Rituals of the Ritualism discipline; additionally, you may use Ritualism to create, animate, and/or control vegetation, pollen, spores, and toxins (but you cannot create nor control plant-Species NPCs this way).",
     "es": "You gain the ability to perform Rituals of the Ritualism discipline; additionally, you may use Ritualism to create, animate, and/or control vegetation, pollen, spores, and toxins (but you cannot create nor control plant-Species NPCs this way).",
-    "pt-BR": "Você ganha o poder de realizar Rituais da disciplina de Ritualismo; além disso, pode usar Ritualismo para criar, animar e/ou controlar vegetação, pólen, esporos e toxinas (mas não pode criar nem controlar PNJs da espécie Planta dessa forma)."
+    "pt-BR": "Você ganha o poder de realizar Rituais da disciplina de Ritualismo; além disso, pode usar Ritualismo para criar, animar e/ou controlar vegetação, pólen, esporos e toxinas (mas não pode criar nem controlar NPCs da espécie Planta dessa forma)."
   },
   {
     "key": "Cooking",
@@ -17168,7 +17168,7 @@
     "pl": "Once per session, when you help an NPC or community defeat greed and corruption, improve their quality of life, or coexist with other creatures, if you have acquired the Winds of Trade Skill, you gain【 SL + 1】 Trade Points.",
     "fr": "Once per session, when you help an NPC or community defeat greed and corruption, improve their quality of life, or coexist with other creatures, if you have acquired the Winds of Trade Skill, you gain【 SL + 1】 Trade Points.",
     "es": "Once per session, when you help an NPC or community defeat greed and corruption, improve their quality of life, or coexist with other creatures, if you have acquired the Winds of Trade Skill, you gain【 SL + 1】 Trade Points.",
-    "pt-BR": "Uma vez por sessão, quando você ajudar um PNJ ou uma comunidade a derrotar a ganância e a corrupção, melhorar sua qualidade de vida ou coexistir com outras criaturas, se você tiver adquirido o Poder Ventos do Comércio, você ganha 【NH + 1】 Pontos de Comércio."
+    "pt-BR": "Uma vez por sessão, quando você ajudar um NPC ou uma comunidade a derrotar a ganância e a corrupção, melhorar sua qualidade de vida ou coexistir com outras criaturas, se você tiver adquirido o Poder Ventos do Comércio, você ganha 【NH + 1】 Pontos de Comércio."
   },
   {
     "key": "WindsOfTrade",
@@ -17188,7 +17188,7 @@
     "pl": "After you rest in an area where commerce is possible, you gain【 SL + 1】 Trade Points. You may never have more than【 SL + 3】 Trade Points; if you acquire this Skill during character creation, you begin play with 2 Trade Points. During a non-conflict scene, you may spend 2 Trade Points to choose one option: you create a material or rare item approved by the Game Master whose value in zenit is equal to or lower than【 your level, multiplied by 30】; or you create an NPC that lives nearby and explain their occupation as well as how you met them, then the Game Master tells you what they require in exchange for their services.",
     "fr": "After you rest in an area where commerce is possible, you gain【 SL + 1】 Trade Points. You may never have more than【 SL + 3】 Trade Points; if you acquire this Skill during character creation, you begin play with 2 Trade Points. During a non-conflict scene, you may spend 2 Trade Points to choose one option: you create a material or rare item approved by the Game Master whose value in zenit is equal to or lower than【 your level, multiplied by 30】; or you create an NPC that lives nearby and explain their occupation as well as how you met them, then the Game Master tells you what they require in exchange for their services.",
     "es": "After you rest in an area where commerce is possible, you gain【 SL + 1】 Trade Points. You may never have more than【 SL + 3】 Trade Points; if you acquire this Skill during character creation, you begin play with 2 Trade Points. During a non-conflict scene, you may spend 2 Trade Points to choose one option: you create a material or rare item approved by the Game Master whose value in zenit is equal to or lower than【 your level, multiplied by 30】; or you create an NPC that lives nearby and explain their occupation as well as how you met them, then the Game Master tells you what they require in exchange for their services.",
-    "pt-BR": "Depois de descansar em uma área onde o comércio é possível, você ganha 【NP + 1】 Pontos de Comércio. Você nunca pode ter mais do que 【NP + 3】 Pontos de Comércio; se adquirir esse Poder durante a criação de personagem, você começa o jogo com 2 Pontos de Comércio. Durante uma cena sem conflito, você pode gastar 2 Pontos de Comércio para escolher uma das seguintes opções: criar um material ou item raro aprovado pelo Narrador, cujo valor em zenit seja igual ou inferior a 【seu nível multiplicado por 30】; ou criar um PNJ que vive nas proximidades, explicando sua ocupação e como você o conheceu. Em seguida, o Narrador dirá o que ele exige em troca de seus serviços."
+    "pt-BR": "Depois de descansar em uma área onde o comércio é possível, você ganha 【NP + 1】 Pontos de Comércio. Você nunca pode ter mais do que 【NP + 3】 Pontos de Comércio; se adquirir esse Poder durante a criação de personagem, você começa o jogo com 2 Pontos de Comércio. Durante uma cena sem conflito, você pode gastar 2 Pontos de Comércio para escolher uma das seguintes opções: criar um material ou item raro aprovado pelo Narrador, cujo valor em zenit seja igual ou inferior a 【seu nível multiplicado por 30】; ou criar um NPC que vive nas proximidades, explicando sua ocupação e como você o conheceu. Em seguida, o Narrador dirá o que ele exige em troca de seus serviços."
   },
   {
     "key": "esper_psychic_gifts",
@@ -17328,7 +17328,7 @@
     "pl": "When an NPC becomes your **focus** or when you create a **Bond** towards an NPC",
     "fr": "When an NPC becomes your **focus** or when you create a **Bond** towards an NPC",
     "es": "When an NPC becomes your **focus** or when you create a **Bond** towards an NPC",
-    "pt-BR": "Quando um PNJ se torna seu **foco** ou quando você cria um **laço** com um PNJ"
+    "pt-BR": "Quando um NPC se torna seu **foco** ou quando você cria um **laço** com um NPC"
   },
   {
     "key": "esper_event_enemies_lose_hp",
@@ -17418,7 +17418,7 @@
     "pl": "Ask the Game Master a single question about that NPC, which the Game Master must answer truthfully. Then, describe what sensation revealed this information to you. You may use this gift only once on each NPC.",
     "fr": "Ask the Game Master a single question about that NPC, which the Game Master must answer truthfully. Then, describe what sensation revealed this information to you. You may use this gift only once on each NPC.",
     "es": "Ask the Game Master a single question about that NPC, which the Game Master must answer truthfully. Then, describe what sensation revealed this information to you. You may use this gift only once on each NPC.",
-    "pt-BR": "Faça ao Narrador uma única pergunta sobre esse PNJ, que ele deve responder com a verdade. Em seguida, descreva qual sensação revelou essa informação para você. Você pode usar este dom apenas uma vez em cada PNJ."
+    "pt-BR": "Faça ao Narrador uma única pergunta sobre esse NPC, que ele deve responder com a verdade. Em seguida, descreva qual sensação revelou essa informação para você. Você pode usar este dom apenas uma vez em cada NPC."
   },
   {
     "key": "esper_gift_gravitokinesis",
@@ -23008,7 +23008,7 @@
     "pl": "USUNIĘTO BNa",
     "fr": "PNJ SUPPRIMÉ",
     "es": "PNJ ELIMINADO",
-    "pt-BR": "PNJ DELETADO"
+    "pt-BR": "NPC DELETADO"
   },
   {
     "key": "combat_sim_edit_hp",
@@ -23118,7 +23118,7 @@
     "pl": "Nie można zapisać konfliktu jeśli 1 lub więcej BNów zostało usuniętych.",
     "fr": "Impossible de sauvegarder la rencontre si un ou plusieurs PNJs sélectionnés ont été supprimés.",
     "es": "No se puede guardar el encuentro si uno o más de los PNJs guardados ha sido eliminados.",
-    "pt-BR": "Não é possível salvar o encontro se um ou mais PNJ selecionados foram excluídos."
+    "pt-BR": "Não é possível salvar o encontro se um ou mais NPC selecionados foram excluídos."
   },
   {
     "key": "combat_sim_filter_by",
@@ -23348,7 +23348,7 @@
     "pl": "BN dodant do konfliktu: {{value1}}",
     "fr": "PNJ ajouté au combat : {{value1}}",
     "es": "PNJ añadido al combate: {{value1}}",
-    "pt-BR": "PNJ adicionado ao combate: {{value1}}"
+    "pt-BR": "NPC adicionado ao combate: {{value1}}"
   },
   {
     "key": "combat_sim_log_npc_damage",
@@ -23398,7 +23398,7 @@
     "pl": "BN usunięty z konfliktu: {{value1}}",
     "fr": "PNJ retiré du combat : {{value1}}",
     "es": "PNJ eliminado del combate: {{value1}}",
-    "pt-BR": "PNJ removido do combate: {{value1}}"
+    "pt-BR": "NPC removido do combate: {{value1}}"
   },
   {
     "key": "combat_sim_log_npc_used_mp",
@@ -23618,7 +23618,7 @@
     "pl": "NPC added to combat",
     "fr": "PNJ ajouté au combat",
     "es": "NPC added to combat",
-    "pt-BR": "PNJ adicionado ao combate"
+    "pt-BR": "NPC adicionado ao combate"
   },
   {
     "key": "combat_sim_log_npc_damage_label",
@@ -23648,7 +23648,7 @@
     "pl": "NPC fainted",
     "fr": "PNJ vaincu",
     "es": "NPC fainted",
-    "pt-BR": "PNJ desmaiado"
+    "pt-BR": "NPC desmaiado"
   },
   {
     "key": "combat_sim_log_npc_heal_label",
@@ -23668,7 +23668,7 @@
     "pl": "NPC removed from combat",
     "fr": "PNJ retiré du combat",
     "es": "NPC removed from combat",
-    "pt-BR": "PNJ removido do combate"
+    "pt-BR": "NPC removido do combate"
   },
   {
     "key": "combat_sim_log_npc_used_mp_label",
@@ -23678,7 +23678,7 @@
     "pl": "NPC used MP",
     "fr": "PNJ utilise des PM",
     "es": "NPC used MP",
-    "pt-BR": "PNJ usou PM"
+    "pt-BR": "NPC usou PM"
   },
   {
     "key": "combat_sim_log_round_decrease_label",
@@ -23858,7 +23858,7 @@
     "pl": "Nie znaleziono BNów",
     "fr": "Aucun PNJ trouvé",
     "es": "No se encontraron PNJs",
-    "pt-BR": "Nenhum PNJ encontrado"
+    "pt-BR": "Nenhum NPC encontrado"
   },
   {
     "key": "combat_sim_no_npc_selected",
@@ -23868,7 +23868,7 @@
     "pl": "Nie wybrano jeszcze BNów",
     "fr": "Aucun PNJ sélectionné",
     "es": "No se han seleccionado PNJs",
-    "pt-BR": "Nenhum PNJ selecionado ainda"
+    "pt-BR": "Nenhum NPC selecionado ainda"
   },
   {
     "key": "combat_sim_none",
@@ -23898,7 +23898,7 @@
     "pl": "Inicjatywa BNów",
     "fr": "Initiative des PNJs",
     "es": "Iniciativa de PNJs",
-    "pt-BR": "Iniciativa de PNJs"
+    "pt-BR": "Iniciativa de NPCs"
   },
   {
     "key": "combat_sim_npc_selector",
@@ -23908,7 +23908,7 @@
     "pl": "Wybór BNa",
     "fr": "Sélecteur de PNJ",
     "es": "Selector de PNJ",
-    "pt-BR": "Seletor de PNJs"
+    "pt-BR": "Seletor de NPCs"
   },
   {
     "key": "combat_sim_remove_clock_confirm",
@@ -23928,7 +23928,7 @@
     "pl": "Are you sure you want to remove this NPC?",
     "fr": "Êtes-vous sûr de vouloir retirer ce PNJ ?",
     "es": "Are you sure you want to remove this NPC?",
-    "pt-BR": "Tem certeza de que deseja remover este PNJ?"
+    "pt-BR": "Tem certeza de que deseja remover este NPC?"
   },
   {
     "key": "combat_sim_rolls",
@@ -23998,7 +23998,7 @@
     "pl": "Wybierz BNów",
     "fr": "Sélectionner PNJs",
     "es": "Seleccionar PNJs",
-    "pt-BR": "Selecionar PNJs"
+    "pt-BR": "Selecionar NPCs"
   },
   {
     "key": "combat_sim_selected_npcs",
@@ -24008,7 +24008,7 @@
     "pl": "Wybrani BNi",
     "fr": "PNJs sélectionnés",
     "es": "PNJs seleccionados",
-    "pt-BR": "PNJs selecionados"
+    "pt-BR": "NPCs selecionados"
   },
   {
     "key": "combat_sim_send_log",
@@ -24038,7 +24038,7 @@
     "pl": "Ask for confirmation before removing an NPC",
     "fr": "Demander confirmation avant de retirer un PNJ",
     "es": "Ask for confirmation before removing an NPC",
-    "pt-BR": "Peça confirmação antes de remover um PNJ"
+    "pt-BR": "Peça confirmação antes de remover um NPC"
   },
   {
     "key": "combat_sim_settings_ask_before_remove_clock",
@@ -24058,7 +24058,7 @@
     "pl": "Automatically advance the turn when an NPC attacks, casts a spell, or makes a roll",
     "fr": "Avancer automatiquement le tour lorsqu'un PNJ attaque, lance un sort ou fait un test",
     "es": "Automatically advance the turn when an NPC attacks, casts a spell, or makes a roll",
-    "pt-BR": "Avance automaticamente o turno quando um PNJ ataca, lança uma magia ou faz uma jogada"
+    "pt-BR": "Avance automaticamente o turno quando um NPC ataca, lança uma magia ou faz uma jogada"
   },
   {
     "key": "combat_sim_settings_auto_open_logs",
@@ -24068,7 +24068,7 @@
     "pl": "Automatycznie otwórz logi podczas rzutów BNów",
     "fr": "Ouvrir automatiquement le journal quand les PNJs font un test",
     "es": "Abrir historial automáticamente al hacer tiradas de PNJs",
-    "pt-BR": "Abrir logs automaticamente ao rolar para PNJs"
+    "pt-BR": "Abrir logs automaticamente ao rolar para NPCs"
   },
   {
     "key": "combat_sim_settings_auto_remove_npc_faint",
@@ -24078,7 +24078,7 @@
     "pl": "Automatically remove fainted NPCs from combat",
     "fr": "Retirer automatiquement les PNJs lorsqu'ils sont vaincus",
     "es": "Automatically remove fainted NPCs from combat",
-    "pt-BR": "Remove automaticamente PNJ desmaiados do combate"
+    "pt-BR": "Remove automaticamente NPC desmaiados do combate"
   },
   {
     "key": "combat_sim_settings_auto_roll_spell_one_target",
@@ -24098,7 +24098,7 @@
     "pl": "Automatycznie używaj MP kiedy BN rzuca czary",
     "fr": "Utiliser automatiquement les PM quand le PNJ lance un sort",
     "es": "Gastar PM automáticamente cuando un PNJ use hechizos",
-    "pt-BR": "Usar PM automaticamente quando o PNJ conjura magias"
+    "pt-BR": "Usar PM automaticamente quando o NPC conjura magias"
   },
   {
     "key": "combat_sim_settings_automation",
@@ -24238,7 +24238,7 @@
     "pl": "Use drag and drop to reorder NPCs",
     "fr": "Glisser-poser pour changer l'ordre des PNJs",
     "es": "Use drag and drop to reorder NPCs",
-    "pt-BR": "Use arrastar e soltar para reordenar os PNJs"
+    "pt-BR": "Use arrastar e soltar para reordenar os NPCs"
   },
   {
     "key": "combat_sim_settings_npc_reordering_method",
@@ -24248,7 +24248,7 @@
     "pl": "NPC reordering method",
     "fr": "Méthode de réarrangement des PNJs",
     "es": "NPC reordering method",
-    "pt-BR": "Método de reordenação de PNJs"
+    "pt-BR": "Método de reordenação de NPCs"
   },
   {
     "key": "combat_sim_settings_drag_and_drop",
@@ -24288,7 +24288,7 @@
     "pl": "NPC study values",
     "fr": "Difficultés d'Analyse des PNJs",
     "es": "NPC study values",
-    "pt-BR": "Valores de estudo PNJ"
+    "pt-BR": "Valores de estudo NPC"
   },
   {
     "key": "combat_sim_settings_study_values_default",
@@ -24338,7 +24338,7 @@
     "pl": "Start by clicking on the \"Select NPCs\" button on top",
     "fr": "Commencez par cliquer sur le boutton \"Sélectionner PNJs\" en haut",
     "es": "Start by clicking on the \"Select NPCs\" button on top",
-    "pt-BR": "Comece clicando no botão \"Selecionar PNJs\" no topo"
+    "pt-BR": "Comece clicando no botão \"Selecionar NPCs\" no topo"
   },
   {
     "key": "combat_sim_no_npc_selected_helper_desktop",
@@ -24348,7 +24348,7 @@
     "pl": "Start by clicking on the desired NPC from the list on the left",
     "fr": "Commencez par cliquer sur le PNJ de votre choix sur la liste à gauche",
     "es": "Start by clicking on the desired NPC from the list on the left",
-    "pt-BR": "Comece clicando no PNJ desejado na lista à esquerda"
+    "pt-BR": "Comece clicando no NPC desejado na lista à esquerda"
   },
   {
     "key": "combat_sim_sheet",
@@ -24418,7 +24418,7 @@
     "pl": "Nie możesz wybrać więcej niż 30 BNów",
     "fr": "Vous ne pouvez pas sélectionner plus de 30 PNJs.",
     "es": "No puedes seleccionar más de 30 PNJs",
-    "pt-BR": "Você não pode selecionar mais de 30 PNJs."
+    "pt-BR": "Você não pode selecionar mais de 30 NPCs."
   },
   {
     "key": "seconds_short",

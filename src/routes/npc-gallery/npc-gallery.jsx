@@ -40,6 +40,7 @@ import {
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
+import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
 // import NpcUgly from "../../components/npc/Ugly";
 import {
   ContentCopy,
@@ -212,6 +213,15 @@ function Personal({ user }) {
 
     // Update the URL to remove all query parameters
     navigate(location.pathname, { replace: true });
+  };
+
+  const [creating, setCreating] = useState(false);
+
+  // Cria a partir do assistente e abre o editor do NPC novo.
+  const createNpc = async (npcData) => {
+    const ref = collection(firestore, "npc-personal");
+    const res = await addDoc(ref, { ...npcData, uid: user.uid });
+    if (res?.id) goTo(`/npc-gallery/${res.id}`);
   };
 
   const addNpc = async function () {
@@ -596,10 +606,11 @@ function Personal({ user }) {
                 fullWidth
                 variant="contained"
                 startIcon={<HistoryEdu />}
-                onClick={addNpc}
+                onClick={() => setCreating(true)}
               >
-                {t("Create NPC")}
+                Criar NPC
               </Button>
+              <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
             </Grid>
             <Grid item xs={12} md={3} sx={{ display: "flex" }}>
               <ExportAllNPCs
