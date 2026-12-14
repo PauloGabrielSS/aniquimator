@@ -104,6 +104,9 @@ function StylePicker() {
     { id: "celeste", name: "Celeste", hint: "Estrelas e constelações" },
     { id: "draconico", name: "Dracônico", hint: "Escamas sobrepostas" },
     { id: "tapecaria", name: "Tapeçaria", hint: "Losangos costurados" },
+    { id: "cartas", name: "Cartas", hint: "Naipes de baralho" },
+    { id: "runico", name: "Rúnico", hint: "Runas entalhadas" },
+    { id: "mare", name: "Maré", hint: "Ondas do mar" },
   ];
   // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
   const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
@@ -136,6 +139,24 @@ function StylePicker() {
       size: "24px 24px",
       head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg stroke='%23000' fill='none'%3E%3Cpath d='M0 7H14M7 0V14' stroke-width='2' stroke-opacity='0.55'/%3E%3Cpath d='M0 2.5H14M2.5 0V14' stroke-width='0.7'/%3E%3C/g%3E%3C/svg%3E\")",
       headSize: "8px 8px",
+    },
+    cartas: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%23000'%3E%3Cpath transform='translate%286 6%29 rotate%280 5 5%29 scale%281%29' d='M5 9C2 6.5 0 4.8 0 2.8C0 1.2 1.2 0 2.7 0C3.7 0 4.5 0.6 5 1.4C5.5 0.6 6.3 0 7.3 0C8.8 0 10 1.2 10 2.8C10 4.8 8 6.5 5 9Z'/%3E%3Cpath transform='translate%2838 6%29 rotate%280 5 5%29 scale%281%29' d='M5 0C8 3 10 4.6 10 6.4C10 7.8 8.9 8.8 7.6 8.8C6.8 8.8 6 8.4 5.6 7.8L6.4 10H3.6L4.4 7.8C4 8.4 3.2 8.8 2.4 8.8C1.1 8.8 0 7.8 0 6.4C0 4.6 2 3 5 0Z'/%3E%3Cg transform='translate%2822 38%29 scale%281%29'%3E%3Ccircle cx='5' cy='2.5' r='2.3'/%3E%3Ccircle cx='2.5' cy='6' r='2.3'/%3E%3Ccircle cx='7.5' cy='6' r='2.3'/%3E%3Cpath d='M4.3 6.5L3.6 10H6.4L5.7 6.5Z'/%3E%3C/g%3E%3Cpath transform='translate%2848 38%29 rotate%280 5 5%29 scale%281%29' d='M5 0L9 5L5 10L1 5Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23000' stroke-width='0.7' stroke-dasharray='1.5 2.5'%3E%3Crect x='1.5' y='1.5' width='29' height='29' rx='4'/%3E%3Crect x='33.5' y='33.5' width='29' height='29' rx='4'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "32px 32px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cg fill='%23000'%3E%3Cpath transform='translate%282 4%29 rotate%280 5 5%29 scale%280.9%29' d='M5 9C2 6.5 0 4.8 0 2.8C0 1.2 1.2 0 2.7 0C3.7 0 4.5 0.6 5 1.4C5.5 0.6 6.3 0 7.3 0C8.8 0 10 1.2 10 2.8C10 4.8 8 6.5 5 9Z'/%3E%3Cpath transform='translate%2820 4%29 rotate%280 5 5%29 scale%280.9%29' d='M5 0C8 3 10 4.6 10 6.4C10 7.8 8.9 8.8 7.6 8.8C6.8 8.8 6 8.4 5.6 7.8L6.4 10H3.6L4.4 7.8C4 8.4 3.2 8.8 2.4 8.8C1.1 8.8 0 7.8 0 6.4C0 4.6 2 3 5 0Z'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "18px 9px",
+    },
+    runico: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='64'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4V22M6 8L13 4M6 13L13 9'/%3E%3Cpath d='M38 4V22M38 12L32 5M38 12L44 5'/%3E%3Cpath d='M64 4L58 13L64 22'/%3E%3Cpath d='M20 34L26 40L20 46L14 40Z M14 40L10 52M26 40L30 52'/%3E%3Cpath d='M50 34V56M44 40L50 34L56 40'/%3E%3Cpath d='M4 46L10 34L16 46M4 58L10 46L16 58' stroke-width='0'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='26' cy='14' r='1'/%3E%3Ccircle cx='66' cy='44' r='1'/%3E%3Ccircle cx='36' cy='58' r='1'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "36px 32px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='16'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2V14M4 5L8 2.5M4 8.5L8 6'/%3E%3Cpath d='M19 2V14M19 7L15.5 3M19 7L22.5 3'/%3E%3C/g%3E%3C/svg%3E\")",
+      headSize: "15px 8px",
+    },
+    mare: {
+      bg: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M0 6Q12 -2 24 6T48 6' stroke-width='1.4'/%3E%3Cpath d='M0 18Q12 10 24 18T48 18' stroke-width='0.8' stroke-dasharray='2 3'/%3E%3C/g%3E%3C/svg%3E\")",
+      size: "24px 12px",
+      head: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5Q5 0 10 5T20 5' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E\")",
+      headSize: "10px 5px",
     },
   };
   return (
