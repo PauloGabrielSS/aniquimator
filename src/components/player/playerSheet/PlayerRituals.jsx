@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
@@ -261,9 +262,9 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                   <ClockIcon className="size-4" /> Relógio de {clock}
                 </Button>
               )}
-              <Button size="sm" onClick={doRoll} disabled={can && lack}>
+              <LiquidButton size="sm" onClick={doRoll} disabled={can && lack}>
                 <Dices className="size-4" /> Rolar teste (ND {nd})
-              </Button>
+              </LiquidButton>
             </div>
           </div>
           {can && lack && <span className="text-xs font-medium text-red-500">PM insuficientes para este ritual.</span>}

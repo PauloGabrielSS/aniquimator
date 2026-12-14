@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Snail,
@@ -11,6 +13,7 @@ import {
   Shield,
   Sparkles,
   Zap,
+  Dices,
   Heart,
   Droplet,
   Backpack,
@@ -85,35 +88,55 @@ export function BoneBroken({ className, ...props }) {
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 function LevelBadge({ level, exp }) {
   const maxed = (level ?? 0) >= 50;
-  const pct = maxed ? 100 : Math.min(100, Math.max(0, ((exp || 0) / 10) * 100));
-  const ready = !maxed && (exp || 0) >= 10;
+  const xp = Math.max(0, exp || 0);
+  const pct = maxed ? 100 : Math.min(100, (xp / 10) * 100);
+  const ready = !maxed && xp >= 10;
+  // Quanto mais perto de subir, mais visível: discreto → âmbar → âmbar com brilho → verde pulsando.
+  const tier = maxed ? "max" : ready ? "ready" : xp >= 7 ? "near" : xp >= 4 ? "mid" : "start";
+  const stroke = {
+    start: "stroke-primary-foreground/45",
+    mid: "stroke-amber-300/80",
+    near: "stroke-amber-400",
+    ready: "stroke-emerald-400",
+    max: "stroke-primary-foreground/60",
+  }[tier];
+  const glow = {
+    near: "drop-shadow(0 0 2px rgb(251 191 36 / 0.55))",
+    ready: "drop-shadow(0 0 4px rgb(52 211 153 / 0.75))",
+  }[tier];
   return (
     <span
-      className="relative inline-flex shrink-0 p-[4px]"
-      title={maxed ? "Nível máximo" : `${exp || 0}/10 EXP${ready ? " — pronto para subir!" : ` · faltam ${10 - (exp || 0)} para o nível ${(level ?? 0) + 1}`}`}
+      className={cn("relative inline-flex shrink-0 rounded-lg", tier === "ready" && "aq-level-ready")}
+      title={maxed ? "Nível máximo" : `${xp}/10 EXP${ready ? " — pronto para subir!" : ` · faltam ${10 - xp} para o nível ${(level ?? 0) + 1}`}`}
       role="progressbar"
       aria-label="EXP até o próximo nível"
       aria-valuemin={0}
       aria-valuemax={10}
-      aria-valuenow={Math.min(exp || 0, 10)}
+      aria-valuenow={Math.min(xp, 10)}
     >
-      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
-        <rect x="1.5" y="1.5" style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }} rx="11" className="fill-none stroke-muted-foreground/25" strokeWidth="3" />
+      <span className="relative rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground">Nível {level}</span>
+      {/* A barra de EXP é a própria borda da pílula do nível. */}
+      <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden style={glow ? { filter: glow } : undefined}>
         <rect
-          x="1.5"
-          y="1.5"
-          style={{ width: "calc(100% - 3px)", height: "calc(100% - 3px)" }}
-          rx="11"
+          x="1"
+          y="1"
+          rx="7"
+          style={{ width: "calc(100% - 2px)", height: "calc(100% - 2px)" }}
+          className="fill-none stroke-primary-foreground/12"
+          strokeWidth="2"
+        />
+        <rect
+          x="1"
+          y="1"
+          rx="7"
+          style={{ width: "calc(100% - 2px)", height: "calc(100% - 2px)" }}
           pathLength="100"
           strokeDasharray={`${pct} 100`}
           strokeLinecap="round"
-          className={cn("fill-none transition-[stroke-dasharray] duration-700", ready ? "stroke-emerald-400" : "stroke-amber-400")}
-          strokeWidth="3"
+          className={cn("fill-none transition-[stroke-dasharray,stroke] duration-700", stroke, tier === "ready" && "aq-level-ready-stroke")}
+          strokeWidth={tier === "start" ? 1.5 : 2}
         />
       </svg>
-      <span className={cn("relative rounded-lg bg-primary px-2.5 py-1 text-sm font-semibold text-primary-foreground", ready && "animate-pulse")}>
-        Nível {level}
-      </span>
     </span>
   );
 }
@@ -190,9 +213,18 @@ function StatusStrip({ active, statuses, effects, crisis }) {
           {items.map((it) => {
             const Icon = it.icon || Sparkles;
             return (
-              <span key={it.key} title={it.hint ? `${it.label}: ${it.hint}` : it.label} className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold", it.cls)}>
-                <Icon className="size-3.5" /> {it.label}
-              </span>
+              <Hint key={it.key} title={it.label} lines={it.hint ? [it.hint] : []}>
+                <span
+                  tabIndex={0}
+                  aria-label={it.hint ? `${it.label}: ${it.hint}` : it.label}
+                  className={cn(
+                    "grid size-7 cursor-help place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
+                    it.cls
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                </span>
+              </Hint>
             );
           })}
         </div>
@@ -425,7 +457,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
           </div>
           <div className="hidden grid-cols-3 gap-2 sm:grid">
-            <DefenseTiles d={d} />
+            <DefenseTiles d={d} sizes={sizes} player={player} />
           </div>
 
           <div className="flex flex-wrap gap-1.5 text-xs">
@@ -448,7 +480,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
         </div>
         <div className="col-span-2 grid grid-cols-3 gap-2 sm:hidden">
-          <DefenseTiles d={d} />
+          <DefenseTiles d={d} sizes={sizes} player={player} />
         </div>
 
         {/* ---------- Barras (lado direito) ---------- */}
@@ -466,17 +498,17 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             lines={[...d.maxes.hp, `Crise: ${d.crisisValue} PV ou menos.`]}
           >
             <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
+              <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
             </div>
           </Hint>
           <Hint side="left" title={`PM máximos: ${mp.max}`} lines={d.maxes.mp}>
             <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
+              <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
             </div>
           </Hint>
           <Hint side="left" title={`PI máximos: ${ip.max}`} lines={[...d.maxes.ip, "Gastos para usar itens (poções, elixires…)."]}>
             <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
+              <AnimatedStatBar kind="ip" label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
             </div>
           </Hint>
           {counters.map((c) => (
@@ -766,7 +798,82 @@ function AttrTiles({ d, selection = [], onToggle }) {
   });
 }
 
-function DefenseTiles({ d }) {
+/** Iniciativa clicável: rola DES + AST + bônus de iniciativa (Livro Básico, conflitos). */
+function InitiativeTile({ d, sizes, player }) {
+  const [open, setOpen] = useState(false);
+  const [res, setRes] = useState(null);
+  const mod = d.init.value || 0;
+  const roll = () => {
+    const r = rollDice(
+      [
+        { attr: "DES", size: sizes.DES },
+        { attr: "AST", size: sizes.AST },
+      ],
+      mod
+    );
+    setRes({ ...r, id: Date.now() });
+    shareRoll(player, {
+      title: "Iniciativa",
+      text: mod ? `Bônus de iniciativa: **${mod > 0 ? "+" : ""}${mod}**` : undefined,
+      dice: r.dice,
+      total: r.total,
+      totalLabel: "Iniciativa",
+      critSuccess: r.critSuccess,
+      critFail: r.critFail,
+    });
+  };
+  return (
+    <Popover open={open} onOpenChange={(v) => (setOpen(v), v || setRes(null))}>
+      <Hint title={`Iniciativa: ${mod > 0 ? "+" : ""}${mod} · clique para rolar`} lines={d.init.parts}>
+        <PopoverTrigger asChild>
+          <Tile
+            label="INIC"
+            icon={Zap}
+            value={(mod > 0 ? "+" : "") + mod}
+            role="button"
+            aria-label="Rolar iniciativa"
+            className="cursor-pointer active:scale-[0.97]"
+          />
+        </PopoverTrigger>
+      </Hint>
+      <PopoverContent className="tw w-64 p-3" align="center">
+        <p className="text-sm font-semibold">Iniciativa</p>
+        <p className="text-xs text-muted-foreground">
+          DES d{sizes.DES} + AST d{sizes.AST}
+          {mod ? ` ${mod > 0 ? "+" : "−"} ${Math.abs(mod)}` : ""}. Os detalhes do bônus aparecem ao passar o mouse.
+        </p>
+        <AnimatePresence mode="wait">
+          {res && (
+            <motion.div
+              key={res.id}
+              initial={{ opacity: 0, y: 6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className={cn(
+                "mt-3 flex items-center justify-between rounded-xl border px-3 py-2",
+                res.critSuccess && "border-amber-500/60 bg-amber-500/10",
+                res.critFail && "border-rose-500/60 bg-rose-500/10"
+              )}
+            >
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {res.dice.map((x) => x.value).join(" + ")}
+                {mod ? ` ${mod > 0 ? "+" : "−"} ${Math.abs(mod)}` : ""}
+              </span>
+              <span className="text-2xl font-bold tabular-nums">{res.total}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {res?.critSuccess && <p className="mt-1 text-center text-xs font-semibold text-amber-600 dark:text-amber-400">Crítico!</p>}
+        {res?.critFail && <p className="mt-1 text-center text-xs font-semibold text-rose-600 dark:text-rose-400">Falha crítica</p>}
+        <LiquidButton className="mt-3 w-full" onClick={roll}>
+          <Dices /> {res ? "Rolar de novo" : "Rolar iniciativa"}
+        </LiquidButton>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function DefenseTiles({ d, sizes, player }) {
   return (
     <>
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor."]}>
@@ -775,9 +882,13 @@ function DefenseTiles({ d }) {
       <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor."]}>
         <Tile label="DEF M." icon={Sparkles} value={d.mdef.value} />
       </Hint>
-      <Hint title={`Iniciativa: ${d.init.value > 0 ? "+" : ""}${d.init.value}`} lines={d.init.parts}>
-        <Tile label="INIC" icon={Zap} value={(d.init.value > 0 ? "+" : "") + d.init.value} />
-      </Hint>
+      {sizes && player ? (
+        <InitiativeTile d={d} sizes={sizes} player={player} />
+      ) : (
+        <Hint title={`Iniciativa: ${d.init.value > 0 ? "+" : ""}${d.init.value}`} lines={d.init.parts}>
+          <Tile label="INIC" icon={Zap} value={(d.init.value > 0 ? "+" : "") + d.init.value} />
+        </Hint>
+      )}
     </>
   );
 }

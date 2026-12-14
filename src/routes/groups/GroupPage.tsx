@@ -496,8 +496,22 @@ export default function GroupPage() {
                         {e.text && <p className="line-clamp-2 text-xs text-muted-foreground">{e.text}</p>}
                       </div>
                       {can && (
-                        <Button variant="ghost" size="icon-xs" aria-label="Remover efeito" onClick={() => removeGroupEffect(group.id, e.id).catch((err: Error) => toast.error(err.message))}>
-                          <X />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 shrink-0 px-2 text-muted-foreground hover:text-destructive"
+                          onClick={() =>
+                            ask(
+                              `Remover “${e.title}”?`,
+                              `O efeito sai da ficha de ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`,
+                              async () => {
+                                await removeGroupEffect(group.id, e.id);
+                                toast.success("Efeito removido");
+                              }
+                            )
+                          }
+                        >
+                          <Trash2 /> Remover
                         </Button>
                       )}
                     </li>

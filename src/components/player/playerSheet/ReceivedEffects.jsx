@@ -1,5 +1,16 @@
-import React from "react";
-import { Sparkles, X } from "lucide-react";
+import React, { useState } from "react";
+import { Sparkles, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { removeGroupEffect } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
@@ -9,6 +20,7 @@ import { toast } from "@/components/shell/toast";
  * danças, símbolos…). Quem aplicou, o dono da ficha e o mestre podem remover.
  */
 export default function ReceivedEffects({ effects = [], uid }) {
+  const [confirm, setConfirm] = useState(null); // efeito a remover
   if (!effects.length) return null;
   return (
     <div className="tw mt-3">
@@ -32,20 +44,46 @@ export default function ReceivedEffects({ effects = [], uid }) {
                   {e.text && <p className="mt-1 whitespace-pre-line text-sm text-foreground/85">{e.text}</p>}
                 </div>
                 {can && (
-                  <button
-                    type="button"
-                    onClick={() => removeGroupEffect(e.groupId, e.id).catch((err) => toast.error(err.message))}
-                    className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirm(e)}
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
                     title="Remover efeito (acabou)"
                   >
-                    <X className="size-4" />
-                  </button>
+                    <Trash2 className="size-3.5" /> Remover
+                  </Button>
                 )}
               </li>
             );
           })}
         </ul>
       </SectionCard>
+      <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>
+        <AlertDialogContent className="tw">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover “{confirm?.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O efeito some desta ficha e da lista da mesa para todo mundo. Use quando ele tiver acabado.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => {
+                const e = confirm;
+                setConfirm(null);
+                removeGroupEffect(e.groupId, e.id)
+                  .then(() => toast.success("Efeito removido"))
+                  .catch((err) => toast.error(err.message));
+              }}
+            >
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

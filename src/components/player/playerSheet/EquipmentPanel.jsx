@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
 import { Feather } from "lucide-react";
@@ -239,9 +240,9 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                               <TooltipContent>Trocar forma</TooltipContent>
                             </Tooltip>
                           )}
-                          <Button onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
+                          <LiquidButton onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
                             <Dices /> Rolar
-                          </Button>
+                          </LiquidButton>
                         </div>
                       )}
                     </div>
@@ -443,9 +444,9 @@ function RollDialog({ roll, onClose, onReroll, t, fp, onFabula }) {
                     <Button variant="ghost" onClick={onClose}>
                       Fechar
                     </Button>
-                    <Button onClick={onReroll}>
+                    <LiquidButton onClick={onReroll}>
                       <RotateCcw /> Rolar de novo
-                    </Button>
+                    </LiquidButton>
                   </div>
                 </motion.div>
               )}

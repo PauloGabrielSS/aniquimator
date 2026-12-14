@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CLOUD_AVAILABLE } from "@local-db/config";
 import ThemePanel, { ModeSwitch } from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
+import ThemeToggler from "./ThemeToggler";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
@@ -122,6 +123,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
         <div className={cn("flex items-center gap-1", !extra && "ml-auto")}>
           <SaveStatus />
           <GuestBadge />
+          <ThemeToggler />
           <ThemePanel />
           <NotificationBell />
           <AccountMenu />

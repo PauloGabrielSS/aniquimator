@@ -18,8 +18,18 @@ import { cn } from "@/lib/utils";
  * Só anima transform/opacity/width de elementos pequenos; respeita
  * "reduzir movimento" do sistema.
  */
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className }) {
+// Aviso de recurso baixo (≤ 25%) ou esgotado, com um efeito próprio para cada um.
+const LOW = {
+  hp: { low: "Crítico", empty: "Sem PV", bar: "aq-low-hp", icon: "aq-low-hp-icon", chip: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
+  mp: { low: "Mana baixa", empty: "Sem PM", bar: "aq-low-mp", icon: "aq-low-mp-icon", chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  ip: { low: "Poucos PI", empty: "Sem PI", bar: "aq-low-ip", icon: "aq-low-ip-icon", chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+};
+
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind }) {
   const reduce = useReducedMotion();
+  const ratio = max > 0 ? value / max : 1;
+  const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
+  const low = lowState ? LOW[kind] : null;
   const pct = (v) => (max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0);
 
   const prev = useRef(value);
@@ -69,11 +79,24 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
   }, [value, max]);
 
   return (
-    <div className={cn("relative", className)} data-slot="stat-bar">
+    <div className={cn("relative", className)} data-slot="stat-bar" data-low={lowState || undefined}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground">
-          {Icon && <Icon className="size-3.5" style={{ color }} />}
+          {Icon && <Icon className={cn("size-3.5", low && low.icon)} style={{ color }} />}
           {label}
+          <AnimatePresence>
+            {low && (
+              <motion.span
+                key={lowState}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                className={cn("rounded-full px-1.5 text-[9px] font-bold uppercase leading-4 tracking-wide", low.chip)}
+              >
+                {lowState === "empty" ? low.empty : low.low}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </span>
         <span className="relative text-sm font-semibold tabular-nums text-foreground">
           {display}
@@ -98,7 +121,8 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
         </span>
       </div>
       <motion.div
-        className="relative h-2.5 overflow-hidden rounded-full bg-muted"
+        className={cn("relative h-2.5 overflow-hidden rounded-full bg-muted", low && low.bar)}
+        style={{ "--bar-color": color }}
         animate={
           pulse && !reduce
             ? { scale: pulse === "down" ? [1, 1.02, 1] : [1, 1.015, 1] }
