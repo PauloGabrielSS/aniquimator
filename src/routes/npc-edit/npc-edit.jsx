@@ -51,6 +51,47 @@ import { moderators } from "../../libs/userGroups";
 import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { NpcProvider } from "../../components/npc/NpcContext";
+import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
+import { RANK_LABEL } from "../../components/npc/NpcCard";
+import { Button } from "@/components/ui/button";
+import {
+  Copy as CopyIcon,
+  Download as DownloadIcon,
+  ListChecks,
+  Percent,
+  ScrollText,
+  Share2,
+  ShieldHalf,
+  Sparkles,
+  Swords,
+} from "lucide-react";
+
+const NPC_SECTIONS = [
+  { id: "npc-basico", label: "Básico", icon: ScrollText },
+  { id: "npc-afinidades", label: "Afinidades", icon: ShieldHalf },
+  { id: "npc-ataques", label: "Ataques", icon: Swords },
+  { id: "npc-magias", label: "Magias", icon: Sparkles },
+  { id: "npc-acoes", label: "Ações e regras", icon: ListChecks },
+  { id: "npc-chance", label: "Chance de acerto", icon: Percent },
+];
+
+/** Seção do editor de NPC (card com título e âncora para os atalhos). */
+function NpcSection({ id, icon: Icon, title, subtitle, children }) {
+  return (
+    <section id={id} data-slot="section-card" className="scroll-mt-32 overflow-hidden rounded-2xl border bg-card text-card-foreground">
+      <header className="tw flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-semibold leading-tight">{title}</h3>
+          {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+        </div>
+      </header>
+      <div className="npc-section-body px-4 py-4 sm:px-5">{children}</div>
+    </section>
+  );
+}
 
 export default function NpcEdit() {
   const { t } = useTranslate(); // Translation hook
@@ -247,227 +288,122 @@ export default function NpcEdit() {
             Moderator view
           </Alert>
         )}
-        <Grid container spacing={2}>
-          {/* NPC Pretty Display (Left-side Grid Item) */}
-          <Grid item xs={12} md={8}>
-            <NpcPretty
-              npc={npcTemp}
-              ref={prettyRef}
-              npcImage={npcTemp.imgurl}
-              collapse={true}
-            />
-          </Grid>
+        <div>
+          {/* Cabeçalho: nome, resumo e ações */}
+          <div className="tw mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-muted-foreground">NPC's</p>
+              <h1 className="truncate text-2xl font-semibold tracking-tight">{npcTemp.name || "Sem nome"}</h1>
+              <p className="text-sm text-muted-foreground">
+                Nv. {npcTemp.lvl ?? 5} · {t(npcTemp.species || "Beast")} · {t(RANK_LABEL[npcTemp.rank || "soldier"] || "Soldier")}
+                {npcTemp.villain ? ` · ${t(`${npcTemp.villain}_villain`)}` : ""}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button variant="outline" size="sm" onClick={DownloadImage}>
+                <DownloadIcon /> Imagem
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => shareNpc(npc.id)}>
+                <Share2 /> Copiar link
+              </Button>
+              <Export name={`${npc.name}`} dataType="npc" data={npc} />
+              {user && user.uid !== npc.uid && (
+                <Button size="sm" onClick={() => copyNpc(npcTemp)}>
+                  <CopyIcon /> Copiar e editar
+                </Button>
+              )}
+            </div>
+          </div>
 
-          {/* Skills, Controls and Publish (Right-side Grid Item) */}
-          <Grid item xs={12} md={4}>
-            {/* Skill Points */}
-            <ExplainSkills npc={npcTemp} />
-            <Divider sx={{ my: 1 }} />
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0">
+              <NpcPretty npc={npcTemp} ref={prettyRef} npcImage={npcTemp.imgurl} collapse={true} />
+            </div>
+            <aside className="space-y-3 lg:sticky lg:top-20">
+              <NpcSkillMeter npc={npcTemp} />
+              <div className="rounded-2xl border bg-card p-3">
+                <EditPublish
+                  npc={npcTemp}
+                  setNpc={setNpcTemp}
+                  user={user}
+                  isModerator={isModerator}
+                  checkedRules={checkedRules}
+                  rulesDialogOpen={rulesDialogOpen}
+                  handleDialogOpen={handleDialogOpen}
+                  handleDialogClose={handleDialogClose}
+                  handleCheckboxChange={handleCheckboxChange}
+                  publish={publish}
+                  unPublish={unPublish}
+                  updatePublishLanguage={updatePublishLanguage}
+                  isUpdated={isUpdated}
+                />
+              </div>
+              {user && user.uid === npc.uid && (
+                <div className="rounded-2xl border bg-card p-3">
+                  <TagList npc={npcTemp} setNpc={setNpcTemp} />
+                </div>
+              )}
+            </aside>
+          </div>
 
-            {/* Download NPC Sheet Button */}
-            <Tooltip title={t("Download as Image")}>
-              <IconButton onClick={DownloadImage}>
-                <Download />
-              </IconButton>
-            </Tooltip>
+          {user && user.uid === npc.uid && (
+            <>
+              {/* Atalhos para as seções */}
+              <nav className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3 flex gap-1 overflow-x-auto rounded-xl border bg-background/90 p-1 backdrop-blur" aria-label="Seções do NPC">
+                {NPC_SECTIONS.map((sec) => (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => document.getElementById(sec.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <sec.icon className="size-3.5" /> {sec.label}
+                  </button>
+                ))}
+              </nav>
 
-            {/* Share URL Button */}
-            <Tooltip title={t("Share URL")}>
-              <IconButton onClick={() => shareNpc(npc.id)}>
-                <Share />
-              </IconButton>
-            </Tooltip>
+              <div className="space-y-4 pb-24">
+                <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
+                  <EditBasics npc={npcTemp} setNpc={setNpcTemp} />
+                </NpcSection>
 
-            {/* Export NPC Data */}
-            <Export name={`${npc.name}`} dataType="npc" data={npc} />
+                <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <div>
+                      <ExplainAffinities npc={npcTemp} />
+                      <EditAffinities npc={npcTemp} setNpc={setNpcTemp} />
+                    </div>
+                    <div>
+                      <EditExtra npc={npcTemp} setNpc={setNpcTemp} />
+                    </div>
+                  </div>
+                </NpcSection>
 
-            {/* Copy and Edit Button, shown only if user is not the creator */}
-            {user && user.uid !== npc.uid && (
-              <Tooltip title={t("Copy and Edit Sheet")} placement="bottom">
-                <IconButton
-                  aria-label="duplicate"
-                  onClick={() => copyNpc(npcTemp)}
-                >
-                  <ContentCopy />
-                </IconButton>
-              </Tooltip>
-            )}
-
-            <Divider sx={{ my: 1 }} />
-
-            {/* NPC sharing options */}
-            <EditPublish
-              npc={npcTemp}
-              setNpc={setNpcTemp}
-              user={user}
-              isModerator={isModerator}
-              checkedRules={checkedRules}
-              rulesDialogOpen={rulesDialogOpen}
-              handleDialogOpen={handleDialogOpen}
-              handleDialogClose={handleDialogClose}
-              handleCheckboxChange={handleCheckboxChange}
-              publish={publish}
-              unPublish={unPublish}
-              updatePublishLanguage={updatePublishLanguage}
-              isUpdated={isUpdated}
-            />
-            {/* Tags Section */}
-            {user && user.uid === npc.uid && (
-              <>
-                <Divider sx={{ my: 1 }} />
-                <TagList npc={npcTemp} setNpc={setNpcTemp} />
-                {/*TEST BUTTON <Button onClick={() => console.log(npcTemp)} variant="contained">Log Temp NPC Object</Button>*/}
-              </>
-            )}
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 1 }} />
-
-        {/* NPC Edit Options for Creator */}
-        {user && user.uid === npc.uid && (
-          <>
-            {/* Edit Basic Information */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <EditBasics npc={npcTemp} setNpc={setNpcTemp} />
-            </Paper>
-            <Divider sx={{ my: 1 }} />
-
-            {/* Edit Affinities and Bonuses */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <CustomHeader
-                    type="top"
-                    headerText={t("Affinity")}
-                    showIconButton={false}
-                  />
-                  <ExplainAffinities npc={npcTemp} />
-                  <EditAffinities npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-                <Grid item xs={12} md={6}>
-                  <CustomHeader
-                    type={isSmallScreen ? "middle" : "top"}
-                    headerText={t("Bonuses")}
-                    showIconButton={false}
-                  />
-                  <EditExtra npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-              </Grid>
-            </Paper>
-            <Divider sx={{ my: 1 }} />
-
-            {/* Edit Base Attacks and Weapon Attacks */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Grid container>
-                <Grid item xs={12}>
+                <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Ataques básicos e com armas">
                   <EditAttacks npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-                <Grid item xs={12}>
                   <EditWeaponAttacks npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-              </Grid>
-            </Paper>
-            <Divider sx={{ my: 1 }} />
+                </NpcSection>
 
-            {/* Edit Spells */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <EditSpells npc={npcTemp} setNpc={setNpcTemp} />
-            </Paper>
-            <Divider sx={{ my: 1 }} />
+                <NpcSection id="npc-magias" icon={Sparkles} title="Magias">
+                  <EditSpells npc={npcTemp} setNpc={setNpcTemp} />
+                </NpcSection>
 
-            {/* Edit Extra Features */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Grid container spacing={2}>
-                {/* Edit Other Actions */}
-                <Grid item xs={12} md={6}>
-                  <EditActions npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-                {/* Edit Special Rules */}
-                <Grid item xs={12} md={6}>
-                  <EditSpecial npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-                {/* Edit Rare Gear */}
-                <Grid item xs={12} md={6}>
-                  <EditRareGear npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-                {/* Edit Notes */}
-                <Grid item xs={12} md={6}>
-                  <EditNotes npc={npcTemp} setNpc={setNpcTemp} />
-                </Grid>
-              </Grid>
-            </Paper>
-            <Divider sx={{ my: 1 }} />
+                <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="Outras ações, regras especiais, equipamento raro e notas">
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <EditActions npc={npcTemp} setNpc={setNpcTemp} />
+                    <EditSpecial npc={npcTemp} setNpc={setNpcTemp} />
+                    <EditRareGear npc={npcTemp} setNpc={setNpcTemp} />
+                    <EditNotes npc={npcTemp} setNpc={setNpcTemp} />
+                  </div>
+                </NpcSection>
 
-            {/* Attack Chance Generator Section */}
-            <Paper
-              elevation={3}
-              sx={{
-                p: "15px",
-                borderRadius: "14px",
-                border: "1px solid",
-                borderColor: "divider",
-              }}
-            >
-              <Probs />
-            </Paper>
-            <Divider sx={{ my: 2, mb: 20 }} />
-          </>
-        )}
-        {/* <NpcUgly npc={npcTemp} /> */}
-        {/* Move to Top Button */}
-        <Grid style={{ position: "fixed", bottom: 15, right: 10, zIndex: 100 }}>
-          <Fade in={showScrollTop} timeout={300}>
-            <Fab
-              color="primary"
-              aria-label="move-to-top"
-              onClick={handleMoveToTop}
-              size="medium"
-            >
-              <ArrowUpward />
-            </Fab>
-          </Fade>
-        </Grid>
+                <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Simule a precisão contra uma defesa">
+                  <Probs />
+                </NpcSection>
+              </div>
+            </>
+          )}
+        </div>
         <Snackbar
           anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
           open={openShareSnackbar}

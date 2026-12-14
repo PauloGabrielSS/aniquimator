@@ -20,27 +20,32 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
 
-import {
-  IconButton,
-  Skeleton,
-  Tooltip,
-  Typography,
-  Grid,
-  Snackbar,
-  CircularProgress,
-  Paper,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Button,
-  Autocomplete,
-} from "@mui/material";
+import { Skeleton, Typography, Snackbar, Paper } from "@mui/material";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
 import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
+import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
+import PageHeader from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy as CopyIcon,
+  Download as DownloadIcon,
+  FileUp,
+  LayoutGrid,
+  Pencil,
+  Plus,
+  Rows3,
+  Search as SearchIcon,
+  Share2,
+  Skull,
+  Trash2,
+  X,
+} from "lucide-react";
 // import NpcUgly from "../../components/npc/Ugly";
 import {
   ContentCopy,
@@ -99,7 +104,21 @@ function Personal({ user }) {
   );
   const [tagSearch] = useState("");
   const [tagSort, setTagSort] = useState(searchParams.get("tagSort") || null);
-  const [collapse, setCollapse] = useState(false);
+  const [view, setViewState] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.npcView") || "cards";
+    } catch {
+      return "cards";
+    }
+  });
+  const setView = (v) => {
+    setViewState(v);
+    try {
+      localStorage.setItem("aniq.npcView", v);
+    } catch {
+      /* opcional */
+    }
+  };
   const [filteredParams, setFilteredParams] = useState(location.search || "");
 
   const fileInputRef = useRef(null);
@@ -394,351 +413,202 @@ function Personal({ user }) {
         })
     : [];
 
+  const editUrl = (id) =>
+    `/npc-gallery/${id}${filteredParams ? (filteredParams.startsWith("?") ? filteredParams : `?${filteredParams}`) : ""}`;
+
+  const exportJson = (npc) => {
+    const data = { ...npc };
+    delete data.id;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(npc.name || "npc").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "npc"}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const hasFilters = !!(name || rank || species || tagSort || sort !== "name" || direction !== "ascending");
+  const total = personalList?.length || 0;
+
   return (
-    <>
-      <div style={{ display: "flex", alignItems: "center", marginBottom: 20 }}>
-        <Paper sx={{ width: "100%", px: 2, py: 1 }}>
-          <Grid container spacing={1} sx={{ py: 1 }} justifyContent="center">
-            <Grid
-              item
-              xs={12}
-              md={3}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <TextField
-                id="outlined-basic"
-                label={t("Adversary Name")}
-                variant="outlined"
-                size="small"
-                fullWidth
-                value={name}
-                onChange={(evt) => {
-                  updateName(evt.target.value);
-                }}
-              />
-            </Grid>
+    <div>
+      <PageHeader
+        title="NPC's"
+        description={
+          loading
+            ? "Carregando…"
+            : total
+            ? `${filteredList.length === total ? total : `${filteredList.length} de ${total}`} NPC${total === 1 ? "" : "s"}`
+            : "Inimigos, aliados e criaturas da sua mesa."
+        }
+        actions={
+          <>
+            <Button variant="outline" onClick={() => fileInputRef.current.click()}>
+              <FileUp /> Importar JSON
+            </Button>
+            <ExportAllNPCs npcs={filteredList?.length > 0 ? filteredList : []} />
+            <Button onClick={() => setCreating(true)}>
+              <Plus /> Criar NPC
+            </Button>
+          </>
+        }
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        onChange={(e) => {
+          const file = e.target.files[0];
+          e.target.value = "";
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                handleFileUpload(JSON.parse(reader.result));
+              } catch (err) {
+                console.error("Error parsing JSON:", err);
+              }
+            };
+            reader.readAsText(file);
+          }
+        }}
+        style={{ display: "none" }}
+      />
+      <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
 
-            <Grid
-              item
-              xs={12}
-              md={2}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
+      {/* Filtros */}
+      <div className="tw mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2">
+        <div className="relative min-w-[200px] flex-1">
+          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={name} onChange={(e) => updateName(e.target.value)} placeholder="Buscar NPC pelo nome" className="pl-8" />
+        </div>
+        <FilterSelect value={species} onChange={updateSpecies} label="Espécie">
+          <option value="">Todas as espécies</option>
+          {["Beast", "Construct", "Demon", "Elemental", "Monster", "Plant", "Undead", "Humanoid", "Variant Humanoid"].map((s) => (
+            <option key={s} value={s}>
+              {t(s)}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect value={rank} onChange={updateRank} label="Patente">
+          <option value="">Todas as patentes</option>
+          {Object.entries(RANK_LABEL).map(([id, label]) => (
+            <option key={id} value={id}>
+              {t(label)}
+            </option>
+          ))}
+        </FilterSelect>
+        {sortedTags.length > 0 && (
+          <FilterSelect value={tagSort || ""} onChange={(v) => updateTagSort(v || null)} label="Tag">
+            <option value="">Todas as tags</option>
+            {sortedTags.map((tg) => (
+              <option key={tg} value={tg}>
+                {tg} ({tagCounts[tg]})
+              </option>
+            ))}
+          </FilterSelect>
+        )}
+        <div className="flex items-center rounded-lg border">
+          {[
+            ["name", "Nome"],
+            ["level", "Nível"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => (sort === id ? updateDirection(direction === "ascending" ? "descending" : "ascending") : updateSort(id))}
+              className={cn(
+                "flex h-9 items-center gap-1 px-2.5 text-sm first:rounded-l-lg last:rounded-r-lg",
+                sort === id ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+              title={sort === id ? "Inverter ordem" : `Ordenar por ${label.toLowerCase()}`}
             >
-              <Autocomplete
-                fullWidth
-                size="small"
-                options={sortedTags}
-                value={tagSort}
-                onChange={(event, newValue) => {
-                  updateTagSort(newValue);
-                }}
-                filterOptions={(options, { inputValue }) => {
-                  const inputValueUpper = inputValue.toUpperCase();
-                  return options.filter((option) =>
-                    option.toUpperCase().includes(inputValueUpper)
-                  );
-                }}
-                isOptionEqualToValue={(option, value) => option === value}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label={t("Tag Search")}
-                    variant="outlined"
-                    fullWidth
-                  />
-                )}
-              />
-            </Grid>
-
-            <Grid
-              item
-              xs={6}
-              md={1.5}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <FormControl fullWidth size="small">
-                <InputLabel id="rank">{t("Rank:")}</InputLabel>
-                <Select
-                  labelId="rank"
-                  id="select-rank"
-                  value={rank}
-                  label={t("Rank:")}
-                  onChange={(evt) => {
-                    updateRank(evt.target.value);
-                  }}
-                >
-                  <MenuItem value={""}>{t("All")}</MenuItem>
-                  <MenuItem value={"soldier"}>{t("Soldier")}</MenuItem>
-                  <MenuItem value={"elite"}>{t("Elite")}</MenuItem>
-                  <MenuItem value={"champion1"}>{t("Champion(1)")}</MenuItem>
-                  <MenuItem value={"champion2"}>{t("Champion(2)")}</MenuItem>
-                  <MenuItem value={"champion3"}>{t("Champion(3)")}</MenuItem>
-                  <MenuItem value={"champion4"}>{t("Champion(4)")}</MenuItem>
-                  <MenuItem value={"champion5"}>{t("Champion(5)")}</MenuItem>
-                  <MenuItem value={"champion6"}>{t("Champion(6)")}</MenuItem>
-                  <MenuItem value={"companion"}>{t("Companion")}</MenuItem>
-                  <MenuItem value={"groupvehicle"}>
-                    {t("Group Vehicle")}
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid
-              item
-              xs={6}
-              md={1.5}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <FormControl fullWidth size="small">
-                <InputLabel id="rank">{t("Species:")}</InputLabel>
-                <Select
-                  labelId="species"
-                  id="select-species"
-                  value={species}
-                  label={t("Species:")}
-                  onChange={(evt) => {
-                    updateSpecies(evt.target.value);
-                  }}
-                >
-                  <MenuItem value={""}>{t("All")}</MenuItem>
-                  <MenuItem value={"Beast"}>{t("Beast")}</MenuItem>
-                  <MenuItem value={"Construct"}>{t("Construct")}</MenuItem>
-                  <MenuItem value={"Demon"}>{t("Demon")}</MenuItem>
-                  <MenuItem value={"Elemental"}>{t("Elemental")}</MenuItem>
-                  <MenuItem value={"Humanoid"}>{t("Humanoid")}</MenuItem>
-                  <MenuItem value={"Monster"}>{t("Monster")}</MenuItem>
-                  <MenuItem value={"Plant"}>{t("Plant")}</MenuItem>
-                  <MenuItem value={"Undead"}>{t("Undead")}</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid
-              item
-              xs={5}
-              md={1.5}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <FormControl fullWidth size="small">
-                <InputLabel id="sort">{t("Sort:")}</InputLabel>
-                <Select
-                  labelId="sort"
-                  id="select-sort"
-                  value={sort}
-                  label="Sort:"
-                  onChange={(evt) => {
-                    updateSort(evt.target.value);
-                  }}
-                >
-                  <MenuItem value={"name"}>{t("Name")}</MenuItem>
-                  <MenuItem value={"level"}>{t("Level")}</MenuItem>
-                  <MenuItem value={"publishedAt"}>
-                    {t("Published Date")}
-                  </MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid
-              item
-              xs={5}
-              md={1.5}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <FormControl fullWidth size="small">
-                <InputLabel id="direction">{t("Direction:")}</InputLabel>
-                <Select
-                  labelId="direction"
-                  id="select-direction"
-                  value={direction}
-                  label="direction:"
-                  onChange={(evt) => {
-                    updateDirection(evt.target.value);
-                  }}
-                >
-                  <MenuItem value={"ascending"}>{t("Ascending")}</MenuItem>
-                  <MenuItem value={"descending"}>{t("Descending")}</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid
-              item
-              xs={2}
-              md={1}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <Tooltip title={t("clear_search_filters")} placement="top">
-                <Button
-                  onClick={clearSearchFilters}
-                  variant="outlined"
-                  fullWidth
-                  sx={{
-                    height: "100%",
-                    padding: 0, // Remove default padding
-                    minWidth: 0, // Ensure the button doesn't enforce a minimum width
-                  }}
-                >
-                  <DeleteSweepIcon />
-                </Button>
-              </Tooltip>
-            </Grid>
-            <Grid
-              item
-              xs={12}
-              md={4}
-              alignItems="center"
-              justifyContent="center"
-              sx={{ display: "flex" }}
-            >
-              <Button
-                fullWidth
-                variant="contained"
-                startIcon={<HistoryEdu />}
-                onClick={() => setCreating(true)}
-              >
-                Criar NPC
-              </Button>
-              <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
-            </Grid>
-            <Grid item xs={12} md={3} sx={{ display: "flex" }}>
-              <ExportAllNPCs
-                npcs={filteredList?.length > 0 ? filteredList : []}
-              />
-            </Grid>
-
-            <Grid item xs={12} md={3}>
-              <Button
-                variant="outlined"
-                startIcon={<UploadFile />}
-                fullWidth
-                onClick={() => fileInputRef.current.click()}
-              >
-                {t("Add NPC from JSON")}
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      try {
-                        const result = JSON.parse(reader.result);
-                        handleFileUpload(result);
-                      } catch (err) {
-                        console.error("Error parsing JSON:", err);
-                      }
-                    };
-                    reader.readAsText(file);
-                  }
-                }}
-                style={{ display: "none" }}
-              />
-            </Grid>
-            <Grid
-              item
-              xs={12}
-              md={2}
-              alignItems="center"
-              sx={{ display: "flex" }}
-            >
-              <Button
-                variant="outlined"
-                fullWidth
-                startIcon={collapse ? <ExpandLess /> : <ExpandMore />}
-                onClick={() => {
-                  setCollapse(!collapse);
-                }}
-              >
-                {collapse ? t("Collapse") : t("Expand")}
-              </Button>
-            </Grid>
-            <Grid item xs={12}>
-              <Typography variant="h6" align="center" mt={1} mb={-1}>
-                {t("filtered_npc_count") + " " + filteredList?.length}
-              </Typography>
-            </Grid>
-          </Grid>
-        </Paper>
+              {label}
+              {sort === id && (direction === "ascending" ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />)}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center rounded-lg border" role="group" aria-label="Visualização">
+          <button
+            type="button"
+            onClick={() => setView("cards")}
+            className={cn("grid size-9 place-items-center rounded-l-lg", view === "cards" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+            title="Cartões"
+            aria-pressed={view === "cards"}
+          >
+            <LayoutGrid className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("sheets")}
+            className={cn("grid size-9 place-items-center rounded-r-lg", view === "sheets" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+            title="Fichas completas"
+            aria-pressed={view === "sheets"}
+          >
+            <Rows3 className="size-4" />
+          </button>
+        </div>
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={clearSearchFilters}>
+            <X /> Limpar
+          </Button>
+        )}
       </div>
 
-      {isMobile ? (
-        <div>
-          {filteredList?.map((npc, i) => {
-            return (
-              <Npc
-                key={i}
-                npc={npc}
-                copyNpc={copyNpc}
-                deleteNpc={deleteNpc}
-                shareNpc={shareNpc}
-                collapseGet={collapse}
-                filterParams={filteredParams}
-              />
-            );
-          })}
+      {loading && !personalList ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-2xl bg-muted" />
+          ))}
+        </div>
+      ) : !total ? (
+        <div className="tw flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
+          <Skull className="size-10 text-muted-foreground/50" />
+          <div>
+            <p className="font-semibold">Nenhum NPC ainda</p>
+            <p className="text-sm text-muted-foreground">Crie o primeiro com o assistente ou importe um JSON.</p>
+          </div>
+          <Button onClick={() => setCreating(true)}>
+            <Plus /> Criar NPC
+          </Button>
+        </div>
+      ) : !filteredList.length ? (
+        <div className="tw rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+          Nenhum NPC com esses filtros.{" "}
+          <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={clearSearchFilters}>
+            Limpar filtros
+          </button>
+        </div>
+      ) : view === "cards" ? (
+        <div className="tw grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredList.map((npc, i) => (
+            <NpcCard
+              key={npc.id}
+              npc={npc}
+              index={i}
+              onOpen={() => navigate(editUrl(npc.id))}
+              onCopy={() => copyNpc(npc)()}
+              onDelete={() => deleteNpc(npc)()}
+              onShare={() => shareNpc(npc.id)}
+              onExport={() => exportJson(npc)}
+            />
+          ))}
         </div>
       ) : (
-        <div
-          style={{ display: "flex", flexDirection: "row-reverse", rowGap: 30 }}
-        >
-          <div style={{ marginLeft: 10, width: "50%" }}>
-            {filteredList?.map((npc, i) => {
-              if (i % 2 === 0) return "";
-              return (
-                <Npc
-                  key={i}
-                  npc={npc}
-                  copyNpc={copyNpc}
-                  deleteNpc={deleteNpc}
-                  shareNpc={shareNpc}
-                  collapseGet={collapse}
-                  filterParams={filteredParams}
-                />
-              );
-            })}
-          </div>
-          <div style={{ marginRight: 10, width: "50%" }}>
-            {filteredList?.map((npc, i) => {
-              if (i % 2 !== 0) return "";
-              return (
-                <Npc
-                  key={i}
-                  npc={npc}
-                  copyNpc={copyNpc}
-                  deleteNpc={deleteNpc}
-                  shareNpc={shareNpc}
-                  collapseGet={collapse}
-                  filterParams={filteredParams}
-                />
-              );
-            })}
-          </div>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {filteredList.map((npc) => (
+            <Npc
+              key={npc.id}
+              npc={npc}
+              copyNpc={copyNpc}
+              deleteNpc={deleteNpc}
+              shareNpc={shareNpc}
+              collapseGet={false}
+              editUrl={editUrl(npc.id)}
+            />
+          ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          marginBottom: 50,
-        }}
-      >
-        {loading && <CircularProgress />}
-      </div>
 
       <Snackbar
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
@@ -747,15 +617,30 @@ function Personal({ user }) {
         onClose={handleClose}
         message={t("Copied to Clipboard!")}
       />
-    </>
+    </div>
   );
 }
 
-function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, filterParams }) {
-  const { t } = useTranslate();
-  const ref = useRef();
-  const [downloadImage] = useDownloadImage(npc.name, ref);
+function FilterSelect({ value, onChange, label, children }) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={cn(
+        "h-9 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        value ? "text-foreground" : "text-muted-foreground"
+      )}
+    >
+      {children}
+    </select>
+  );
+}
 
+function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, editUrl }) {
+  const ref = useRef();
+  const navigate = useNavigate();
+  const [downloadImage] = useDownloadImage(npc.name, ref);
   const [collapse, setCollapse] = useState(false);
 
   useEffect(() => {
@@ -768,57 +653,25 @@ function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, filterParams }) {
   }
 
   return (
-    <Grid item xs={12} md={12} sx={{ marginBottom: 3 }}>
-      <NpcPretty
-        npc={npc}
-        ref={ref}
-        npcImage={npc.imgurl}
-        collapse={collapse}
-        onClick={() => {
-          setCollapse(!collapse);
-        }}
-      />
-      {/* <NpcUgly npc={npc} /> */}
-      <Tooltip title={t("Copy")}>
-        <IconButton onClick={copyNpc(npc)}>
-          <ContentCopy />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title={t("Edit")}>
-        <RouterLink
-          to={`/npc-gallery/${npc.id}${
-            filterParams
-              ? filterParams.startsWith("?")
-                ? filterParams
-                : `?${filterParams}`
-              : ""
-          }`}
-        >
-          <IconButton>
-            <Edit />
-          </IconButton>
-        </RouterLink>
-      </Tooltip>
-      <Tooltip title={t("Delete")}>
-        <IconButton onClick={deleteNpc(npc)}>
-          <Delete />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title={t("Share URL")}>
-        <IconButton onClick={() => shareNpc(npc.id)}>
-          <Share />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title={t("Download as Image")}>
-        <IconButton
-          onClick={() => {
-            expandAndDownloadImage();
-          }}
-        >
-          <Download />
-        </IconButton>
-      </Tooltip>
-      <Export name={`${npc.name}`} dataType="npc" data={npc} />
-    </Grid>
+    <div className="space-y-1.5">
+      <NpcPretty npc={npc} ref={ref} npcImage={npc.imgurl} collapse={collapse} onClick={() => setCollapse(!collapse)} />
+      <div className="tw flex flex-wrap items-center gap-1">
+        <Button variant="outline" size="sm" onClick={() => navigate(editUrl)}>
+          <Pencil /> Editar
+        </Button>
+        <Button variant="ghost" size="sm" onClick={copyNpc(npc)}>
+          <CopyIcon /> Duplicar
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => shareNpc(npc.id)}>
+          <Share2 /> Link
+        </Button>
+        <Button variant="ghost" size="sm" onClick={expandAndDownloadImage}>
+          <DownloadIcon /> Imagem
+        </Button>
+        <Button variant="ghost" size="sm" className="ml-auto text-destructive hover:text-destructive" onClick={deleteNpc(npc)}>
+          <Trash2 /> Excluir
+        </Button>
+      </div>
+    </div>
   );
 }
