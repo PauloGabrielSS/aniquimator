@@ -69,3 +69,26 @@ export const STATUS_TEXT = {
   away: "text-amber-600 dark:text-amber-400",
   offline: "",
 };
+
+/** "há 5 min", "há 3 h", "ontem às 21:10", "12 de dez." */
+export function lastSeenText(ms) {
+  if (!ms) return "";
+  const diff = Date.now() - ms;
+  if (diff < 60 * 1000) return "agora há pouco";
+  if (diff < 60 * 60 * 1000) return `há ${Math.round(diff / 60000)} min`;
+  if (diff < 24 * 60 * 60 * 1000) return `há ${Math.round(diff / 3600000)} h`;
+  const d = new Date(ms);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === y.toDateString()) return `ontem às ${hm}`;
+  if (diff < 7 * 24 * 60 * 60 * 1000) return `${d.toLocaleDateString("pt-BR", { weekday: "long" })} às ${hm}`;
+  return `em ${d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}`;
+}
+
+/** Última vez visto: o mais recente entre a presença ao vivo e o registro do banco. */
+export function memberLastSeen(member, live) {
+  const a = live?.last?.[member?.uid] || 0;
+  const b = member?.lastSeen || 0;
+  return Math.max(a, b) || null;
+}

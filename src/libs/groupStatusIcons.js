@@ -1,0 +1,41 @@
+// Ícones de status de um personagem no grupo: condições, aumentos,
+// efeitos em si mesmo e efeitos recebidos do grupo.
+import { ArrowUp, Sparkles } from "lucide-react";
+import { CONDITIONS, BOOSTS } from "./playerDerived";
+import { CONDITION_ICON } from "../components/player/playerSheet/CharacterOverview";
+import { SELF_KIND, selfStatusFromSummary, selfStatusList } from "./selfEffects";
+
+const COND_CLS = "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40";
+const BOOST_CLS = "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40";
+const GROUP_CLS = "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40";
+
+function fromParts(conds, selfList, groupEffects) {
+  const out = [];
+  CONDITIONS.filter((c) => conds.includes(c.key)).forEach((c) => out.push({ key: c.key, label: c.name, hint: c.effect, icon: CONDITION_ICON[c.key] || Sparkles, cls: COND_CLS }));
+  BOOSTS.filter((b) => conds.includes(b.key)).forEach((b) => out.push({ key: b.key, label: b.name, icon: ArrowUp, cls: BOOST_CLS }));
+  selfList.forEach((e) => {
+    const k = SELF_KIND[e.kind] || SELF_KIND.other;
+    out.push({
+      key: e.key,
+      label: e.title,
+      hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
+      icon: k.icon,
+      cls: k.cls,
+      style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,
+    });
+  });
+  groupEffects.forEach((e) => out.push({ key: `fx-${e.id}`, label: e.title, hint: `de ${e.fromName || "aliado"}${e.duration ? ` · ${e.duration}` : ""}`, icon: Sparkles, cls: GROUP_CLS }));
+  return out;
+}
+
+/** A partir da ficha completa (dono ou mestre). */
+export function iconsFromPlayer(player, groupEffects = [], t) {
+  const st = player?.statuses || {};
+  const conds = Object.keys(st).filter((k) => st[k]);
+  return fromParts(conds, selfStatusList(player, t), groupEffects);
+}
+
+/** A partir do resumo enviado pela API ({ c: [...], s: [...] }). */
+export function iconsFromSummary(state, groupEffects = [], t) {
+  return fromParts(state?.c || [], selfStatusFromSummary(state?.s, t), groupEffects);
+}

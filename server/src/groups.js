@@ -51,7 +51,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook,
+           g.effects, g.discord_webhook, g.hide_statuses,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -95,6 +95,16 @@ const SQL = {
   get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects FROM groups WHERE id = $1`,
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
+  hideStatuses: `SELECT owner_uid, hide_statuses FROM groups WHERE id = $1`,
+  // Estado (condições e efeitos em si mesmo) das fichas do grupo, para os ícones.
+  charStates: `
+    SELECT d.id, d.owner_uid, d.data->'groups' AS groups, d.data->'statuses' AS statuses,
+           d.data->'selfEffects' AS self_effects, d.data->'classes' AS classes,
+           COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
+    FROM docs d
+    WHERE d.collection = 'player-personal' AND NOT d.deleted
+      AND jsonb_typeof(d.data->'groups') = 'array' AND d.data->'groups' ? $1`,
   setEffects: `UPDATE groups SET effects = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
@@ -218,6 +228,8 @@ export function createGroupStore(pool, docsSql) {
           discordBot: g.discord_bot ? g.discord_channel || {} : null,
           discordWebhook: isOwner ? g.discord_webhook || "" : undefined,
           effects: Array.isArray(g.effects) ? g.effects : [],
+          // Ícones de status dos personagens visíveis a todos, salvo se o mestre esconder.
+          hideStatuses: !!g.hide_statuses,
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -380,6 +392,22 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.clearInvites, [e]);
       for (const r of rows) await touch(r.group_id);
       return rows.map((r) => r.group_id);
+    },
+
+    async setHideStatuses(groupId, hide) {
+      await q(SQL.setHideStatuses, [groupId, !!hide, now()]);
+    },
+    async hideStatuses(groupId) {
+      const { rows } = await q(SQL.hideStatuses, [groupId]);
+      return rows[0] ? { owner: rows[0].owner_uid, hide: !!rows[0].hide_statuses } : null;
+    },
+    async charStates(groupId) {
+      const { rows } = await q(SQL.charStates, [groupId]);
+      return rows.map((r) => ({
+        id: r.id,
+        owner: r.owner_uid,
+        data: { groups: r.groups, statuses: r.statuses, selfEffects: r.self_effects, classes: r.classes, groupHidden: r.hidden },
+      }));
     },
 
     async setImage(groupId, image) {

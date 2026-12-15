@@ -58,7 +58,13 @@ export default function CharacterCard({
   hidden,
   locked,
   status,
+  statusIcons,
+  lastSeen,
 }: {
+  /** Ícones de status (condições e efeitos) visíveis no grupo. */
+  statusIcons?: { key: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; cls?: string; style?: React.CSSProperties }[];
+  /** "há 2 h" etc. quando o jogador não está online. */
+  lastSeen?: string;
   /** Presença do jogador dono do personagem (undefined = não mostra). */
   status?: "online" | "away" | "offline";
   /** Ficha fechada: só o dono e o mestre podem abrir. */
@@ -149,7 +155,13 @@ export default function CharacterCard({
             {ownerName && (
               <span className="truncate text-[11px] text-muted-foreground">
                 de {ownerName}
-                {status && <span className={STATUS_TEXT[status]}> · {STATUS_LABEL[status]}</span>}
+                {status && (
+                  <span className={STATUS_TEXT[status]}>
+                    {" "}
+                    · {STATUS_LABEL[status]}
+                    {status !== "online" && lastSeen ? ` · visto ${lastSeen}` : ""}
+                  </span>
+                )}
               </span>
             )}
             {meta}
@@ -166,6 +178,25 @@ export default function CharacterCard({
           <Meter label="PV" stat={c.stats?.hp} className="bg-rose-500/80" />
           <Meter label="PM" stat={c.stats?.mp} className="bg-sky-500/80" />
           <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
+        </div>
+      )}
+      {statusIcons && statusIcons.length > 0 && (
+        <div className="pointer-events-auto relative z-10 flex flex-wrap gap-1" aria-label="Status">
+          {statusIcons.slice(0, 12).map((it) => {
+            const Icon = it.icon;
+            return (
+              <span
+                key={it.key}
+                title={it.hint ? `${it.label} — ${it.hint}` : it.label}
+                aria-label={it.label}
+                className={cn("grid size-6 place-items-center rounded-full border", it.cls)}
+                style={it.style}
+              >
+                <Icon className="size-3.5" />
+              </span>
+            );
+          })}
+          {statusIcons.length > 12 && <span className="self-center text-[10px] text-muted-foreground">+{statusIcons.length - 12}</span>}
         </div>
       )}
     {img && (

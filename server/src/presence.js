@@ -8,13 +8,17 @@ export function createPresence() {
   const map = new Map(); // uid -> { state, at }
   return {
     beat(uid, state) {
-      if (state === "offline") map.delete(uid);
-      else map.set(uid, { state: state === "away" ? "away" : "online", at: Date.now() });
+      // Ao sair, guarda a hora: serve para "visto por último".
+      map.set(uid, { state: state === "offline" ? "offline" : state === "away" ? "away" : "online", at: Date.now() });
     },
     status(uid) {
       const p = map.get(uid);
-      if (!p || Date.now() - p.at > TTL) return "offline";
+      if (!p || p.state === "offline" || Date.now() - p.at > TTL) return "offline";
       return p.state;
+    },
+    /** Última vez que o aparelho deu sinal (desde que a API subiu), ou null. */
+    lastAt(uid) {
+      return map.get(uid)?.at ?? null;
     },
   };
 }

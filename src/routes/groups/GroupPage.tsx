@@ -78,7 +78,9 @@ import { useGroupTheme } from "@/ThemeContext";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
 import { openChatWindow } from "@local-db/chatDock";
-import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
+import { memberLastSeen, memberStatus, lastSeenText, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
+import { iconsFromPlayer, iconsFromSummary } from "@/libs/groupStatusIcons";
+import { Switch } from "@/components/ui/switch";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
 
@@ -367,7 +369,20 @@ export default function GroupPage() {
 
   const memberName = (uid?: string) => group.members.find((m) => m.uid === uid)?.name;
   const statusOf = (uid?: string) =>
-    uid === user?.uid ? "online" : memberStatus(group.members.find((m: any) => m.uid === uid), livePresence);
+    uid === user?.uid ? "online" : memberStatus(group.members.find((m: any) => m.uid === uid), (livePresence as any)?.presence);
+  const seenOf = (uid?: string) => {
+    if (uid === user?.uid) return "";
+    return lastSeenText(memberLastSeen(group.members.find((m: any) => m.uid === uid), livePresence as any));
+  };
+  // Ícones de status: ficha completa (sua ou de mestre) ou o resumo da API.
+  const loadedFull = new Set(characters.map((c: any) => c.id));
+  const iconsOf = (c: any) => {
+    const fx = ((group.effects || []) as any[]).filter((e) => e.targetId === c.id);
+    if (loadedFull.has(c.id)) return iconsFromPlayer(c, fx);
+    const st = (livePresence as any)?.states?.[c.id];
+    if (!st && (group as any).hideStatuses && !group.isOwner) return [];
+    return iconsFromSummary(st, (group as any).hideStatuses && !group.isOwner ? [] : fx);
+  };
   const online = group.members.filter((m: any) => statusOf(m.uid) === "online");
   const away = group.members.filter((m: any) => statusOf(m.uid) === "away");
   const effects = (group.effects || []) as any[];
@@ -551,6 +566,8 @@ export default function GroupPage() {
                     hidden={!!c.groupHidden}
                     locked={!canOpen(c)}
                     status={statusOf(c.uid) as any}
+                    lastSeen={seenOf(c.uid)}
+                    statusIcons={iconsOf(c)}
                     onOpen={() => openCharacter(c)}
                     action={
                       <span className="flex items-center">
@@ -626,6 +643,7 @@ export default function GroupPage() {
                     <p className="truncate text-xs text-muted-foreground">
                       {m.email ? `${m.email} · ` : ""}
                       {count} personagem{count === 1 ? "" : "s"}
+                      {!isMe && statusOf(m.uid) !== "online" && seenOf(m.uid) ? ` · visto por último ${seenOf(m.uid)}` : ""}
                     </p>
                   </div>
                   {!isMe && (
@@ -801,6 +819,26 @@ export default function GroupPage() {
               <div className="flex justify-end">
                 <Button type="submit">Salvar</Button>
               </div>
+              <Separator />
+              <label className="flex cursor-pointer items-start justify-between gap-4">
+                <span>
+                  <span className="block text-sm font-medium">Ícones de status visíveis para todos</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Condições e efeitos (feitiços, símbolos, danças...) aparecem nos cards dos personagens para todo o grupo. Desligado, só o dono e você veem.
+                  </span>
+                </span>
+                <Switch
+                  checked={!(group as any).hideStatuses}
+                  onCheckedChange={async (v: boolean) => {
+                    try {
+                      await updateGroup(group.id, { hideStatuses: !v });
+                      toast.success(v ? "Status visíveis para todos" : "Status só para o dono e o mestre");
+                    } catch (err) {
+                      toast.error((err as Error).message);
+                    }
+                  }}
+                />
+              </label>
               <Separator />
               <DiscordSettings group={group} />
               <Separator />

@@ -36,6 +36,7 @@ import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
 import { createPresence } from "./presence.js";
+import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
@@ -190,6 +191,31 @@ function cleanGroupFields(body) {
 export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const presence = createPresence();
+  const charStates = createCharStates();
+  const hideCache = new Map(); // groupId -> { owner, hide, at }
+  async function groupHide(gid) {
+    const hit = hideCache.get(gid);
+    if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit;
+    const r = (await groups.hideStatuses(gid)) || { owner: null, hide: false };
+    const entry = { ...r, at: Date.now() };
+    hideCache.set(gid, entry);
+    return entry;
+  }
+  async function statesOf(gid, uid) {
+    if (!charStates.isLoaded(gid) && groups.charStates) {
+      (await groups.charStates(gid)).forEach((r) => charStates.put(r.id, r.owner, r.data));
+      charStates.markLoaded(gid);
+    }
+    const { owner, hide } = await groupHide(gid);
+    const master = owner === uid;
+    const out = {};
+    charStates.ofGroup(gid).forEach((c) => {
+      if (c.hidden && !master && c.owner !== uid) return;
+      if (hide && !master && c.owner !== uid) return;
+      out[c.id] = c.state;
+    });
+    return { states: out, hidden: hide };
+  }
   const imageCache = new Map(); // imagens já decodificadas (as mais recentes)
 
   // Contadores em memória para responder às consultas periódicas sem ir ao banco
@@ -335,6 +361,10 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));
         if ("discordWebhook" in body) await groups.setWebhook(id, cleanWebhook(body.discordWebhook));
+        if ("hideStatuses" in body) {
+          await groups.setHideStatuses(id, !!body.hideStatuses);
+          hideCache.delete(id);
+        }
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
       if (method === "DELETE") {
@@ -723,7 +753,18 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         memberCache.delete(parts[2]);
         throw httpError(404, "Grupo não encontrado.");
       }
-      return send(res, 200, { presence: Object.fromEntries(uids.map((u) => [u, presence.status(u)])) }, cors);
+      const { states, hidden } = await statesOf(parts[2], user.uid);
+      return send(
+        res,
+        200,
+        {
+          presence: Object.fromEntries(uids.map((u) => [u, presence.status(u)])),
+          last: Object.fromEntries(uids.map((u) => [u, presence.lastAt(u)]).filter(([, v]) => v)),
+          states,
+          statesHidden: hidden,
+        },
+        cors
+      );
     }
 
     if (parts[1] === "me" && method === "GET") {
@@ -786,12 +827,14 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         const data = await withValidGroups(collection, cleanData(body.data), user.uid);
         const result = await store.putDoc(collection, id, user.uid, data);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
+        if (collection === "player-personal") charStates.put(id, user.uid, data);
         return send(res, 200, { seq: result.seq }, cors);
       }
 
       if (method === "DELETE") {
         const result = await store.deleteDoc(collection, id, user.uid);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
+        if (collection === "player-personal") charStates.drop(id);
         return send(res, 200, { seq: result.seq ?? null }, cors);
       }
     }

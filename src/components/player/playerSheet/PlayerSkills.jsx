@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crown, Search, Send, Swords } from "lucide-react";
-import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
+import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
@@ -26,18 +26,24 @@ const plain = (md) =>
     .trim();
 
 /** Enviar o efeito de uma habilidade para aliados do grupo (aparece na ficha deles). */
-function SendToAllies({ skill, name, desc, allies, player }) {
+function SendToAllies({ skill, name, desc, allies, player, setPlayer }) {
   const [ids, setIds] = useState([]);
   const [duration, setDuration] = useState("");
   const [busy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
     try {
-      await applyToAllies(allies, ids, {
-        title: skill.heroic ? name : `${name}${skill.currentLvl ? ` (NH ${skill.currentLvl})` : ""}`,
-        text: plain(desc).slice(0, 780),
-        duration,
-        fromName: player?.name || "Aliado",
+      await applyToTargets({
+        allies,
+        ids,
+        setPlayer,
+        kind: "skill",
+        effect: {
+          title: skill.heroic ? name : `${name}${skill.currentLvl ? ` (NH ${skill.currentLvl})` : ""}`,
+          text: plain(desc).slice(0, 780),
+          duration,
+          fromName: player?.name || "Aliado",
+        },
       });
       setIds([]);
     } finally {
@@ -46,7 +52,7 @@ function SendToAllies({ skill, name, desc, allies, player }) {
   };
   return (
     <div className="mt-3 space-y-2 rounded-xl border border-violet-500/30 bg-violet-500/5 p-2.5">
-      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Enviar a aliados do grupo" />
+      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Aplicar efeito em" self={setPlayer ? { img: player?.info?.imgurl } : undefined} />
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={duration}
@@ -61,18 +67,20 @@ function SendToAllies({ skill, name, desc, allies, player }) {
           ))}
         </select>
         <LiquidButton size="sm" className="ml-auto" disabled={!ids.length || busy} onClick={send}>
-          <Send className="size-3.5" /> Enviar{ids.length > 1 ? ` (${ids.length})` : ""}
+          <Send className="size-3.5" /> Aplicar{ids.length > 1 ? ` (${ids.length})` : ""}
         </LiquidButton>
       </div>
     </div>
   );
 }
 
-function SkillRow({ skill, t, allies, player }) {
+function SkillRow({ skill, t, allies, player, setPlayer }) {
   const [open, setOpen] = useState(false);
   const name = skill.isHomebrew ? skill.skillName : t(skill.skillName);
   const desc = skill.isHomebrew ? skill.description : t(skill.description);
-  const forAllies = allies?.length > 0 && ALLY_RE.test(plain(desc));
+  // Qualquer habilidade pode ser aplicada em si (dono da ficha); aliados, se o texto fala neles.
+  const forAllies = (allies?.length > 0 && ALLY_RE.test(plain(desc))) || !!setPlayer;
+  const shownAllies = allies?.length > 0 && ALLY_RE.test(plain(desc)) ? allies : [];
   return (
     <li className={cn("overflow-hidden rounded-xl border transition-colors", open ? "border-primary/40 bg-background/70" : "bg-background/40")}>
       <button
@@ -122,7 +130,7 @@ function SkillRow({ skill, t, allies, player }) {
           >
             <div className="border-t px-3 py-2.5">
               {desc?.trim() ? <Markdown className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
-              {forAllies && <SendToAllies skill={skill} name={name} desc={desc} allies={allies} player={player} />}
+              {forAllies && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} />}
             </div>
           </motion.div>
         )}
@@ -132,7 +140,8 @@ function SkillRow({ skill, t, allies, player }) {
 }
 
 /** Habilidades aprendidas (e Heroicas), agrupadas por classe, com descrição expansível. */
-export default function PlayerSkills({ player }) {
+export default function PlayerSkills({ player, setPlayer, isEditMode }) {
+  const canSelf = isEditMode && setPlayer ? setPlayer : undefined;
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
   const allies = useGroupAllies(player?.id);
@@ -197,7 +206,7 @@ export default function PlayerSkills({ player }) {
             </p>
             <ul className="grid items-start gap-2 md:grid-cols-2">
               {g.skills.map((s, i) => (
-                <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} allies={allies} player={player} />
+                <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} allies={allies} player={player} setPlayer={canSelf} />
               ))}
             </ul>
           </div>

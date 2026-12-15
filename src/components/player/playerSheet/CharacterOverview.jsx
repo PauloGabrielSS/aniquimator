@@ -37,6 +37,7 @@ import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDer
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
+import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 import AnimatedStatBar from "./AnimatedStatBar";
 import { physicalParts } from "../../../libs/playerInfo";
 import ImagePicker from "@/components/shell/ImagePicker";
@@ -339,12 +340,28 @@ export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.la
     }));
 }
 
-function StatusStrip({ active, statuses, effects, crisis, affinities = [] }) {
+/** Itens de status dos efeitos em si mesmo (feitiços, habilidades, danças, símbolos). */
+export function selfStatusItems(list) {
+  return list.map((e) => {
+    const k = SELF_KIND[e.kind] || SELF_KIND.other;
+    return {
+      key: e.key,
+      icon: k.icon,
+      label: e.title,
+      hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
+      cls: k.cls,
+      style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,
+    };
+  });
+}
+
+function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [] }) {
   const boosts = BOOSTS.filter((b) => statuses[b.key]);
   const items = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" })),
     ...boosts.map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" })),
+    ...selfItems,
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" })),
     ...affinities,
   ];
@@ -364,6 +381,7 @@ function StatusStrip({ active, statuses, effects, crisis, affinities = [] }) {
                     "grid size-7 cursor-help place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
                     it.cls
                   )}
+                  style={it.style}
                 >
                   {it.node || <Icon className="size-3.5" />}
                 </span>
@@ -694,6 +712,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             effects={effects}
             crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
             affinities={affinityStatusItems(player)}
+            selfItems={selfStatusItems(selfStatusList(player, t))}
           />
         </div>
       </div>

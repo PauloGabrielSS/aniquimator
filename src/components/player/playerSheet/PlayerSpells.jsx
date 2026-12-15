@@ -12,7 +12,7 @@ import { ClassBadge } from "../../../libs/classIcons";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
-import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
+import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
@@ -80,11 +80,17 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
     if (lackMp || lackIp) return;
     pay();
     if (allyIds.length && !spell.isOffensive && !gamble) {
-      applyToAllies(allies, allyIds, {
-        title: spell.name || "Feitiço",
-        text: plainText(spell.description),
-        duration: spell.duration ? t(spell.duration) : "",
-        fromName: player.name || "Aliado",
+      applyToTargets({
+        allies,
+        ids: allyIds,
+        setPlayer,
+        kind: "spell",
+        effect: {
+          title: spell.name || "Feitiço",
+          text: plainText(spell.description),
+          duration: spell.duration ? t(spell.duration) : "",
+          fromName: player.name || "Aliado",
+        },
       });
       setAllyIds([]);
     }
@@ -188,7 +194,7 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         </div>
       </div>
       {!spell.isOffensive && !gamble && (
-        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} />
+        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={{ img: player.info?.imgurl }} label="Aplicar em" />
       )}
       {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
 

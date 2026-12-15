@@ -294,7 +294,7 @@ export function useGroupPresence(groupId, ms = 12000) {
     const load = () =>
       document.visibilityState === "visible" &&
       api("GET", `/api/groups/${enc(groupId)}/presence`, undefined, { timeoutMs: 15000 })
-        .then((r) => alive && setMap(r.presence || null))
+        .then((r) => alive && setMap({ presence: r.presence || {}, last: r.last || {}, states: r.states || {}, statesHidden: !!r.statesHidden }))
         .catch(() => {});
     load();
     const t = window.setInterval(load, ms);

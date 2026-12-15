@@ -1,0 +1,60 @@
+// Resumo leve do estado de um personagem para os ícones do grupo:
+// condições ativas e efeitos que ele aplicou em si mesmo (feitiços,
+// habilidades, danças e símbolos). Fica em memória para não acordar o banco.
+
+const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned", "dexUp", "insUp", "migUp", "wlpUp"];
+const str = (v, n) => String(v ?? "").slice(0, n);
+
+export function summarize(data) {
+  const out = { c: [], s: [] };
+  const st = data?.statuses && typeof data.statuses === "object" ? data.statuses : {};
+  out.c = CONDITIONS.filter((k) => st[k]);
+  (Array.isArray(data?.selfEffects) ? data.selfEffects : []).slice(0, 20).forEach((e) => {
+    if (e && e.title) out.s.push({ k: str(e.kind || "spell", 12), t: str(e.title, 80), d: str(e.duration, 60) || undefined });
+  });
+  (Array.isArray(data?.classes) ? data.classes : []).forEach((c) =>
+    (Array.isArray(c?.spells) ? c.spells : []).forEach((sp) => {
+      if (!sp) return;
+      if (sp.spellType === "symbol" && Array.isArray(sp.active)) {
+        sp.active
+          .filter((a) => a && a.how === "self")
+          .slice(0, 6)
+          .forEach((a) => out.s.push({ k: "symbol", t: str(a.customName || a.name, 80), n: str(a.name, 60), ch: a.choice ?? undefined }));
+      }
+      if (sp.activeDance && sp.activeDance.name) {
+        out.s.push({ k: "dance", t: str(sp.activeDance.customName || sp.activeDance.name, 80), n: str(sp.activeDance.name, 60) });
+      }
+    })
+  );
+  return out;
+}
+
+export function createCharStates() {
+  const chars = new Map(); // charId -> { owner, groups:Set, hidden, state }
+  const loaded = new Set(); // grupos já lidos do banco desde que a API subiu
+  return {
+    put(id, owner, data) {
+      const groups = Array.isArray(data?.groups) ? data.groups.map(String) : [];
+      if (!groups.length) {
+        chars.delete(id);
+        return;
+      }
+      chars.set(id, { owner, groups: new Set(groups), hidden: !!data?.groupHidden, state: summarize(data) });
+    },
+    drop(id) {
+      chars.delete(id);
+    },
+    isLoaded: (gid) => loaded.has(gid),
+    markLoaded(gid) {
+      loaded.add(gid);
+    },
+    forgetGroup(gid) {
+      loaded.delete(gid);
+    },
+    ofGroup(gid) {
+      const out = [];
+      chars.forEach((v, id) => v.groups.has(gid) && out.push({ id, ...v }));
+      return out;
+    },
+  };
+}

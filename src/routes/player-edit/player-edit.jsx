@@ -450,7 +450,7 @@ export default function PlayerEdit() {
                 hideStats={hideStats}
                 effects={receivedEffects}
               />
-              <ReceivedEffects effects={receivedEffects} uid={user?.uid} />
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
               <div style={{ paddingTop: 8 }}>
                 <BattleModeToggle
                   battleMode={battleMode}
