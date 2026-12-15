@@ -1,314 +1,145 @@
 import React from "react";
-import {
-  Typography,
-  IconButton,
-  Grid,
-  ThemeProvider,
-  Icon,
-  Tooltip,
-} from "@mui/material";
-import { Edit, VisibilityOff, SettingsSuggest } from "@mui/icons-material";
+import { Dices, EyeOff, Pencil, Settings2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
 import { useTranslate } from "../../../translation/translate";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
-import ReactMarkdown from "react-markdown";
 
-function ThemedSpellEntropistGamble({ gamble, onEdit, isEditMode }) {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const iconColor = isDarkMode ? '#ffffff' : '#000000';
-  const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
+/** Cores das faixas (na ordem em que aparecem). */
+export const GAMBLE_TONES = [
+  { bg: "bg-violet-500", soft: "bg-violet-500/12", text: "text-violet-700 dark:text-violet-300", ring: "ring-violet-500" },
+  { bg: "bg-sky-500", soft: "bg-sky-500/12", text: "text-sky-700 dark:text-sky-300", ring: "ring-sky-500" },
+  { bg: "bg-emerald-500", soft: "bg-emerald-500/12", text: "text-emerald-700 dark:text-emerald-300", ring: "ring-emerald-500" },
+  { bg: "bg-amber-500", soft: "bg-amber-500/12", text: "text-amber-700 dark:text-amber-300", ring: "ring-amber-500" },
+  { bg: "bg-rose-500", soft: "bg-rose-500/12", text: "text-rose-700 dark:text-rose-300", ring: "ring-rose-500" },
+  { bg: "bg-fuchsia-500", soft: "bg-fuchsia-500/12", text: "text-fuchsia-700 dark:text-fuchsia-300", ring: "ring-fuchsia-500" },
+  { bg: "bg-teal-500", soft: "bg-teal-500/12", text: "text-teal-700 dark:text-teal-300", ring: "ring-teal-500" },
+  { bg: "bg-orange-500", soft: "bg-orange-500/12", text: "text-orange-700 dark:text-orange-300", ring: "ring-orange-500" },
+];
+export const gambleTone = (i) => GAMBLE_TONES[i % GAMBLE_TONES.length];
 
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
+const sortTargets = (g) => [...(g?.targets || [])].sort((a, b) => (a.rangeFrom || 0) - (b.rangeFrom || 0));
+export const rangeLabel = (r) => (r.rangeFrom === r.rangeTo ? `${r.rangeFrom}` : `${r.rangeFrom}–${r.rangeTo}`);
 
-  const components = {
-    p: ({ node, ...props }) => <p style={inlineStyles} {...props} />,
-  };
+const md = { p: ({ node, ...props }) => <p className="m-0" {...props} /> };
 
+/** Faixa das 12 faces do dado, cada face pintada com a cor do resultado. */
+export function FaceStrip({ targets, highlight = [], size, className }) {
+  const list = [...(targets || [])].sort((a, b) => (a.rangeFrom || 0) - (b.rangeFrom || 0));
+  const idxOf = (f) => list.findIndex((r) => f >= r.rangeFrom && f <= r.rangeTo);
   return (
-    <>
-      {/* Row 1 */}
-
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              fontSize={{ xs: "0.7rem", sm: "1.1rem" }}
-            >
-              {t("Spell")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={3}
-            sm={2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3" fontSize={{ xs: "0.7rem", sm: "1.1rem" }}>
-              {t("MP x Dice")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={3}
-            sm={4}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3" fontSize={{ xs: "0.7rem", sm: "1.1rem" }}>
-              {t("Max Throwable Dices")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={3}
-            sm={3}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography variant="h3" fontSize={{ xs: "0.7rem", sm: "1.1rem" }}>
-              {t("Attribute")}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{
-              display: "flex",
-              alignItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 40 }} /> {/* Retain space */}
-          </Grid>
-        )}
-      </div>
-
-      {/* Row 2 */}
-      <div
-        style={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-          padding: "3px 17px",
-          display: "flex",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs
-            flexGrow
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-            }}
-          >
-            <Typography
-              fontWeight="bold"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              fontSize={{ xs: "0.8rem", sm: "1rem" }}
-            >
-              {gamble.isMagisphere && (
-                <Tooltip title={t("Magisphere")}>
-                  <SettingsSuggest sx={{ fontSize: "1rem" }} />
-                </Tooltip>
-              )}{" "}
-              {gamble.spellName}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {gamble.mp}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={3}
-            sm={4}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {gamble.maxTargets}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={4}
-            sm={3}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Typography fontSize={{ xs: "0.7rem", sm: "1rem" }}>
-              {attributes[gamble.attr].shortcaps}
-            </Typography>
-          </Grid>
-        </Grid>
-        {isEditMode && (
-          <Grid
-            item
-            xs
-            style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-          >
-            {!gamble.showInPlayerSheet && (
-              <Tooltip title={t("Spell not shown in player sheet")}>
-                <Icon>
-                  <VisibilityOff style={{ color: "black" }} />
-                </Icon>
-              </Tooltip>
+    <div className={cn("grid grid-cols-12 gap-0.5", className)}>
+      {Array.from({ length: 12 }, (_, i) => {
+        const f = i + 1;
+        const k = idxOf(f);
+        const hit = highlight.includes(f);
+        const out = size && f > size;
+        return (
+          <span
+            key={f}
+            title={out ? `O d${size} não chega a ${f}` : undefined}
+            className={cn(
+              "grid h-6 place-items-center rounded text-[11px] font-bold tabular-nums transition-all",
+              k >= 0 ? cn(gambleTone(k).soft, gambleTone(k).text) : "bg-muted text-muted-foreground",
+              out && "opacity-30",
+              hit && cn("scale-110 text-white ring-2 ring-offset-1 ring-offset-background", k >= 0 ? cn(gambleTone(k).bg, gambleTone(k).ring) : "bg-foreground")
             )}
-            <IconButton size="small" onClick={onEdit}>
-              <Edit style={{ color:  iconColor }} />
-            </IconButton>
-          </Grid>
-        )}
-      </div>
-
-      {/* Row 3 */}
-      <Grid
-        container
-        justifyContent="flex-start"
-        sx={{
-          background: "transparent",
-          marginBottom: "6px",
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        {gamble.targets.map((target, index) => (
-          <Grid
-            container
-            key={index}
-            sx={{
-              background: theme.ternary,
-              borderTop: `1px solid white`,
-              borderBottom: `1px solid white`,
-              padding: "3px 17px",
-            }}
           >
-            {/* Primary Effect */}
-            <Grid item xs={2}>
-              <Typography
-                style={{ flexGrow: 1, marginRight: "5px" }}
-                fontSize={{ xs: "0.8rem", sm: "1rem" }}
-                fontWeight={"bold"}
-              >
-                {target.rangeFrom === target.rangeTo
-                  ? target.rangeFrom
-                  : `${target.rangeFrom} - ${target.rangeTo}`}
-              </Typography>
-            </Grid>
-            <Grid item xs={10} sx={{ mb: 1 }}>
-              <Typography
-                style={{ flexGrow: 1, marginRight: "5px" }}
-                fontSize={{ xs: "0.8rem", sm: "1rem" }}
-              >
-                <ReactMarkdown components={components}>{target.effect}</ReactMarkdown>
-              </Typography>
-            </Grid>
-
-            {/* Secondary Effects */}
-            {target.secondRoll && target.secondEffects?.length > 0 && (
-              <>
-                <Grid item xs={2}>
-                  {/* Leave to fill space */}
-                </Grid>
-                <Grid item xs={10}>
-                  <Grid container>
-                    {target.secondEffects.map((effect, i) => (
-                      <React.Fragment key={i}>
-                        <Grid item xs={1}>
-                          <Typography
-                            style={{ flexGrow: 1, marginRight: "5px" }}
-                            fontSize={{ xs: "0.8rem", sm: "1rem" }}
-                            fontWeight={"bold"}
-                          >
-                            {effect.dieValue}
-                            {"."}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={3}>
-                          <Typography
-                            style={{ flexGrow: 1, marginRight: "5px" }}
-                            fontSize={{ xs: "0.8rem", sm: "1rem" }}
-                          >
-                            <ReactMarkdown components={components}>{effect.effect}</ReactMarkdown>
-                          </Typography>
-                        </Grid>
-                        {(i + 1) % 3 === 0 && <Grid item xs={12} />}
-                      </React.Fragment>
-                    ))}
-                  </Grid>
-                </Grid>
-              </>
-            )}
-          </Grid>
-        ))}
-      </Grid>
-    </>
+            {f}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
-export default function SpellEntropistGamble(props) {
-  const theme = useCustomTheme();
+/** Tabela de efeitos da Aposta. `highlight` marca as faces roladas; `chosen` o resultado escolhido. */
+export function GambleTable({ gamble, highlight = [], secondHighlight = {}, size, compact }) {
+  const { t } = useTranslate();
+  const list = sortTargets(gamble);
   return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellEntropistGamble {...props} />
-    </ThemeProvider>
+    <div className="space-y-2">
+      <FaceStrip targets={list} highlight={highlight} size={size} />
+      <ul className="space-y-1">
+        {list.map((r, i) => {
+          const tone = gambleTone(i);
+          const hit = highlight.some((h) => h >= r.rangeFrom && h <= r.rangeTo);
+          const sec = secondHighlight[i];
+          return (
+            <li key={i} className={cn("rounded-lg border px-2.5 py-1.5 text-sm transition-colors", hit ? cn(tone.soft, "border-current", tone.text) : "border-transparent bg-muted/30")}>
+              <div className="flex gap-2.5">
+                <span className={cn("mt-px inline-flex h-6 min-w-10 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-black tabular-nums text-white", tone.bg)}>{rangeLabel(r)}</span>
+                <div className={cn("min-w-0 flex-1 leading-snug", hit ? "text-foreground" : "", compact && "text-xs")}>
+                  <ReactMarkdown components={md}>{t(r.effect || "")}</ReactMarkdown>
+                </div>
+              </div>
+              {r.secondRoll && r.secondEffects?.length > 0 && (
+                <div className="mt-1.5 grid grid-cols-2 gap-1 pl-12 sm:grid-cols-3">
+                  {[...r.secondEffects]
+                    .sort((a, b) => a.dieValue - b.dieValue)
+                    .map((e) => (
+                      <span
+                        key={e.dieValue}
+                        className={cn("flex items-center gap-1.5 rounded-md border bg-background/70 px-1.5 py-0.5 text-xs", sec === e.dieValue && "border-primary bg-primary/15 font-semibold text-foreground")}
+                      >
+                        <span className="grid size-4 shrink-0 place-items-center rounded bg-muted text-[10px] font-bold tabular-nums">{e.dieValue}</span>
+                        <span className="min-w-0 truncate">{t(e.effect)}</span>
+                      </span>
+                    ))}
+                  <span className="col-span-full text-[10px] text-muted-foreground">Rola-se 1d6 para o efeito extra.</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Cartão da Aposta (aba Feitiços e ficha completa). */
+export default function SpellEntropistGamble({ gamble, onEdit, isEditMode }) {
+  const { t } = useTranslate();
+  const attr = attributes[gamble.attr]?.shortcaps || "";
+  return (
+    <article className="tw mb-2 overflow-hidden rounded-xl border border-l-[3px] border-l-purple-500 bg-card">
+      <header className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-300">
+          <Dices className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 truncate font-bold">
+            {gamble.isMagisphere && <Settings2 className="size-4 shrink-0 text-emerald-600" aria-label="Magisfera" />}
+            {gamble.spellName || t("Gamble")}
+          </p>
+          <p className="text-xs text-muted-foreground">Aposta · role até {gamble.maxTargets || 1} dado{(gamble.maxTargets || 1) > 1 ? "s" : ""} de {attr} e escolha um resultado</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Stat label="PM / dado" value={gamble.mp ?? 0} className="bg-sky-500/12 text-sky-700 dark:text-sky-300" />
+          <Stat label="Dados" value={`até ${gamble.maxTargets || 1}`} />
+          <Stat label="Atributo" value={attr} />
+        </div>
+        {isEditMode && (
+          <div className="flex items-center gap-1">
+            {gamble.showInPlayerSheet === false && <EyeOff className="size-4 text-muted-foreground" aria-label="Escondido na ficha" />}
+            <button type="button" onClick={onEdit} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Editar aposta">
+              <Pencil className="size-4" />
+            </button>
+          </div>
+        )}
+      </header>
+      <div className="border-t border-dashed px-3 py-2.5">
+        <GambleTable gamble={gamble} />
+      </div>
+    </article>
+  );
+}
+
+function Stat({ label, value, className }) {
+  return (
+    <span className={cn("flex flex-col items-center rounded-lg bg-muted/60 px-2 py-0.5", className)}>
+      <span className="text-sm font-bold leading-tight tabular-nums">{value}</span>
+      <span className="text-[9px] font-semibold uppercase opacity-80">{label}</span>
+    </span>
   );
 }

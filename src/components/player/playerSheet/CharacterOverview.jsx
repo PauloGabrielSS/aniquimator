@@ -197,6 +197,56 @@ function ExpPill({ exp, level }) {
   );
 }
 
+/** Fabula, EXP e zênites empilhados embaixo da foto, com a mesma largura dela. */
+function ResourceStack({ info, level }) {
+  const exp = info.exp ?? 0;
+  const ready = exp >= 10 && (level ?? 0) < 50;
+  const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
+  const row = "flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs";
+  return (
+    <div className="grid gap-1">
+      <Hint title="Pontos de Fabula" lines={["Gaste para evocar Traços e Laços, ou alterar a história."]}>
+        <div tabIndex={0} className={row}>
+          <Feather className="size-3.5 shrink-0 text-violet-500" />
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">Fabula</span>
+          <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
+        </div>
+      </Hint>
+      <Hint
+        title="Experiência"
+        lines={[
+          (level ?? 0) >= 50 ? "Nível máximo alcançado." : ready ? "Pronto para subir de nível! Suba na aba Informações." : `Faltam ${10 - exp} EXP para o nível ${(level ?? 0) + 1}.`,
+          "Com 10 EXP você sobe de nível (os 10 são gastos).",
+        ]}
+      >
+        <div tabIndex={0} className={cn(row, "flex-wrap gap-y-1", ready && "border-amber-500/60 bg-amber-500/10")}>
+          <Star className={cn("size-3.5 shrink-0", ready ? "fill-amber-400 text-amber-500" : "text-amber-500")} />
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">EXP</span>
+          <b className="tabular-nums">
+            {exp}
+            <span className="font-normal text-muted-foreground">/10</span>
+          </b>
+          <span className="relative h-1 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={10} aria-valuenow={Math.min(exp, 10)} aria-label="Progresso até o próximo nível">
+            <motion.span
+              className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
+              initial={false}
+              animate={{ width: `${pct}%` }}
+              transition={{ type: "spring", stiffness: 160, damping: 24 }}
+            />
+          </span>
+        </div>
+      </Hint>
+      <Hint title="Zênites" lines={["Dinheiro do personagem."]}>
+        <div tabIndex={0} className={row}>
+          <Coins className="size-3.5 shrink-0 text-amber-500" />
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">Zênites</span>
+          <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b>
+        </div>
+      </Hint>
+    </div>
+  );
+}
+
 export const CONDITION_ICON = {
   slow: Snail,
   dazed: Tornado,
@@ -480,8 +530,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground"
     >
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
-        {/* ---------- Foto (proporção 1000 × 1220) ---------- */}
-        <div className="relative self-start overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
+        {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
+        <div className="flex min-w-0 flex-col gap-2 self-start">
+        <div className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
           <img
             src={info.imgurl || avatar_image}
             alt={info.imgurl ? `Retrato de ${player.name}` : ""}
@@ -515,6 +566,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
+        <ResourceStack info={info} level={player.lvl} />
         </div>
 
         {/* ---------- Identidade, atributos e defesas ---------- */}
@@ -553,19 +606,6 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <DefenseTiles d={d} sizes={sizes} player={player} />
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            <Hint title="Pontos de Fabula" lines={["Gaste para evocar Traços e Laços, ou alterar a história."]}>
-              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
-                <Feather className="size-3.5 text-muted-foreground" /> Fabula <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
-              </span>
-            </Hint>
-            <ExpPill exp={info.exp ?? 0} level={player.lvl} />
-            <Hint title="Zênites" lines={["Dinheiro do personagem."]}>
-              <span tabIndex={0} className="inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5">
-                <Coins className="size-3.5 text-muted-foreground" /> <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b> z
-              </span>
-            </Hint>
-          </div>
         </div>
 
         {/* No celular, atributos e defesas ocupam a largura toda */}

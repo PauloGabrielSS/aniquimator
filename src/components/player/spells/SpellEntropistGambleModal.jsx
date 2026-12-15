@@ -1,578 +1,254 @@
-import { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, Dices, Plus, Trash2, Wand2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  TextField,
-  IconButton,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  FormHelperText,
-  Switch,
-  FormControlLabel,
-  Divider,
-} from "@mui/material";
-import { Close, Delete } from "@mui/icons-material"; // Import Delete icon
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import attributes from "../../../libs/attributes";
+import { FaceStrip, gambleTone } from "./SpellEntropistGamble";
+import { Stepper } from "../../npc/forms/NpcBasicsForm";
 
-const secondEffectsOptions = [
-  { dieValue: 1, effect: "Wind" },
-  { dieValue: 2, effect: "Bolt" },
-  { dieValue: 3, effect: "Dark" },
-  { dieValue: 4, effect: "Earth" },
-  { dieValue: 5, effect: "Fire" },
-  { dieValue: 6, effect: "Poison" },
+const ATTRS = [
+  ["dexterity", "DES"],
+  ["insight", "AST"],
+  ["might", "VIG"],
+  ["will", "VON"],
 ];
+/** Atalho para o efeito extra: um tipo de dano por face do d6. */
+const DAMAGE_SECOND = ["Wind", "Bolt", "Dark", "Earth", "Fire", "Poison"];
+const FACES = Array.from({ length: 12 }, (_, i) => i + 1);
 
-export default function SpellEntropistGambleModal({
-  open,
-  onClose,
-  onSave,
-  onDelete,
-  gamble,
-}) {
+const blankSecond = () => Array.from({ length: 6 }, (_, i) => ({ dieValue: i + 1, effect: "" }));
+
+/** Problemas da tabela (mesmas regras de antes): faixas cobrem 1–12 sem sobrepor, tudo preenchido. */
+function validate(targets) {
+  if (targets.length < 2) return "Crie pelo menos duas faixas de resultado.";
+  const count = Array(13).fill(0);
+  targets.forEach((r) => {
+    for (let f = r.rangeFrom; f <= r.rangeTo; f++) if (f >= 1 && f <= 12) count[f]++;
+  });
+  const over = FACES.filter((f) => count[f] > 1);
+  const gaps = FACES.filter((f) => count[f] === 0);
+  if (targets.some((r) => !r.rangeFrom || !r.rangeTo || r.rangeFrom > r.rangeTo)) return "Alguma faixa tem início maior que o fim.";
+  if (over.length) return `As faces ${over.join(", ")} estão em mais de uma faixa.`;
+  if (gaps.length) return `Faltam as faces ${gaps.join(", ")}.`;
+  if (targets.some((r) => !String(r.effect || "").trim())) return "Toda faixa precisa de um efeito.";
+  for (const r of targets.filter((x) => x.secondRoll)) {
+    const vals = new Set((r.secondEffects || []).map((e) => e.dieValue));
+    if (vals.size !== 6 || [1, 2, 3, 4, 5, 6].some((v) => !vals.has(v))) return "O efeito extra precisa das 6 faces do d6.";
+    if ((r.secondEffects || []).some((e) => !String(e.effect || "").trim())) return "Preencha todos os efeitos extras (d6).";
+  }
+  return "";
+}
+
+/** Próxima faixa livre (começa na primeira face sem efeito). */
+function nextFree(targets) {
+  const used = new Set();
+  targets.forEach((r) => {
+    for (let f = r.rangeFrom; f <= r.rangeTo; f++) used.add(f);
+  });
+  const from = FACES.find((f) => !used.has(f)) || 12;
+  let to = from;
+  while (to < 12 && !used.has(to + 1)) to++;
+  return { rangeFrom: from, rangeTo: to, effect: "", secondRoll: false, secondEffects: [] };
+}
+
+function FaceSelect({ value, onChange, label }) {
+  return (
+    <select
+      aria-label={label}
+      value={value || ""}
+      onChange={(e) => onChange(parseInt(e.target.value, 10))}
+      className="h-8 w-14 rounded-md border bg-background px-1 text-center text-sm font-bold tabular-nums outline-none focus:border-primary"
+    >
+      {FACES.map((f) => (
+        <option key={f} value={f}>
+          {f}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Editor da Aposta do Entropista. */
+export default function SpellEntropistGambleModal({ open, onClose, onSave, onDelete, gamble }) {
   const { t } = useTranslate();
-  const [editedGamble, setEditedGamble] = useState(gamble || {});
+  const [g, setG] = useState(gamble || {});
   const [targets, setTargets] = useState(gamble?.targets || []);
-  const [validationError, setValidationError] = useState("");
+  const [askDelete, setAskDelete] = useState(false);
 
   useEffect(() => {
-    if (gamble) {
-      setEditedGamble(gamble || {});
-      setTargets(gamble.targets || []);
+    if (open && gamble) {
+      setG(gamble);
+      setTargets((gamble.targets || []).map((r) => ({ ...r, secondEffects: r.secondEffects || [] })));
     }
-  }, [gamble]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const validateTargets = useCallback(() => {
-    let error = "";
+  const error = useMemo(() => validate(targets), [targets]);
+  const set = (k, v) => setG((p) => ({ ...p, [k]: v }));
+  const patchT = (i, data) => setTargets((list) => list.map((r, j) => (j === i ? { ...r, ...data } : r)));
+  const patchSecond = (i, die, effect) =>
+    setTargets((list) =>
+      list.map((r, j) =>
+        j === i ? { ...r, secondEffects: (r.secondEffects?.length ? r.secondEffects : blankSecond()).map((e) => (e.dieValue === die ? { ...e, effect } : e)) } : r
+      )
+    );
 
-    // Ensure at least two targets
-    if (targets.length < 2) {
-      error = t("At least two targets are required.");
-    } else {
-      const ranges = targets.map((target) => ({
-        from: target.rangeFrom,
-        to: target.rangeTo,
-      }));
-
-      // Check for overlap
-      ranges.sort((a, b) => a.from - b.from);
-      for (let i = 0; i < ranges.length - 1; i++) {
-        if (ranges[i].to >= ranges[i + 1].from) {
-          error = t("Ranges cannot overlap.");
-          break;
-        }
-      }
-
-      // Ensure all 12 die faces are covered
-      const requiredDieFaces = new Set(
-        Array.from({ length: 12 }, (_, i) => i + 1)
-      );
-      const coveredDieFaces = new Set();
-      for (const range of ranges) {
-        for (let i = range.from; i <= range.to; i++) {
-          coveredDieFaces.add(i);
-        }
-      }
-      if (
-        coveredDieFaces.size !== 12 ||
-        !Array.from(requiredDieFaces).every((face) => coveredDieFaces.has(face))
-      ) {
-        error = t("All 12 die faces must be covered without overlap.");
-      }
-
-      // Ensure no target effect is blank
-      if (!error) {
-        for (const target of targets) {
-          if (!target.effect.trim()) {
-            error = t("All target effect fields must be filled out.");
-            break;
-          }
-        }
-      }
-
-      // Check second effects if enabled
-      const targetsWithSecondEffects = targets.filter(
-        (target) => target.secondRoll
-      );
-      if (!error) {
-        for (const target of targetsWithSecondEffects) {
-          if (!target.secondEffects?.length) {
-            error = t("All 6 die values for second effects must be covered.");
-            break;
-          }
-          const secondEffectDieFaces = new Set();
-          for (const effect of target.secondEffects) {
-            secondEffectDieFaces.add(effect.dieValue);
-            if (!effect.effect.trim()) {
-              error = t("All second effect fields must be filled out.");
-              break;
-            }
-          }
-          if (
-            secondEffectDieFaces.size !== 6 ||
-            !Array.from(requiredDieFaces)
-              .slice(0, 6)
-              .every((face) => secondEffectDieFaces.has(face))
-          ) {
-            error = t("All 6 die values for second effects must be covered.");
-            break;
-          }
-        }
-      }
-    }
-
-    setValidationError(error);
-    return !error;
-  }, [targets, t]);
-
-  useEffect(() => {
-    validateTargets();
-  }, [targets, validateTargets]);
-
-  const handleChange = (field, value) => {
-    setEditedGamble((prev) => ({ ...prev, [field]: value }));
+  const save = () => {
+    if (error) return;
+    const sorted = [...targets].sort((a, b) => a.rangeFrom - b.rangeFrom);
+    onSave(g.index, { ...g, targets: sorted });
   };
 
-  const handleTargetChange = (index, field, value) => {
-    setTargets((prev) => {
-      const newTargets = [...prev];
-      if (field === "secondRoll") {
-        newTargets[index] = {
-          ...newTargets[index],
-          [field]: value,
-          secondEffects: value ? newTargets[index].secondEffects || [] : [],
-        };
-      } else {
-        newTargets[index] = {
-          ...newTargets[index],
-          [field]: field === "effect" ? value : parseInt(value, 10),
-        };
-      }
-      return newTargets;
-    });
-  };
-
-  const handleSecondEffectChange = (targetIndex, effectIndex, field, value) => {
-    setTargets((prev) => {
-      const newTargets = [...prev];
-      newTargets[targetIndex] = {
-        ...newTargets[targetIndex],
-        secondEffects: newTargets[targetIndex].secondEffects.map(
-          (effect, idx) =>
-            idx === effectIndex ? { ...effect, [field]: value } : effect
-        ),
-      };
-      return newTargets;
-    });
-  };
-
-  const handleAddTarget = () => {
-    setTargets((prev) => [
-      ...prev,
-      {
-        rangeFrom: "",
-        rangeTo: "",
-        effect: "",
-        secondRoll: false,
-        secondEffects: [],
-      },
-    ]);
-  };
-
-  const handleRemoveTarget = (index) => {
-    setTargets((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleAddSecondEffect = (index) => {
-    setTargets((prev) => {
-      const newTargets = [...prev];
-      newTargets[index] = {
-        ...newTargets[index],
-        secondEffects: [
-          ...newTargets[index].secondEffects,
-          { dieValue: 1, effect: "" }, // default values
-        ],
-      };
-      return newTargets;
-    });
-  };
-
-  const handleRemoveSecondEffect = (targetIndex, effectIndex) => {
-    setTargets((prev) => {
-      const newTargets = [...prev];
-      newTargets[targetIndex] = {
-        ...newTargets[targetIndex],
-        secondEffects: newTargets[targetIndex].secondEffects.filter(
-          (_, i) => i !== effectIndex
-        ),
-      };
-      return newTargets;
-    });
-  };
-
-  const handleSave = () => {
-    if (validateTargets()) {
-      const sortedTargets = [...targets].sort(
-        (a, b) => a.rangeFrom - b.rangeFrom
-      );
-      onSave(editedGamble.index, { ...editedGamble, targets: sortedTargets });
-    }
-  };
-
-  const handleDelete = () => {
-    onDelete(editedGamble.index);
-  };
+  const sortedIdx = useMemo(() => {
+    // cor de cada faixa segue a ordem por face, igual à tabela da ficha
+    const order = targets.map((r, i) => [r.rangeFrom || 0, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+    const pos = {};
+    order.forEach((i, k) => (pos[i] = k));
+    return pos;
+  }, [targets]);
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "80%",
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("edit_gamble_spell")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <TextField
-              label={t("Spell Name")}
-              variant="outlined"
-              fullWidth
-              value={editedGamble.spellName}
-              onChange={(e) => handleChange("spellName", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <TextField
-              type="number"
-              label={t("MP x Dice")}
-              variant="outlined"
-              fullWidth
-              value={
-                editedGamble.mp === null || editedGamble.mp === undefined
-                  ? ""
-                  : editedGamble.mp.toString()
-              }
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 999)
-                ) {
-                  handleChange("mp", value === "" ? 0 : parseInt(value, 10));
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                } else if (value > 999) {
-                  value = 999;
-                }
-                handleChange("mp", value);
-              }}
-            />
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <TextField
-              type="number"
-              label={t("Max Throwable Dices")}
-              variant="outlined"
-              fullWidth
-              value={
-                editedGamble.maxTargets === null ||
-                editedGamble.maxTargets === undefined
-                  ? ""
-                  : editedGamble.maxTargets.toString()
-              }
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (/^\d+$/.test(value) && +value >= 0 && +value <= 100)
-                ) {
-                  handleChange(
-                    "maxTargets",
-                    value === "" ? 0 : parseInt(value, 10)
-                  );
-                }
-              }}
-              onBlur={(e) => {
-                let value = parseInt(e.target.value, 10);
-                if (isNaN(value) || value < 0) {
-                  value = 0;
-                } else if (value > 100) {
-                  value = 100;
-                }
-                handleChange("maxTargets", value);
-              }}
-            />
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <FormControl fullWidth>
-              <InputLabel id="attr-label">{t("Attribute")}</InputLabel>
-              <Select
-                labelId="attr-label"
-                label={t("Attribute")}
-                value={editedGamble.attr || "will"}
-                onChange={(e) => handleChange("attr", e.target.value)}
-              >
-                {Object.keys(attributes).map((key) => (
-                  <MenuItem key={key} value={key}>
-                    {attributes[key].shortcaps}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Grid>
-          {targets.map((target, index) => (
-            <Grid
-              item
-              xs={12}
-              key={index}
-              container
-              spacing={2}
-              sx={{ mt: 2, pt: 2, borderTop: "1px solid #e0e0e0" }}
-            >
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel id={`range-from-label-${index}`}>
-                    {t("Range From")}
-                  </InputLabel>
-                  <Select
-                    labelId={`range-from-label-${index}`}
-                    id={`range-from-select-${index}`}
-                    value={target.rangeFrom}
-                    label={t("Range From")}
-                    onChange={(e) =>
-                      handleTargetChange(index, "rangeFrom", e.target.value)
-                    }
-                  >
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map(
-                      (value) => (
-                        <MenuItem key={value} value={value}>
-                          {value}
-                        </MenuItem>
-                      )
-                    )}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel id={`range-to-label-${index}`}>
-                    {t("Range To")}
-                  </InputLabel>
-                  <Select
-                    labelId={`range-to-label-${index}`}
-                    id={`range-to-select-${index}`}
-                    value={target.rangeTo}
-                    label={t("Range To")}
-                    onChange={(e) =>
-                      handleTargetChange(index, "rangeTo", e.target.value)
-                    }
-                  >
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map(
-                      (value) => (
-                        <MenuItem key={value} value={value}>
-                          {value}
-                        </MenuItem>
-                      )
-                    )}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  label={t("Effect")}
-                  value={target.effect}
-                  onChange={(e) =>
-                    handleTargetChange(index, "effect", e.target.value)
-                  }
-                  fullWidth
-                  inputProps={{ maxLength: 200 }}
-                />
-              </Grid>
-              <Grid item xs={12} sm={3}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={target.secondRoll}
-                      onChange={(e) =>
-                        handleTargetChange(
-                          index,
-                          "secondRoll",
-                          e.target.checked
-                        )
-                      }
-                      color="primary"
-                    />
-                  }
-                  label={t("Second Roll")}
-                />
-              </Grid>
-              <Grid item xs={12} sm={1} sx={{ mt: 2 }}>
-                <IconButton
-                  aria-label="remove"
-                  onClick={() => handleRemoveTarget(index)}
-                  sx={{ color: "error.main" }}
-                >
-                  <Delete />
-                </IconButton>
-              </Grid>
-              {target.secondRoll && (
-                <Grid item xs={12} sx={{ mt: 2 }}>
-                  {target.secondEffects.map((effect, effectIndex) => (
-                    <Grid container spacing={2} key={effectIndex}>
-                      <Grid item xs={5} sm={3}>
-                        <FormControl fullWidth sx={{ mb: 2 }}>
-                          <InputLabel
-                            id={`die-value-label-${index}-${effectIndex}`}
-                          >
-                            {t("Die")}
-                          </InputLabel>
-                          <Select
-                            labelId={`die-value-label-${index}-${effectIndex}`}
-                            label={t("Die")}
-                            value={effect.dieValue}
-                            onChange={(e) =>
-                              handleSecondEffectChange(
-                                index,
-                                effectIndex,
-                                "dieValue",
-                                e.target.value
-                              )
-                            }
-                          >
-                            {secondEffectsOptions.map(({ dieValue }) => (
-                              <MenuItem key={dieValue} value={dieValue}>
-                                {dieValue}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </FormControl>
-                      </Grid>
-                      <Grid item xs={5} sm={6}>
-                        <TextField
-                          label={t("Effect")}
-                          value={effect.effect}
-                          onChange={(e) =>
-                            handleSecondEffectChange(
-                              index,
-                              effectIndex,
-                              "effect",
-                              e.target.value
-                            )
-                          }
-                          fullWidth
-                          inputProps={{ maxLength: 200 }}
-                        />
-                      </Grid>
-                      <Grid item xs={2} sm={3}>
-                        <Button
-                          variant="contained"
-                          color="error"
-                          onClick={() =>
-                            handleRemoveSecondEffect(index, effectIndex)
-                          }
-                        >
-                          {t("Remove")}
-                        </Button>
-                      </Grid>
-                    </Grid>
+    <>
+      <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="tw flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          <DialogHeader className="border-b px-5 py-4">
+            <DialogTitle className="flex items-center gap-2">
+              <Dices className="size-5 text-purple-500" /> Aposta do Entropista
+            </DialogTitle>
+            <DialogDescription>Monte a tabela: cada face do dado (1 a 12) leva a um efeito. Ao lançar, rola-se os dados e escolhe-se um resultado.</DialogDescription>
+          </DialogHeader>
+
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">
+                Nome
+                <Input value={g.spellName || ""} onChange={(e) => set("spellName", e.target.value)} placeholder="Aposta" />
+              </label>
+              <div className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Atributo do dado
+                <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+                  {ATTRS.map(([k, l]) => (
+                    <button key={k} type="button" onClick={() => set("attr", k)} className={cn("rounded-md px-2.5 py-1 text-xs font-semibold", g.attr === k ? "bg-background text-foreground shadow-sm" : "hover:text-foreground")}>
+                      {l}
+                    </button>
                   ))}
-                  {target.secondEffects.length < 6 && (
-                    <Button
-                      variant="contained"
-                      onClick={() => handleAddSecondEffect(index)}
-                      sx={{ mt: 2 }}
-                    >
-                      {t("Add Second Effect")}
-                    </Button>
-                  )}
-                </Grid>
-              )}
-            </Grid>
-          ))}
-          <Grid item xs={12}>
-            <Divider sx={{ my: 2 }} />
-          </Grid>
-          <Grid item xs={12} sx={{ mt: 2 }}>
-            <Button variant="contained" onClick={handleAddTarget}>
-              {t("Add Target")}
+                </div>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                PM por dado
+                <Stepper value={Number(g.mp) || 0} onChange={(v) => set("mp", v)} min={0} max={999} step={5} label="PM por dado" />
+              </label>
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Máximo de dados
+                <Stepper value={Number(g.maxTargets) || 1} onChange={(v) => set("maxTargets", v)} min={1} max={10} label="Máximo de dados" />
+              </label>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-sm">
+                <Switch checked={g.showInPlayerSheet !== false} onCheckedChange={(v) => set("showInPlayerSheet", v)} /> Mostrar na ficha
+              </label>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-sm">
+                <Switch checked={!!g.isMagisphere} onCheckedChange={(v) => set("isMagisphere", v)} /> É uma magisfera
+              </label>
+            </div>
+
+            <section className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Faces do dado</h4>
+                <span className={cn("flex items-center gap-1 text-xs", error ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")}>
+                  {error ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
+                  {error || "Tabela completa"}
+                </span>
+              </div>
+              <FaceStrip targets={targets} />
+            </section>
+
+            <section className="space-y-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Resultados</h4>
+              {targets.map((r, i) => {
+                const tone = gambleTone(sortedIdx[i] ?? i);
+                const second = r.secondEffects?.length ? r.secondEffects : blankSecond();
+                return (
+                  <div key={i} className={cn("space-y-2 rounded-xl border p-3", tone.soft)}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cn("size-3 rounded-full", tone.bg)} />
+                      <span className="text-xs font-semibold text-muted-foreground">Faces</span>
+                      <FaceSelect label="De" value={r.rangeFrom} onChange={(v) => patchT(i, { rangeFrom: v, rangeTo: Math.max(v, r.rangeTo || v) })} />
+                      <span className="text-muted-foreground">a</span>
+                      <FaceSelect label="Até" value={r.rangeTo} onChange={(v) => patchT(i, { rangeTo: v, rangeFrom: Math.min(v, r.rangeFrom || v) })} />
+                      <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-foreground">
+                        <Switch checked={!!r.secondRoll} onCheckedChange={(v) => patchT(i, { secondRoll: v, secondEffects: v ? second : [] })} /> Efeito extra (d6)
+                      </label>
+                      <button type="button" onClick={() => setTargets((l) => l.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-background hover:text-red-500" aria-label="Remover faixa">
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                    <Textarea rows={2} value={r.effect || ""} onChange={(e) => patchT(i, { effect: e.target.value })} placeholder="O que acontece com esse resultado" className="min-h-14 bg-background text-sm [field-sizing:fixed]" />
+                    {r.secondRoll && (
+                      <div className="space-y-1.5 rounded-lg border bg-background/70 p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold">Rola-se 1d6</span>
+                          <button type="button" onClick={() => DAMAGE_SECOND.forEach((d, k) => patchSecond(i, k + 1, d))} className="flex items-center gap-1 text-xs text-primary hover:underline">
+                            <Wand2 className="size-3.5" /> Preencher com tipos de dano
+                          </button>
+                        </div>
+                        <div className="grid gap-1.5 sm:grid-cols-2">
+                          {second.map((e) => (
+                            <label key={e.dieValue} className="flex items-center gap-1.5">
+                              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-xs font-bold tabular-nums">{e.dieValue}</span>
+                              <Input value={t(e.effect || "")} onChange={(ev) => patchSecond(i, e.dieValue, ev.target.value)} className="h-8 text-sm" />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              <Button variant="outline" className="w-full border-dashed" onClick={() => setTargets((l) => [...l, nextFree(l)])} disabled={targets.length >= 12}>
+                <Plus /> Adicionar faixa
+              </Button>
+            </section>
+          </div>
+
+          <DialogFooter className="flex-row items-center gap-2 border-t px-5 py-3">
+            {onDelete && g.index != null && (
+              <Button variant="ghost" className="mr-auto text-muted-foreground hover:text-red-500" onClick={() => setAskDelete(true)}>
+                <Trash2 /> Excluir
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onClose}>
+              Cancelar
             </Button>
-          </Grid>
-          {validationError && (
-            <Grid item xs={12} sx={{ mt: 2 }}>
-              <FormHelperText error>{validationError}</FormHelperText>
-            </Grid>
-          )}
-        </Grid>
-        <Grid item xs={12} sm={12}>
-          <FormControlLabel
-            sx={{ mt: 4 }}
-            control={
-              <Switch
-                checked={editedGamble.showInPlayerSheet || false}
-                onChange={(e) =>
-                  handleChange("showInPlayerSheet", e.target.checked)
-                }
-              />
-            }
-            label={t("Show in Character Sheet")}
-          />
-        </Grid>
-        <Grid item xs={12} sm={12}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={editedGamble.isMagisphere || false}
-                onChange={(e) => handleChange("isMagisphere", e.target.checked)}
-              />
-            }
-            label={t("Is a Magisphere?")}
-          />
-        </Grid>
-      </DialogContent>
-      <DialogActions>
-        <Button variant="contained" color="error" onClick={handleDelete}>
-          {t("Delete Spell")}
-        </Button>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={handleSave}
-          disabled={!!validationError}
-        >
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+            <Button onClick={save} disabled={!!error}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={askDelete} onOpenChange={setAskDelete}>
+        <AlertDialogContent className="tw">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {g.spellName || "a Aposta"}?</AlertDialogTitle>
+            <AlertDialogDescription>O feitiço sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" onClick={() => onDelete(g.index)}>
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

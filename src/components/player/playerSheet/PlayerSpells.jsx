@@ -10,7 +10,8 @@ import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { ClassBadge } from "../../../libs/classIcons";
 import SpellDefault from "../spells/SpellDefault";
-import SpellEntropistGamble from "../spells/SpellEntropistGamble";
+import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
+import { motion } from "motion/react";
 import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -99,13 +100,8 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         }
         return r;
       });
-      setResult({ kind: "gamble", rolls });
-      shareRoll(player, {
-        title: `${spell.name || "Feitiço"} (Aposta)`,
-        text: rolls
-          .map((r, i) => `Alvo ${i + 1}: d${r.size} → **${r.first}** · ${t(r.effect)}${r.second ? ` · d6 → **${r.second}** · ${t(r.secondEffect)}` : ""}`)
-          .join("\n"),
-      });
+      setResult({ kind: "gamble", rolls, chosen: rolls.length === 1 ? 0 : null });
+      if (rolls.length === 1) shareGamble(rolls, 0);
     } else if (spell.isOffensive) {
       const s1 = attrs[spell.attr1] || 6;
       const s2 = attrs[spell.attr2] || 6;
@@ -134,6 +130,31 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
     } else {
       setResult({ kind: "cast" });
     }
+  };
+
+  // Compartilha a Aposta quando o resultado é escolhido (com todos os dados rolados).
+  const shareGamble = (rolls, i) => {
+    const r = rolls[i];
+    shareRoll(player, {
+      title: `${spell.spellName || spell.name || "Aposta"} (Aposta)`,
+      text: [
+        rolls.length > 1 ? `Rolou ${rolls.length}d${r.size}: ${rolls.map((x) => x.first).join(", ")}` : `Rolou 1d${r.size}`,
+        `Escolheu **${r.first}**: ${t(r.effect)}`,
+        r.second ? `Efeito extra (d6 → **${r.second}**): ${t(r.secondEffect)}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+  };
+  const choose = (i) => {
+    if (!result || result.chosen != null) return;
+    setResult({ ...result, chosen: i });
+    shareGamble(result.rolls, i);
+  };
+  const gambleSorted = gamble ? [...(spell.targets || [])].sort((a, b) => a.rangeFrom - b.rangeFrom) : [];
+  const toneOf = (face) => {
+    const k = gambleSorted.findIndex((r) => face >= r.rangeFrom && face <= r.rangeTo);
+    return k >= 0 ? gambleTone(k) : null;
   };
 
   const a1 = attributes[spell.attr1]?.shortcaps;
@@ -200,32 +221,71 @@ function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           <Sparkles className="size-4 text-primary" /> Feitiço lançado{useMp ? ` (−${cost} PM)` : ""}.
         </div>
       )}
+      {gamble && (
+        <p className="-mt-1 text-xs text-muted-foreground">
+          {targets} dado{targets > 1 ? "s" : ""} de {attributes[spell.attr]?.shortcaps} (d{attrs[spell.attr] || 6}) · {Number(spell.mp) || 0} PM por dado
+          {multi ? " · role mais dados para ter mais opções e escolher uma" : ""}
+        </p>
+      )}
       {result?.kind === "gamble" && (
-        <div className="flex flex-col gap-2">
-          <span className="text-xs text-muted-foreground">Escolha um dos resultados:</span>
-          {result.rolls.map((r, i) => (
-            <div key={i} className="flex flex-col gap-1 rounded-lg border bg-background p-2.5 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-lg border-2 border-primary/50 font-bold tabular-nums">{r.first}</span>
-                <span className="text-[10px] uppercase text-muted-foreground">d{r.size}</span>
-                <span>{t(r.effect)}</span>
-              </div>
-              {r.second != null && (
-                <div className="ml-10 flex items-center gap-2 text-muted-foreground">
-                  <span className="grid size-7 place-items-center rounded-md border font-bold tabular-nums text-foreground">{r.second}</span>
-                  <span className="text-[10px] uppercase">d6</span>
-                  <span>{t(r.secondEffect)}</span>
-                </div>
-              )}
-            </div>
-          ))}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold">
+              {result.chosen == null ? "Toque no resultado que você quer usar:" : "Resultado escolhido"}
+            </span>
+            {result.chosen != null && result.rolls.length > 1 && <span className="text-[11px] text-muted-foreground">Enviado para o grupo</span>}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {result.rolls.map((r, i) => {
+              const tone = toneOf(r.first);
+              const chosen = result.chosen === i;
+              const dim = result.chosen != null && !chosen;
+              return (
+                <motion.button
+                  key={i}
+                  type="button"
+                  initial={{ opacity: 0, y: 8, rotate: -6 }}
+                  animate={{ opacity: dim ? 0.45 : 1, y: 0, rotate: 0 }}
+                  transition={{ delay: i * 0.08, type: "spring", stiffness: 260, damping: 20 }}
+                  onClick={() => choose(i)}
+                  disabled={result.chosen != null}
+                  className={cn(
+                    "flex items-start gap-2.5 rounded-xl border bg-background p-2.5 text-left text-sm transition-shadow",
+                    result.chosen == null && "hover:ring-2 hover:ring-primary/40",
+                    chosen && "ring-2 ring-primary"
+                  )}
+                >
+                  <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-xl font-black tabular-nums text-white shadow-sm", tone ? tone.bg : "bg-muted-foreground")}>{r.first}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                      d{r.size}
+                      {chosen && <span className="rounded-full bg-primary px-1.5 text-primary-foreground">Escolhido</span>}
+                    </span>
+                    <span className="block leading-snug">{t(r.effect)}</span>
+                    {r.second != null && (
+                      <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="grid size-5 place-items-center rounded bg-muted text-[11px] font-bold tabular-nums text-foreground">{r.second}</span>
+                        d6 · {t(r.secondEffect)}
+                      </span>
+                    )}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
+          <GambleTable
+            gamble={spell}
+            size={attrs[spell.attr] || 6}
+            highlight={result.chosen != null ? [result.rolls[result.chosen].first] : result.rolls.map((r) => r.first)}
+            compact
+          />
         </div>
       )}
     </div>
   );
 }
 
-function GambleCard({ spell, action, footer }) {
+function GambleCard({ spell, action, footer, size }) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
   return (
@@ -235,10 +295,15 @@ function GambleCard({ spell, action, footer }) {
           <Dices className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-bold">{spell.spellName}</div>
+          <div className="truncate font-bold">{spell.spellName || spell.name || "Aposta"}</div>
           <div className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
-            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">Aposta · dado de {attributes[spell.attr]?.shortcaps}</span>
-            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">até {spell.maxTargets} dados</span>
+            <span className="rounded-md bg-purple-500/12 px-1.5 py-0.5 font-semibold text-purple-700 dark:text-purple-300">Aposta</span>
+            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">
+              {attributes[spell.attr]?.shortcaps}
+              {size ? ` · d${size}` : ""}
+            </span>
+            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">até {spell.maxTargets || 1} dado{(spell.maxTargets || 1) > 1 ? "s" : ""}</span>
+            <span className="rounded-md bg-muted/70 px-1.5 py-0.5">{(spell.targets || []).length} resultados</span>
           </div>
         </div>
         <span className="flex shrink-0 flex-col items-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300">
@@ -250,7 +315,11 @@ function GambleCard({ spell, action, footer }) {
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
         </button>
       </div>
-      {open && <div className="mt-2 border-t border-dashed pt-2"><SpellEntropistGamble gamble={spell} /></div>}
+      {open && (
+        <div className="mt-2 border-t border-dashed pt-2">
+          <GambleTable gamble={spell} size={size} compact />
+        </div>
+      )}
       {footer}
     </article>
   );
@@ -370,7 +439,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                   );
                   const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
                   return s.spellType === "gamble" ? (
-                    <GambleCard key={s._key} spell={s} action={action} footer={footer} />
+                    <GambleCard key={s._key} spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} />
                   ) : (
                     <SpellDefault
                       key={s._key}
