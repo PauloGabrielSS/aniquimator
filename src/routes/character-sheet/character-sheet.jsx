@@ -27,6 +27,7 @@ import { useTheme } from "@mui/material/styles";
 import { FullscreenTwoTone, FullscreenExitTwoTone } from '@mui/icons-material';
 import useDownload from "../../hooks/useDownload";
 import { fixVerticalLabels } from "../../utility/screenshotFix";
+import { useCharacterTheme } from "../../ThemeContext";
 
 export default function CharacterSheet() {
   const { t } = useTranslate();
@@ -43,6 +44,8 @@ export default function CharacterSheet() {
       setPlayer(playerData);
     }
   }, [playerData]);
+
+  useCharacterTheme(player?.palette);
 
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const [fullCharacterSheet, setFullCharacterSheet] = useState(true);

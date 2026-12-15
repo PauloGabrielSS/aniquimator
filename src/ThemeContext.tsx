@@ -47,6 +47,9 @@ interface ThemeContextProps {
   setGroupPalette: (id: PaletteId | null) => void;
   followGroupThemes: boolean;
   setFollowGroupThemes: (v: boolean) => void;
+  /** Paleta da ficha que está aberta (null se a ficha não tiver uma própria). */
+  charPalette: PaletteId | null;
+  setCharPalette: (id: PaletteId | null) => void;
 
   // Compatibilidade com as telas antigas
   selectedTheme: PersonalPaletteId;
@@ -112,6 +115,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [followGroupThemes, setFollowState] = useState<boolean>(
     () => read("aniq.followGroupThemes") !== "false"
   );
+  const [charPalette, setCharPalette] = useState<PaletteId | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -124,7 +128,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const isDarkMode = mode === "dark" || mode === "black" || (mode === "system" && prefersDark);
   const isBlack = mode === "black";
   const activePalette: PersonalPaletteId =
-    followGroupThemes && groupPalette ? groupPalette : palette;
+    charPalette ?? (followGroupThemes && groupPalette ? groupPalette : palette);
 
   const setPalette = useCallback((id: PersonalPaletteId) => {
     setPaletteState(id);
@@ -205,6 +209,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setGroupPalette,
       followGroupThemes,
       setFollowGroupThemes,
+      charPalette,
+      setCharPalette,
       selectedTheme: palette,
       setTheme,
       toggleDarkMode,
@@ -224,6 +230,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       groupPalette,
       followGroupThemes,
       setFollowGroupThemes,
+      charPalette,
       setTheme,
       toggleDarkMode,
     ]
@@ -250,4 +257,17 @@ export function useGroupTheme(paletteId: string | null | undefined) {
     setGroupPalette(isPaletteId(paletteId) ? paletteId : null);
     return () => setGroupPalette(null);
   }, [paletteId, setGroupPalette]);
+}
+
+/**
+ * Enquanto o componente estiver na tela, usa a paleta própria da ficha (se
+ * ela tiver uma definida), por cima da paleta do grupo e da pessoal. Ao
+ * sair, volta ao que estava em uso antes.
+ */
+export function useCharacterTheme(paletteId: string | null | undefined) {
+  const { setCharPalette } = useThemeContext();
+  useEffect(() => {
+    setCharPalette(isPaletteId(paletteId) ? paletteId : null);
+    return () => setCharPalette(null);
+  }, [paletteId, setCharPalette]);
 }

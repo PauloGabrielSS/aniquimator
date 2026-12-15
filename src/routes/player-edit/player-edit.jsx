@@ -32,6 +32,7 @@ import EditPlayerTraits from "../../components/player/informations/EditPlayerTra
 import EditPlayerNotes from "../../components/player/informations/EditPlayerNotes";
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
+import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
 import EditPlayerAffinities from "../../components/player/stats/EditPlayerAffinities";
 import EditPlayerAttributes from "../../components/player/stats/EditPlayerAttributes";
 import EditPlayerStats from "../../components/player/stats/EditPlayerStats";
@@ -53,6 +54,7 @@ import { useAutoOffers } from "../../components/player/equipment/Transfers";
 import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
 import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
+import { useCharacterTheme } from "../../ThemeContext";
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
@@ -120,6 +122,7 @@ export default function PlayerEdit() {
 
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
+  useCharacterTheme(playerTemp?.palette);
   const [openTab, setOpenTab] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
@@ -592,6 +595,12 @@ export default function PlayerEdit() {
           />
           <div style={{ height: 12 }} />
           <EditPlayerQuirk
+            player={playerTemp}
+            setPlayer={setPlayerTemp}
+            isEditMode={isOwner}
+          />
+          <div style={{ height: 12 }} />
+          <EditPlayerAppearance
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}

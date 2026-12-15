@@ -5,6 +5,7 @@ export function newPlayer({ uid, name, folder = "" }) {
     uid,
     name: (name || "").trim().slice(0, 50) || "-",
     lvl: 5,
+    palette: null,
     info: {
       age: "",
       height: "",

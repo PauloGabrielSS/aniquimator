@@ -1,7 +1,7 @@
 // Efeitos que o personagem aplicou em si mesmo (feitiços, habilidades,
 // danças, símbolos). Viram ícones de status na ficha e no grupo.
 import { Music, Sparkles, Wand2, Zap, Flame } from "lucide-react";
-import { symbolMeta } from "./symbolSigils";
+import { SYMBOLS, symbolMeta } from "./symbolSigils";
 
 const MAX = 20;
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -72,11 +72,12 @@ export function selfStatusList(player, t = (x) => x) {
           .filter((a) => a && a.how === "self")
           .forEach((a) => {
             const m = symbolMeta(a);
+            const desc = SYMBOLS[a.name] ? t(`${a.name}_desc`) : a.effect || "";
             out.push({
               key: `sym-${a.id}`,
               kind: "symbol",
               title: `${m.prefix || "Símbolo"} ${m.title}${m.options && a.choice != null ? ` (${m.options[a.choice]})` : ""}`,
-              text: a.effect || "",
+              text: String(desc || "").replace(/\*\*/g, ""),
               duration: "Até ser destruído",
               color: m.color,
               remove: { type: "symbol", id: a.id },
