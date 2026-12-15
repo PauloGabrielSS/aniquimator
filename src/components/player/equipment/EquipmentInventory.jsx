@@ -151,24 +151,24 @@ function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
           </DialogTitle>
           <DialogDescription>Poções, chaves, mapas, materiais... qualquer coisa que o personagem carregue.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3">
-          <label className="grid gap-1 text-sm font-medium">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
             Nome
             <Input autoFocus value={form.name} onChange={set("name")} placeholder="Ex.: Poção de cura" onKeyDown={(e) => e.key === "Enter" && save()} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm font-medium">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+            <label className="grid min-w-0 gap-1 text-sm font-medium">
               Quantidade
               <Input type="number" min={1} value={form.quantity} onChange={set("quantity")} />
             </label>
-            <label className="grid gap-1 text-sm font-medium">
+            <label className="grid min-w-0 gap-1 text-sm font-medium">
               Valor (z)
               <Input type="number" min={0} value={form.cost} onChange={set("cost")} />
             </label>
           </div>
-          <label className="grid gap-1 text-sm font-medium">
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
             Descrição
-            <Textarea rows={3} value={form.description} onChange={set("description")} placeholder="Efeito, de onde veio, observações..." />
+            <Textarea rows={3} className="max-h-48 min-h-20 [field-sizing:fixed]" value={form.description} onChange={set("description")} placeholder="Efeito, de onde veio, observações..." />
           </label>
         </div>
         <DialogFooter>

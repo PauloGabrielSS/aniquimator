@@ -4,14 +4,18 @@ import { cn } from "@/lib/utils";
 import { useGroups, addGroupEffect } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 
-/** Personagens dos seus grupos (menos este), com o grupo em comum. Usa o resumo do grupo,
- *  então funciona mesmo sem acesso à ficha dos outros. */
+/** Personagens que estão em algum grupo junto com ESTE personagem (menos ele).
+ *  Se o personagem não está em nenhum grupo, não há para quem enviar.
+ *  Usa o resumo do grupo, então funciona mesmo sem acesso à ficha dos outros. */
 export function useGroupAllies(selfId) {
   const { groups } = useGroups();
   return useMemo(() => {
     const seen = new Set();
     const out = [];
-    groups.forEach((g) =>
+    if (!selfId) return out;
+    groups
+      .filter((g) => (g.characters || []).some((c) => c?.id === selfId))
+      .forEach((g) =>
       (g.characters || []).forEach((c) => {
         if (!c || c.id === selfId || seen.has(c.id)) return;
         seen.add(c.id);

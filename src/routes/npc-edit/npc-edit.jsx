@@ -326,8 +326,7 @@ export default function NpcEdit() {
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">
               <NpcSkillMeter npc={npcTemp} />
-              <div className="rounded-2xl border bg-card p-3">
-                <EditPublish
+              <EditPublish
                   npc={npcTemp}
                   setNpc={setNpcTemp}
                   user={user}
@@ -342,11 +341,8 @@ export default function NpcEdit() {
                   updatePublishLanguage={updatePublishLanguage}
                   isUpdated={isUpdated}
                 />
-              </div>
               {user && user.uid === npc.uid && (
-                <div className="rounded-2xl border bg-card p-3">
-                  <TagList npc={npcTemp} setNpc={setNpcTemp} />
-                </div>
+                <TagList npc={npcTemp} setNpc={setNpcTemp} />
               )}
             </aside>
           </div>

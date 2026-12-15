@@ -3,11 +3,8 @@ import { useTheme } from "@mui/material/styles";
 import { useTranslate } from "../../../translation/translate";
 import useUploadJSON from "../../../hooks/useUploadJSON";
 import EquipmentInventory from "./EquipmentInventory";
-import PlayerWeaponModal from "./weapons/PlayerWeaponModal";
+import GearEditor from "./GearEditor";
 import PlayerCustomWeaponModal from "./customWeapons/PlayerCustomWeaponModal";
-import PlayerArmorModal from "./armor/PlayerArmorModal";
-import PlayerShieldModal from "./shields/PlayerShieldModal";
-import PlayerAccessoryModal from "./accessories/PlayerAccessoryModal";
 
 
 export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
@@ -370,14 +367,13 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onChange={handleFileUpload}
       />
       {/* Modals */}
-      <PlayerWeaponModal
+      <GearEditor
+        kind="weapon"
         open={openNewWeapon}
+        item={weapon}
         onClose={handleCloseNewWeapon}
-        editWeaponIndex={editWeaponIndex}
-        weapon={weapon}
-        setWeapon={setWeapon}
-        onAddWeapon={handleSaveWeapon}
-        onDeleteWeapon={handleDeleteWeapon}
+        onSave={handleSaveWeapon}
+        onDelete={editWeaponIndex !== null ? () => handleDeleteWeapon(editWeaponIndex) : undefined}
       />
       <PlayerCustomWeaponModal
         open={openNewCustomWeapon}
@@ -388,32 +384,29 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onAddCustomWeapon={handleSaveCustomWeapon}
         onDeleteCustomWeapon={handleDeleteCustomWeapon}
       />
-      <PlayerArmorModal
+      <GearEditor
+        kind="armor"
         open={openNewArmor}
+        item={armor}
         onClose={handleCloseNewArmor}
-        editArmorIndex={editArmorIndex}
-        armorPlayer={armor}
-        setArmorPlayer={setArmor}
-        onAddArmor={handleSaveArmor}
-        onDeleteArmor={handleDeleteArmor}
+        onSave={handleSaveArmor}
+        onDelete={editArmorIndex !== null ? () => handleDeleteArmor(editArmorIndex) : undefined}
       />
-      <PlayerShieldModal
+      <GearEditor
+        kind="shield"
         open={openNewShields}
+        item={shields}
         onClose={handleCloseNewShield}
-        editShieldIndex={editShieldIndex}
-        shield={shields}
-        setShield={setShields}
-        onAddShield={handleSaveShield}
-        onDeleteShield={handleDeleteShield}
+        onSave={handleSaveShield}
+        onDelete={editShieldIndex !== null ? () => handleDeleteShield(editShieldIndex) : undefined}
       />
-
-      <PlayerAccessoryModal
+      <GearEditor
+        kind="accessory"
         open={openNewAccessory}
+        item={accessory}
         onClose={handleCloseNewAccessory}
-        editAccIndex={editAccessoryIndex}
-        accessory={accessory}
-        onAddAccessory={handleSaveAccessory}
-        onDeleteAccessory={handleDeleteAccessory}
+        onSave={handleSaveAccessory}
+        onDelete={editAccessoryIndex !== null ? () => handleDeleteAccessory(editAccessoryIndex) : undefined}
       />
     </>
   );

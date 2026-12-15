@@ -37,10 +37,11 @@ const COSTS = [
   ["Magia extra", N.calcUsedSkillsFromExtraMagic],
 ];
 
-/** Pontos de habilidade do NPC: quanto tem, quanto gastou e de onde vem cada um. */
-export default function NpcSkillMeter({ npc }) {
-  const [open, setOpen] = useState(false);
-  const data = useMemo(() => {
+export const fmtSP = (v) => (Number.isInteger(v) ? v : v.toFixed(1).replace(".", ","));
+
+/** Ganhos/gastos de pontos de habilidade do NPC. */
+export function useNpcSkillData(npc) {
+  return useMemo(() => {
     const full = { attacks: [], affinities: {}, extra: {}, ...npc };
     const gains = GAINS.map(([k, fn]) => [k, n(fn, full)]).filter(([, v]) => v);
     const costs = COSTS.map(([k, fn]) => [k, n(fn, full)]).filter(([, v]) => v);
@@ -51,11 +52,47 @@ export default function NpcSkillMeter({ npc }) {
       costs,
     };
   }, [npc]);
+}
+
+/** Lista "Ganhos / Gastos". */
+export function SkillBreakdown({ data, className }) {
+  return (
+    <div className={cn("grid gap-3 text-xs", className)}>
+      <dl className="space-y-0.5">
+        <dt className="mb-1 font-semibold text-emerald-600 dark:text-emerald-400">Ganhos</dt>
+        {data.gains.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-2">
+            <dd className="text-muted-foreground">{k}</dd>
+            <dd className="tabular-nums">+{fmtSP(v)}</dd>
+          </div>
+        ))}
+      </dl>
+      <dl className="space-y-0.5">
+        <dt className="mb-1 font-semibold text-rose-600 dark:text-rose-400">Gastos</dt>
+        {data.costs.length ? (
+          data.costs.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-2">
+              <dd className="text-muted-foreground">{k}</dd>
+              <dd className="tabular-nums">−{fmtSP(v)}</dd>
+            </div>
+          ))
+        ) : (
+          <dd className="text-muted-foreground">Nada gasto ainda.</dd>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/** Pontos de habilidade do NPC: quanto tem, quanto gastou e de onde vem cada um. */
+export default function NpcSkillMeter({ npc }) {
+  const [open, setOpen] = useState(false);
+  const data = useNpcSkillData(npc);
 
   const left = data.avail - data.used;
   const pct = data.avail ? Math.min(100, (data.used / data.avail) * 100) : data.used ? 100 : 0;
   const tone = left < 0 ? "over" : left === 0 ? "exact" : "free";
-  const fmt = (v) => (Number.isInteger(v) ? v : v.toFixed(1).replace(".", ","));
+  const fmt = fmtSP;
 
   return (
     <div className="tw rounded-2xl border bg-card p-3">
@@ -94,32 +131,7 @@ export default function NpcSkillMeter({ npc }) {
         De onde vêm e onde foram gastos
         <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
       </button>
-      {open && (
-        <div className="mt-2 grid gap-3 text-xs sm:grid-cols-2 md:grid-cols-1">
-          <dl className="space-y-0.5">
-            <dt className="mb-1 font-semibold text-emerald-600 dark:text-emerald-400">Ganhos</dt>
-            {data.gains.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-2">
-                <dd className="text-muted-foreground">{k}</dd>
-                <dd className="tabular-nums">+{fmt(v)}</dd>
-              </div>
-            ))}
-          </dl>
-          <dl className="space-y-0.5">
-            <dt className="mb-1 font-semibold text-rose-600 dark:text-rose-400">Gastos</dt>
-            {data.costs.length ? (
-              data.costs.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-2">
-                  <dd className="text-muted-foreground">{k}</dd>
-                  <dd className="tabular-nums">−{fmt(v)}</dd>
-                </div>
-              ))
-            ) : (
-              <dd className="text-muted-foreground">Nada gasto ainda.</dd>
-            )}
-          </dl>
-        </div>
-      )}
+      {open && <SkillBreakdown data={data} className="mt-2 sm:grid-cols-2 md:grid-cols-1" />}
     </div>
   );
 }
