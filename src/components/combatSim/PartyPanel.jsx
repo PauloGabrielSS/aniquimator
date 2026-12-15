@@ -138,7 +138,6 @@ export default function PartyPanel({ party = [], onChange, readOnly }) {
     onChange([...party, ...extra]);
   };
   if (readOnly && !party.length) return null;
-  if (!party.length && !mastered.length) return null;
 
   return (
     <div className="tw rounded-2xl border bg-card/70 p-2.5">
@@ -215,8 +214,12 @@ export default function PartyPanel({ party = [], onChange, readOnly }) {
             />
           ))}
         </div>
-      ) : (
+      ) : mastered.length ? (
         <p className="text-xs text-muted-foreground">Adicione os personagens do seu grupo para acompanhar PV, PM e PI deles durante a luta.</p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Para trazer jogadores, você precisa ser o mestre de um grupo (aba Grupos). Os personagens desse grupo aparecem aqui.
+        </p>
       )}
     </div>
   );

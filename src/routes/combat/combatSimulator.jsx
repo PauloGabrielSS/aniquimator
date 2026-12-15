@@ -215,7 +215,7 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
     lastRound.current = r ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encounter?.round]);
-  const partyHeight = party.length ? 168 : mastersGroup && !isDifferentUser ? 76 : 0;
+  const partyHeight = party.length ? 168 : !isDifferentUser ? 76 : 0;
   const isPrivate = encounter?.private && isDifferentUser;
 
   function addLog(
@@ -1463,8 +1463,12 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
         <Box
           sx={{
             flex: 1,
-            bgcolor: isDarkMode ? "#333333" : "#ffffff",
-            padding: 2,
+            minWidth: 0,
+            bgcolor: "var(--card)",
+            color: "var(--card-foreground)",
+            border: "1px solid var(--border)",
+            borderRadius: "16px",
+            padding: 1.5,
             display: "flex",
             flexDirection: "column",
             height: "100%",

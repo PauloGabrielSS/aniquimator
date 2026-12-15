@@ -137,7 +137,7 @@ export default function SelectedNpcs({
               items={selectedNPCs.map((npc) => npc.combatId)}
               strategy={verticalListSortingStrategy}
             >
-              <List>
+              <ul className="flex flex-col gap-2 py-1">
                 {selectedNPCs.map((npc, index) => (
                   <NpcListItem
                     key={npc.combatId}
@@ -164,7 +164,7 @@ export default function SelectedNpcs({
                     useDragAndDrop={useDragAndDrop}
                   />
                 ))}
-              </List>
+              </ul>
             </SortableContext>
           </DndContext>
         )}

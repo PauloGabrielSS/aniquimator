@@ -1,537 +1,203 @@
 import React from "react";
-import {
-  Box,
-  Typography,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
-  IconButton,
-  Button,
-  Checkbox,
-  Popover,
-  Menu,
-  MenuItem,
-  Tooltip,
-} from "@mui/material";
-import {
-  ArrowUpward,
-  ArrowDownward,
-  Delete,
-  MoreVert,
-  DragIndicator,
-} from "@mui/icons-material";
-import { calcHP, calcMP } from "../../../libs/npcs";
-import { GiDeathSkull } from "react-icons/gi";
-import { IoIosWarning } from "react-icons/io";
-import { t } from "../../../translation/translate";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useTheme } from "@mui/material/styles";
+import { ArrowDown, ArrowUp, Droplet, GripVertical, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { calcHP, calcMP } from "../../../libs/npcs";
+import { t } from "../../../translation/translate";
 
+const STATUS_PT = { slow: "Lento", dazed: "Atordoado", weak: "Fraco", shaken: "Abalado", enraged: "Furioso", poisoned: "Envenenado" };
+
+function MiniBar({ icon: Icon, value, max, color, onClick, label, alert }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.();
+      }}
+      className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-muted"
+      title={`${label}: ${value}/${max} · clique para causar dano ou curar`}
+    >
+      <Icon className="size-3.5 shrink-0" style={{ color }} />
+      <span className="h-2 min-w-10 flex-1 overflow-hidden rounded-full bg-muted group-hover:bg-background">
+        <span className="block h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+      </span>
+      <span className={cn("shrink-0 text-xs font-semibold tabular-nums", alert)}>
+        {value}
+        <span className="font-normal text-muted-foreground">/{max}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Linha de um NPC no encontro: ordem, retrato, PV/PM clicáveis, turnos e ações. */
 export default function NpcListItem({
   npc,
   index,
   selectedNpcID,
   handleListItemClick,
-  handlePopoverOpen,
-  handlePopoverClose,
   handleUpdateNpcTurns,
-  handleMenuOpen,
-  handleMenuClose,
   handleMoveUp,
   handleMoveDown,
   handleRemoveNPC,
-  anchorEl,
-  anchorMenu,
-  popoverNpcId,
-  selectedNpcMenu,
   isMobile,
   getTurnCount,
   handleHpMpClick,
   selectedNPCs,
   useDragAndDrop,
 }) {
-  const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const isDarkMode = theme.palette.mode === "dark";
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: npc.combatId });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    position: "relative",
-    zIndex: isDragging ? 1000 : 1,
-  };
-
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
   const turnCount = getTurnCount(npc.rank);
-
-  if (!npc.combatStats.turns) {
-    npc.combatStats.turns = new Array(turnCount).fill(false);
-  }
+  if (!npc.combatStats.turns) npc.combatStats.turns = new Array(turnCount).fill(false);
+  const turns = npc.combatStats.turns;
+  const maxHp = npc.id ? calcHP(npc) : 0;
+  const maxMp = npc.id ? calcMP(npc) : 0;
+  const hp = npc.combatStats?.currentHp ?? maxHp;
+  const mp = npc.combatStats?.currentMp ?? maxMp;
+  const down = npc.id && hp <= 0;
+  const crisis = !down && hp <= Math.floor(maxHp / 2);
+  const done = turns.length > 0 && turns.every(Boolean);
+  const selected = selectedNpcID && selectedNpcID === npc.combatId;
+  const statuses = (npc.combatStats?.statusEffects || []).filter(Boolean);
 
   return (
-    <ListItem
+    <li
       ref={setNodeRef}
-      style={style}
-      key={npc.combatId}
-      button
+      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
       onClick={(e) => npc.id && handleListItemClick(e, npc.combatId)}
-      sx={{
-        border: isDarkMode
-          ? selectedNpcID && selectedNpcID === npc.combatId
-            ? "1px solid #fff"
-            : "1px solid #555"
-          : selectedNpcID && selectedNpcID === npc.combatId
-          ? "1px solid " + primary
-          : "1px solid #ddd",
-        marginY: 1,
-        borderRadius: 1,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: isDarkMode
-          ? npc.combatStats?.currentHp === 0
-            ? "#5c1010"
-            : "#333"
-          : npc.combatStats?.currentHp === 0
-          ? "#ffe6e6"
-          : "inherit",
-        "&:hover": {
-          backgroundColor: isDarkMode
-            ? npc.combatStats?.currentHp === 0
-              ? "#6f0000"
-              : "#444"
-            : npc.combatStats?.currentHp === 0
-            ? "#ffcccc"
-            : "#f1f1f1",
-        },
-        paddingY: 1,
-        flexDirection: "row",
-        overflow: "hidden",
-        cursor: npc.id ? "pointer" : "default",
-      }}
+      className={cn(
+        "tw group relative flex items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        npc.id ? "cursor-pointer hover:border-primary/40" : "opacity-60",
+        selected && "border-primary ring-2 ring-primary/25",
+        down && "border-rose-500/40 bg-rose-500/5",
+        done && !down && "opacity-70",
+        isDragging && "shadow-lg"
+      )}
     >
-      {/* Drag Handle */}
       {useDragAndDrop && (
-        <Box
+        <span
           {...attributes}
           {...listeners}
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            height: "100%",
-            width: "40px",
-            cursor: "grab",
-            marginRight: 1,
-            color: isDarkMode ? "#888" : "#666",
-            "&:hover": {
-              color: isDarkMode ? "#ccc" : "#333",
-            },
-            touchAction: "none",
-          }}
+          onClick={(e) => e.stopPropagation()}
+          className="grid w-5 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          aria-label="Arrastar para reordenar"
         >
-          <DragIndicator />
-        </Box>
+          <GripVertical className="size-4" />
+        </span>
       )}
 
-      {/* Left: Index */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: isMobile ? "5px" : "10px",
-          height: "100%",
-          borderRight: "1px solid #ccc",
-          padding: "0 10px",
-        }}
-      >
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: "bold",
-            color: isDarkMode ? "#fff" : "#333",
-          }}
-        >
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
+        {npc.imgurl ? (
+          <span className={cn("absolute inset-0 bg-cover bg-center", down && "grayscale")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
+        ) : (
+          <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(npc.name || "?").slice(0, 2).toUpperCase()}</span>
+        )}
+        <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[10px] font-bold tabular-nums backdrop-blur">
           {index + 1}
-        </Typography>
-      </Box>
-      <ListItemText
-        primary={
-          <Typography
-            variant="h4"
-            sx={{
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              fontSize: {
-                xs: "0.7rem",
-                sm: "0.8rem",
-                md: "0.9rem",
-                lg: "1rem",
-              },
-              maxWidth:
-                npc.combatStats.turns.length > 1
-                  ? "calc(100% - 88px)"
-                  : "calc(100% - 55px)",
-            }}
-          >
-            {npc.id ? (
-              npc.combatStats?.currentHp === 0 ? (
-                <>
-                  <GiDeathSkull style={{ marginRight: 5 }} />
-                  {npc.name}
-                </>
-              ) : (
-                npc.name
-              )
-            ) : (
-              t("combat_sim_deleted_npc")
-            )}
-            {npc.id && npc.combatStats?.combatNotes?.length > 0 && (
-              <Typography
-                component="span"
-                variant="h5"
-                sx={{
-                  color: isDarkMode ? secondary : primary,
-                  fontWeight: "bold",
-                }}
-              >
-                {"【" + npc.combatStats.combatNotes + "】"}
-              </Typography>
-            )}
-          </Typography>
-        }
-        secondary={
-          npc.id && (
-            <>
-              <Tooltip
-                title={t("combat_sim_edit_hp")}
-                enterDelay={500}
-                enterNextDelay={500}
-              >
-                <Typography
-                  component="span"
-                  variant="h5"
-                  sx={{
-                    color:
-                      npc.combatStats?.currentHp <= Math.floor(calcHP(npc) / 2)
-                        ? "#D32F2F"
-                        : "#4CAF50",
-                    fontWeight: "bold",
-                    transition: "color 0.2s ease-in-out",
-                    "&:hover": {
-                      color:
-                        npc.combatStats?.currentHp <=
-                        Math.floor(calcHP(npc) / 2)
-                          ? "#B71C1C"
-                          : "#388E3C",
-                      textDecoration: "underline",
-                    },
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleHpMpClick("HP", npc);
-                  }}
-                >
-                  {npc.combatStats?.currentHp}/{calcHP(npc)} {t("HP")}{" "}
-                  {npc.combatStats?.currentHp <=
-                    Math.floor(calcHP(npc) / 2) && (
-                    <IoIosWarning
-                      style={{
-                        fontSize: "1.2em",
-                        textAlign: "center",
-                        verticalAlign: "middle",
-                      }}
-                    />
-                  )}
-                </Typography>
-              </Tooltip>
-              {" | "}
-              <Tooltip
-                title={t("combat_sim_edit_mp")}
-                enterDelay={500}
-                enterNextDelay={500}
-              >
-                <Typography
-                  component="span"
-                  variant="h5"
-                  sx={{
-                    color: "#2196F3",
-                    fontWeight: "bold",
-                    transition: "color 0.2s ease-in-out",
-                    "&:hover": {
-                      color: "#1976D2",
-                      textDecoration: "underline",
-                    },
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleHpMpClick("MP", npc);
-                  }}
-                >
-                  {npc.combatStats?.currentMp}/{calcMP(npc)} {t("MP")}
-                </Typography>
-              </Tooltip>
-            </>
-          )
-        }
-        sx={{
-          flex: 1,
-          paddingLeft: 2,
-          fontWeight: "500",
-          fontSize: "1rem",
-          overflow: "hidden",
-        }}
-      />
+        </span>
+        {down && (
+          <span className="absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200">
+            <Skull className="size-5" />
+          </span>
+        )}
+      </div>
 
-      {/* Popover for extra turn checkboxes */}
-      <Popover
-        open={Boolean(anchorEl) && popoverNpcId === npc.combatId}
-        anchorEl={anchorEl}
-        onClose={handlePopoverClose}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "center",
-        }}
-        transformOrigin={{
-          vertical: "top",
-          horizontal: "center",
-        }}
-        sx={{
-          zIndex: 1300,
-        }}
-      >
-        <Box sx={{ padding: 1 }}>
-          {npc.combatStats.turns.map((turnTaken, turnIndex) => (
-            <Checkbox
-              key={turnIndex}
-              checked={turnTaken}
-              onChange={(e) => {
-                e.stopPropagation();
-                const newTurns = [...npc.combatStats.turns];
-                newTurns[turnIndex] = e.target.checked;
-                handleUpdateNpcTurns(npc.combatId, newTurns);
-              }}
-              color="success"
-              sx={{ padding: "2px" }}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-sm font-semibold">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+          {npc.combatStats?.combatNotes && (
+            <span className="truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary">【{npc.combatStats.combatNotes}】</span>
+          )}
+          {crisis && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+              <HeartCrack className="size-3" /> Crise
+            </span>
+          )}
+        </div>
+        <p className="truncate text-[11px] text-muted-foreground">
+          Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
+          {statuses.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {statuses.map((s) => STATUS_PT[s] || s).join(", ")}</span>}
+        </p>
+        {npc.id && (
+          <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>
+            <MiniBar
+              icon={Heart}
+              label="PV"
+              value={hp}
+              max={maxHp}
+              color={crisis || down ? "#e11d48" : "#16a34a"}
+              alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""}
+              onClick={() => handleHpMpClick("HP", npc)}
             />
-          ))}
-        </Box>
-      </Popover>
-      {/* Actions */}
-      {npc.id ? (
-        <ListItemSecondaryAction
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            minWidth: "120px",
-            flexShrink: 0,
-            zIndex: 5, // Prevent overlap with turn counter
-          }}
-        >
-          {/* Turn Counter or Checkboxes */}
-          {npc.combatStats.turns.length > 1 ? (
-            <Tooltip
-              title={t("combat_sim_check_turn")}
-              enterDelay={500}
-              enterNextDelay={500}
-            >
-              <Button
-                variant={
-                  npc.combatStats.turns?.every((turn) => turn)
-                    ? "contained"
-                    : "outlined"
-                }
-                color={
-                  npc.combatStats.turns?.every((turn) => turn)
-                    ? "success"
-                    : "inherit"
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handlePopoverOpen(event, npc.combatId);
-                }}
-                sx={{
-                  zIndex: 10,
-                }}
-                size={isMobile ? "small" : "medium"}
-              >
-                {npc.combatStats.turns.filter((turn) => turn).length} /{" "}
-                {npc.combatStats.turns.length}
-              </Button>
-            </Tooltip>
-          ) : (
-            npc.combatStats.turns.slice(0, 3).map((turnTaken, turnIndex) => (
-              <Tooltip
-                title={t("combat_sim_check_turn")}
-                key={turnIndex}
-                enterDelay={500}
-                enterNextDelay={500}
-              >
-                <Checkbox
-                  checked={turnTaken}
-                  onChange={(e) => {
-                    const newTurns = [...npc.combatStats.turns];
-                    newTurns[turnIndex] = e.target.checked;
-                    handleUpdateNpcTurns(npc.combatId, newTurns);
-                  }}
-                  color="success"
-                  sx={{ padding: "2px", zIndex: 10 }}
-                />
-              </Tooltip>
-            ))
-          )}
-          {isMobile && !useDragAndDrop ? (
-            <>
-              <IconButton
-                edge="end"
-                color="primary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMenuOpen(e, npc.combatId);
-                }}
-                sx={{ padding: 1 }}
-              >
-                <MoreVert fontSize="small" />
-              </IconButton>
-              <Menu
-                anchorEl={anchorMenu}
-                open={Boolean(anchorMenu) && selectedNpcMenu === npc.combatId}
-                onClose={(e) => handleMenuClose(e)}
-              >
-                <MenuItem
-                  onClick={(e) => {
-                    handleMoveUp(npc.combatId);
-                    handleMenuClose(e);
-                  }}
-                  disabled={index === 0}
-                >
-                  <ArrowUpward fontSize="small" />
-                  {" " + t("combat_sim_move_up")}
-                </MenuItem>
-                <MenuItem
-                  onClick={(e) => {
-                    handleMoveDown(npc.combatId);
-                    handleMenuClose(e);
-                  }}
-                  disabled={index === selectedNPCs.length - 1}
-                >
-                  <ArrowDownward fontSize="small" />
-                  {" " + t("combat_sim_move_down")}
-                </MenuItem>
+            <MiniBar icon={Droplet} label="PM" value={mp} max={maxMp} color="#0284c7" onClick={() => handleHpMpClick("MP", npc)} />
+          </div>
+        )}
+      </div>
 
-                <MenuItem
-                  onClick={(e) => {
-                    handleRemoveNPC(npc.combatId);
-                    handleMenuClose(e);
-                  }}
-                  sx={{ color: "error.main" }}
-                >
-                  <Delete fontSize="small" />
-                  {" " + t("combat_sim_delete")}
-                </MenuItem>
-              </Menu>
-            </>
-          ) : (
-            <>
-              {!useDragAndDrop && (
-                <>
-                  {" "}
-                  <IconButton
-                    edge="end"
-                    color={isDarkMode ? "secondary" : "primary"}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleMoveUp(npc.combatId);
-                    }}
-                    disabled={index === 0}
-                    sx={{ padding: 1 }}
-                  >
-                    <Tooltip
-                      title={t("combat_sim_move_up")}
-                      enterDelay={500}
-                      enterNextDelay={500}
-                    >
-                      <ArrowUpward fontSize="small" />
-                    </Tooltip>
-                  </IconButton>
-                  <IconButton
-                    edge="end"
-                    color={isDarkMode ? "secondary" : "primary"}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleMoveDown(npc.combatId);
-                    }}
-                    disabled={index === selectedNPCs.length - 1}
-                    sx={{ padding: 1 }}
-                  >
-                    <Tooltip
-                      title={t("combat_sim_move_down")}
-                      enterDelay={500}
-                      enterNextDelay={500}
-                    >
-                      <ArrowDownward fontSize="small" />
-                    </Tooltip>
-                  </IconButton>
-                </>
-              )}
-              <IconButton
-                edge="end"
-                color="error"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemoveNPC(npc.combatId);
-                }}
-                sx={{ padding: 1 }}
-              >
-                <Tooltip
-                  title={t("combat_sim_delete")}
-                  enterDelay={500}
-                  enterNextDelay={500}
-                >
-                  <Delete fontSize="small" />
-                </Tooltip>
-              </IconButton>
-            </>
+      {/* Turnos */}
+      <div className="flex shrink-0 flex-col items-end justify-between gap-1" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1">
+          {npc.id && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Mais ações">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem disabled={index === 0} onSelect={() => handleMoveUp(npc.combatId)}>
+                  <ArrowUp /> Subir na ordem
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
+                  <ArrowDown /> Descer na ordem
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => handleRemoveNPC(npc.combatId)}>
+                  <Trash2 /> Tirar do encontro
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-        </ListItemSecondaryAction>
-      ) : (
-        <ListItemSecondaryAction
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            minWidth: "120px",
-            flexShrink: 0,
-            zIndex: 5, // Prevent overlap with turn counter
-          }}
-        >
-          <IconButton
-            edge="end"
-            color="error"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleRemoveNPC(npc.combatId);
-            }}
-            sx={{ padding: 1 }}
-          >
-            <Delete fontSize="small" />
-          </IconButton>
-        </ListItemSecondaryAction>
-      )}
-    </ListItem>
+          {!npc.id && (
+            <Button variant="ghost" size="icon-sm" onClick={() => handleRemoveNPC(npc.combatId)} aria-label="Tirar do encontro">
+              <Trash2 />
+            </Button>
+          )}
+        </div>
+        {npc.id && turns.length > 0 && (
+          <div className="flex items-center gap-1" title="Turnos nesta rodada">
+            {turns.map((taken, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={taken}
+                aria-label={`Turno ${i + 1}${taken ? " (feito)" : ""}`}
+                onClick={() => {
+                  const next = [...turns];
+                  next[i] = !next[i];
+                  handleUpdateNpcTurns(npc.combatId, next);
+                }}
+                className={cn(
+                  "grid size-6 place-items-center rounded-md border text-[10px] font-bold transition-colors",
+                  taken ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                )}
+              >
+                {taken ? "✓" : i + 1}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }

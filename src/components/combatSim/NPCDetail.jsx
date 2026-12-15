@@ -26,6 +26,7 @@ import {
   Download,
 } from "@mui/icons-material";
 import NpcPretty from "../npc/Pretty";
+import NpcSheet from "../npc/NpcSheet";
 import StatsTab from "./npcDetail/StatsTab";
 import NotesTab from "./npcDetail/NotesTab";
 import AttributeSection from "./npcDetail/AttributeSection";
@@ -564,15 +565,12 @@ const NPCDetail = ({
       {!isMobile && renderTabs}
 
       <Box sx={{ flexGrow: 1, overflowY: "auto", paddingTop: 1 }}>
-        {tabIndex === 0 && (
-          <NpcPretty
-            npc={selectedNPC}
-            npcImage={selectedNPC.imgurl}
-            collapse={true}
-            study={selectedStudy}
-            ref={npcRef}
-          />
-        )}
+        {tabIndex === 0 &&
+          (selectedStudy >= 1 ? (
+            <NpcPretty npc={selectedNPC} npcImage={selectedNPC.imgurl} collapse={true} study={selectedStudy} ref={npcRef} />
+          ) : (
+            <NpcSheet npc={selectedNPC} ref={npcRef} />
+          ))}
         {tabIndex === 1 && (
           <StatsTab
             selectedNPC={selectedNPC}
@@ -865,12 +863,14 @@ const NPCDetail = ({
     <Box
       sx={{
         width: npcDetailWidth,
-        bgcolor: isDarkMode ? "#333333" : "#ffffff",
-        padding: 2,
+        bgcolor: "var(--card)",
+        color: "var(--card-foreground)",
+        border: "1px solid var(--border)",
+        padding: 1.5,
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        borderRadius: "0 8px 8px 0",
+        borderRadius: "16px",
       }}
     >
       {content}

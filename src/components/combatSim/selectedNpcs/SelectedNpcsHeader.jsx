@@ -1,172 +1,37 @@
 import React from "react";
-import { Box, Button, IconButton, Typography } from "@mui/material";
-import { AccessTime, Notes, Replay } from "@mui/icons-material";
-import { t } from "../../../translation/translate";
-import { useTheme } from "@mui/material/styles";
+import { Clock, NotebookPen, RotateCcw, Users, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { calcInit } from "../../../libs/npcs";
 
-export default function SelectedNpcsHeader({
-  selectedNPCs,
-  isMobile,
-  onNotesClick,
-  onClockClick,
-  handleResetTurns,
-}) {
-  const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const isDarkMode = theme.palette.mode === "dark";
-
-  const isAllTurnsChecked = selectedNPCs?.every((npc) =>
-    npc.combatStats.turns?.every(Boolean)
-  );
-
-  // Calculate the highest initiative for the selected NPCs
-  const highestInit = Math.max(
-    ...selectedNPCs
-      .filter((npc) => npc.id !== undefined)
-      .map((npc) => calcInit(npc))
-      .concat([0]) // Add a default value in case the array is empty
-  );
+/** Topo da lista de NPCs do encontro: contagem, maior iniciativa e atalhos. */
+export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns }) {
+  const alive = selectedNPCs.filter((n) => n.id);
+  const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
+  const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
   return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        flexShrink: 0,
-        borderBottom: "1px solid #ccc",
-        paddingBottom: 1,
-        gap: 1,
-      }}
-    >
-      {/* Left side */}
-      {!isMobile && (
-        <Typography
-          variant={"h5"}
-          sx={{
-            userSelect: "none",
-            WebkitUserSelect: "none",
-            MozUserSelect: "none",
-            msUserSelect: "none",
-          }}
-        >
-          {t("combat_sim_selected_npcs")}
-        </Typography>
+    <div className="tw flex flex-wrap items-center gap-2 border-b pb-2.5">
+      <Users className="size-4 text-primary" />
+      <p className="text-sm font-semibold">NPCs no encontro</p>
+      <span className="rounded-md bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+        {alive.length}
+        {down ? ` · ${down} caído${down > 1 ? "s" : ""}` : ""}
+      </span>
+      {alive.length > 0 && (
+        <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold" title="Maior iniciativa entre os NPCs">
+          <Zap className="size-3 text-amber-500" /> Iniciativa {highestInit}
+        </span>
       )}
-
-      {/* Center - Initiative */}
-      <Box
-        sx={{
-          display: "flex",
-          flex: 1,
-          justifyContent: isMobile ? "left" : "center",
-        }}
-      >
-        {selectedNPCs.length > 0 && (
-          <Typography
-            variant={isMobile ? "h6" : "h5"}
-            color={isDarkMode ? "#fff" : primary}
-          >
-            {t("combat_sim_npc_initiative")}: <strong>{highestInit}</strong>
-          </Typography>
-        )}
-      </Box>
-
-      {/* Right side - Buttons */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: isMobile ? 2 : 1,
-        }}
-      >
-        {isMobile ? (
-          <IconButton
-            size="small"
-            sx={{
-              padding: 0.5,
-              border: `1px solid ${isDarkMode ? "#fff" : primary}`,
-              boxShadow: 3,
-            }}
-            color={isDarkMode ? "inherit" : "primary"}
-            onClick={onNotesClick}
-          >
-            <Notes />
-          </IconButton>
-        ) : (
-          <Button
-            size="small"
-            sx={{ padding: "0 0.5rem" }}
-            color={isDarkMode ? "white" : "primary"}
-            variant="outlined"
-            onClick={onNotesClick}
-            endIcon={<Notes />}
-          >
-            {t("combat_sim_notes_button")}
-          </Button>
-        )}
-        {isMobile ? (
-          <IconButton
-            size="small"
-            sx={{
-              padding: 0.5,
-              border: `1px solid ${isDarkMode ? "#fff" : primary}`,
-              boxShadow: 3,
-            }}
-            color={isDarkMode ? "inherit" : "primary"}
-            onClick={onClockClick}
-          >
-            <AccessTime />
-          </IconButton>
-        ) : (
-          <Button
-            size="small"
-            sx={{ padding: "0 0.5rem" }}
-            color={isDarkMode ? "white" : "primary"}
-            variant="outlined"
-            onClick={onClockClick}
-            endIcon={<AccessTime />}
-          >
-            {t("clocks_section_title")}
-          </Button>
-        )}
-        {isMobile ? (
-          <IconButton
-            size="small"
-            sx={{
-              padding: 0.5,
-              border: `1px solid ${isDarkMode ? "#fff" : primary}`,
-              backgroundColor: isAllTurnsChecked ? "primary.main" : "inherit",
-              boxShadow: 3,
-            }}
-            color={
-              isAllTurnsChecked
-                ? isDarkMode
-                  ? "inherit"
-                  : "white"
-                : isDarkMode
-                ? "inherit"
-                : "primary"
-            }
-            onClick={handleResetTurns}
-            disabled={selectedNPCs.length === 0}
-          >
-            <Replay />
-          </IconButton>
-        ) : (
-          <Button
-            size="small"
-            sx={{ padding: "0 0.5rem" }}
-            color={isDarkMode && !isAllTurnsChecked ? "white" : "primary"}
-            variant={isAllTurnsChecked ? "contained" : "outlined"}
-            onClick={handleResetTurns}
-            endIcon={<Replay />}
-            disabled={selectedNPCs.length === 0}
-          >
-            {t("combat_sim_next_round")}
-          </Button>
-        )}
-      </Box>
-    </Box>
+      <div className="ml-auto flex items-center gap-1">
+        <Button size="sm" variant="ghost" onClick={onNotesClick} title="Anotações">
+          <NotebookPen /> {!isMobile && "Anotações"}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClockClick} title="Relógios de progresso">
+          <Clock /> {!isMobile && "Relógios"}
+        </Button>
+        <Button size="sm" variant="outline" onClick={handleResetTurns} title="Limpa os turnos de todos os NPCs">
+          <RotateCcw /> {!isMobile && "Nova rodada"}
+        </Button>
+      </div>
+    </div>
   );
 }

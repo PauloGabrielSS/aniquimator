@@ -1,410 +1,161 @@
-import React, { useState } from "react";
-import {
-  Box,
-  Typography,
-  List,
-  ListItem,
-  ListItemText,
-  Button,
-  TextField,
-  Select,
-  MenuItem,
-  InputLabel,
-  FormControl,
-  Divider,
-  IconButton,
-  Drawer,
-  Tooltip,
-  CircularProgress,
-} from "@mui/material";
-import { KeyboardArrowLeft, KeyboardArrowRight } from "@mui/icons-material"; // Import Material-UI icons
-import {
-  GiRaiseZombie,
-  GiWolfHead,
-  GiRobotGolem,
-  GiEvilBat,
-  GiFire,
-  GiSwordwoman,
-  GiGooeyDaemon,
-  GiRose,
-} from "react-icons/gi";
+import React, { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Crown, Plus, Search, Skull, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import { t } from "../../translation/translate";
-import { useTheme } from "@mui/material/styles";
+import { calcHP } from "../../libs/npcs";
 
-function rankText(rank) {
-  const rankMap = {
-    soldier: "Soldier",
-    elite: "Elite",
-    companion: "Companion",
-    groupveichle: "Group Vehicle",
-    champion1: "Champion (1)",
-    champion2: "Champion (2)",
-    champion3: "Champion (3)",
-    champion4: "Champion (4)",
-    champion5: "Champion (5)",
-    champion6: "Champion (6)",
-  };
+const RANK = {
+  soldier: "Soldier",
+  elite: "Elite",
+  champion1: "Champion(1)",
+  champion2: "Champion(2)",
+  champion3: "Champion(3)",
+  champion4: "Champion(4)",
+  champion5: "Champion(5)",
+  champion6: "Champion(6)",
+  companion: "Companion",
+  groupvehicle: "Group Vehicle",
+};
 
-  return rankMap[rank] || "";
+function NpcPickList({ npcList, onPick, loading }) {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState("name");
+  const list = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return npcList
+      .filter((n) => {
+        if (!term) return true;
+        const hay = [n.name, t(n.species || ""), t(RANK[n.rank] || ""), ...(n.tags || []).map((tg) => tg.name), `nv ${n.lvl}`]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(term);
+      })
+      .sort((a, b) => (sort === "lvl" ? (b.lvl || 0) - (a.lvl || 0) : (a.name || "").localeCompare(b.name || "", "pt-BR")));
+  }, [npcList, q, sort]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, espécie, patente, tag…" className="pl-8" />
+      </div>
+      <div className="flex items-center gap-1 text-[11px]">
+        <span className="text-muted-foreground">Ordenar:</span>
+        {[
+          ["name", "Nome"],
+          ["lvl", "Nível"],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSort(id)}
+            className={cn("rounded-md px-1.5 py-0.5", sort === id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}
+          >
+            {label}
+          </button>
+        ))}
+        <span className="ml-auto text-muted-foreground">{list.length}</span>
+      </div>
+      <ul className="-mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1">
+        {loading && !npcList.length
+          ? [0, 1, 2, 3].map((i) => <li key={i} className="h-14 animate-pulse rounded-xl bg-muted" />)
+          : list.map((n) => (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  onClick={() => onPick(n.id)}
+                  className="group flex w-full items-center gap-2 rounded-xl border bg-card p-1.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/50"
+                  title={`Adicionar ${n.name} ao encontro`}
+                >
+                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    {n.imgurl ? (
+                      <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${n.imgurl}")` }} />
+                    ) : (
+                      <span className="grid size-full place-items-center text-muted-foreground/60">
+                        <Skull className="size-4" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1">
+                      <span className="truncate text-sm font-semibold">{n.name || "Sem nome"}</span>
+                      {String(n.rank || "").startsWith("champion") && <Crown className="size-3 shrink-0 text-amber-500" />}
+                    </span>
+                    <span className="block truncate text-[11px] text-muted-foreground">
+                      Nv {n.lvl} · {t(n.species || "")} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
+                    </span>
+                  </span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Plus className="size-4" />
+                  </span>
+                </button>
+              </li>
+            ))}
+        {!loading && !list.length && (
+          <li className="rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+            {npcList.length ? "Nenhum NPC com essa busca." : "Você ainda não criou NPCs. Crie na aba NPC's."}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
 }
 
-export default function NpcSelector({
-  isMobile,
-  npcList = [], // Default to an empty array if npcList is not passed
-  handleSelectNPC,
-  npcDrawerOpen,
-  setNpcDrawerOpen,
-  loading,
-}) {
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === "dark";
-  const [filterText, setFilterText] = useState("");
-  const [filterField, setFilterField] = useState("name");
-  const [isExpanded, setIsExpanded] = useState(true);
+function safeHp(n) {
+  try {
+    return calcHP(n);
+  } catch {
+    return "?";
+  }
+}
 
-  // Filtered NPC list based on selected filter field and text
-  const filteredNpcList = npcList.filter((npc) => {
-    if (filterText === "") return true;
+/** Coluna (ou gaveta, no celular) para escolher NPCs e colocar no encontro. */
+export default function NpcSelector({ isMobile, npcList = [], handleSelectNPC, npcDrawerOpen, setNpcDrawerOpen, loading }) {
+  const [open, setOpen] = useState(true);
 
-    let value = "";
-    if (filterField === "tags") {
-      // Translate each tag before filtering
-      value = (npc.tags || [])
-        .map((tag) => tag.name)
-        .join(", ")
-        .toLowerCase();
-    } else if (filterField === "rank") {
-      // Get the readable rank text and translate it
-      value = t(rankText(npc.rank));
-    } else {
-      value = npc[filterField] ? t(npc[filterField].toString()) : "";
-    }
+  if (isMobile) {
+    return (
+      <div className="tw">
+        <Button size="sm" onClick={() => setNpcDrawerOpen(true)}>
+          <UserPlus /> Adicionar NPCs
+        </Button>
+        <Sheet open={npcDrawerOpen} onOpenChange={setNpcDrawerOpen}>
+          <SheetContent side="left" className="tw flex w-80 flex-col gap-3 p-4">
+            <SheetHeader className="p-0">
+              <SheetTitle>Adicionar NPCs</SheetTitle>
+            </SheetHeader>
+            <NpcPickList npcList={npcList} loading={loading} onPick={(id) => handleSelectNPC(id)} />
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+  }
 
-    return value.toLowerCase().includes(filterText.toLowerCase());
-  });
+  if (!open) {
+    return (
+      <div className="tw flex w-11 shrink-0 flex-col items-center gap-2 rounded-2xl border bg-card py-3">
+        <Button variant="ghost" size="icon-sm" onClick={() => setOpen(true)} aria-label="Mostrar NPCs">
+          <ChevronRight />
+        </Button>
+        <span className="text-[11px] font-semibold text-muted-foreground [writing-mode:vertical-rl]">NPCs</span>
+      </div>
+    );
+  }
 
-  return isMobile ? (
-    <>
-      <Button
-        variant="contained"
-        size="small"
-        onClick={() => setNpcDrawerOpen(true)}
-      >
-        {t("combat_sim_select_npcs")}
-      </Button>
-      <Drawer
-        anchor="left"
-        open={npcDrawerOpen}
-        onClose={() => setNpcDrawerOpen(false)}
-      >
-        <Box sx={{ width: 250, padding: 2 }}>
-          <Typography variant="h5" sx={{ marginBottom: 1 }}>
-            {t("combat_sim_npc_selector")}
-          </Typography>
-
-          {/* Filter Controls */}
-          <Box sx={{ marginBottom: 1 }}>
-            <TextField
-              label={t("combat_sim_search")}
-              variant="outlined"
-              fullWidth
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              sx={{ marginBottom: 2 }}
-              size="small"
-              inputProps={{ maxLength: 100 }}
-            />
-            <FormControl fullWidth>
-              <InputLabel>{t("combat_sim_filter_by")}</InputLabel>
-              <Select
-                value={filterField}
-                onChange={(e) => setFilterField(e.target.value)}
-                label={t("combat_sim_filter_by")}
-                size="small"
-              >
-                <MenuItem value="name">{t("Name")}</MenuItem>
-                <MenuItem value="lvl">{t("Level")}</MenuItem>
-                <MenuItem value="species">{t("Species")}</MenuItem>
-                <MenuItem value="rank">{t("Rank")}</MenuItem>
-                <MenuItem value="tags">{t("Personal Tags")}</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-
-          <Box sx={{ maxHeight: "calc(100vh - 170px)", overflowY: "auto" }}>
-            {loading && (
-              <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-                <CircularProgress />
-              </Box>
-            )}
-            {filteredNpcList.length > 0 ? (
-              filteredNpcList.map((npc) => (
-                <React.Fragment key={npc.id}>
-                  <Button
-                    sx={{
-                      display: "flex",
-                      justifyContent: "flex-start",
-                      width: "100%",
-                      padding: "10px",
-                      textAlign: "left",
-                      textTransform: "none", // Prevent text from being automatically converted to uppercase
-                      "&:hover": {
-                        bgcolor: "rgba(0, 0, 0, 0.08)",
-                      },
-                    }}
-                    onClick={() => handleSelectNPC(npc.id)}
-                  >
-                    {/* Displaying NPC Icon based on species */}
-                    {npc.species === "Beast" && (
-                      <GiWolfHead
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Construct" && (
-                      <GiRobotGolem
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Demon" && (
-                      <GiEvilBat
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Elemental" && (
-                      <GiFire
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Humanoid" && (
-                      <GiSwordwoman
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Undead" && (
-                      <GiRaiseZombie
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Plant" && (
-                      <GiRose
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-                    {npc.species === "Monster" && (
-                      <GiGooeyDaemon
-                        style={{
-                          marginRight: 10,
-                          color: isDarkMode ? "white" : "black",
-                        }}
-                      />
-                    )}
-
-                    <Box>
-                      <Typography variant="body1" fontWeight="bold">
-                        {npc.name} {/* Displaying the original NPC name */}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ display: "flex", alignItems: "center" }}
-                      >
-                        {t("Level")}: {npc.lvl}{" "}
-                        {npc.rank && " | " + t(rankText(npc.rank))}
-                      </Typography>
-                    </Box>
-                  </Button>
-                  <Divider />
-                </React.Fragment>
-              ))
-            ) : (
-              <Typography
-                variant="body2"
-                sx={{ padding: 2, color: "text.secondary" }}
-              >
-                {t("combat_sim_no_npc_found")}.
-              </Typography>
-            )}
-          </Box>
-        </Box>
-      </Drawer>
-    </>
-  ) : (
-    <Box
-      sx={{
-        width: isExpanded ? "20%" : "60px", // Collapsed view
-        bgcolor: isDarkMode ? "#333333" : "#ffffff",
-        padding: 2,
-        height: "100%",
-        borderRadius: "8px",
-        transition: "width 0.3s ease-in-out", // Smooth transition
-      }}
-    >
-      {isExpanded && (
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between", // Ensure title and button are on opposite ends
-            alignItems: "center",
-            borderBottom: "1px solid #ccc",
-            marginBottom: 2,
-            paddingBottom: 1,
-          }}
-        >
-          <Typography variant="h5">{t("combat_sim_npc_selector")}</Typography>
-          <Tooltip
-            title={t("Collapse")}
-            placement="left"
-            enterDelay={500}
-            enterNextDelay={300}
-          >
-            <IconButton
-              onClick={() => setIsExpanded(!isExpanded)}
-              sx={{ padding: 0 }}
-            >
-              <KeyboardArrowLeft />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      )}
-
-      {!isExpanded && (
-        <Box sx={{ display: "flex", justifyContent: "center" }}>
-          <Tooltip
-            title={t("Expand")}
-            placement="bottom"
-            enterDelay={500}
-            enterNextDelay={300}
-          >
-            <IconButton
-              onClick={() => setIsExpanded(!isExpanded)}
-              sx={{ padding: 0 }}
-            >
-              <KeyboardArrowRight />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      )}
-
-      {isExpanded && (
-        <>
-          {/* Filter Controls */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 2,
-              marginBottom: 2,
-            }}
-          >
-            <TextField
-              label={t("combat_sim_search")}
-              variant="outlined"
-              size="small"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              sx={{ width: "60%" }}
-            />
-            <FormControl size="small" sx={{ width: "35%" }}>
-              <InputLabel>{t("combat_sim_filter_by")}</InputLabel>
-              <Select
-                value={filterField}
-                onChange={(e) => setFilterField(e.target.value)}
-                label={t("combat_sim_filter_by")}
-              >
-                <MenuItem value="name">{t("Name")}</MenuItem>
-                <MenuItem value="lvl">{t("Level")}</MenuItem>
-                <MenuItem value="species">{t("Species")}</MenuItem>
-                <MenuItem value="rank">{t("Rank")}</MenuItem>
-                <MenuItem value="tags">{t("Personal Tags")}</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-
-          {/* NPC List */}
-          <Box sx={{ maxHeight: "calc(100vh - 295px)", overflowY: "auto" }}>
-            <List sx={{ height: "calc(100vh - 295px)", overflowY: "auto" }}>
-              {loading && (
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-                  <CircularProgress />
-                </Box>
-              )}
-              {filteredNpcList.map((npc) => (
-                <Box key={npc.id}>
-                  <ListItem
-                    button
-                    onClick={() => handleSelectNPC(npc.id)}
-                    sx={{ padding: "5px 10px" }}
-                  >
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        width: "100%",
-                      }}
-                    >
-                      <ListItemText
-                        primary={
-                          <Typography variant="h5" fontWeight={"bold"}>
-                            {npc.name}
-                          </Typography>
-                        }
-                        secondary={
-                          <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            sx={{ fontFamily: "Antonio" }}
-                            component="span"
-                          >
-                            <Tooltip title={t(npc.species)}>
-                              <span>
-                                {npc.species === "Beast" && <GiWolfHead />}
-                                {npc.species === "Construct" && (
-                                  <GiRobotGolem />
-                                )}
-                                {npc.species === "Demon" && <GiEvilBat />}
-                                {npc.species === "Elemental" && <GiFire />}
-                                {npc.species === "Humanoid" && <GiSwordwoman />}
-                                {npc.species === "Undead" && <GiRaiseZombie />}
-                                {npc.species === "Plant" && <GiRose />}
-                                {npc.species === "Monster" && <GiGooeyDaemon />}
-                              </span>
-                            </Tooltip>
-                            {" | "}
-                            {t("Level")}: {npc.lvl}
-                            {npc.rank && " | " + t(rankText(npc.rank))}
-                          </Typography>
-                        }
-                      />
-                    </Box>
-                  </ListItem>
-                  <Divider />
-                </Box>
-              ))}
-            </List>
-          </Box>
-        </>
-      )}
-    </Box>
+  return (
+    <aside className="tw flex w-72 shrink-0 flex-col gap-2.5 rounded-2xl border bg-card p-3 text-card-foreground xl:w-80">
+      <div className="flex items-center gap-2">
+        <UserPlus className="size-4 text-primary" />
+        <p className="text-sm font-semibold">Adicionar NPCs</p>
+        <Button variant="ghost" size="icon-sm" className="ml-auto" onClick={() => setOpen(false)} aria-label="Esconder">
+          <ChevronLeft />
+        </Button>
+      </div>
+      <p className="-mt-1 text-[11px] text-muted-foreground">Clique num NPC para colocá-lo no encontro (pode repetir).</p>
+      <NpcPickList npcList={npcList} loading={loading} onPick={(id) => handleSelectNPC(id)} />
+    </aside>
   );
 }
