@@ -14,7 +14,7 @@ export const SHEET_TABS = [
 ];
 
 /** Barra de abas da ficha: fica presa no topo ao rolar e marca a aba ativa com um destaque que desliza. */
-export function SheetTabs({ value, onChange }) {
+export function SheetTabs({ value, onChange, below }) {
   const listRef = useRef(null);
 
   // No celular a barra rola de lado: mantém a aba ativa visível.
@@ -96,6 +96,7 @@ export function SheetTabs({ value, onChange }) {
           })}
         </div>
       </nav>
+      {below}
     </div>
   );
 }

@@ -48,6 +48,7 @@ import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
+import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
 import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
 import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
@@ -375,7 +376,11 @@ export default function PlayerEdit() {
 
   return (
     <Layout unsavedChanges={isUpdated}>
-      <SheetTabs value={openTab} onChange={handleTabChange} />
+      <SheetTabs
+        value={openTab}
+        onChange={handleTabChange}
+        below={openTab !== 0 && !hideStats ? <CharacterMiniStatus player={playerTemp} effects={receivedEffects} /> : null}
+      />
       {!hideStats && <CrisisOverlay player={playerTemp} />}
         
         <SheetTabPanels value={openTab}>

@@ -1,0 +1,132 @@
+import React, { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+import { CONDITIONS, BOOSTS } from "../../../libs/playerDerived";
+import { CONDITION_ICON } from "./CharacterOverview";
+
+const KEY = "aniq.miniStatus";
+
+function Mini({ icon: Icon, value, max, color, label }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const low = max > 0 && value / max <= 0.25;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5" title={`${label}: ${value}/${max}`}>
+      <Icon className={cn("size-3 shrink-0", low && "animate-pulse")} style={{ color }} />
+      <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted">
+        <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+      </span>
+      <span className="shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
+        {value}
+        <span className="font-normal text-muted-foreground">/{max}</span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Resumo discreto do estado do personagem nas abas fora da ficha principal:
+ * retrato, PV/PM/PI e ícones de status. Pode ser escondido (fica salvo).
+ */
+export default function CharacterMiniStatus({ player, effects = [] }) {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(KEY) !== "hidden";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setShown((v) => {
+      try {
+        localStorage.setItem(KEY, v ? "hidden" : "shown");
+      } catch {
+        /* opcional */
+      }
+      return !v;
+    });
+  };
+  const hp = player.stats?.hp || { current: 0, max: 0 };
+  const mp = player.stats?.mp || { current: 0, max: 0 };
+  const ip = player.stats?.ip || { current: 0, max: 0 };
+  const crisis = hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
+  const statuses = player.statuses || {};
+  const icons = [
+    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500" }] : []),
+    ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500" })),
+    ...BOOSTS.filter((b) => statuses[b.key]).map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "text-emerald-500" })),
+    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500" })),
+  ];
+
+  if (!shown) {
+    return (
+      <div className="mt-1 flex justify-end">
+        <button
+          type="button"
+          onClick={toggle}
+          className="inline-flex items-center gap-1 rounded-full border bg-card/80 px-2 py-0.5 text-[10px] text-muted-foreground backdrop-blur hover:text-foreground"
+          title="Mostrar o estado do personagem"
+        >
+          <Eye className="size-3" /> Estado
+          {crisis && <HeartCrack className="size-3 text-red-500" />}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <AnimatePresence initial={false}>
+      <motion.div
+        initial={{ opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={cn(
+          "mt-1.5 flex items-center gap-3 rounded-xl border bg-card/80 px-2 py-1 opacity-90 shadow-sm backdrop-blur-md transition-opacity hover:opacity-100",
+          crisis && "border-red-500/30"
+        )}
+      >
+        <span className="relative size-7 shrink-0 overflow-hidden rounded-lg bg-muted">
+          {player.info?.imgurl ? (
+            <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${player.info.imgurl}")` }} />
+          ) : (
+            <span className="grid size-full place-items-center text-[10px] font-bold">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
+          )}
+        </span>
+        <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Mini icon={Heart} label="PV" value={hp.current} max={hp.max} color="#e11d48" />
+          <Mini icon={Droplet} label="PM" value={mp.current} max={mp.max} color="#0284c7" />
+          <Mini icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#059669" />
+        </div>
+        {icons.length > 0 && (
+          <div className="flex shrink-0 items-center gap-1">
+            {icons.slice(0, 6).map((it) => {
+              const Icon = it.icon || Sparkles;
+              return (
+                <Tooltip key={it.key}>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0} className={cn("grid size-5 place-items-center rounded-full bg-muted/70 outline-none", it.cls)}>
+                      <Icon className="size-3" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{it.label}</TooltipContent>
+                </Tooltip>
+              );
+            })}
+            {icons.length > 6 && <span className="text-[10px] text-muted-foreground">+{icons.length - 6}</span>}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={toggle}
+          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          title="Esconder o estado do personagem"
+          aria-label="Esconder o estado do personagem"
+        >
+          <EyeOff className="size-3.5" />
+        </button>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
