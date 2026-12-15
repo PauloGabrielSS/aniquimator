@@ -421,8 +421,9 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
   color: var(--foreground);
 }
 .aq-sigil-title {
-  font-family: "Cinzel", "Trajan Pro", Georgia, serif;
-  font-weight: 600;
+  font-family: "Uncial Antiqua", "Cinzel", Georgia, serif;
+  font-weight: 400;
+  text-shadow: 0 1px 0 color-mix(in oklab, var(--sigil, var(--primary)) 25%, transparent);
   color: color-mix(in oklab, var(--sigil, var(--primary)) 72%, var(--foreground));
 }
 

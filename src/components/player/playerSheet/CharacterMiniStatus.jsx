@@ -4,7 +4,7 @@ import { ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CONDITIONS, BOOSTS } from "../../../libs/playerDerived";
-import { CONDITION_ICON } from "./CharacterOverview";
+import { CONDITION_ICON, affinityStatusItems } from "./CharacterOverview";
 
 const KEY = "aniq.miniStatus";
 
@@ -57,6 +57,7 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
     ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500" })),
     ...BOOSTS.filter((b) => statuses[b.key]).map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "text-emerald-500" })),
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500" })),
+    ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
   ];
 
   if (!shown) {
@@ -100,20 +101,20 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
         </div>
         {icons.length > 0 && (
           <div className="flex shrink-0 items-center gap-1">
-            {icons.slice(0, 6).map((it) => {
+            {icons.slice(0, 8).map((it) => {
               const Icon = it.icon || Sparkles;
               return (
                 <Tooltip key={it.key}>
                   <TooltipTrigger asChild>
                     <span tabIndex={0} className={cn("grid size-5 place-items-center rounded-full bg-muted/70 outline-none", it.cls)}>
-                      <Icon className="size-3" />
+                      {it.node ? <span className="scale-[0.8]">{it.node}</span> : <Icon className="size-3" />}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>{it.label}</TooltipContent>
                 </Tooltip>
               );
             })}
-            {icons.length > 6 && <span className="text-[10px] text-muted-foreground">+{icons.length - 6}</span>}
+            {icons.length > 8 && <span className="text-[10px] text-muted-foreground">+{icons.length - 8}</span>}
           </div>
         )}
         <button

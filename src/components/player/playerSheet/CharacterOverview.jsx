@@ -23,6 +23,12 @@ import {
   TriangleAlert,
   Check,
   EyeOff,
+  Moon,
+  Sun,
+  Skull,
+  Crown,
+  Gem,
+  Music,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -30,6 +36,7 @@ import { useTranslate } from "../../../translation/translate";
 import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
+import { damageType } from "../../../libs/damageTypes";
 import AnimatedStatBar from "./AnimatedStatBar";
 import { physicalParts } from "../../../libs/playerInfo";
 import ImagePicker from "@/components/shell/ImagePicker";
@@ -200,13 +207,96 @@ export const CONDITION_ICON = {
 };
 
 /** Ícones do estado atual (condições, aumentos, crise e efeitos recebidos), abaixo das barras. */
-function StatusStrip({ active, statuses, effects, crisis }) {
+/** Ícones que o jogador pode escolher para cada ponto especial (contador de classe). */
+export const COUNTER_ICONS = {
+  sparkles: { icon: Sparkles, label: "Brilho" },
+  star: { icon: Star, label: "Estrela" },
+  flame: { icon: Flame, label: "Chama" },
+  zap: { icon: Zap, label: "Raio" },
+  moon: { icon: Moon, label: "Lua" },
+  sun: { icon: Sun, label: "Sol" },
+  skull: { icon: Skull, label: "Caveira" },
+  crown: { icon: Crown, label: "Coroa" },
+  gem: { icon: Gem, label: "Gema" },
+  music: { icon: Music, label: "Nota" },
+};
+export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || Sparkles;
+
+function CounterIconPicker({ value, onChange, Icon }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label="Trocar ícone"
+          title="Trocar ícone"
+          onClick={(e) => e.stopPropagation()}
+          className="grid size-5 shrink-0 place-items-center rounded-md outline-none ring-1 ring-transparent hover:bg-muted hover:ring-border focus-visible:ring-ring"
+        >
+          <Icon className="size-3.5" style={{ color: "var(--brand)" }} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="tw w-auto p-2" align="start">
+        <p className="mb-1.5 px-0.5 text-[11px] font-semibold text-muted-foreground">Ícone do contador</p>
+        <div className="grid grid-cols-5 gap-1">
+          {Object.entries(COUNTER_ICONS).map(([k, { icon: I, label }]) => (
+            <button
+              key={k}
+              type="button"
+              title={label}
+              aria-label={label}
+              onClick={() => {
+                onChange(k);
+                setOpen(false);
+              }}
+              className={cn("grid size-8 place-items-center rounded-lg border hover:bg-muted", (value || "sparkles") === k && "border-primary bg-primary/10")}
+            >
+              <I className="size-4" style={{ color: "var(--brand)" }} />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const AFF_CLS = {
+  vu: "bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/40",
+  rs: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/40",
+  im: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40",
+  ab: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+};
+const AFF_ORDER = ["vu", "ab", "im", "rs"];
+
+/** Afinidades de dano da ficha como itens de status (ícone do tipo + sigla). */
+export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.label || x) {
+  return Object.entries(player?.affinities || {})
+    .filter(([, v]) => AFFINITY[v])
+    .sort((a, b) => AFF_ORDER.indexOf(a[1]) - AFF_ORDER.indexOf(b[1]))
+    .map(([type, v]) => ({
+      key: `aff-${type}`,
+      node: (
+        <span className="relative grid place-items-center [&_svg]:!size-3.5 [&_svg]:!text-[14px]">
+          <TypeIcon type={type} />
+          <span className="absolute -bottom-2 -right-2.5 rounded-sm bg-background px-px text-[7px] font-black leading-none">{AFFINITY[v].label}</span>
+        </span>
+      ),
+      label: `${AFFINITY[v].name} a ${typeLabel(type)}`,
+      hint: `Afinidade: ${AFFINITY[v].effect}.`,
+      cls: AFF_CLS[v],
+      aff: v,
+    }));
+}
+
+function StatusStrip({ active, statuses, effects, crisis, affinities = [] }) {
   const boosts = BOOSTS.filter((b) => statuses[b.key]);
   const items = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" })),
     ...boosts.map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" })),
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" })),
+    ...affinities,
   ];
   return (
     <div className="mt-auto flex flex-col gap-1.5 pt-1">
@@ -225,7 +315,7 @@ function StatusStrip({ active, statuses, effects, crisis }) {
                     it.cls
                   )}
                 >
-                  <Icon className="size-3.5" />
+                  {it.node || <Icon className="size-3.5" />}
                 </span>
               </Hint>
             );
@@ -514,7 +604,16 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               <AnimatedStatBar kind="ip" label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
             </div>
           </Hint>
-          {counters.map((c) => (
+          {counters.map((c) => {
+            const CIcon = counterIcon(player, c.key);
+            const picker = isEditMode ? (
+              <CounterIconPicker
+                Icon={CIcon}
+                value={player.counterIcons?.[c.key]}
+                onChange={(k) => setPlayer((p) => ({ ...p, counterIcons: { ...(p.counterIcons || {}), [c.key]: k } }))}
+              />
+            ) : null;
+            return (
             <Hint
               key={c.key}
               side="left"
@@ -523,28 +622,39 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             >
               <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {c.max ? (
-                  <AnimatedStatBar
-                    label={c.resource?.short || c.name}
-                    icon={Sparkles}
-                    value={c.current}
-                    max={c.max}
-                    color="var(--brand)"
-                    trail="var(--brand-soft)"
-                  />
+                  <div className="flex items-start gap-1">
+                    {picker}
+                    <AnimatedStatBar
+                      className="min-w-0 flex-1"
+                      label={c.resource?.short || c.name}
+                      icon={picker ? undefined : CIcon}
+                      value={c.current}
+                      max={c.max}
+                      color="var(--brand)"
+                      trail="var(--brand-soft)"
+                    />
+                  </div>
                 ) : (
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">
-                      <Sparkles className="size-3.5" style={{ color: "var(--brand)" }} /> {c.resource?.short || c.name}
+                      {picker || <CIcon className="size-3.5" style={{ color: "var(--brand)" }} />} {c.resource?.short || c.name}
                     </span>
                     <span className="text-sm font-semibold tabular-nums">{c.current}</span>
                   </div>
                 )}
               </div>
             </Hint>
-          ))}
+            );
+          })}
           </>
           )}
-          <StatusStrip active={active} statuses={statuses} effects={effects} crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2} />
+          <StatusStrip
+            active={active}
+            statuses={statuses}
+            effects={effects}
+            crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
+            affinities={affinityStatusItems(player)}
+          />
         </div>
       </div>
 

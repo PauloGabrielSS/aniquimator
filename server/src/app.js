@@ -34,6 +34,7 @@ import { SHAREABLE } from "./store.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
+import { OFFER_LIMITS } from "./offers.js";
 import { createPresence } from "./presence.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
@@ -186,7 +187,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const presence = createPresence();
   const imageCache = new Map(); // imagens já decodificadas (as mais recentes)
@@ -254,6 +255,8 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
     data.groups = [...new Set(data.groups.filter((g) => typeof g === "string" && ids.includes(g)))];
     return data;
   }
+
+  const charOwner = new Map(); // ficha -> dono (para /api/offers sem ir ao banco)
 
   async function loadGroup(id, user, { owner = false } = {}) {
     checkName(id, "Grupo");
@@ -529,6 +532,47 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
       return send(res, 200, { ok: true, seq: result.seq ?? null, group: await myGroup(id, user.uid) }, cors);
     }
 
+    // /api/groups/:id/offers  POST {fromCharId, toCharId, kind, item?, amount?}
+    // Dar um item (o outro aceita) ou zênites para outro personagem do grupo.
+    if (p[1] === "offers" && p.length === 2 && method === "POST" && offers) {
+      await loadGroup(id, user);
+      const body = await readJson(req);
+      const fromId = checkName(String(body.fromCharId || ""), "Personagem");
+      const toId = checkName(String(body.toCharId || ""), "Personagem");
+      if (fromId === toId) throw httpError(400, "Escolha outro personagem.");
+      const from = await groups.charInGroup(fromId, id);
+      const to = await groups.charInGroup(toId, id);
+      if (!from || from.owner_uid !== user.uid) throw httpError(403, "Esse personagem não é seu ou não está no grupo.");
+      if (!to) throw httpError(404, "O outro personagem não está no grupo.");
+      const kind = String(body.kind || "");
+      const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item", "zenit"];
+      if (!KINDS.includes(kind)) throw httpError(400, "Tipo inválido.");
+      let item = null;
+      let amount = null;
+      if (kind === "zenit") {
+        amount = Math.floor(Number(body.amount));
+        if (!Number.isFinite(amount) || amount <= 0 || amount > OFFER_LIMITS.maxZenit) throw httpError(400, "Quantidade de zênites inválida.");
+      } else {
+        item = body.item && typeof body.item === "object" ? body.item : null;
+        if (!item || JSON.stringify(item).length > OFFER_LIMITS.itemBytes) throw httpError(400, "Item inválido.");
+        delete item.isEquipped;
+      }
+      const made = await offers.create({
+        groupId: id,
+        fromChar: fromId,
+        fromUid: user.uid,
+        fromName: from.name,
+        toChar: toId,
+        toUid: to.owner_uid,
+        toName: to.name,
+        kind,
+        item,
+        amount,
+      });
+      if (made.error) throw httpError(429, made.error);
+      return send(res, 201, { offer: made.offer }, cors);
+    }
+
     // /api/groups/:id/members/:uid
     if (p[1] === "members" && p.length === 3 && method === "DELETE") {
       const group = await loadGroup(id, user);
@@ -800,6 +844,33 @@ export function createApp({ store, groups, chat, auth, allowedOrigin = "*", log 
       const threads = await chat.summaryAll(user.uid);
       summaryCache.set(user.uid, { sig, threads });
       return send(res, 200, { threads }, cors);
+    }
+
+    // /api/offers?charId=  GET  ·  /api/offers/:id/(accept|decline|cancel|returned)  POST
+    if (parts[1] === "offers" && offers) {
+      if (parts.length === 2 && method === "GET") {
+        const charId = checkName(String(url.searchParams.get("charId") || ""), "Personagem");
+        if (charOwner.get(charId) !== user.uid) {
+          const docRow = await store.getDoc("player-personal", charId);
+          if (!docRow || docRow.owner !== user.uid) throw httpError(404, "Personagem não encontrado.");
+          if (charOwner.size > 5000) charOwner.clear();
+          charOwner.set(charId, user.uid);
+        }
+        return send(res, 200, { offers: await offers.forChar(charId) }, cors);
+      }
+      if (parts.length === 4 && method === "POST") {
+        const oid = Number(parts[2]) || 0;
+        const step = {
+          accept: ["pending", "accepted", "to"],
+          decline: ["pending", "declined", "to"],
+          cancel: ["pending", "cancelled", "from"],
+          returned: ["declined", "returned", "from"],
+        }[parts[3]];
+        if (!step) throw httpError(404, "Rota não encontrada.");
+        const offer = await offers.transition(oid, user.uid, step[0], step[1], step[2]);
+        if (!offer) throw httpError(409, "Essa oferta já foi respondida.");
+        return send(res, 200, { offer }, cors);
+      }
     }
 
     if (parts[1] === "groups") {

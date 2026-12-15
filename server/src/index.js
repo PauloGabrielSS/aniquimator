@@ -16,6 +16,7 @@ import { createAuth, parseAllowedEmails } from "./auth.js";
 import { createApp } from "./app.js";
 import { poolConfig } from "./db-config.js";
 import { createChat } from "./chat.js";
+import { createOffers } from "./offers.js";
 
 const {
   DATABASE_URL,
@@ -42,6 +43,8 @@ pool.on("error", (err) => console.warn("Conexão com o banco encerrada:", err.me
 
 const store = createStore(pool);
 await store.migrate();
+const offers = createOffers(pool);
+await offers.ensureSchema();
 const groups = createGroupStore(pool, DOCS_SQL);
 
 const auth = createAuth({
@@ -50,7 +53,7 @@ const auth = createAuth({
   allowedEmails,
 });
 
-const server = http.createServer(createApp({ store, groups, chat: createChat(pool), auth, allowedOrigin: ALLOWED_ORIGIN }));
+const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
   const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);

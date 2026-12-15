@@ -26,7 +26,7 @@ export function SymbolTitle({ meta, size = "text-lg" }) {
   return (
     <div className="flex max-w-full flex-col items-center text-center leading-tight">
       <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{meta.prefix}</span>
-      <span className={cn("aq-sigil-title max-w-full break-words uppercase tracking-[0.08em]", size)} style={{ "--sigil": meta.color }}>
+      <span className={cn("aq-sigil-title max-w-full break-words tracking-[0.03em]", size)} style={{ "--sigil": meta.color }}>
         {meta.title}
       </span>
     </div>

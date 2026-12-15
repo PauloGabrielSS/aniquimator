@@ -1,9 +1,14 @@
 import React, { useMemo, useState } from "react";
 import {
-  Coins, Crosshair, Gem, Hand, Pencil, Plus, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
+  Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useGroupAllies } from "../playerSheet/AllyPicker";
+import { GiveItemDialog, GiveZenitDialog, OffersPanel } from "./Transfers";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -20,6 +25,7 @@ const KINDS = {
   armor: { label: "Armadura", plural: "Armaduras", icon: Shirt, list: "armor" },
   shield: { label: "Escudo", plural: "Escudos", icon: ShieldHalf, list: "shields" },
   accessory: { label: "Acessório", plural: "Acessórios", icon: Gem, list: "accessories" },
+  item: { label: "Item", plural: "Itens", icon: Package, list: "items" },
 };
 const FILTERS = [
   { id: "all", label: "Tudo" },
@@ -27,6 +33,7 @@ const FILTERS = [
   { id: "armor", label: "Armaduras", kinds: ["armor"] },
   { id: "shield", label: "Escudos", kinds: ["shield"] },
   { id: "accessory", label: "Acessórios", kinds: ["accessory"] },
+  { id: "items", label: "Itens", kinds: ["item"] },
 ];
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `${n}` : "");
@@ -106,16 +113,85 @@ function ItemStats({ kind, item, t }) {
       </>
     );
   }
+  if (kind === "item") {
+    return (
+      <>
+        <Stat label="Qtd.">{Number(item.quantity) || 1}</Stat>
+        {item.cost ? <Stat label="Valor">{item.cost} z</Stat> : null}
+      </>
+    );
+  }
   return null;
 }
 
-function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete }) {
+/** Criar ou editar um item comum (poção, chave, mapa...). */
+function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
+  const [form, setForm] = useState({ name: "", quantity: 1, cost: 0, description: "" });
+  React.useEffect(() => {
+    if (open) setForm({ name: "", quantity: 1, cost: 0, description: "", ...(initial || {}) });
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const save = () => {
+    if (!form.name.trim()) return;
+    onSave({
+      ...form,
+      name: form.name.trim().slice(0, 80),
+      quantity: Math.max(1, Math.floor(Number(form.quantity) || 1)),
+      cost: Math.max(0, Math.floor(Number(form.cost) || 0)),
+      description: String(form.description || "").slice(0, 1000),
+    });
+    onOpenChange(false);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="tw sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Package className="size-5 text-primary" /> {initial ? "Editar item" : "Novo item"}
+          </DialogTitle>
+          <DialogDescription>Poções, chaves, mapas, materiais... qualquer coisa que o personagem carregue.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-sm font-medium">
+            Nome
+            <Input autoFocus value={form.name} onChange={set("name")} placeholder="Ex.: Poção de cura" onKeyDown={(e) => e.key === "Enter" && save()} />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="grid gap-1 text-sm font-medium">
+              Quantidade
+              <Input type="number" min={1} value={form.quantity} onChange={set("quantity")} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">
+              Valor (z)
+              <Input type="number" min={0} value={form.cost} onChange={set("cost")} />
+            </label>
+          </div>
+          <label className="grid gap-1 text-sm font-medium">
+            Descrição
+            <Textarea rows={3} value={form.description} onChange={set("description")} placeholder="Efeito, de onde veio, observações..." />
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancelar
+          </Button>
+          <Button disabled={!form.name.trim()} onClick={save}>
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
   const { kind, item } = entry;
   const K = KINDS[kind];
   const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
   const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
-  const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : "Acessório";
-  const quality = plain(item.quality);
+  const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : kind === "item" ? "Item" : "Acessório";
+  const quality = plain(kind === "item" ? item.description : item.quality);
+  const qty = Number(item.quantity) || 1;
   const on = !!item.isEquipped;
 
   return (
@@ -140,7 +216,21 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete }) {
             {item.cost ? ` · ${item.cost} z` : ""}
           </p>
         </div>
-        {isEditMode ? (
+        {kind === "item" ? (
+          isEditMode ? (
+            <div className="flex shrink-0 items-center gap-0.5 rounded-lg border p-0.5">
+              <button type="button" aria-label="Menos um" disabled={qty <= 1} onClick={() => onQty(qty - 1)} className="grid size-6 place-items-center rounded-md hover:bg-muted disabled:opacity-40">
+                <Minus className="size-3.5" />
+              </button>
+              <span className="min-w-6 text-center text-sm font-bold tabular-nums">{qty}</span>
+              <button type="button" aria-label="Mais um" onClick={() => onQty(qty + 1)} className="grid size-6 place-items-center rounded-md hover:bg-muted">
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+          ) : (
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">×{qty}</span>
+          )
+        ) : isEditMode ? (
           <label className="flex shrink-0 cursor-pointer flex-col items-center gap-0.5">
             <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} />
             <span className={cn("text-[10px] font-semibold uppercase", on ? "text-primary" : "text-muted-foreground")}>{on ? "Equipado" : "Guardado"}</span>
@@ -160,6 +250,11 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete }) {
       )}
       {isEditMode && (
         <div className="mt-auto flex justify-end gap-1 border-t border-dashed pt-2">
+          {onGive && (
+            <Button size="sm" variant="ghost" className="mr-auto" onClick={onGive}>
+              <Gift className="size-3.5" /> Dar a aliado
+            </Button>
+          )}
           <Button size="sm" variant="ghost" onClick={onEdit}>
             <Pencil className="size-3.5" /> Editar
           </Button>
@@ -184,6 +279,26 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const [q, setQ] = useState("");
   const [note, setNote] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [itemDialog, setItemDialog] = useState(null); // { index? } para criar/editar item comum
+  const [giving, setGiving] = useState(null);
+  const [givingZenit, setGivingZenit] = useState(false);
+  const allies = useGroupAllies(player.id);
+
+  const saveItem = (data) => {
+    const index = itemDialog?.index;
+    setPlayer((p) => {
+      const list = [...(p.items || [])];
+      if (index == null) list.push(data);
+      else list[index] = { ...list[index], ...data };
+      return { ...p, items: list };
+    });
+  };
+  const setQty = (index, quantity) =>
+    setPlayer((p) => ({ ...p, items: (p.items || []).map((x, j) => (j === index ? { ...x, quantity } : x)) }));
+  const add = (kind) => (kind === "item" ? setItemDialog({}) : onAdd(kind));
+  const edit = (kind, index) => (kind === "item" ? setItemDialog({ index }) : onEdit(kind, index));
+  const remove = (kind, index) =>
+    kind === "item" ? setPlayer((p) => ({ ...p, items: (p.items || []).filter((_, j) => j !== index) })) : onDelete(kind, index);
 
   const items = useMemo(() => allItems(player), [player]);
   const derived = useMemo(() => derivePlayer(player), [player]);
@@ -246,6 +361,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
 
   return (
     <div className="tw flex flex-col gap-3">
+      <OffersPanel player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
       {/* Resumo */}
       <section data-slot="section-card" className="overflow-hidden rounded-2xl border bg-card">
         <header className="flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
@@ -258,6 +374,11 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           </div>
           <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
             <Coins className="size-3.5" /> {zenit} z
+            {isEditMode && allies.length > 0 && Number(zenit) > 0 && (
+              <button type="button" onClick={() => setGivingZenit(true)} title="Transferir zênites a um aliado" className="-mr-1 ml-0.5 grid size-5 place-items-center rounded-full hover:bg-amber-500/25">
+                <Send className="size-3" />
+              </button>
+            )}
           </span>
         </header>
         <div className="grid gap-3 p-4 sm:grid-cols-[1.4fr_1fr] sm:px-5">
@@ -301,7 +422,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           <div className="flex flex-wrap items-center gap-1.5 border-t px-4 py-3 sm:px-5">
             <span className="mr-1 text-xs font-semibold uppercase text-muted-foreground">Adicionar</span>
             {Object.entries(KINDS).map(([kind, k]) => (
-              <Button key={kind} size="sm" variant="outline" onClick={() => onAdd(kind)}>
+              <Button key={kind} size="sm" variant="outline" onClick={() => add(kind)}>
                 <Plus className="size-3.5" /> <k.icon className="size-3.5" /> {k.label}
               </Button>
             ))}
@@ -347,7 +468,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       {/* Itens */}
       {items.length === 0 ? (
         <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nenhum item ainda.{isEditMode ? " Use os botões acima para adicionar armas, armaduras, escudos e acessórios." : ""}
+          Nenhum item ainda.{isEditMode ? " Use os botões acima para adicionar armas, armaduras, escudos, acessórios e itens." : ""}
         </div>
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item com esse filtro.</p>
@@ -360,8 +481,10 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               t={t}
               isEditMode={isEditMode}
               onToggle={() => toggle(e)}
-              onEdit={() => onEdit(e.kind, e.index)}
+              onEdit={() => edit(e.kind, e.index)}
               onDelete={() => setConfirm(e)}
+              onQty={(n) => setQty(e.index, n)}
+              onGive={isEditMode && allies.length ? () => setGiving(e) : undefined}
             />
           ))}
         </div>
@@ -378,7 +501,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             <AlertDialogAction
               className="bg-red-600 text-white hover:bg-red-700"
               onClick={() => {
-                onDelete(confirm.kind, confirm.index);
+                remove(confirm.kind, confirm.index);
                 setConfirm(null);
               }}
             >
@@ -387,6 +510,15 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <GenericItemDialog
+        open={!!itemDialog}
+        onOpenChange={(v) => !v && setItemDialog(null)}
+        initial={itemDialog?.index != null ? (player.items || [])[itemDialog.index] : null}
+        onSave={saveItem}
+      />
+      <GiveItemDialog open={!!giving} onOpenChange={(v) => !v && setGiving(null)} entry={giving} player={player} setPlayer={setPlayer} allies={allies} />
+      <GiveZenitDialog open={givingZenit} onOpenChange={setGivingZenit} player={player} setPlayer={setPlayer} allies={allies} />
     </div>
   );
 }
