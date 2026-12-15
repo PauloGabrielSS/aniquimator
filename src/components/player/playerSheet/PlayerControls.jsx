@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import NumberField from "./NumberField";
 import SpecialCounters from "./SpecialCounters";
+import PotionShop from "./PotionShop";
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
@@ -152,7 +153,13 @@ export default function PlayerControls({ player, setPlayer }) {
                     <Step key={v} value={v} label={`Somar ${v} ${s.label}`} onClick={() => addStat(s.key, v)} />
                   ))}
                 </div>
-                <div className="ml-auto flex gap-1">
+                <div className="ml-auto flex items-center gap-1">
+                  {s.key === "ip" && (
+                    <>
+                      <PotionShop player={player} setPlayer={setPlayer} />
+                      <span className="mx-1 h-5 w-px bg-border" />
+                    </>
+                  )}
                   {s.key === "hp" && (
                     <Tooltip>
                       <TooltipTrigger asChild>

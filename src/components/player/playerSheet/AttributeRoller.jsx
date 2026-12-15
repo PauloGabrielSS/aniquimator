@@ -2,23 +2,32 @@ import React, { useEffect, useRef, useState } from "react";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Copy, Dices, Feather, Minus, MessageSquare, MessageSquareOff, Plus, RotateCcw, X } from "lucide-react";
+import { Check, Copy, Dices, Feather, Link2, Minus, MessageSquare, MessageSquareOff, Plus, RotateCcw, X } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export const MAX_DICE = 4;
 
-/** Rola os dados dos atributos escolhidos. dice: [{ attr, size }]; mod: bônus/penalidade fixo. */
-export function rollDice(dice, mod = 0) {
+/** Soma da força dos laços invocados. bonds: [{ name, value }] */
+export const bondsTotal = (bonds) => (bonds || []).reduce((n, b) => n + (Number(b.value) || 0), 0);
+
+/**
+ * Rola os dados dos atributos escolhidos. dice: [{ attr, size }]; mod:
+ * bônus/penalidade fixo; bonds: laços invocados, cuja força soma ao resultado.
+ */
+export function rollDice(dice, mod = 0, bonds = []) {
   const results = dice.map((d) => ({ ...d, value: Math.floor(Math.random() * d.size) + 1 }));
   const values = results.map((r) => r.value);
   const two = results.length === 2;
+  const list = (bonds || []).filter((b) => b && Number(b.value) > 0);
   return {
     id: Date.now() + Math.random(),
     dice: results,
     mod: Number(mod) || 0,
-    total: values.reduce((a, b) => a + b, 0) + (Number(mod) || 0),
+    bonds: list,
+    total: values.reduce((a, b) => a + b, 0) + (Number(mod) || 0) + bondsTotal(list),
     high: Math.max(...values),
     // Regras do Livro Básico: crítico com dois dados iguais de 6 ou mais;
     // falha crítica com dois 1.
@@ -38,12 +47,24 @@ export function rerollDice(roll, indices) {
     dice,
     spin: indices,
     fabula: (roll.fabula || 0) + 1,
-    total: values.reduce((a, b) => a + b, 0) + (roll.mod || 0),
+    total: values.reduce((a, b) => a + b, 0) + (roll.mod || 0) + bondsTotal(roll.bonds),
     high: Math.max(...values),
     critSuccess: two && values[0] === values[1] && values[0] >= 6,
     critFail: two && values[0] === 1 && values[1] === 1,
   };
 }
+
+/** Soma um laço a uma rolagem já feita (sem rolar de novo). */
+export function addBondToRoll(roll, bond) {
+  if (!roll || !bond || !(Number(bond.value) > 0)) return roll;
+  if ((roll.bonds || []).some((b) => b.name === bond.name)) return roll;
+  const bonds = [...(roll.bonds || []), bond];
+  return { ...roll, bonds, total: roll.total + Number(bond.value) };
+}
+
+/** Texto curto dos laços para o histórico / Discord. */
+export const bondsText = (bonds) =>
+  (bonds || []).length ? `Laço${bonds.length > 1 ? "s" : ""}: ${bonds.map((b) => `**${b.name}** (+${b.value})`).join(", ")}` : "";
 
 /**
  * Escolher dados para re-rolar gastando 1 Ponto de Fabula (Livro Básico:
@@ -109,9 +130,73 @@ function ModStepper({ value, onChange }) {
   );
 }
 
-export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord }) {
+/**
+ * Escolha dos laços que entram no teste. bonds: [{ name, value }] (força);
+ * value: nomes escolhidos.
+ */
+export function BondPicker({ bonds, value = [], onChange, compact }) {
+  if (!bonds?.length) return null;
+  const chosen = bonds.filter((b) => value.includes(b.name));
+  const sum = bondsTotal(chosen);
+  const toggle = (name) => onChange(value.includes(name) ? value.filter((n) => n !== name) : [...value, name]);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant={chosen.length ? "secondary" : "ghost"}
+          size="sm"
+          title="Somar a força de um ou mais Laços ao resultado"
+          className={cn(chosen.length && "text-primary")}
+        >
+          <Link2 /> {compact ? "" : "Laço"}
+          {sum > 0 && <span className="tabular-nums">+{sum}</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="tw z-[1200] w-64 p-2">
+        <p className="px-1.5 pb-1 text-xs font-semibold">Invocar Laço</p>
+        <p className="px-1.5 pb-2 text-[11px] text-muted-foreground">A força do laço (número de sentimentos) soma ao resultado.</p>
+        <div className="flex flex-col gap-0.5">
+          {bonds.map((b) => {
+            const on = value.includes(b.name);
+            const off = !(b.value > 0);
+            return (
+              <button
+                key={b.name}
+                type="button"
+                disabled={off}
+                onClick={() => toggle(b.name)}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:opacity-40",
+                  on ? "bg-primary/10 font-semibold" : "hover:bg-muted"
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on && "border-primary bg-primary text-primary-foreground")}>
+                    {on && <Check className="size-3" />}
+                  </span>
+                  <span className="truncate">{b.name}</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{off ? "sem força" : `+${b.value}`}</span>
+              </button>
+            );
+          })}
+        </div>
+        {chosen.length > 0 && (
+          <div className="mt-1.5 flex items-center justify-between border-t px-1.5 pt-1.5 text-xs">
+            <span className="text-muted-foreground">Total dos laços</span>
+            <span className="font-bold tabular-nums text-primary">+{sum}</span>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord, bonds, bondSel = [], onBondChange }) {
   const reduce = useReducedMotion();
-  const label = selection.map((s) => `${s} d${sizes[s]}`).join(" + ") + (mod ? ` ${fmtMod(mod)}` : "");
+  const bondSum = bondsTotal((bonds || []).filter((b) => bondSel.includes(b.name)));
+  const label =
+    selection.map((s) => `${s} d${sizes[s]}`).join(" + ") + (mod ? ` ${fmtMod(mod)}` : "") + (bondSum ? ` + ${bondSum} Laço` : "");
   return createPortal(
     <AnimatePresence>
       {selection.length > 0 && (
@@ -137,6 +222,7 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
             </Button>
           )}
           {onModChange && <ModStepper value={mod} onChange={onModChange} />}
+          {onBondChange && <BondPicker bonds={bonds} value={bondSel} onChange={onBondChange} />}
           {discord && (
             <Button
               variant="ghost"
@@ -163,7 +249,7 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
 }
 
 /** Resultado: dados girando por um instante, depois total e rolagem alta. */
-export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula }) {
+export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds, onAddBond }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([]);
@@ -205,7 +291,11 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula }) {
         <DialogHeader>
           <DialogTitle>Teste de {title}</DialogTitle>
           <DialogDescription>
-            {roll ? roll.dice.map((d) => `d${d.size}`).join(" + ") + (roll.mod ? ` ${fmtMod(roll.mod)}` : "") : ""}
+            {roll
+              ? roll.dice.map((d) => `d${d.size}`).join(" + ") +
+                (roll.mod ? ` ${fmtMod(roll.mod)}` : "") +
+                (roll.bonds?.length ? ` + Laço ${bondsTotal(roll.bonds)}` : "")
+              : ""}
           </DialogDescription>
         </DialogHeader>
         {roll && (
@@ -266,6 +356,7 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula }) {
                       <div className="text-[11px] text-muted-foreground">
                         {roll.dice.map((d) => d.value).join(" + ")}
                         {roll.mod ? <span className={roll.mod > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}> {fmtMod(roll.mod)}</span> : null}
+                        {roll.bonds?.length ? <span className="text-primary"> +{bondsTotal(roll.bonds)}</span> : null}
                       </div>
                     </div>
                     <div className="rounded-xl border p-3">
@@ -274,6 +365,36 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula }) {
                       <div className="text-[11px] text-muted-foreground">usada no dano</div>
                     </div>
                   </div>
+                  {(roll.bonds?.length > 0 || (onAddBond && bonds?.some((b) => b.value > 0))) && (
+                    <div className="space-y-1.5 rounded-xl border px-3 py-2">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold">
+                        <Link2 className="size-3.5 text-primary" /> Laços
+                        {roll.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(roll.bonds)}</span>}
+                      </p>
+                      <div className="flex flex-wrap gap-1">
+                        {roll.bonds?.map((b) => (
+                          <span key={b.name} className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+                            {b.name} +{b.value}
+                          </span>
+                        ))}
+                        {onAddBond &&
+                          (bonds || [])
+                            .filter((b) => b.value > 0 && !(roll.bonds || []).some((x) => x.name === b.name))
+                            .map((b) => (
+                              <button
+                                key={b.name}
+                                type="button"
+                                onClick={() => onAddBond(b)}
+                                title="Somar a força deste laço ao resultado"
+                                className="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                              >
+                                <Plus className="mr-0.5 inline size-3" />
+                                {b.name} +{b.value}
+                              </button>
+                            ))}
+                      </div>
+                    </div>
+                  )}
                   {canFabula && (
                     <FabulaReroll
                       count={roll.dice.length}

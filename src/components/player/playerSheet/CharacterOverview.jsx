@@ -52,7 +52,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice } from "./AttributeRoller";
+import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice, addBondToRoll, bondsText } from "./AttributeRoller";
+import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 
@@ -464,6 +465,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
   const [selection, setSelection] = useState([]);
   const [mod, setMod] = useState(0); // modificador escolhido antes de rolar
+  const [bondSel, setBondSel] = useState([]); // nomes dos laços que entram no teste
+  const bondList = useMemo(
+    () =>
+      (player.info?.bonds || [])
+        .map((b, i) => ({ name: (b.name || "").trim() || `Laço ${i + 1}`, value: bondStrength(b) }))
+        .filter((b, i, arr) => arr.findIndex((x) => x.name === b.name) === i),
+    [player.info?.bonds]
+  );
   const { groups: myGroups } = useGroups();
   const hasDiscord = discordGroupsOf(myGroups, player).length > 0;
   const discordOn = player.discordRolls !== false;
@@ -484,14 +493,18 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       if (i !== -1) return sel.filter((_, k) => k !== i);
       return sel.length >= MAX_DICE ? sel : [...sel, short];
     });
-  const doRoll = (sel = selection, m = mod) => {
+  const rollText = (r) =>
+    [r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : "", bondsText(r.bonds)].filter(Boolean).join("\n") || undefined;
+  const doRoll = (sel = selection, m = mod, names = bondSel) => {
     if (!sel.length) return;
-    const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })), m);
+    const chosen = bondList.filter((b) => names.includes(b.name));
+    const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })), m, chosen);
     setRoll({ ...r, selection: sel });
     setMod(0);
+    setBondSel([]);
     shareRoll(player, {
       title: `Teste de ${sel.join(" + ")}`,
-      text: r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : undefined,
+      text: rollText(r),
       dice: r.dice,
       total: r.total,
       totalLabel: "Resultado",
@@ -511,7 +524,25 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
     shareRoll(player, {
       title: `Teste de ${r.selection.join(" + ")} (re-rolado com Ponto de Fabula)`,
-      text: r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : undefined,
+      text: rollText(r),
+      dice: r.dice,
+      total: r.total,
+      totalLabel: "Resultado",
+      extra: r.dice.length > 1 ? r.high : undefined,
+      extraLabel: "Maior dado (MD)",
+      critSuccess: r.critSuccess,
+      critFail: r.critFail,
+    });
+  };
+  // Invoca um laço depois de rolar: soma a força ao resultado já tirado.
+  const addBond = (bond) => {
+    if (!roll) return;
+    const r = addBondToRoll(roll, bond);
+    if (r === roll) return;
+    setRoll(r);
+    shareRoll(player, {
+      title: `Teste de ${r.selection.join(" + ")} (Laço com ${bond.name})`,
+      text: rollText(r),
       dice: r.dice,
       total: r.total,
       totalLabel: "Resultado",
@@ -903,9 +934,13 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         onClear={() => {
           setSelection([]);
           setMod(0);
+          setBondSel([]);
         }}
         mod={mod}
         onModChange={setMod}
+        bonds={bondList}
+        bondSel={bondSel}
+        onBondChange={setBondSel}
         discord={
           hasDiscord && isEditMode
             ? { on: discordOn, onToggle: () => setPlayer((p) => ({ ...p, discordRolls: !discordOn })) }
@@ -916,7 +951,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       <RollResultDialog
         roll={roll}
         onClose={() => setRoll(null)}
-        onReroll={() => roll && doRoll(roll.selection, roll.mod)}
+        onReroll={() => roll && doRoll(roll.selection, roll.mod, (roll.bonds || []).map((b) => b.name))}
+        bonds={bondList}
+        onAddBond={addBond}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}
       />

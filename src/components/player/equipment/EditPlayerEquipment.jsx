@@ -6,6 +6,9 @@ import EquipmentInventory from "./EquipmentInventory";
 import GearEditor from "./GearEditor";
 import PlayerCustomWeaponModal from "./customWeapons/PlayerCustomWeaponModal";
 
+/** Mantém a posição escolhida em "Organizar" quando o item é editado. */
+const keepOrder = (old, next) => (old && old.order != null && next && next.order == null ? { ...next, order: old.order } : next);
+
 
 export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
@@ -217,7 +220,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const handleSaveWeapon = (updatedWeapon) => {
     if (editWeaponIndex !== null) {
       const updatedWeapons = (player.weapons || []).map((weapon, i) =>
-        i === editWeaponIndex ? updatedWeapon : weapon
+        i === editWeaponIndex ? keepOrder(weapon, updatedWeapon) : weapon
       );
       setPlayer({ ...player, weapons: updatedWeapons });
     } else {
@@ -229,7 +232,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const handleSaveCustomWeapon = (updatedCustomWeapon) => {
     if (editCustomWeaponIndex !== null) {
       const updatedCustomWeapons = (player.customWeapons || []).map((customWeapon, i) =>
-        i === editCustomWeaponIndex ? updatedCustomWeapon : customWeapon
+        i === editCustomWeaponIndex ? keepOrder(customWeapon, updatedCustomWeapon) : customWeapon
       );
       setPlayer({ ...player, customWeapons: updatedCustomWeapons });
     } else {
@@ -241,7 +244,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const handleSaveArmor = (updatedArmor) => {
     if (editArmorIndex !== null) {
       const updatedArmors = (player.armor || []).map((armor, i) =>
-        i === editArmorIndex ? updatedArmor : armor
+        i === editArmorIndex ? keepOrder(armor, updatedArmor) : armor
       );
       setPlayer({ ...player, armor: updatedArmors });
     } else {
@@ -253,7 +256,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const handleSaveShield = (updatedShield) => {
     if (editShieldIndex !== null) {
       const updatedShields = (player.shields || []).map((shield, i) =>
-        i === editShieldIndex ? updatedShield : shield
+        i === editShieldIndex ? keepOrder(shield, updatedShield) : shield
       );
       setPlayer({ ...player, shields: updatedShields });
     } else {
@@ -266,7 +269,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
     if (editAccessoryIndex !== null) {
       const updatedAccessories = (player.accessories || []).map(
         (accessory, i) =>
-          i === editAccessoryIndex ? updatedAccessory : accessory
+          i === editAccessoryIndex ? keepOrder(accessory, updatedAccessory) : accessory
       );
       setPlayer({ ...player, accessories: updatedAccessories });
     } else {

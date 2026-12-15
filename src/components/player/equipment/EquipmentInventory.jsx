@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
+import { Reorder, useDragControls } from "motion/react";
 import {
-  Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
+  ArrowDown, ArrowUp, ArrowUpDown, Check, GripVertical, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -51,12 +52,150 @@ function dualShield(player) {
 }
 
 /** Monta a lista única de itens, com índice na lista original. */
+/**
+ * Todos os itens da ficha numa lista só, na ordem escolhida pela pessoa
+ * (campo `order` de cada item). Itens sem ordem vão para o fim, na ordem
+ * em que foram criados.
+ */
 function allItems(player) {
   const out = [];
+  let seq = 0;
   Object.entries(KINDS).forEach(([kind, k]) =>
-    (player[k.list] || []).forEach((item, index) => out.push({ kind, index, item }))
+    (player[k.list] || []).forEach((item, index) => {
+      const o = Number(item?.order);
+      out.push({ kind, index, item, key: `${kind}-${index}`, sort: Number.isFinite(o) ? o : 1e6 + seq });
+      seq++;
+    })
   );
-  return out;
+  return out.sort((a, b) => a.sort - b.sort);
+}
+
+/** Grava a ordem (lista de chaves "tipo-índice") no campo `order` de cada item. */
+function applyOrder(setPlayer, keys) {
+  setPlayer((p) => {
+    const next = { ...p };
+    const touched = new Set();
+    keys.forEach((key, pos) => {
+      const cut = key.lastIndexOf("-");
+      const K = KINDS[key.slice(0, cut)];
+      const i = Number(key.slice(cut + 1));
+      if (!K || !next[K.list]?.[i]) return;
+      if (!touched.has(K.list)) {
+        next[K.list] = [...next[K.list]];
+        touched.add(K.list);
+      }
+      next[K.list][i] = { ...next[K.list][i], order: pos };
+    });
+    return next;
+  });
+}
+
+function itemName(entry, t) {
+  const { kind, item } = entry;
+  return t(kind === "custom" ? normalizeCustom(item).name : item.name || "") || KINDS[kind].label;
+}
+
+function ReorderRow({ entry, t, pos, total, onMove, onDrop }) {
+  const controls = useDragControls();
+  const K = KINDS[entry.kind];
+  return (
+    <Reorder.Item
+      value={entry.key}
+      dragListener={false}
+      dragControls={controls}
+      onDragEnd={onDrop}
+      className="flex select-none items-center gap-2 rounded-xl border bg-card px-2 py-1.5"
+      whileDrag={{ scale: 1.02, boxShadow: "0 8px 24px rgba(0,0,0,.18)", zIndex: 10 }}
+    >
+      <button
+        type="button"
+        aria-label="Arrastar"
+        onPointerDown={(e) => controls.start(e)}
+        className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground hover:bg-muted active:cursor-grabbing"
+      >
+        <GripVertical className="size-4" />
+      </button>
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", entry.item.isEquipped ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+        <K.icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{itemName(entry, t)}</span>
+        <span className="block text-[11px] text-muted-foreground">
+          {K.label}
+          {entry.item.isEquipped ? " · equipado" : ""}
+        </span>
+      </span>
+      <span className="w-6 text-center text-xs tabular-nums text-muted-foreground">{pos + 1}</span>
+      <div className="flex shrink-0 gap-0.5">
+        <Button size="icon-sm" variant="ghost" aria-label="Subir" disabled={pos === 0} onClick={() => onMove(pos, pos - 1)}>
+          <ArrowUp />
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Descer" disabled={pos === total - 1} onClick={() => onMove(pos, pos + 1)}>
+          <ArrowDown />
+        </Button>
+      </div>
+    </Reorder.Item>
+  );
+}
+
+/** Lista para arrastar (ou usar as setas) e escolher a ordem dos itens. */
+function ReorderList({ items, t, setPlayer, onDone }) {
+  const byKey = useMemo(() => Object.fromEntries(items.map((e) => [e.key, e])), [items]);
+  const [keys, setKeys] = useState(() => items.map((e) => e.key));
+  const keysRef = React.useRef(keys);
+  keysRef.current = keys;
+
+  // Itens que entraram ou saíram enquanto a lista estava aberta.
+  React.useEffect(() => {
+    setKeys((cur) => {
+      const kept = cur.filter((k) => byKey[k]);
+      const extra = items.map((e) => e.key).filter((k) => !kept.includes(k));
+      return extra.length || kept.length !== cur.length ? [...kept, ...extra] : cur;
+    });
+  }, [byKey, items]);
+
+  const commit = (list) => applyOrder(setPlayer, list || keysRef.current);
+  const move = (from, to) => {
+    const list = [...keys];
+    const [k] = list.splice(from, 1);
+    list.splice(to, 0, k);
+    setKeys(list);
+    commit(list);
+  };
+  const sortBy = (fn) => {
+    const list = [...keys].sort((a, b) => fn(byKey[a], byKey[b]));
+    setKeys(list);
+    commit(list);
+  };
+  const kindOrder = Object.keys(KINDS);
+
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border border-primary/40 bg-primary/5 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">Organizar equipamento</p>
+          <p className="text-xs text-muted-foreground">Arraste pela alça ou use as setas. A ordem fica salva na ficha.</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => sortBy((a, b) => Number(!!b.item.isEquipped) - Number(!!a.item.isEquipped))}>
+          Equipados primeiro
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => sortBy((a, b) => kindOrder.indexOf(a.kind) - kindOrder.indexOf(b.kind))}>
+          Por tipo
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => sortBy((a, b) => itemName(a, t).localeCompare(itemName(b, t), "pt-BR"))}>
+          A–Z
+        </Button>
+        <Button size="sm" onClick={onDone}>
+          <Check className="size-3.5" /> Concluir
+        </Button>
+      </div>
+      <Reorder.Group axis="y" values={keys} onReorder={setKeys} className="flex flex-col gap-1.5">
+        {keys.map((k, pos) =>
+          byKey[k] ? <ReorderRow key={k} entry={byKey[k]} t={t} pos={pos} total={keys.length} onMove={move} onDrop={() => commit()} /> : null
+        )}
+      </Reorder.Group>
+    </section>
+  );
 }
 
 function Stat({ label, children, className }) {
@@ -282,6 +421,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const [itemDialog, setItemDialog] = useState(null); // { index? } para criar/editar item comum
   const [giving, setGiving] = useState(null);
   const [givingZenit, setGivingZenit] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const allies = useGroupAllies(player.id);
 
   const saveItem = (data) => {
@@ -455,8 +595,13 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           <label className="flex items-center gap-1.5 text-xs">
             <Switch checked={onlyEquipped} onCheckedChange={setOnlyEquipped} /> Só equipados
           </label>
+          {isEditMode && items.length > 1 && (
+            <Button size="sm" variant={ordering ? "default" : "outline"} className="ml-auto" onClick={() => setOrdering((v) => !v)}>
+              <ArrowUpDown className="size-3.5" /> Organizar
+            </Button>
+          )}
           {items.length > 6 && (
-            <label className="relative ml-auto">
+            <label className={cn("relative", !(isEditMode && items.length > 1) && "ml-auto")}>
               <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar item" className="h-8 w-44 rounded-lg border bg-background pl-7 pr-2 text-sm outline-none focus:border-primary" />
             </label>
@@ -470,6 +615,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
         <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           Nenhum item ainda.{isEditMode ? " Use os botões acima para adicionar armas, armaduras, escudos, acessórios e itens." : ""}
         </div>
+      ) : ordering && isEditMode ? (
+        <ReorderList items={items} t={t} setPlayer={setPlayer} onDone={() => setOrdering(false)} />
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item com esse filtro.</p>
       ) : (
