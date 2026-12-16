@@ -67,6 +67,7 @@ import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { validateCharacter } from "../../utility/validateJson";
 import { newPlayer } from "../../libs/newPlayer";
+import { closeCharTab } from "../../libs/charTabs";
 import { getPalette } from "../../theme/palettes";
 import ImagePicker from "@/components/shell/ImagePicker";
 
@@ -284,7 +285,7 @@ export default function PlayerGallery() {
       title: `Apagar ${c.name || "este personagem"}?`,
       text: "A ficha será apagada de vez. Se quiser guardar, exporte o JSON antes.",
       destructive: true,
-      action: () => deleteDoc(doc(firestore, "player-personal", c.id)),
+      action: () => (closeCharTab(c.id), deleteDoc(doc(firestore, "player-personal", c.id))),
     });
 
   const copyLink = async (c) => {

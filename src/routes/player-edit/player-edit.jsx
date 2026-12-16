@@ -55,6 +55,7 @@ import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
 import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
 import { useCharacterTheme } from "../../ThemeContext";
+import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/charTabs";
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
@@ -123,7 +124,14 @@ export default function PlayerEdit() {
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
   useCharacterTheme(playerTemp?.palette);
-  const [openTab, setOpenTab] = useState(0);
+  const [openTab, setOpenTab] = useState(() => getCharTabSection(params.playerId));
+  // Cada ficha aberta vira uma aba no topo e lembra a seção em que estava.
+  useEffect(() => {
+    if (player?.id) openCharTab({ id: player.id, name: player.name, img: player.info?.imgurl || "" });
+  }, [player?.id, player?.name, player?.info?.imgurl]);
+  useEffect(() => {
+    setCharTabSection(params.playerId, openTab);
+  }, [params.playerId, openTab]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
   const [compactView, setCompactView] = useState(false);

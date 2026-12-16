@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { HashRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route, useParams } from "react-router-dom";
 import { upgradeLegacyUrl } from "./lib/appUrl";
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
@@ -43,6 +43,11 @@ const NpcCompedium = React.lazy(() =>
   import("./routes/npc-compedium/npc-compedium")
 );
 const PlayerEdit = React.lazy(() => import("./routes/player-edit/player-edit"));
+// Trocar de aba de personagem remonta a ficha (nada da anterior vaza para a nova).
+function PlayerEditKeyed() {
+  const { playerId } = useParams();
+  return <PlayerEdit key={playerId} />;
+}
 const PlayerGallery = React.lazy(() =>
   import("./routes/player-gallery/player-gallery")
 );
@@ -111,7 +116,7 @@ const App = () => {
                 path="/pc-gallery/:playerId"
                 element={
                   <Suspense fallback={<LoadingPage />}>
-                    <PlayerEdit />
+                    <PlayerEditKeyed />
                   </Suspense>
                 }
               />
