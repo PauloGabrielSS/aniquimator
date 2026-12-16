@@ -77,12 +77,12 @@ const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 
 
 const App = () => {
-  const { activePalette, isDarkMode, isBlack, customColor } = useThemeContext();
+  const { activePalette, isDarkMode, isBlack, customColor, customBg } = useThemeContext();
   const currentTheme = React.useMemo(
     () => muiTheme(activePalette, isDarkMode, isBlack),
     // customColor entra nas dependências porque muda a cor da paleta "custom"
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activePalette, isDarkMode, isBlack, customColor]
+    [activePalette, isDarkMode, isBlack, customColor, customBg]
   );
 
   return (

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion } from "motion/react";
-import { Check, Monitor, Moon, MoonStar, Palette, Pipette, Sun } from "lucide-react";
+import { Check, ChevronDown, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sun } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -289,6 +289,81 @@ function CustomColorEditor() {
   );
 }
 
+/** Sugestões de fundo para cada modo. */
+const BG_PRESETS = {
+  light: ["#ffffff", "#f5f1e8", "#eef2f7", "#f0f5ee", "#f7eef2", "#ece8f5", "#e9e4da", "#dfe6e9"],
+  dark: ["#0b0b0c", "#14161c", "#101a17", "#1a1214", "#16131f", "#1b1712", "#0e1620", "#1f1f1f"],
+};
+
+/** Aparência avançada: cor de fundo própria, uma para o claro e outra para o escuro. */
+function AdvancedAppearance() {
+  const { customBg, setCustomBg, isDarkMode } = useThemeContext();
+  const [open, setOpen] = React.useState(() => !!(customBg.light || customBg.dark));
+  const which: "light" | "dark" = isDarkMode ? "dark" : "light";
+  const value = customBg[which];
+  const [draft, setDraft] = React.useState(value || "");
+  React.useEffect(() => setDraft(value || ""), [value]);
+  const lum = value ? luminance(value) : null;
+  const warn =
+    lum == null ? "" : which === "light" && lum < 0.45 ? "Fundo escuro no modo claro: o texto pode ficar difícil de ler." : which === "dark" && lum > 0.12 ? "Fundo claro no modo escuro: o texto pode ficar difícil de ler." : "";
+
+  return (
+    <div className="rounded-lg border">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+        <SlidersHorizontal className="size-4 text-muted-foreground" />
+        <span className="flex-1 text-sm font-medium">Aparência avançada</span>
+        {(customBg.light || customBg.dark) && <span className="size-3 rounded-full border" style={{ background: value || "transparent" }} />}
+        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-2 border-t p-3">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-medium">Cor do fundo</span>
+            <span className="text-[11px] text-muted-foreground">modo {which === "dark" ? "escuro" : "claro"}</span>
+          </div>
+          <ColorPicker value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={(hex) => setCustomBg(which, hex)} />
+          <div className="flex items-center gap-2">
+            <span className="size-9 shrink-0 rounded-lg border shadow-sm" style={{ background: value || "var(--background)" }} aria-hidden="true" />
+            <input
+              value={draft}
+              placeholder="Padrão da paleta"
+              onChange={(e) => {
+                let v = e.target.value.trim();
+                if (v && !v.startsWith("#")) v = "#" + v;
+                setDraft(v.slice(0, 7));
+                if (/^#[0-9a-f]{6}$/i.test(v)) setCustomBg(which, v);
+              }}
+              onBlur={() => setDraft(value || "")}
+              spellCheck={false}
+              aria-label="Código da cor do fundo (hex)"
+              className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs uppercase outline-none focus:border-primary"
+            />
+            <Button size="sm" variant="outline" disabled={!value} onClick={() => setCustomBg(which, null)} title="Voltar ao fundo da paleta">
+              <RotateCcw className="size-3.5" /> Padrão
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {BG_PRESETS[which].map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCustomBg(which, c)}
+                aria-label={`Usar fundo ${c}`}
+                className={cn("size-6 rounded-md border transition-transform hover:scale-110", value === c && "ring-2 ring-primary ring-offset-1 ring-offset-background")}
+                style={{ background: c }}
+              />
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Cartões e bordas se ajustam ao fundo. O claro e o escuro guardam cores separadas: troque o modo acima para escolher a do outro.
+          </p>
+          {warn && <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">{warn}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ThemePanel() {
   const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes } =
     useThemeContext();
@@ -306,7 +381,7 @@ export default function ThemePanel() {
         </TooltipTrigger>
         <TooltipContent>Aparência</TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-[320px] p-4">
+      <PopoverContent align="end" className="max-h-[calc(100vh-5rem)] w-[320px] overflow-y-auto p-4">
         <div className="space-y-4">
           <div>
             <p className="text-sm font-semibold">Aparência</p>
@@ -345,6 +420,8 @@ export default function ThemePanel() {
             </span>
             <Switch checked={followGroupThemes} onCheckedChange={setFollowGroupThemes} />
           </label>
+
+          <AdvancedAppearance />
         </div>
       </PopoverContent>
     </Popover>

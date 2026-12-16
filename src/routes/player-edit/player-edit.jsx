@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -135,6 +135,22 @@ export default function PlayerEdit() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
   const [compactView, setCompactView] = useState(false);
+  // Na aba Ficha, a barra rápida (PV/PM/PI/status) aparece depois que o
+  // primeiro card sai da tela. Um marcador logo abaixo dele avisa quando.
+  const [firstCardEnd, setFirstCardEnd] = useState(null); // ref por callback: o painel monta depois da animação
+  const [pastFirstCard, setPastFirstCard] = useState(false);
+  useEffect(() => {
+    const el = firstCardEnd;
+    setPastFirstCard(false);
+    if (openTab !== 0 || !el || typeof IntersectionObserver === "undefined") return;
+    const TOP = 140; // altura do topo + barra de seções
+    const io = new IntersectionObserver(
+      ([e]) => setPastFirstCard(!e.isIntersecting && e.boundingClientRect.top < TOP),
+      { rootMargin: `-${TOP}px 0px 0px 0px` }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [openTab, firstCardEnd]);
 
   const [ritualClockSections, setRitualClockSections] = useState(4);
   const [ritualClockState, setRitualClockState] = useState(
@@ -393,7 +409,18 @@ export default function PlayerEdit() {
       <SheetTabs
         value={openTab}
         onChange={handleTabChange}
-        below={openTab !== 0 && !hideStats ? <CharacterMiniStatus player={playerTemp} effects={receivedEffects} /> : null}
+        below={
+          hideStats ? null : openTab !== 0 ? (
+            <CharacterMiniStatus player={playerTemp} effects={receivedEffects} />
+          ) : pastFirstCard ? (
+            // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
+            <div className="relative h-0">
+              <div className="absolute inset-x-0 top-0">
+                <CharacterMiniStatus player={playerTemp} effects={receivedEffects} />
+              </div>
+            </div>
+          ) : null
+        }
       />
       {!hideStats && <CrisisOverlay player={playerTemp} />}
         
@@ -441,6 +468,7 @@ export default function PlayerEdit() {
               sx={{ padding: 1 }}
               justifyContent={"center"}
             >
+              <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1, width: "100%" }} />
               <Grid container item xs={12}>
                 <PlayerCardSheet
                   player={playerTemp}
@@ -461,6 +489,7 @@ export default function PlayerEdit() {
                 hideStats={hideStats}
                 effects={receivedEffects}
               />
+              <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
               <div style={{ paddingTop: 8 }}>
                 <BattleModeToggle

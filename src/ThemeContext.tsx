@@ -18,7 +18,7 @@ import {
   type PaletteId,
   type PersonalPaletteId,
 } from "./theme/palettes";
-import { cssVars, tokens } from "./theme/build";
+import { cssVars, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
 /** Tema visual: só acrescenta detalhes (texturas, títulos), não muda as cores. */
@@ -32,6 +32,9 @@ interface ThemeContextProps {
   setPalette: (id: PersonalPaletteId) => void;
   /** Cor da paleta personalizada (hex). */
   customColor: string;
+  /** Cor de fundo própria (por modo); null usa a da paleta. */
+  customBg: CustomBackground;
+  setCustomBg: (mode: "light" | "dark", hex: string | null) => void;
   setCustomColor: (hex: string) => void;
   /** Paleta em uso agora (a do grupo aberto, se houver e estiver permitido). */
   activePalette: PersonalPaletteId;
@@ -81,6 +84,18 @@ function initialCustomColor(): string {
   return color;
 }
 
+function initialCustomBg(): CustomBackground {
+  let bg: CustomBackground = { light: null, dark: null };
+  try {
+    const v = JSON.parse(read("aniq.customBg") || "null");
+    if (v && typeof v === "object") bg = { light: isHexColor(v.light) ? v.light : null, dark: isHexColor(v.dark) ? v.dark : null };
+  } catch {
+    /* valor inválido: ignora */
+  }
+  setCustomBackground(bg);
+  return bg;
+}
+
 function initialPalette(): PersonalPaletteId {
   const saved = read("aniq.palette");
   if (isPersonalPaletteId(saved)) return saved;
@@ -104,6 +119,15 @@ const systemDark = () =>
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [customColor, setCustomColorState] = useState<string>(initialCustomColor);
+  const [customBg, setCustomBgState] = useState<CustomBackground>(initialCustomBg);
+  const setCustomBg = useCallback((which: "light" | "dark", hex: string | null) => {
+    setCustomBgState((cur) => {
+      const next = { ...cur, [which]: hex && isHexColor(hex) ? hex.toLowerCase() : null };
+      write("aniq.customBg", JSON.stringify(next));
+      setCustomBackground(next); // antes do próximo render, para o tema do MUI já sair certo
+      return next;
+    });
+  }, []);
   const [palette, setPaletteState] = useState<PersonalPaletteId>(initialPalette);
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => {
@@ -178,6 +202,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   useLayoutEffect(() => {
     const root = document.documentElement;
     setCustomBase(customColor);
+    setCustomBackground(customBg);
     const t = tokens(activePalette, isDarkMode, isBlack);
     for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
     root.classList.toggle("dark", isDarkMode);
@@ -190,7 +215,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", t.background);
-  }, [activePalette, isDarkMode, isBlack, customColor]);
+  }, [activePalette, isDarkMode, isBlack, customColor, customBg]);
 
   const value = useMemo<ThemeContextProps>(
     () => ({
@@ -198,6 +223,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setPalette,
       customColor,
       setCustomColor,
+      customBg,
+      setCustomBg,
       activePalette,
       isBlack,
       mode,
@@ -220,6 +247,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setPalette,
       customColor,
       setCustomColor,
+      customBg,
+      setCustomBg,
       activePalette,
       isBlack,
       mode,

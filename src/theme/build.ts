@@ -51,7 +51,54 @@ export interface Tokens {
   destructive: string;
 }
 
+/**
+ * Cor de fundo escolhida em "Aparência avançada", uma para o modo claro e
+ * outra para o escuro/preto (null = a cor da paleta). Guardada aqui, como a
+ * cor da paleta personalizada, para valer tanto nas variáveis CSS quanto no
+ * tema do Material UI.
+ */
+export type CustomBackground = { light: string | null; dark: string | null };
+let customBackground: CustomBackground = { light: null, dark: null };
+const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+export const setCustomBackground = (bg: CustomBackground) => {
+  customBackground = { light: isHex(bg?.light) ? bg.light.toLowerCase() : null, dark: isHex(bg?.dark) ? bg.dark.toLowerCase() : null };
+};
+
+/** Refaz cartões, bordas e tons suaves em volta de um fundo escolhido. */
+function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
+  const lum = luminance(bg);
+  if (dark) {
+    // Fundo escuro: cartões um pouco mais claros que o fundo.
+    const lift = lum < 0.02 ? 0.07 : 0.05;
+    return {
+      ...t,
+      background: bg,
+      card: mix(bg, WHITE, lift),
+      muted: mix(bg, WHITE, lift + 0.04),
+      border: mix(bg, WHITE, lift + 0.1),
+      accent: mix(t.base, mix(bg, WHITE, 0.08), 0.75),
+      soft: mix(t.base, bg, 0.8),
+    };
+  }
+  // Fundo claro: cartões brancos (ou quase) e bordas um pouco mais escuras.
+  return {
+    ...t,
+    background: bg,
+    card: lum > 0.85 ? WHITE : mix(bg, WHITE, 0.7),
+    muted: mix(bg, INK, 0.045),
+    border: mix(bg, INK, 0.11),
+    accent: mix(t.base, mix(bg, WHITE, 0.6), 0.86),
+    soft: mix(t.base, mix(bg, WHITE, 0.6), 0.88),
+  };
+}
+
 export function tokens(paletteId: string, dark: boolean, black = false): Tokens {
+  const t = paletteTokens(paletteId, dark, black);
+  const bg = dark ? customBackground.dark : customBackground.light;
+  return bg ? onBackground(t, bg, dark) : t;
+}
+
+function paletteTokens(paletteId: string, dark: boolean, black = false): Tokens {
   const base = getPalette(paletteId).base;
   if (dark && black) {
     // "Preto": fundo preto puro (bom para telas OLED e ambientes escuros).
