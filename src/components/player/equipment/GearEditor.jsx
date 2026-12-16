@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import MarkdownField, { Markdown } from "../../shell/MarkdownField";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -171,7 +172,7 @@ function QualityField({ list, selected, quality, cost, onPick, onText, onCost })
           <Input type="number" min={0} value={cost} onChange={(e) => onCost(e.target.value)} className="h-9 pl-7 text-sm" aria-label="Custo da qualidade" />
         </label>
       </div>
-      <Textarea rows={2} value={quality} onChange={(e) => onText(e.target.value)} placeholder="Efeito da qualidade (opcional)" className="max-h-40 min-h-16 [field-sizing:fixed] text-sm" />
+      <MarkdownField value={quality} onChange={onText} minRows={2} maxLength={1500} brackets placeholder="Efeito da qualidade (opcional)" />
     </div>
   );
 }
@@ -382,9 +383,9 @@ export default function GearEditor({ kind, open, item, onClose, onSave, onDelete
           MOD_KEYS.filter((k) => num(f[k])).map((k) => <Big key={k} label={{ defModifier: "DEF", mDefModifier: "DEF M", initModifier: "Inic.", magicModifier: "Magia", precModifier: "Precisão", damageMeleeModifier: "Dano C/C", damageRangedModifier: "Dano dist." }[k]} value={signed(num(f[k]))} />)}
       </div>
       {f.quality && (
-        <p className="flex gap-1.5 rounded-lg bg-muted/50 px-2 py-1.5 text-xs">
-          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" /> {f.quality}
-        </p>
+        <div className="flex gap-1.5 rounded-lg bg-muted/50 px-2 py-1.5 text-xs">
+          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" /> <Markdown className="min-w-0 text-xs">{f.quality}</Markdown>
+        </div>
       )}
       <div className="flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
         <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Custo</span>

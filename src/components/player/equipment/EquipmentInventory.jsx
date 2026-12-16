@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, Check, GripVertical, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
+  ArrowDown, ArrowUp, ArrowUpDown, Check, GripVertical, LayoutGrid, List, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import MarkdownField, { Markdown } from "../../shell/MarkdownField";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useGroupAllies } from "../playerSheet/AllyPicker";
 import { GiveItemDialog, GiveZenitDialog, OffersPanel } from "./Transfers";
@@ -38,7 +39,24 @@ const FILTERS = [
 ];
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `${n}` : "");
-const plain = (s) => String(s || "").replace(/\*\*/g, "").trim();
+const plain = (s) => String(s || "").replace(/[*_>#`]/g, "").replace(/\s+/g, " ").trim();
+
+/** Modo de exibição do equipamento (galeria ou lista), lembrado no aparelho. */
+const VIEW_KEY = "aniq.equipView";
+const readView = () => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid";
+  } catch {
+    return "grid";
+  }
+};
+const saveView = (v) => {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* sem armazenamento */
+  }
+};
 
 function handsOf(kind, item) {
   if (kind === "custom") return 2;
@@ -305,10 +323,17 @@ function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
               <Input type="number" min={0} value={form.cost} onChange={set("cost")} />
             </label>
           </div>
-          <label className="grid min-w-0 gap-1 text-sm font-medium">
+          <div className="grid min-w-0 gap-1 text-sm font-medium">
             Descrição
-            <Textarea rows={3} className="max-h-48 min-h-20 [field-sizing:fixed]" value={form.description} onChange={set("description")} placeholder="Efeito, de onde veio, observações..." />
-          </label>
+            <MarkdownField
+              value={form.description}
+              onChange={(v) => set("description")({ target: { value: v } })}
+              minRows={3}
+              maxLength={2000}
+              brackets
+              placeholder="Efeito, de onde veio, observações..."
+            />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
@@ -329,7 +354,8 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
   const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
   const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
   const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : kind === "item" ? "Item" : "Acessório";
-  const quality = plain(kind === "item" ? item.description : item.quality);
+  const qualityRaw = String((kind === "item" ? item.description : item.quality) || "").trim();
+  const quality = plain(qualityRaw);
   const qty = Number(item.quantity) || 1;
   const on = !!item.isEquipped;
 
@@ -382,10 +408,10 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
         <ItemStats kind={kind} item={item} t={t} />
       </div>
       {quality && (
-        <p className="flex gap-1.5 rounded-lg bg-muted/40 px-2 py-1.5 text-xs">
+        <div className="flex gap-1.5 rounded-lg bg-muted/40 px-2 py-1.5 text-xs">
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
-          <span>{quality}</span>
-        </p>
+          <Markdown className="min-w-0 text-xs">{qualityRaw}</Markdown>
+        </div>
       )}
       {isEditMode && (
         <div className="mt-auto flex justify-end gap-1 border-t border-dashed pt-2">
@@ -406,6 +432,95 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
   );
 }
 
+/** Mesmo item em uma linha compacta (modo Lista). Clique para ver a descrição. */
+function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
+  const { kind, item } = entry;
+  const [open, setOpen] = useState(false);
+  const K = KINDS[kind];
+  const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
+  const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
+  const qualityRaw = String((kind === "item" ? item.description : item.quality) || "").trim();
+  const quality = plain(qualityRaw);
+  const qty = Number(item.quantity) || 1;
+  const on = !!item.isEquipped;
+
+  return (
+    <div className={cn("rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
+      <div className="flex items-center gap-2.5 px-2.5 py-2">
+        <button
+          type="button"
+          onClick={() => quality && setOpen((v) => !v)}
+          className={cn("flex min-w-0 flex-1 items-center gap-2.5 text-left", !quality && "cursor-default")}
+          aria-expanded={quality ? open : undefined}
+        >
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+            <Icon className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-semibold">{name || K.label}</span>
+              {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300">Marcial</span>}
+            </span>
+            <span className="block truncate text-[11px] text-muted-foreground">
+              {K.label}
+              {item.cost ? ` · ${item.cost} z` : ""}
+              {quality ? ` · ${quality}` : ""}
+            </span>
+          </span>
+        </button>
+        <div className="hidden shrink-0 flex-wrap justify-end gap-1 md:flex md:max-w-[45%]">
+          <ItemStats kind={kind} item={item} t={t} />
+        </div>
+        {kind === "item" ? (
+          isEditMode ? (
+            <div className="flex shrink-0 items-center rounded-lg border">
+              <button type="button" aria-label="Menos um" disabled={qty <= 1} onClick={() => onQty(qty - 1)} className="grid size-6 place-items-center hover:bg-muted disabled:opacity-40">
+                <Minus className="size-3" />
+              </button>
+              <span className="min-w-5 text-center text-xs font-bold tabular-nums">{qty}</span>
+              <button type="button" aria-label="Mais um" onClick={() => onQty(qty + 1)} className="grid size-6 place-items-center hover:bg-muted">
+                <Plus className="size-3" />
+              </button>
+            </div>
+          ) : (
+            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">×{qty}</span>
+          )
+        ) : isEditMode ? (
+          <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} title={on ? "Equipado" : "Guardado"} className="shrink-0" />
+        ) : (
+          on && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">Equipado</span>
+        )}
+        {isEditMode && (
+          <div className="flex shrink-0">
+            {onGive && (
+              <Button size="icon-sm" variant="ghost" onClick={onGive} aria-label="Dar a aliado" title="Dar a aliado">
+                <Gift />
+              </Button>
+            )}
+            <Button size="icon-sm" variant="ghost" onClick={onEdit} aria-label="Editar" title="Editar">
+              <Pencil />
+            </Button>
+            <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={onDelete} aria-label="Remover" title="Remover">
+              <Trash2 />
+            </Button>
+          </div>
+        )}
+      </div>
+      {open && quality && (
+        <div className="flex flex-col gap-2 border-t border-dashed px-3 py-2">
+          <div className="flex flex-wrap gap-1 md:hidden">
+            <ItemStats kind={kind} item={item} t={t} />
+          </div>
+          <div className="flex gap-1.5 text-xs">
+            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+            <Markdown className="min-w-0 text-xs">{qualityRaw}</Markdown>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Aba Equipamento: resumo (mãos, defesas, zênites), botões para adicionar e
  * a lista de todos os itens com equipar/guardar, editar e remover.
@@ -422,6 +537,11 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const [giving, setGiving] = useState(null);
   const [givingZenit, setGivingZenit] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [view, setViewState] = useState(readView);
+  const setView = (v) => {
+    setViewState(v);
+    saveView(v);
+  };
   const allies = useGroupAllies(player.id);
 
   const saveItem = (data) => {
@@ -595,13 +715,31 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           <label className="flex items-center gap-1.5 text-xs">
             <Switch checked={onlyEquipped} onCheckedChange={setOnlyEquipped} /> Só equipados
           </label>
+          <div className="ml-auto flex rounded-lg border p-0.5" role="group" aria-label="Exibição">
+            {[
+              ["grid", LayoutGrid, "Galeria"],
+              ["list", List, "Lista"],
+            ].map(([id, I, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setView(id)}
+                aria-pressed={view === id}
+                title={label}
+                className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors", view === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+              >
+                <I className="size-3.5" />
+                <span className="hidden sm:inline">{label}</span>
+              </button>
+            ))}
+          </div>
           {isEditMode && items.length > 1 && (
-            <Button size="sm" variant={ordering ? "default" : "outline"} className="ml-auto" onClick={() => setOrdering((v) => !v)}>
+            <Button size="sm" variant={ordering ? "default" : "outline"} onClick={() => setOrdering((v) => !v)}>
               <ArrowUpDown className="size-3.5" /> Organizar
             </Button>
           )}
           {items.length > 6 && (
-            <label className={cn("relative", !(isEditMode && items.length > 1) && "ml-auto")}>
+            <label className="relative">
               <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar item" className="h-8 w-44 rounded-lg border bg-background pl-7 pr-2 text-sm outline-none focus:border-primary" />
             </label>
@@ -620,9 +758,11 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item com esse filtro.</p>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
-          {shown.map((e) => (
-            <ItemCard
+        <div className={view === "list" ? "flex flex-col gap-1.5" : "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2"}>
+          {shown.map((e) => {
+            const Comp = view === "list" ? ItemRow : ItemCard;
+            return (
+            <Comp
               key={`${e.kind}-${e.index}`}
               entry={e}
               t={t}
@@ -633,7 +773,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               onQty={(n) => setQty(e.index, n)}
               onGive={isEditMode && allies.length ? () => setGiving(e) : undefined}
             />
-          ))}
+            );
+          })}
         </div>
       )}
 

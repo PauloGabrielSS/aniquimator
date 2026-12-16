@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, rollAttack } from "../../../libs/playerEquipment";
@@ -246,7 +247,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                         </div>
                       )}
                     </div>
-                    {plain(w.quality) && <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">{plain(w.quality)}</p>}
+                    {plain(w.quality) && <Markdown className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
                   </motion.div>
                 );
               })}
@@ -270,7 +271,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                     <span className="font-semibold">{t(a.name)}</span>
                     <span className="text-xs text-muted-foreground">Acessório</span>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{plain(a.quality) || "Sem qualidades."}</p>
+                  {plain(a.quality) ? <Markdown className="mt-1 text-xs text-muted-foreground">{String(a.quality)}</Markdown> : <p className="mt-1 text-xs text-muted-foreground">Sem qualidades.</p>}
                 </div>
               ))}
             </div>
@@ -311,7 +312,7 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
         <Stat label="DEF M." value={mdefText} hint={isArmor ? "Soma à sua Astúcia atual." : "Soma à sua Defesa Mágica."} />
         <Stat label="INIC" value={signed(init) || "0"} hint="Modifica sua Iniciativa." />
       </div>
-      {plain(item.quality) && <p className="mt-2 text-xs text-muted-foreground">{plain(item.quality)}</p>}
+      {plain(item.quality) && <Markdown className="mt-2 text-xs text-muted-foreground">{String(item.quality)}</Markdown>}
     </div>
   );
 }
