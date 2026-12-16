@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Ghost, Plus, Search, Swords, UserRound, X } from "lucide-react";
+import { ChevronDown, Ghost, Plus, Search, Swords, UserRound, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
@@ -112,13 +112,40 @@ export default function CharacterTabs({ activeKey }) {
   const [addType, setAddType] = useState(() => activeKey?.split(":")[0] || "pc");
   const [menu, setMenu] = useState(null); // chave da aba com o menu de contexto
   const drag = useRef(null);
-  const scroller = useRef(null);
+  const strip = useRef(null);
+  const [width, setWidth] = useState(0);
+  const [wide, setWide] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  // Mantém a aba ativa visível quando há muitas.
+  // Mede o espaço da faixa de abas para saber quantas cabem.
   useEffect(() => {
-    const el = scroller.current?.querySelector(`[data-tab="${CSS.escape(activeKey || "")}"]`);
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [activeKey, tabs.length]);
+    const el = strip.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 640px)");
+    const on = () => setWide(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+
+  // Abas com largura fixa: as que não cabem vão para o botão "+N".
+  // A aba ativa sempre fica entre as visíveis.
+  const TAB_W = wide ? 150 : 56;
+  const GAP = 4;
+  const MORE_W = 48;
+  const ADD_W = 36; // botão "+" de abrir outra aba
+  const fit = (w) => Math.max(1, Math.floor((w + GAP) / (TAB_W + GAP)));
+  const room = width - ADD_W - GAP;
+  let cap = width ? fit(room) : tabs.length;
+  if (cap < tabs.length) cap = fit(room - MORE_W - GAP);
+  let visible = tabs.slice(0, cap);
+  const active = tabs.find((t) => t.key === activeKey);
+  if (active && !visible.includes(active)) visible = [...visible.slice(0, cap - 1), active];
+  const hidden = tabs.filter((t) => !visible.includes(t));
 
   const close = (key) => {
     const next = closeCharTab(key);
@@ -133,10 +160,12 @@ export default function CharacterTabs({ activeKey }) {
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      <div ref={scroller} role="tablist" aria-label="Abas abertas" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={strip} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+      <div role="tablist" aria-label="Abas abertas" className="flex min-w-0 items-center gap-1">
         <AnimatePresence initial={false}>
-          {tabs.map((t, i) => {
+          {visible.map((t) => {
             const on = t.key === activeKey;
+            const i = tabs.indexOf(t);
             return (
               <motion.div
                 key={t.key}
@@ -162,8 +191,9 @@ export default function CharacterTabs({ activeKey }) {
                 <Popover open={menu === t.key} onOpenChange={(v) => !v && setMenu(null)}>
                   <PopoverAnchor asChild>
                     <span
+                      style={{ width: TAB_W }}
                       className={cn(
-                        "group relative flex h-9 max-w-[180px] items-center gap-1.5 rounded-lg border pl-1.5 pr-1 text-sm transition-colors",
+                        "group relative flex h-9 items-center gap-1.5 rounded-lg border pl-1.5 pr-1 text-sm transition-colors",
                         on ? "border-primary/50 bg-primary/12 font-semibold text-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -178,7 +208,7 @@ export default function CharacterTabs({ activeKey }) {
                             close(t.key);
                           }
                         }}
-                        className="flex min-w-0 items-center gap-1.5 outline-none"
+                        className="flex min-w-0 flex-1 items-center gap-1.5 outline-none"
                       >
                         <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
                         <span className="hidden truncate sm:inline">{t.name}</span>
@@ -220,6 +250,48 @@ export default function CharacterTabs({ activeKey }) {
           })}
         </AnimatePresence>
       </div>
+      {hidden.length > 0 && (
+        <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Mais ${hidden.length} abas`}
+              title="Outras abas abertas"
+              className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              style={{ width: MORE_W - 4 }}
+            >
+              +{hidden.length}
+              <ChevronDown className="size-3" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="tw z-[1200] w-72 p-1">
+            <p className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Outras abas abertas</p>
+            <div className="max-h-80 overflow-y-auto">
+              {hidden.map((t) => (
+                <div key={t.key} className="group flex items-center gap-1 rounded-md hover:bg-muted">
+                  <Link
+                    to={tabPath(t)}
+                    onClick={() => setMoreOpen(false)}
+                    className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-sm"
+                  >
+                    <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
+                    <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground">{KIND[t.type]?.one}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Fechar ${t.name}`}
+                    onClick={() => close(t.key)}
+                    className="mr-1 grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
       <Popover open={adding} onOpenChange={setAdding}>
         <PopoverTrigger asChild>
           <button
@@ -252,6 +324,7 @@ export default function CharacterTabs({ activeKey }) {
           {adding && <OpenList key={addType} type={addType} openKeys={tabs.map((t) => t.key)} onPick={pick} />}
         </PopoverContent>
       </Popover>
+      </div>
     </div>
   );
 }
