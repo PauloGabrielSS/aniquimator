@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { CONDITIONS, BOOSTS } from "../../../libs/playerDerived";
+import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
 import { CONDITION_ICON, affinityStatusItems } from "./CharacterOverview";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 
@@ -56,7 +56,7 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
   const icons = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500" }] : []),
     ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500" })),
-    ...BOOSTS.filter((b) => statuses[b.key]).map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "text-emerald-500" })),
+    ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? ArrowUp : ArrowDown, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500" })),
     ...selfStatusList(player).map((e) => ({ key: e.key, icon: (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500" })),
     ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),

@@ -25,6 +25,29 @@ export const BOOSTS = [
   { key: "wlpUp", name: "VON +1 passo", attr: "VON" },
 ];
 
+/** Maior aumento/diminuição manual (d6 ↔ d12 são 3 passos). */
+export const BOOST_MAX = 3;
+
+/**
+ * Passos de aumento (positivo) ou diminuição (negativo) guardados em
+ * statuses.dexUp etc. Fichas antigas guardavam true/false (= +1 passo).
+ */
+export function boostSteps(v) {
+  if (v === true) return 1;
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) ? Math.max(-BOOST_MAX, Math.min(BOOST_MAX, n)) : 0;
+}
+
+export const boostText = (n) => `${n > 0 ? "+" : "−"}${Math.abs(n)} passo${Math.abs(n) > 1 ? "s" : ""}`;
+
+/** Aumentos/diminuições ativos, com nome pronto ("DES +2 passos", "VIG −1 passo"). */
+export function activeBoosts(statuses) {
+  const st = statuses || {};
+  return BOOSTS.map((b) => ({ ...b, steps: boostSteps(st[b.key]) }))
+    .filter((b) => b.steps !== 0)
+    .map((b) => ({ ...b, name: `${b.attr} ${boostText(b.steps)}`, up: b.steps > 0 }));
+}
+
 const CONDITION_NAME = Object.fromEntries(CONDITIONS.map((c) => [c.key, c.name]));
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
 const sum = (list, f) => list.reduce((t, x) => t + (Number(f(x)) || 0), 0);
@@ -45,9 +68,10 @@ export function derivePlayer(player) {
         parts.push(`${CONDITION_NAME[s]}: −1 passo`);
       }
     }
-    if (statuses[a.up]) {
-      value += 2;
-      parts.push("Aumento: +1 passo");
+    const steps = boostSteps(statuses[a.up]);
+    if (steps) {
+      value += 2 * steps;
+      parts.push(`${steps > 0 ? "Aumento" : "Diminuição"}: ${boostText(steps)}`);
     }
     attrs[a.short] = { ...a, base, current: clamp(value, 6, 12), parts };
   }

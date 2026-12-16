@@ -1,15 +1,39 @@
-// Abas de personagens abertos (como as abas de um navegador). Ficam salvas
-// neste aparelho, então continuam lá ao recarregar a página.
+// Abas abertas (como as abas de um navegador): personagens, NPCs e combates.
+// Ficam salvas neste aparelho, então continuam lá ao recarregar a página.
 import { useSyncExternalStore } from "react";
 
 const KEY = "aniq.charTabs";
-const MAX = 10;
+const MAX = 12;
 const listeners = new Set();
+
+/** Tipos de aba e o endereço de cada um. */
+export const TAB_TYPES = {
+  pc: { label: "Personagem", path: (id) => `/pc-gallery/${id}` },
+  npc: { label: "NPC", path: (id) => `/npc-gallery/${id}` },
+  combat: { label: "Combate", path: (id) => `/combat-sim/${id}` },
+};
+
+export const tabKey = (type, id) => `${type}:${id}`;
+export const tabPath = (t) => (TAB_TYPES[t.type] || TAB_TYPES.pc).path(t.id);
+
+/** Qual aba corresponde ao endereço atual (ou null). */
+export function tabFromPath(pathname) {
+  const m = String(pathname || "").match(/^\/(pc-gallery|npc-gallery|combat-sim)\/([^/?#]+)/);
+  if (!m) return null;
+  const type = { "pc-gallery": "pc", "npc-gallery": "npc", "combat-sim": "combat" }[m[1]];
+  return { type, id: decodeURIComponent(m[2]), key: tabKey(type, decodeURIComponent(m[2])) };
+}
 
 function read() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(v) ? v.filter((t) => t && typeof t.id === "string") : [];
+    return Array.isArray(v)
+      ? v
+          .filter((t) => t && typeof t.id === "string")
+          // Abas antigas eram só de personagem.
+          .map((t) => (TAB_TYPES[t.type] ? t : { ...t, type: "pc" }))
+          .map((t) => ({ ...t, key: tabKey(t.type, t.id) }))
+      : [];
   } catch {
     return [];
   }
@@ -20,7 +44,7 @@ let tabs = read();
 function write(next) {
   tabs = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify(next.map(({ key, ...t }) => t)));
   } catch {
     /* navegação privada: só não lembra */
   }
@@ -46,30 +70,35 @@ export function useCharTabs() {
   return useSyncExternalStore(subscribe, () => tabs, () => tabs);
 }
 
-/** Abre (ou atualiza nome/foto de) uma aba. Novas entram logo depois da aba de onde vieram. */
-export function openCharTab({ id, name, img }, after) {
-  if (!id) return;
-  const i = tabs.findIndex((t) => t.id === id);
+/**
+ * Abre (ou atualiza nome/foto de) uma aba. type: "pc" | "npc" | "combat".
+ * Novas entram logo depois da aba `afterKey`, se houver.
+ */
+export function openCharTab({ type = "pc", id, name, img, sub }, afterKey) {
+  if (!id || !TAB_TYPES[type]) return;
+  const key = tabKey(type, id);
+  const i = tabs.findIndex((t) => t.key === key);
   if (i !== -1) {
     const cur = tabs[i];
-    if (cur.name === name && cur.img === img) return;
-    write(tabs.map((t, j) => (j === i ? { ...t, name, img } : t)));
+    if (cur.name === name && cur.img === (img || "") && cur.sub === sub) return;
+    write(tabs.map((t, j) => (j === i ? { ...t, name: name || t.name, img: img || "", sub } : t)));
     return;
   }
-  const item = { id, name: name || "Personagem", img: img || "" };
-  const pos = after ? tabs.findIndex((t) => t.id === after) : -1;
-  let next = pos === -1 ? [...tabs, item] : [...tabs.slice(0, pos + 1), item, ...tabs.slice(pos + 1)];
-  if (next.length > MAX) next = next.filter((t, k) => t.id === id || k >= next.length - MAX);
-  write(next.slice(-MAX));
+  const item = { type, id, key, name: name || TAB_TYPES[type].label, img: img || "", sub };
+  const pos = afterKey ? tabs.findIndex((t) => t.key === afterKey) : -1;
+  const next = pos === -1 ? [...tabs, item] : [...tabs.slice(0, pos + 1), item, ...tabs.slice(pos + 1)];
+  // Passou do limite: tira as mais antigas, nunca a que acabou de abrir.
+  while (next.length > MAX) next.splice(next[0].key === key ? 1 : 0, 1);
+  write(next);
 }
 
-/** Fecha a aba e devolve o id da vizinha que deve ficar aberta (ou null). */
-export function closeCharTab(id) {
-  const i = tabs.findIndex((t) => t.id === id);
+/** Fecha a aba e devolve a vizinha que deve ficar aberta (ou null). */
+export function closeCharTab(key) {
+  const i = tabs.findIndex((t) => t.key === key);
   if (i === -1) return null;
-  const next = tabs.filter((t) => t.id !== id);
+  const next = tabs.filter((t) => t.key !== key);
   write(next);
-  return (next[i] || next[i - 1] || null)?.id ?? null;
+  return next[i] || next[i - 1] || null;
 }
 
 export function moveCharTab(from, to) {
@@ -80,17 +109,17 @@ export function moveCharTab(from, to) {
   write(next);
 }
 
-export function closeOtherCharTabs(id) {
-  write(tabs.filter((t) => t.id === id));
+export function closeOtherCharTabs(key) {
+  write(tabs.filter((t) => t.key === key));
 }
 
-/** Seção da ficha (Ficha, Informações, Atributos...) aberta por último em cada aba. */
-export function getCharTabSection(id) {
-  return tabs.find((t) => t.id === id)?.section ?? 0;
+/** Seção da tela (ex.: Ficha, Informações) aberta por último em cada aba. */
+export function getCharTabSection(key) {
+  return tabs.find((t) => t.key === key)?.section ?? 0;
 }
 
-export function setCharTabSection(id, section) {
-  const i = tabs.findIndex((t) => t.id === id);
+export function setCharTabSection(key, section) {
+  const i = tabs.findIndex((t) => t.key === key);
   if (i === -1 || tabs[i].section === section) return;
   write(tabs.map((t, j) => (j === i ? { ...t, section } : t)));
 }

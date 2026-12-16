@@ -285,7 +285,7 @@ export default function PlayerGallery() {
       title: `Apagar ${c.name || "este personagem"}?`,
       text: "A ficha será apagada de vez. Se quiser guardar, exporte o JSON antes.",
       destructive: true,
-      action: () => (closeCharTab(c.id), deleteDoc(doc(firestore, "player-personal", c.id))),
+      action: () => (closeCharTab(`pc:${c.id}`), deleteDoc(doc(firestore, "player-personal", c.id))),
     });
 
   const copyLink = async (c) => {

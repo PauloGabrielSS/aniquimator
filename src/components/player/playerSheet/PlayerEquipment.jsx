@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { boostSteps } from "../../../libs/playerDerived";
 import {
   Grid,
   Typography,
@@ -326,7 +327,7 @@ export default function PlayerEquipment({
     });
 
     increaseStatuses.forEach((status) => {
-      if (player.statuses[status]) adjustedValue += 2;
+      adjustedValue += 2 * boostSteps(player.statuses[status]);
     });
 
     return clamp(adjustedValue, min, max);

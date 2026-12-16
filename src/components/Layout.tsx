@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Container } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
 import CharacterTabs from "./shell/CharacterTabs";
+import { tabFromPath } from "@/libs/charTabs";
 import TopBar from "./shell/TopBar";
 import ChatDock from "./shell/ChatDock";
 import NpcBarExtras from "./shell/NpcBarExtras";
@@ -127,7 +128,7 @@ const Layout: React.FC<LayoutProps> = ({
   );
 
   // Ficha aberta: mostra as abas de personagens na barra do topo.
-  const pcTabId = location.pathname.match(/^\/pc-gallery\/([^/]+)/)?.[1] || null;
+  const openTab = tabFromPath(location.pathname);
 
   // Determine if the current path is the homepage
   const isHomepage = location.pathname === "/";
@@ -138,7 +139,20 @@ const Layout: React.FC<LayoutProps> = ({
         showBack={!isHomepage}
         onBack={handleNavigation}
         compact={!loading && (isNpcEdit || isPcEdit)}
-        extra={!loading && isNpcEdit ? <NpcBarExtras /> : pcTabId ? <CharacterTabs activeId={pcTabId} /> : null}
+        extra={
+          openTab ? (
+            <>
+              <CharacterTabs activeKey={openTab.key} />
+              {!loading && isNpcEdit && (
+                <div className="flex shrink-0 items-center gap-1">
+                  <NpcBarExtras />
+                </div>
+              )}
+            </>
+          ) : !loading && isNpcEdit ? (
+            <NpcBarExtras />
+          ) : null
+        }
       />
       {fullWidth ? (
         <div style={{ paddingTop: 64 }}>{children}</div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Plus, Search, UserRound, X } from "lucide-react";
+import { Ghost, Plus, Search, Swords, UserRound, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
@@ -9,28 +9,58 @@ import { firestore, auth } from "@/firebase";
 import { collection, query, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
-import { closeCharTab, closeOtherCharTabs, moveCharTab, openCharTab, useCharTabs } from "@/libs/charTabs";
+import { closeCharTab, closeOtherCharTabs, moveCharTab, openCharTab, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
 
-function Avatar({ img, name, className }) {
+/** Ícone e cor de cada tipo de aba. */
+const KIND = {
+  pc: { icon: UserRound, label: "Personagens", one: "personagem", collection: "player-personal", cls: "" },
+  npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-500 text-white" },
+  combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-500 text-white" },
+};
+
+function Avatar({ type = "pc", img, name, className }) {
   const [bad, setBad] = useState(false);
-  return img && !bad ? (
-    <img src={img} alt="" onError={() => setBad(true)} className={cn("shrink-0 rounded-full object-cover", className)} />
-  ) : (
-    <span className={cn("grid shrink-0 place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground", className)}>
-      {(name || "?").trim().charAt(0).toUpperCase() || <UserRound className="size-3" />}
+  const K = KIND[type] || KIND.pc;
+  if (type === "combat")
+    return (
+      <span className={cn("grid shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400", className)}>
+        <Swords className="size-3.5" />
+      </span>
+    );
+  return (
+    <span className={cn("relative shrink-0", className)}>
+      {img && !bad ? (
+        <img src={img} alt="" onError={() => setBad(true)} className="size-full rounded-full object-cover" />
+      ) : (
+        <span className="grid size-full place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+          {(name || "?").trim().charAt(0).toUpperCase() || "?"}
+        </span>
+      )}
+      {type !== "pc" && (
+        <span className={cn("absolute -bottom-0.5 -right-0.5 grid size-3 place-items-center rounded-full ring-1 ring-background", K.cls)}>
+          <K.icon className="size-2" />
+        </span>
+      )}
     </span>
   );
 }
 
-/** Lista dos seus personagens para abrir em uma nova aba (só carrega quando aberta). */
-function OpenList({ openIds, activeId, onPick }) {
+/** Lista para abrir em uma nova aba (só carrega quando aberta). */
+function OpenList({ type, openKeys, onPick }) {
   const [user] = useAuthState(auth);
-  const q = useMemo(() => (user ? query(collection(firestore, "player-personal"), where("uid", "==", user.uid)) : null), [user]);
+  const K = KIND[type];
+  const q = useMemo(() => (user ? query(collection(firestore, K.collection), where("uid", "==", user.uid)) : null), [user, K.collection]);
   const [list, loading] = useCollectionData(q, { idField: "id" });
   const [text, setText] = useState("");
   const shown = (list || [])
     .filter((c) => !text.trim() || String(c.name || "").toLowerCase().includes(text.trim().toLowerCase()))
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
+  const meta = (c) =>
+    type === "combat"
+      ? `${(c.selectedNPCs || []).length} NPC${(c.selectedNPCs || []).length === 1 ? "" : "s"} · rodada ${c.round || 1}`
+      : c.lvl != null
+        ? `Nv ${c.lvl}`
+        : "";
   return (
     <div className="flex flex-col gap-1.5">
       <label className="relative">
@@ -39,7 +69,7 @@ function OpenList({ openIds, activeId, onPick }) {
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Buscar personagem"
+          placeholder={`Buscar ${K.one}`}
           className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-sm outline-none focus:border-primary"
         />
       </label>
@@ -47,20 +77,20 @@ function OpenList({ openIds, activeId, onPick }) {
         {loading && !list ? (
           <p className="px-2 py-3 text-center text-xs text-muted-foreground">Carregando…</p>
         ) : shown.length === 0 ? (
-          <p className="px-2 py-3 text-center text-xs text-muted-foreground">Nenhum personagem encontrado.</p>
+          <p className="px-2 py-3 text-center text-xs text-muted-foreground">Nada encontrado.</p>
         ) : (
           shown.map((c) => {
-            const open = openIds.includes(c.id);
+            const open = openKeys.includes(tabKey(type, c.id));
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => onPick(c)}
-                className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted", c.id === activeId && "bg-primary/10")}
+                onClick={() => onPick(type, c)}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted"
               >
-                <Avatar img={c.info?.imgurl} name={c.name} className="size-6" />
+                <Avatar type={type} img={type === "pc" ? c.info?.imgurl : c.imgurl} name={c.name} className="size-6" />
                 <span className="min-w-0 flex-1 truncate">{c.name || "Sem nome"}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">Nv {c.lvl}</span>
+                <span className="shrink-0 text-[10px] text-muted-foreground">{meta(c)}</span>
                 {open && <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">aberta</span>}
               </button>
             );
@@ -72,49 +102,50 @@ function OpenList({ openIds, activeId, onPick }) {
 }
 
 /**
- * Abas de personagens na barra do topo: cada ficha aberta vira uma aba.
- * Clique para trocar, X (ou clique do meio) para fechar, + para abrir outra.
+ * Abas na barra do topo: cada personagem, NPC ou combate aberto vira uma aba.
+ * Clique para trocar, X (ou clique do meio) para fechar, + para abrir outro.
  */
-export default function CharacterTabs({ activeId }) {
+export default function CharacterTabs({ activeKey }) {
   const tabs = useCharTabs();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
-  const [menu, setMenu] = useState(null); // id da aba com o menu de contexto
+  const [addType, setAddType] = useState(() => activeKey?.split(":")[0] || "pc");
+  const [menu, setMenu] = useState(null); // chave da aba com o menu de contexto
   const drag = useRef(null);
   const scroller = useRef(null);
 
   // Mantém a aba ativa visível quando há muitas.
   useEffect(() => {
-    const el = scroller.current?.querySelector(`[data-tab="${activeId}"]`);
+    const el = scroller.current?.querySelector(`[data-tab="${CSS.escape(activeKey || "")}"]`);
     el?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [activeId, tabs.length]);
+  }, [activeKey, tabs.length]);
 
-  const close = (id) => {
-    const next = closeCharTab(id);
-    if (id === activeId) navigate(next ? `/pc-gallery/${next}` : "/pc-gallery");
+  const close = (key) => {
+    const next = closeCharTab(key);
+    if (key === activeKey) navigate(next ? tabPath(next) : "/");
   };
 
-  const pick = (c) => {
-    openCharTab({ id: c.id, name: c.name, img: c.info?.imgurl || "" }, activeId);
+  const pick = (type, c) => {
+    openCharTab({ type, id: c.id, name: c.name, img: type === "pc" ? c.info?.imgurl || "" : c.imgurl || "" }, activeKey);
     setAdding(false);
-    navigate(`/pc-gallery/${c.id}`);
+    navigate(tabPath({ type, id: c.id }));
   };
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      <div ref={scroller} role="tablist" aria-label="Personagens abertos" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={scroller} role="tablist" aria-label="Abas abertas" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <AnimatePresence initial={false}>
           {tabs.map((t, i) => {
-            const on = t.id === activeId;
+            const on = t.key === activeKey;
             return (
               <motion.div
-                key={t.id}
+                key={t.key}
                 layout
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
                 transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                data-tab={t.id}
+                data-tab={t.key}
                 draggable
                 onDragStart={() => (drag.current = i)}
                 onDragOver={(e) => e.preventDefault()}
@@ -124,11 +155,11 @@ export default function CharacterTabs({ activeId }) {
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setMenu(t.id);
+                  setMenu(t.key);
                 }}
                 className="shrink-0"
               >
-                <Popover open={menu === t.id} onOpenChange={(v) => !v && setMenu(null)}>
+                <Popover open={menu === t.key} onOpenChange={(v) => !v && setMenu(null)}>
                   <PopoverAnchor asChild>
                     <span
                       className={cn(
@@ -137,25 +168,25 @@ export default function CharacterTabs({ activeId }) {
                       )}
                     >
                       <Link
-                        to={`/pc-gallery/${t.id}`}
+                        to={tabPath(t)}
                         role="tab"
                         aria-selected={on}
-                        title={t.name}
+                        title={`${t.name} · ${KIND[t.type]?.one || ""}`}
                         onAuxClick={(e) => {
                           if (e.button === 1) {
                             e.preventDefault();
-                            close(t.id);
+                            close(t.key);
                           }
                         }}
                         className="flex min-w-0 items-center gap-1.5 outline-none"
                       >
-                        <Avatar img={t.img} name={t.name} className="size-6" />
+                        <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
                         <span className="hidden truncate sm:inline">{t.name}</span>
                       </Link>
                       <button
                         type="button"
                         aria-label={`Fechar ${t.name}`}
-                        onClick={() => close(t.id)}
+                        onClick={() => close(t.key)}
                         className={cn("grid size-5 shrink-0 place-items-center rounded hover:bg-foreground/10", !on && "sm:opacity-0 sm:group-hover:opacity-100")}
                       >
                         <X className="size-3" />
@@ -164,7 +195,7 @@ export default function CharacterTabs({ activeId }) {
                     </span>
                   </PopoverAnchor>
                   <PopoverContent align="start" className="tw z-[1200] w-48 p-1">
-                    <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), close(t.id))}>
+                    <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), close(t.key))}>
                       Fechar aba
                     </button>
                     <button
@@ -173,13 +204,13 @@ export default function CharacterTabs({ activeId }) {
                       className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-40"
                       onClick={() => {
                         setMenu(null);
-                        closeOtherCharTabs(t.id);
-                        if (t.id !== activeId) navigate(`/pc-gallery/${t.id}`);
+                        closeOtherCharTabs(t.key);
+                        if (t.key !== activeKey) navigate(tabPath(t));
                       }}
                     >
                       Fechar as outras
                     </button>
-                    <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), window.open(appUrl(`/pc-gallery/${t.id}`), "_blank"))}>
+                    <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), window.open(appUrl(tabPath(t)), "_blank"))}>
                       Abrir em nova janela
                     </button>
                   </PopoverContent>
@@ -193,15 +224,32 @@ export default function CharacterTabs({ activeId }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Abrir outro personagem"
-            title="Abrir outro personagem"
+            aria-label="Abrir outra aba"
+            title="Abrir personagem, NPC ou combate"
             className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Plus className="size-4" />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="tw z-[1200] w-72 p-2">
-          {adding && <OpenList openIds={tabs.map((t) => t.id)} activeId={activeId} onPick={pick} />}
+        <PopoverContent align="start" className="tw z-[1200] w-80 p-2">
+          <div className="mb-2 grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Tipo">
+            {Object.entries(KIND).map(([id, K]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={addType === id}
+                onClick={() => setAddType(id)}
+                className={cn(
+                  "flex items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  addType === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <K.icon className="size-3.5" /> {K.label}
+              </button>
+            ))}
+          </div>
+          {adding && <OpenList key={addType} type={addType} openKeys={tabs.map((t) => t.key)} onPick={pick} />}
         </PopoverContent>
       </Popover>
     </div>

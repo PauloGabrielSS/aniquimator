@@ -9,6 +9,13 @@ export function summarize(data) {
   const out = { c: [], s: [] };
   const st = data?.statuses && typeof data.statuses === "object" ? data.statuses : {};
   out.c = CONDITIONS.filter((k) => st[k]);
+  // Aumentos/diminuições em passos (true antigo = +1).
+  const b = {};
+  ["dexUp", "insUp", "migUp", "wlpUp"].forEach((k) => {
+    const n = st[k] === true ? 1 : Math.max(-3, Math.min(3, Math.trunc(Number(st[k]) || 0)));
+    if (n) b[k] = n;
+  });
+  if (Object.keys(b).length) out.b = b;
   (Array.isArray(data?.selfEffects) ? data.selfEffects : []).slice(0, 20).forEach((e) => {
     if (e && e.title) out.s.push({ k: str(e.kind || "spell", 12), t: str(e.title, 80), d: str(e.duration, 60) || undefined });
   });

@@ -9,6 +9,9 @@ import {
   Flame,
   Biohazard,
   ArrowUp,
+  ArrowDown,
+  Minus,
+  Plus,
   ShieldCheck,
   Shield,
   Sparkles,
@@ -33,7 +36,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import { ATTRS, BOOSTS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
+import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostText, derivePlayer } from "../../../libs/playerDerived";
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
@@ -357,11 +360,19 @@ export function selfStatusItems(list) {
 }
 
 function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [] }) {
-  const boosts = BOOSTS.filter((b) => statuses[b.key]);
+  const boosts = activeBoosts(statuses);
   const items = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" })),
-    ...boosts.map((b) => ({ key: b.key, icon: ArrowUp, label: b.name, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" })),
+    ...boosts.map((b) => ({
+      key: b.key,
+      icon: b.up ? ArrowUp : ArrowDown,
+      label: b.name,
+      hint: b.up ? "Dado do atributo maior (máx. d12)." : "Dado do atributo menor (mín. d6).",
+      cls: b.up
+        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+        : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
+    })),
     ...selfItems,
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" })),
     ...affinities,
@@ -557,6 +568,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   const immunities = player.immunities || {};
   const active = CONDITIONS.filter((c) => statuses[c.key]);
 
+  const setBoost = (key, n) => {
+    if (!isEditMode) return;
+    const v = Math.max(-BOOST_MAX, Math.min(BOOST_MAX, n));
+    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: v === 0 ? false : v } }));
+  };
   const toggle = (key) => {
     if (!isEditMode || immunities[key]) return;
     setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
@@ -811,27 +827,55 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
         </div>
 
-        {/* Aumentos de atributo (efeitos positivos) */}
+        {/* Aumentos e diminuições de atributo (em passos de dado) */}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-medium text-muted-foreground">Aumentos:</span>
           {BOOSTS.map((b) => {
-            const on = !!statuses[b.key];
+            const n = boostSteps(statuses[b.key]);
+            const tone =
+              n > 0
+                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : n < 0
+                  ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                  : "text-muted-foreground";
             return (
-              <Hint key={b.key} title={b.name} lines={["Efeito positivo: o dado sobe um passo (máx. d12).", isEditMode ? "Clique para ligar/desligar." : ""]}>
-                <button
-                  type="button"
-                  onClick={() => toggle(b.key)}
-                  aria-disabled={!isEditMode}
-                  aria-pressed={on}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors",
-                    on
-                      ? "border-emerald-500/50 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-300"
-                      : "text-muted-foreground hover:bg-muted"
+              <Hint
+                key={b.key}
+                title={n ? `${b.attr} ${boostText(n)}` : `${b.attr} sem aumento`}
+                lines={[
+                  "Cada passo muda o dado em um tamanho (d6 ↔ d8 ↔ d10 ↔ d12).",
+                  isEditMode ? "Use − e + para diminuir ou aumentar (até 3 passos)." : "",
+                ]}
+              >
+                <span className={cn("inline-flex items-center rounded-full border text-xs transition-colors", tone, n !== 0 && "font-semibold")}>
+                  {isEditMode && (
+                    <button
+                      type="button"
+                      aria-label={`Diminuir ${b.attr}`}
+                      disabled={n <= -BOOST_MAX}
+                      onClick={() => setBoost(b.key, n - 1)}
+                      className="grid size-6 place-items-center rounded-l-full hover:bg-foreground/10 disabled:opacity-30"
+                    >
+                      <Minus className="size-3" />
+                    </button>
                   )}
-                >
-                  {on ? <Check className="size-3" /> : <ArrowUp className="size-3" />} {b.attr}
-                </button>
+                  <span className={cn("flex items-center gap-0.5 py-0.5 tabular-nums", !isEditMode && "px-2")}>
+                    {n > 0 ? <ArrowUp className="size-3" /> : n < 0 ? <ArrowDown className="size-3" /> : null}
+                    {b.attr}
+                    {n !== 0 && <span>{n > 0 ? `+${n}` : `−${-n}`}</span>}
+                  </span>
+                  {isEditMode && (
+                    <button
+                      type="button"
+                      aria-label={`Aumentar ${b.attr}`}
+                      disabled={n >= BOOST_MAX}
+                      onClick={() => setBoost(b.key, n + 1)}
+                      className="grid size-6 place-items-center rounded-r-full hover:bg-foreground/10 disabled:opacity-30"
+                    >
+                      <Plus className="size-3" />
+                    </button>
+                  )}
+                </span>
               </Hint>
             );
           })}

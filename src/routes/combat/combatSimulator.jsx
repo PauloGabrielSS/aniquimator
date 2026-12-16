@@ -23,6 +23,7 @@ import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import CombatLog from "../../components/combatSim/CombatLog";
 import { DragHandle } from "@mui/icons-material";
 import debounce from "lodash.debounce";
+import { openCharTab } from "../../libs/charTabs";
 import { globalConfirm } from "../../utility/globalConfirm";
 import { useNavigate } from "react-router-dom";
 import { useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
@@ -428,6 +429,40 @@ const CombatSim = ({ user, setIsDirty, isDirty }) => {
       debouncedSave.cancel();
     };
   }, [isDirty, autosaveEnabled, debouncedSave]);
+
+  // Ao trocar de aba (a tela é desmontada) grava na hora o que ainda
+  // estava esperando o auto-save, para não perder a última alteração.
+  const pendingSave = useRef(null);
+  pendingSave.current =
+    isDirty && autosaveEnabled && encounter && !selectedNPCs.some((npc) => !npc.id)
+      ? () =>
+          setDoc(doc(firestore, "encounters", id), {
+            ...encounter,
+            name: encounterName,
+            selectedNPCs: selectedNPCs.map((npc) => ({ id: npc.id, combatId: npc.combatId, combatStats: npc.combatStats })),
+            round: encounter.round,
+            logs,
+            clocks: encounterClocks,
+            notes: encounterNotes,
+            private: encounter?.private || true,
+            lastAutoSaved: new Date(),
+          })
+      : null;
+  useEffect(
+    () => () => {
+      try {
+        pendingSave.current?.();
+      } catch (e) {
+        console.error("Falha ao salvar o combate ao sair:", e);
+      }
+    },
+    []
+  );
+
+  // Cada combate aberto vira uma aba no topo.
+  useEffect(() => {
+    if (id && encounter) openCharTab({ type: "combat", id, name: encounterName || "Combate" });
+  }, [id, encounter ? 1 : 0, encounterName]);
 
   // Window event listener for beforeunload to save when leaving
   useEffect(() => {

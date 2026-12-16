@@ -24,3 +24,9 @@ test("estado por grupo", () => {
   cs.put("a", "u1", { groups: [] });
   assert.equal(cs.ofGroup("g1").length, 0);
 });
+
+test("aumentos e diminuições em passos", () => {
+  const s = summarize({ statuses: { dexUp: true, migUp: -2, wlpUp: 5, insUp: false } });
+  assert.deepEqual(s.b, { dexUp: 1, migUp: -2, wlpUp: 3 });
+  assert.deepEqual(s.c, ["dexUp", "migUp", "wlpUp"]);
+});

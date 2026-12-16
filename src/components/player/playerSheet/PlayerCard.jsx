@@ -1,4 +1,5 @@
 import { physicalSummary } from "../../../libs/playerInfo";
+import { boostSteps } from "../../../libs/playerDerived";
 import React from "react";
 import {
   Grid,
@@ -81,7 +82,7 @@ export default function PlayerCard({
     });
 
     increaseStatuses.forEach((status) => {
-      if (player.statuses[status]) adjustedValue += 2;
+      adjustedValue += 2 * boostSteps(player.statuses[status]);
     });
 
     return clamp(adjustedValue, min, max);

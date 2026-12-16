@@ -1,4 +1,5 @@
 import { physicalSummary } from "../../../../libs/playerInfo";
+import { boostSteps } from "../../../../libs/playerDerived";
 import React, { Fragment, useState } from "react";
 import { Paper, Grid, Typography, Divider, Card, Box, Dialog, ButtonGroup, Button, Tabs, Tab, TextField, TableHead, TableRow, InputBase, IconButton, TableCell } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
@@ -52,7 +53,7 @@ const calculateAttribute = (
     });
 
     increaseStatuses.forEach((status) => {
-        if (player.statuses[status]) adjustedValue += 2;
+        adjustedValue += 2 * boostSteps(player.statuses[status]);
     });
 
     return clamp(adjustedValue, min, max);

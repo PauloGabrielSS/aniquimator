@@ -124,13 +124,13 @@ export default function PlayerEdit() {
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
   useCharacterTheme(playerTemp?.palette);
-  const [openTab, setOpenTab] = useState(() => getCharTabSection(params.playerId));
+  const [openTab, setOpenTab] = useState(() => getCharTabSection(`pc:${params.playerId}`));
   // Cada ficha aberta vira uma aba no topo e lembra a seção em que estava.
   useEffect(() => {
-    if (player?.id) openCharTab({ id: player.id, name: player.name, img: player.info?.imgurl || "" });
+    if (player?.id) openCharTab({ type: "pc", id: player.id, name: player.name, img: player.info?.imgurl || "" });
   }, [player?.id, player?.name, player?.info?.imgurl]);
   useEffect(() => {
-    setCharTabSection(params.playerId, openTab);
+    setCharTabSection(`pc:${params.playerId}`, openTab);
   }, [params.playerId, openTab]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);

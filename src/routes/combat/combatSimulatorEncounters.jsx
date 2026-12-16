@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { closeCharTab } from "../../libs/charTabs";
 import {
   Button,
   TextField,
@@ -205,6 +206,7 @@ const CombatSimEncounters = ({ user }) => {
     const docRef = doc(firestore, "encounters", id);
     try {
       await deleteDoc(docRef);
+      closeCharTab(`combat:${id}`);
       showNotification(t("combat_sim_encounter_deleted"));
     } catch (e) {
       console.error("Error deleting encounter:", e);

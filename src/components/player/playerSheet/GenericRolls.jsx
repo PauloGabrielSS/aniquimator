@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { boostSteps } from "../../../libs/playerDerived";
 import {
   Button,
   Dialog,
@@ -92,7 +93,7 @@ export default function GenericRolls({ player }) {
     });
 
     increaseStatuses.forEach((status) => {
-      if (player.statuses[status]) adjustedValue += 2;
+      adjustedValue += 2 * boostSteps(player.statuses[status]);
     });
 
     return clamp(adjustedValue, min, max);

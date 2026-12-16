@@ -48,6 +48,14 @@ function PlayerEditKeyed() {
   const { playerId } = useParams();
   return <PlayerEdit key={playerId} />;
 }
+function NpcEditKeyed() {
+  const { npcId } = useParams();
+  return <NpcEdit key={npcId} />;
+}
+function CombatSimulatorKeyed() {
+  const { id } = useParams();
+  return <CombatSimulator key={id} />;
+}
 const PlayerGallery = React.lazy(() =>
   import("./routes/player-gallery/player-gallery")
 );
@@ -132,7 +140,7 @@ const App = () => {
                 path="/npc-gallery/:npcId"
                 element={
                   <Suspense fallback={<LoadingPage />}>
-                    <NpcEdit />
+                    <NpcEditKeyed />
                   </Suspense>
                 }
               />
@@ -188,7 +196,7 @@ const App = () => {
                 path="/combat-sim/:id"
                 element={
                   <Suspense fallback={<LoadingPage />}>
-                    <CombatSimulator />
+                    <CombatSimulatorKeyed />
                   </Suspense>
                 }
               />

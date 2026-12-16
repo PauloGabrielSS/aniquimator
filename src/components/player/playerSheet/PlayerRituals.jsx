@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
@@ -66,7 +67,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 function attrDie(player, key) {
   const s = player.statuses || {};
   const a = player.attributes || {};
-  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.filter((k) => s[k]).length * 2, 6, 12);
+  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.reduce((t, k) => t + boostSteps(s[k]), 0) * 2, 6, 12);
   if (key === "dexterity") return calc(a.dexterity, ["slow", "enraged"], ["dexUp"]);
   if (key === "insight") return calc(a.insight, ["dazed", "enraged"], ["insUp"]);
   if (key === "might") return calc(a.might, ["weak", "poisoned"], ["migUp"]);

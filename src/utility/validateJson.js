@@ -130,7 +130,7 @@ export const validateCharacter = (character) => {
       for (const prop of statusProps) {
         if (
           !character.statuses.hasOwnProperty(prop) ||
-          typeof character.statuses[prop] !== "boolean"
+          (typeof character.statuses[prop] !== "boolean" && !(prop.endsWith("Up") && typeof character.statuses[prop] === "number"))
         ) {
           errors.push(`Missing or invalid: ${prop} in statuses`);
         }

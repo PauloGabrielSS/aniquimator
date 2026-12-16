@@ -1,3 +1,4 @@
+import { closeCharTab } from "../../libs/charTabs";
 import { appUrl, goTo } from "@/lib/appUrl";
 import {
   Link as RouterLink,
@@ -317,6 +318,7 @@ function Personal({ user }) {
   const deleteNpc = function (npc) {
     return function () {
       if (window.confirm("Are you sure you want to delete?")) {
+        closeCharTab(`npc:${npc.id}`);
         deleteDoc(doc(firestore, "npc-personal", npc.id));
       }
     };

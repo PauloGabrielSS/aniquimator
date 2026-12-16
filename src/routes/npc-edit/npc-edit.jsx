@@ -50,6 +50,7 @@ import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
 import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
+import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
 import NpcSheet from "../../components/npc/NpcSheet";
@@ -142,6 +143,10 @@ export default function NpcEdit() {
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
+  // Cada NPC aberto vira uma aba no topo.
+  useEffect(() => {
+    if (npc?.id) openCharTab({ type: "npc", id: npc.id, name: npc.name, img: npc.imgurl || "" });
+  }, [npc?.id, npc?.name, npc?.imgurl]);
 
   // Auto-save: cada alteração no NPC é gravada no banco local na hora.
   const { isUpdated } = useAutoSave(
