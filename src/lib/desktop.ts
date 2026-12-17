@@ -16,7 +16,7 @@ export interface DesktopBridge {
   getState: () => Promise<DesktopState | null>;
   onState: (fn: (s: DesktopState) => void) => () => void;
   setSettings: (patch: Partial<DesktopState["settings"]>) => Promise<DesktopState | null>;
-  setActivity: (a: { details: string; state: string } | null) => void;
+  setActivity: (a: { details: string; state: string; image?: string; imageText?: string } | null) => void;
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
 }

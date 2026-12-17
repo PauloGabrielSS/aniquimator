@@ -47,12 +47,20 @@ function clip(text) {
   return s.length >= 2 ? s : undefined;
 }
 
-function buildActivity({ details, state }, { startedAt, site }) {
+/** Foto do personagem: só endereço https público e dentro do limite do Discord. */
+function photo(url) {
+  return typeof url === "string" && url.length <= 256 && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
+}
+
+function buildActivity({ details, state, image, imageText }, { startedAt, site }) {
+  const logo = `${site}/logo512.png`;
+  const face = photo(image);
   return {
     details: clip(details),
     state: clip(state),
     timestamps: { start: startedAt },
-    assets: { large_image: `${site}/logo512.png`, large_text: "Aniquimator" },
+    // Com foto, ela fica grande e a logo vira o selo no canto.
+    assets: face ? { large_image: face, large_text: clip(imageText), small_image: logo, small_text: "Aniquimator" } : { large_image: logo, large_text: "Aniquimator" },
     buttons: [{ label: "Abrir o Aniquimator", url: site }],
     instance: false,
   };

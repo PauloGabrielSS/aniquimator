@@ -48,7 +48,7 @@ export default function DesktopSettings({ open, onOpenChange }: { open: boolean;
         {s && (
           <div className="space-y-2">
             <Row title="Mostrar no Discord" hint={DISCORD[s.discord] || DISCORD.waiting} checked={s.settings.discord} onChange={(v) => set({ discord: v })} />
-            <Row title="Mostrar o nome do personagem" hint="Ex.: “Na ficha de Kaito”. Nomes de NPCs nunca aparecem." checked={s.settings.discordName} disabled={!s.settings.discord} onChange={(v) => set({ discordName: v })} />
+            <Row title="Mostrar o nome e a foto do personagem" hint="Ex.: “Na ficha de Kaito”, com o retrato dele. NPCs nunca aparecem." checked={s.settings.discordName} disabled={!s.settings.discord} onChange={(v) => set({ discordName: v })} />
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="min-w-40 flex-1" role="status">
                 <span className="block text-sm font-semibold">Versão {s.version}</span>

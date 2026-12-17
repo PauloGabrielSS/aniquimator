@@ -25,6 +25,12 @@ test("atividade respeita os limites do Discord", () => {
   assert.equal(a.buttons[0].url, "https://s");
 });
 
+test("foto do personagem fica grande com a logo no canto; sem foto válida, só a logo", () => {
+  const go = (image) => buildActivity({ details: "Na ficha de Lia", image, imageText: "Lia" }, { startedAt: 5, site: "https://s" }).assets;
+  assert.deepEqual(go("https://api/x.webp"), { large_image: "https://api/x.webp", large_text: "Lia", small_image: "https://s/logo512.png", small_text: "Aniquimator" });
+  for (const bad of ["", undefined, "http://a/x.png", "data:image/png;base64,AAAA", `https://a/${"x".repeat(300)}`]) assert.deepEqual(go(bad), { large_image: "https://s/logo512.png", large_text: "Aniquimator" });
+});
+
 test("conecta no Discord, envia a atividade e limpa ao desligar", async () => {
   const p = pipe();
   const got = [];

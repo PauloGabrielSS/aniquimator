@@ -225,7 +225,7 @@ handle("update:install", () => {
   if (update.status === "ready") updater.quitAndInstall(true, true);
 });
 ipcMain.on("discord:activity", (e, a) => {
-  if (trusted(e)) discord.setActivity(a && typeof a === "object" ? { details: String(a.details || ""), state: String(a.state || "") } : null);
+  if (trusted(e)) discord.setActivity(a && typeof a === "object" ? { details: String(a.details || ""), state: String(a.state || ""), image: String(a.image || ""), imageText: String(a.imageText || "") } : null);
 });
 
 /* ---------- Início ---------- */

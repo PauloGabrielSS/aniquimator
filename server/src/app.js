@@ -25,6 +25,7 @@
 //   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
 //   POST   /api/groups/:id/transfer            -> { uid } passa o posto de mestre
 //   GET    /api/history/:ficha                -> versões anteriores da ficha (só o dono); POST guarda a atual
+//   GET    /api/photo/:ficha                  -> { url } endereço público da foto (para o Discord), se você pode ver a ficha
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
 //   POST   /api/groups/:id/moment              -> { kind: scene|rest|session } o mestre encerra para a mesa
@@ -38,7 +39,7 @@ import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
-import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
+import { LIMITS, PALETTES, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
@@ -824,6 +825,17 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     // /api/views/:ficha  POST {leave?} -> { viewers: [{ uid, name, isOwner }] }
     // "Estou com esta ficha aberta": devolve quem mais está. Só entra quem pode
     // abrir a ficha, e cada um só vê o dono e pessoas de um grupo em comum.
+    if (parts[1] === "photo" && parts.length === 3 && method === "GET") {
+      const charId = checkName(parts[2], "Personagem");
+      const img = (await store.getVisibleDoc("player-personal", charId, user.uid))?.data?.info?.imgurl;
+      let url = null;
+      if (typeof img === "string" && /^https:\/\//.test(img)) url = img;
+      else if (typeof img === "string" && /^data:image\/[a-z0-9.+-]+;base64,/i.test(img)) {
+        url = abs(imgPath("char", charId, crypto.createHash("md5").update(img).digest("hex").slice(0, 16)));
+      }
+      return send(res, 200, { url }, cors);
+    }
+
     if (parts[1] === "views" && parts.length === 3 && method === "POST") {
       const charId = checkName(parts[2], "Personagem");
       if ((await readJson(req)).leave) {
