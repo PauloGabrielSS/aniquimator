@@ -1,3 +1,4 @@
+import { derivePlayer } from "../../../../libs/playerDerived";
 import { physicalSummary } from "../../../../libs/playerInfo";
 import { boostSteps } from "../../../../libs/playerDerived";
 import React, { Fragment, useState } from "react";
@@ -115,25 +116,6 @@ export default function PlayerCardSheet({
         </div>
     );
 
-    /* player.armor.isEquipped (should be only one) */
-    const equippedArmor = player.armor?.find((armor) => armor.isEquipped) || null;
-
-    /* player.shields.isEquipped (should be only one) */
-    const equippedShield =
-        player.shields?.find((shield) => shield.isEquipped) || null;
-
-    /* player.weapons.isEquipped (can be more than one) */
-    const equippedWeapons =
-        player.weapons?.filter((weapon) => weapon.isEquipped) || [];
-
-    /* player.customWeapons.isEquipped (can be more than one) */
-    const equippedCustomWeapons =
-        player.customWeapons?.filter((weapon) => weapon.isEquipped) || [];
-
-    /* player.accessories.isEquipped (should be only one) */
-    const equippedAccessory =
-        player.accessories?.find((accessory) => accessory.isEquipped) || null;
-
     const currDex = calculateAttribute(
         player,
         player.attributes.dexterity,
@@ -167,128 +149,8 @@ export default function PlayerCardSheet({
         12
     );
 
-    // Find all pilot-vehicle spells
-    const pilotSpells = (player.classes || [])
-        .flatMap((c) => c.spells || [])
-        .filter(
-            (spell) =>
-                spell &&
-                spell.spellType === "pilot-vehicle" &&
-                (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-        );
-
-    // Find the enabled vehicle
-    const activeVehicle = pilotSpells
-        .flatMap((s) => s.vehicles || [])
-        .find((v) => v.enabled);
-
-    const equippedModules = activeVehicle?.modules
-        ? activeVehicle.modules.filter((m) => m.equipped)
-        : [];
-
-    const armorModule = equippedModules.find(
-        (m) => m.type === "pilot_module_armor"
-    );
-
-    const isMartialArmor = armorModule
-        ? armorModule.martial
-        : equippedArmor?.martial || false;
-
-    // Rogue - Dodge Skill Bonus
-    const dodgeBonus =
-        equippedShield === null &&
-            !isMartialArmor
-            ? player.classes
-                .map((cls) => cls.skills)
-                .flat()
-                .filter((skill) => skill.specialSkill === "Dodge")
-                .map((skill) => skill.currentLvl)
-                .reduce((a, b) => a + b, 0)
-            : 0;
-
-    // Calculate DEF and MDEF
-    const baseDef = armorModule
-        ? armorModule.martial
-            ? armorModule.def || 0
-            : currDex + (armorModule.def || 0)
-        : equippedArmor !== null
-            ? equippedArmor.martial
-                ? equippedArmor.def
-                : currDex + equippedArmor.def
-            : currDex;
-
-    const armorDefModifier = armorModule
-        ? 0
-        : equippedArmor !== null
-            ? equippedArmor.defModifier || 0
-            : 0;
-
-    const currDef =
-        baseDef +
-        (equippedShield !== null ? equippedShield.def : 0) +
-        (player.modifiers?.def || 0) +
-        armorDefModifier +
-        (equippedShield !== null ? equippedShield.defModifier || 0 : 0) +
-        (equippedAccessory !== null ? equippedAccessory.defModifier || 0 : 0) +
-        equippedWeapons.reduce(
-            (total, weapon) => total + (weapon.defModifier || 0),
-            0
-        ) +
-        equippedCustomWeapons.reduce(
-            (total, weapon) => total + (parseInt(weapon.defModifier || 0, 10) || 0),
-            0
-        ) +
-        dodgeBonus;
-
-    const baseMDef = armorModule
-        ? armorModule.martial
-            ? armorModule.mdef || 0
-            : currInsight + (armorModule.mdef || 0)
-        : equippedArmor !== null
-            ? currInsight + equippedArmor.mdef
-            : currInsight;
-
-    const armorMDefModifier = armorModule
-        ? 0
-        : equippedArmor !== null
-            ? equippedArmor.mDefModifier || 0
-            : 0;
-
-    const currMDef =
-        baseMDef +
-        (equippedShield !== null ? equippedShield.mdef : 0) +
-        (player.modifiers?.mdef || 0) +
-        armorMDefModifier +
-        (equippedShield !== null ? equippedShield.mDefModifier || 0 : 0) +
-        (equippedAccessory !== null ? equippedAccessory.mDefModifier || 0 : 0) +
-        equippedWeapons.reduce(
-            (total, weapon) => total + (weapon.mDefModifier || 0),
-            0
-        ) +
-        equippedCustomWeapons.reduce(
-            (total, weapon) => total + (parseInt(weapon.mDefModifier || 0, 10) || 0),
-            0
-        );
-
-    // Initialize INIT to 0
-    const baseInit = armorModule
-        ? 0
-        : equippedArmor !== null
-            ? equippedArmor.init
-            : 0;
-
-    const armorInitModifier = armorModule
-        ? 0
-        : equippedArmor !== null
-            ? equippedArmor.initModifier || 0
-            : 0;
-
-    const currInit =
-        baseInit +
-        (player.modifiers?.init || 0) +
-        armorInitModifier +
-        (equippedShield !== null ? equippedShield.initModifier || 0 : 0) +
-        (equippedAccessory !== null ? equippedAccessory.initModifier || 0 : 0);
+    // Mesmas contas da ficha completa (armas personalizadas, vários escudos etc.).
+    const derived = derivePlayer(player);
 
     const collapse = true;
     return (
@@ -300,7 +162,7 @@ export default function PlayerCardSheet({
             >
                 <Header player={player} characterImage={characterImage} />
             </Box>
-            <Stats player={player} currDex={currDex} currInsight={currInsight} currMight={currMight} currWillpower={currWillpower} currDef={currDef} currMDef={currMDef} currInit={currInit} />
+            <Stats player={player} currDex={currDex} currInsight={currInsight} currMight={currMight} currWillpower={currWillpower} currDef={derived.def.value} currMDef={derived.mdef.value} currInit={derived.init.value} />
 
             <Box sx={{ p: 0, borderBottom: 1, borderColor: 'divider' }}>
                 {/* Tabs */}

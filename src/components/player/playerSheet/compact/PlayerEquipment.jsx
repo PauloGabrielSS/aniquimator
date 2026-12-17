@@ -171,7 +171,7 @@ export default function PlayerEquipment({
     const accuracyCheck = isSecondaryForm ? customWeapon.secondSelectedAccuracyCheck : customWeapon.accuracyCheck;
     const damageType = isSecondaryForm ? customWeapon.secondSelectedType : customWeapon.type;
     const category = isSecondaryForm ? customWeapon.secondSelectedCategory : customWeapon.category;
-    const quality = isSecondaryForm ? customWeapon.secondQuality : customWeapon.quality;
+    const quality = customWeapon.quality /* vale para as duas formas */;
 
     // Check if martial
     const martialCustomizations = [

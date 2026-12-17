@@ -96,7 +96,9 @@ import {
 import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
-import PlayerCardSheet from "../../components/player/playerSheet/compact/PlayerSheetCompact";
+import CompactSheet from "../../components/player/playerSheet/CompactSheet";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { Button as UiButton } from "@/components/ui/button";
 import { fixVerticalLabels } from "../../utility/screenshotFix";
 
 export default function PlayerEdit() {
@@ -134,7 +136,22 @@ export default function PlayerEdit() {
   }, [params.playerId, openTab]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
-  const [compactView, setCompactView] = useState(false);
+  // Ficha completa ou compacta: lembrada neste aparelho.
+  const [compactView, setCompactViewState] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.compactSheet") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setCompactView = (v) => {
+    setCompactViewState(v);
+    try {
+      localStorage.setItem("aniq.compactSheet", v ? "1" : "0");
+    } catch {
+      /* sem armazenamento: só não lembra */
+    }
+  };
   // Na aba Ficha, a barra rápida (PV/PM/PI/status) aparece depois que o
   // primeiro card sai da tela. Um marcador logo abaixo dele avisa quando.
   const [firstCardEnd, setFirstCardEnd] = useState(null); // ref por callback: o painel monta depois da animação
@@ -196,64 +213,6 @@ export default function PlayerEdit() {
       };
     }
   }, [playerTemp]);
-
-  const takeScreenshot = async () => {
-    if (!imagesLoaded) return;
-
-    const element = document.getElementById(
-      compactView ? "character-sheet-short" : "character-sheet"
-    );
-
-    if (!element) return;
-
-    // Save original styles
-    const originalWidth = element.style.width;
-    const originalMaxHeight = element.style.maxHeight;
-    const originalOverflow = element.style.overflow;
-
-    // 1400px for full sheet (2 columns), 600px for short sheet (1 column)
-    const captureWidth = compactView ? "600px" : "1400px";
-
-    try {
-      // Temporarily apply capture styles
-      element.style.width = captureWidth;
-      element.style.maxHeight = "none";
-      element.style.overflow = "visible";
-
-      const canvas = await html2canvas(element, {
-        useCORS: true,
-        allowTaint: true,
-        logging: false,
-        scale: 2,
-        backgroundColor: theme.palette.mode === "dark" ? theme.palette.background.default : "#ffffff",
-        windowWidth: compactView ? 600 : 1400,
-        onclone: (clonedDoc) => {
-          clonedDoc
-            .querySelectorAll('[data-slot="character-overview"]')
-            .forEach((el) => (el.style.display = "none"));
-          clonedDoc
-            .querySelectorAll("[data-export-only]")
-            .forEach((el) => el.setAttribute("style", "position:static;width:auto;visibility:visible"));
-          fixVerticalLabels(element, clonedDoc);
-        }
-      });
-
-      const imgData = canvas.toDataURL("image/png");
-
-      // Restore original styles
-      element.style.width = originalWidth;
-      element.style.maxHeight = originalMaxHeight;
-      element.style.overflow = originalOverflow;
-
-      await download(imgData, playerTemp.name + "_sheet.png");
-    } catch (error) {
-      console.error("Error capturing screenshot:", error);
-      // Restore original styles even if there's an error
-      element.style.width = originalWidth;
-      element.style.maxHeight = originalMaxHeight;
-      element.style.overflow = originalOverflow;
-    }
-  };
 
   // Auto-save: cada alteração na ficha é gravada no banco local na hora.
   const isOwner = user?.uid === player?.uid;
@@ -404,6 +363,11 @@ export default function PlayerEdit() {
     return null;
   }
 
+  // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
+  const classPanels = [PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
+    <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+  ));
+
   return (
     <Layout unsavedChanges={isUpdated}>
       <SheetTabs
@@ -427,59 +391,35 @@ export default function PlayerEdit() {
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (
         <>
-        {/* Compact View Toggle - only show when on Player Sheet tab */}
-        {true && (
-          <Grid container spacing={1} sx={{ mb: 2, paddingX: 1 }}>
-            <Grid item xs={12} sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button
-                variant="outlined"
-                color="primary"
-                onClick={() => setCompactView(!compactView)}
-                size="small"
-                sx={{ display: isSmallScreen ? "none" : "flex" }}
-              >
-                {compactView
-                  ? t("Normal View")
-                  : t("Compact View")}
-              </Button>
-              
-              {/* Mobile icon version */}
-              {isSmallScreen && (
-                <IconButton
-                  onClick={() => setCompactView(!compactView)}
-                  color="primary"
-                  sx={{ display: "flex" }}
-                >
-                  {compactView ? (
-                    <FullscreenTwoTone />
-                  ) : (
-                    <FullscreenExitTwoTone />
-                  )}
-                </IconButton>
-              )}
-            </Grid>
-          </Grid>
-        )}
-        
+        <div className="tw mb-2 flex justify-end">
+          <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
+            {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
+          </UiButton>
+        </div>
 
           {compactView ? (
-            <Grid
-              container
-              sx={{ padding: 1 }}
-              justifyContent={"center"}
+            <CompactSheet
+              player={playerTemp}
+              setPlayer={setPlayerTemp}
+              isEditMode={isOwner}
+              hideStats={hideStats}
+              effects={receivedEffects}
+              headEnd={setFirstCardEnd}
             >
-              <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1, width: "100%" }} />
-              <Grid container item xs={12}>
-                <PlayerCardSheet
-                  player={playerTemp}
-                  setPlayer={setPlayerTemp}
-                  isEditMode={isOwner}
-                  isCharacterSheet={true}
-                  characterImage={playerTemp.info.imgurl}
-                  id="character-sheet-short"
-                />
-              </Grid>
-            </Grid>
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+              <PlayerVehicle player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+              {classPanels}
+              <PlayerRituals
+                player={playerTemp}
+                setPlayer={setPlayerTemp}
+                isEditMode={isOwner}
+                clockSections={ritualClockSections}
+                setClockSections={setRitualClockSections}
+                clockState={ritualClockState}
+                setClockState={setRitualClockState}
+              />
+              <PlayerCompanion player={playerTemp} isEditMode={isOwner} />
+            </CompactSheet>
           ) : (
             <div id="character-sheet">
               <CharacterOverview
@@ -548,61 +488,7 @@ export default function PlayerEdit() {
                     setPlayer={setPlayerTemp}
                     isEditMode={isOwner}
                   />
-                  <PlayerArcana
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerGadgets
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerMagichant
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerMagiseed
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerSymbol
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerDance
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerGift
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerTherioforms
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerGourmet
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerInvoker
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
-                  <PlayerDeck
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
-                  />
+                  {classPanels}
                 </>
               )}
               </SheetModeStack>

@@ -63,10 +63,9 @@ function Stat({ label, value, hint }) {
   );
 }
 
-/** Painel de equipamento da ficha de batalha. */
-export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
+/** Rolagem de ataque e troca de forma, usadas no painel e na ficha compacta. */
+export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   const { t } = useTranslate();
-  const eq = useMemo(() => getEquipment(player), [player]);
   const [roll, setRoll] = useState(null); // { weapon, result }
 
   // Ponto de Fabula: re-rola só os dados escolhidos do ataque.
@@ -124,6 +123,25 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
       ),
     }));
   };
+
+  const dialog = (
+      <RollDialog
+        roll={roll}
+        onClose={() => setRoll(null)}
+        onReroll={() => roll && doRoll(roll.weapon)}
+        t={t}
+        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
+        onFabula={isEditMode ? fabulaReroll : undefined}
+      />
+  );
+  return { doRoll, swapForm, dialog };
+}
+
+/** Painel de equipamento da ficha de batalha. */
+export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
+  const { t } = useTranslate();
+  const eq = useMemo(() => getEquipment(player), [player]);
+  const { doRoll, swapForm, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
 
   const empty = !eq.weapons.length && !eq.armor.length && !eq.shields.length && !eq.accessories.length;
   const { mods } = eq;
@@ -279,14 +297,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
         )}
       </div>
 
-      <RollDialog
-        roll={roll}
-        onClose={() => setRoll(null)}
-        onReroll={() => roll && doRoll(roll.weapon)}
-        t={t}
-        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
-        onFabula={isEditMode ? fabulaReroll : undefined}
-      />
+      {dialog}
     </section>
   );
 }

@@ -359,7 +359,7 @@ export function selfStatusItems(list) {
   });
 }
 
-function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [] }) {
+export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [] }) {
   const boosts = activeBoosts(statuses);
   const items = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
@@ -423,7 +423,7 @@ const ATTR_USES = {
 };
 
 /** Dica padronizada: título + linhas de cálculo. */
-function Hint({ children, title, lines, side = "top", className }) {
+export function Hint({ children, title, lines, side = "top", className }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -466,13 +466,10 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, ref, ...r
 }
 
 /**
- * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
- * PV/PM/PI animadas, pontos especiais, condições e afinidades.
+ * Teste de atributos (seleção, modificador, Laços, rolagem e Ponto de Fabula),
+ * usado na ficha completa e na compacta. `ui` é a barra e a janela de resultado.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [] }) {
-  const { t } = useTranslate();
-  const d = useMemo(() => derivePlayer(player), [player]);
-
+export function useAttributeTest(player, setPlayer, isEditMode, d) {
   // Teste de atributos: clicar seleciona, clicar em outro soma ao teste.
   const [selection, setSelection] = useState([]);
   const [mod, setMod] = useState(0); // modificador escolhido antes de rolar
@@ -488,15 +485,6 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   const hasDiscord = discordGroupsOf(myGroups, player).length > 0;
   const discordOn = player.discordRolls !== false;
   const [roll, setRoll] = useState(null);
-  const [photoOpen, setPhotoOpen] = useState(false);
-
-  const setAffinity = (type, value) =>
-    setPlayer((p) => {
-      const affinities = { ...(p.affinities || {}) };
-      if (value) affinities[type] = value;
-      else delete affinities[type];
-      return { ...p, affinities };
-    });
   const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
   const toggleAttr = (short) =>
     setSelection((sel) => {
@@ -563,16 +551,67 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       critFail: r.critFail,
     });
   };
+
+  const ui = (
+    <>
+      <RollBar
+        selection={selection}
+        sizes={sizes}
+        onRoll={() => doRoll()}
+        onClear={() => {
+          setSelection([]);
+          setMod(0);
+          setBondSel([]);
+        }}
+        mod={mod}
+        onModChange={setMod}
+        bonds={bondList}
+        bondSel={bondSel}
+        onBondChange={setBondSel}
+        discord={
+          hasDiscord && isEditMode
+            ? { on: discordOn, onToggle: () => setPlayer((p) => ({ ...p, discordRolls: !discordOn })) }
+            : undefined
+        }
+        onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
+      />
+      <RollResultDialog
+        roll={roll}
+        onClose={() => setRoll(null)}
+        onReroll={() => roll && doRoll(roll.selection, roll.mod, (roll.bonds || []).map((b) => b.name))}
+        bonds={bondList}
+        onAddBond={addBond}
+        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
+        onFabula={isEditMode ? fabulaReroll : undefined}
+      />
+    </>
+  );
+  return { selection, toggleAttr, sizes, ui };
+}
+
+/**
+ * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
+ * PV/PM/PI animadas, pontos especiais, condições e afinidades.
+ */
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [] }) {
+  const { t } = useTranslate();
+  const d = useMemo(() => derivePlayer(player), [player]);
+
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const { selection, toggleAttr, sizes, ui: attrTest } = useAttributeTest(player, setPlayer, isEditMode, d);
+
+  const setAffinity = (type, value) =>
+    setPlayer((p) => {
+      const affinities = { ...(p.affinities || {}) };
+      if (value) affinities[type] = value;
+      else delete affinities[type];
+      return { ...p, affinities };
+    });
   const counters = playerCounters(player);
   const statuses = player.statuses || {};
   const immunities = player.immunities || {};
   const active = CONDITIONS.filter((c) => statuses[c.key]);
 
-  const setBoost = (key, n) => {
-    if (!isEditMode) return;
-    const v = Math.max(-BOOST_MAX, Math.min(BOOST_MAX, n));
-    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: v === 0 ? false : v } }));
-  };
   const toggle = (key) => {
     if (!isEditMode || immunities[key]) return;
     setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
@@ -827,59 +866,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
         </div>
 
-        {/* Aumentos e diminuições de atributo (em passos de dado) */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground">Aumentos:</span>
-          {BOOSTS.map((b) => {
-            const n = boostSteps(statuses[b.key]);
-            const tone =
-              n > 0
-                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : n < 0
-                  ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                  : "text-muted-foreground";
-            return (
-              <Hint
-                key={b.key}
-                title={n ? `${b.attr} ${boostText(n)}` : `${b.attr} sem aumento`}
-                lines={[
-                  "Cada passo muda o dado em um tamanho (d6 ↔ d8 ↔ d10 ↔ d12).",
-                  isEditMode ? "Use − e + para diminuir ou aumentar (até 3 passos)." : "",
-                ]}
-              >
-                <span className={cn("inline-flex items-center rounded-full border text-xs transition-colors", tone, n !== 0 && "font-semibold")}>
-                  {isEditMode && (
-                    <button
-                      type="button"
-                      aria-label={`Diminuir ${b.attr}`}
-                      disabled={n <= -BOOST_MAX}
-                      onClick={() => setBoost(b.key, n - 1)}
-                      className="grid size-6 place-items-center rounded-l-full hover:bg-foreground/10 disabled:opacity-30"
-                    >
-                      <Minus className="size-3" />
-                    </button>
-                  )}
-                  <span className={cn("flex items-center gap-0.5 py-0.5 tabular-nums", !isEditMode && "px-2")}>
-                    {n > 0 ? <ArrowUp className="size-3" /> : n < 0 ? <ArrowDown className="size-3" /> : null}
-                    {b.attr}
-                    {n !== 0 && <span>{n > 0 ? `+${n}` : `−${-n}`}</span>}
-                  </span>
-                  {isEditMode && (
-                    <button
-                      type="button"
-                      aria-label={`Aumentar ${b.attr}`}
-                      disabled={n >= BOOST_MAX}
-                      onClick={() => setBoost(b.key, n + 1)}
-                      className="grid size-6 place-items-center rounded-r-full hover:bg-foreground/10 disabled:opacity-30"
-                    >
-                      <Plus className="size-3" />
-                    </button>
-                  )}
-                </span>
-              </Hint>
-            );
-          })}
-        </div>
+        <BoostControls statuses={statuses} isEditMode={isEditMode} setPlayer={setPlayer} />
       </div>
 
       {/* ---------- Afinidades ---------- */}
@@ -971,41 +958,75 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </DialogContent>
       </Dialog>
 
-      <RollBar
-        selection={selection}
-        sizes={sizes}
-        onRoll={() => doRoll()}
-        onClear={() => {
-          setSelection([]);
-          setMod(0);
-          setBondSel([]);
-        }}
-        mod={mod}
-        onModChange={setMod}
-        bonds={bondList}
-        bondSel={bondSel}
-        onBondChange={setBondSel}
-        discord={
-          hasDiscord && isEditMode
-            ? { on: discordOn, onToggle: () => setPlayer((p) => ({ ...p, discordRolls: !discordOn })) }
-            : undefined
-        }
-        onDouble={() => setSelection((sel) => (sel.length === 1 ? [sel[0], sel[0]] : sel))}
-      />
-      <RollResultDialog
-        roll={roll}
-        onClose={() => setRoll(null)}
-        onReroll={() => roll && doRoll(roll.selection, roll.mod, (roll.bonds || []).map((b) => b.name))}
-        bonds={bondList}
-        onAddBond={addBond}
-        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
-        onFabula={isEditMode ? fabulaReroll : undefined}
-      />
+      {attrTest}
     </section>
   );
 }
 
-function AttrTiles({ d, selection = [], onToggle }) {
+/** Aumentos e diminuições de atributo, em passos de dado. */
+export function BoostControls({ statuses, isEditMode, setPlayer }) {
+  const setBoost = (key, n) => {
+    if (!isEditMode) return;
+    const v = Math.max(-BOOST_MAX, Math.min(BOOST_MAX, n));
+    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: v === 0 ? false : v } }));
+  };
+  return (
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[11px] font-medium text-muted-foreground">Aumentos:</span>
+        {BOOSTS.map((b) => {
+          const n = boostSteps(statuses[b.key]);
+          const tone =
+            n > 0
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : n < 0
+                ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                : "text-muted-foreground";
+          return (
+            <Hint
+              key={b.key}
+              title={n ? `${b.attr} ${boostText(n)}` : `${b.attr} sem aumento`}
+              lines={[
+                "Cada passo muda o dado em um tamanho (d6 ↔ d8 ↔ d10 ↔ d12).",
+                isEditMode ? "Use − e + para diminuir ou aumentar (até 3 passos)." : "",
+              ]}
+            >
+              <span className={cn("inline-flex items-center rounded-full border text-xs transition-colors", tone, n !== 0 && "font-semibold")}>
+                {isEditMode && (
+                  <button
+                    type="button"
+                    aria-label={`Diminuir ${b.attr}`}
+                    disabled={n <= -BOOST_MAX}
+                    onClick={() => setBoost(b.key, n - 1)}
+                    className="grid size-6 place-items-center rounded-l-full hover:bg-foreground/10 disabled:opacity-30"
+                  >
+                    <Minus className="size-3" />
+                  </button>
+                )}
+                <span className={cn("flex items-center gap-0.5 py-0.5 tabular-nums", !isEditMode && "px-2")}>
+                  {n > 0 ? <ArrowUp className="size-3" /> : n < 0 ? <ArrowDown className="size-3" /> : null}
+                  {b.attr}
+                  {n !== 0 && <span>{n > 0 ? `+${n}` : `−${-n}`}</span>}
+                </span>
+                {isEditMode && (
+                  <button
+                    type="button"
+                    aria-label={`Aumentar ${b.attr}`}
+                    disabled={n >= BOOST_MAX}
+                    onClick={() => setBoost(b.key, n + 1)}
+                    className="grid size-6 place-items-center rounded-r-full hover:bg-foreground/10 disabled:opacity-30"
+                  >
+                    <Plus className="size-3" />
+                  </button>
+                )}
+              </span>
+            </Hint>
+          );
+        })}
+      </div>
+  );
+}
+
+export function AttrTiles({ d, selection = [], onToggle }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
     const changed = at.current !== at.base;
@@ -1126,7 +1147,7 @@ function InitiativeTile({ d, sizes, player }) {
   );
 }
 
-function DefenseTiles({ d, sizes, player }) {
+export function DefenseTiles({ d, sizes, player }) {
   return (
     <>
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor."]}>

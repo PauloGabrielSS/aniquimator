@@ -37,7 +37,7 @@ function Cell({ id, enabled, onHeight, style, children }) {
       data-item={id}
       {...(enabled ? drag.listeners : {})}
       onDragStart={enabled ? (e) => e.preventDefault() : undefined /* links e imagens não usam o arraste do navegador */}
-      className={cn("absolute left-0 top-0 rounded-xl", enabled && "cursor-grab select-none [-webkit-touch-callout:none]", drag.isDragging && "opacity-30")}
+      className={cn("absolute rounded-xl", enabled && "cursor-grab select-none [-webkit-touch-callout:none]", drag.isDragging && "opacity-30")}
       style={style}
     >
       {children}
@@ -139,7 +139,8 @@ export default function DragGallery({ items, view, enabled, renderItem, onArrang
             id={id}
             enabled={enabled}
             onHeight={onHeight}
-            style={{ width: width ? colW : "100%", transform: `translate(${x(col)}px, ${top}px)`, transition: ready ? "transform 220ms ease" : "none" }}
+            /* left/top, e não transform: o bloco arrastado é medido sem transforms e sairia do lugar */
+            style={{ width: width ? colW : "100%", left: x(col), top, transition: ready ? "left 220ms ease, top 220ms ease" : "none" }}
           >
             {renderItem(id)}
           </Cell>

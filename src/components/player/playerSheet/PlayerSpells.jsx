@@ -51,7 +51,7 @@ function DieFace({ value, size, label, tone }) {
 }
 
 /** Painel de lançamento: alvos, custo, rolagem e resultado. */
-function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
+export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const { t } = useTranslate();
   const attrs = currentAttributes(player);
   const bonus = magicBonus(player);
