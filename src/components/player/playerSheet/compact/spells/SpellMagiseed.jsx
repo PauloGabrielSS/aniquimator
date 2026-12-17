@@ -15,6 +15,7 @@ import { useTranslate } from "../../../../../translation/translate";
 import { useCustomTheme } from "../../../../../hooks/useCustomTheme";
 import ReactMarkdown from "react-markdown";
 import { magiseeds } from "../../../../../libs/floralistMagiseedData";
+import { seedEffects } from "../../../spells/floralistParts";
 
 const StyledTableCell = styled(TableCell)({ 
   padding: "2px 4px",
@@ -34,10 +35,7 @@ export default function SpellMagiseed({ spell, setPlayer }) {
   const getClockProgress = (clock) => (clock / 4) * 100;
 
   const getSeedEffect = (seed, clock) => {
-    const magiseedTemplate = magiseeds.find((m) => m.name === seed.name);
-    if (!magiseedTemplate) return null;
-    const effectKey = Math.min(clock, 3);
-    const effect = seed.effects?.[effectKey] || magiseedTemplate.effects?.[effectKey];
+    const effect = seedEffects(seed)[Math.min(clock, 3)];
     return effect ? t(effect) : null;
   };
 

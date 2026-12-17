@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { currentText, infusionName } from "../../../libs/savedTexts";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Bot, Check, Crosshair, FlaskConical, Lock, Orbit, Syringe, Wrench } from "lucide-react";
@@ -42,7 +43,7 @@ function magicannon(type, equipped) {
 export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [cannonType, setCannonType] = useState("physical");
-  const [equip, setEquip] = useState(true);
+  const [equip, setEquip] = useState(() => ![...(player.weapons || []), ...(player.shields || [])].some((x) => x?.isEquipped));
   const [useIp, setUseIp] = useState(true);
   const [flash, setFlash] = useState(null);
 
@@ -93,6 +94,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
       ],
       shields: equip ? (p.shields || []).map((s) => ({ ...s, isEquipped: false })) : p.shields,
     }));
+  const handsEmpty = ![...(player.weapons || []), ...(player.shields || [])].some((x) => x?.isEquipped);
   const hasCannon = (player.weapons || []).find((w) => w.magicannon);
   const magispheres = all.filter((s) => s.spellType === "default" && s.isMagisphere);
   const mRank = magitech?.rank || 1;
@@ -127,7 +129,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2">
                 {(infusion.effects || []).map((e, i) => {
                   const locked = (e.infusionRank || 1) > (infusion.rank || 1);
-                  const text = t(e.effect);
+                  const text = currentText(e.effect, t);
                   const d = infusionType(text);
                   return (
                     <div key={i} className={cn("flex flex-col gap-1.5 rounded-lg border p-2.5", locked && "opacity-40")}>
@@ -139,7 +141,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                         ) : (
                           <Syringe className="size-4 text-primary" />
                         )}
-                        <span className="text-sm font-bold">{t(e.name)}</span>
+                        <span className="text-sm font-bold">{infusionName(e.name, t)}</span>
                         {locked ? (
                           <Lock className="ml-auto size-3.5 text-muted-foreground" />
                         ) : (
@@ -157,7 +159,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
           )}
 
           {magitech && (
-            <Block icon={Bot} title="Magitecnologia" badge={`Grau ${RANK_LABELS[mRank - 1]}`}>
+            <Block icon={Bot} title="Tecnomagia" badge={`Grau ${RANK_LABELS[mRank - 1]}`}>
               <div className="grid gap-2 lg:grid-cols-3">
                 {/* Controle */}
                 <div className="flex flex-col gap-2 rounded-lg border p-2.5">
@@ -165,7 +167,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                     <Bot className="size-4 text-primary" />
                     <span className="text-sm font-bold">{t("Magitech Override")}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">Teste Oposto 【AST + AST】 contra um constructo soldado próximo; controla até o fim da cena.</p>
+                  <p className="text-xs text-muted-foreground">Inimigo construto ou elemental não senciente com uma ou mais condições: ele se cura delas, o mestre revela a ficha e você escolhe uma ação que ele faz na hora.</p>
                   <div className="mt-auto"><UseButton id="override" cost={10} stat="mp" /></div>
                 </div>
 
@@ -199,12 +201,15 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                       <label className="flex items-center gap-1.5 text-xs">
                         <input type="checkbox" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
                       </label>
+                      <p className="text-[11px] text-muted-foreground">
+                        {handsEmpty ? "Mãos vazias: pode equipar na hora e fazer um ataque livre com ele." : "Pela regra, só dá para equipar na hora e atacar com as duas mãos vazias."}
+                      </p>
                       {hasCannon && (
                         <span className="text-[11px] text-muted-foreground">
                           Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
                         </span>
                       )}
-                      <div className="mt-auto"><UseButton id="cannon" cost={3} label="Criar" onUse={createCannon} /></div>
+                      <div className="mt-auto"><UseButton id="cannon" cost={2} label="Criar" onUse={createCannon} /></div>
                     </>
                   )}
                 </div>

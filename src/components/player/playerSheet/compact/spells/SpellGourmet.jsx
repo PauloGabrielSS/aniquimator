@@ -11,6 +11,7 @@ import { styled } from "@mui/system";
 import { useTranslate } from "../../../../../translation/translate";
 import { useCustomTheme } from "../../../../../hooks/useCustomTheme";
 import ReactMarkdown from "react-markdown";
+import { effectWithChoices } from "../../../../../libs/gourmetCookingData";
 
 const StyledTableCell = styled(TableCell)({ 
   padding: "2px 4px",
@@ -24,29 +25,7 @@ export default function SpellGourmet({ spell }) {
   const isDarkMode = theme.mode === "dark";
   const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
 
-  const renderEffectWithChoices = (effect, t) => {
-    let displayText = effect.effect;
-    if (!displayText || typeof displayText !== 'string') return "";
-
-    const choices = [
-      { type: "statusEffect", placeholder: t("gourmet_delicacy_effect_choose_all_statuses") },
-      { type: "statusEffect", placeholder: t("gourmet_delicacy_effect_choose_some_statuses") },
-      { type: "damageType", placeholder: t("gourmet_delicacy_effect_choose_damage_type") },
-      { type: "attribute", placeholder: t("gourmet_delicacy_effect_choose_attributte") }
-    ];
-    
-    choices.forEach(choice => {
-      const selectedValue = effect.customChoices?.[choice.type];
-      if (selectedValue) {
-        displayText = displayText.replace(
-          new RegExp(choice.placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-          selectedValue
-        );
-      }
-    });
-    
-    return <ReactMarkdown components={{ p: props => <span {...props} /> }}>{displayText}</ReactMarkdown>;
-  };
+  const renderEffectWithChoices = (effect, t) => <ReactMarkdown components={{ p: (props) => <span {...props} /> }}>{effectWithChoices(effect, t)}</ReactMarkdown>;
 
   // Convert cookbook effects to array
   let cookbookEffectsArray = [];

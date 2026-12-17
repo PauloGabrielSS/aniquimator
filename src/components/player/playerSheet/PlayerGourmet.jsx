@@ -20,11 +20,7 @@ import {
 } from "@mui/icons-material";
 import ReactMarkdown from "react-markdown";
 import { useCustomTheme } from "../../../hooks/useCustomTheme";
-import {
-  getStatusEffects,
-  getDamageTypes,
-  getAttributes,
-} from "../../../libs/gourmetCookingData";
+import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
 export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
@@ -65,58 +61,7 @@ export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
       .sort((a, b) => (a.spellName || "").localeCompare(b.spellName || ""));
   }, [player]);
 
-  const getEffectChoices = (effectText, t) => {
-    const choices = [];
-    if (!effectText || typeof effectText !== 'string') return choices;
-    
-    if (effectText.includes(t("gourmet_delicacy_effect_choose_all_statuses"))) {
-      choices.push({ type: "statusEffect", options: getStatusEffects(t) });
-    } else if (effectText.includes(t("gourmet_delicacy_effect_choose_some_statuses"))) {
-      choices.push({ type: "statusEffect", options: [t("dazed"), t("shaken"), t("slow"), t("weak")] });
-    }
-    
-    if (effectText.includes(t("gourmet_delicacy_effect_choose_damage_type"))) {
-      choices.push({ type: "damageType", options: getDamageTypes(t) });
-    }
-    
-    if (effectText.includes(t("gourmet_delicacy_effect_choose_attributte"))) {
-      choices.push({ type: "attribute", options: getAttributes(t) });
-    }
-    
-    return choices;
-  };
-
-  const renderEffectWithChoices = (effect, t) => {
-    const choices = getEffectChoices(effect.effect, t);
-    let displayText = effect.effect;
-    
-    choices.forEach(choice => {
-      const selectedValue = effect.customChoices?.[choice.type];
-      if (selectedValue) {
-        if (choice.type === "statusEffect") {
-          displayText = displayText.replace(
-            new RegExp(t("gourmet_delicacy_effect_choose_all_statuses").replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-            selectedValue
-          ).replace(
-            new RegExp(t("gourmet_delicacy_effect_choose_some_statuses").replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-            selectedValue
-          );
-        } else if (choice.type === "damageType") {
-          displayText = displayText.replace(
-            new RegExp(t("gourmet_delicacy_effect_choose_damage_type").replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-            selectedValue
-          );
-        } else if (choice.type === "attribute") {
-          displayText = displayText.replace(
-            new RegExp(t("gourmet_delicacy_effect_choose_attributte").replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-            selectedValue
-          );
-        }
-      }
-    });
-    
-    return <ReactMarkdown components={{ p: props => <span {...props} /> }}>{displayText}</ReactMarkdown>;
-  };
+  const renderEffectWithChoices = (effect, t) => <ReactMarkdown components={{ p: (props) => <span {...props} /> }}>{effectWithChoices(effect, t)}</ReactMarkdown>;
 
   return (
     <>

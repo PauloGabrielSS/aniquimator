@@ -13,7 +13,7 @@ export default function SpellErrataNotice({ player, setPlayer, isEditMode }) {
   return (
     <section className="tw mb-3 flex flex-col gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
       <p className="flex items-center gap-2 font-semibold">
-        <BookCheck className="size-4 text-amber-600 dark:text-amber-400" /> Feitiços revisados pelo Livro Básico
+        <BookCheck className="size-4 text-amber-600 dark:text-amber-400" /> Feitiços e módulos revisados pelos livros
       </p>
       {update.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">

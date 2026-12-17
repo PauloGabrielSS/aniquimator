@@ -19,7 +19,7 @@ export const SPELL_TYPE_LABELS = {
   "arcanist-rework": "Arcanos (revisados)",
   "tinkerer-alchemy": "Alquimia",
   "tinkerer-infusion": "Infusões",
-  "tinkerer-magitech": "Magitecnologia",
+  "tinkerer-magitech": "Tecnomagia",
   magichant: "Magicanto",
   symbol: "Símbolos",
   dance: "Danças",

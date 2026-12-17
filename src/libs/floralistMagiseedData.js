@@ -151,9 +151,10 @@ const magiseeds = [
   {
     name: "magiseed_remedy_lily",
     description: "magiseed_remedy_lily_desc",
-    rangeStart: 1,
+    rangeStart: 0,
     rangeEnd: 3,
     effects: {
+      0: "magiseed_remedy_lily_effect_0",
       1: "magiseed_remedy_lily_effect_1",
       2: "magiseed_remedy_lily_effect_2",
       3: "magiseed_remedy_lily_effect_3"
@@ -219,13 +220,11 @@ const magiseeds = [
   {
     name: "magiseed_wrathful_carnation",
     description: "magiseed_wrathful_carnation_desc",
-    rangeStart: 1,
-    rangeEnd: 4,
+    rangeStart: 0,
+    rangeEnd: 1,
     effects: {
-      1: "magiseed_wrathful_carnation_effect_1",
-      2: "magiseed_wrathful_carnation_effect_2",
-      3: "magiseed_wrathful_carnation_effect_3",
-      4: "magiseed_wrathful_carnation_effect_4"
+      0: "magiseed_wrathful_carnation_effect_0",
+      1: "magiseed_wrathful_carnation_effect_1"
     }
   },
   {

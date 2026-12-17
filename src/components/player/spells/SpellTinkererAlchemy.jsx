@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { currentText } from "../../../libs/savedTexts";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } from "lucide-react";
@@ -147,8 +148,8 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
                     anyIdx === i ? "border-solid border-emerald-500 bg-emerald-500/15 font-semibold" : "hover:bg-muted"
                   )}
                 >
-                  {t(e.effect)}
-                  <DamageChips text={t(e.effect)} />
+                  {currentText(e.effect, t)}
+                  <DamageChips text={currentText(e.effect, t)} />
                 </button>
               ))}
             </div>
@@ -156,8 +157,8 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
           {(tRow || eRow) && (
             <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
               <Sparkles className="mr-1 inline size-4 text-primary" />
-              <b>{tRow ? t(tRow.effect) : "…"}</b> {eRow ? t(eRow.effect) : "…"}
-              {eRow && <DamageChips text={t(eRow.effect)} className="mt-1.5" />}
+              <b>{tRow ? currentText(tRow.effect, t) : "…"}</b> {eRow ? currentText(eRow.effect, t) : "…"}
+              {eRow && <DamageChips text={currentText(eRow.effect, t)} className="mt-1.5" />}
             </div>
           )}
         </>
@@ -227,7 +228,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
                 <span className="w-14 shrink-0 rounded-md bg-sky-500/15 py-1 text-center text-xs font-bold tabular-nums text-sky-600 dark:text-sky-300">
                   {r.rangeFrom}–{r.rangeTo}
                 </span>
-                <span>{t(r.effect)}</span>
+                <span>{currentText(r.effect, t)}</span>
               </li>
             );
           })}
@@ -247,8 +248,8 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             {anyEffects.map((e, i) => (
               <span key={i} className={cn("flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs", e === eRow && "border-solid border-emerald-500 bg-emerald-500/10")}>
                 <span className="rounded bg-foreground px-1.5 py-px text-[10px] font-bold uppercase text-background">{t("Any")}</span>
-                {t(e.effect)}
-                <DamageChips text={t(e.effect)} />
+                {currentText(e.effect, t)}
+                <DamageChips text={currentText(e.effect, t)} />
               </span>
             ))}
           </div>
@@ -257,7 +258,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
           {effects
             .filter((e) => e.dieValue !== 0)
             .map((e, i) => {
-              const text = t(e.effect);
+              const text = currentText(e.effect, t);
               const hit = e === eRow;
               return (
                 <li

@@ -1,4 +1,5 @@
 import React from "react";
+import { currentText, infusionName } from "../../../libs/savedTexts";
 import { Lock, Syringe, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
@@ -51,7 +52,7 @@ export default function SpellTinkererInfusion({ infusion, onEdit, isEditMode }) 
             </PartTitle>
             <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2", locked && "opacity-45")}>
               {list.map((e, j) => {
-                const text = t(e.effect);
+                const text = currentText(e.effect, t);
                 const d = infusionType(text);
                 const color = d?.color;
                 return (
@@ -70,7 +71,7 @@ export default function SpellTinkererInfusion({ infusion, onEdit, isEditMode }) 
                           <Syringe className="size-4" />
                         </span>
                       )}
-                      <span className="font-bold">{t(e.name)}</span>
+                      <span className="font-bold">{infusionName(e.name, t)}</span>
                       {d && (
                         <span className="ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold" style={{ color, background: color + "1a" }}>
                           {d.label}

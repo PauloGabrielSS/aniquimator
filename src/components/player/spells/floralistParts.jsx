@@ -16,7 +16,8 @@ export const seedName = (s, t) => (isCustom(s) ? s.customName || "Magissemente p
 export const seedDesc = (s, t) => (isCustom(s) ? s.description || "" : t(s.description || `${s.name}_desc`));
 export function seedEffects(s) {
   const tpl = CATALOG.find((c) => c.name === s?.name);
-  return { ...(tpl?.effects || {}), ...(s?.effects || {}) };
+  // As do livro seguem sempre o catálogo; só as personalizadas usam o texto da ficha.
+  return tpl && !isCustom(s) ? tpl.effects : s?.effects || {};
 }
 const md = "text-sm leading-relaxed [&_p]:m-0 [&_strong]:text-foreground";
 

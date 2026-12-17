@@ -1,3 +1,5 @@
+import { currentText } from "./savedTexts";
+
 // Gourmet Cooking System Data
 export const getDelicacyEffects = (t) => [
   {
@@ -185,12 +187,12 @@ export const statusEffects = [
 
 // Damage types for delicacy effect options
 export const getDamageTypes = (t) => [
-  t("air"), t("bolt"), t("earth"), t("fire"), t("ice"), t("poison")
+  t("fire"), t("ice"), t("bolt"), t("earth"), t("poison")
 ];
 
 // Fallback for components that don't have access to translation function
 export const damageTypes = [
-  "air", "bolt", "earth", "fire", "ice", "poison"
+  "fire", "ice", "bolt", "earth", "poison"
 ];
 
 // Attributes for delicacy effect options
@@ -236,3 +238,26 @@ export default {
   rollIngredientTaste,
   getCombinationsWithTaste
 };
+
+const choiceMarks = (t) => [
+  { type: "statusEffect", mark: t("gourmet_delicacy_effect_choose_all_statuses"), options: getStatusEffects(t) },
+  { type: "damageType", mark: t("gourmet_delicacy_effect_choose_damage_type"), options: getDamageTypes(t) },
+  { type: "attribute", mark: t("gourmet_delicacy_effect_choose_attributte"), options: getAttributes(t) },
+];
+
+/** Escolhas que o texto da iguaria pede. Uma escolha já gravada fora da lista continua aparecendo. */
+export function getEffectChoices(text, t, saved = {}) {
+  const s = typeof text === "string" ? currentText(text, t) : "";
+  return choiceMarks(t)
+    .filter((c) => s.includes(c.mark))
+    .map(({ type, options }) => ({ type, options: saved[type] && !options.includes(saved[type]) ? [...options, saved[type]] : options }));
+}
+
+/** Texto da iguaria com as escolhas feitas no lugar de "(escolha…)". */
+export function effectWithChoices(effect, t) {
+  if (typeof effect?.effect !== "string") return "";
+  return choiceMarks(t).reduce((s, c) => {
+    const v = effect.customChoices?.[c.type];
+    return v ? s.split(c.mark).join(v) : s;
+  }, currentText(effect.effect, t));
+}

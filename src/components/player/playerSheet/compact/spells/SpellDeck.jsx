@@ -240,7 +240,7 @@ export default function SpellDeck({ spell, setPlayer, isEditMode }) {
         return t("ace_magic_flush_enriched", [25 + totalValue, suit.toLowerCase()]);
       }
       case "Blinding Flush": {
-        const isEven = totalValue % 2 === 0;
+        const isEven = highestValue % 2 === 0;
         return isEven ? t("ace_blinding_flush_desc_light_enriched", [15 + totalValue]) : t("ace_blinding_flush_desc_dark_enriched", [15 + totalValue]);
       }
       case "Full Status": {

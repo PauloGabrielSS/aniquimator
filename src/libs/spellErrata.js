@@ -50,6 +50,26 @@ function check(spell, t) {
   return o.rule && clean(spell.description) !== clean(description) ? { status: "edited", from: spell.name } : null;
 }
 
+// Módulos do Piloto também são copiados; estes tinham o valor errado no site.
+// nome: [campo, valor antigo, valor do livro, aviso]
+const OLD_MODULES = {
+  pilot_module_axe: ["damage", 0, 12, "dano 12"],
+  pilot_module_flamer: ["damage", 10, 8, "dano 8"],
+  pilot_module_esoteric: ["category", "Sword", "Arcane", "arma arcana"],
+  pilot_module_machine_gun: ["cumbersome", false, true, "ocupa as duas mãos"],
+};
+const isOldModule = (m) => {
+  const o = OLD_MODULES[m?.name];
+  if (!o) return false;
+  const now = typeof o[1] === "number" ? Number(m[o[0]]) || 0 : typeof o[1] === "boolean" ? !!m[o[0]] : m[o[0]];
+  return now === o[1];
+};
+const fixModule = (m) => {
+  if (!isOldModule(m)) return m;
+  const [field, , value] = OLD_MODULES[m.name];
+  return { ...m, [field]: value, ...(field === "cumbersome" && m.equipped ? { equippedSlot: "both" } : {}) };
+};
+
 /** Feitiços da ficha feitos na versão antiga. */
 export function outdatedSpells(player, t) {
   const out = { update: [], edited: [] };
@@ -57,6 +77,12 @@ export function outdatedSpells(player, t) {
     (c.spells || []).forEach((s) => {
       const r = check(s, t);
       if (r) out[r.status].push(r);
+      (s?.vehicles || []).forEach((v) =>
+        (v.modules || []).filter(isOldModule).forEach((m) => {
+          const name = `${t(m.name)} (módulo: ${OLD_MODULES[m.name][3]})`;
+          out.update.push({ status: "update", from: name, next: { name } });
+        })
+      );
     })
   );
   return out;
@@ -68,7 +94,8 @@ export const updateOldSpells = (player, t) => ({
     ...c,
     spells: (c.spells || []).map((s) => {
       const r = check(s, t);
-      return r?.status === "update" ? r.next : s;
+      if (r?.status === "update") return r.next;
+      return s?.vehicles ? { ...s, vehicles: s.vehicles.map((v) => ({ ...v, modules: (v.modules || []).map(fixModule) })) } : s;
     }),
   })),
 });

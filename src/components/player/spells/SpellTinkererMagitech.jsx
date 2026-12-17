@@ -29,7 +29,7 @@ function WeaponLine({ text }) {
 
 const TIERS = [
   { icon: Bot, title: "Magitech Override", keys: ["MagitechOverride_desc"], tag: "Ação · 10 PM" },
-  { icon: Crosshair, title: "Magicannon", keys: ["Magicannon_desc1", "Magicannon_desc2"], tag: "Inventário · 3 PI" },
+  { icon: Crosshair, title: "Magicannon", keys: ["Magicannon_desc1", "Magicannon_desc2"], tag: "Inventário · 2 PI" },
   { icon: Orbit, title: "Magispheres", keys: ["Magispheres_desc1", "Magispheres_desc2", "Magispheres_desc3"], tag: "Inventário · 2 PI" },
 ];
 
@@ -42,7 +42,7 @@ export default function SpellTinkererMagitech({ magitech, onEdit, isEditMode }) 
     <div className="tw flex flex-col gap-4">
       <HowItWorks>
         <p className="text-sm">
-          Cada grau de Magitecnologia libera uma habilidade nova e mantém as anteriores. As Magisferas usam os feitiços que
+          Cada grau de Tecnomagia libera uma habilidade nova e mantém as anteriores. As Magisferas usam os feitiços que
           você adicionar abaixo, marcados como magisfera.
         </p>
       </HowItWorks>
