@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { GripVertical, Loader2, Lock, SearchX } from "lucide-react";
+import { GripVertical, Loader2, Lock, Radio, SearchX, Undo2 } from "lucide-react";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
+import { closeBattle, publishBattle } from "@local-db/battles";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import BattleHeader from "../../components/combatSim/BattleHeader";
@@ -13,6 +15,7 @@ import CombatLog from "../../components/combatSim/CombatLog";
 import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
+import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
 import NpcSelector from "../../components/combatSim/NpcSelector";
 import PartyPanel from "../../components/combatSim/PartyPanel";
@@ -22,6 +25,7 @@ import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
 import { npcLabel, turnCount, villainUltima } from "../../libs/combat";
+import { battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcMP } from "../../libs/npcs";
 import { useCombatSettings } from "../../stores/combatSimSettingsStore";
 import { t } from "../../translation/translate";
@@ -29,6 +33,7 @@ import { globalConfirm } from "../../utility/globalConfirm";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
+const MAX_UNDO = 30;
 
 export default function CombatSimulator() {
   const [user, loading] = useAuthState(auth);
@@ -96,10 +101,51 @@ function CombatSim({ id, user, onDirty }) {
   const readOnly = !!enc && enc.uid !== user.uid;
 
   /* ---------- Salvar ---------- */
+  // O encontro mais novo, mesmo antes do próximo render (uma ação faz várias mudanças).
+  const latest = useRef(null);
+  latest.current = enc;
+  const step = useRef(null); // ação em andamento que poderá ser desfeita
+  const [undo, setUndo] = useState([]);
   const change = (fn) => {
-    if (readOnly) return;
-    setEnc((e) => ({ ...e, ...fn(e) }));
+    if (readOnly || !latest.current) return;
+    const e = latest.current;
+    const patch = fn(e);
+    if (step.current) for (const k of Object.keys(patch)) if (!(k in step.current.before)) step.current.before[k] = e[k];
+    latest.current = { ...e, ...patch };
+    setEnc(latest.current);
     setDirty(true);
+  };
+  /** Faz uma ação que o botão Desfazer sabe voltar por inteiro. */
+  const act = (label, fn) => {
+    if (step.current || readOnly) return fn();
+    step.current = { label, before: {}, logs: [] };
+    try {
+      return fn();
+    } finally {
+      const done = step.current;
+      step.current = null;
+      if (Object.keys(done.before).some((k) => k !== "logs") || done.cleared) setUndo((u) => [...u, done].slice(-MAX_UNDO));
+    }
+  };
+  const undoLast = () => {
+    const last = undo.at(-1);
+    if (!last || readOnly) return;
+    setUndo(undo.slice(0, -1));
+    change((e) => {
+      const { logs, ...back } = last.before;
+      if (back.selectedNPCs) {
+        // Notas, apelido e o olho de esconder não fazem parte da ação: ficam como estão.
+        const cur = new Map((e.selectedNPCs || []).map((r) => [r.combatId, r.combatStats]));
+        back.selectedNPCs = back.selectedNPCs.map((r) => {
+          const c = cur.get(r.combatId);
+          return c ? { ...r, combatStats: { ...r.combatStats, notes: c.notes, combatNotes: c.combatNotes, hidden: c.hidden } } : r;
+        });
+      }
+      if (back.clocks) back.clocks = back.clocks.map((c) => ({ ...c, public: (e.clocks || []).find((x) => x.name === c.name)?.public ?? c.public }));
+      const mine = new Set(last.logs.map((l) => `${l.timestamp}|${l.text}`));
+      return { ...back, logs: last.cleared ? logs : (e.logs || []).filter((l) => !mine.has(`${l.timestamp}|${l.text}`)) };
+    });
+    toast(`Desfeito: ${last.label}`);
   };
   const save = (e) => {
     const now = new Date();
@@ -165,6 +211,7 @@ function CombatSim({ id, user, onDirty }) {
   const addLog = (text, value1 = null, value2 = null, value3 = null, value4 = null, value5 = null) => {
     if (s.hideLogs) return;
     const entry = { text, timestamp: Date.now(), value1, value2, value3, value4, value5 };
+    step.current?.logs.push(entry);
     change((e) => ({ logs: [...(e.logs || []), entry].slice(-MAX_LOGS) }));
   };
 
@@ -179,30 +226,39 @@ function CombatSim({ id, user, onDirty }) {
       return;
     }
     const ultima = villainUltima(npc.villain);
-    const combatStats = { notes: "", currentHp: calcHP(npc), currentMp: calcMP(npc), turns: Array(turnCount(npc.rank)).fill(false), statusEffects: [], ...(ultima !== null && { ultima }) };
-    change((e) => ({ selectedNPCs: [...(e.selectedNPCs || []), { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats }] }));
-    if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
+    // Com a mesa olhando, o NPC entra escondido: o mestre mostra quando quiser.
+    const combatStats = { notes: "", currentHp: calcHP(npc), currentMp: calcMP(npc), turns: Array(turnCount(npc.rank)).fill(false), statusEffects: [], ...(ultima !== null && { ultima }), ...(enc.live && { hidden: true }) };
+    act(`${npc.name} entrou`, () => {
+      change((e) => ({ selectedNPCs: [...(e.selectedNPCs || []), { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats }] }));
+      if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
+    });
   };
   const removeNpc = async (combatId, auto = false) => {
     if (s.askBeforeRemoveNpc && !auto && !(await globalConfirm(t("combat_sim_remove_npc_confirm")))) return;
     const npc = npcs.find((n) => n.combatId === combatId);
-    change((e) => ({ selectedNPCs: e.selectedNPCs.filter((r) => r.combatId !== combatId) }));
+    act(`${npc?.name || "NPC"} saiu`, () => {
+      change((e) => ({ selectedNPCs: e.selectedNPCs.filter((r) => r.combatId !== combatId) }));
+      if (npc?.id && s.logNpcRemoved) addLog("combat_sim_log_npc_removed", npcLabel(npc));
+    });
     setSelectedId((v) => (v === combatId ? null : v));
-    if (npc?.id && s.logNpcRemoved) addLog("combat_sim_log_npc_removed", npcLabel(npc));
   };
   const sortNpcs = (list) =>
-    change((e) => {
-      const byId = new Map(e.selectedNPCs.map((r) => [r.combatId, r]));
-      return { selectedNPCs: list.map((n) => byId.get(n.combatId)).filter(Boolean) };
-    });
+    act("ordem dos NPCs", () =>
+      change((e) => {
+        const byId = new Map(e.selectedNPCs.map((r) => [r.combatId, r]));
+        return { selectedNPCs: list.map((n) => byId.get(n.combatId)).filter(Boolean) };
+      })
+    );
 
   /* ---------- Rodadas e turnos ---------- */
   const setTurns = (combatId, turns) => {
     const npc = npcs.find((n) => n.combatId === combatId);
     if (!npc) return;
-    patchNpc(combatId, { turns });
     const count = (l) => l.filter(Boolean).length;
-    if (s.logTurnChecked && count(turns) > count(npc.combatStats.turns)) addLog("combat_sim_log_turn_checked", npcLabel(npc), count(turns));
+    act(`turno de ${npc.name}`, () => {
+      patchNpc(combatId, { turns });
+      if (s.logTurnChecked && count(turns) > count(npc.combatStats.turns)) addLog("combat_sim_log_turn_checked", npcLabel(npc), count(turns));
+    });
   };
   const markTurn = (combatId) => {
     const turns = npcs.find((n) => n.combatId === combatId)?.combatStats.turns || [];
@@ -210,15 +266,15 @@ function CombatSim({ id, user, onDirty }) {
     if (i >= 0) setTurns(combatId, turns.map((x, j) => x || j === i));
   };
   // Nova rodada: todo mundo volta a poder agir.
-  const goToRound = (step, log, freshTurns = false) => {
-    const round = Math.max(1, (enc.round || 1) + step);
+  const goToRound = (by, log, freshTurns = false) => act("rodada", () => {
+    const round = Math.max(1, (enc.round || 1) + by);
     change((e) => ({
       round,
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
       ...(freshTurns && { selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
-  };
+  });
   const updateParty = (party) => {
     if (readOnly) return;
     setEnc((e) => ({ ...e, party }));
@@ -228,7 +284,8 @@ function CombatSim({ id, user, onDirty }) {
   /* ---------- PV, PM, condições e Ultima ---------- */
   const [stat, setStat] = useState(null);
   const openStat = (type, npc) => !readOnly && setStat({ npc, stat: type });
-  const applyStat = ({ npc, stat: type, delta, type: damage }) => {
+  const applyStat = (hit) => act(`${hit.stat === "HP" ? "PV" : "PM"} de ${hit.npc.name}`, () => changeStat(hit));
+  const changeStat = ({ npc, stat: type, delta, type: damage }) => {
     const hp = type === "HP";
     const before = hp ? npc.combatStats.currentHp : npc.combatStats.currentMp;
     const after = Math.max(0, Math.min(hp ? calcHP(npc) : calcMP(npc), before + delta));
@@ -244,16 +301,16 @@ function CombatSim({ id, user, onDirty }) {
       if (s.autoRemoveNPCFaint) removeNpc(npc.combatId, true);
     }
   };
-  const toggleStatus = (npc, status) => {
+  const toggleStatus = (npc, status) => act(`condição de ${npc.name}`, () => {
     const list = npc.combatStats.statusEffects || [];
     const on = list.includes(status);
     patchNpc(npc.combatId, { statusEffects: on ? list.filter((x) => x !== status) : [...list, status] });
     if (on ? s.logStatusEffectRemoved : s.logStatusEffectAdded) addLog(on ? "combat_sim_log_status_effect_removed" : "combat_sim_log_status_effect_added", npcLabel(npc), null, status);
-  };
-  const changeUltima = (step) => {
-    patchNpc(selected.combatId, { ultima: Math.max(0, Math.min(30, (selected.combatStats.ultima || 0) + step)) });
-    if (step < 0 && s.logUsedUltimaPoint) addLog("combat_sim_log_used_ultima_point", npcLabel(selected));
-  };
+  });
+  const changeUltima = (by) => act("Pontos Ultima", () => {
+    patchNpc(selected.combatId, { ultima: Math.max(0, Math.min(30, (selected.combatStats.ultima || 0) + by)) });
+    if (by < 0 && s.logUsedUltimaPoint) addLog("combat_sim_log_used_ultima_point", npcLabel(selected));
+  });
 
   /* ---------- Relógios e anotações ---------- */
   const [clocksOpen, setClocksOpen] = useState(false);
@@ -263,23 +320,124 @@ function CombatSim({ id, user, onDirty }) {
     addLog(key, "--isClock--", { name: clock.name, current: (state || []).filter(Boolean).length, max: clock.sections });
   const setClock = (i, state) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, state } : c)) }));
   const addClock = (clock) => {
-    change((e) => ({ clocks: [...(e.clocks || []), clock] }));
-    if (s.logClockAdded) logClock("combat_sim_log_clock_added", clock);
+    act(`relógio ${clock.name}`, () => {
+      change((e) => ({ clocks: [...(e.clocks || []), clock] }));
+      if (s.logClockAdded) logClock("combat_sim_log_clock_added", clock);
+    });
   };
   const fillClock = (i, state) => {
-    setClock(i, state);
-    if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", clocks[i], state);
+    act(`relógio ${clocks[i].name}`, () => {
+      setClock(i, state);
+      if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", clocks[i], state);
+    });
   };
   const resetClock = (i) => {
     const state = Array(clocks[i].sections).fill(false);
-    setClock(i, state);
-    if (s.logClockReset) logClock("combat_sim_log_clock_reset", clocks[i], state);
+    act(`relógio ${clocks[i].name}`, () => {
+      setClock(i, state);
+      if (s.logClockReset) logClock("combat_sim_log_clock_reset", clocks[i], state);
+    });
   };
   const removeClock = async (i) => {
     if (s.askBeforeRemoveClock && !(await globalConfirm(t("combat_sim_remove_clock_confirm")))) return;
-    change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }));
-    if (s.logClockRemoved) logClock("combat_sim_log_clock_removed", clocks[i]);
+    act(`relógio ${clocks[i].name}`, () => {
+      change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }));
+      if (s.logClockRemoved) logClock("combat_sim_log_clock_removed", clocks[i]);
+    });
   };
+
+  /* ---------- Aberto para a mesa ---------- */
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [liveBusy, setLiveBusy] = useState(false);
+  const saveLive = (live) => {
+    latest.current = { ...latest.current, live };
+    setEnc(latest.current);
+    updateDoc(ref, { live }).catch((e) => console.error(e));
+  };
+  const live = !readOnly && source ? enc?.live : null;
+  const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live)) : "";
+  const sent = useRef(""); // último retrato que chegou ao servidor
+  const pushing = useRef(null);
+  const push = useRef(null);
+  push.current = async () => {
+    if (pushing.current || !live || sent.current === snapshot) return;
+    const body = snapshot;
+    pushing.current = publishBattle(live.groupId, id, JSON.parse(body));
+    try {
+      await pushing.current;
+      sent.current = body;
+    } catch (e) {
+      if (e.status === 409 || e.status === 403 || e.status === 404) {
+        saveLive(null);
+        toast("O combate não está mais aberto para a mesa.");
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 4000)); // sem conexão: tenta de novo
+    } finally {
+      pushing.current = null;
+    }
+    push.current?.(); // mudou enquanto enviava
+  };
+  useEffect(() => {
+    if (!snapshot) return undefined;
+    const timer = setTimeout(() => push.current?.(), 400);
+    return () => clearTimeout(timer);
+  }, [snapshot]);
+  // Saiu da tela logo depois de mexer: manda o que faltava.
+  useEffect(
+    () => () => {
+      const last = push.current;
+      push.current = null;
+      Promise.resolve(pushing.current).catch(() => {}).then(() => last?.());
+    },
+    []
+  );
+  const openLive = async (next) => {
+    setLiveBusy(true);
+    try {
+      const snap = battleSnapshot(enc, npcs, next);
+      await publishBattle(next.groupId, id, snap, true);
+      sent.current = JSON.stringify(snap);
+      saveLive(next);
+      toast.success("Combate aberto para a mesa");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+  const endLive = async () => {
+    setLiveBusy(true);
+    try {
+      const { groupId } = enc.live;
+      await pushing.current?.catch?.(() => {});
+      await closeBattle(groupId, id);
+      sent.current = "";
+      saveLive(null);
+      setLiveOpen(false);
+      toast.success("Combate encerrado para a mesa");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+  const toggleHidden = (npc) => patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
+  const toggleClock = (i) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, public: !c.public } : c)) }));
+
+  // Ctrl+Z desfaz, menos dentro de campos de texto e com janela aberta.
+  const undoRef = useRef(null);
+  undoRef.current = undoLast;
+  useEffect(() => {
+    const key = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+      if (e.target.closest?.("input, textarea, [contenteditable]") || document.querySelector("[role=dialog]")) return;
+      e.preventDefault();
+      undoRef.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   /* ---------- Tela ---------- */
   const [draft, setDraft] = useState(null); // nome em edição
@@ -347,6 +505,18 @@ function CombatSim({ id, user, onDirty }) {
         isAutoSaveEnabled={s.autosaveEnabled}
         lastAutoSaved={savedAt}
         isDirty={dirty}
+        actions={
+          !readOnly && (
+            <>
+              <Button variant="outline" size="icon" disabled={!undo.length} onClick={undoLast} aria-label="Desfazer" title={undo.length ? `Desfazer: ${undo.at(-1).label}` : "Nada para desfazer"}>
+                <Undo2 />
+              </Button>
+              <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
+                {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
+              </Button>
+            </>
+          )
+        }
       />
       <PartyPanel party={party} onChange={updateParty} readOnly={readOnly} />
       {isMobile && !readOnly && selector}
@@ -366,8 +536,10 @@ function CombatSim({ id, user, onDirty }) {
             onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
             onClocks={() => setClocksOpen(true)}
             onNotes={() => setNotesOpen(true)}
+            live={!!enc.live}
+            onToggleHidden={readOnly ? null : toggleHidden}
           />
-          {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => change(() => ({ logs: [] }))} readOnly={readOnly} />}
+          {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
         </section>
         {selected && !isMobile && (
           <div
@@ -395,7 +567,7 @@ function CombatSim({ id, user, onDirty }) {
           width={`${width}%`}
           readOnly={readOnly}
           onClose={() => setSelectedId(null)}
-          onPatch={(patch) => patchNpc(selected.combatId, patch)}
+          onPatch={(patch) => ("currentMp" in patch ? act(`PM de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
           onStat={openStat}
           onStatus={toggleStatus}
           onUltima={changeUltima}
@@ -418,6 +590,7 @@ function CombatSim({ id, user, onDirty }) {
         onReset={resetClock}
         onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])}
       />
+      {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={endLive} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       <GeneralNotesDialog
         open={notesOpen}
         onClose={() => setNotesOpen(false)}

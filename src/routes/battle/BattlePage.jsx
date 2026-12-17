@@ -1,0 +1,212 @@
+import React from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { Backpack, Check, Droplet, FileText, Heart, HeartCrack, Loader2, Skull, Swords, WifiOff } from "lucide-react";
+import Layout from "@/components/Layout";
+import { EmptyState } from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useBattle } from "@local-db/battles";
+import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
+import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
+import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
+import { statusName } from "@/libs/combat";
+import { HEALTH, healthOf } from "@/libs/liveBattle";
+
+const TONE = {
+  ok: ["bg-emerald-500", "text-emerald-700 dark:text-emerald-300", 100],
+  hurt: ["bg-amber-500", "text-amber-700 dark:text-amber-300", 75],
+  crisis: ["bg-rose-500", "text-rose-700 dark:text-rose-300", 40],
+  down: ["bg-muted-foreground/40", "text-muted-foreground", 0],
+};
+
+const CONDS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
+function Conds({ list }) {
+  const on = CONDS.filter((c) => list?.includes(c));
+  if (!on.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {on.map((c) => {
+        const Icon = CONDITION_ICON[c];
+        return (
+          <span key={c} className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+            <Icon className="size-3" /> {statusName(c)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function Portrait({ img, name, down, className }) {
+  return (
+    <span className={cn("relative shrink-0 overflow-hidden rounded-xl bg-muted", className)}>
+      {img ? (
+        <span className={cn("absolute inset-0 bg-cover bg-center", down && "grayscale")} style={{ backgroundImage: `url("${img}")` }} />
+      ) : (
+        <span className="grid size-full place-items-center text-sm font-bold text-muted-foreground">{(name || "?").slice(0, 2).toUpperCase()}</span>
+      )}
+      {down && (
+        <span className="absolute inset-0 grid place-items-center bg-black/45 text-white"><Skull className="size-5" /></span>
+      )}
+    </span>
+  );
+}
+
+/** Quem já agiu: uma marca por turno da rodada. */
+function Turns({ turns }) {
+  if (!turns?.length) return null;
+  const left = turns.filter((x) => !x).length;
+  const done = !left;
+  return (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", done ? "bg-muted text-muted-foreground" : "bg-primary/12 text-primary")}>
+      {done ? <><Check className="size-3" /> Já agiu</> : turns.length > 1 ? (left > 1 ? `Faltam ${left} turnos` : "Falta 1 turno") : "Vai agir"}
+    </span>
+  );
+}
+
+const anim = { layout: true, initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.97 }, transition: { duration: 0.25 } };
+
+function Enemy({ n }) {
+  const [bar, text, rough] = TONE[n.state] || TONE.ok;
+  const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
+  return (
+    <motion.li {...anim} className={cn("flex list-none gap-3 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60")}>
+      <Portrait img={n.img} name={n.name} down={n.state === "down"} className="size-16" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex items-start gap-2">
+          <p className="m-0 min-w-0 flex-1 break-words text-sm font-semibold leading-tight">
+            {n.name}
+            {n.note && <span className="ml-1 font-normal text-primary">{n.note}</span>}
+          </p>
+          {n.state !== "down" && <Turns turns={n.turns} />}
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className={cn("h-full rounded-full transition-[width] duration-700", bar)} style={{ width: `${pct}%` }} />
+        </div>
+        <p className={cn("m-0 flex items-center gap-1 text-xs font-semibold", text)}>
+          {n.state === "crisis" && <HeartCrack className="size-3.5" />}
+          {HEALTH[n.state]}
+          {n.hp && <span className="ml-auto tabular-nums text-foreground">{n.hp[0]}<span className="font-normal text-muted-foreground">/{n.hp[1]} PV</span></span>}
+        </p>
+        <Conds list={n.conds} />
+      </div>
+    </motion.li>
+  );
+}
+
+const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Backpack, "#059669"]];
+
+function Ally({ m, c, onOpen }) {
+  const v = m.state?.v;
+  const health = v?.hp ? healthOf(v.hp[0], v.hp[1]) : null;
+  return (
+    <motion.li {...anim} className={cn("flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50")}>
+      <div className="flex items-center gap-2.5">
+        <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} className="size-11" />
+        <div className="min-w-0 flex-1">
+          <p className="m-0 break-words text-sm font-semibold leading-tight">{c?.name || "Personagem"}</p>
+          {m.mine && <p className="m-0 text-[11px] font-medium text-primary">Seu personagem</p>}
+          {!m.mine && health === "crisis" && <p className="m-0 text-[11px] font-semibold text-rose-600 dark:text-rose-400">Em crise</p>}
+        </div>
+        <Turns turns={[m.acted]} />
+      </div>
+      {v && (
+        <div className="flex flex-col gap-1">
+          {VITALS.filter(([k]) => v[k]).map(([k, label, Icon, color]) => (
+            <div key={k} className="flex items-center gap-1.5 text-xs" title={label}>
+              <Icon className="size-3.5 shrink-0" style={{ color }} />
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.min(100, (v[k][0] / v[k][1]) * 100)}%`, background: color }} />
+              </span>
+              <span className="w-14 shrink-0 text-right font-semibold tabular-nums">{v[k][0]}<span className="font-normal text-muted-foreground">/{v[k][1]}</span></span>
+            </div>
+          ))}
+        </div>
+      )}
+      <Conds list={m.state?.c} />
+      {m.mine && <Button size="sm" variant="outline" onClick={onOpen}><FileText /> Abrir a ficha</Button>}
+    </motion.li>
+  );
+}
+
+const Title = ({ children, count }) => (
+  <h2 className="m-0 mb-2 flex items-center gap-1.5 text-sm font-semibold">
+    {children} <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{count}</span>
+  </h2>
+);
+
+/** O combate como os jogadores veem: só acompanha, quem controla é o mestre. */
+export default function BattlePage() {
+  const { groupId } = useParams();
+  const navigate = useNavigate();
+  const { group, loaded: groupLoaded } = useGroup(groupId);
+  const { battle, loaded, offline } = useBattle(groupId);
+  const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
+  const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Ir para o grupo" : "Ver meus grupos"}</Button>;
+
+  if (!GROUPS_AVAILABLE || (groupLoaded && !group))
+    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está neste grupo" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
+  if (!loaded)
+    return <Layout><div className="tw grid place-items-center py-20 text-muted-foreground" role="status" aria-label="Carregando"><Loader2 className="size-7 animate-spin" /></div></Layout>;
+  if (!battle)
+    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Nenhum combate agora" description="Quando o mestre abrir um combate para a mesa, ele aparece aqui sozinho." action={back} /></div></Layout>;
+
+  const party = [...battle.party].filter((m) => chars.has(m.id)).sort((a, b) => Number(b.mine) - Number(a.mine));
+  return (
+    <Layout>
+      <div className="tw flex flex-col gap-5 pb-8">
+        <header className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 break-words text-lg font-bold leading-tight">{battle.title}</h1>
+            <p className="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              {offline ? (
+                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><WifiOff className="size-3.5" /> Sem conexão, tentando de novo</span>
+              ) : (
+                <><span className="size-2 rounded-full bg-emerald-500" /> Ao vivo</>
+              )}
+              {group && <span className="truncate">· {group.name}</span>}
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="m-0 text-[11px] font-medium text-muted-foreground">Rodada</p>
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.p key={battle.round} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} className="m-0 text-2xl font-bold leading-none tabular-nums">{battle.round}</motion.p>
+            </AnimatePresence>
+          </div>
+        </header>
+
+        {party.length > 0 && (
+          <section>
+            <Title count={party.length}>Aliados</Title>
+            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence initial={false}>
+                {party.map((m) => <Ally key={m.id} m={m} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
+              </AnimatePresence>
+            </ul>
+          </section>
+        )}
+
+        <section>
+          <Title count={battle.npcs.length}>Adversários</Title>
+          {battle.npcs.length ? (
+            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              <AnimatePresence initial={false}>{battle.npcs.map((n) => <Enemy key={n.key} n={n} />)}</AnimatePresence>
+            </ul>
+          ) : (
+            <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém à vista.</p>
+          )}
+        </section>
+
+        {battle.clocks.length > 0 && (
+          <section>
+            <Title count={battle.clocks.length}>Relógios</Title>
+            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              {battle.clocks.map((c, i) => <li key={i} className="list-none"><ProgressClock clock={{ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, j) => j < c.filled) }} /></li>)}
+            </ul>
+          </section>
+        )}
+      </div>
+    </Layout>
+  );
+}

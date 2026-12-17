@@ -3,6 +3,7 @@
 
 import { CLOUD } from "./config";
 import { api, getSession } from "./session";
+import { setLiveBattles } from "./battles";
 
 const BEAT_MS = 25 * 1000;
 const IDLE_MS = 5 * 60 * 1000; // sem mexer por 5 min = ausente
@@ -21,7 +22,7 @@ function beat(force = false) {
   if (!force && state === lastSent && Date.now() - lastSentAt < BEAT_MS - 1000) return;
   lastSent = state;
   lastSentAt = Date.now();
-  api("POST", "/api/presence", { state }, { timeoutMs: 15000 }).catch(() => {});
+  api("POST", "/api/presence", { state }, { timeoutMs: 15000 }).then((r) => setLiveBattles(r?.battles), () => {});
 }
 
 export function startPresence() {

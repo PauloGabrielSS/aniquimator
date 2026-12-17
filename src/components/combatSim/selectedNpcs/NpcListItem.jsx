@@ -1,7 +1,7 @@
 import React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, GripVertical, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -54,6 +54,8 @@ export default function NpcListItem({
   handleHpMpClick,
   selectedNPCs,
   useDragAndDrop,
+  live,
+  onToggleHidden,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
@@ -65,6 +67,7 @@ export default function NpcListItem({
   const crisis = !down && hp <= Math.floor(maxHp / 2);
   const done = turns.length > 0 && turns.every(Boolean);
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
+  const hidden = !!npc.combatStats?.hidden;
   const statuses = (npc.combatStats?.statusEffects || []).filter(Boolean);
 
   return (
@@ -115,6 +118,11 @@ export default function NpcListItem({
           {npc.combatStats?.combatNotes && (
             <span className="truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary">【{npc.combatStats.combatNotes}】</span>
           )}
+          {live && npc.id && hidden && (
+            <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para mostrar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">
+              <EyeOff className="size-3" /> Escondido
+            </button>
+          )}
           {crisis && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
@@ -151,13 +159,18 @@ export default function NpcListItem({
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuItem disabled={index === 0} onSelect={() => handleMoveUp(npc.combatId)}>
                   <ArrowUp /> Subir na ordem
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
                   <ArrowDown /> Descer na ordem
                 </DropdownMenuItem>
+                {live && onToggleHidden && (
+                  <DropdownMenuItem onSelect={() => onToggleHidden(npc)}>
+                    {hidden ? <Eye /> : <EyeOff />} {hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={() => handleRemoveNPC(npc.combatId)}>
                   <Trash2 /> Tirar do encontro

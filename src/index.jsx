@@ -25,6 +25,7 @@ import {
   ThemeProvider as AppThemeProvider,
   useThemeContext,
 } from "./ThemeContext";
+import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import ErrorBoundary from "./ErrorBoundary";
 import LoginGate from "./components/auth/LoginGate";
 import LoadingPage from "./components/common/LoadingPage";
@@ -76,6 +77,7 @@ const Roller = React.lazy(() => import("./routes/roller/roller"));
 const Groups = React.lazy(() => import("./routes/groups/Groups"));
 const GroupPage = React.lazy(() => import("./routes/groups/GroupPage"));
 const JoinGroup = React.lazy(() => import("./routes/groups/JoinGroup"));
+const BattlePage = React.lazy(() => import("./routes/battle/BattlePage"));
 const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
 const DownloadPage = React.lazy(() => import("./routes/desktop/Download"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
@@ -99,6 +101,7 @@ const App = () => {
         <HashRouter>
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
+          <LiveBattleNotice />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -131,6 +134,14 @@ const App = () => {
                 element={
                   <Suspense fallback={<LoadingPage />}>
                     <GroupPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/battle/:groupId"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <BattlePage />
                   </Suspense>
                 }
               />

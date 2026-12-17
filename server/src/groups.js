@@ -107,6 +107,9 @@ const SQL = {
     FROM docs d
     WHERE d.collection = 'player-personal' AND NOT d.deleted
       AND jsonb_typeof(d.data->'groups') = 'array' AND d.data->'groups' ? $1`,
+  // Não mexe em updated_at: muda a toda hora e não é dado do grupo.
+  saveBattle: `UPDATE groups SET battle = $2::jsonb WHERE id = $1`,
+  loadBattles: `SELECT id, battle FROM groups WHERE battle IS NOT NULL`,
   setMoment: `UPDATE groups SET moments = moments || $2::jsonb, effects = $3::jsonb, updated_at = $4 WHERE id = $1 RETURNING id`,
   setEffects: `UPDATE groups SET effects = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -473,6 +476,14 @@ export function createGroupStore(pool, docsSql) {
 
     async setMoment(groupId, moment, effects) {
       await q(SQL.setMoment, [groupId, JSON.stringify(moment), JSON.stringify(effects), now()]);
+    },
+
+    async saveBattle(groupId, battle) {
+      await q(SQL.saveBattle, [groupId, battle ? JSON.stringify(battle) : null]);
+    },
+
+    async loadBattles() {
+      return (await q(SQL.loadBattles)).rows;
     },
 
     async setEffects(groupId, effects) {

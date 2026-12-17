@@ -5,6 +5,7 @@ const PAGES = [
   [/^\/pc-gallery/, () => "Escolhendo um personagem"],
   [/^\/npc-gallery\/[^/]+/, () => "Criando um NPC"], // sem nome: pode ser surpresa do mestre
   [/^\/(npc-gallery|npc-compedium)/, () => "Vendo NPCs"],
+  [/^\/battle/, () => "Em combate com a mesa"],
   [/^\/combat-sim\/[^/]+/, () => "Conduzindo um combate"],
   [/^\/combat-sim/, () => "Preparando combates"],
   [/^\/(groups|join)/, () => "No grupo da mesa"],

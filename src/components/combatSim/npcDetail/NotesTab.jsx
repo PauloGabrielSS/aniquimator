@@ -17,7 +17,7 @@ export default function NotesTab({ npc, onChange, addLog, hideLogs }) {
   };
   return (
     <div className="space-y-4">
-      <Field label="Apelido no combate" hint="Aparece ao lado do nome. Ajuda quando há NPCs repetidos.">
+      <Field label="Apelido no combate" hint="Aparece ao lado do nome. Ajuda quando há NPCs repetidos. Os jogadores também veem, se o combate estiver aberto para a mesa.">
         <Input value={npc.combatStats?.combatNotes || ""} maxLength={50} placeholder="Ex.: o da esquerda" onChange={(e) => onChange({ combatNotes: e.target.value })} />
       </Field>
       <Field label="Anotações">

@@ -32,6 +32,7 @@ import {
   doc,
 } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
+import { closeBattle } from "@local-db/battles";
 
 // Quantos encontros cada pessoa pode guardar.
 const MAX_ENCOUNTERS = 50;
@@ -106,6 +107,8 @@ const CombatSimEncounters = ({ user }) => {
 
     const docRef = doc(firestore, "encounters", id);
     try {
+      const live = encounters.find((x) => x.id === id)?.live;
+      if (live) closeBattle(live.groupId, id).catch(() => {});
       await deleteDoc(docRef);
       closeCharTab(`combat:${id}`);
       toast.success(t("combat_sim_encounter_deleted"));
@@ -144,6 +147,7 @@ const CombatSimEncounters = ({ user }) => {
     if (full) return;
     const copy = { ...enc };
     delete copy.id;
+    delete copy.live; // a cópia não abre para a mesa sozinha
     const now = new Date().toISOString();
     try {
       await addDoc(collection(firestore, "encounters"), {

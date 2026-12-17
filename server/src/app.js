@@ -29,6 +29,9 @@
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
 //   POST   /api/groups/:id/moment              -> { kind: scene|rest|session } o mestre encerra para a mesa
+//   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
+//   PUT    /api/groups/:id/battle              -> { encounterId, open?, battle } (mestre)
+//   DELETE /api/groups/:id/battle?encounter=   -> encerra (mestre)
 //   DELETE /api/groups/:id/effects/:effectId   -> remove efeito (quem aplicou, dono do alvo ou mestre)
 //
 // Privacidade: personagens e NPCs só aparecem para o dono e para quem está
@@ -43,6 +46,7 @@ import { LIMITS, PALETTES, imgPath, isEmail, normalizeEmail } from "./groups.js"
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
+import { cleanBattle, createBattles } from "./battles.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, endsAt } from "./moments.js";
@@ -204,6 +208,8 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
   const presence = createPresence();
   const views = createViews();
   const charStates = createCharStates();
+  const battles = createBattles(groups);
+  const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
   const hideCache = new Map(); // groupId -> { owner, hide, at }
   async function groupHide(gid) {
     const hit = hideCache.get(gid);
@@ -400,6 +406,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
       if (method === "DELETE") {
         await loadGroup(id, user, { owner: true });
         await groups.remove(id);
+        battles.forget(id);
         return send(res, 200, { ok: true }, cors);
       }
     }
@@ -722,7 +729,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "user", "char"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "user", "char", "npc"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;
@@ -811,7 +818,15 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     // /api/presence  POST {state: online|away|offline}  -> batida do aparelho
     if (parts[1] === "presence" && parts.length === 2 && method === "POST") {
       presence.beat(user.uid, String((await readJson(req)).state || "online"));
-      return send(res, 200, { ok: true }, cors);
+      // De carona no sinal de presença: combates abertos nos grupos da pessoa.
+      const open = [];
+      if (await battles.any()) {
+        for (const gid of (await groupsKeyOf(user.uid)).ids) {
+          const b = await battles.get(gid);
+          if (b) open.push({ groupId: gid, title: b.data.title, openedAt: b.openedAt, encounterId: (await groupHide(gid)).owner === user.uid ? b.encounterId : undefined });
+        }
+      }
+      return send(res, 200, { ok: true, battles: open }, cors);
     }
 
     // /api/history/:ficha  GET ?before=id -> versões anteriores (só o dono)
@@ -867,6 +882,52 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
         }
       }
       return send(res, 200, { viewers }, cors);
+    }
+
+    // /api/groups/:id/battle  -> combate aberto para a mesa. Fica fora de groupRoutes
+    // porque muda a cada golpe e não deve fazer todo mundo recarregar os grupos.
+    if (parts[1] === "groups" && parts[3] === "battle" && parts.length === 4) {
+      const gid = checkName(parts[2], "Grupo");
+      if (!(await membersOf(gid)).includes(user.uid)) {
+        memberCache.delete(gid);
+        throw httpError(404, "Grupo não encontrado.");
+      }
+      const master = (await groupHide(gid)).owner === user.uid;
+      if (method === "GET") {
+        const b = await battles.get(gid);
+        if (!b) return send(res, 200, { battle: null }, cors);
+        const { states } = await statesOf(gid, user.uid);
+        const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
+        const battle = {
+          ...b.data,
+          openedAt: b.openedAt,
+          encounterId: master ? b.encounterId : undefined,
+          // Personagem oculto: só o dono e o mestre sabem que está na luta.
+          party: b.data.party.filter((m) => chars.has(m.id) && (master || !chars.get(m.id).hidden || chars.get(m.id).owner === user.uid)).map((m) => ({ ...m, mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
+        };
+        const v = crypto.createHash("md5").update(JSON.stringify(battle)).digest("hex").slice(0, 12);
+        return send(res, 200, url.searchParams.get("v") === v ? { same: true } : { battle, v }, cors);
+      }
+      if (!master) throw httpError(403, "Só o mestre do grupo pode abrir um combate para a mesa.");
+      if (method === "PUT") {
+        const body = await readJson(req);
+        const encounterId = checkName(String(body.encounterId || ""), "Encontro");
+        const data = cleanBattle(body.battle);
+        const ids = [...new Set(data.npcs.map((n) => n.npcId).filter((x) => NAME_RE.test(x)))].sort();
+        let pics = npcPics.get(gid);
+        if (!pics || pics.sig !== ids.join() || Date.now() - pics.at > 60 * 1000) {
+          pics = { sig: ids.join(), at: Date.now(), images: await store.npcImages(ids, user.uid) };
+          npcPics.set(gid, pics);
+        }
+        data.npcs = data.npcs.map(({ npcId, ...n }) => {
+          const p = pics.images[npcId];
+          return { ...n, img: p?.hash ? abs(imgPath("npc", npcId, p.hash)) : p?.url || undefined };
+        });
+        const saved = await battles.put(gid, encounterId, data, body.open === true);
+        if (!saved) throw httpError(409, "Este combate não está mais aberto para a mesa.");
+        return send(res, 200, { ok: true, openedAt: saved.openedAt }, cors);
+      }
+      if (method === "DELETE") return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
     }
 
     // /api/groups/:id/presence  GET -> { uid: online|away|offline } (sem banco, com cache)

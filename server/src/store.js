@@ -91,6 +91,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_token_hash TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
+-- Combate que o mestre abriu para a mesa (só o que os jogadores podem ver).
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS battle JSONB;
 `;
 
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
@@ -100,7 +102,8 @@ export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders", "gm-too
 
 // Condição SQL "o usuário $n pode ver este documento" (alias d).
 export function visibleSql(n) {
-  return `(
+  // COALESCE: campo ausente vira NULL, e "NOT NULL" deixaria passar o que é dos outros.
+  return `COALESCE((
     d.owner_uid = $${n}
     OR d.collection <> ALL (ARRAY['${[...SHAREABLE, ...OWNER_ONLY].join("','")}'])
     OR (d.collection = 'npc-personal' AND d.data->>'published' = 'true')
@@ -115,7 +118,7 @@ export function visibleSql(n) {
           AND gm.role = 'master'
       )
     )
-  )`;
+  ), false)`;
 }
 
 export const SQL = {
@@ -296,9 +299,23 @@ export function createStore(pool) {
           ? `SELECT image AS img FROM groups WHERE id = $1`
           : kind === "user"
           ? `SELECT COALESCE(avatar, picture) AS img FROM users WHERE uid = $1`
+          : kind === "npc"
+          ? `SELECT data->>'imgurl' AS img FROM docs WHERE collection = 'npc-personal' AND id = $1 AND NOT deleted`
           : `SELECT data->'info'->>'imgurl' AS img FROM docs WHERE collection = 'player-personal' AND id = $1 AND NOT deleted`;
       const { rows } = await q(sql, [id]);
       return rows[0]?.img || null;
+    },
+
+    /** Retratos dos NPCs desta pessoa: { id: { hash } | { url } }. */
+    async npcImages(ids, uid) {
+      if (!ids.length) return {};
+      const { rows } = await q(
+        `SELECT id, CASE WHEN data->>'imgurl' LIKE 'data:%' THEN left(md5(data->>'imgurl'), 16) END AS hash,
+                CASE WHEN data->>'imgurl' LIKE 'https://%' THEN left(data->>'imgurl', 2000) END AS url
+         FROM docs WHERE collection = 'npc-personal' AND owner_uid = $2 AND id = ANY($1) AND NOT deleted`,
+        [ids, uid]
+      );
+      return Object.fromEntries(rows.map((r) => [r.id, r]));
     },
 
     // Documentos da coleção que o usuário pode ver.

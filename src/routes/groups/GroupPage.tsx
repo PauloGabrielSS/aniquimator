@@ -11,6 +11,7 @@ import {
   Clapperboard,
   Eye,
   Sparkles,
+  Swords,
   LogOut,
   Mail,
   MessageCircle,
@@ -79,6 +80,7 @@ import {
   groupAllows,
   unlinkDiscordBot,
 } from "@local-db/groups";
+import { useLiveBattles } from "@local-db/battles";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
@@ -313,6 +315,7 @@ export default function GroupPage() {
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, user?.uid);
   const livePresence = useGroupPresence(groupId);
+  const battle = (useLiveBattles() as { groupId: string; title: string; encounterId?: string }[]).find((b) => b.groupId === groupId);
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
     setTab("chat");
@@ -483,6 +486,21 @@ export default function GroupPage() {
           </Button>
         }
       />
+
+      {battle && (
+        <button
+          type="button"
+          onClick={() => navigate(battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}`)}
+          className="tw mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-left transition-colors hover:bg-emerald-500/15"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-sm font-semibold">{battle.title}</span>
+            <span className="block text-xs text-muted-foreground">Combate acontecendo agora</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId ? "Voltar ao combate" : "Entrar"}</span>
+        </button>
+      )}
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
         <TabsList>
