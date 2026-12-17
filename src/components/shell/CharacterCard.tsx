@@ -60,6 +60,7 @@ export default function CharacterCard({
   status,
   statusIcons,
   lastSeen,
+  hideLevel,
 }: {
   /** Ícones de status (condições e efeitos) visíveis no grupo. */
   statusIcons?: { key: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; cls?: string; style?: React.CSSProperties }[];
@@ -71,6 +72,8 @@ export default function CharacterCard({
   locked?: boolean;
   /** Esconde PV/PM/PI (para quem não é o dono nem o mestre). */
   hideStats?: boolean;
+  /** O mestre escondeu o nível. */
+  hideLevel?: boolean;
   /** Ficha oculta no grupo (só dono e mestre veem). */
   hidden?: boolean;
   character: CharacterLike;
@@ -146,12 +149,14 @@ export default function CharacterCard({
             )}
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {classes || c.info?.identity || "Sem classes ainda"}
+            {classes || c.info?.identity || (locked ? "" : "Sem classes ainda")}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {!hideLevel && (
             <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px] font-medium">
               Nível {c.lvl ?? 5}
             </Badge>
+            )}
             {ownerName && (
               <span className="truncate text-[11px] text-muted-foreground">
                 de {ownerName}

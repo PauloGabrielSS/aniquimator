@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGroups, addGroupEffect } from "@local-db/groups";
+import { useGroups, addGroupEffect, groupAllows } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 import { addSelfEffect } from "../../../libs/selfEffects";
 
@@ -18,15 +18,16 @@ export async function applyToTargets({ allies, ids, effect, setPlayer, kind }) {
 
 /** Personagens que estão em algum grupo junto com ESTE personagem (menos ele).
  *  Se o personagem não está em nenhum grupo, não há para quem enviar.
+ *  `feature` é a função do grupo que precisa estar ligada (o mestre pode desligar).
  *  Usa o resumo do grupo, então funciona mesmo sem acesso à ficha dos outros. */
-export function useGroupAllies(selfId) {
+export function useGroupAllies(selfId, feature = "applyEffects") {
   const { groups } = useGroups();
   return useMemo(() => {
     const seen = new Set();
     const out = [];
     if (!selfId) return out;
     groups
-      .filter((g) => (g.characters || []).some((c) => c?.id === selfId))
+      .filter((g) => (g.characters || []).some((c) => c?.id === selfId) && groupAllows(g, feature))
       .forEach((g) =>
       (g.characters || []).forEach((c) => {
         if (!c || c.id === selfId || seen.has(c.id)) return;
@@ -35,7 +36,7 @@ export function useGroupAllies(selfId) {
       })
     );
     return out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  }, [groups, selfId]);
+  }, [groups, selfId, feature]);
 }
 
 /** Envia o efeito para cada aliado escolhido (aparece na ficha deles). */

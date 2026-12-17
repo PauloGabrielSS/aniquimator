@@ -10,13 +10,15 @@ import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 import { ClassBadge } from "../../../libs/classIcons";
 import { SkillIcon } from "../../../libs/skillIcons";
+import { skillTargets } from "../../../libs/skillTargets";
+import heroicSkills from "../../../libs/heroicSkills";
+import TargetBadges from "../TargetBadges";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
 }
 
-// Habilidades cujo texto fala em aliados podem ser enviadas a eles.
-const ALLY_RE = /aliad[oa]s?|companheir[oa]s?/i;
+const HEROIC_NAMES = new Set(heroicSkills.map((h) => h.name));
 const DURATIONS = ["", "Até o fim da cena", "Até o seu próximo turno", "Instantâneo", "Até ser usado"];
 
 const plain = (md) =>
@@ -25,8 +27,8 @@ const plain = (md) =>
     .replace(/\[(.*?)\]\(.*?\)/g, "$1")
     .trim();
 
-/** Enviar o efeito de uma habilidade para aliados do grupo (aparece na ficha deles). */
-function SendToAllies({ skill, name, desc, allies, player, setPlayer }) {
+/** Aplicar o efeito em si e/ou em aliados do grupo, conforme o alvo da habilidade. */
+function SendToAllies({ skill, name, desc, allies, player, setPlayer, canSelf }) {
   const [ids, setIds] = useState([]);
   const [duration, setDuration] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ function SendToAllies({ skill, name, desc, allies, player, setPlayer }) {
   };
   return (
     <div className="mt-3 space-y-2 rounded-xl border border-violet-500/30 bg-violet-500/5 p-2.5">
-      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Aplicar efeito em" self={setPlayer ? { img: player?.info?.imgurl } : undefined} />
+      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Aplicar efeito em" self={canSelf ? { img: player?.info?.imgurl } : undefined} />
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={duration}
@@ -78,9 +80,9 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
   const [open, setOpen] = useState(false);
   const name = skill.isHomebrew ? skill.skillName : t(skill.skillName);
   const desc = skill.isHomebrew ? skill.description : t(skill.description);
-  // Qualquer habilidade pode ser aplicada em si (dono da ficha); aliados, se o texto fala neles.
-  const forAllies = (allies?.length > 0 && ALLY_RE.test(plain(desc))) || !!setPlayer;
-  const shownAllies = allies?.length > 0 && ALLY_RE.test(plain(desc)) ? allies : [];
+  const targets = skillTargets(skill, plain(desc));
+  const shownAllies = targets.ally ? allies || [] : [];
+  const canSelf = targets.self && !!setPlayer;
   return (
     <li className={cn("overflow-hidden rounded-xl border transition-colors", open ? "border-primary/40 bg-background/70" : "bg-background/40")}>
       <button
@@ -97,11 +99,7 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{name}</span>
-            {forAllies && (
-              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-violet-500/15 px-1.5 py-px text-[10px] font-bold text-violet-700 dark:text-violet-300" title="Pode ser enviada a aliados do grupo">
-                <Send className="size-3" /> Aliados
-              </span>
-            )}
+            <TargetBadges targets={targets} />
             {skill.heroic && (
               <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
                 <Crown className="size-3" /> Heroica
@@ -130,7 +128,7 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
           >
             <div className="border-t px-3 py-2.5">
               {desc?.trim() ? <Markdown className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
-              {forAllies && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} />}
+              {(canSelf || shownAllies.length > 0) && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} canSelf={canSelf} />}
             </div>
           </motion.div>
         )}
@@ -155,7 +153,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
           .map((s) => ({ ...s, isHomebrew }))
           .sort((a, b) => a.skillName.localeCompare(b.skillName));
         if (c.heroic?.name) {
-          skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, isHomebrew: true });
+          skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, known: HEROIC_NAMES.has(c.heroic.name), isHomebrew: true });
         }
         return { key: c.name, name: t(c.name), lvl: c.lvl, mastered: c.lvl >= 10, skills };
       })

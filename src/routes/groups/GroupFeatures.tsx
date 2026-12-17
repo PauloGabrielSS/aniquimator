@@ -1,0 +1,72 @@
+import * as React from "react";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/shell/toast";
+import { updateGroup } from "@local-db/groups";
+
+// As mesmas chaves de server/src/features.js. "statuses" é o ajuste antigo (hideStatuses).
+const SECTIONS: { title: string; hint: string; items: [string, string, string][] }[] = [
+  {
+    title: "O que os jogadores veem dos outros",
+    hint: "Cada um sempre vê os próprios personagens por inteiro.",
+    items: [
+      ["showVitals", "PV, PM e PI", "As barras aparecem nos cards dos personagens."],
+      ["statuses", "Ícones de status", "Condições e efeitos (feitiços, símbolos, danças...) nos cards."],
+      ["showLevels", "Nível", "O nível do personagem. O nível de cada classe continua só com você e o dono."],
+      ["showClasses", "Classes", "Os nomes das classes de cada personagem."],
+      ["showProfile", "Identidade e dados pessoais", "Identidade, idade, altura e peso."],
+      ["showEffects", "Lista de efeitos da mesa", "O quadro “Efeitos ativos na mesa”. Desligado, cada um vê só os que fez ou recebeu."],
+      ["showPresence", "Quem está online", "A bolinha de presença e o “visto por último”."],
+    ],
+  },
+  {
+    title: "O que os jogadores podem fazer",
+    hint: "Você, como mestre, continua podendo tudo.",
+    items: [
+      ["tableChat", "Chat da mesa", "A conversa com todo o grupo."],
+      ["privateChat", "Conversas entre jogadores", "Mensagens particulares. Falar com você sempre é permitido."],
+      ["applyEffects", "Aplicar efeitos em aliados", "Enviar feitiços, habilidades, danças e símbolos para a ficha dos outros."],
+      ["giveItems", "Dar itens", "Oferecer equipamentos e itens a outro personagem."],
+      ["giveZenit", "Transferir zênites", "Mandar dinheiro para outro personagem."],
+      ["discordRolls", "Rolagens no Discord", "As rolagens das fichas vão para o canal ligado ao grupo."],
+    ],
+  },
+];
+
+/** O mestre escolhe o que aparece e o que pode ser feito no grupo. Salva na hora. */
+export default function GroupFeatures({ group }: { group: any }) {
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const valueOf = (key: string) => (key === "statuses" ? !group.hideStatuses : (group.features?.[key] ?? key !== "showVitals"));
+  const set = async (key: string, label: string, v: boolean) => {
+    setBusy(key);
+    try {
+      const saved: any = await updateGroup(group.id, (key === "statuses" ? { hideStatuses: !v } : { features: { [key]: v } }) as any);
+      if (key !== "statuses" && saved?.features?.[key] !== v) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
+      toast.success(`${label}: ${v ? "ligado" : "desligado"}`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="space-y-5">
+      {SECTIONS.map((s) => (
+        <section key={s.title} className="space-y-1">
+          <h3 className="text-sm font-semibold">{s.title}</h3>
+          <p className="text-xs text-muted-foreground">{s.hint}</p>
+          <div className="divide-y rounded-xl border">
+            {s.items.map(([key, label, hint]) => (
+              <label key={key} className="flex cursor-pointer items-start justify-between gap-4 px-3 py-2.5">
+                <span>
+                  <span className="block text-sm font-medium">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{hint}</span>
+                </span>
+                <Switch checked={valueOf(key)} disabled={busy === key} onCheckedChange={(v: boolean) => set(key, label, v)} aria-label={label} />
+              </label>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

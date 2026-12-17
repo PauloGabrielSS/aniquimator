@@ -71,16 +71,18 @@ import {
   useGroupPresence,
   removeCharacterFromGroup,
   createDiscordCode,
+  chatAllowed,
+  groupAllows,
   unlinkDiscordBot,
 } from "@local-db/groups";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
+import GroupFeatures from "./GroupFeatures";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
 import { openChatWindow } from "@local-db/chatDock";
 import { memberLastSeen, memberStatus, lastSeenText, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 import { iconsFromPlayer, iconsFromSummary } from "@/libs/groupStatusIcons";
-import { Switch } from "@/components/ui/switch";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
 
@@ -368,6 +370,7 @@ export default function GroupPage() {
   }
 
   const memberName = (uid?: string) => group.members.find((m) => m.uid === uid)?.name;
+  const showPresence = groupAllows(group, "showPresence");
   const statusOf = (uid?: string) =>
     uid === user?.uid ? "online" : memberStatus(group.members.find((m: any) => m.uid === uid), (livePresence as any)?.presence);
   const seenOf = (uid?: string) => {
@@ -382,6 +385,13 @@ export default function GroupPage() {
     const st = (livePresence as any)?.states?.[c.id];
     if (!st && (group as any).hideStatuses && !group.isOwner) return [];
     return iconsFromSummary(st, (group as any).hideStatuses && !group.isOwner ? [] : fx);
+  };
+  // PV/PM/PI do resumo, quando o mestre libera para a mesa.
+  const vitalsOf = (c: any) => {
+    const v = (livePresence as any)?.states?.[c.id]?.v;
+    if (!v) return null;
+    const bar = (x?: [number, number]) => (x ? { current: x[0], max: x[1] } : undefined);
+    return { hp: bar(v.hp), mp: bar(v.mp), ip: bar(v.ip) };
   };
   const online = group.members.filter((m: any) => statusOf(m.uid) === "online");
   const away = group.members.filter((m: any) => statusOf(m.uid) === "away");
@@ -451,14 +461,14 @@ export default function GroupPage() {
         description={
           <span className="flex flex-col gap-1">
             {group.description && <span>{group.description}</span>}
-            <span className="inline-flex items-center gap-1.5 text-xs">
+            {showPresence && <span className="inline-flex items-center gap-1.5 text-xs">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
               {online.length} de {group.members.length} online
               {away.length > 0 && <span className="text-amber-600 dark:text-amber-400">· {away.length} ausente{away.length > 1 ? "s" : ""}</span>}
-            </span>
+            </span>}
           </span>
         }
         actions={
@@ -489,7 +499,7 @@ export default function GroupPage() {
 
         <TabsContent value="chat" className="pt-4">
           {user && (
-            <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={statusOf} />
+            <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={showPresence ? statusOf : () => ""} />
           )}
         </TabsContent>
 
@@ -559,19 +569,20 @@ export default function GroupPage() {
                   <CharacterCard
                     key={c.id}
                     index={i}
-                    character={c}
+                    character={!loadedIds.has(c.id) && vitalsOf(c) ? { ...c, stats: vitalsOf(c) as any } : c}
+                    hideLevel={c.uid !== user?.uid && !groupAllows(group, "showLevels")}
                     ownerName={c.uid === user?.uid ? "você" : memberName(c.uid)}
                     readOnly={c.uid !== user?.uid}
-                    hideStats={c.uid !== user?.uid && !group.isOwner}
+                    hideStats={c.uid !== user?.uid && !group.isOwner && !(groupAllows(group, "showVitals") && vitalsOf(c))}
                     hidden={!!c.groupHidden}
                     locked={!canOpen(c)}
-                    status={statusOf(c.uid) as any}
+                    status={showPresence ? (statusOf(c.uid) as any) : undefined}
                     lastSeen={seenOf(c.uid)}
                     statusIcons={iconsOf(c)}
                     onOpen={() => openCharacter(c)}
                     action={
                       <span className="flex items-center">
-                      {c.uid !== user?.uid && group.members.some((m: any) => m.uid === c.uid) && (
+                      {c.uid !== user?.uid && chatAllowed(group, c.uid || null) && group.members.some((m: any) => m.uid === c.uid) && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -631,10 +642,10 @@ export default function GroupPage() {
                       {m.picture && <AvatarImage src={m.picture} alt="" />}
                       <AvatarFallback className="text-xs font-semibold">{initials(m.name)}</AvatarFallback>
                     </Avatar>
-                    <span
+                    {showPresence && <span
                       className={cn("absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card", STATUS_DOT[statusOf(m.uid)])}
                       title={STATUS_LABEL[statusOf(m.uid)]}
-                    />
+                    />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
@@ -646,7 +657,7 @@ export default function GroupPage() {
                       {!isMe && statusOf(m.uid) !== "online" && seenOf(m.uid) ? ` · visto por último ${seenOf(m.uid)}` : ""}
                     </p>
                   </div>
-                  {!isMe && (
+                  {!isMe && chatAllowed(group, m.uid) && (
                     <Button variant="ghost" size="icon-sm" title={`Conversar com ${m.name}`} aria-label={`Conversar com ${m.name}`} onClick={() => openChat(m.uid)}>
                       <MessageCircle />
                     </Button>
@@ -820,25 +831,7 @@ export default function GroupPage() {
                 <Button type="submit">Salvar</Button>
               </div>
               <Separator />
-              <label className="flex cursor-pointer items-start justify-between gap-4">
-                <span>
-                  <span className="block text-sm font-medium">Ícones de status visíveis para todos</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Condições e efeitos (feitiços, símbolos, danças...) aparecem nos cards dos personagens para todo o grupo. Desligado, só o dono e você veem.
-                  </span>
-                </span>
-                <Switch
-                  checked={!(group as any).hideStatuses}
-                  onCheckedChange={async (v: boolean) => {
-                    try {
-                      await updateGroup(group.id, { hideStatuses: !v });
-                      toast.success(v ? "Status visíveis para todos" : "Status só para o dono e o mestre");
-                    } catch (err) {
-                      toast.error((err as Error).message);
-                    }
-                  }}
-                />
-              </label>
+              <GroupFeatures group={group as any} />
               <Separator />
               <DiscordSettings group={group} />
               <Separator />

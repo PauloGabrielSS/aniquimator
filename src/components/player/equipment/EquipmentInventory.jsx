@@ -558,7 +558,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
     setViewState(v);
     saveView(v);
   };
-  const allies = useGroupAllies(player.id);
+  const itemAllies = useGroupAllies(player.id, "giveItems");
+  const zenitAllies = useGroupAllies(player.id, "giveZenit");
 
   const saveItem = (data) => {
     const index = itemDialog?.index;
@@ -660,7 +661,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           </div>
           <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
             <Coins className="size-3.5" /> {zenit} z
-            {isEditMode && allies.length > 0 && Number(zenit) > 0 && (
+            {isEditMode && zenitAllies.length > 0 && Number(zenit) > 0 && (
               <button type="button" onClick={() => setGivingZenit(true)} title="Transferir zênites a um aliado" className="-mr-1 ml-0.5 grid size-5 place-items-center rounded-full hover:bg-amber-500/25">
                 <Send className="size-3" />
               </button>
@@ -804,7 +805,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 onEdit={() => edit(e.kind, e.index)}
                 onDelete={() => setConfirm(e)}
                 onQty={(n) => setQty(e.index, n)}
-                onGive={isEditMode && allies.length ? () => setGiving(e) : undefined}
+                onGive={isEditMode && itemAllies.length ? () => setGiving(e) : undefined}
               />
             );
           }}
@@ -839,8 +840,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
         initial={itemDialog?.index != null ? (player.items || [])[itemDialog.index] : null}
         onSave={saveItem}
       />
-      <GiveItemDialog open={!!giving} onOpenChange={(v) => !v && setGiving(null)} entry={giving} player={player} setPlayer={setPlayer} allies={allies} />
-      <GiveZenitDialog open={givingZenit} onOpenChange={setGivingZenit} player={player} setPlayer={setPlayer} allies={allies} />
+      <GiveItemDialog open={!!giving} onOpenChange={(v) => !v && setGiving(null)} entry={giving} player={player} setPlayer={setPlayer} allies={itemAllies} />
+      <GiveZenitDialog open={givingZenit} onOpenChange={setGivingZenit} player={player} setPlayer={setPlayer} allies={zenitAllies} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { ClassBadge } from "../../../libs/classIcons";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
+import { spellTargets } from "../../../libs/skillTargets";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -63,6 +64,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const [result, setResult] = useState(null);
   const allies = useGroupAllies(player.id);
   const [allyIds, setAllyIds] = useState([]);
+  const aims = spellTargets(spell, t);
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const cost = (Number(spell.mp) || 0) * (multi ? targets : 1);
   const mp = player.stats?.mp?.current ?? 0;
@@ -195,8 +197,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </LiquidButton>
         </div>
       </div>
-      {!spell.isOffensive && !gamble && (
-        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={{ img: player.info?.imgurl }} label="Aplicar em" />
+      {!spell.isOffensive && !gamble && (aims.self || aims.ally) && (
+        <AllyPicker allies={aims.ally ? allies : []} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={aims.self ? { img: player.info?.imgurl } : undefined} label="Aplicar em" />
       )}
       {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
 

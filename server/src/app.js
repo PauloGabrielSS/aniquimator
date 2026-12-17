@@ -31,6 +31,7 @@
 
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
+import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { LIMITS, PALETTES, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
@@ -196,7 +197,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
   async function groupHide(gid) {
     const hit = hideCache.get(gid);
     if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit;
-    const r = (await groups.hideStatuses(gid)) || { owner: null, hide: false };
+    const r = (await groups.hideStatuses(gid)) || { owner: null, hide: false, features: FEATURE_DEFAULTS };
     const entry = { ...r, at: Date.now() };
     hideCache.set(gid, entry);
     return entry;
@@ -206,15 +207,28 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       (await groups.charStates(gid)).forEach((r) => charStates.put(r.id, r.owner, r.data));
       charStates.markLoaded(gid);
     }
-    const { owner, hide } = await groupHide(gid);
+    const { owner, hide, features } = await groupHide(gid);
     const master = owner === uid;
     const out = {};
     charStates.ofGroup(gid).forEach((c) => {
       if (c.hidden && !master && c.owner !== uid) return;
-      if (hide && !master && c.owner !== uid) return;
-      out[c.id] = c.state;
+      const full = master || c.owner === uid;
+      const { v, ...status } = c.state;
+      const state = { ...(hide && !full ? {} : status), ...(v && (full || features?.showVitals) ? { v } : {}) };
+      if (Object.keys(state).length) out[c.id] = state;
     });
-    return { states: out, hidden: hide };
+    return { states: out, hidden: hide, seesPresence: master || features?.showPresence !== false };
+  }
+  // Conversas que o mestre desligou somem para os jogadores (com o mestre sempre pode).
+  async function chatOff(gid, uid, peer) {
+    const { owner, features } = await groupHide(gid);
+    if (owner === uid || (peer && peer === owner)) return false;
+    return peer ? features?.privateChat === false : features?.tableChat === false;
+  }
+  async function visibleThreads(threads, uid, gid) {
+    const out = [];
+    for (const t of threads) if (!(await chatOff(gid || t.groupId, uid, t.peer))) out.push(t);
+    return out;
   }
   const imageCache = new Map(); // imagens já decodificadas (as mais recentes)
 
@@ -302,7 +316,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
     g && {
       ...g,
       image: abs(g.image),
-      members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: presence.status(m.uid) })),
+      members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: g.isOwner || g.features?.showPresence !== false ? presence.status(m.uid) : undefined })),
       characters: (g.characters || []).map((c) => (c.info?.imgurl ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl) } } : c)),
     };
 
@@ -365,6 +379,11 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
           await groups.setHideStatuses(id, !!body.hideStatuses);
           hideCache.delete(id);
         }
+        if (body.features) {
+          await groups.setFeatures(id, cleanFeatures(body.features));
+          hideCache.delete(id);
+          bumpChat(id, 0);
+        }
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
       if (method === "DELETE") {
@@ -407,6 +426,8 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       if (!target || target === group.owner_uid) throw httpError(400, "Escolha outro membro.");
       if (!(await groups.role(id, target))) throw httpError(400, "Essa pessoa não está no grupo.");
       await groups.transfer(id, group.owner_uid, target);
+      hideCache.delete(id);
+      bumpChat(id, 0);
       return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
     }
 
@@ -419,6 +440,9 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         const targetId = checkName(String(body.targetId || ""), "Personagem");
         const target = await groups.charInGroup(targetId, id);
         if (!target) throw httpError(400, "Esse personagem não está no grupo.");
+        if (group.owner_uid !== user.uid && target.owner_uid !== user.uid && !fullFeatures(group.features).applyEffects) {
+          throw httpError(403, "O mestre desligou os efeitos entre personagens neste grupo.");
+        }
         if (list.length >= LIMITS.effects) throw httpError(400, "Efeitos demais ativos neste grupo.");
         const effect = {
           id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -447,7 +471,8 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
 
     // /api/groups/:id/roll  -> manda a rolagem para o canal do Discord do grupo
     if (p[1] === "roll" && p.length === 2 && method === "POST") {
-      await loadGroup(id, user);
+      const group = await loadGroup(id, user);
+      if (group.owner_uid !== user.uid && !fullFeatures(group.features).discordRolls) throw httpError(403, "O mestre desligou as rolagens no Discord.");
       const state = await groups.discordState(id);
       const url = state.discord_webhook;
       if (!url && !state.discord_token_hash) throw httpError(400, "Este grupo não tem canal do Discord configurado.");
@@ -495,7 +520,8 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
     if (p[1] === "chat" && chat) {
       // Atalho: "tem mensagem nova depois de X?" respondido da memória.
       if (p.length === 2 && method === "GET") {
-        const after = Math.max(0, Number(new URL(req.url, "http://localhost").searchParams.get("after")) || 0);
+        const sp = new URL(req.url, "http://localhost").searchParams;
+        const after = Math.max(0, Number(sp.get("after")) || 0);
         if (after && chatLast.has(id) && after >= chatLast.get(id) && (await membersOf(id)).includes(user.uid)) {
           return send(res, 200, { messages: [] }, cors);
         }
@@ -505,18 +531,19 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         const sig = `${chatRev.get(id) || 0}`;
         const hit = summaryCache.get(`${user.uid}:${id}`);
         if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads }, cors);
-        const threads = await chat.summary(id, user.uid);
+        const threads = await visibleThreads(await chat.summary(id, user.uid), user.uid, id);
         summaryCache.set(`${user.uid}:${id}`, { sig, threads });
         return send(res, 200, { threads }, cors);
       }
       const group = await loadGroup(id, user);
       if (p.length === 3 && p[2] === "summary" && method === "GET") {
-        return send(res, 200, { threads: await chat.summary(id, user.uid) }, cors);
+        return send(res, 200, { threads: await visibleThreads(await chat.summary(id, user.uid), user.uid, id) }, cors);
       }
       if (p.length === 2 && method === "GET") {
         const url = new URL(req.url, "http://localhost");
         const peer = url.searchParams.get("with") || null;
         if (peer && !(await groups.role(id, peer))) throw httpError(404, "Essa pessoa não está no grupo.");
+        if (await chatOff(id, user.uid, peer)) return send(res, 200, { messages: [] }, cors);
         await ensureChatLast([id]);
         const messages = await chat.list(id, user.uid, peer, {
           after: Math.max(0, Number(url.searchParams.get("after")) || 0),
@@ -530,6 +557,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         const to = body.to ? String(body.to) : null;
         if (to === user.uid) throw httpError(400, "Escolha outra pessoa.");
         if (to && !(await groups.role(id, to))) throw httpError(400, "Essa pessoa não está no grupo.");
+        if (await chatOff(id, user.uid, to)) throw httpError(403, to ? "O mestre desligou as conversas particulares entre jogadores." : "O mestre desligou o chat da mesa.");
         const last = chatLimiter.get(user.uid) || 0;
         if (Date.now() - last < 400) throw httpError(429, "Devagar! Espere um instante.");
         chatLimiter.set(user.uid, Date.now());
@@ -565,7 +593,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
     // /api/groups/:id/offers  POST {fromCharId, toCharId, kind, item?, amount?}
     // Dar um item (o outro aceita) ou zênites para outro personagem do grupo.
     if (p[1] === "offers" && p.length === 2 && method === "POST" && offers) {
-      await loadGroup(id, user);
+      const group = await loadGroup(id, user);
       const body = await readJson(req);
       const fromId = checkName(String(body.fromCharId || ""), "Personagem");
       const toId = checkName(String(body.toCharId || ""), "Personagem");
@@ -577,6 +605,9 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       const kind = String(body.kind || "");
       const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item", "zenit"];
       if (!KINDS.includes(kind)) throw httpError(400, "Tipo inválido.");
+      if (group.owner_uid !== user.uid && !fullFeatures(group.features)[kind === "zenit" ? "giveZenit" : "giveItems"]) {
+        throw httpError(403, kind === "zenit" ? "O mestre desligou a troca de zênites neste grupo." : "O mestre desligou a entrega de itens neste grupo.");
+      }
       let item = null;
       let amount = null;
       if (kind === "zenit") {
@@ -753,13 +784,14 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         memberCache.delete(parts[2]);
         throw httpError(404, "Grupo não encontrado.");
       }
-      const { states, hidden } = await statesOf(parts[2], user.uid);
+      const { states, hidden, seesPresence } = await statesOf(parts[2], user.uid);
+      const shown = seesPresence ? uids : [user.uid];
       return send(
         res,
         200,
         {
-          presence: Object.fromEntries(uids.map((u) => [u, presence.status(u)])),
-          last: Object.fromEntries(uids.map((u) => [u, presence.lastAt(u)]).filter(([, v]) => v)),
+          presence: Object.fromEntries(shown.map((u) => [u, presence.status(u)])),
+          last: Object.fromEntries(shown.map((u) => [u, presence.lastAt(u)]).filter(([, v]) => v)),
           states,
           statesHidden: hidden,
         },
@@ -884,7 +916,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       const sig = `${groupsRev}|` + ids.map((g) => `${g}:${chatRev.get(g) || 0}`).join(",");
       const hit = summaryCache.get(user.uid);
       if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads }, cors);
-      const threads = await chat.summaryAll(user.uid);
+      const threads = await visibleThreads(await chat.summaryAll(user.uid), user.uid);
       summaryCache.set(user.uid, { sig, threads });
       return send(res, 200, { threads }, cors);
     }

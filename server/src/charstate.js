@@ -33,6 +33,13 @@ export function summarize(data) {
       }
     })
   );
+  // PV, PM e PI: só saem da API para quem pode ver (ver statesOf em app.js).
+  const v = {};
+  ["hp", "mp", "ip"].forEach((k) => {
+    const x = data?.stats?.[k];
+    if (x && Number(x.max) > 0) v[k] = [Number(x.current) || 0, Number(x.max)];
+  });
+  if (Object.keys(v).length) out.v = v;
   return out;
 }
 

@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { auth } from "@/firebase";
 import { useAuthState } from "@local-db/hooks-auth";
-import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
+import { GROUPS_AVAILABLE, chatAllowed, useGroups } from "@local-db/groups";
 import { closeChatWindow, toggleChatWindow, useChatDock } from "@local-db/chatDock";
 import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 import { Conversation, type Member } from "@/routes/groups/GroupChat";
@@ -38,7 +38,7 @@ export default function ChatDock() {
 
   if (!GROUPS_AVAILABLE || !user || !windows.length) return null;
 
-  const shown = windows.filter((w) => w.key !== focus && groups.some((g: any) => g.id === w.groupId));
+  const shown = windows.filter((w) => w.key !== focus && groups.some((g: any) => g.id === w.groupId && chatAllowed(g, w.peer)));
   if (!shown.length) return null;
 
   return (

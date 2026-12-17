@@ -87,6 +87,15 @@ export function useGroup(id) {
   return { group: groups.find((g) => g.id === id) || null, loaded, loading, error, reload };
 }
 
+/* ---------- O que o mestre deixou ligado ---------- */
+
+/** O mestre nunca é limitado. Sem resposta da API (versão antiga), vale ligado. */
+export const groupAllows = (group, key) => !!group && (group.isOwner || group.features?.[key] !== false);
+
+/** Conversa permitida: mesa (peer = null) ou particular. Com o mestre sempre pode. */
+export const chatAllowed = (group, peer) =>
+  peer ? peer === group?.ownerUid || groupAllows(group, "privateChat") : groupAllows(group, "tableChat");
+
 /* ---------- Ações ---------- */
 
 export async function createGroup({ name, description, theme }) {
@@ -212,7 +221,7 @@ export async function shareRoll(character, roll) {
   const ids = Array.isArray(character.groups) ? character.groups : [];
   if (!ids.length) return;
   if (!state.groups) await Promise.resolve(refreshGroups()).catch(() => {});
-  const groups = (state.groups || []).filter((g) => ids.includes(g.id) && g.discord);
+  const groups = (state.groups || []).filter((g) => ids.includes(g.id) && g.discord && groupAllows(g, "discordRolls"));
   for (const g of groups) {
     try {
       await api("POST", `/api/groups/${enc(g.id)}/roll`, { ...roll, character: character.name || "Personagem" });
@@ -226,7 +235,7 @@ export async function shareRoll(character, roll) {
 /** O personagem está em algum grupo com canal do Discord? */
 export function discordGroupsOf(groups, character) {
   const ids = Array.isArray(character?.groups) ? character.groups : [];
-  return (groups || []).filter((g) => ids.includes(g.id) && g.discord);
+  return (groups || []).filter((g) => ids.includes(g.id) && g.discord && groupAllows(g, "discordRolls"));
 }
 
 /** Código para vincular um canal com o bot DRolling (/aniquimator vincular). */
