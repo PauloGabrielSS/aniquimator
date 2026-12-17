@@ -54,6 +54,7 @@ export function normalizeCustom(w) {
   const check = (secondary ? w.secondSelectedAccuracyCheck : w.accuracyCheck) || { att1: "dexterity", att2: "might" };
   let type = secondary ? w.secondSelectedType || "physical" : w.type || "physical";
   if (!secondary && (w.overrideType || w.overrideDamageType) && w.customDamageType) type = w.customDamageType;
+  if (secondary && w.secondOverrideDamageType && w.secondCustomDamageType) type = w.secondCustomDamageType;
   return {
     key: "cw-" + (w.name || "") + (secondary ? "-2" : ""),
     name: secondary ? w.secondWeaponName || `${w.name} (forma 2)` : w.name,

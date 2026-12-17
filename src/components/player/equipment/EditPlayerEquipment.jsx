@@ -4,7 +4,7 @@ import { useTranslate } from "../../../translation/translate";
 import useUploadJSON from "../../../hooks/useUploadJSON";
 import EquipmentInventory from "./EquipmentInventory";
 import GearEditor from "./GearEditor";
-import PlayerCustomWeaponModal from "./customWeapons/PlayerCustomWeaponModal";
+import CustomWeaponEditor from "./customWeapons/CustomWeaponEditor";
 
 /** Mantém a posição escolhida em "Organizar" quando o item é editado. */
 const keepOrder = (old, next) => (old && old.order != null && next && next.order == null ? { ...next, order: old.order } : next);
@@ -378,14 +378,12 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onSave={handleSaveWeapon}
         onDelete={editWeaponIndex !== null ? () => handleDeleteWeapon(editWeaponIndex) : undefined}
       />
-      <PlayerCustomWeaponModal
+      <CustomWeaponEditor
         open={openNewCustomWeapon}
+        item={customWeapon}
         onClose={handleCloseNewCustomWeapon}
-        editCustomWeaponIndex={editCustomWeaponIndex}
-        customWeapon={customWeapon}
-        setCustomWeapon={setCustomWeapon}
-        onAddCustomWeapon={handleSaveCustomWeapon}
-        onDeleteCustomWeapon={handleDeleteCustomWeapon}
+        onSave={handleSaveCustomWeapon}
+        onDelete={editCustomWeaponIndex !== null ? () => handleDeleteCustomWeapon(editCustomWeaponIndex) : undefined}
       />
       <GearEditor
         kind="armor"

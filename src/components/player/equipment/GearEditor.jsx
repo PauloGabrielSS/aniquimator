@@ -40,7 +40,7 @@ const META = {
 
 /* ---------- peças de formulário ---------- */
 
-function Section({ title, hint, children, className, right }) {
+export function Section({ title, hint, children, className, right }) {
   return (
     <section className={cn("min-w-0 space-y-2", className)}>
       <div className="flex items-baseline justify-between gap-2">
@@ -53,7 +53,7 @@ function Section({ title, hint, children, className, right }) {
   );
 }
 
-function Segmented({ value, onChange, options, className }) {
+export function Segmented({ value, onChange, options, className }) {
   return (
     <div className={cn("inline-flex rounded-lg border bg-muted/40 p-0.5", className)} role="radiogroup">
       {options.map(([v, label]) => (
@@ -75,7 +75,7 @@ function Segmented({ value, onChange, options, className }) {
   );
 }
 
-function Toggle({ checked, onChange, label, hint, disabled }) {
+export function Toggle({ checked, onChange, label, hint, disabled }) {
   return (
     <label className={cn("flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm", checked && "border-primary/50 bg-primary/5", disabled && "pointer-events-none opacity-50")}>
       <Switch checked={!!checked} onCheckedChange={onChange} disabled={disabled} className="mt-0.5" />
@@ -141,7 +141,7 @@ function BasePicker({ kind, bases, value, onPick, t }) {
 }
 
 /** Qualidade: modelos prontos do livro (agrupados) ou texto próprio. */
-function QualityField({ list, selected, quality, cost, onPick, onText, onCost }) {
+export function QualityField({ list, selected, quality, cost, onPick, onText, onCost }) {
   const cats = [...new Set(list.map((q) => q.category))];
   return (
     <div className="space-y-2">
@@ -177,7 +177,7 @@ function QualityField({ list, selected, quality, cost, onPick, onText, onCost })
   );
 }
 
-function ModGrid({ mods, set, keys }) {
+export function ModGrid({ mods, set, keys }) {
   const LABEL = {
     precModifier: "Precisão",
     damageModifier: "Dano",
@@ -553,7 +553,7 @@ export default function GearEditor({ kind, open, item, onClose, onSave, onDelete
   );
 }
 
-function Big({ label, value, sub, color, small }) {
+export function Big({ label, value, sub, color, small }) {
   return (
     <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border bg-background/60 px-1.5 py-2">
       <span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
