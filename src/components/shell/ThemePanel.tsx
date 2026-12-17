@@ -10,6 +10,8 @@ import { PALETTES, getPalette, type PaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
 import { useThemeContext, type ThemeMode, type ThemeStyle } from "@/ThemeContext";
 import ColorPicker from "./ColorPicker";
+import BackgroundPicker from "./BackgroundPicker";
+import { revealTheme } from "./revealTheme";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "light", label: "Claro", hint: "Fundo claro", icon: Sun },
@@ -63,7 +65,7 @@ export function Swatch({
   );
 }
 
-export function ModeSwitch() {
+function ModeSwitch() {
   const { mode, setMode } = useThemeContext();
   return (
     <div data-slot="mode-switch" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
@@ -71,7 +73,7 @@ export function ModeSwitch() {
         <button
           key={id}
           type="button"
-          onClick={() => setMode(id)}
+          onClick={(e) => mode !== id && revealTheme(e.currentTarget, () => setMode(id))}
           aria-pressed={mode === id}
           title={hint}
           className={cn(
@@ -303,10 +305,6 @@ function AdvancedAppearance() {
   const value = customBg[which];
   const [draft, setDraft] = React.useState(value || "");
   React.useEffect(() => setDraft(value || ""), [value]);
-  const lum = value ? luminance(value) : null;
-  const warn =
-    lum == null ? "" : which === "light" && lum < 0.45 ? "Fundo escuro no modo claro: o texto pode ficar difícil de ler." : which === "dark" && lum > 0.12 ? "Fundo claro no modo escuro: o texto pode ficar difícil de ler." : "";
-
   return (
     <div className="rounded-lg border">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
@@ -321,7 +319,7 @@ function AdvancedAppearance() {
             <span className="text-xs font-medium">Cor do fundo</span>
             <span className="text-[11px] text-muted-foreground">modo {which === "dark" ? "escuro" : "claro"}</span>
           </div>
-          <ColorPicker value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={(hex) => setCustomBg(which, hex)} />
+          <BackgroundPicker key={which} dark={isDarkMode} value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={(hex) => setCustomBg(which, hex)} />
           <div className="flex items-center gap-2">
             <span className="size-9 shrink-0 rounded-lg border shadow-sm" style={{ background: value || "var(--background)" }} aria-hidden="true" />
             <input
@@ -355,9 +353,8 @@ function AdvancedAppearance() {
             ))}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Cartões e bordas se ajustam ao fundo. O claro e o escuro guardam cores separadas: troque o modo acima para escolher a do outro.
+            Só aparecem cores em que o texto continua legível; um código fora disso vira a cor mais próxima. O claro e o escuro guardam cores separadas: troque o modo acima para escolher a do outro.
           </p>
-          {warn && <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">{warn}</p>}
         </div>
       )}
     </div>

@@ -20,12 +20,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { CLOUD_AVAILABLE } from "@local-db/config";
-import ThemePanel, { ModeSwitch } from "./ThemePanel";
+import ThemePanel from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
-import ThemeToggler from "./ThemeToggler";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
@@ -123,7 +121,6 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
         <div className={cn("flex items-center gap-1", !extra && "ml-auto")}>
           <SaveStatus />
           <GuestBadge />
-          <ThemeToggler />
           <ThemePanel />
           <NotificationBell />
           <AccountMenu />
@@ -161,11 +158,6 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                   );
                 })}
               </nav>
-              <Separator />
-              <div className="space-y-2 p-4">
-                <p className="text-xs font-medium text-muted-foreground">Modo</p>
-                <ModeSwitch />
-              </div>
             </SheetContent>
           </Sheet>
         </div>

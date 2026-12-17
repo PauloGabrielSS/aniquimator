@@ -7,7 +7,13 @@ import GearEditor from "./GearEditor";
 import CustomWeaponEditor from "./customWeapons/CustomWeaponEditor";
 
 /** Mantém a posição escolhida em "Organizar" quando o item é editado. */
-const keepOrder = (old, next) => (old && old.order != null && next && next.order == null ? { ...next, order: old.order } : next);
+// Salvar a edição não pode perder a posição do item (ordem e coluna da galeria).
+const keepOrder = (old, next) => {
+  const pos = {};
+  if (old?.order != null && next?.order == null) pos.order = old.order;
+  if (old?.gallery && !next?.gallery) pos.gallery = old.gallery;
+  return next && Object.keys(pos).length ? { ...next, ...pos } : next;
+};
 
 
 export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {

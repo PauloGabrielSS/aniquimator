@@ -19,7 +19,8 @@ function addToSheet(setPlayer, offer) {
   setPlayer((p) => {
     if (offer.kind === "zenit") return { ...p, info: { ...(p.info || {}), zenit: (Number(p.info?.zenit) || 0) + (offer.amount || 0) } };
     const list = LIST_OF[offer.kind];
-    return { ...p, [list]: [...(p[list] || []), { ...offer.item, isEquipped: false }] };
+    const { order: _o, gallery: _g, ...received } = offer.item || {}; // a posição era da outra ficha
+    return { ...p, [list]: [...(p[list] || []), { ...received, isEquipped: false }] };
   });
 }
 

@@ -18,6 +18,7 @@ import {
   type PaletteId,
   type PersonalPaletteId,
 } from "./theme/palettes";
+import { safeBackground } from "./theme/safeBackground";
 import { cssVars, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
@@ -88,7 +89,10 @@ function initialCustomBg(): CustomBackground {
   let bg: CustomBackground = { light: null, dark: null };
   try {
     const v = JSON.parse(read("aniq.customBg") || "null");
-    if (v && typeof v === "object") bg = { light: isHexColor(v.light) ? v.light : null, dark: isHexColor(v.dark) ? v.dark : null };
+    if (v && typeof v === "object") {
+      // Fundos salvos antes do limite de legibilidade são trazidos para a faixa.
+      bg = { light: isHexColor(v.light) ? safeBackground(v.light, false) : null, dark: isHexColor(v.dark) ? safeBackground(v.dark, true) : null };
+    }
   } catch {
     /* valor inválido: ignora */
   }
@@ -122,7 +126,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [customBg, setCustomBgState] = useState<CustomBackground>(initialCustomBg);
   const setCustomBg = useCallback((which: "light" | "dark", hex: string | null) => {
     setCustomBgState((cur) => {
-      const next = { ...cur, [which]: hex && isHexColor(hex) ? hex.toLowerCase() : null };
+      const next = { ...cur, [which]: hex && isHexColor(hex) ? safeBackground(hex, which === "dark") : null };
       write("aniq.customBg", JSON.stringify(next));
       setCustomBackground(next); // antes do próximo render, para o tema do MUI já sair certo
       return next;

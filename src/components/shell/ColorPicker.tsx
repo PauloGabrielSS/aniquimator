@@ -40,7 +40,7 @@ function hsvToHex({ h, s, v }: HSV): string {
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n));
 
 /** Arrastar com ponteiro dentro de um elemento: devolve x/y entre 0 e 1. */
-function useDrag(onMove: (x: number, y: number) => void) {
+export function useDrag(onMove: (x: number, y: number) => void) {
   const ref = React.useRef<HTMLDivElement>(null);
   const cb = React.useRef(onMove);
   cb.current = onMove;

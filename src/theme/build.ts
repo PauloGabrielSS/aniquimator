@@ -64,6 +64,17 @@ export const setCustomBackground = (bg: CustomBackground) => {
   customBackground = { light: isHex(bg?.light) ? bg.light.toLowerCase() : null, dark: isHex(bg?.dark) ? bg.dark.toLowerCase() : null };
 };
 
+const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+/** Reforça `color` na direção do texto até ler bem (4,5:1) sobre `on`. */
+function legible(color: string, on: string, toward: string): string {
+  let c = color;
+  for (let t = 0.1; contrast(c, on) < 4.5 && t <= 1; t += 0.1) c = mix(color, toward, t);
+  return c;
+}
+
 /** Refaz cartões, bordas e tons suaves em volta de um fundo escolhido. */
 function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
   const lum = luminance(bg);
@@ -72,6 +83,7 @@ function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
     const lift = lum < 0.02 ? 0.07 : 0.05;
     return {
       ...t,
+      mutedForeground: legible(t.mutedForeground, mix(bg, WHITE, lift + 0.04), WHITE),
       background: bg,
       card: mix(bg, WHITE, lift),
       muted: mix(bg, WHITE, lift + 0.04),
@@ -83,6 +95,7 @@ function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
   // Fundo claro: cartões brancos (ou quase) e bordas um pouco mais escuras.
   return {
     ...t,
+    mutedForeground: legible(t.mutedForeground, mix(bg, INK, 0.045), INK),
     background: bg,
     card: lum > 0.85 ? WHITE : mix(bg, WHITE, 0.7),
     muted: mix(bg, INK, 0.045),

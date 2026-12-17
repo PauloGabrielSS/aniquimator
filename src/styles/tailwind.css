@@ -581,7 +581,7 @@ html:is([data-style="arcano"], [data-style="masmorra"], [data-style="celeste"], 
   opacity: 0.3;
 }
 
-/* Theme Toggler: o tema novo aparece por um círculo (animado em ThemeToggler). */
+/* Theme Toggler: o tema novo aparece por um círculo (animado em revealTheme.ts). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

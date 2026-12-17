@@ -90,8 +90,12 @@ function allItems(player) {
   return out.sort((a, b) => a.sort - b.sort);
 }
 
-/** Grava a ordem (lista de chaves "tipo-índice") no campo `order` de cada item. */
-function applyOrder(setPlayer, keys) {
+/**
+ * Grava a ordem (lista de chaves "tipo-índice") no campo `order` de cada item.
+ * `place` = { n, columns } guarda também a coluna da galeria com n colunas (em
+ * `gallery`); "reset" esquece as colunas e deixa a galeria se encaixar sozinha.
+ */
+function applyOrder(setPlayer, keys, place) {
   setPlayer((p) => {
     const next = { ...p };
     const touched = new Set();
@@ -104,7 +108,10 @@ function applyOrder(setPlayer, keys) {
         next[K.list] = [...next[K.list]];
         touched.add(K.list);
       }
-      next[K.list][i] = { ...next[K.list][i], order: pos };
+      const { gallery, ...item } = next[K.list][i];
+      const col = place?.columns?.[key];
+      const cols = place === "reset" ? null : col == null ? gallery : { ...gallery, [place.n]: col };
+      next[K.list][i] = { ...item, order: pos, ...(cols ? { gallery: cols } : {}) };
     });
     return next;
   });
@@ -174,7 +181,7 @@ function ReorderList({ items, t, setPlayer, onDone }) {
     });
   }, [byKey, items]);
 
-  const commit = (list) => applyOrder(setPlayer, list || keysRef.current);
+  const commit = (list) => applyOrder(setPlayer, list || keysRef.current, "reset");
   const move = (from, to) => {
     const list = [...keys];
     const [k] = list.splice(from, 1);
@@ -621,13 +628,14 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       (!onlyEquipped || e.item.isEquipped) &&
       (!qq || String(e.item.name || "").toLowerCase().includes(qq) || plain(e.item.quality).toLowerCase().includes(qq))
   );
-  /** Solta um item sobre outro: ele assume aquela posição na ordem completa. */
-  const moveItem = (from, to) => {
-    const keys = items.map((e) => e.key);
-    const target = keys.indexOf(to);
-    keys.splice(keys.indexOf(from), 1);
-    keys.splice(target, 0, from);
-    applyOrder(setPlayer, keys);
+  /**
+   * Nova arrumação dos itens visíveis. Com um filtro ligado, os escondidos
+   * ficam onde estavam: só os lugares dos visíveis são redistribuídos.
+   */
+  const arrange = (ids, n, columns) => {
+    const visible = new Set(ids);
+    let i = 0;
+    applyOrder(setPlayer, items.map((e) => (visible.has(e.key) ? ids[i++] : e.key)), n > 1 ? { n, columns } : null);
   };
   const count = (f) => items.filter((e) => !f.kinds || f.kinds.includes(e.kind)).length;
   const zenit = player.info?.zenit ?? 0;
@@ -772,10 +780,10 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
         <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item com esse filtro.</p>
       ) : (
         <DragGallery
-          ids={shown.map((e) => e.key)}
+          items={shown.map((e) => ({ id: e.key, columns: e.item.gallery }))}
           view={view}
           enabled={isEditMode && shown.length > 1}
-          onMove={moveItem}
+          onArrange={arrange}
           renderItem={(key) => {
             const e = shown.find((x) => x.key === key);
             const Comp = view === "list" ? ItemRow : ItemCard;
