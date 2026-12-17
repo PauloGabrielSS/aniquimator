@@ -147,7 +147,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
           </span>
           {inner && <span className="text-muted-foreground">+ Manancial Interior: {WELLSPRINGS[inner]?.label}</span>}
           {active.length > 0 && onUpdate && (
-            <button type="button" onClick={() => onUpdate({ activeWellsprings: [] })} className="ml-auto text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => onUpdate({ activeWellsprings: [] })} className="ml-auto min-h-7 rounded-md px-2 text-muted-foreground hover:bg-muted hover:text-foreground">
               Nova cena
             </button>
           )}
@@ -186,7 +186,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
         </span>
         {expandLvl > 0 && <span className="text-muted-foreground">Expandir Manancial: +{expandLvl} (com arma adequada)</span>}
         <label className="ml-auto flex items-center gap-1.5">
-          <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Ver todas
+          <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Ver todas
         </label>
       </div>
 

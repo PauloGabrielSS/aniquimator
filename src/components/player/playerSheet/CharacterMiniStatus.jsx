@@ -15,9 +15,9 @@ function Mini({ icon: Icon, value, max, color, label }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const low = max > 0 && value / max <= 0.25;
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5" title={`${label}: ${value}/${max}`}>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap" title={`${label}: ${value}/${max}`}>
       <Icon className={cn("size-3 shrink-0", low && "animate-pulse")} style={{ color }} />
-      <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-muted">
+      <span className="order-last h-1 w-full overflow-hidden sm:order-none sm:h-1.5 sm:w-auto sm:min-w-8 sm:flex-1 rounded-full bg-muted">
         <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
       </span>
       <span className="shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
@@ -88,7 +88,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         className={cn(
-          "mt-1.5 flex items-center gap-3 rounded-xl border bg-card/80 px-2 py-1 opacity-90 shadow-sm backdrop-blur-md transition-opacity hover:opacity-100",
+          "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl sm:flex-nowrap border bg-card/80 px-2 py-1 opacity-90 shadow-sm backdrop-blur-md transition-opacity hover:opacity-100",
           crisis && "border-red-500/30"
         )}
       >
@@ -106,13 +106,13 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
           <Mini icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#059669" />
         </div>
         {icons.length > 0 && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">
             {icons.slice(0, 8).map((it) => {
               const Icon = it.icon || Sparkles;
               return (
                 <Tooltip key={it.key}>
                   <TooltipTrigger asChild>
-                    <button type="button" aria-haspopup="dialog" aria-label={it.label} onClick={() => setOpenKey(it.key)} className={cn("grid size-5 place-items-center rounded-full bg-muted/70 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)} style={it.style}>
+                    <button type="button" aria-haspopup="dialog" aria-label={it.label} onClick={() => setOpenKey(it.key)} className={cn("grid size-7 place-items-center rounded-full bg-muted/70 sm:size-5 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)} style={it.style}>
                       {it.node ? <span className="scale-[0.8]">{it.node}</span> : <Icon className="size-3" />}
                     </button>
                   </TooltipTrigger>
@@ -126,7 +126,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         <button
           type="button"
           onClick={toggle}
-          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="grid size-7 shrink-0 place-items-center sm:size-6 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           title="Esconder o estado do personagem"
           aria-label="Esconder o estado do personagem"
         >

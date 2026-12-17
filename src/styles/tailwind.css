@@ -212,6 +212,12 @@
 html {
   scrollbar-gutter: stable;
 }
+/* No celular, animações que saem da tela não criam rolagem para o lado. */
+@media (max-width: 639px) {
+  #root {
+    overflow-x: clip;
+  }
+}
 html body[data-scroll-locked] {
   margin-right: 0 !important;
   padding-right: 0 !important;

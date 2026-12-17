@@ -217,7 +217,7 @@ export default function CharacterTabs({ activeKey }) {
                         type="button"
                         aria-label={`Fechar ${t.name}`}
                         onClick={() => close(t.key)}
-                        className={cn("grid size-5 shrink-0 place-items-center rounded hover:bg-foreground/10", !on && "sm:opacity-0 sm:group-hover:opacity-100")}
+                        className={cn("grid size-7 shrink-0 place-items-center rounded sm:size-5 hover:bg-foreground/10", !on && "sm:opacity-0 sm:group-hover:opacity-100")}
                       >
                         <X className="size-3" />
                       </button>

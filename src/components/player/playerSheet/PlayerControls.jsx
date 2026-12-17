@@ -200,7 +200,7 @@ export default function PlayerControls({ player, setPlayer }) {
                 changeZenit(1);
               }}
             >
-              <div className="flex h-9 w-28 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
+              <div className="flex h-9 w-36 sm:w-28 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
                 <input
                   value={zenit}
                   onChange={(e) => setZenit(e.target.value.replace(/\D/g, "").slice(0, 8))}

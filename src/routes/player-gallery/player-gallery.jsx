@@ -464,7 +464,7 @@ export default function PlayerGallery() {
         }}
       />
 
-      <div className="tw grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="tw grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Celular: pastas em faixa rolável */}
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
           {[
@@ -558,7 +558,7 @@ export default function PlayerGallery() {
           </div>
 
           {isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-36 rounded-2xl" />
               ))}
@@ -589,7 +589,7 @@ export default function PlayerGallery() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false}>
                 {visible.map((c, i) => (
                   <motion.div key={c.id} layout>

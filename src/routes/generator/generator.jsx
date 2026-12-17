@@ -1,4 +1,5 @@
 import {
+  Box,
   Checkbox,
   Divider,
   FormControl,
@@ -79,11 +80,24 @@ const usesCosts = {
   permanent: 5,
 };
 
+// No celular, cada campo ocupa meia linha em vez de um quarto, para caber o nome e o valor.
+const PHONE = {
+  "@media (max-width:599.95px)": {
+    "& .MuiGrid-item:has(.MuiFormControl-root:not(fieldset)):not(:has(.MuiGrid-item)):not(.MuiGrid-grid-xs-12)": { flexBasis: "50%", maxWidth: "50%" },
+    "& .MuiGrid-item:has(.MuiGrid-item .MuiFormControl-root:not(fieldset))": { flexBasis: "100%", maxWidth: "100%" },
+    // Prévia do item: texto menor para as colunas não se sobreporem.
+    "& .MuiCard-root .MuiTypography-root": { fontSize: "0.7rem !important", overflowWrap: "break-word" },
+    "& .MuiCard-root h4.MuiTypography-root": { fontSize: "0.58rem !important", whiteSpace: "nowrap" },
+    "& .MuiTypography-h1": { fontSize: "1.35rem !important", lineHeight: "1.25 !important" },
+  },
+};
+
 function RitualsProjects() {
   const theme = useTheme();
   return (
     <ThemeProvider theme={theme}>
       <Layout spacing>
+        <Box sx={PHONE}>
         <Grid container spacing={2} sx={{ marginBottom: 1, marginTop: 1 }}>
           <Grid item xs={12} sm={6}>
             <Rituals />
@@ -140,6 +154,7 @@ function RitualsProjects() {
           </Grid>
         </Grid>
 
+        </Box>
       </Layout>
     </ThemeProvider>
   );
@@ -187,7 +202,7 @@ function Rituals() {
         {/* Header */}
         <CustomHeaderAlt headerText={t("Rituals")} icon={<Spa fontSize="large" />} />
         <Grid container>
-          <Grid item xs={4}>
+          <Grid item xs={6} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Potency")}</FormLabel>
               <RadioGroup
@@ -221,7 +236,7 @@ function Rituals() {
               </RadioGroup>
             </FormControl>
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={6} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Area")}</FormLabel>
               <RadioGroup
@@ -255,7 +270,7 @@ function Rituals() {
               </RadioGroup>
             </FormControl>
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={12} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Reductions")}</FormLabel>
 
@@ -353,7 +368,7 @@ function Projects() {
         {/* Header */}
         <CustomHeaderAlt headerText={t("Projects")} icon={<Spa fontSize="large" />} />
         <Grid container>
-          <Grid item xs={4}>
+          <Grid item xs={6} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Potency")}</FormLabel>
               <RadioGroup
@@ -387,7 +402,7 @@ function Projects() {
               </RadioGroup>
             </FormControl>
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={6} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Area")}</FormLabel>
               <RadioGroup
@@ -421,7 +436,7 @@ function Projects() {
               </RadioGroup>
             </FormControl>
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={12} sm={4}>
             <FormControl component="fieldset">
               <FormLabel component="legend">{t("Uses")}</FormLabel>
               <RadioGroup
@@ -725,7 +740,7 @@ function QualitiesGenerator() {
                 } else setSelectedDamageType("All");
               }}
               renderInput={(params) => (
-                <TextField {...params} label="Damage Type" />
+                <TextField {...params} label={t("Damage Type")} />
               )}
             />
           </Grid>
@@ -743,7 +758,7 @@ function QualitiesGenerator() {
                 } else setSelectedSpecies("All");
               }}
               renderInput={(params) => (
-                <TextField {...params} label="Species" />
+                <TextField {...params} label={t("Species")} />
               )}
             />
           </Grid>
@@ -761,7 +776,7 @@ function QualitiesGenerator() {
                 } else setSelectedAttributes("All");
               }}
               renderInput={(params) => (
-                <TextField {...params} label="Attributes" />
+                <TextField {...params} label={t("Attributes")} />
               )}
             />
           </Grid>
@@ -779,7 +794,7 @@ function QualitiesGenerator() {
                 } else setSelectedStatues("All");
               }}
               renderInput={(params) => (
-                <TextField {...params} label="Statuses" />
+                <TextField {...params} label={t("Statuses")} />
               )}
             />
           </Grid>
@@ -790,6 +805,8 @@ function QualitiesGenerator() {
             background,
             padding: 2,
             display: "flex",
+            flexWrap: "wrap",
+            rowGap: 1.5,
             justifyContent: "flex-start",
             alignItems: "center",
             mb: 1,
@@ -798,7 +815,7 @@ function QualitiesGenerator() {
           <Typography
             sx={{
               px: 1,
-              flex: 1,
+              flex: { xs: "1 1 100%", sm: 1 },
             }}
           >
             {" "}
@@ -817,12 +834,12 @@ function QualitiesGenerator() {
               mr: 1,
             }}
           >
-            Generate
+            {t("Generate")}
           </Button>
           <CopyToClipboard textToCopy={currentGeneratedText} />
         </Paper>
         <Typography sx={{ fontSize: 14, marginLeft: 1 }}>
-          Warning: Some effects are imbalanced, use with caution!
+          {t("Warning: Some effects are imbalanced, use with caution!")}
         </Typography>
       </Paper>
     </>

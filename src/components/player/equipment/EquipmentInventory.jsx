@@ -147,7 +147,7 @@ function ReorderRow({ entry, t, pos, total, onMove, onDrop }) {
         <K.icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{itemName(entry, t)}</span>
+        <span className="block break-words sm:truncate text-sm font-semibold">{itemName(entry, t)}</span>
         <span className="block text-[11px] text-muted-foreground">
           {K.label}
           {entry.item.isEquipped ? " · equipado" : ""}
@@ -388,7 +388,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h4 className="truncate font-bold leading-tight">{name || K.label}</h4>
+            <h4 className="break-words sm:truncate font-bold leading-tight">{name || K.label}</h4>
             {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Marcial</span>}
             {item.magicannon && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-bold uppercase text-primary">Magicanhão</span>}
           </div>
@@ -474,10 +474,10 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-semibold">{name || K.label}</span>
+              <span className="break-words sm:truncate text-sm font-semibold">{name || K.label}</span>
               {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300">Marcial</span>}
             </span>
-            <span className="block truncate text-[11px] text-muted-foreground">
+            <span className="block break-words sm:truncate text-[11px] text-muted-foreground">
               {K.label}
               {item.cost ? ` · ${item.cost} z` : ""}
               {quality ? ` · ${quality}` : ""}
@@ -679,7 +679,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                   <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                     <Hand className={cn("size-3", i === 0 && "-scale-x-100")} /> Mão {i === 0 ? "principal" : "secundária"}
                   </span>
-                  <span className={cn("truncate text-sm font-semibold", !e && "text-muted-foreground")}>
+                  <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>
                     {e ? (same ? "↳ (duas mãos)" : t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name || "")) : "Livre"}
                   </span>
                 </div>
@@ -690,7 +690,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                   <I className="size-3" /> {label}
                 </span>
-                <span className={cn("truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? t(e.item.name || "") : "Nenhum"}</span>
+                <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? t(e.item.name || "") : "Nenhum"}</span>
               </div>
             ))}
           </div>

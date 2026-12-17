@@ -204,13 +204,13 @@ function ExpPill({ exp, level }) {
 }
 
 /** Fabula, EXP e zênites empilhados embaixo da foto, com a mesma largura dela. */
-function ResourceStack({ info, level }) {
+function ResourceStack({ info, level, wide = false }) {
   const exp = info.exp ?? 0;
   const ready = exp >= 10 && (level ?? 0) < 50;
   const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
-  const row = "flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs";
+  const row = cn("flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs", wide && "flex-wrap content-start gap-y-0.5 text-xs [&>b]:w-full [&>b]:text-sm");
   return (
-    <div className="grid gap-1">
+    <div className={cn("grid gap-1", wide && "grid-cols-3 gap-2")}>
       <Hint title="Pontos de Fabula" lines={["Gaste para evocar Traços e Laços, ou alterar a história."]}>
         <div tabIndex={0} className={row}>
           <Feather className="size-3.5 shrink-0 text-violet-500" />
@@ -288,7 +288,7 @@ function CounterIconPicker({ value, onChange, Icon }) {
           aria-label="Trocar ícone"
           title="Trocar ícone"
           onClick={(e) => e.stopPropagation()}
-          className="grid size-5 shrink-0 place-items-center rounded-md outline-none ring-1 ring-transparent hover:bg-muted hover:ring-border focus-visible:ring-ring"
+          className="grid size-7 shrink-0 place-items-center rounded-md outline-none ring-1 sm:size-5 ring-transparent hover:bg-muted hover:ring-border focus-visible:ring-ring"
         >
           <Icon className="size-3.5" style={{ color: "var(--brand)" }} />
         </button>
@@ -679,14 +679,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             )}
           </AnimatePresence>
         </div>
-        <ResourceStack info={info} level={player.lvl} />
+        <div className="hidden sm:block"><ResourceStack info={info} level={player.lvl} /></div>
         </div>
 
         {/* ---------- Identidade, atributos e defesas ---------- */}
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
+              <h2 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
               {physicalParts(info).length > 0 && (
                 <p className="mt-1 flex flex-wrap gap-1">
                   {physicalParts(info).map((part) => (
@@ -704,7 +704,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             {traits.map(([k, v]) => (
               <div key={k} className="min-w-0">
                 <dt className="text-[11px] font-medium text-muted-foreground">{k}</dt>
-                <dd className="truncate" title={v || ""}>
+                <dd className="break-words" title={v || ""}>
                   {v || <span className="text-muted-foreground/60">—</span>}
                 </dd>
               </div>
@@ -720,7 +720,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
 
         </div>
 
-        {/* No celular, atributos e defesas ocupam a largura toda */}
+        {/* No celular, recursos, atributos e defesas ocupam a largura toda */}
+        <div className="col-span-2 sm:hidden"><ResourceStack info={info} level={player.lvl} wide /></div>
         <div className="col-span-2 grid grid-cols-4 gap-2 sm:hidden">
           <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
         </div>
@@ -863,9 +864,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                   >
                     {immune ? <ShieldCheck className="size-4" /> : <Icon className="size-4" />}
                   </motion.span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                  <span className="min-w-0 flex-1 font-medium">{c.name}</span>
                   {on && (
-                    <span className="relative flex size-2">
+                    <span className="relative hidden size-2 sm:flex">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
                       <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
                     </span>

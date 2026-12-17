@@ -110,8 +110,8 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, t }) {
                       <span className="flex items-start justify-between gap-2">
                         <ClassBadge name={c.name} size="md" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{blank ? "Classe em branco" : t(c.name)}</span>
-                          <span className="block truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : (t(c.book) || c.book).trim()}</span>
+                          <span className="block break-words sm:truncate text-sm font-semibold">{blank ? "Classe em branco" : t(c.name)}</span>
+                          <span className="block break-words sm:truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : (t(c.book) || c.book).trim()}</span>
                         </span>
                         {has ? (
                           <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-primary">

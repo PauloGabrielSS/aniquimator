@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useTranslate } from "@/translation/translate";
 import { initials } from "./AccountMenu";
 import { physicalParts } from "@/libs/playerInfo";
 import StatusDialog from "@/components/player/playerSheet/StatusDialog";
@@ -90,12 +91,13 @@ export default function CharacterCard({
   index?: number;
 }) {
   const c = character;
+  const { t } = useTranslate();
   const [zoom, setZoom] = React.useState(false);
   const [statusKey, setStatusKey] = React.useState<string | null>(null);
   const img = c.info?.imgurl;
   const classes = (c.classes || [])
     .filter((k) => k?.name)
-    .map((k) => `${k.name}${k.lvl ? ` ${k.lvl}` : ""}`)
+    .map((k) => `${t(k.name || "")}${k.lvl ? ` ${k.lvl}` : ""}`)
     .join(" · ");
 
   return (
@@ -145,7 +147,7 @@ export default function CharacterCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
+            <h3 className="min-w-0 break-words text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
             {hidden && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
@@ -153,7 +155,7 @@ export default function CharacterCard({
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
             {classes || c.info?.identity || (locked ? "" : "Sem classes ainda")}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

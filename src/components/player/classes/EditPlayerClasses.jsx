@@ -422,7 +422,7 @@ export default function EditPlayerClasses({
                 <Upload /> <span className="hidden sm:inline">Importar</span>
               </UIButton>
               <UIButton type="button" size="sm" onClick={() => setPickerOpen(true)} disabled={atLimit}>
-                <Plus /> Adicionar classe
+                <Plus /> Adicionar<span className="hidden sm:inline"> classe</span>
               </UIButton>
             </div>
           )

@@ -51,7 +51,7 @@ export default function EditFreeBenefitsModal({
       </IconButton>
       <DialogContent>
         <Grid container spacing={2}>
-          <Grid item xs={4}>
+          <Grid item xs={12} sm={4}>
             <TextField
               label={t("HP Modifier")}
               type="number"
@@ -62,7 +62,7 @@ export default function EditFreeBenefitsModal({
               }
             />
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={12} sm={4}>
             <TextField
               label={t("MP Modifier")}
               type="number"
@@ -73,7 +73,7 @@ export default function EditFreeBenefitsModal({
               }
             />
           </Grid>
-          <Grid item xs={4}>
+          <Grid item xs={12} sm={4}>
             <TextField
               label={t("IP Modifier")}
               type="number"

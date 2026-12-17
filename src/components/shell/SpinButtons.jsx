@@ -15,9 +15,9 @@ export default function SpinButtons({ onStep, disabled, className, label = "valo
   return (
     <span
       data-slot="spin-buttons"
-      className={cn("tw flex w-7 shrink-0 flex-col self-stretch overflow-hidden border-l", className)}
+      className={cn("tw flex w-7 shrink-0 flex-col max-sm:w-[4.5rem] max-sm:flex-row-reverse self-stretch overflow-hidden border-l", className)}
     >
-      <button type="button" tabIndex={-1} aria-label={`Aumentar ${label}`} title="Aumentar (segure para repetir)" disabled={disabled} className={cn(btn, "border-b")} {...up}>
+      <button type="button" tabIndex={-1} aria-label={`Aumentar ${label}`} title="Aumentar (segure para repetir)" disabled={disabled} className={cn(btn, "border-b max-sm:border-b-0 max-sm:border-l")} {...up}>
         <Plus className="size-3" strokeWidth={2.5} />
       </button>
       <button type="button" tabIndex={-1} aria-label={`Diminuir ${label}`} title="Diminuir (segure para repetir)" disabled={disabled} className={btn} {...down}>

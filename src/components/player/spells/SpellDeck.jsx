@@ -462,7 +462,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
         <span className="flex items-center gap-3 px-1 text-xs">
           <span className="flex items-center gap-1" title="Baralho"><Square className="size-3.5" /> <b className="tabular-nums">{state.fullDeck.length}</b> baralho</span>
           <span className="flex items-center gap-1" title="Mão"><Hand className="size-3.5" /> <b className="tabular-nums">{state.hand.length}</b> mão</span>
-          <button type="button" onClick={() => setShowDiscard((v) => !v)} className="flex items-center gap-1 hover:text-primary" title="Ver pilha de descarte">
+          <button type="button" onClick={() => setShowDiscard((v) => !v)} className="flex min-h-7 items-center gap-1 hover:text-primary" title="Ver pilha de descarte">
             <Layers className="size-3.5" /> <b className="tabular-nums">{state.discardPile.length}</b> descarte
           </button>
         </span>

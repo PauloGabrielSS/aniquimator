@@ -151,7 +151,8 @@ const CustomTextarea: React.FC<CustomTextareaProps> = ({
   const buttonStyle: React.CSSProperties = {
     fontSize: "12px",
     padding: "0",
-    marginRight: "8px",
+    minWidth: "32px",
+    minHeight: "24px",
     transition: "font-weight 0.3s ease",
     fontWeight: "normal",
     color: isDarkMode ? "white" : "black",
@@ -161,17 +162,21 @@ const CustomTextarea: React.FC<CustomTextareaProps> = ({
       <div style={toolbarStyle}>
         <Button
           onClick={() => handleFormat("bold")}
+          aria-label="Negrito"
+          title="Negrito"
           style={buttonStyle}
           disabled={readOnly}
         >
-          Bold
+          <b>B</b>
         </Button>
         <Button
           onClick={() => handleFormat("italic")}
+          aria-label="Itálico"
+          title="Itálico"
           style={buttonStyle}
           disabled={readOnly}
         >
-          Italic
+          <i>I</i>
         </Button>
         <Button
           onClick={() => handleFormat("brackets")}

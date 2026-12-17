@@ -35,8 +35,8 @@ export default function MomentBar({ player, setPlayer, effects = [] }) {
     setLast({ kind, before: player, text: parts.length ? parts.join(" · ") : "nada para encerrar ou liberar" });
   };
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Momentos da sessão">
+    <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-1">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Momentos da sessão">
         {BUTTONS.map(([kind, Icon, hint]) => (
           <Tooltip key={kind}>
             <TooltipTrigger asChild>

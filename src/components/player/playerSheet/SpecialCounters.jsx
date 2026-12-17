@@ -118,7 +118,7 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
           <div key={c.key} className="flex items-center gap-2 rounded-xl border px-3 py-2">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1">
-                <span className="truncate text-sm font-semibold">{c.name}</span>
+                <span className="break-words sm:truncate text-sm font-semibold">{c.name}</span>
                 {c.resource && (
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -134,7 +134,7 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
                   </Tooltip>
                 )}
               </div>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="break-words sm:truncate text-xs text-muted-foreground">
                 {c.auto ? (c.resource.maxLabel ? `Máx. ${c.resource.maxLabel}` : "Da ficha") : c.custom ? "Personalizado" : "Adicionado à mão"}
                 {c.resource?.resetOnScene ? " · zera no fim da cena" : ""}
               </p>

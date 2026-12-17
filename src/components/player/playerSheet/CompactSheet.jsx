@@ -43,11 +43,11 @@ function Resource({ r, stat, can, onSet, lines }) {
   return (
     <div className="min-w-0 rounded-xl border bg-background/60 p-1.5">
       <Hint title={`${r.label} máximos: ${max}`} lines={lines}>
-        <div tabIndex={0} className="flex cursor-help items-center justify-between rounded px-1 text-[11px] font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div tabIndex={0} className="flex cursor-help items-center justify-between whitespace-nowrap rounded px-0.5 text-[11px] font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex items-center gap-1">
             <r.icon className={cn("size-3.5", max > 0 && pct <= 25 && "animate-pulse")} style={{ color: r.color }} /> {r.label}
           </span>
-          <span className="tabular-nums">máx. {max}</span>
+          <span className="tabular-nums"><span className="hidden sm:inline">máx. </span><span className="sm:hidden">/</span>{max}</span>
         </div>
       </Hint>
       <div className="flex items-center justify-center gap-0.5">
@@ -104,8 +104,8 @@ function Row({ icon, title, tags, meta, action, children, forceOpen, dim }) {
         >
           <span className="grid size-5 shrink-0 place-items-center text-muted-foreground">{icon}</span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-medium leading-tight">{title}</span>
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="min-w-0 break-words text-sm font-medium leading-tight">{title}</span>
               {tags}
             </span>
             {meta && <span className="block text-[11px] leading-snug text-muted-foreground">{meta}</span>}
@@ -226,15 +226,15 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
       {/* ---------- Cabeçalho: quem é e como está ---------- */}
       <section className={cn("rounded-2xl border bg-card p-3 text-card-foreground", !hideStats && d.crisis && "border-rose-500/50")}>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center">
             {info.imgurl ? (
               <img src={info.imgurl} alt={`Retrato de ${player.name}`} className="h-20 w-16 shrink-0 rounded-xl bg-muted object-cover" style={{ objectPosition: "50% 20%" }} />
             ) : (
               <span className="grid h-20 w-16 shrink-0 place-items-center rounded-xl bg-muted text-lg font-bold text-muted-foreground">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
             )}
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2">
-                <h2 className="truncate text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 className="min-w-0 break-words text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>
                 <span className="shrink-0 rounded-md bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">Nível {player.lvl}</span>
                 {!hideStats && d.crisis && (
                   <span className="flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -299,7 +299,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-7 [&>*]:py-1">
+        <div className="mt-3 grid grid-cols-4 gap-1.5 max-sm:grid-cols-12 max-sm:[&>*]:col-span-4 max-sm:[&>*:nth-child(-n+4)]:col-span-3 sm:grid-cols-7 [&>*]:py-1">
           <AttrTiles d={d} selection={test.selection} onToggle={test.toggleAttr} />
           <DefenseTiles d={d} sizes={test.sizes} player={player} />
         </div>

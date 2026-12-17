@@ -65,7 +65,7 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) 
         <circle cx="50" cy="50" r={R} fill="none" className="stroke-border" strokeWidth="2" />
       </svg>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{clock.name}</p>
+        <p className="break-words sm:truncate text-sm font-semibold">{clock.name}</p>
         <p className={cn("text-xs tabular-nums", done ? "font-semibold text-primary" : "text-muted-foreground")}>
           {filled}/{n} {done ? "· completo!" : ""}
         </p>
@@ -245,7 +245,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", c.dot)} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1">
-                          <span className="truncate text-sm font-semibold">{n.name || "Sem título"}</span>
+                          <span className="break-words sm:truncate text-sm font-semibold">{n.name || "Sem título"}</span>
                           {n.pinned && <Pin className="size-3 shrink-0 text-primary" />}
                         </span>
                         <span className="line-clamp-2 text-xs text-muted-foreground">{plain(n.description) || "Vazia"}</span>

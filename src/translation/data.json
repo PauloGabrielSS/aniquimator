@@ -7740,7 +7740,7 @@
     "pl": "Wgraj JSON",
     "fr": "Importer un JSON",
     "es": "Subir JSON",
-    "pt-BR": "Upload JSON",
+    "pt-BR": "Importar JSON",
     "zh": ""
   },
   {
@@ -26068,5 +26068,515 @@
     "fr": "At the end of your turn, choose an enemy you can see. The Game Master reveals its Level, Rank, Species, maximum Hit Points, maximum Mind Points, Traits, Attributes, Defense, Magic Defense, and Affinities.",
     "es": "At the end of your turn, choose an enemy you can see. The Game Master reveals its Level, Rank, Species, maximum Hit Points, maximum Mind Points, Traits, Attributes, Defense, Magic Defense, and Affinities.",
     "pt-BR": "No final do seu turno, escolha um inimigo visível. O mestre revela Nível, Patente, Espécie, PV e PM máximos, Traços, Atributos, Defesa e Defesa Mágica dele e as Afinidades a dano."
+  },
+  {
+    "key": "Generate",
+    "en": "Generate",
+    "pt-BR": "Gerar"
+  },
+  {
+    "key": "Warning: Some effects are imbalanced, use with caution!",
+    "en": "Warning: Some effects are imbalanced, use with caution!",
+    "pt-BR": "Aviso: alguns efeitos são desequilibrados, use com cuidado!"
+  },
+  {
+    "key": "Accuracy Modifier",
+    "en": "Accuracy Modifier",
+    "pt-BR": "Modificador de Precisão"
+  },
+  {
+    "key": "Advanced Overrides",
+    "en": "Advanced Overrides",
+    "pt-BR": "Ajustes avançados"
+  },
+  {
+    "key": "Advanced Overrides - Transforming Form",
+    "en": "Advanced Overrides - Transforming Form",
+    "pt-BR": "Ajustes avançados da forma transformada"
+  },
+  {
+    "key": "Basic Weapon",
+    "en": "Basic Weapon",
+    "pt-BR": "Arma básica"
+  },
+  {
+    "key": "Cost covered by Visionary",
+    "en": "Cost covered by Visionary",
+    "pt-BR": "Custo coberto por Visionário"
+  },
+  {
+    "key": "Custom Weapons",
+    "en": "Custom Weapons",
+    "pt-BR": "Armas personalizadas"
+  },
+  {
+    "key": "DL Reduction",
+    "en": "DL Reduction",
+    "pt-BR": "Redução do ND"
+  },
+  {
+    "key": "Download Combined as Image",
+    "en": "Download Combined as Image",
+    "pt-BR": "Baixar tudo em uma imagem"
+  },
+  {
+    "key": "No Customizations",
+    "en": "No Customizations",
+    "pt-BR": "Sem personalizações"
+  },
+  {
+    "key": "Override Damage Type",
+    "en": "Override Damage Type",
+    "pt-BR": "Trocar o tipo de dano"
+  },
+  {
+    "key": "Second Form Name",
+    "en": "Second Form Name",
+    "pt-BR": "Nome da segunda forma"
+  },
+  {
+    "key": "Weapon Name",
+    "en": "Weapon Name",
+    "pt-BR": "Nome da arma"
+  },
+  {
+    "key": "Arcana - Rework",
+    "en": "Arcana - Rework",
+    "pt-BR": "Arcano (versão revisada)"
+  },
+  {
+    "key": "Arcana Name",
+    "en": "Arcana Name",
+    "pt-BR": "Nome do Arcano"
+  },
+  {
+    "key": "Arcana Description",
+    "en": "Arcana Description",
+    "pt-BR": "Descrição do Arcano"
+  },
+  {
+    "key": "Are you sure you want to delete this accessory?",
+    "en": "Are you sure you want to delete this accessory?",
+    "pt-BR": "Excluir este acessório?"
+  },
+  {
+    "key": "Available Taste Combinations",
+    "en": "Available Taste Combinations",
+    "pt-BR": "Combinações de sabores"
+  },
+  {
+    "key": "Category",
+    "en": "Category",
+    "pt-BR": "Categoria"
+  },
+  {
+    "key": "Clone to Custom",
+    "en": "Clone to Custom",
+    "pt-BR": "Copiar como personalizado"
+  },
+  {
+    "key": "Confirm Delete",
+    "en": "Confirm Delete",
+    "pt-BR": "Confirmar exclusão"
+  },
+  {
+    "key": "Count",
+    "en": "Count",
+    "pt-BR": "Quantidade"
+  },
+  {
+    "key": "Crisis!",
+    "en": "Crisis!",
+    "pt-BR": "Crise!"
+  },
+  {
+    "key": "Critical Failure!",
+    "en": "Critical Failure!",
+    "pt-BR": "Falha crítica!"
+  },
+  {
+    "key": "Critical Success!",
+    "en": "Critical Success!",
+    "pt-BR": "Sucesso crítico!"
+  },
+  {
+    "key": "Custom Name",
+    "en": "Custom Name",
+    "pt-BR": "Nome próprio"
+  },
+  {
+    "key": "Custom Weapon",
+    "en": "Custom Weapon",
+    "pt-BR": "Arma personalizada"
+  },
+  {
+    "key": "Delete Arcana",
+    "en": "Delete Arcana",
+    "pt-BR": "Excluir Arcano"
+  },
+  {
+    "key": "Delete Infusion",
+    "en": "Delete Infusion",
+    "pt-BR": "Excluir infusão"
+  },
+  {
+    "key": "Delete Magitech",
+    "en": "Delete Magitech",
+    "pt-BR": "Excluir magitecnologia"
+  },
+  {
+    "key": "Dismiss Description",
+    "en": "Dismiss Description",
+    "pt-BR": "Descrição da Dispensa"
+  },
+  {
+    "key": "Domain Description",
+    "en": "Domain Description",
+    "pt-BR": "Descrição do domínio"
+  },
+  {
+    "key": "Download Character Sheet",
+    "en": "Download Character Sheet",
+    "pt-BR": "Baixar ficha"
+  },
+  {
+    "key": "Each non-'Any' die value must be unique.",
+    "en": "Each non-'Any' die value must be unique.",
+    "pt-BR": "Cada valor de dado (fora \"Qualquer\") precisa ser único."
+  },
+  {
+    "key": "Edit Arcana",
+    "en": "Edit Arcana",
+    "pt-BR": "Editar Arcano"
+  },
+  {
+    "key": "Equip",
+    "en": "Equip",
+    "pt-BR": "Equipar"
+  },
+  {
+    "key": "Equipped",
+    "en": "Equipped",
+    "pt-BR": "Equipado"
+  },
+  {
+    "key": "Unequip",
+    "en": "Unequip",
+    "pt-BR": "Desequipar"
+  },
+  {
+    "key": "Hand",
+    "en": "Hand",
+    "pt-BR": "Mão"
+  },
+  {
+    "key": "Main Hand",
+    "en": "Main Hand",
+    "pt-BR": "Mão principal"
+  },
+  {
+    "key": "Off Hand",
+    "en": "Off Hand",
+    "pt-BR": "Mão secundária"
+  },
+  {
+    "key": "Illegal module configuration detected",
+    "en": "Illegal module configuration detected",
+    "pt-BR": "Há módulos a mais ou incompatíveis"
+  },
+  {
+    "key": "Info",
+    "en": "Info",
+    "pt-BR": "Informações"
+  },
+  {
+    "key": "LVL",
+    "en": "LVL",
+    "pt-BR": "NV"
+  },
+  {
+    "key": "Martial",
+    "en": "Martial",
+    "pt-BR": "Marcial"
+  },
+  {
+    "key": "Merge Description",
+    "en": "Merge Description",
+    "pt-BR": "Descrição da Fusão"
+  },
+  {
+    "key": "Module",
+    "en": "Module",
+    "pt-BR": "Módulo"
+  },
+  {
+    "key": "Save",
+    "en": "Save",
+    "pt-BR": "Salvar"
+  },
+  {
+    "key": "Save Cookbook",
+    "en": "Save Cookbook",
+    "pt-BR": "Salvar receitas"
+  },
+  {
+    "key": "Shop",
+    "en": "Shop",
+    "pt-BR": "Loja"
+  },
+  {
+    "key": "Reroll",
+    "en": "Reroll",
+    "pt-BR": "Rolar de novo"
+  },
+  {
+    "key": "Re-roll",
+    "en": "Re-roll",
+    "pt-BR": "Rolar de novo"
+  },
+  {
+    "key": "Second Roll:",
+    "en": "Second Roll:",
+    "pt-BR": "Segunda rolagem:"
+  },
+  {
+    "key": "Max Dices",
+    "en": "Max Dices",
+    "pt-BR": "Máximo de dados"
+  },
+  {
+    "key": "Support",
+    "en": "Support",
+    "pt-BR": "Suporte"
+  },
+  {
+    "key": "Targets",
+    "en": "Targets",
+    "pt-BR": "Alvos"
+  },
+  {
+    "key": "This action cannot be undone.",
+    "en": "This action cannot be undone.",
+    "pt-BR": "Esta ação não pode ser desfeita."
+  },
+  {
+    "key": "Total slots used",
+    "en": "Total slots used",
+    "pt-BR": "Espaços usados"
+  },
+  {
+    "key": "Type",
+    "en": "Type",
+    "pt-BR": "Tipo"
+  },
+  {
+    "key": "Warning",
+    "en": "Warning",
+    "pt-BR": "Aviso"
+  },
+  {
+    "key": "Water",
+    "en": "Water",
+    "pt-BR": "Água"
+  },
+  {
+    "key": "Lightning",
+    "en": "Lightning",
+    "pt-BR": "Raio"
+  },
+  {
+    "key": "No cookbook effects defined yet. Click on taste combinations to add them.",
+    "en": "No cookbook effects defined yet. Click on taste combinations to add them.",
+    "pt-BR": "Nenhum efeito no livro de receitas. Toque nas combinações de sabores para adicionar."
+  },
+  {
+    "key": "You must be logged in to use this feature",
+    "en": "You must be logged in to use this feature",
+    "pt-BR": "Entre na sua conta para usar esta função"
+  },
+  {
+    "key": "You can only equip up to 2 shields.",
+    "en": "You can only equip up to 2 shields.",
+    "pt-BR": "Você só pode equipar até 2 escudos."
+  },
+  {
+    "key": "You can only equip 1 shield or your hands are occupied.",
+    "en": "You can only equip 1 shield or your hands are occupied.",
+    "pt-BR": "Você só pode equipar 1 escudo, ou suas mãos estão ocupadas."
+  },
+  {
+    "key": "days",
+    "en": "days",
+    "pt-BR": "dias"
+  },
+  {
+    "key": "progress per day",
+    "en": "progress per day",
+    "pt-BR": "de progresso por dia "
+  },
+  {
+    "key": "has",
+    "en": "has",
+    "pt-BR": "tem"
+  },
+  {
+    "key": "have",
+    "en": "have",
+    "pt-BR": "têm"
+  },
+  {
+    "key": "times",
+    "en": "times",
+    "pt-BR": "vezes"
+  },
+  {
+    "key": "no specific taste assigned and won't contribute to combinations",
+    "en": "no specific taste assigned and won't contribute to combinations",
+    "pt-BR": "sem sabor definido e não contam nas combinações"
+  },
+  {
+    "key": "dazed",
+    "en": "dazed",
+    "pt-BR": "atordoado"
+  },
+  {
+    "key": "enraged",
+    "en": "enraged",
+    "pt-BR": "furioso"
+  },
+  {
+    "key": "poisoned",
+    "en": "poisoned",
+    "pt-BR": "envenenado"
+  },
+  {
+    "key": "shaken",
+    "en": "shaken",
+    "pt-BR": "abalado"
+  },
+  {
+    "key": "slow",
+    "en": "slow",
+    "pt-BR": "lento"
+  },
+  {
+    "key": "weak",
+    "en": "weak",
+    "pt-BR": "fraco"
+  },
+  {
+    "key": "gift_settings_modal",
+    "en": "Gift Settings",
+    "pt-BR": "Configurar dons"
+  },
+  {
+    "key": "weapon_customization_swap_form",
+    "en": "Swap Form",
+    "pt-BR": "Trocar forma"
+  },
+  {
+    "key": "Basic Armor",
+    "en": "Basic Armor",
+    "pt-BR": "Armadura básica"
+  },
+  {
+    "key": "Basic Shield",
+    "en": "Basic Shield",
+    "pt-BR": "Escudo básico"
+  },
+  {
+    "key": "Primary Weapon",
+    "en": "Primary Weapon",
+    "pt-BR": "Arma principal"
+  },
+  {
+    "key": "Primary Weapon Preview",
+    "en": "Primary Weapon Preview",
+    "pt-BR": "Prévia da arma"
+  },
+  {
+    "key": "default",
+    "en": "default",
+    "pt-BR": "Feitiços comuns"
+  },
+  {
+    "key": "arcanist",
+    "en": "arcanist",
+    "pt-BR": "Arcanos"
+  },
+  {
+    "key": "arcanist-rework",
+    "en": "arcanist-rework",
+    "pt-BR": "Arcanos (versão revisada)"
+  },
+  {
+    "key": "tinkerer-alchemy",
+    "en": "tinkerer-alchemy",
+    "pt-BR": "Alquimia"
+  },
+  {
+    "key": "tinkerer-infusion",
+    "en": "tinkerer-infusion",
+    "pt-BR": "Infusões"
+  },
+  {
+    "key": "tinkerer-magitech",
+    "en": "tinkerer-magitech",
+    "pt-BR": "Magitecnologia"
+  },
+  {
+    "key": "gamble",
+    "en": "gamble",
+    "pt-BR": "Aposta"
+  },
+  {
+    "key": "magichant",
+    "en": "magichant",
+    "pt-BR": "Magicanto"
+  },
+  {
+    "key": "symbol",
+    "en": "symbol",
+    "pt-BR": "Símbolos"
+  },
+  {
+    "key": "dance",
+    "en": "dance",
+    "pt-BR": "Danças"
+  },
+  {
+    "key": "gift",
+    "en": "gift",
+    "pt-BR": "Dons"
+  },
+  {
+    "key": "therioform",
+    "en": "therioform",
+    "pt-BR": "Terioformas"
+  },
+  {
+    "key": "pilot-vehicle",
+    "en": "pilot-vehicle",
+    "pt-BR": "Veículos"
+  },
+  {
+    "key": "magiseed",
+    "en": "magiseed",
+    "pt-BR": "Magissementes"
+  },
+  {
+    "key": "cooking",
+    "en": "cooking",
+    "pt-BR": "Culinária"
+  },
+  {
+    "key": "invocation",
+    "en": "invocation",
+    "pt-BR": "Invocações"
+  },
+  {
+    "key": "deck",
+    "en": "deck",
+    "pt-BR": "Baralho"
   }
 ]

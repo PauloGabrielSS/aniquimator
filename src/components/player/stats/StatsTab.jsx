@@ -273,7 +273,7 @@ function AffinitiesCard({ player, setPlayer, isEditMode: canEdit }) {
       subtitle="VU sofre o dobro · RS metade · IM nada · AB recupera PV"
       action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {typeList.map((type) => {
           const current = player.affinities?.[type] || "";
           return (
@@ -346,7 +346,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
       subtitle="Ative as condições sofridas. Imune impede a condição."
       action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
-      <div className="grid gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {CONDITIONS.map((c) => {
           const Icon = CONDITION_ICON[c.key];
           const on = !!statuses[c.key];
@@ -369,7 +369,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{c.name}</p>
-                <p className="truncate text-xs text-muted-foreground">{c.effect}</p>
+                <p className="text-xs leading-snug text-muted-foreground">{c.effect}</p>
               </div>
               <label className={cn("flex flex-col items-center gap-1 text-[10px] font-medium text-muted-foreground", (immune || !isEditMode) && "opacity-50")}>
                 <Switch checked={on} disabled={immune || !isEditMode} onCheckedChange={(v) => setActive(c.key, v)} aria-label={`${c.name} ativo`} />
@@ -434,7 +434,7 @@ function SignedBox({ value, onChange, readOnly, label }) {
   return (
     <div
       className={cn(
-        "flex h-9 w-24 shrink-0 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25",
+        "flex h-9 w-32 shrink-0 overflow-hidden sm:w-24 rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25",
         value > 0 && "border-emerald-500/50",
         value < 0 && "border-rose-500/50"
       )}
@@ -480,7 +480,7 @@ function ModifiersCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats 
       subtitle={active ? `${active} ajuste(s) ativo(s) · somados aos valores calculados` : "Bônus ou penalidades extras (itens, regras da mesa…)"}
       action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {MODIFIERS.map((m) => (
           <div key={m.key} className="flex items-center justify-between gap-3 rounded-xl border bg-background/40 py-1.5 pl-3 pr-1.5">
             <span className="text-sm">{m.label}</span>

@@ -181,7 +181,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           </div>
           {d.key === "chimerism" && (
             <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={alt} onChange={(e) => setAlt(e.target.checked)} /> Quimerismo com 【VIG + VON】 (escolha feita ao adquirir o poder)
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={alt} onChange={(e) => setAlt(e.target.checked)} /> Quimerismo com 【VIG + VON】 (escolha feita ao adquirir o poder)
             </label>
           )}
 
@@ -220,11 +220,11 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           {/* Redutores */}
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={ingredient} onChange={(e) => setIngredient(e.target.checked)} />
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={ingredient} onChange={(e) => setIngredient(e.target.checked)} />
               <FlaskConical className="size-4 text-emerald-500" /> Ingrediente raro (PM pela metade)
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={item} onChange={(e) => setItem(e.target.checked)} /> Item relevante: ND −
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={item} onChange={(e) => setItem(e.target.checked)} /> Item relevante: ND −
               <input
                 type="number"
                 min={0}
@@ -236,7 +236,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               />
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={fast} onChange={(e) => setFast(e.target.checked)} />
+              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={fast} onChange={(e) => setFast(e.target.checked)} />
               <Timer className="size-4 text-sky-500" /> Ritual rápido (relógio −2, mín. 4)
             </label>
           </div>

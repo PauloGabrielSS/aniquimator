@@ -40,7 +40,7 @@ export function Stepper({ value, onChange, step = 1, min = -Infinity, max = Infi
   const set = (v) => onChange(Math.max(min, Math.min(max, v)));
   return (
     <div className={cn("flex h-9 items-center rounded-md border bg-background", className)}>
-      <button type="button" onClick={() => set((Number(value) || 0) - step)} className="grid h-full w-8 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value <= min} aria-label={`Diminuir ${label || ""}`}>
+      <button type="button" onClick={() => set((Number(value) || 0) - step)} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value <= min} aria-label={`Diminuir ${label || ""}`}>
         <Minus className="size-3.5" />
       </button>
       <input
@@ -53,7 +53,7 @@ export function Stepper({ value, onChange, step = 1, min = -Infinity, max = Infi
         className="h-full w-full min-w-0 bg-transparent text-center text-sm font-semibold tabular-nums outline-none"
         aria-label={label}
       />
-      <button type="button" onClick={() => set((Number(value) || 0) + step)} className="grid h-full w-8 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value >= max} aria-label={`Aumentar ${label || ""}`}>
+      <button type="button" onClick={() => set((Number(value) || 0) + step)} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value >= max} aria-label={`Aumentar ${label || ""}`}>
         <Plus className="size-3.5" />
       </button>
     </div>

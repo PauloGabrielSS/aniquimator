@@ -14,10 +14,10 @@ import { TypeIcon } from "../stats/types";
 
 function Meta({ icon: Icon, label, children, className }) {
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px]", className)}>
+    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px]", className)}>
       <Icon className="size-3 shrink-0 text-muted-foreground" />
       <span className="text-muted-foreground">{label}</span>
-      <span className="truncate font-semibold text-foreground">{children}</span>
+      <span className="min-w-0 font-semibold text-foreground">{children}</span>
     </span>
   );
 }
@@ -131,7 +131,7 @@ export default function SpellDefault({
             )}
             {duration && (
               <Meta icon={Clock} label="Duração">
-                {duration}
+                {typeof duration === "string" ? t(duration) : duration}
               </Meta>
             )}
             {isOffensive && a1 && a2 && (

@@ -431,8 +431,8 @@ export default function PlayerClassCard({
             {book && (
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{(t(book) || book).trim()}</p>
             )}
-            <div className="flex items-center gap-1.5">
-              <h3 className="truncate text-2xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{t(classItem.name)}</h3>
+            <div className="flex flex-wrap items-center gap-x-1.5">
+              <h3 className="min-w-0 break-words text-xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{t(classItem.name)}</h3>
               {isEditMode && (
                 <button
                   type="button"
@@ -453,7 +453,7 @@ export default function PlayerClassCard({
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-1 rounded-xl border bg-background/70 p-1">
+          <div className="flex w-full items-center justify-between gap-1 rounded-xl border bg-background/70 p-1 sm:w-auto">
             {isEditMode && (
               <button
                 type="button"
@@ -820,19 +820,19 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
   const active = current > 0;
   return (
     <li className={cn("rounded-xl border transition-colors", active ? "border-primary/30 bg-primary/5" : "bg-background/40")}>
-      <div className="flex items-center gap-2 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:flex-nowrap">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className="flex min-h-7 w-full min-w-0 items-center gap-2 text-left sm:w-auto sm:flex-1"
         >
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-          <SkillIcon skillName={skillKey} className={cn("size-5", active ? "text-primary" : "text-muted-foreground")} />
-          <span className={cn("truncate text-sm font-semibold", !active && "text-muted-foreground")}>{name || "Sem nome"}</span>
+          <SkillIcon skillName={skillKey} className={cn("size-5 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+          <span className={cn("min-w-0 break-words text-sm font-semibold", !active && "text-muted-foreground")}>{name || "Sem nome"}</span>
         </button>
         <SkillStars current={current} max={max} />
-        <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+        <span className="mr-auto shrink-0 text-right text-xs tabular-nums sm:mr-0 sm:w-9 text-muted-foreground">
           {current}/{max}
         </span>
         {isEditMode && (
@@ -842,7 +842,7 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
               aria-label={`Diminuir ${name}`}
               disabled={current <= 0}
               onClick={onDecrease}
-              className="grid size-7 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              className="grid size-8 place-items-center rounded-md border sm:size-7 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
             >
               <Minus className="size-3.5" />
             </button>
@@ -851,7 +851,7 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
               aria-label={`Aumentar ${name}`}
               disabled={!canIncrease}
               onClick={onIncrease}
-              className="grid size-7 place-items-center rounded-md border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              className="grid size-8 place-items-center rounded-md border sm:size-7 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
             >
               <Plus className="size-3.5" />
             </button>
@@ -859,7 +859,7 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
               type="button"
               aria-label={`Editar ${name}`}
               onClick={onEdit}
-              className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="grid size-8 place-items-center rounded-md sm:size-7 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Pencil className="size-3.5" />
             </button>

@@ -85,7 +85,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <ClassBadge name={c.name} size="sm" mastered={mastered} />
-                    <span className="truncate text-sm font-semibold">{t(c.name)}</span>
+                    <span className="break-words sm:truncate text-sm font-semibold">{t(c.name)}</span>
                   </span>
                   {mastered ? (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
@@ -126,7 +126,7 @@ export function InfoBondsCard({ player, isEditMode, onEdit }) {
             return (
               <li key={i} className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={cn("truncate text-sm font-semibold", !b.name && "text-muted-foreground")}>{b.name || "Sem nome"}</span>
+                  <span className={cn("break-words sm:truncate text-sm font-semibold", !b.name && "text-muted-foreground")}>{b.name || "Sem nome"}</span>
                   <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
                     <span className="flex gap-0.5">
                       {[0, 1, 2].map((k) => (

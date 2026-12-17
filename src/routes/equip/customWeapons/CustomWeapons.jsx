@@ -418,7 +418,7 @@ function CustomWeapons() {
                 fullWidth
                 onClick={handleUploadJSON}
               >
-                Upload JSON
+                {t("Upload JSON")}
               </Button>
             </Grid>
             <Grid item xs={6}>
@@ -427,7 +427,7 @@ function CustomWeapons() {
                 fullWidth
                 onClick={handleClearFields}
               >
-                Clear All Fields
+                {t("Clear All Fields")}
               </Button>
             </Grid>
           </Grid>
@@ -460,14 +460,14 @@ function CustomWeapons() {
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <Typography variant="h6" gutterBottom>
-                Primary Weapon
+                {t("Primary Weapon")}
               </Typography>
             </Grid>
 
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Weapon Name"
+                label={t("Weapon Name")}
                 value={weaponName}
                 onChange={(e) => setWeaponName(e.target.value)}
               />
@@ -665,7 +665,7 @@ function CustomWeapons() {
                 <Grid item xs={12} sm={6}>
                   <TextField
                     fullWidth
-                    label="Second Form Name"
+                    label={t("Second Form Name")}
                     value={secondWeaponName}
                     onChange={(e) => setSecondWeaponName(e.target.value)}
                   />
@@ -820,7 +820,7 @@ function CustomWeapons() {
         <Box>
           <Box ref={weaponCardsRef}>
             <Typography variant="h6" gutterBottom>
-              Primary Weapon Preview
+              {t("Primary Weapon Preview")}
             </Typography>
             <PrettyCustomWeapon
               weaponData={{

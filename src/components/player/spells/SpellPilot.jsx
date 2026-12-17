@@ -1,41 +1,28 @@
 import React from "react";
-import {
-  Typography,
-  Grid,
-  ThemeProvider,
-  Tooltip,
-  Icon,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Button,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@mui/material";
-import { VisibilityOff, ExpandMore, DirectionsCar } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import { Car, EyeOff, Pencil, Settings2, TriangleAlert } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { availableFrames } from "../../../libs/pilotVehicleData";
+import { HowItWorks } from "./TinkererParts";
 
-function ThemedSpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, onModuleChange, onVehicleChange }) {
+const CUSTOM = ["pilot_custom_armor", "pilot_custom_weapon", "pilot_custom_support"];
+const GROUPS = [
+  ["armor", "Armadura"],
+  ["weapon", "Armas"],
+  ["support", "Suporte"],
+  ["custom", "Personalizados"],
+];
+const PASSENGERS = { 1: "pilot_passengers_up_1", 2: "pilot_passengers_up_2", 3: "pilot_passengers_up_3" };
+const plus = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
+
+/** Veículos do Piloto (aba Feitiços): estrutura, módulos e o que está equipado. */
+export default function SpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, onModuleChange, onVehicleChange }) {
   const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const isDarkMode = theme.mode === "dark";
-  const gradientColor = isDarkMode ? "#1f1f1f" : "#fff";
-
-  const showInPlayerSheet =
-    pilot.showInPlayerSheet || pilot.showInPlayerSheet === undefined;
-
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
-
-  const components = {
-    p: ({ ...props }) => <p style={inlineStyles} {...props} />,
-  };
+  const hidden = pilot.showInPlayerSheet === false;
+  const vehicles = pilot.vehicles || [];
 
   const getFrameLimits = (vehicle) => {
     const frame = availableFrames.find(f => f.name === (vehicle.frame || "pilot_frame_exoskeleton"));
@@ -144,539 +131,136 @@ function ThemedSpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, onModuleC
     return currentlyEquippedSlots + slotsNeeded <= frameLimits[frameType];
   };
 
+  const moduleName = (m) => (CUSTOM.includes(m.name) ? m.customName || t(m.name) : t(m.name));
+  const moduleText = (m) => (CUSTOM.includes(m.name) ? m.description : m.description ? t(m.description) : "");
+  const stats = (m) => {
+    if (m.type === "pilot_module_weapon") {
+      const prec = Number(m.prec) || 0;
+      return [
+        ["Precisão", `【${t(attributes[m.att1 || "might"].shortcaps)} + ${t(attributes[m.att2 || "dexterity"].shortcaps)}】${prec ? ` ${plus(prec)}` : ""}`],
+        ["Dano", `【RA ${plus(Number(m.damage) || 0)}】`],
+      ];
+    }
+    if (m.type === "pilot_module_armor") {
+      const value = (n, die) => (m.martial ? String(n || 0) : n > 0 ? `${t(die)} + ${n}` : t(die));
+      return [
+        ["DEF", value(Number(m.def) || 0, "DEX die")],
+        ["DEF M.", value(Number(m.mdef) || 0, "INS die")],
+      ];
+    }
+    return [];
+  };
+
   return (
-    <>
-      <Accordion sx={{ marginY: 1 }}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Icon sx={{ color: theme.primary, marginRight: 1 }}>
-            <DirectionsCar />
-          </Icon>
-          <Typography variant="h4">{t("pilot_details")}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-          <ReactMarkdown>{t("pilot_details_1")}</ReactMarkdown>
-        </AccordionDetails>
-      </Accordion>
+    <div className="tw flex flex-col gap-3">
+      <HowItWorks title="Como o veículo funciona">
+        <ReactMarkdown>{t("pilot_details_1")}</ReactMarkdown>
+      </HowItWorks>
       {isEditMode && (
-        <Grid
-          item
-          xs
-          style={{ display: "flex", alignItems: "center", flexShrink: 0 }}
-        >
-          <Button
-            onClick={onEdit}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("pilot_settings_button")}
-          </Button>
-          <Button
-            onClick={onEditVehicles}
-            variant="outlined"
-            sx={{ marginTop: 2, marginBottom: 2, marginRight: 2 }}
-          >
-            {t("pilot_edit_vehicles_button")}
-          </Button>
-          {!showInPlayerSheet && (
-            <Tooltip title={t("pilot_vehicles_not_shown_tooltip")}>
-              <Icon>
-                <VisibilityOff style={{ color: "black" }} />
-              </Icon>
-            </Tooltip>
-          )}
-        </Grid>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={onEditVehicles}><Pencil className="size-4" /> Editar veículos</Button>
+          <Button size="sm" variant="outline" onClick={onEdit}><Settings2 className="size-4" /> Configurar</Button>
+          {hidden && <span className="flex items-center gap-1 text-xs text-muted-foreground"><EyeOff className="size-3.5" /> Oculto na ficha</span>}
+        </div>
       )}
-
-      {/* VEHICLES */}
-      <div
-        style={{
-          backgroundColor: theme.primary,
-          fontFamily: "Antonio",
-          fontWeight: "normal",
-          fontSize: "1.1em",
-          padding: "2px 17px",
-          color: theme.white,
-          textTransform: "uppercase",
-          display: "flex",
-          justifyContent: "space-between",
-          marginTop: "20px",
-        }}
-      >
-        <Grid container style={{ flexGrow: 1 }}>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-              minHeight: "40px",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-              }}
-            >
-              {t("pilot_vehicle")}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={6}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "left",
-              minHeight: "40px",
-            }}
-          >
-            <Typography
-              variant="h3"
-              style={{ flexGrow: 1, marginRight: "5px" }}
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" },
-              }}
-            >
-              {t("pilot_module_enable")}
-            </Typography>
-          </Grid>
-        </Grid>
-      </div>
-
-      {pilot.vehicles && pilot.vehicles.length === 0 ? (
-        <Typography
-          sx={{
-            padding: "3px 17px",
-            textAlign: "center",
-            color: theme.primary,
-            borderBottom: `1px solid ${theme.secondary}`,
-            fontStyle: "italic",
-          }}
-        >
-          {t("pilot_vehicles_not_available")}
-        </Typography>
-      ) : (
-        pilot.vehicles &&
-        pilot.vehicles.map((vehicle, i) => (
-          <React.Fragment key={i}>
-            <div
-              style={{
-                background: `linear-gradient(to right, ${theme.ternary}, ${gradientColor})`,
-                padding: "3px 17px",
-                display: "flex",
-                justifyContent: "space-between",
-                borderTop: `1px solid ${theme.secondary}`,
-                borderBottom: `1px solid ${theme.secondary}`,
-              }}
-            >
-              <Grid container style={{ flexGrow: 1 }}>
-                <Grid
-                  item
-                  xs={6}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <div>
-                    <Typography
-                      fontWeight="bold"
-                      style={{ flexGrow: 1, marginRight: "5px" }}
-                    >
-                      {vehicle.customName || t("Vehicle")}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary", fontSize: "0.75em" }}
-                    >
-                      {(() => {
-                        const frame = availableFrames.find(f => f.name === (vehicle.frame || "pilot_frame_exoskeleton"));
-                        if (!frame) return "";
-
-                        const getPassengersText = (passengers) => {
-                          switch (passengers) {
-                            case 0: return t("None");
-                            case 1: return t("pilot_passengers_up_1");
-                            case 2: return t("pilot_passengers_up_2");
-                            case 3: return t("pilot_passengers_up_3");
-                            default: return t("None");
-                          }
-                        };
-
-                        const getDistanceText = (distance) => {
-                          return distance === 1 ? t("pilot_distance_no_mod") : `×${distance}`;
-                        };
-
-                        const passengers = frame.passengers;
-                        const distance = frame.distance;
-
-                        // Calculate total equipped modules
-                        const equippedWeapons = getEquippedCount(vehicle, "weapon");
-                        const equippedArmor = getEquippedCount(vehicle, "armor");
-                        const equippedSupport = getEquippedCount(vehicle, "support");
-                        const total = equippedWeapons + equippedArmor + equippedSupport;
-
-                        // Use maxEnabledModules from vehicle data, or calculate it if not present
-                        const maxDisplay = vehicle.maxEnabledModules || 3;
-                        const isOverLimit = total > maxDisplay;
-
-                        return (
-                          <span style={{ color: isOverLimit ? theme.error : "inherit" }}>
-                            {`${t(vehicle.frame || "pilot_frame_exoskeleton")} | ${t("pilot_passengers")}: ${getPassengersText(passengers)} | ${t("pilot_distance")}: ${getDistanceText(distance)} | ${t("pilot_max_enabled_modules")}: ${total}/${maxDisplay}`}
-                          </span>
-                        );
-                      })()}
-                    </Typography>
-                  </div>
-                </Grid>
-                <Grid
-                  item
-                  xs={5}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "left",
-                  }}
-                >
-                  <Typography style={{ flexGrow: 1, marginRight: "5px" }}>
-                    {vehicle.modules && vehicle.modules.filter(m => m.equipped).length > 0
-                      ? vehicle.modules.filter(m => m.equipped).map(m => {
-                        const moduleName = (m.name === "pilot_custom_armor" || m.name === "pilot_custom_weapon" || m.name === "pilot_custom_support") ? m.customName : t(m.name);
-                        let slotInfo = "";
-                        if (m.type === "pilot_module_weapon") {
-                          // Show hand information for weapons
-                          const handText = m.cumbersome ? "M+O" : (m.equippedSlot === "main" ? "M" : "O");
-                          slotInfo = `[${handText}]`;
-                        } else if (m.type === "pilot_module_support" && m.isComplex) {
-                          slotInfo = "(2 slots)";
-                        } else {
-                          slotInfo = "(1 slot)";
-                        }
-                        return `${moduleName} ${slotInfo}`;
-                      }).join(", ")
-                      : t("No modules equipped")}
-                  </Typography>
-                </Grid>
-                <Grid
-                  item
-                  xs={1}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "flex-end",
-                  }}
-                >
-                  {isEditMode && (
-                    <Button
-                      variant={vehicle.enabled ? "contained" : "outlined"}
-                      color={vehicle.enabled ? "success" : "primary"}
-                      size="small"
-                      onClick={() => onVehicleChange && onVehicleChange(i, "enabled", !vehicle.enabled)}
-                      sx={{ minWidth: 60 }}
-                    >
-                      {vehicle.enabled ? "Active" : "Enable"}
-                    </Button>
-                  )}
-                </Grid>
-              </Grid>
+      {vehicles.length === 0 && (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("pilot_vehicles_not_available")}</p>
+      )}
+      {vehicles.map((vehicle, i) => {
+        const frame = availableFrames.find((f) => f.name === (vehicle.frame || "pilot_frame_exoskeleton"));
+        const modules = (vehicle.modules || []).map((m, originalIndex) => ({ ...m, originalIndex }));
+        const used = ["weapon", "armor", "support"].reduce((n, k) => n + getEquippedCount(vehicle, k), 0);
+        const max = vehicle.maxEnabledModules || 3;
+        const limits = getFrameLimits(vehicle);
+        return (
+          <article key={i} className={cn("overflow-hidden rounded-2xl border bg-card text-left", vehicle.enabled && "border-primary/50")}>
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-primary/10 px-3 py-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Car className="size-5" /></span>
+              <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
+                <h4 className="m-0 break-words font-bold leading-tight">{vehicle.customName || t("pilot_vehicle")}</h4>
+                <p className="m-0 text-xs text-muted-foreground">
+                  {t(vehicle.frame || "pilot_frame_exoskeleton")}
+                  {frame && ` · ${t("pilot_passengers")}: ${PASSENGERS[frame.passengers] ? t(PASSENGERS[frame.passengers]).toLowerCase() : "nenhum"} · ${t("pilot_distance")}: ${frame.distance === 1 ? "normal" : `×${frame.distance}`}`}
+                </p>
+              </div>
+              <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums", used > max ? "bg-destructive/15 text-destructive" : "bg-background/70")}>
+                {used}/{max} módulos
+              </span>
               {isEditMode && (
-                <Grid
-                  item
-                  xs
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexShrink: 0,
-                    minHeight: 34,
-                  }}
-                ></Grid>
+                <Button size="sm" variant={vehicle.enabled ? "default" : "outline"} aria-pressed={!!vehicle.enabled} onClick={() => onVehicleChange?.(i, "enabled", !vehicle.enabled)}>
+                  {vehicle.enabled ? "Em uso" : "Usar"}
+                </Button>
               )}
-            </div>
-
-            {/* Vehicle Modules */}
-            {vehicle.modules && vehicle.modules.length > 0 ? (
-              <>
-                <div
-                  style={{
-                    backgroundColor: theme.secondary,
-                    fontFamily: "Antonio",
-                    fontWeight: "normal",
-                    fontSize: "0.9em",
-                    padding: "2px 17px",
-                    color: theme.white,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  <Grid container>
-                    <Grid item xs={4}>
-                      <Typography variant="h3">{t("pilot_module")}</Typography>
-                    </Grid>
-                    <Grid item xs={6}>
-                      <Typography variant="h3">{t("Description")}</Typography>
-                    </Grid>
-                    <Grid item xs={2}>
-                      <Typography variant="h3">{t("Status")}</Typography>
-                    </Grid>
-                  </Grid>
-                </div>
-                {/* Group modules by module type */}
-                {(() => {
-                  const modulesByType = vehicle.modules.reduce((acc, module, originalIndex) => {
-                    let typeKey;
-
-                    // Determine category based on module type
-                    if (module.type === "pilot_module_armor") {
-                      typeKey = "armor";
-                    } else if (module.type === "pilot_module_weapon") {
-                      typeKey = "weapon"; // Both weapons and shields are weapon modules
-                    } else if (module.type === "pilot_module_support") {
-                      typeKey = "support";
-                    } else {
-                      typeKey = "custom";
-                    }
-
-                    if (!acc[typeKey]) acc[typeKey] = [];
-                    acc[typeKey].push({ ...module, originalIndex });
-                    return acc;
-                  }, {});
-
-                  const typeOrder = [
-                    "armor",
-                    "weapon",
-                    "support",
-                    "custom"
-                  ];
-
-                  return typeOrder.map(moduleType => {
-                    if (!modulesByType[moduleType] || modulesByType[moduleType].length === 0) return null;
-
-                    const getSlotUsageText = (moduleType) => {
-                      const frameLimits = getFrameLimits(vehicle);
-                      const equipped = getEquippedCount(vehicle, moduleType);
-                      const limit = frameLimits[moduleType];
-
-                      if (limit === -1) return `(${equipped}/∞)`;
-                      return `(${equipped}/${limit})`;
-                    };
-
-                    const typeHeaders = {
-                      armor: `Armor Modules ${getSlotUsageText("armor")}`,
-                      weapon: `Weapon Modules ${getSlotUsageText("weapon")}`, // Includes both weapons and shields
-                      support: `Support Modules ${getSlotUsageText("support")}`,
-                      custom: "Custom Modules"
-                    };
-
-                    return [
-                      // Type header
-                      <div
-                        key={`header-${moduleType}`}
-                        style={{
-                          backgroundColor: theme.primary + "aa",
-                          padding: "2px 17px",
-                          fontSize: "0.85em",
-                          fontWeight: "bold",
-                          color: theme.white,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        <Typography variant="subtitle2" sx={{ color: "inherit", fontWeight: "bold" }}>
-                          {t(typeHeaders[moduleType])}
-                        </Typography>
-                      </div>,
-                      // Type modules
-                      ...modulesByType[moduleType].map((module, moduleIndex) => (
-                        <div
-                          key={`${moduleType}-${moduleIndex}`}
-                          style={{
-                            padding: "3px 17px",
-                            borderBottom: `1px solid ${theme.secondary}`,
-                            backgroundColor: module.enabled ? theme.ternary + "20" : "transparent",
-                            borderLeft: module.enabled ? `4px solid ${theme.primary}` : "none",
-                          }}
-                        >
-                          <Grid container>
-                            <Grid item xs={4}>
-                              <Typography fontWeight={module.enabled ? "bold" : "normal"} sx={{ fontSize: "1em" }}>
-                                {(module.name === "pilot_custom_armor" || module.name === "pilot_custom_weapon" || module.name === "pilot_custom_support")
-                                  ? module.customName
-                                  : t(module.name)}
-                                {module.cumbersome && " ⚠"}
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={6}>
-                              {(module.type === "pilot_module_weapon") ? (
-                                <div>
-                                  <Typography sx={{ fontSize: "0.9em", fontWeight: "bold" }}>
-                                    {t("Accuracy")}: [{attributes[module.att1 || "might"].shortcaps} + {attributes[module.att2 || "dexterity"].shortcaps}] {(module.prec || 0) >= 0 ? `+${module.prec || 0}` : module.prec}
-                                  </Typography>
-                                  <Typography sx={{ fontSize: "0.9em", fontWeight: "bold" }}>
-                                    {t("Damage")}: [HR + {module.damage || 0}]
-                                  </Typography>
-                                  <div style={{ fontSize: "0.95em", marginTop: "4px" }}>
-                                    <ReactMarkdown components={components}>
-                                      {module.name === "pilot_custom_weapon"
-                                        ? module.description
-                                        : t(module.description)}
-                                    </ReactMarkdown>
-                                  </div>
-                                </div>
-                              ) : module.type === "pilot_module_armor" ? (
-                                <div>
-                                  <Typography sx={{ fontSize: "0.9em", fontWeight: "bold" }}>
-                                    Defense: {module.martial
-                                      ? (module.def || 0)
-                                      : (module.def && module.def > 0)
-                                        ? `${t("DEX die")} + ${module.def}`
-                                        : t("DEX die")}
-                                  </Typography>
-                                  <Typography sx={{ fontSize: "0.9em", fontWeight: "bold" }}>
-                                    M. Defense: {module.martial
-                                      ? (module.mdef || 0)
-                                      : (module.mdef && module.mdef > 0)
-                                        ? `${t("INS die")} + ${module.mdef}`
-                                        : t("INS die")}
-                                  </Typography>
-                                  {/* {module.cost && module.cost > 0 && (
-                                  <Typography sx={{ fontSize: "0.75em", fontWeight: "bold" }}>
-                                    Cost: {module.cost}z
-                                  </Typography>
-                                )} */}
-                                  {/* No description for armor modules */}
-                                </div>
-                              ) : (
-                                <div style={{ fontSize: "0.95em" }}>
-                                  <ReactMarkdown components={components}>
-                                    {(module.name === "pilot_custom_armor" || module.name === "pilot_custom_weapon" || module.name === "pilot_custom_support")
-                                      ? module.description
-                                      : t(module.description)}
-                                  </ReactMarkdown>
-                                </div>
+            </header>
+            {modules.length === 0 && <p className="px-3 py-4 text-center text-sm text-muted-foreground">{t("pilot_module_no_available")}</p>}
+            {GROUPS.map(([type, label]) => {
+              const list = modules.filter((m) => getModuleTypeForLimits(m) === type);
+              if (!list.length) return null;
+              return (
+                <section key={type}>
+                  <h5 className="m-0 flex items-center justify-between bg-muted/50 px-3 py-1 text-xs font-semibold text-muted-foreground">
+                    {label}
+                    {type !== "custom" && <span className="tabular-nums">{getEquippedCount(vehicle, type)}/{limits[type] === -1 ? "∞" : limits[type]}</span>}
+                  </h5>
+                  <ul className="m-0 divide-y">
+                    {list.map((m) => {
+                      const set = (field, value) => onModuleChange?.(i, m.originalIndex, field, value);
+                      const slot = m.equippedSlot || (m.isShield ? "off" : "main");
+                      // Escudo só vai à mão principal com outro escudo na secundária.
+                      const blocked = {
+                        main: m.isShield && !modules.some((o) => o.originalIndex !== m.originalIndex && o.equipped && o.isShield && (o.equippedSlot || "off") === "off"),
+                        off: !m.isShield && modules.some((o) => o.equipped && o.isShield && o.equippedSlot === "off"),
+                      };
+                      const text = moduleText(m);
+                      return (
+                        <li key={m.originalIndex} className={cn("px-3 py-2.5", m.equipped ? "bg-primary/5" : "opacity-80")}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={cn("min-w-0 flex-1 break-words text-sm font-semibold", isEditMode && type === "weapon" && m.equipped && "basis-full sm:basis-0")}>
+                              {moduleName(m)}
+                              {m.cumbersome && (
+                                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>
                               )}
-                            </Grid>
-                            <Grid item xs={2}>
-                              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px" }}>
-                                {isEditMode && (
-                                  <>
-                                    <Button
-                                      variant={module.equipped ? "contained" : "outlined"}
-                                      color={module.equipped ? "success" : "primary"}
-                                      size="small"
-                                      disabled={!module.equipped && !canEquipModule(vehicle, module.originalIndex)}
-                                      onClick={() => onModuleChange && onModuleChange(i, module.originalIndex, "equipped", !module.equipped)}
-                                      sx={{ minWidth: 60 }}
-                                    >
-                                      {module.equipped ? "Equipped" : "Equip"}
-                                    </Button>
-                                    {/* Hand toggle for equipped weapons */}
-                                    {module.equipped && module.type === "pilot_module_weapon" && (
-                                      <div style={{ marginLeft: 8 }}>
-                                        {module.isShield ? (
-                                          // Shields can now be M or O to support Dual Shieldbearer
-                                          <ToggleButtonGroup
-                                            value={module.equippedSlot || "off"}
-                                            exclusive
-                                            onChange={(e, newValue) => {
-                                              if (newValue !== null && onModuleChange) {
-                                                onModuleChange(i, module.originalIndex, "equippedSlot", newValue);
-                                              }
-                                            }}
-                                            size="small"
-                                          >
-                                            <ToggleButton 
-                                              value="main" 
-                                              disabled={!vehicle.modules.some(m => m.equipped && m.isShield && (m.equippedSlot === "off" || !m.equippedSlot) && m !== module)}
-                                              sx={{ minWidth: 30, fontSize: '0.7rem', px: 1 }}
-                                            >
-                                              M
-                                            </ToggleButton>
-                                            <ToggleButton value="off" sx={{ minWidth: 30, fontSize: '0.7rem', px: 1 }}>O</ToggleButton>
-                                          </ToggleButtonGroup>
-                                        ) : module.cumbersome ? (
-                                          // Cumbersome weapons use both hands
-                                          <Button
-                                            variant="contained"
-                                            size="small"
-                                            disabled
-                                            sx={{ minWidth: 40, fontSize: '0.75rem' }}
-                                          >
-                                            M+O
-                                          </Button>
-                                        ) : (
-                                          // Regular weapons can toggle between main/off
-                                          <ToggleButtonGroup
-                                            value={module.equippedSlot || "main"}
-                                            exclusive
-                                            onChange={(e, newValue) => {
-                                              if (newValue !== null && onModuleChange) {
-                                                onModuleChange(i, module.originalIndex, "equippedSlot", newValue);
-                                              }
-                                            }}
-                                            size="small"
-                                          >
-                                            <ToggleButton value="main" sx={{ minWidth: 30, fontSize: '0.7rem', px: 1 }}>M</ToggleButton>
-                                            <ToggleButton 
-                                              value="off" 
-                                              disabled={vehicle.modules.some(m => m.equipped && m.isShield && m.equippedSlot === "off")}
-                                              sx={{ minWidth: 30, fontSize: '0.7rem', px: 1 }}
-                                            >
-                                              O
-                                            </ToggleButton>
-                                          </ToggleButtonGroup>
-                                        )}
-                                      </div>
-                                    )}
-                                  </>
-                                )}
-                                {!isEditMode && (
-                                  <Typography
-                                    sx={{
-                                      color: module.enabled ? "success.main" : "text.disabled",
-                                      fontWeight: module.enabled ? "bold" : "normal",
-                                      fontSize: "0.85em"
-                                    }}
-                                  >
-                                    {module.enabled ? "Active" : "Inactive"}
-                                  </Typography>
-                                )}
-                              </div>
-                            </Grid>
-                          </Grid>
-                        </div>
-                      ))
-                    ];
-                  }).flat().filter(Boolean);
-                })()}
-              </>
-            ) : (
-              <Typography
-                sx={{
-                  padding: "10px 17px",
-                  textAlign: "center",
-                  color: theme.secondary,
-                  fontStyle: "italic",
-                }}
-              >
-                {vehicle.modules && vehicle.modules.length > 0
-                  ? `${vehicle.modules.length} modules found but not displaying properly`
-                  : t("No modules available")}
-              </Typography>
-            )}
-          </React.Fragment>
-        ))
-      )}
-    </>
-  );
-}
-
-export default function SpellPilot(props) {
-  const theme = useCustomTheme();
-  return (
-    <ThemeProvider theme={theme}>
-      <ThemedSpellPilot {...props} />
-    </ThemeProvider>
+                              {m.isComplex && <span className="ml-1.5 text-[11px] font-medium text-muted-foreground">2 espaços</span>}
+                            </span>
+                            {isEditMode && m.equipped && type === "weapon" && (
+                              m.cumbersome ? (
+                                <span className="rounded-md bg-muted px-2 py-1 text-xs">Duas mãos</span>
+                              ) : (
+                                <span role="radiogroup" aria-label={`Mão de ${moduleName(m)}`} className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+                                  {[["main", "Principal"], ["off", "Secundária"]].map(([v, name]) => (
+                                    <button key={v} type="button" role="radio" aria-checked={slot === v} disabled={blocked[v] && slot !== v} onClick={() => slot !== v && set("equippedSlot", v)} className={cn("min-h-7 rounded-md px-2 text-xs font-medium disabled:opacity-40", slot === v ? "bg-background shadow-sm" : "text-muted-foreground")}>
+                                      {name}
+                                    </button>
+                                  ))}
+                                </span>
+                              )
+                            )}
+                            {isEditMode ? (
+                              <Button size="sm" variant={m.equipped ? "default" : "outline"} aria-pressed={!!m.equipped} disabled={!m.equipped && !canEquipModule(vehicle, m.originalIndex)} onClick={() => set("equipped", !m.equipped)}>
+                                {m.equipped ? "Equipado" : "Equipar"}
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">{m.equipped ? "Equipado" : "Guardado"}</span>
+                            )}
+                          </div>
+                          {stats(m).length > 0 && (
+                            <p className="m-0 mt-1.5 flex flex-wrap gap-1">
+                              {stats(m).map(([k, v]) => (
+                                <span key={k} className="rounded-md bg-muted/70 px-1.5 py-0.5 text-xs"><span className="text-muted-foreground">{k}</span> <b>{v}</b></span>
+                              ))}
+                            </p>
+                          )}
+                          {text?.trim() && <div className="mt-1 text-sm text-foreground/85 [&_p]:m-0"><ReactMarkdown>{text}</ReactMarkdown></div>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </article>
+        );
+      })}
+    </div>
   );
 }

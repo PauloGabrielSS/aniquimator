@@ -91,7 +91,7 @@ export default function SpellDancerDancesModal({ open, onClose, onSave, dance })
           })}
         </div>
 
-        <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex justify-end gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur">
+        <div className="sticky -bottom-6 -mx-6 -mb-6 mt-2 flex justify-end gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur">
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button onClick={save}>Salvar danças</Button>
         </div>

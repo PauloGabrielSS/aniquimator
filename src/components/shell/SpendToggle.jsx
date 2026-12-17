@@ -16,13 +16,13 @@ export default function SpendToggle({ checked, onChange, kind = "mp", amount, ha
   const k = KIND[kind] || KIND.mp;
   const Icon = k.icon;
   return (
-    <label className={cn("inline-flex cursor-pointer select-none items-center gap-1.5 text-xs", className)}>
+    <label className={cn("inline-flex min-h-7 cursor-pointer select-none items-center gap-1.5 text-xs", className)}>
       <button
         type="button"
         role="switch"
         aria-checked={!!checked}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-4 w-7 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50", !checked && "bg-muted-foreground/30")}
+        className={cn("relative h-4 w-7 shrink-0 after:absolute after:-inset-2 after:content-[''] rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50", !checked && "bg-muted-foreground/30")}
         style={checked ? { background: k.color } : undefined}
       >
         <span

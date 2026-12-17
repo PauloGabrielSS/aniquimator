@@ -67,7 +67,7 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode, acti
             </p>
           )}
           <div className="flex items-center gap-1.5">
-            <h4 className="truncate text-lg font-bold leading-tight">{name}</h4>
+            <h4 className="min-w-0 break-words text-lg font-bold leading-tight">{name}</h4>
             {!showInPlayerSheet && (
               <Tooltip>
                 <TooltipTrigger asChild>

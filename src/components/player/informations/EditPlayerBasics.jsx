@@ -30,8 +30,8 @@ export function SectionCard({ icon: Icon, title, subtitle, action, children, cla
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold leading-tight">{title}</h3>
-            {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+            <h3 className="break-words text-base font-semibold leading-tight">{title}</h3>
+            {subtitle && <p className="text-xs leading-snug text-muted-foreground sm:truncate">{subtitle}</p>}
           </div>
         </div>
         {action}

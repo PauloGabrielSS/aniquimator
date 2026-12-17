@@ -83,7 +83,7 @@ export function GambleTable({ gamble, highlight = [], secondHighlight = {}, size
                         className={cn("flex items-center gap-1.5 rounded-md border bg-background/70 px-1.5 py-0.5 text-xs", sec === e.dieValue && "border-primary bg-primary/15 font-semibold text-foreground")}
                       >
                         <span className="grid size-4 shrink-0 place-items-center rounded bg-muted text-[10px] font-bold tabular-nums">{e.dieValue}</span>
-                        <span className="min-w-0 truncate">{t(e.effect)}</span>
+                        <span className="min-w-0 break-words">{t(e.effect)}</span>
                       </span>
                     ))}
                   <span className="col-span-full text-[10px] text-muted-foreground">Rola-se 1d6 para o efeito extra.</span>
@@ -108,13 +108,13 @@ export default function SpellEntropistGamble({ gamble, onEdit, isEditMode }) {
           <Dices className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 truncate font-bold">
+          <p className="flex items-center gap-1.5 break-words font-bold">
             {gamble.isMagisphere && <Settings2 className="size-4 shrink-0 text-emerald-600" aria-label="Magisfera" />}
             {gamble.spellName || t("Gamble")}
           </p>
           <p className="text-xs text-muted-foreground">Aposta · role até {gamble.maxTargets || 1} dado{(gamble.maxTargets || 1) > 1 ? "s" : ""} de {attr} e escolha um resultado</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="order-last flex w-full items-center gap-1.5 *:flex-1 sm:order-none sm:w-auto sm:*:flex-none">
           <Stat label="PM / dado" value={gamble.mp ?? 0} className="bg-sky-500/12 text-sky-700 dark:text-sky-300" />
           <Stat label="Dados" value={`até ${gamble.maxTargets || 1}`} />
           <Stat label="Atributo" value={attr} />

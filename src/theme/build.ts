@@ -296,6 +296,8 @@ export function muiTheme(paletteId: string, dark: boolean, black = false): Theme
       MuiMenu: {
         styleOverrides: { paper: { border: `1px solid ${t.border}`, boxShadow: "0 8px 24px rgb(0 0 0 / 0.08)" } },
       },
+      // O título não passa por baixo do botão de fechar.
+      MuiDialogTitle: { styleOverrides: { root: { paddingRight: 56 } } },
       MuiDialog: {
         styleOverrides: { paper: { borderRadius: radius + 4 } },
       },

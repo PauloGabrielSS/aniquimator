@@ -95,7 +95,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                     {last && <span className="text-muted-foreground">Última dança: <b>{danceName(last, t)}</b> — outra dança custa 5 PM</span>}
                     {followLvl > 0 && (
                       <label className="flex items-center gap-1.5">
-                        <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
                         <Users className="size-3.5" /> Me Acompanhe (+10 PM)
                         {follow && !allies.length && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" className="h-6 w-36 rounded border bg-background px-1.5" />}
                       </label>

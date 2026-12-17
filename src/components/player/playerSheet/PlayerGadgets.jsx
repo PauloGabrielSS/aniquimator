@@ -198,7 +198,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                         })}
                       </div>
                       <label className="flex items-center gap-1.5 text-xs">
-                        <input type="checkbox" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
+                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
                       </label>
                       <p className="text-[11px] text-muted-foreground">
                         Criar usa a ação Inventário; em conflito, equipar pede a ação Equipamento.
@@ -225,7 +225,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                       <ul className="flex flex-col gap-1.5">
                         {magispheres.map((s, i) => (
                           <li key={i} className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1">
-                            <span className="min-w-0 flex-1 truncate text-xs font-semibold">{t(s.name)}</span>
+                            <span className="min-w-0 flex-1 break-words sm:truncate text-xs font-semibold">{t(s.name)}</span>
                             <UseButton id={`ms${i}`} cost={2} label="Criar" />
                           </li>
                         ))}
