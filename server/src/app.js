@@ -22,6 +22,7 @@
 //   DELETE /api/groups/:id/invites/:email      -> cancela convite (mestre)
 //   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
 //   POST   /api/groups/:id/transfer            -> { uid } passa o posto de mestre
+//   GET    /api/history/:ficha                -> versões anteriores da ficha (só o dono); POST guarda a atual
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
 //   POST   /api/groups/:id/moment              -> { kind: scene|rest|session } o mestre encerra para a mesa
@@ -193,7 +194,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const presence = createPresence();
   const views = createViews();
@@ -793,6 +794,14 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       return send(res, 200, { ok: true }, cors);
     }
 
+    // /api/history/:ficha  GET ?before=id -> versões anteriores (só o dono)
+    //                      POST           -> guarda a versão atual agora (antes de restaurar)
+    if (parts[1] === "history" && parts.length === 3 && history) {
+      const charId = checkName(parts[2], "Personagem");
+      if (method === "GET") return send(res, 200, await history.list(charId, user.uid, Number(url.searchParams.get("before")) || null), cors);
+      if (method === "POST") return send(res, 200, { kept: await history.keep(charId, user.uid, { force: true }) }, cors);
+    }
+
     // /api/views/:ficha  POST {leave?} -> { viewers: [{ uid, name, isOwner }] }
     // "Estou com esta ficha aberta": devolve quem mais está. Só entra quem pode
     // abrir a ficha, e cada um só vê o dono e pessoas de um grupo em comum.
@@ -909,6 +918,8 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       if (method === "PUT") {
         const body = await readJson(req);
         const data = await withValidGroups(collection, cleanData(body.data), user.uid);
+        // Histórico: se falhar, a gravação da ficha continua valendo.
+        if (history && collection === "player-personal") await history.keep(id, user.uid).catch((e) => console.warn("Histórico:", e.message));
         const result = await store.putDoc(collection, id, user.uid, data);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
         if (collection === "player-personal") {
@@ -924,6 +935,7 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         if (collection === "player-personal") {
           charStates.drop(id);
           views.forget(id);
+          await history?.drop(id, user.uid).catch((e) => console.warn("Histórico:", e.message));
         }
         return send(res, 200, { seq: result.seq ?? null }, cors);
       }

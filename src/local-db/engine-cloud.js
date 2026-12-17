@@ -245,6 +245,16 @@ export async function flush() {
   }
 }
 
+/** Espera tudo o que foi alterado chegar ao servidor (ou falha depois de `ms`). */
+export async function settle(ms = 15000) {
+  const until = Date.now() + ms;
+  while (Object.keys(pending).length || flushing) {
+    if (Date.now() > until) throw new Error("As alterações ainda não chegaram ao servidor.");
+    await flush();
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
+
 /* ---------------- Sincronização com o grupo ---------------- */
 
 /** Avisa quando seus grupos mudam (entrou, saiu, mestre editou). */

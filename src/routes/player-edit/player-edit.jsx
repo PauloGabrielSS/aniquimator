@@ -83,6 +83,7 @@ import PlayerVehicle from "../../components/player/playerSheet/PlayerVehicle";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
 import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
+import SheetHistory from "../../components/player/playerSheet/SheetHistory";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
 import { useSheetViewers } from "@local-db/views";
 import PlayerDeck from "../../components/player/playerSheet/PlayerDeck.jsx";
@@ -412,6 +413,7 @@ export default function PlayerEdit() {
         <>
         <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
           {isOwner && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} />}
+          {isOwner && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
           </UiButton>
