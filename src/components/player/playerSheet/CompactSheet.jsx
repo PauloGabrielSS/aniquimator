@@ -11,6 +11,8 @@ import { selfStatusList } from "../../../libs/selfEffects";
 import { playerCounters } from "../../../libs/classResources";
 import { ClassBadge } from "../../../libs/classIcons";
 import { SkillIcon } from "../../../libs/skillIcons";
+import { skillLimit } from "../../../libs/skillLimits";
+import TargetBadges from "../TargetBadges";
 import { TypeIcon } from "../stats/types";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
 import { GambleTable } from "../spells/SpellEntropistGamble";
@@ -204,8 +206,8 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
       const own = c.isHomebrew === undefined ? true : c.isHomebrew;
       const list = (c.skills || [])
         .filter((s) => s.currentLvl > 0)
-        .map((s, i) => ({ key: `${c.name}-${i}`, raw: s.skillName, name: own ? s.skillName : t(s.skillName), desc: own ? s.description : t(s.description), lvl: s.currentLvl, max: s.maxLvl, cls: c.name }));
-      if (c.heroic?.name) list.push({ key: `${c.name}-heroic`, name: c.heroic.name, desc: c.heroic.description, heroic: true, cls: c.name });
+        .map((s, i) => ({ key: `${c.name}-${i}`, raw: s.skillName, name: own ? s.skillName : t(s.skillName), desc: own ? s.description : t(s.description), lvl: s.currentLvl, max: s.maxLvl, cls: c.name, limit: skillLimit({ ...s, isHomebrew: own }, own ? s.description : t(s.description)) }));
+      if (c.heroic?.name) list.push({ key: `${c.name}-heroic`, name: c.heroic.name, desc: c.heroic.description, heroic: true, cls: c.name, limit: skillLimit({ skillName: c.heroic.name, heroic: true }, c.heroic.description) });
       return list;
     })
     .filter((s) => hit(s.name, s.desc, t(s.cls)));
@@ -507,7 +509,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                   key={s.key}
                   icon={s.heroic ? <Crown className="size-4 text-amber-500" /> : <SkillIcon skillName={s.raw} className="size-5 text-primary" />}
                   title={s.name}
-                  tags={!s.heroic && s.max > 1 && <Tag>NH {s.lvl}</Tag>}
+                  tags={<>{!s.heroic && s.max > 1 && <Tag>NH {s.lvl}</Tag>}<TargetBadges limit={s.limit} /></>}
                   meta={`${t(s.cls)}${s.heroic ? " · Heroica" : ""}`}
                 >
                   {String(s.desc || "").trim() ? <Text>{s.desc}</Text> : null}

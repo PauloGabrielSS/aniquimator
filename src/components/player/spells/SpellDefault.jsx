@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
 import { spellTargets } from "../../../libs/skillTargets";
 import TargetBadges from "../TargetBadges";
+import { limitFromText } from "../../../libs/skillLimits";
 import { useTranslate } from "../../../translation/translate";
 import { Markdown } from "../../shell/MarkdownField";
 import { SpellIcon } from "../../../libs/spellIcons";
@@ -88,7 +89,7 @@ export default function SpellDefault({
               </Tooltip>
             )}
             <h4 className="text-sm font-semibold">{name}</h4>
-            <TargetBadges targets={spellTargets({ name: spellName || name, targetDesc, isOffensive }, t)} />
+            <TargetBadges targets={spellTargets({ name: spellName || name, targetDesc, isOffensive }, t)} limit={limitFromText(description)} />
             {isMagisphere && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 px-1.5 py-px text-[10px] font-semibold text-sky-700 dark:text-sky-300">
                 <Cog className="size-3" /> Magisfera
