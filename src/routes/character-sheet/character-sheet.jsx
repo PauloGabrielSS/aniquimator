@@ -5,7 +5,7 @@ import { firestore } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc } from "@local-db/firestore";
 import { Grid, Button, Typography, Stack, IconButton, useMediaQuery, Divider } from "@mui/material";
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
 import PlayerCard from "../../components/player/playerSheet/PlayerCard";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";

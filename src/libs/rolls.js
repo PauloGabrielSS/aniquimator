@@ -21,26 +21,16 @@ export function random(size) {
   return (randomValues[0] % sizeN) + 1;
 }
 
-export function prepareDice(d4, d6, d8, d10, d12, d20, bonus, malus) {
-  const dice = [];
-  for (let i = 0; i < d4; i++) {
-    dice.push("d4");
-  }
-  for (let i = 0; i < d6; i++) {
-    dice.push("d6");
-  }
-  for (let i = 0; i < d8; i++) {
-    dice.push("d8");
-  }
-  for (let i = 0; i < d10; i++) {
-    dice.push("d10");
-  }
-  for (let i = 0; i < d12; i++) {
-    dice.push("d12");
-  }
-  for (let i = 0; i < d20; i++) {
-    dice.push("d20");
-  }
-  const modifier = bonus - malus;
-  return {dice, modifier};
+/** Resultado de uma rolagem da sala. `values` é a tentativa; o padrão é a última. */
+export function evalRoll(roll, values = roll.attempts?.[roll.attempts.length - 1]?.attempt || []) {
+  const test = values.length === 2; // dois dados = teste do sistema (RA, crítico e falha crítica)
+  const mod = Number(roll.modifier) || 0;
+  const total = values.reduce((a, b) => a + b, 0) + mod;
+  const crit = test && values[0] === values[1] && values[0] >= 6;
+  const fumble = test && values[0] === 1 && values[1] === 1;
+  const dl = Number(roll.dl) || 0;
+  return { values, test, mod, total, high: values.length ? Math.max(...values) : 0, crit, fumble, dl, success: dl ? !fumble && (crit || total >= dl) : null };
 }
+
+/** Nome da sala no endereço: minúsculas, sem acento, só letras, números e traço. */
+export const roomSlug = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);

@@ -24,7 +24,7 @@ import { derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 
-const KINDS = {
+export const KINDS = {
   weapon: { label: "Arma", plural: "Armas", icon: Sword, list: "weapons" },
   custom: { label: "Arma personalizada", plural: "Personalizadas", icon: Wrench, list: "customWeapons" },
   armor: { label: "Armadura", plural: "Armaduras", icon: Shirt, list: "armor" },
@@ -245,7 +245,7 @@ function TypeChip({ type }) {
   );
 }
 
-function ItemStats({ kind, item, t }) {
+export function ItemStats({ kind, item, t }) {
   if (kind === "weapon" || kind === "custom") {
     const w = kind === "custom" ? normalizeCustom(item) : item;
     const d = kind === "custom" ? customDefense(item) : null;

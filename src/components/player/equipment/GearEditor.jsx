@@ -261,7 +261,7 @@ function initialState(kind, item, t) {
  * Janela única para criar/editar armas, armaduras, escudos e acessórios.
  * Mantém os mesmos campos salvos pelas janelas antigas.
  */
-export default function GearEditor({ kind, open, item, onClose, onSave, onDelete }) {
+export default function GearEditor({ kind, open, item, preset, onClose, onSave, onDelete }) {
   const { t } = useTranslate();
   const meta = META[kind] || META.weapon;
   const [f, setF] = useState(() => initialState(kind, item, t));
@@ -271,7 +271,7 @@ export default function GearEditor({ kind, open, item, onClose, onSave, onDelete
 
   useEffect(() => {
     if (!open) return;
-    const s = initialState(kind, item, t);
+    const s = { ...initialState(kind, item, t), ...(item ? {} : preset) };
     setF(s);
     setShowMods([...MOD_KEYS, "damageModifier"].some((k) => num(s[k]) !== 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps

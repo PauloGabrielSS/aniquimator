@@ -71,7 +71,7 @@ import { Save, Info, KeyboardArrowUp, FullscreenTwoTone, FullscreenExitTwoTone, 
 import { usePrompt } from "../../hooks/usePrompt";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import deepEqual from "deep-equal";
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
 import useDownload from "../../hooks/useDownload";
 import PlayerRituals from "../../components/player/playerSheet/PlayerRituals";
 import PlayerQuirk from "../../components/player/playerSheet/PlayerQuirk";

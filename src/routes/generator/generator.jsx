@@ -1,849 +1,283 @@
-import {
-  Box,
-  Checkbox,
-  Divider,
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  Grid,
-  Radio,
-  RadioGroup,
-  InputLabel,
-  Input,
-  TextField,
-  Typography,
-  Paper,
-  Autocomplete,
-  Button,
-  useTheme,
-  ThemeProvider,
-} from "@mui/material";
-import { AutoAwesome, Spa } from '@mui/icons-material'
-import { RestartAltOutlined } from "@mui/icons-material";
-import { useState, useMemo, useEffect } from "react";
+import React, { useState } from "react";
+import { Copy, Dices, FlaskConical, Hammer, Lock, LockOpen, Sparkles, Swords, WandSparkles } from "lucide-react";
 import Layout from "../../components/Layout";
-import Weapons from "../equip/weapons/Weapons";
-import ArmorShield from "../equip/ArmorShield/ArmorShield";
-import Accessories from "../equip/Accessories/Accessories";
-import randomQualities from "./randomqualities.json";
-import Arcana from "../equip/Arcana/Arcana";
-import CustomWeapons from "../equip/customWeapons/CustomWeapons.jsx";
-import { useTranslate } from "../../translation/translate";
-import CustomHeaderAlt from '../../components/common/CustomHeaderAlt';
-import CopyToClipboard from '../../components/common/CopyToClipboard';
-import { useCustomTheme } from "../../hooks/useCustomTheme";
+import PageHeader from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/button";
+import { LiquidButton } from "@/components/ui/liquid-button";
+import { toast } from "@/components/shell/toast";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../../components/player/informations/EditPlayerBasics";
+import { Labeled } from "../../components/player/playerSheet/PlayerMagicForms";
+import { OptionGrid, RITUAL_AREAS, RITUAL_POWERS, RitualClock, ritualNumbers } from "../../components/player/playerSheet/PlayerRituals";
+import { Segmented, Toggle } from "../../components/player/equipment/GearEditor";
+import { Stepper } from "../../components/npc/forms/NpcBasicsForm";
+import { selectCls } from "../../components/gm/MaterialGenerator";
+import ItemLab, { useCreations } from "../../components/generator/ItemLab";
+import { IDEA_ATTRS, IDEA_SPECIES, IDEA_STATUS, IDEA_TYPES, ideaText, randomThen, randomWhen } from "../../libs/qualityIdeas";
+import { AREAS, POWERS, USES, dailyProgress, projectCost, projectNeed, tierValue } from "../../libs/projects";
 
-const powerPMs = {
-  minor: 20,
-  medium: 30,
-  major: 40,
-  extreme: 50,
-};
+const copy = (text) => navigator.clipboard?.writeText(text).then(() => toast.success("Copiado"), () => toast.error("Não foi possível copiar"));
 
-const powerLDs = {
-  minor: 7,
-  medium: 10,
-  major: 13,
-  extreme: 16,
-};
-
-const powerClocks = {
-  minor: 4,
-  medium: 6,
-  major: 6,
-  extreme: 8,
-};
-
-const powerCosts = {
-  minor: 100,
-  medium: 200,
-  major: 400,
-  extreme: 800,
-};
-
-const areaPMs = {
-  individual: 1,
-  small: 2,
-  large: 3,
-  huge: 4,
-};
-
-const areaCosts = {
-  individual: 1,
-  small: 2,
-  large: 3,
-  huge: 4,
-};
-
-const usesCosts = {
-  consumable: 1,
-  permanent: 5,
-};
-
-// No celular, cada campo ocupa meia linha em vez de um quarto, para caber o nome e o valor.
-const PHONE = {
-  "@media (max-width:599.95px)": {
-    "& .MuiGrid-item:has(.MuiFormControl-root:not(fieldset)):not(:has(.MuiGrid-item)):not(.MuiGrid-grid-xs-12)": { flexBasis: "50%", maxWidth: "50%" },
-    "& .MuiGrid-item:has(.MuiGrid-item .MuiFormControl-root:not(fieldset))": { flexBasis: "100%", maxWidth: "100%" },
-    // Prévia do item: texto menor para as colunas não se sobreporem.
-    "& .MuiCard-root .MuiTypography-root": { fontSize: "0.7rem !important", overflowWrap: "break-word" },
-    "& .MuiCard-root h4.MuiTypography-root": { fontSize: "0.58rem !important", whiteSpace: "nowrap" },
-    "& .MuiTypography-h1": { fontSize: "1.35rem !important", lineHeight: "1.25 !important" },
-  },
-};
-
-function RitualsProjects() {
-  const theme = useTheme();
+/** Número em destaque dos resultados. */
+function Big({ label, children, hint }) {
   return (
-    <ThemeProvider theme={theme}>
-      <Layout spacing>
-        <Box sx={PHONE}>
-        <Grid container spacing={2} sx={{ marginBottom: 1, marginTop: 1 }}>
-          <Grid item xs={12} sm={6}>
-            <Rituals />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Projects />
-          </Grid>
-        </Grid>
-
-        {/* <Grid container spacing={2} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <Rituals />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={2} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <Projects />
-          </Grid>
-        </Grid> */}
-
-        <Grid container spacing={2} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <QualitiesGenerator />
-          </Grid>
-        </Grid>
-        <Grid container spacing={1} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <Weapons />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={1} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <CustomWeapons />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={1} sx={{ marginBottom: 3, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <ArmorShield />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={1} sx={{ marginBottom: 5, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <Accessories />
-          </Grid>
-        </Grid>
-
-        <Grid container spacing={1} sx={{ marginBottom: 5, marginTop: 1 }}>
-          <Grid item xs={12}>
-            <Arcana />
-          </Grid>
-        </Grid>
-
-        </Box>
-      </Layout>
-    </ThemeProvider>
+    <div className="min-w-0 rounded-xl border bg-background/60 px-3 py-2.5">
+      <p className="m-0 text-xs text-muted-foreground">{label}</p>
+      <p className="m-0 text-2xl font-bold tabular-nums leading-tight">{children}</p>
+      {hint && <p className="m-0 text-xs text-muted-foreground">{hint}</p>}
+    </div>
   );
 }
 
+const Choice = ({ title, items, value, onChange, sub }) => (
+  <Labeled label={title}>
+    <OptionGrid
+      items={items}
+      value={value}
+      onChange={onChange}
+      render={(x) => (
+        <>
+          <span className="text-sm font-bold">{x.label}</span>
+          <span className="text-[11px] text-muted-foreground">{sub(x)}</span>
+        </>
+      )}
+    />
+    <p className="m-0 text-xs text-muted-foreground">Ex.: {items.find((x) => x.id === value).ex.replace(/\.$/, "").toLowerCase()}.</p>
+  </Labeled>
+);
+
 function Rituals() {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
   const [power, setPower] = useState("minor");
   const [area, setArea] = useState("individual");
   const [ingredient, setIngredient] = useState(false);
-  const [itemHeld, setItemHeld] = useState(false);
-  const [dlReduction, setDLReduction] = useState(2);
-  const [fastRitual, setFastRitual] = useState(false);
-  const ingredientMod = ingredient ? 0.5 : 1;
-  const itemHeldMod = itemHeld ? dlReduction : 0;
-
-  function calcPM() {
-    return powerPMs[power] * areaPMs[area] * ingredientMod;
-  }
-
-  function calcLD() {
-    return powerLDs[power] - itemHeldMod;
-  }
-
-  function calcClock() {
-    let clockValue = powerClocks[power];
-    if (fastRitual && clockValue >= 6) {
-      clockValue -= 2;
-    }
-    return clockValue;
-  }
+  const [itemDl, setItemDl] = useState(0);
+  const [fast, setFast] = useState(false);
+  const [filled, setFilled] = useState(0);
+  const { pm, nd, clock } = ritualNumbers({ power, area, ingredient, itemDl, fast });
+  const P = RITUAL_POWERS.find((x) => x.id === power);
+  const A = RITUAL_AREAS.find((x) => x.id === area);
+  const text = `Ritual · potência ${P.label.toLowerCase()}, área ${A.label.toLowerCase()}: ${pm} PM, ND ${nd}, relógio de ${clock} seções`;
   return (
-    <>
-      <Paper
-        elevation={3}
-        sx={{
-          p: "14px",
-          borderRadius: "14px",
-          border: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        {/* Header */}
-        <CustomHeaderAlt headerText={t("Rituals")} icon={<Spa fontSize="large" />} />
-        <Grid container>
-          <Grid item xs={6} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Potency")}</FormLabel>
-              <RadioGroup
-                aria-label="power"
-                name="power-group"
-                value={power}
-                onChange={(e) => {
-                  setPower(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="minor"
-                  control={<Radio />}
-                  label={t("Minor")}
-                />
-                <FormControlLabel
-                  value="medium"
-                  control={<Radio />}
-                  label={t("Medium")}
-                />
-                <FormControlLabel
-                  value="major"
-                  control={<Radio />}
-                  label={t("Major")}
-                />
-                <FormControlLabel
-                  value="extreme"
-                  control={<Radio />}
-                  label={t("Extreme")}
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Area")}</FormLabel>
-              <RadioGroup
-                aria-label="area"
-                name="area-group"
-                value={area}
-                onChange={(e) => {
-                  setArea(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="individual"
-                  control={<Radio />}
-                  label={t("Individual")}
-                />
-                <FormControlLabel
-                  value="small"
-                  control={<Radio />}
-                  label={t("Small")}
-                />
-                <FormControlLabel
-                  value="large"
-                  control={<Radio />}
-                  label={t("Large")}
-                />
-                <FormControlLabel
-                  value="huge"
-                  control={<Radio />}
-                  label={t("Huge")}
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Reductions")}</FormLabel>
-
-              <FormControlLabel
-                control={<Checkbox value={ingredient} />}
-                onChange={(e) => {
-                  setIngredient(e.target.checked);
-                }}
-                label={t("Using special ingredient")}
-              />
-
-              <FormControlLabel
-                control={<Checkbox value={itemHeld} />}
-                onChange={(e) => {
-                  setItemHeld(e.target.checked);
-                }}
-                label={t("Override DL")}
-              />
-              {itemHeld && (
-                <FormControl variant="standard" fullWidth>
-                  <InputLabel htmlFor="dlReduction">
-                    {t("DL Reduction")}
-                  </InputLabel>
-                  <Input
-                    id="dlReduction"
-                    type="number"
-                    value={dlReduction}
-                    onChange={(e) => setDLReduction(e.target.value)}
-                  />
-                </FormControl>
-              )}
-
-              <FormControlLabel
-                control={<Checkbox value={fastRitual} />}
-                onChange={(e) => {
-                  setFastRitual(e.target.checked);
-                }}
-                label={t("Fast Ritual")}
-              />
-            </FormControl>
-          </Grid>
-        </Grid>
-        <Divider />
-        <Grid container sx={{ m: 1 }}>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {calcPM()} {t("MP")}
-            </Typography>
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {calcLD()} {t("DL")}
-            </Typography>
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {t("Clock")} {calcClock()}
-            </Typography>
-          </Grid>
-        </Grid>
-      </Paper>
-    </>
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <SectionCard icon={WandSparkles} title="Ritual" subtitle="Livro Básico, p. 119">
+        <div className="space-y-4">
+          <Choice title="Potência" items={RITUAL_POWERS} value={power} onChange={setPower} sub={(x) => `${x.pm} PM · ND ${x.nd}`} />
+          <Choice title="Área" items={RITUAL_AREAS} value={area} onChange={setArea} sub={(x) => `PM ×${x.mult}`} />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Toggle checked={ingredient} onChange={setIngredient} label="Ingrediente especial" hint="Metade do custo em PM" />
+            <Toggle checked={fast} onChange={setFast} label="Ritual rápido" hint="Relógio com 2 seções a menos, mínimo 4" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-sm">
+            <span><span className="font-medium">Item relevante</span><span className="block text-xs text-muted-foreground">O mestre diz quanto ele reduz a ND</span></span>
+            <Stepper className="w-32" value={itemDl} min={0} max={6} label="Redução da ND" onChange={setItemDl} />
+          </div>
+        </div>
+      </SectionCard>
+      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy /> Copiar</Button>}>
+        <div className="space-y-3" role="status">
+          <div className="grid grid-cols-2 gap-2">
+            <Big label="Custo">{pm} PM</Big>
+            <Big label="Dificuldade">ND {nd}</Big>
+          </div>
+          <div className="flex flex-col items-center gap-1 rounded-xl border bg-background/60 p-3">
+            <RitualClock sections={clock} filled={Math.min(filled, clock)} onSet={setFilled} size={140} />
+            <p className="m-0 text-center text-xs text-muted-foreground">Em conflito, o ritual vira um relógio de {clock} seções. Toque para preencher.</p>
+          </div>
+        </div>
+      </SectionCard>
+    </div>
   );
 }
+
+const asItems = (obj) => Object.entries(obj).map(([id, x]) => ({ id, label: x.name, ex: x.ex || x.can, ...x }));
+const POWER_ITEMS = asItems(POWERS);
+const AREA_ITEMS = asItems(AREAS);
+
 function Projects() {
-  const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
   const [power, setPower] = useState("minor");
   const [area, setArea] = useState("individual");
-  const [uses, setUses] = useState("consumable");
-  const [defect, setDefect] = useState(false);
-  const [tinkerers, setThinkerers] = useState(1);
-  const [helpers, setHelpers] = useState(0);
-  const [visionary, setVisionary] = useState(0);
-
-  const defectMod = defect ? 0.75 : 1;
-  const cost =
-    powerCosts[power] * areaCosts[area] * usesCosts[uses] * defectMod;
-  const progress = Math.max(1, Math.floor(cost / 100));
-  const progressPerDay = tinkerers * 2 + helpers + visionary;
-  const days = progress / progressPerDay;
-
+  const [use, setUse] = useState("consumable");
+  const [flaw, setFlaw] = useState(false);
+  const [lvl, setLvl] = useState(5);
+  const [crew, setCrew] = useState({ pcs: 1, tinkerers: 1, visionary: 0, helpers: 0 });
+  const set = (k) => (v) => setCrew((c) => ({ ...c, [k]: v }));
+  const cost = projectCost({ power, area, use, flaw });
+  const covered = Math.min(cost, crew.visionary * 100);
+  const need = projectNeed(cost);
+  const perDay = dailyProgress(crew);
+  const days = perDay ? Math.ceil(need / perDay) : null;
+  const P = POWERS[power];
+  const text = `Projeto · potência ${P.name.toLowerCase()}, área ${AREAS[area].name.toLowerCase()}, ${USES[use].name.toLowerCase()}${flaw ? ", com falha terrível" : ""}: ${cost} z, ${need} de progresso${days ? `, ${days} dia${days === 1 ? "" : "s"}` : ""}`;
   return (
-    <>
-      <Paper
-        elevation={3}
-        sx={{
-          p: "14px",
-          borderRadius: "14px",
-          border: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        {/* Header */}
-        <CustomHeaderAlt headerText={t("Projects")} icon={<Spa fontSize="large" />} />
-        <Grid container>
-          <Grid item xs={6} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Potency")}</FormLabel>
-              <RadioGroup
-                aria-label="power"
-                name="power-group"
-                value={power}
-                onChange={(e) => {
-                  setPower(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="minor"
-                  control={<Radio />}
-                  label={t("Minor")}
-                />
-                <FormControlLabel
-                  value="medium"
-                  control={<Radio />}
-                  label={t("Medium")}
-                />
-                <FormControlLabel
-                  value="major"
-                  control={<Radio />}
-                  label={t("Major")}
-                />
-                <FormControlLabel
-                  value="extreme"
-                  control={<Radio />}
-                  label={t("Extreme")}
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={6} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Area")}</FormLabel>
-              <RadioGroup
-                aria-label="area"
-                name="area-group"
-                value={area}
-                onChange={(e) => {
-                  setArea(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="individual"
-                  control={<Radio />}
-                  label={t("Individual")}
-                />
-                <FormControlLabel
-                  value="small"
-                  control={<Radio />}
-                  label={t("Small")}
-                />
-                <FormControlLabel
-                  value="large"
-                  control={<Radio />}
-                  label={t("Large")}
-                />
-                <FormControlLabel
-                  value="huge"
-                  control={<Radio />}
-                  label={t("Huge")}
-                />
-              </RadioGroup>
-            </FormControl>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <FormControl component="fieldset">
-              <FormLabel component="legend">{t("Uses")}</FormLabel>
-              <RadioGroup
-                aria-label="uses"
-                name="uses-group"
-                value={uses}
-                onChange={(e) => {
-                  setUses(e.target.value);
-                }}
-              >
-                <FormControlLabel
-                  value="consumable"
-                  control={<Radio />}
-                  label={t("Consumable")}
-                />
-                <FormControlLabel
-                  value="permanent"
-                  control={<Radio />}
-                  label={t("Permanent")}
-                />
-              </RadioGroup>
-              <br />
-              <FormControlLabel
-                control={<Checkbox value={defect} />}
-                onChange={(e) => {
-                  setDefect(e.target.checked);
-                }}
-                label={t("Has terrible flaw")}
-              />
-            </FormControl>
-          </Grid>
-        </Grid>
-        <Divider sx={{ my: 1 }} />
-        <Grid container spacing={1}>
-          <Grid item xs={4}>
-            <FormControl variant="standard" fullWidth>
-              <TextField
-                id="tinkerers"
-                label={t("Number of Tinkerers")}
-                type="number"
-                size="small"
-                min={1}
-                max={10}
-                value={tinkerers}
-                onChange={(e) => {
-                  if (e.target.value !== "")
-                    setThinkerers(parseInt(e.target.value));
-                  else setThinkerers(0);
-                }}
-              />
-            </FormControl>
-          </Grid>
-          <Grid item xs={4}>
-            <FormControl variant="standard" fullWidth>
-              <TextField
-                id="helpers"
-                label={t("Number of Hired Helpers")}
-                type="number"
-                size="small"
-                min={1}
-                max={10}
-                value={helpers}
-                onChange={(e) => {
-                  if (e.target.value !== "")
-                    setHelpers(parseInt(e.target.value));
-                  else setHelpers(0);
-                }}
-              />
-            </FormControl>
-          </Grid>
-          <Grid item xs={4}>
-            <FormControl variant="standard" fullWidth>
-              <TextField
-                id="visionary"
-                label={t("Levels in Visionary")}
-                type="number"
-                size="small"
-                min={1}
-                max={10}
-                value={visionary}
-                onChange={(e) => {
-                  if (e.target.value !== "")
-                    setVisionary(parseInt(e.target.value));
-                  else setVisionary(0);
-                }}
-              />
-            </FormControl>
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {cost} {t("Zenit")}
-            </Typography>
-            {visionary > 0 && (
-              <Typography fontWeight="bold">
-                {visionary * 100} {t("Cost covered by Visionary")}
-              </Typography>
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0 space-y-4">
+        <SectionCard icon={Hammer} title="Invenção" subtitle="Livro Básico, p. 134">
+          <div className="space-y-4">
+            <Choice title="Potência" items={POWER_ITEMS} value={power} onChange={setPower} sub={(x) => `${x.cost} z`} />
+            <Choice title="Área" items={AREA_ITEMS} value={area} onChange={setArea} sub={(x) => `×${x.mult}`} />
+            <div className="flex flex-wrap items-end gap-3">
+              <Labeled label="Uso"><Segmented value={use} onChange={setUse} options={Object.entries(USES).map(([k, x]) => [k, `${x.name} ×${x.mult}`])} /></Labeled>
+              <div className="min-w-52 flex-1"><Toggle checked={flaw} onChange={setFlaw} label="Tem uma falha terrível" hint="Custa 25% a menos" /></div>
+            </div>
+          </div>
+        </SectionCard>
+        <SectionCard icon={FlaskConical} title="Quem trabalha nela" subtitle="Cada dia de trabalho soma progresso">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Labeled label="Personagens"><Stepper value={crew.pcs} min={0} max={8} label="Personagens" onChange={set("pcs")} /></Labeled>
+            <Labeled label="Deles, Inventores"><Stepper value={Math.min(crew.tinkerers, crew.pcs)} min={0} max={crew.pcs} label="Inventores" onChange={set("tinkerers")} /></Labeled>
+            <Labeled label="NP em Visionário"><Stepper value={crew.visionary} min={0} max={20} label="NP em Visionário" onChange={set("visionary")} /></Labeled>
+            <Labeled label="Ajudantes"><Stepper value={crew.helpers} min={0} max={20} label="Ajudantes" onChange={set("helpers")} /></Labeled>
+          </div>
+        </SectionCard>
+      </div>
+      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy /> Copiar</Button>}>
+        <div className="space-y-3" role="status">
+          <div className="grid grid-cols-2 gap-2">
+            <Big label="Custo" hint={covered ? `${covered} z cobertos por Visionário` : null}>{cost} z</Big>
+            <Big label="Progresso">{need}</Big>
+            <Big label="Por dia">{perDay}</Big>
+            <Big label="Tempo">{days ? `${days} dia${days === 1 ? "" : "s"}` : "—"}</Big>
+          </div>
+          <div className="space-y-2 rounded-xl border bg-background/60 p-3 text-sm">
+            <p className="m-0"><b>O que pode fazer:</b> {P.can}</p>
+            <p className="m-0 text-muted-foreground">Ou proteger com {P.guard}.</p>
+            {P.dmg && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Dano ou cura: <b className="tabular-nums">{tierValue(P.dmg, lvl)}</b></span>
+                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">nível <Stepper className="w-28" value={lvl} min={5} max={50} label="Nível" onChange={setLvl} /></span>
+              </div>
             )}
-          </Grid>
-          <Grid item xs={4}>
-            <Typography fontWeight="bold">
-              {progress} {t("Progress")}
-            </Typography>
-          </Grid>
-          <Grid item xs={4}>
-            {days < 1 && (
-              <Typography fontWeight="bold">
-                {t("Number of days")} {Math.ceil(days)}
-              </Typography>
-            )}
-            {days >= 1 && (
-              <Typography fontWeight="bold">
-                {progressPerDay} {t("progress per day")}/ {Math.ceil(days)}{" "}
-                {t("days")}
-              </Typography>
-            )}
-          </Grid>
-        </Grid>
-      </Paper>
-    </>
+          </div>
+          <p className="m-0 text-xs text-muted-foreground">Para gastar zênites e acompanhar os dias, crie o projeto na aba Equipamento da ficha.</p>
+        </div>
+      </SectionCard>
+    </div>
   );
 }
 
-const damageTypes = [
-  "physical",
-  "wind",
-  "bolt",
-  "dark",
-  "earth",
-  "fire",
-  "ice",
-  "light",
-  "poison",
-];
-
-const species = [
-  "beast",
-  "construct",
-  "demon",
-  "elemental",
-  "humanoid",
-  "monster",
-  "plant",
-  "undead",
-];
-
-const attributes = ["dexterity", "insight", "strength", "willpower"];
-
-const statuses = ["dazed", "weak", "slow", "shaken", "poisoned", "enraged"];
-
-function QualitiesGenerator() {
-  const { t } = useTranslate();
-  const theme = useCustomTheme();
-  const background = theme.mode === 'dark'
-  ? `linear-gradient(to right, ${theme.primary}, ${theme.quaternary})`
-  : `linear-gradient(to right, ${theme.ternary}, transparent)`;
-  const [selectedDamageType, setSelectedDamageType] = useState("All");
-  const [selectedSpecies, setSelectedSpecies] = useState("All");
-  const [selectedAttributes, setSelectedAttributes] = useState("All");
-  const [selectedStatuses, setSelectedStatues] = useState("All");
-  const [generate, setGenerate] = useState(0);
-  const [currentGeneratedText, setCurrentGeneratedText] = useState('');
-  
-  const generatePrefixes = () => {
-    const prefixes = [];
-    randomQualities.forEach((item) => {
-      if (item.Conditions && item.Conditions !== "") {
-        if (item.Conditions.includes("{type}")) {
-          if (selectedDamageType === "All") {
-            damageTypes.forEach((type) => {
-              prefixes.push(item.Conditions.replace("{type}", type));
-            });
-          } else
-            prefixes.push(
-              item.Conditions.replace("{type}", selectedDamageType)
-            );
-        } else if (item.Conditions.includes("{species}")) {
-          if (selectedSpecies === "All") {
-            species.forEach((speciesGet) => {
-              prefixes.push(item.Conditions.replace("{species}", speciesGet));
-            });
-          } else
-            prefixes.push(
-              item.Conditions.replace("{species}", selectedSpecies)
-            );
-        } else if (item.Conditions.includes("{status}")) {
-          if (selectedStatuses === "All") {
-            statuses.forEach((status) => {
-              prefixes.push(item.Conditions.replace("{status}", status));
-            });
-          } else
-            prefixes.push(
-              item.Conditions.replace("{status}", selectedStatuses)
-            );
-        } else {
-          prefixes.push(item.Conditions);
-        }
-      }
-    });
-    return prefixes;
-  };
-
-  const generateSuffixes = () => {
-    const prefixes = [];
-    randomQualities.forEach((item) => {
-      if (item.Effects && item.Effects !== "") {
-        if (item.Effects.includes("{type}")) {
-          if (selectedDamageType === "All") {
-            damageTypes.forEach((type) => {
-              prefixes.push(item.Effects.replace("{type}", type));
-            });
-          } else
-            prefixes.push(item.Effects.replace("{type}", selectedDamageType));
-        } else if (item.Effects.includes("{species}")) {
-          if (selectedSpecies === "All") {
-            species.forEach((speciesGet) => {
-              prefixes.push(item.Effects.replace("{species}", speciesGet));
-            });
-          } else
-            prefixes.push(item.Effects.replace("{species}", selectedSpecies));
-        } else if (item.Effects.includes("{status}")) {
-          if (selectedStatuses === "All") {
-            statuses.forEach((status) => {
-              prefixes.push(item.Effects.replace("{status}", status));
-            });
-          } else
-            prefixes.push(item.Effects.replace("{status}", selectedStatuses));
-        } else if (item.Effects.includes("{attribute}")) {
-          if (selectedAttributes === "All") {
-            attributes.forEach((attribute) => {
-              prefixes.push(item.Effects.replace("{attribute}", attribute));
-            });
-          } else
-            prefixes.push(
-              item.Effects.replace("{attribute}", selectedAttributes)
-            );
-        } else {
-          prefixes.push(item.Effects);
-        }
-      }
-    });
-    return prefixes;
-  };
-
-  const prefixes = useMemo(generatePrefixes, [
-    selectedDamageType,
-    selectedSpecies,
-    selectedStatuses,
-  ]);
-  const suffixes = useMemo(generateSuffixes, [
-    selectedDamageType,
-    selectedSpecies,
-    selectedStatuses,
-    selectedAttributes,
-  ]);
-
-  const getRandomPrefix = () => {
-    return prefixes[Math.floor(Math.random() * prefixes.length)];
-  };
-
-  const getRandomSuffix = () => {
-    return suffixes[Math.floor(Math.random() * suffixes.length)];
-  };
-
-  const generateRandomValues = () => {
-    const prefix = getRandomPrefix();
-    const suffix = getRandomSuffix();
-    setCurrentGeneratedText(`${prefix}, ${suffix}`);
-  };
-  
-  useEffect(() => {
-    generateRandomValues();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generate]); 
-
+const ANY = "any";
+function Pick({ label, value, onChange, options }) {
   return (
-    <>
-      <Paper
-        elevation={3}
-        sx={{
-          p: "14px",
-          borderRadius: "8px",
-          border: "2px solid",
-          borderColor: theme.secondary,
-        }}
-      >
-        {/* Header */}
-        <CustomHeaderAlt headerText={t("Qualities Generator")} icon={<AutoAwesome fontSize="large" />} />
-        <Grid container spacing={1} sx={{ my: 1 }}>
-          <Grid item xs={3}>
-            <Autocomplete
-              disablePortal
-              id="combo-box-demo"
-              fullWidth
-              defaultValue={"All"}
-              value={selectedDamageType}
-              options={["All", ...damageTypes]}
-              size="small"
-              onChange={(evt, val2) => {
-                if (val2) {
-                  setSelectedDamageType(val2);
-                } else setSelectedDamageType("All");
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label={t("Damage Type")} />
-              )}
-            />
-          </Grid>
-          <Grid item xs={3}>
-            <Autocomplete
-              disablePortal
-              id="combo-box-demo"
-              fullWidth
-              value={selectedSpecies}
-              options={["All", ...species]}
-              size="small"
-              onChange={(evt, val2) => {
-                if (val2) {
-                  setSelectedSpecies(val2);
-                } else setSelectedSpecies("All");
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label={t("Species")} />
-              )}
-            />
-          </Grid>
-          <Grid item xs={3}>
-            <Autocomplete
-              disablePortal
-              id="combo-box-demo"
-              fullWidth
-              value={selectedAttributes}
-              options={["All", ...attributes]}
-              size="small"
-              onChange={(evt, val2) => {
-                if (val2) {
-                  setSelectedAttributes(val2);
-                } else setSelectedAttributes("All");
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label={t("Attributes")} />
-              )}
-            />
-          </Grid>
-          <Grid item xs={3}>
-            <Autocomplete
-              disablePortal
-              id="combo-box-demo"
-              fullWidth
-              value={selectedStatuses}
-              options={["All", ...statuses]}
-              size="small"
-              onChange={(evt, val2) => {
-                if (val2) {
-                  setSelectedStatues(val2);
-                } else setSelectedStatues("All");
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label={t("Statuses")} />
-              )}
-            />
-          </Grid>
-        </Grid>
-
-        <Paper
-          sx={{
-            background,
-            padding: 2,
-            display: "flex",
-            flexWrap: "wrap",
-            rowGap: 1.5,
-            justifyContent: "flex-start",
-            alignItems: "center",
-            mb: 1,
-          }}
-        >
-          <Typography
-            sx={{
-              px: 1,
-              flex: { xs: "1 1 100%", sm: 1 },
-            }}
-          >
-            {" "}
-            {currentGeneratedText}
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<RestartAltOutlined />}
-            onClick={() => {
-              setGenerate(generate + 1);
-              generateRandomValues(); 
-            }}
-            sx={{
-              minWidth: 100,
-              fontWeight: "bold",
-              mr: 1,
-            }}
-          >
-            {t("Generate")}
-          </Button>
-          <CopyToClipboard textToCopy={currentGeneratedText} />
-        </Paper>
-        <Typography sx={{ fontSize: 14, marginLeft: 1 }}>
-          {t("Warning: Some effects are imbalanced, use with caution!")}
-        </Typography>
-      </Paper>
-    </>
+    <Labeled label={label}>
+      <select aria-label={label} className={cn(selectCls, "w-full")} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value={ANY}>Qualquer</option>
+        {options.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+      </select>
+    </Labeled>
   );
 }
 
-export default RitualsProjects;
+function Qualities({ onUse }) {
+  const [f, setF] = useState({ type: ANY, species: ANY, status: ANY, attr: ANY });
+  const [idea, setIdea] = useState(() => ({ when: randomWhen(), then: randomThen() }));
+  const [lock, setLock] = useState({ when: false, then: false });
+  const [past, setPast] = useState([]);
+  const roll = (filters = f) => {
+    setPast((p) => [idea, ...p.filter((x) => ideaText(x) !== ideaText(idea))].slice(0, 8));
+    setIdea({ when: lock.when ? idea.when : randomWhen(filters), then: lock.then ? idea.then : randomThen(filters) });
+  };
+  const set = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
+  const part = (k, title) => (
+    <div className={cn("flex items-start gap-2 rounded-xl border p-3 transition-colors", lock[k] && "border-primary/50 bg-primary/5")}>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-xs text-muted-foreground">{title}</p>
+        <p className="m-0 mt-0.5 text-base font-semibold leading-snug first-letter:uppercase">{idea[k]}</p>
+      </div>
+      <Button size="icon-sm" variant="ghost" aria-pressed={lock[k]} aria-label={lock[k] ? `Soltar ${title.toLowerCase()}` : `Manter ${title.toLowerCase()}`} title={lock[k] ? "Volta a sortear esta parte" : "Mantém esta parte no próximo sorteio"} onClick={() => setLock((l) => ({ ...l, [k]: !l[k] }))}>
+        {lock[k] ? <Lock className="text-primary" /> : <LockOpen />}
+      </Button>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <SectionCard icon={Sparkles} title="Ideia de qualidade" subtitle="Uma condição e um efeito para o seu item raro">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Pick label="Tipo de dano" value={f.type} onChange={set("type")} options={IDEA_TYPES} />
+            <Pick label="Espécie" value={f.species} onChange={set("species")} options={IDEA_SPECIES} />
+            <Pick label="Condição sofrida" value={f.status} onChange={set("status")} options={IDEA_STATUS} />
+            <Pick label="Atributo" value={f.attr} onChange={set("attr")} options={IDEA_ATTRS} />
+          </div>
+          <div className="space-y-2" role="status">
+            {part("when", "Condição")}
+            {part("then", "Efeito")}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <LiquidButton onClick={() => roll()} disabled={lock.when && lock.then}><Dices className="size-4" /> Sortear</LiquidButton>
+            <Button variant="outline" onClick={() => copy(ideaText(idea))}><Copy /> Copiar</Button>
+            <span className="flex flex-wrap gap-2 sm:ml-auto">
+              {[["weapon", "Criar arma"], ["armor", "Criar armadura"], ["accessory", "Criar acessório"]].map(([k, n]) => (
+                <Button key={k} variant="ghost" size="sm" onClick={() => onUse({ what: k, quality: ideaText(idea) })}>{n}</Button>
+              ))}
+            </span>
+          </div>
+          <p className="m-0 text-xs text-muted-foreground">São ideias da comunidade, sem preço definido e nem sempre equilibradas: combine o custo com o mestre.</p>
+        </div>
+      </SectionCard>
+      {past.length > 0 && (
+        <SectionCard icon={Dices} title="Últimas sorteadas" subtitle="Toque para trazer de volta">
+          <ul className="m-0 space-y-1.5">
+            {past.map((x) => (
+              <li key={ideaText(x)}>
+                <button type="button" onClick={() => setIdea(x)} className="w-full rounded-xl border px-3 py-2 text-left text-sm transition-colors hover:border-primary hover:bg-primary/5">{ideaText(x)}</button>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+    </div>
+  );
+}
+
+const TABS = [["gear", "Itens", Swords], ["quality", "Qualidades", Sparkles], ["ritual", "Rituais", WandSparkles], ["project", "Projetos", Hammer], ["arcana", "Arcanos", FlaskConical]];
+const KEY = "aniq.generatorTab";
+
+export default function Generator() {
+  const [tab, setTabState] = useState(() => {
+    try {
+      const v = localStorage.getItem(KEY);
+      return TABS.some((x) => x[0] === v) ? v : "gear";
+    } catch {
+      return "gear";
+    }
+  });
+  const [seed, setSeed] = useState(null);
+  const creations = useCreations();
+  const setTab = (k) => {
+    setTabState(k);
+    try {
+      localStorage.setItem(KEY, k);
+    } catch {
+      /* opcional */
+    }
+  };
+  return (
+    <Layout>
+      <div className="tw">
+        <PageHeader title="Gerador" description="Crie itens e Arcanos, sorteie qualidades e calcule rituais e projetos." />
+        <div role="tablist" aria-label="Ferramentas do gerador" className="mb-4 grid grid-cols-3 gap-1.5 sm:flex">
+          {TABS.map(([k, name, Icon]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={cn(
+                "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                tab === k ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
+              )}
+            >
+              <Icon className="size-4 shrink-0" /> {name}
+            </button>
+          ))}
+        </div>
+        {tab === "gear" && <ItemLab key={seed ? "seed" : "gear"} creations={creations} seed={seed} onSeedUsed={() => setSeed(null)} />}
+        {tab === "quality" && <Qualities onUse={(s) => { setSeed(s); setTab("gear"); }} />}
+        {tab === "ritual" && <Rituals />}
+        {tab === "project" && <Projects />}
+        {tab === "arcana" && <ItemLab key="arcana" mode="arcana" creations={creations} />}
+      </div>
+    </Layout>
+  );
+}

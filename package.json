@@ -27,7 +27,7 @@
     "deep-equal": "^2.2.3",
     "eslint": "^8.55.0",
     "history": "^5.1.0",
-    "html2canvas": "^1.4.1",
+    "html2canvas-pro": "^2.6.7",
     "jszip": "^3.10.1",
     "lodash.debounce": "^4.0.8",
     "lucide-react": ">=0.468.0 <1",

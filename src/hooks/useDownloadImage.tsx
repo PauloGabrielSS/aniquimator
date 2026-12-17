@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import html2canvas from "html2canvas";
+import html2canvas from "html2canvas-pro";
+import { toast } from "@/components/shell/toast";
 import { useCustomTheme } from "./useCustomTheme";
 
 const useDownloadImage = (name, ref) => {
@@ -12,7 +13,7 @@ const useDownloadImage = (name, ref) => {
     if (ref.current) {
       try {
         const canvas = await html2canvas(ref.current, {
-          logging: true,
+          logging: false,
           useCORS: true,
           scale: 2,
           backgroundColor: `${background}`,
@@ -25,6 +26,7 @@ const useDownloadImage = (name, ref) => {
         link.click();
       } catch (error) {
         console.error('Failed to capture screenshot:', error);
+        toast.error('Não foi possível gerar a imagem');
       }
     }
   }, [name, ref, theme.mode]);

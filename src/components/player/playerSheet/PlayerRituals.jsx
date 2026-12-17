@@ -14,7 +14,7 @@ import { DISCIPLINES, ritualDisciplines } from "../../../libs/ritualDisciplines"
 import { Minus, Plus } from "lucide-react";
 
 /** Relógio em SVG: setores com espaço entre eles, preenchidos na cor do tema. */
-function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
+export function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
   const n = Math.max(1, sections);
   const r = 46;
   const c = 50;
@@ -51,18 +51,25 @@ function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
 }
 
 // Livro Básico, Rituais (p. 119–121): potência define PM, ND e seções do relógio; área multiplica o PM.
-const POWERS = [
+export const RITUAL_POWERS = [
   { id: "minor", label: "Menor", pm: 20, nd: 7, clock: 4, ex: "Lampejo, bloquear passagem, quebrar vidro" },
   { id: "medium", label: "Média", pm: 30, nd: 10, clock: 6, ex: "Ilusão, tratar doença, localizar algo" },
   { id: "major", label: "Maior", pm: 40, nd: 13, clock: 6, ex: "Sentir pensamentos, dissipar maldição, mudar o clima" },
   { id: "extreme", label: "Extrema", pm: 50, nd: 16, clock: 8, ex: "Enfraquecer um deus, evitar uma catástrofe" },
 ];
-const AREAS = [
+export const RITUAL_AREAS = [
   { id: "individual", label: "Individual", mult: 1, ex: "Uma criatura, um objeto, uma árvore" },
   { id: "small", label: "Pequena", mult: 2, ex: "Algumas pessoas, um cômodo, uma casa" },
   { id: "large", label: "Grande", mult: 3, ex: "Uma multidão, um galeão, um salão" },
   { id: "huge", label: "Enorme", mult: 4, ex: "Uma fortaleza, um lago, uma aldeia" },
 ];
+
+/** Custo em PM, ND e seções do relógio de um ritual. */
+export function ritualNumbers({ power, area, ingredient, itemDl = 0, fast }) {
+  const P = RITUAL_POWERS.find((p) => p.id === power);
+  const A = RITUAL_AREAS.find((a) => a.id === area);
+  return { pm: Math.ceil(P.pm * A.mult * (ingredient ? 0.5 : 1)), nd: P.nd - (Number(itemDl) || 0), clock: fast && P.clock >= 6 ? P.clock - 2 : P.clock };
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 function attrDie(player, key) {
@@ -76,7 +83,7 @@ function attrDie(player, key) {
 }
 const short = (k) => attributes[k]?.shortcaps || attributes[k === "will" ? "willpower" : k]?.shortcaps || "?";
 
-function Segmented({ items, value, onChange, render }) {
+export function OptionGrid({ items, value, onChange, render }) {
   return (
     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
       {items.map((it) => (
@@ -114,11 +121,9 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
 
   if (!list.length) return null;
   const d = list.find((x) => x.key === disc) || list[0];
-  const P = POWERS.find((p) => p.id === power);
-  const A = AREAS.find((a) => a.id === area);
-  const pm = Math.ceil(P.pm * A.mult * (ingredient ? 0.5 : 1));
-  const nd = P.nd - (item ? Number(itemDl) || 0 : 0);
-  const clock = fast && P.clock >= 6 ? P.clock - 2 : P.clock;
+  const P = RITUAL_POWERS.find((p) => p.id === power);
+  const A = RITUAL_AREAS.find((a) => a.id === area);
+  const { pm, nd, clock } = ritualNumbers({ power, area, ingredient, itemDl: item ? itemDl : 0, fast });
   const attrs = d.key === "chimerism" && alt ? DISCIPLINES.chimerism.alt : d.attrs;
   const mpNow = player.stats?.mp?.current ?? 0;
   const can = isEditMode && !!setPlayer;
@@ -188,8 +193,8 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           {/* Potência e área */}
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Potência</span>
-            <Segmented
-              items={POWERS}
+            <OptionGrid
+              items={RITUAL_POWERS}
               value={power}
               onChange={setPower}
               render={(p) => (
@@ -203,8 +208,8 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Área</span>
-            <Segmented
-              items={AREAS}
+            <OptionGrid
+              items={RITUAL_AREAS}
               value={area}
               onChange={setArea}
               render={(a) => (
