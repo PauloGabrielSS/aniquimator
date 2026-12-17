@@ -29,7 +29,7 @@ function WeaponLine({ text }) {
 
 const TIERS = [
   { icon: Bot, title: "Magitech Override", keys: ["MagitechOverride_desc"], tag: "Ação · 10 PM" },
-  { icon: Crosshair, title: "Magicannon", keys: ["Magicannon_desc1", "Magicannon_desc2"], tag: "Inventário · 2 PI" },
+  { icon: Crosshair, title: "Magicannon", keys: ["Magicannon_desc1", "Magicannon_desc2"], tag: "Inventário · 3 PI" },
   { icon: Orbit, title: "Magispheres", keys: ["Magispheres_desc1", "Magispheres_desc2", "Magispheres_desc3"], tag: "Inventário · 2 PI" },
 ];
 

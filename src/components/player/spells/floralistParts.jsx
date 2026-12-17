@@ -69,7 +69,7 @@ export function SeedBadge({ name, active, size = "md" }) {
 /** Lista dos efeitos por T, com o atual em destaque. */
 function EffectLadder({ seed, current, t }) {
   const fx = seedEffects(seed);
-  const keys = [0, 1, 2, 3].filter((k) => fx[k]);
+  const keys = [0, 1, 2, 3, 4].filter((k) => fx[k]);
   return (
     <ol className="flex flex-col gap-1.5">
       {keys.map((k) => {
@@ -91,7 +91,7 @@ function EffectLadder({ seed, current, t }) {
 export function SeedCard({ seed, action, active, compact }) {
   const { t } = useTranslate();
   const fx = seedEffects(seed);
-  const keys = [0, 1, 2, 3].filter((k) => fx[k]);
+  const keys = [0, 1, 2, 3, 4].filter((k) => fx[k]);
   return (
     <article className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3", active && "border-emerald-500 bg-emerald-500/5")}>
       <div className="flex items-start gap-3">
@@ -163,7 +163,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
     const next = T + 1;
     if (next >= 4) {
       onUpdate({ growthClock: 0, currentMagiseed: null });
-      setNote(`A 4ª seção foi preenchida: ${seedName(seed, t)} saiu do jardim e o relógio zerou.`);
+      setNote(`A 4ª seção foi preenchida: ${seedName(seed, t)} saiu do jardim e o relógio zerou.${seedEffects(seed)[4] ? " Aplique o efeito T4." : ""}`);
     } else {
       onUpdate({ growthClock: next });
       const fx = seedEffects(seed)[next];

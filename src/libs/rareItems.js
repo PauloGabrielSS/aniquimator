@@ -63,7 +63,7 @@ Cultes des Ghoules|1400|AA|6|w|1m||Ao atingir uma ou mais criaturas com esta arm
 Caduceu|1600|WW|6|p|2m||Seus feitiços que recuperam PV recuperam **+5 PV**.
 Necronomicon|1800|AW+|6|d|2m||Cada alvo atingido por seus feitiços ofensivos fica **abalado**.
 Livro Amarelo|2100|AA|6|p|2m||Seus feitiços causam **+5 de dano**.
-Cajado-raflésia|2200|WW|6|v|2m||Cada alvo atingido por seus feitiços ofensivos fica **envenenado**.`),
+Cajado-raflésia|2200|WW|10|v|2m||Cada alvo atingido por seus feitiços ofensivos fica **envenenado**.`),
   ...W("core", 271, "Bow", `
 Besta de Mão|150|DA|4|p|1r||
 Arco Composto|250|DV+|8|p|2r||
@@ -88,11 +88,11 @@ Punho da Tormenta|1300|VV|6|b|1m||@mt:2
 Garra de Lagosta*|1950|DV+|10|p|1m||@on:lento
 Luva Escavadeira*|2000|VV|10|e|1m||@on:atordoado
 Garra Peçonhenta|2250|DV+|6|p|1m||@on:envenenado
-Mão de Deus*|2550|DV+|10|l|1m||O dano desta arma ignora **Afinidades**.`),
+Mão de Deus*|2550|DV+|10|l|1m||O dano desta arma ignora **Imunidades**.`),
   ...W("core", 273, "Dagger", `
 Latrodectus|250|DA+|4|v|1m||
 Faca do Coração|550|DW|4|l|1m||@vs:demônios
-Corta-átomo|600|DD+|4|p|2r||@ig
+Corta-átomo|600|DD+|4|p|1m||@ig
 Fio Silencioso|700|DD|4|w|1m||@im:lento
 Quebra-feitiço|850|DA+|4|d|1m||Ao atingir um ataque de alvo único com esta arma, você pode encerrar um feitiço de duração "Cena" que afete o alvo.
 Lâmina do Assassino|1000|DA+|4|p|1m||@vs:alvos em crise
@@ -109,7 +109,7 @@ Pistola-diamante*|650|DA+|8|p|1r||@vs:construtos
 Matadora*|800|DA|8|p|1r||@vs:alvos com quem você tem um Laço de ódio
 Arma-cometa*|950|DA+|8|d|1r||@im:atordoado
 Canhão Casamata*|1050|DA|12|p|2r|d1|@df
-Quimiomosquete*|1300|DA|8|v|1r||Poções que você cria com seus PI causam **+5 de dano** e recuperam **+5 PV**.
+Quimiomosquete*|1300|DA|8|v|2r||Poções que você cria com seus PI causam **+5 de dano** e recuperam **+5 PV**.
 Calamidade*|1550|DA|16|f|2r||@mt:2
 Tiro Congelante*|1850|DA|8|i|1r||@on:lento
 Quatermain*|2600|DA+|12|w|2r||Causa dano extra igual aos PI que faltam para o seu máximo.`),
@@ -244,7 +244,7 @@ Luvas de Pele Multicamada|2000||@all
 Anel de Cebolas|2000||PV e PM máximos **+2 para cada classe** que você tiver.
 Anel de Gelo|2500||Você **Absorve** dano de gelo, mas é **Vulnerável** a fogo.
 Anel de Magma|2500||Você **Absorve** dano de fogo, mas é **Vulnerável** a gelo.
-Anel do Ovo|3000||Ao cair a 0 PV, você pode ficar com **1 PV**. Só de novo depois de descansar.`),
+Anel do Ovo|3000||Ao cair a 0 PV, você pode ficar com **1 PV**. Se fizer isso, o anel quebra (conserto: 2.000 z).`),
   // ==================== Alta Fantasia ====================
   ...W("high", 78, "Brawling", `
 Emissária da Justiça|600|DV+|6|p|1m||Ao usar **Provocar** contra quem tem mais PV que você, o sucesso é automático.
@@ -259,11 +259,11 @@ Emissária da Justiça|600|DV+|6|p|1m||Ao usar **Provocar** contra quem tem mais
 [SPEAR]Valsa Sombria*|1200|DV|12|p|2m79||Ao reduzir uma criatura a 0 PV com esta arma, você pode apresentar uma **dança instantânea** que conhece (custo mínimo de 10 PM).
 [Bow]Tametomo*|1500|DD|12|i|2r79||@vs:criaturas lentas ou abaladas
 [Bow]Noite Eterna*|1800|DD|8|d|2r79||Em crise, quem lançar um feitiço ofensivo em você paga o custo em **PV**.
-[Firearm]Ultimato*|1800|DA+|12|e|1r79||Para ter você como alvo, um feitiço ofensivo custa **+5 PM**.
+[Firearm]Ultimato*|1800|DA+|12|e|1r79||Para ter você como alvo de um ataque ou feitiço ofensivo, a criatura precisa antes gastar **5 PM**; se não gastar, não pode escolher você.
 [Heavy]Vingador*|2000|VV|14|f|1m79||Quem causar uma condição a você sofre a mesma condição (não vale se você for imune ou já a tiver).`),
   ...D("armor", "high", 80, `
 Vestido de Dança|1000|0|2|-1||Ao fazer uma dança que dura até o seu próximo turno, cure-se de **uma condição**.
-Traje Elemental|1800|1|1|-2||Em crise, seus feitiços de ar, fogo, raio, gelo ou terra causam **+5 de dano**.
+Traje Elemental|1800|1|2|-2||Em crise, seus feitiços de ar, fogo, raio, gelo ou terra causam **+5 de dano**.
 Oricalco*|2500|12|0|-4||**+10 PV máximos**. Não pode ser destruída.`),
   ...D("shield", "high", 80, `
 Escudo-mochila|1000|2|0|0||Quando um poder fizer você recuperar PI, recupere **+1 PI**.
@@ -317,20 +317,20 @@ Amuleto da Folha Caída|1500||Ao usar **Árvore da Vida** em crise, um aliado ta
 Livro de Receitas dos Excêntricos|1600||Uma vez por descanso, role de novo o efeito de uma combinação de dois sabores já descoberta.`),
   // ==================== Techno Fantasia ====================
   ...W("techno", 82, "Flail", `
-Conector|600|DD|8|p|2m||Ignore o custo em PM de **Sobreposição Tecnomágica**.
+Conector|600|DD|8|p|2m||**+2** nos testes de **Sobreposição Tecnomágica**.
 [Brawling]Rasgador Therion*|700|DV+|10|p|1m||Dano extra igual ao seu NP em **Acromorfose**; tem a categoria do seu ataque desarmado e os benefícios de Acromorfose Maior.
 [Bow]Arco de Carbono|800|DD+|8|p|2r||A Defesa de cada alvo conta como o **dado de Destreza** atual dele.
 [Arcane]Anel de Interface|1000|WW|6|p|1m||Rituais da rede de almas (Fantasma Cognitivo ou Navegador) custam **metade dos PM**.
 [SPEAR]Lança de Ignição*|1000|DV|16|f|2m||**Compressão Tecnológica** pode custar 10 PM em vez de PI para chamar seu veículo.
 [Firearm]Lança-granadas*|1000|DA|16|p|2r||Ataques com **infusão** causam dano extra igual ao seu NP em Engenhocas.
 [Heavy]Esmagador*|1100|VV|14|p|2m||Com **Trespassar**, escolha duas opções; se escolher só uma, o alvo perde PV iguais à sua RA.
-[Brawling]Pulso Firme*|1200|DV+|10|p|1m83||Com um atributo acima do dado básico, causa dano extra igual ao seu NP em **Resistir**.
+[Brawling]Pulso Firme*|1200|DV|10|p|1m83||Com um atributo acima do dado básico, causa dano extra igual ao seu NP em **Resistir**.
 [Thrown]RNGerador|1200|DA|8|d|1r83||Você pode usar **Sete da Sorte** para trocar um dado do feitiço **Apostar** (conta como o uso da cena).
 [Sword]Sonho da Borboleta*|1300|DA+|10|w|1m83||Ao atingir com três ou mais seções no **Relógio Mental**, você pode apagar uma.
 [Dagger]Azotóforo|1400|DA+|8|i|1m83||Seus feitiços de gelo causam **+5 de dano**.
 [Heavy]Pilar Sísmico*|1600|VA|18|e|2m83||Contra quem tem dado de **Vigor** menor que o seu, o dano ignora Imunidades e Resistências.
 [Firearm]Rifle de Precisão*|1800|DA+|16|p|2r83||Seu NP em **Olhos de Águia** conta como 3 maior (máximo 8).
-[Firearm]Vulcão de Trovão*|3000|DA+|16|b|2r83||Com a ação Poder, faça **até três ataques**, pelas regras de duas armas.`),
+[Firearm]Vulcão de Trovão*|3000|DA+|16|b|2r83||Na primeira ação Ataque do turno, faça **até três ataques**, pelas regras de duas armas.`),
   ...D("armor", "techno", 84, `
 Desdirecionador|1000|1|1|-1||Sem escudo equipado, você é **Resistente** a dano físico.
 Jaleco de Cientista|1500|1|2|-2||Seu NP em **Fórmula Secreta** conta como 2 maior (máximo 7).

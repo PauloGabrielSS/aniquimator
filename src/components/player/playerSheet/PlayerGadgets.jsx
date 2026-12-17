@@ -43,7 +43,7 @@ function magicannon(type, equipped) {
 export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [cannonType, setCannonType] = useState("physical");
-  const [equip, setEquip] = useState(() => ![...(player.weapons || []), ...(player.shields || [])].some((x) => x?.isEquipped));
+  const [equip, setEquip] = useState(false);
   const [useIp, setUseIp] = useState(true);
   const [flash, setFlash] = useState(null);
 
@@ -94,7 +94,6 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
       ],
       shields: equip ? (p.shields || []).map((s) => ({ ...s, isEquipped: false })) : p.shields,
     }));
-  const handsEmpty = ![...(player.weapons || []), ...(player.shields || [])].some((x) => x?.isEquipped);
   const hasCannon = (player.weapons || []).find((w) => w.magicannon);
   const magispheres = all.filter((s) => s.spellType === "default" && s.isMagisphere);
   const mRank = magitech?.rank || 1;
@@ -167,7 +166,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                     <Bot className="size-4 text-primary" />
                     <span className="text-sm font-bold">{t("Magitech Override")}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">Inimigo construto ou elemental não senciente com uma ou mais condições: ele se cura delas, o mestre revela a ficha e você escolhe uma ação que ele faz na hora.</p>
+                  <p className="text-xs text-muted-foreground">Teste Oposto 【AST + AST】 contra um construto soldado próximo: se vencer, você o controla até o fim da cena. Um por vez; ele se liberta se você ou um aliado o ferir.</p>
                   <div className="mt-auto"><UseButton id="override" cost={10} stat="mp" /></div>
                 </div>
 
@@ -202,14 +201,14 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                         <input type="checkbox" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
                       </label>
                       <p className="text-[11px] text-muted-foreground">
-                        {handsEmpty ? "Mãos vazias: pode equipar na hora e fazer um ataque livre com ele." : "Pela regra, só dá para equipar na hora e atacar com as duas mãos vazias."}
+                        Criar usa a ação Inventário; em conflito, equipar pede a ação Equipamento.
                       </p>
                       {hasCannon && (
                         <span className="text-[11px] text-muted-foreground">
                           Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
                         </span>
                       )}
-                      <div className="mt-auto"><UseButton id="cannon" cost={2} label="Criar" onUse={createCannon} /></div>
+                      <div className="mt-auto"><UseButton id="cannon" cost={3} label="Criar" onUse={createCannon} /></div>
                     </>
                   )}
                 </div>

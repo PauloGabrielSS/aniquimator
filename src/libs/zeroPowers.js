@@ -7,7 +7,7 @@ export const ZERO_TRIGGERS = [
   { key: "love", name: "Amor", fill: 1, text: "Quando o PJ que você ama perder PV (não por conta própria) ou se render, e você puder vê-lo. Se ele se sacrificar diante de você, o relógio enche; no fim da cena, troque de estopim.", note: true },
   { key: "compassion", name: "Compaixão", fill: 1, text: "Quando você restaurar PV e/ou PM de um ou mais aliados." },
   { key: "challenge", name: "Desafio", fill: 1, text: "No início do seu turno em conflito, com um vilão ou inimigo campeão na cena." },
-  { key: "strategy", name: "Estratégia", fill: 1, text: "No fim do seu turno em conflito, se um inimigo na cena tiver duas ou mais condições." },
+  { key: "strategy", name: "Estratégia", fill: 1, text: "No fim do seu turno em conflito, se os inimigos na cena somarem duas ou mais condições diferentes." },
   { key: "sequence", name: "Sequência", fill: 2, text: "Quando você vir um aliado usar o efeito zero dele." },
   { key: "synergy", name: "Sinergia", fill: 1, varies: true, text: "Quando você causar dano: 1 seção por criatura Vulnerável ao tipo causado." },
   { key: "revenge", name: "Vingança", fill: 3, text: "Quando você entrar em crise pela primeira vez na cena." },
@@ -17,7 +17,7 @@ const half = (lvl) => Math.floor((Number(lvl) || 0) / 2);
 
 export const ZERO_EFFECTS = [
   { key: "gamble", name: "Aposta Zero", duration: "", roll: true, text: () => "Escolha par ou ímpar e role 3d6. Conte quantos dados acertaram e use esse efeito ou o anterior. Se os três saírem iguais, faça também uma ação adicional." },
-  { key: "cost", name: "Custo Zero", duration: "Cena", text: () => "Até o fim da cena, seus custos em PI caem à metade e você pode fazer a ação Inventário sem usar uma ação." },
+  { key: "cost", name: "Custo Zero", duration: "Cena", text: () => "Até o fim da cena, seus custos em PI caem à metade. Você também pode fazer a ação Inventário na hora, sem usar uma ação." },
   { key: "elements", name: "Elementos Zero", duration: "Cena", types: 2, text: (p) => `Até o fim da cena (ou até você encerrar), todo dano que você causa vira de ${typeNames(p?.types, 2) || "um dos dois tipos escolhidos"}, ignora Absorção, Imunidades e Resistências e aumenta em +5. Faça também uma ação adicional neste turno.` },
   { key: "shield", name: "Escudo Zero", duration: "Até o início do seu próximo turno", text: () => "Até o início do seu próximo turno, você e cada aliado na cena sofrem metade do dano (antes das Afinidades)." },
   { key: "barrage", name: "Enxurrada Zero", duration: "", text: () => "Faça um ataque livre com cada arma equipada. Com uma só arma: +20 de dano. Com mais de uma: +5 na Precisão de cada ataque." },

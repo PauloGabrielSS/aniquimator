@@ -39,7 +39,7 @@ export const INVOCATIONS = [
   { key: "invoker_thunder", ws: "Lightning", type: "utility", name: "Trovão", fx: { mp: 20, status: "atordoado" } },
   { key: "invoker_hydro_blast", ws: "Water", type: "blast", name: "Hidro Explosão", fx: { dmg: 20, el: "ice" } },
   { key: "invoker_hydro_hex", ws: "Water", type: "hex", name: "Hidro Praga", fx: { hex: ["wind", "bolt"] } },
-  { key: "invoker_chill", ws: "Water", type: "utility", name: "Calafrio", fx: { mp: 20, status: "atordoado" } },
+  { key: "invoker_chill", ws: "Water", type: "utility", name: "Calafrio", fx: { mp: 20, status: "abalado" } },
   { key: "invoker_frostbite", ws: "Water", type: "utility", name: "Congelamento", fx: { dmg: 10, el: "ice", status: "fraco" } },
 ];
 const TYPES = {

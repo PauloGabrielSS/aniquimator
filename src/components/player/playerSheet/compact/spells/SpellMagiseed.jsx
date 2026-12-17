@@ -145,7 +145,7 @@ export default function SpellMagiseed({ spell, setPlayer }) {
             </StyledTableCell>
             <StyledTableCell sx={{ width: "70%", fontSize: "0.75rem" }}>
               <Box>
-                {[0, 1, 2, 3].map(clockVal => {
+                {[0, 1, 2, 3, 4].map(clockVal => {
                   const effect = getSeedEffect(seed, clockVal);
                   if (!effect) return null;
                   return (

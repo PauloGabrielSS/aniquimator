@@ -66,6 +66,16 @@ const OLD_TEXT = {
     "gourmet_delicacy_effect_11",
   "Durante o próximo turno de cada um dos alvos desta **iguaria**, todo o dano que eles causam se torna **(escolha um: ar; raio; terra; fogo; gelo; veneno)** e seu tipo não pode mudar.":
     "gourmet_delicacy_effect_12",
+  "Cada alvo desta **iguaria** sofre a condição **(escolha uma: atordoado; enfurecido; envenenado; abalado; lento; fraco)**.":
+    "gourmet_delicacy_effect_2",
+  "Esta **iguaria** causa 20 de dano de **(escolha um: fogo; gelo; raio; terra; veneno)** a cada um de seus alvos. Essa quantidade aumenta para 30 se você for **nível 30 ou superior**.":
+    "gourmet_delicacy_effect_5",
+  "Até o final do seu próximo turno, cada fonte de dano de **(escolha um: fogo; gelo; raio; terra; veneno)** causa 5 de dano extra a cada um dos alvos desta **iguaria**.":
+    "gourmet_delicacy_effect_6",
+  "Cada alvo desta **iguaria** ganha Resistência a dano de **(escolha um: fogo; gelo; raio; terra; veneno)** até o final do seu próximo turno.":
+    "gourmet_delicacy_effect_10",
+  "Durante o próximo turno de cada alvo desta **iguaria**, todo o dano que ele causar se torna de **(escolha um: fogo; gelo; raio; terra; veneno)**, e esse tipo não pode mudar.":
+    "gourmet_delicacy_effect_12",
 };
 
 /** Versão atual de um texto do site que ficou gravado na ficha. */

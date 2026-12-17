@@ -5,10 +5,10 @@
 //   ingredient, hasIngredient, cost, need, progress, stored }]
 
 export const POWERS = {
-  minor: { name: "Menor", cost: 100, can: "Iluminar, levar gente ou carga por terra ou água, dar uma pequena proteção.", dmg: null, heal: null, guard: "1 Resistência (só consumível)" },
-  medium: { name: "Média", cost: 200, can: "Andar debaixo d'água, suprimir um efeito mágico, falar ou emitir sons, fazer uma tarefa por você, dar energia por pouco tempo.", dmg: "weak", heal: "strong", guard: "1 Resistência" },
-  major: { name: "Maior", cost: 400, can: "Voar, mudar uma área por pouco tempo, cancelar um feitiço, ter inteligência simples, lutar ao seu lado, prender um alvo.", dmg: "strong", heal: "intense", guard: "1 Imunidade ou 2 Resistências" },
-  extreme: { name: "Extrema", cost: 800, can: "Mudar uma área por muito tempo, conter um demônio, evitar uma catástrofe, ter personalidade completa.", dmg: "intense", heal: "intense20", guard: "2 Imunidades ou 3 Resistências" },
+  minor: { name: "Menor", cost: 100, can: "Iluminar, levar gente ou carga por terra ou água, dar uma pequena proteção.", dmg: null, heal: null, guard: "1 Resistência" },
+  medium: { name: "Média", cost: 200, can: "Andar debaixo d'água, suprimir um efeito mágico, falar ou emitir sons, fazer uma tarefa por você, dar energia por pouco tempo.", dmg: "weak", heal: "weak", guard: "2 Resistências" },
+  major: { name: "Maior", cost: 400, can: "Voar, mudar uma área por pouco tempo, cancelar um feitiço, ter inteligência simples, lutar ao seu lado, prender um alvo.", dmg: "strong", heal: "strong", guard: "1 Imunidade ou 2 Resistências" },
+  extreme: { name: "Extrema", cost: 800, can: "Mudar uma área por muito tempo, conter um demônio, evitar uma catástrofe, ter personalidade completa.", dmg: "intense", heal: "intense", guard: "2 Imunidades ou 3 Resistências" },
 };
 export const AREAS = {
   individual: { name: "Individual", mult: 1, ex: "uma pessoa, uma porta, uma arma" },
@@ -24,8 +24,7 @@ export const USES = {
 const TIERS = { weak: [10, 20, 30], strong: [30, 40, 50], intense: [40, 60, 80] };
 /** Dano (ou cura) fraco, forte ou intenso para o nível. Livro Básico, p. 93. */
 export function tierValue(tier, lvl) {
-  const i = lvl >= 40 ? 2 : lvl >= 20 ? 1 : 0;
-  return tier === "intense20" ? TIERS.intense[i] + 20 : TIERS[tier][i];
+  return TIERS[tier][lvl >= 40 ? 2 : lvl >= 20 ? 1 : 0];
 }
 
 export function projectCost({ power, area, use, flaw }) {

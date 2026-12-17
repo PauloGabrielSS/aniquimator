@@ -9665,7 +9665,7 @@
     "pl": "You may use an action and spend 10 Mind Points to perform an Opposed **【 INS + INS】** Check against a nearby **soldier**-rank construct you can see (the Game Master must tell you who is a valid target). If you succeed, you gain control of the creature until the end of the scene (the Game Master gives you its profile). You may only control one **construct** at any given time, but may set it free whenever you want; the **construct** is also set free as soon as it is harmed by you or by one of your allies. Once free, the **construct** is again in control of its actions and might turn against you.",
     "fr": "Vous pouvez utiliser une action et dépenser 10 Points de Magie pour effectuer un test d'**【 INT + INT】**opposé contre une **créature artificielle** de rang **soldat** proche que vous pouvez voir (le meneur de jeu doit vous dire qui constitue une cible valide). En cas de réussite, vous prenez le contrôle de la créature jusqu'à la fin de la scène (le meneur de jeu vous donne son profil). Vous ne pouvez contrôler qu'une **créature artificielle** à la fois, mais vous pouvez la libérer dès que vous le souhaitez. La **créature artificielle** est également libérée dès que vous ou un de vos alliés lui faites du mal. Une fois libérée, la **créature artificielle** reprend le contrôle de ses actes et peut se retourner contre vous.",
     "es": "Puedes usar una acción y usar 10 PM para realizar una Prueba ** 【PER + PER】 ** Opuesta en contra de un constructo de rango **soldado** que puedas ver (El Maestro de juego tiene que decirte quien seria un objetivo valido). En caso de tener exito, ganas el control de la criatura hasta el final de la escena (el Maestro de juego te da su perfil). Solo puedes controlar un **constructo** al mismo tiempo, pero lo puedes liberar en cualquier momento; el **constructo** tambien se liberara en el caso que tu o uno de tus aliados lo hiera. Una vez liberado, el **constructo** vuelve a tener control de sus acciones y es posible que te ataque.",
-    "pt-BR": "Durante um conflito, você pode usar uma ação e gastar 10 PM para escolher um inimigo que possa ver e que esteja sofrendo **uma ou mais condições**. Ele precisa ser um **construto** ou um **elemental não senciente**. O alvo se cura de todas as condições, mas o mestre revela a ficha completa dele e você escolhe **uma ação** que ele é forçado a fazer na hora. Durante essa ação, ele conta como aliado do seu grupo.",
+    "pt-BR": "Você pode usar uma ação e gastar 10 PM para fazer um Teste Oposto de **【AST + AST】** contra um **construto** do tipo **soldado** próximo que você possa ver (o mestre diz quais alvos são válidos). Se tiver sucesso, você controla a criatura até o fim da cena, e o mestre lhe dá a ficha dela. Você só pode controlar um **construto** por vez, mas pode libertá-lo quando quiser; ele também fica livre assim que for ferido por você ou por um aliado seu. Livre, o **construto** volta a decidir as próprias ações e pode se voltar contra você.",
     "zh": ""
   },
   {
@@ -9687,7 +9687,7 @@
     "pl": "You may perform the Inventory action and spend 3 Inventory Points to create a **firearm** weapon known as a **magicannon**. The magicannon will crumble to pieces as soon as you use create a new magicannon. When you create a magicannon, choose the type of damage it deals (**air, bolt, earth, fire, ice,** or **physical**).",
     "fr": "Vous pouvez effectuer l'action **Inventaire** et dépenser 3 Points d'Inventaire pour créer une **arme à feu** connue sous le nom de **magicanon**. Le magicanon tombe en morceaux dès que vous créez un nouveu magicanon. Quand vous créez un magicanon, choisissez le type de dégâts qu'il inflige (**air**, **foudre**, **terre**, **feu**, **glace** ou **physiques**).",
     "es": "Puedes realizar la acción Inventario y gastar 3 puntos de inventario para crear un **arma de fuego** conocida como **magicañón**. El magicañón se hará pedazosa en cuanto crees un nuevo magicañón. Cuando creas un magicañón, elige el tipo de daño que hace (**aire, electricidad, tierra, fuego, hielo** o **físico**).",
-    "pt-BR": "Você pode realizar a ação Inventário e gastar 2 Pontos de Inventário para criar uma **arma de fogo** chamada **magicanhão**; o magicanhão anterior, se houver, é destruído. Se suas duas mãos estiverem vazias, você pode equipá-lo na hora e fazer um **ataque livre** com ele. Ao criar cada magicanhão, escolha o tipo de dano dele (**ar, físico, fogo, gelo, raio** ou **terra**).",
+    "pt-BR": "Você pode realizar a ação Inventário e gastar 3 Pontos de Inventário para criar uma **arma de fogo** chamada **magicanhão**. Ele se desfaz assim que você criar outro. Ao criar um magicanhão, escolha o tipo de dano dele (**ar, físico, fogo, gelo, raio** ou **terra**).",
     "zh": ""
   },
   {
@@ -9698,7 +9698,7 @@
     "pl": "*Magicannon | Accuracy: 【DEX + INS】 +1 | Damage: 【HR + 10】| Two-handed | Ranged | No Quality*",
     "fr": "*Magicanon | Précision: 【DEX + INT】 +1 | Dégâts: 【VH + 10】| Deux mains | Distance | Aucune qualité*",
     "es": "*Magicannon | Accuracy: 【DEX + INS】 +1 | Damage: 【HR + 10】| Two-handed | Ranged | No Quality*",
-    "pt-BR": "* Magicanhão | Precisão: 【DES + AST】 +1 | Dano: 【RA + 10】| Duas mãos | À distância | Não aceita características especiais*",
+    "pt-BR": "* Magicanhão | Precisão: 【DES + AST】 +1 | Dano: 【RA + 10】| Duas mãos | À distância | Sem característica*",
     "zh": ""
   },
   {
@@ -9731,7 +9731,7 @@
     "pl": "You develop three magisphere prototypes; each of them can replicate a spell chosen from the following lists: **Elementalist**, **Entropist** and **Spiritist**. The spells you choose may come from the same list or different lists.",
     "fr": "Vous développez trois prototypes de magisphères : chacun peut reproduire un sort choisi parmi les listes des classes suivantes : **Élémentaliste**, **Entropiste** et **Spirite**. Les sorts que vous choisissez peuvent tous venir de la même ou relever de listes différentes.",
     "es": "Desarrollas tres prototipos de magiesferas. Cada una puede replicar un hechizo que elijas de las siguientes listas: **Elementalista**, **Entropista** y **Espiritista**. Los hechizos que elijas puedes provenir de la misma lista o diferentes.",
-    "pt-BR": "Você cria três magisferas. Cada uma representa um feitiço escolhido nas listas de **Elementalista**, **Entropista** e **Espiritualista**, da mesma lista ou de listas diferentes. Isso não conta como aprender nem conhecer esses feitiços.",
+    "pt-BR": "Você desenvolve três protótipos de magisfera. Cada um reproduz um feitiço escolhido nas listas de **Elementalista**, **Entropista** e **Espiritualista**, da mesma lista ou de listas diferentes.",
     "zh": ""
   },
   {
@@ -9742,7 +9742,7 @@
     "pl": "You also develop two more prototypes upon reaching **level 20**, and another two upon reaching **level 40** (the same applies if you already reached those levels).",
     "fr": "Vous développez aussi deux prototypes de plus en arrivant au **niveau 20**, et deux autres au **niveau 40** (il en va de même si vous avez déjà atteint ces niveaux).",
     "es": "Puedes desarrollar dos prototipos más al alcanzar **nivel 20** y otros dos más al alcanzar **nivel 40** (esto se aplica también si ya has alcanzado dichos niveles).",
-    "pt-BR": "Você ganha mais **uma** magisfera ao alcançar o **nível 20** e outra ao alcançar o **nível 40** (vale também se você já estiver nesses níveis).",
+    "pt-BR": "Você desenvolve mais **dois** protótipos ao alcançar o **nível 20** e outros **dois** ao alcançar o **nível 40** (vale também se você já estiver nesses níveis).",
     "zh": ""
   },
   {
@@ -9753,7 +9753,7 @@
     "pl": "You may perform the **Inventory** action and spend 2 Inventory Points to create a **magisphere** and immediately perform the **Spell** action for free, casting one of the spells you have developed a prototype for. The spell follows the normal rules (including MP costs and Magic Checks) and the magisphere is destroyed upon use.",
     "fr": "Vous pouvez effectuer l'action **Inventaire** et dépenser 2 Points d'Inventaire pour créer une **magisphère** et aussitôt réaliser gratuitement l'action **Sort**, lançant ainsi l'un des sorts pour lequel vous avez développé un prototype. Le sort obéit aux règles ordinaires (y compris pour ce qui concerne le coût en PM et les tests de magie), et la magisphère est détruite après utilisation.",
     "es": "Puedes usar la acción **inventario** y gastar 2 puntos de inventario para crear una **magiesfera** e inmediatamente realizar la acción **Hechizo** de forma gratuita, lanzando uno de los hechizos para los que has desarrollado un prototipo. El hechizo sigue las reglas habituales (incluyendo costes de MP y pruebas mágicas requeridas), y la magiesfera se destruye al usarla.",
-    "pt-BR": "Você pode realizar a ação **Inventário** e gastar 2 Pontos de Inventário para realizar na hora a ação **Feitiço**, sem gastar outra ação, lançando o feitiço de uma das suas magisferas. Ele segue as regras normais, com custo em PM e Teste de Magia.",
+    "pt-BR": "Você pode realizar a ação **Inventário** e gastar 2 Pontos de Inventário para criar uma **magisfera** e realizar na hora a ação **Feitiço**, sem gastar outra ação, lançando um dos feitiços dos seus protótipos. O feitiço segue as regras normais (custo em PM e teste de Magia), e a magisfera é destruída com o uso.",
     "zh": ""
   },
   {
@@ -13848,7 +13848,7 @@
     "pl": "After you deal damage to one or more creatures, if you have a Bond towards at least one of those creatures, you may recover【SL × 2】Hit Points and【SL × 2】Mind Points.",
     "fr": "Après avoir infligé des dégâts à une ou plusieurs créatures, si vous avez un lien avec au moins l’une d’entre elles, vous pouvez récupérer 【NC × 2】 Points de Vie et **【NC × 2】** Points de Magie.",
     "es": "After you deal damage to one or more creatures, if you have a Bond towards at least one of those creatures, you may recover【SL × 2】Hit Points and【SL × 2】Mind Points.",
-    "pt-BR": "Uma vez por turno (contando os turnos de outras criaturas), depois de causar dano a um ou mais inimigos com quem você tem um Laço, você recupera 【NH × 2】Pontos de Vida e【NH × 2】Pontos de Mana."
+    "pt-BR": "Depois de causar dano a uma ou mais criaturas, se você tiver um Laço com pelo menos uma delas, você pode recuperar 【NH × 2】 Pontos de Vida e 【NH × 2】 Pontos de Mana."
   },
   {
     "key": "Dark Blood",
@@ -14028,7 +14028,7 @@
     "pl": "When you cast an offensive (⚡) spell targeting a single creature, if the spell has a total Mind Point cost of 【SL × 10】 or lower and you have one or more bow, brawling, dagger, flail, spear, or sword weapons equipped, you may choose one of those weapons. If you do, your Magic Check for the spell will use the chosen weapon's Accuracy Check formula; for instance, the Magic Check for an Elementalist spell cast through a bronze sword (Core Rulebook, page 131) will be 【DEX + MIG】+1 instead of 【INS + WLP】.",
     "fr": "Quand vous lancez un sort offensif (⚡) visant **une seule créature** en étant équipé d’une ou plusieurs armes de catégorie **arme**, **lutte**, **dague**, **articulé**, **lance** ou **épée**, si le **coût total en Points de Magie du sort est inférieur ou égal à 【NC × 10】**, vous pouvez choisir une de ces armes : le test de magie du sort est effectué à l’aide de la formule de précision de l’arme en question. Par exemple, le test de magie d’un sort d’Élémentaliste lancé au moyen d’une **épée de bronze** (page **131**) se fait avec **【DEX + PUI】+1** au lieu d’ **【INT + VOL】**.",
     "es": "When you cast an offensive (⚡) spell targeting a single creature, if the spell has a total Mind Point cost of 【SL × 10】 or lower and you have one or more bow, brawling, dagger, flail, spear, or sword weapons equipped, you may choose one of those weapons. If you do, your Magic Check for the spell will use the chosen weapon's Accuracy Check formula; for instance, the Magic Check for an Elementalist spell cast through a bronze sword (Core Rulebook, page 131) will be 【DEX + MIG】+1 instead of 【INS + WLP】.",
-    "pt-BR": "Ao lançar um feitiço ofensivo (⚡) com custo total de até 【NH × 20】 PM e uma única criatura como alvo, você pode escolher uma arma equipada que não seja arcana: o teste de Magia passa a usar a fórmula de Precisão dessa arma. Se a fórmula tiver Destreza, some também 【NH】 ao teste. Exemplo: com uma espada de bronze e NH 2, o teste é 【DES + VIG】+3 em vez de 【AST + VON】."
+    "pt-BR": "Ao lançar um feitiço ofensivo (⚡) que tenha uma **única criatura** como alvo e custo total de até 【NH × 10】 PM, se você tiver uma ou mais armas de **adaga, arco, espada, lança, luta** ou **malho** equipadas, pode escolher uma delas: o teste de Magia do feitiço passa a usar a fórmula de Precisão dessa arma. Exemplo: com uma espada de bronze, o teste de um feitiço de Elementalista é 【DES + VIG】+1 em vez de 【AST + VON】."
   },
   {
     "key": "Absorb MP",
@@ -14128,7 +14128,7 @@
     "pl": "During a conflict, you may use an action to interfere with the flow of time by spending up to 【SL × 5】 Mind Points. For every 5 Mind Points you spend this way, choose one option: one creature you can see suffers slow; or one creature you can see recovers from slow; or one creature you can see may immediately perform the Equipment action for free; OR choose one ally you can see who has yet to take a turn during this round: that ally may take their turn immediately after yours during this round. Each option can only be chosen once per use of this Skill.",
     "fr": "Pendant un conflit, vous pouvez utiliser une action pour perturber le déroulement du temps en dépensant jusqu’à **【NC × 5】** Points de Magie. Pour chaque tranche de 5 PM dépensée de la sorte, choisissez une option : une créature que vous voyez subit l’état **ralenti**, **ou** une créature que vous voyez se débarrasse de l’état **ralenti**, **ou** une créature que vous voyez peut aussitôt effectuer gratuitement l’action **Équipement**, **ou** vous choisissez un allié que vous pouvez voir et qui n’a pas encore joué son tour durant ce round : cet allié peut jouer immédiatement son tour après le vôtre pendant ce round. Chaque option ne peut être choisie qu’une fois par utilisation de cette compétence.",
     "es": "During a conflict, you may use an action to interfere with the flow of time by spending up to 【SL × 5】 Mind Points. For every 5 Mind Points you spend this way, choose one option: one creature you can see suffers slow; or one creature you can see recovers from slow; or one creature you can see may immediately perform the Equipment action for free; OR choose one ally you can see who has yet to take a turn during this round: that ally may take their turn immediately after yours during this round. Each option can only be chosen once per use of this Skill.",
-    "pt-BR": "Durante um conflito, você pode usar uma ação para interferir no fluxo do tempo gastando até 【NH × 5】 Pontos de Mana. Para cada 5 Pontos de Mana que você gasta desta forma, escolha uma opção: uma criatura que você pode ver fica lenta; ou uma criatura que você possa ver se recupera de lento; ou uma criatura que você possa ver pode realizar imediatamente a ação de Equipamento de graça; ou um inimigo lento que você possa ver perde 【10 + (NH × 5)】 Pontos de Vida; OU escolha um aliado que você possa ver e que ainda não tenha jogado durante esta rodada: esse aliado pode jogar seu turno imediatamente após o seu durante esta rodada. Cada opção só pode ser escolhida uma vez por uso desse Poder."
+    "pt-BR": "Durante um conflito, você pode usar uma ação para interferir no fluxo do tempo gastando até 【NH × 5】 Pontos de Mana. Para cada 5 Pontos de Mana que você gasta desta forma, escolha uma opção: uma criatura que você pode ver fica lenta; ou uma criatura que você possa ver se recupera de lento; ou uma criatura que você possa ver pode realizar imediatamente a ação de Equipamento de graça; OU escolha um aliado que você possa ver e que ainda não tenha jogado durante esta rodada: esse aliado pode jogar seu turno imediatamente após o seu durante esta rodada. Cada opção só pode ser escolhida uma vez por uso desse Poder."
   },
   {
     "key": "Adrenaline",
@@ -14448,7 +14448,7 @@
     "pl": "You may use an action and spend 5 mp to perform an Opposed 【INS + WLP】 Check against a creature that can hear and understand you — describe your accusations! If you succeed, the target loses 【SL × 10】 Mind Points and suffers dazed or shaken (your choice). You gain a bonus equal to 【SL】 to your 【INS + WLP】 Checks for this Skill.",
     "fr": "Vous pouvez utiliser une action et dépenser 5 Points de Magie pour effectuer un test d’ **【INT + VOL】** opposé contre une créature capable de vous entendre et de vous comprendre : décrivez vos accusations ! Si vous réussissez, la cible perd **【NC × 10】** Points de Magie et subit l’état **étourdi** ou **traumatisé** (c’est vous qui choisissez). Vous bénéficiez d’un bonus égal à votre **【NC】** au test d’ **【INT + VOL】** réalisé pour cette compétence.",
     "es": "You may use an action and spend 5 mp to perform an Opposed 【INS + WLP】 Check against a creature that can hear and understand you — describe your accusations! If you succeed, the target loses 【SL × 10】 Mind Points and suffers dazed or shaken (your choice). You gain a bonus equal to 【SL】 to your 【INS + WLP】 Checks for this Skill.",
-    "pt-BR": "Você pode usar uma ação e gastar 5 PM para realizar um teste Oposto 【AST + VON】 contra uma criatura que pode ouvir e entender você — descreva suas acusações! Se você tiver sucesso, o alvo perde 【NP × 10】 Pontos de Mana e fica atordoado ou abalado (sua escolha). Além disso, até o início do seu próximo turno, toda fonte de dano causa 【NP】 de dano extra a ele. Você ganha um bônus igual a 【NP】 em seus testes 【AST + VON】 para esse Poder."
+    "pt-BR": "Você pode usar uma ação e gastar 5 PM para realizar um teste Oposto 【AST + VON】 contra uma criatura que pode ouvir e entender você — descreva suas acusações! Se você tiver sucesso, o alvo perde 【NP × 10】 Pontos de Mana e fica atordoado ou abalado (sua escolha). Você ganha um bônus igual a 【NP】 em seus testes 【AST + VON】 para esse Poder."
   },
   {
     "key": "Encourage",
@@ -14668,7 +14668,7 @@
     "pl": "After a creature you can see performs a ranged attack, you may spend an amount of Mind Points equal to the total Result of their Accuracy Check in order to have the attack fail automatically against all targets. You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.",
     "fr": "Après qu’une créature que vous voyez a réalisé une attaque **à distance**, vous pouvez dépenser un nombre de Points de Magie égal au résultat de son test de précision pour qu’elle échoue contre toutes ses cibles. Vous ne pouvez utiliser cette compétence que si vous êtes équipé d’une arme **à distance**, et elle ne fonctionne pas contre une **réussite critique** au test de précision.",
     "es": "After a creature you can see performs a ranged attack, you may spend an amount of Mind Points equal to the total Result of their Accuracy Check in order to have the attack fail automatically against all targets. You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.",
-    "pt-BR": "Depois que uma criatura que você pode ver realizar um ataque à distância, você pode gastar Pontos de Mana iguais a 【5 + o resultado do teste de Precisão dela】 para que o ataque falhe automaticamente contra todos os alvos. Você só pode usar esse Poder se tiver uma arma de longo alcance equipada, e ela não terá efeito se o Teste de Precisão for um sucesso crítico."
+    "pt-BR": "Depois que uma criatura que você pode ver realizar um ataque à distância, você pode gastar uma quantidade de Pontos de Mana igual ao Resultado total do teste de Precisão dela para que o ataque falhe automaticamente contra todos os alvos. Você só pode usar esse Poder se tiver uma arma de longo alcance equipada, e ela não terá efeito se o Teste de Precisão for um sucesso crítico."
   },
   {
     "key": "Hawkeye",
@@ -14688,7 +14688,7 @@
     "pl": "When you perform the Guard action, if you choose not to provide cover to another creature, you may choose one option: the next ranged attack you perform before the end of the current scene will deal 【SL × 2】 extra damage; OR you may immediately perform a free attack with a bow or firearm you have equipped, treating your High Roll (HR) as 0 when calculating damage dealt by this attack.",
     "fr": "Quand vous effectuez l’action **Garde**, si vous décidez de **ne pas** couvrir une autre créature, vous pouvez choisir une option : la prochaine attaque **à distance** que vous effectuez avant la fin de la scène en cours inflige **【NC × 2】** dégâts supplémentaires, **ou** vous pouvez immédiatement effectuer une **attaque gratuite** avec un **arc** ou une **arme à feu** dont vous êtes équipé, en considérant que votre **valeur haute 【VH】** est égale à 0 pour calculer les dégâts infligés.",
     "es": "When you perform the Guard action, if you choose not to provide cover to another creature, you may choose one option: the next ranged attack you perform before the end of the current scene will deal 【SL × 2】 extra damage; OR you may immediately perform a free attack with a bow or firearm you have equipped, treating your High Roll (HR) as 0 when calculating damage dealt by this attack.",
-    "pt-BR": "Ao realizar a ação de Guarda, se você optar por não fornecer cobertura para outra criatura, você pode escolher uma opção: o próximo ataque à distância que você realizar antes do final da cena atual causará 【NH × 3】 de dano extra; OU você pode realizar imediatamente um ataque livre com um arco ou arma de fogo que você tenha equipado, tratando seu Rolagem Alta (RA) como 0 ao calcular o dano causado por este ataque."
+    "pt-BR": "Ao realizar a ação de Guarda, se você optar por não fornecer cobertura para outra criatura, você pode escolher uma opção: o próximo ataque à distância que você realizar antes do final da cena atual causará 【NH × 2】 de dano extra; OU você pode realizar imediatamente um ataque livre com um arco ou arma de fogo que você tenha equipado, tratando seu Rolagem Alta (RA) como 0 ao calcular o dano causado por este ataque."
   },
   {
     "key": "Ranged Weapon Mastery",
@@ -14748,7 +14748,7 @@
     "pl": "When you cast a spell that targets one or more allies, if you have an arcane weapon equipped, you may have each of those allies recover an amount of Hit Points equal to 【SL, multiplied by the number of Bonds you have】. This healing is separate from any healing caused by the effects of the spell.",
     "fr": "Quand vous lancez un sort qui prend pour cible un ou plusieurs alliés, si vous êtes équipé d’une **arme arcanique**, vous pouvez faire récupérer à chacun de ces alliés un nombre de Points de Vie égal à **【NC × le nombre de liens que vous avez】** . Ces soins s’ajoutent à tous ceux qui proviendraient des effets d’un sort et en sont distincts.",
     "es": "When you cast a spell that targets one or more allies, if you have an arcane weapon equipped, you may have each of those allies recover an amount of Hit Points equal to 【SL, multiplied by the number of Bonds you have】. This healing is separate from any healing caused by the effects of the spell.",
-    "pt-BR": "Quando você lança um feitiço que tem como alvo um ou mais aliados, se você tiver uma arma arcana equipada, você poderá fazer com que cada um desses aliados recupere uma quantidade de Pontos de Vida igual a 【3 + (NH × número de Laços que você possui)】. Esta cura é separada de qualquer cura causada pelos efeitos do feitiço."
+    "pt-BR": "Quando você lança um feitiço que tem como alvo um ou mais aliados, se você tiver uma arma arcana equipada, você poderá fazer com que cada um desses aliados recupere uma quantidade de Pontos de Vida igual a 【NH × número de Laços que você possui】. Esta cura é separada de qualquer cura causada pelos efeitos do feitiço."
   },
   {
     "key": "Ritual Spiritism",
@@ -14828,7 +14828,7 @@
     "pl": "When you cast a spell, if you don't have enough Mind Points to pay for its total cost, you may choose to spend twice as many Hit Points instead. You cannot use this Skill if doing so would reduce you to 0 Hit Points. If a spell cast this way would cause you to recover Hit Points, you instead recover no Hit Points (the spell functions normally on any other target).",
     "fr": "Quand vous lancez un sort, si vous n’avez pas assez de Points de Magie pour en payer le coût total, vous pouvez choisir de payer **le double en Points de Vie** à la place. Vous ne pouvez pas utiliser cette compétence si l’opération vous réduit à 0 Point de Vie. Si un sort lancé de cette façon est censé vous redonner des Points de Vie, il ne vous en octroie aucun (mais fonctionne normalement vis-à-vis des autres cibles).",
     "es": "When you cast a spell, if you don't have enough Mind Points to pay for its total cost, you may choose to spend twice as many Hit Points instead. You cannot use this Skill if doing so would reduce you to 0 Hit Points. If a spell cast this way would cause you to recover Hit Points, you instead recover no Hit Points (the spell functions normally on any other target).",
-    "pt-BR": "Se você não tiver Pontos de Mana para pagar o custo total de um feitiço, pode lançá-lo gastando 【10 + o custo total em PM】 Pontos de Vida no lugar. Um feitiço pago assim nunca recupera os seus próprios PV (os outros alvos são afetados normalmente)."
+    "pt-BR": "Ao lançar um feitiço, se você não tiver Pontos de Mana suficientes para pagar o custo total, pode gastar o **dobro** desse valor em Pontos de Vida no lugar. Você não pode usar esse Poder se isso reduziria seus Pontos de Vida a 0. Um feitiço pago assim nunca recupera os seus próprios PV (os outros alvos são afetados normalmente)."
   },
   {
     "key": "Emergency Item",
@@ -15888,7 +15888,7 @@
     "pl": "After you lose Hit Points due to damage, if that damage had a type other than physical, you may spend 10 hp]to gain Resistance to that damage type until you use this Skill again. You cannot use this Skill if doing so would reduce you to 0 HP.",
     "fr": "Après avoir perdu des Points de Vie à cause de dégâts, si ceux-ci étaient d’un **autre type que physiques**, vous pouvez dépenser 10 Points de Vie pour résister à ce type de dégâts jusqu’à ce que vous utilisiez de nouveau cette compétence.",
     "es": "After you lose Hit Points due to damage, if that damage had a type other than physical, you may spend 10 hp]to gain Resistance to that damage type until you use this Skill again. You cannot use this Skill if doing so would reduce you to 0 HP.",
-    "pt-BR": "Depois de perder Pontos de Vida devido a dano, se esse dano tiver um tipo diferente de físico, você poderá gastar 10 PV para ganhar Resistência a esse tipo de dano até usar esse Poder novamente."
+    "pt-BR": "Depois de perder Pontos de Vida devido a dano, se esse dano tiver um tipo diferente de físico, você poderá gastar 10 PV para ganhar Resistência a esse tipo de dano até usar esse Poder novamente. Você não pode usar esse Poder se isso reduziria seus PV a 0."
   },
   {
     "key": "Genoclepsis",
@@ -15968,7 +15968,7 @@
     "pl": "When you perform the Equipment or Guard action while driving your personal vehicle, you may choose up to 【SL】 of its enabled modules and disable them. If you do, choose up to an equal amount of its disabled modules and enable them.",
     "fr": "Quand vous réalisez l’action **Équipement** ou **Garde** aux commandes de votre **véhicule personnel**, vous pouvez désigner jusqu’à **【NC】** modules activés à bord et les **désactiver**. Ensuite, vous pouvez choisir une quantité inférieure ou égale de modules désactivés pour les **activer**.",
     "es": "When you perform the Equipment or Guard action while driving your personal vehicle, you may choose up to 【SL】 of its enabled modules and disable them. If you do, choose up to an equal amount of its disabled modules and enable them.",
-    "pt-BR": "Ao realizar a ação de Equipamento ou Guarda enquanto pilota seu veículo pessoal, você pode desativar até 【NH】 de seus módulos ativos. Se fizer isso, ative até 【NH】 módulos inativos, sem passar do limite de módulos ativos do veículo."
+    "pt-BR": "Ao realizar a ação de Equipamento ou Guarda enquanto pilota seu veículo pessoal, você pode desativar até 【NH】 de seus módulos ativos. Se fizer isso, ative até a mesma quantidade de módulos inativos."
   },
   {
     "key": "Heart in the Engine",
@@ -16188,7 +16188,7 @@
     "pl": "The wind carries your strikes across the battlefield. You may immediately perform a free attack with a melee weapon you have equipped. This attack may target creatures that can only be targeted by ranged attacks. If you used a weapon belonging to the brawling or spear Category for this attack, it deals 5 extra damage. If you hit a flying target with this attack, you may force them to land immediately.",
     "fr": "Le vent porte vos attaques à l’autre bout du champ de bataille. Vous pouvez immédiatement réaliser une **attaque gratuite** avec une arme de **corps à corps** dont vous êtes équipé. Cette attaque peut prendre pour cible des créatures qu’on ne peut viser qu’avec des attaques **à distance**. Si vous utilisez une arme de catégorie **lutte** ou **lance**, l’attaque inflige 5 dégâts de plus. Si vous touchez une cible volante à l’aide de cette attaque, vous pouvez la forcer à atterrir immédiatement.",
     "es": "The wind carries your strikes across the battlefield. You may immediately perform a free attack with a melee weapon you have equipped. This attack may target creatures that can only be targeted by ranged attacks. If you used a weapon belonging to the brawling or spear Category for this attack, it deals 5 extra damage. If you hit a flying target with this attack, you may force them to land immediately.",
-    "pt-BR": "O vento carrega seus ataques pelo campo de batalha. Você pode realizar imediatamente um ataque livre com uma arma corpo a corpo que tenha equipado. Este ataque pode ter como alvo criaturas que só podem ser alvo de ataques à distância. Se você usou uma arma pertencente à categoria Espada, Lança ou Luta para este ataque, ela causa 5 de dano extra. Se você atingir um alvo voador com este ataque, ele é forçado a pousar imediatamente."
+    "pt-BR": "O vento carrega seus ataques pelo campo de batalha. Você pode realizar imediatamente um ataque livre com uma arma corpo a corpo que tenha equipado. Este ataque pode ter como alvo criaturas que só podem ser alvo de ataques à distância. Se você usou uma arma pertencente à categoria Luta ou Lança para este ataque, ela causa 5 de dano extra. Se você atingir um alvo voador com este ataque, você pode forçá-lo a pousar imediatamente."
   },
   {
     "key": "Terra",
@@ -16268,7 +16268,7 @@
     "pl": "A roaring gale surrounds you, blowing away arrows and bullets. Until this spell ends, you gain a +2 bonus to your Defense against ranged attacks.",
     "fr": "Un véritable ouragan vous entoure, déviant flèches et balles. Jusqu’à ce que les effets de ce sort s’achèvent, vous bénéficiez d’un bonus de +2 à la Défense contre les attaques **à distance**.",
     "es": "A roaring gale surrounds you, blowing away arrows and bullets. Until this spell ends, you gain a +2 bonus to your Defense against ranged attacks.",
-    "pt-BR": "Uma rajada de vento comprimido atinge um inimigo. O alvo sofre 【RA + 25】 de dano de ar. O dano deste feitiço ignora Resistências."
+    "pt-BR": "Um vendaval envolve você e sopra flechas e balas para longe. Até que este feitiço termine, você ganha +2 de bônus na Defesa contra ataques à distância."
   },
   {
     "key": "Boulder",
@@ -16328,7 +16328,7 @@
     "pl": "You bend the fabric of time. Until this spell ends, the target gains the ability to perform a single additional action during each of their turns. Once the target has performed a total of two additional actions granted by this spell, this spell ends.",
     "fr": "Vous altérez la trame du temps. Jusqu’à ce que cesse l’effet de ce sort, la cible a le pouvoir d’effectuer une action de plus à chacun de ses tours. Une fois qu’elle a réalisé un total de deux actions supplémentaires permises par ce sort, les effets de celui-ci s’achèvent.",
     "es": "You bend the fabric of time. Until this spell ends, the target gains the ability to perform a single additional action during each of their turns. Once the target has performed a total of two additional actions granted by this spell, this spell ends.",
-    "pt-BR": "Enquanto o feitiço durar, no fim de cada turno dele o alvo pode escolher uma opção: fazer um ataque livre com uma arma equipada; OU fazer a ação Feitiço sem gastar uma ação, com um feitiço de custo total de até 10 PM (o custo ainda é pago). Termina depois que o alvo usar este efeito pela segunda vez."
+    "pt-BR": "Você dobra o tecido do tempo. Até que este feitiço termine, o alvo pode realizar uma única ação adicional durante cada um dos turnos dele. Depois que ele tiver realizado um total de duas ações adicionais concedidas por este feitiço, o feitiço termina."
   },
   {
     "key": "Anomaly",
@@ -16428,7 +16428,7 @@
     "pl": "You consume a creature's psyche. The target loses 【HR + 15】 Mind Points. Then, you recover an amount of Mind Points equal to half the Mind Points loss they suffered (if the loss was reduced to 0 in some way, you recover none).",
     "fr": "Vous absorbez l’énergie psychique d’une créature. La cible perd **【VH + 15】** Points de Magie. Ensuite, vous récupérez un nombre de Points de Magie égal à la moitié des points perdus (si la perte en question a été réduite à 0 d’une façon ou d’une autre, vous ne gagnez rien).",
     "es": "You consume a creature's psyche. The target loses 【HR + 15】 Mind Points. Then, you recover an amount of Mind Points equal to half the Mind Points loss they suffered (if the loss was reduced to 0 in some way, you recover none).",
-    "pt-BR": "Você consome a psique de uma criatura. O alvo perde 【RA + 20】 Pontos Mentais. Então, você recupera uma quantidade de Pontos Mentais igual à metade da perda de Pontos Mentais que eles sofreram (se a perda foi reduzida a 0 de alguma forma, você não recupera nenhum)."
+    "pt-BR": "Você consome a psique de uma criatura. O alvo perde 【RA + 15】 Pontos de Mana. Então, você recupera uma quantidade de Pontos de Mana igual à metade da perda de Pontos de Mana que eles sofreram (se a perda foi reduzida a 0 de alguma forma, você não recupera nenhum)."
   },
   {
     "key": "Drain Vigor",
@@ -16548,7 +16548,7 @@
     "pl": "You project your soul outside your body and direct it to surround the targets, shielding them from dangerous magic. Until this spell ends, each target may treat their Magic Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
     "fr": "Vous projetez votre âme hors de votre corps afin qu’elle entoure les cibles et les protège contre la magie néfaste. Jusqu’à la fin des effets de ce sort, chaque cible fait comme si sa Défense magique était de 12 contre tout effet qui la prend pour cible (mais peut utiliser sa valeur normale si elle est supérieure à 12).",
     "es": "You project your soul outside your body and direct it to surround the targets, shielding them from dangerous magic. Until this spell ends, each target may treat their Magic Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
-    "pt-BR": "Você projeta sua alma fora do corpo e a direciona para cercar os alvos, protegendo-os de magia perigosa. Até que esta magia termine, cada alvo pode tratar sua Defesa Mágica como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12). O valor sobe para 13 se você estiver no nível 20 ou superior, ou para 14 no nível 40 ou superior."
+    "pt-BR": "Você projeta sua alma fora do corpo e a direciona para cercar os alvos, protegendo-os de magia perigosa. Até que esta magia termine, cada alvo pode tratar sua Defesa Mágica como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12)."
   },
   {
     "key": "Awaken",
@@ -16588,7 +16588,7 @@
     "pl": "You project your soul outside your body and weave it into a barrier to protect the targets from attacks. Until this spell ends, each target may treat their Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
     "fr": "Vous projetez votre âme hors de votre corps afin d’en faire une barrière protégeant les cibles contre les attaques. Jusqu’à la fin des effets de ce sort, chaque cible fait comme si sa Défense était de 12 contre tout effet qui la prend pour cible (mais peut utiliser sa valeur normale si elle est supérieure à 12).",
     "es": "You project your soul outside your body and weave it into a barrier to protect the targets from attacks. Until this spell ends, each target may treat their Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
-    "pt-BR": "Você projeta sua alma fora do corpo e a transforma em uma barreira para proteger os alvos de ataques. Até que este feitiço termine, cada alvo pode tratar sua Defesa como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12). O valor sobe para 13 se você estiver no nível 20 ou superior, ou para 14 no nível 40 ou superior."
+    "pt-BR": "Você projeta sua alma fora do corpo e a transforma em uma barreira para proteger os alvos de ataques. Até que este feitiço termine, cada alvo pode tratar sua Defesa como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12)."
   },
   {
     "key": "Cleanse",
@@ -17168,7 +17168,7 @@
     "pl": "When you or an ally who is able to hear and understand you perform a Check to examine a creature, item, or location, you may spend 1 Trade Point to grant a bonus equal to【 SL × 2】 to the Result of that Check.",
     "fr": "When you or an ally who is able to hear and understand you perform a Check to examine a creature, item, or location, you may spend 1 Trade Point to grant a bonus equal to【 SL × 2】 to the Result of that Check.",
     "es": "When you or an ally who is able to hear and understand you perform a Check to examine a creature, item, or location, you may spend 1 Trade Point to grant a bonus equal to【 SL × 2】 to the Result of that Check.",
-    "pt-BR": "Quando você ou um aliado que possa ouvi-lo e compreendê-lo realizar um Teste para examinar uma criatura, item ou local, você pode gastar 1 Ponto de Comércio para conceder um bônus igual a 【NH + 2】 ao Resultado desse Teste."
+    "pt-BR": "Quando você ou um aliado que possa ouvi-lo e compreendê-lo realizar um Teste para examinar uma criatura, item ou local, você pode gastar 1 Ponto de Comércio para conceder um bônus igual a 【NH × 2】 ao Resultado desse Teste."
   },
   {
     "key": "PrivateStock",
@@ -17828,7 +17828,7 @@
     "pl": "When you deal damage with an attack or spell, you may have all that damage become bolt. While your unarmed strikes deal bolt damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers slow.",
     "fr": "When you deal damage with an attack or spell, you may have all that damage become bolt. While your unarmed strikes deal bolt damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers slow.",
     "es": "When you deal damage with an attack or spell, you may have all that damage become bolt. While your unarmed strikes deal bolt damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers slow.",
-    "pt-BR": "Quando você causa dano com um ataque ou feitiço, todo esse dano se torna de raio. Enquanto seus ataques desarmados causarem dano de raio, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica lento."
+    "pt-BR": "Quando você causa dano com um ataque ou feitiço, você pode fazer com que todo esse dano se torne de raio. Enquanto seus ataques desarmados causarem dano de raio, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica lento."
   },
   {
     "key": "mutant_therioform_neurophagoida",
@@ -17918,7 +17918,7 @@
     "pl": "When you deal damage with an attack or spell, you may have all that damage become air. While your unarmed strikes deal air damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers weak.",
     "fr": "When you deal damage with an attack or spell, you may have all that damage become air. While your unarmed strikes deal air damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers weak.",
     "es": "When you deal damage with an attack or spell, you may have all that damage become air. While your unarmed strikes deal air damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers weak.",
-    "pt-BR": "Quando você causa dano com um ataque ou feitiço, todo esse dano se torna de ar. Enquanto seus ataques desarmados causarem dano de ar, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica fraco."
+    "pt-BR": "Quando você causa dano com um ataque ou feitiço, você pode fazer com que todo esse dano se torne de ar. Enquanto seus ataques desarmados causarem dano de ar, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica fraco."
   },
   {
     "key": "mutant_therioform_polypoda",
@@ -18008,7 +18008,7 @@
     "pl": "When you deal damage with an attack or spell, you may have all that damage become fire. While your unarmed strikes deal fire damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers dazed.",
     "fr": "When you deal damage with an attack or spell, you may have all that damage become fire. While your unarmed strikes deal fire damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers dazed.",
     "es": "When you deal damage with an attack or spell, you may have all that damage become fire. While your unarmed strikes deal fire damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers dazed.",
-    "pt-BR": "Quando você causa dano com um ataque ou feitiço, todo esse dano se torna de fogo. Enquanto seus ataques desarmados causarem dano de fogo, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica atordoado."
+    "pt-BR": "Quando você causa dano com um ataque ou feitiço, você pode fazer com que todo esse dano se torne de fogo. Enquanto seus ataques desarmados causarem dano de fogo, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica atordoado."
   },
   {
     "key": "mutant_therioform_tachytheria",
@@ -18068,7 +18068,7 @@
     "pl": "When you deal damage with an attack or spell, you may have all that damage become poison. While your unarmed strikes deal poison damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers poisoned.",
     "fr": "When you deal damage with an attack or spell, you may have all that damage become poison. While your unarmed strikes deal poison damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers poisoned.",
     "es": "When you deal damage with an attack or spell, you may have all that damage become poison. While your unarmed strikes deal poison damage, any enemy who loses 20 or more Hit Points due to one of your unarmed strikes also suffers poisoned.",
-    "pt-BR": "Quando você causa dano com um ataque ou feitiço, todo esse dano se torna de veneno. Enquanto seus ataques desarmados causarem dano de veneno, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica envenenado."
+    "pt-BR": "Quando você causa dano com um ataque ou feitiço, você pode fazer com que todo esse dano se torne de veneno. Enquanto seus ataques desarmados causarem dano de veneno, qualquer inimigo que perder 20 ou mais Pontos de Vida devido a um deles também fica envenenado."
   },
   {
     "key": "mutant_therioform_custom",
@@ -19458,7 +19458,7 @@
     "pl": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_blazing_chrysanthemum_effect_2",
@@ -19468,7 +19468,7 @@
     "pl": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_blazing_chrysanthemum_effect_3",
@@ -19478,7 +19478,7 @@
     "pl": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose **earth** or **fire**. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha **terra** ou **fogo**. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_desert_dahlia",
@@ -19988,7 +19988,7 @@
     "pl": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_prancing_dandelion_effect_2",
@@ -19998,7 +19998,7 @@
     "pl": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_prancing_dandelion_effect_3",
@@ -20008,7 +20008,7 @@
     "pl": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "fr": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
     "es": "At the end of your turn, choose air or bolt. Until you use this effect again or this magiseed is no longer in your garden, all damage dealt by you and every ally present on the scene becomes the chosen type, its type cannot change, and it ignores Resistances.",
-    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que este magigrão não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
+    "pt-BR": "No final do seu turno, escolha ar ou raio. Até que você use este efeito novamente ou até que esta magissemente não esteja mais em seu jardim, todo dano causado por você e por cada aliado presente na cena se torna do tipo escolhido, seu tipo não pode mudar e ele ignora Resistências."
   },
   {
     "key": "magiseed_regal_protea",
@@ -20168,7 +20168,7 @@
     "pl": "At the end of your turn, you deal an amount of physical damage equal to 【15 + your Skill Level in Chloromancy】 to each enemy you can see who is suffering from slow.",
     "fr": "At the end of your turn, you deal an amount of physical damage equal to 【15 + your Skill Level in Chloromancy】 to each enemy you can see who is suffering from slow.",
     "es": "At the end of your turn, you deal an amount of physical damage equal to 【15 + your Skill Level in Chloromancy】 to each enemy you can see who is suffering from slow.",
-    "pt-BR": "No final do seu turno, você causa uma quantidade de dano de luz igual a 【15 + seu Nível de Habilidade em Cloromancia】 a cada inimigo que puder ver que esteja sofrendo de lento."
+    "pt-BR": "No final do seu turno, você causa uma quantidade de dano físico igual a 【15 + seu Nível de Habilidade em Cloromancia】 a cada inimigo que puder ver que esteja sofrendo de lento."
   },
   {
     "key": "magiseed_silver_strelitzia",
@@ -20418,7 +20418,37 @@
     "pl": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
     "fr": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
     "es": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "pt-BR": "Quando esta magissemente deixar seu jardim, escolha um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. Além disso, até o fim do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
+    "pt-BR": "Quando esta magissemente deixar seu jardim, você pode escolher um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. No final do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
+  },
+  {
+    "key": "magiseed_wrathful_carnation_effect_2",
+    "en": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "it": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "de": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pl": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "fr": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "es": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pt-BR": "Quando esta magissemente deixar seu jardim, você pode escolher um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. No final do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
+  },
+  {
+    "key": "magiseed_wrathful_carnation_effect_3",
+    "en": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "it": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "de": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pl": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "fr": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "es": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pt-BR": "Quando esta magissemente deixar seu jardim, você pode escolher um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. No final do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
+  },
+  {
+    "key": "magiseed_wrathful_carnation_effect_4",
+    "en": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "it": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "de": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pl": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "fr": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "es": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
+    "pt-BR": "Quando esta magissemente deixar seu jardim, você pode escolher um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. No final do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
   },
   {
     "key": "magiseed_custom",
@@ -21138,7 +21168,7 @@
     "pl": "Each of this **delicacy**’s targets suffers the **(choose one: dazed; shaken; slow; weak)** status effect.",
     "fr": "Each of this **delicacy**’s targets suffers the **(choose one: dazed; shaken; slow; weak)** status effect.",
     "es": "Each of this **delicacy**’s targets suffers the **(choose one: dazed; shaken; slow; weak)** status effect.",
-    "pt-BR": "Cada alvo desta **iguaria** sofre a condição **(escolha uma: atordoado; enfurecido; envenenado; abalado; lento; fraco)**."
+    "pt-BR": "Cada alvo desta **iguaria** sofre a condição **(escolha uma: atordoado; abalado; lento; fraco)**."
   },
   {
     "key": "gourmet_delicacy_effect_3",
@@ -21168,7 +21198,7 @@
     "pl": "This **delicacy** deals 20 **(choose one: air; bolt; earth; fire; ice; poison)** damage to each of its targets. This amount increases to 30 damage if you are **level 30 or higher**.",
     "fr": "This **delicacy** deals 20 **(choose one: air; bolt; earth; fire; ice; poison)** damage to each of its targets. This amount increases to 30 damage if you are **level 30 or higher**.",
     "es": "This **delicacy** deals 20 **(choose one: air; bolt; earth; fire; ice; poison)** damage to each of its targets. This amount increases to 30 damage if you are **level 30 or higher**.",
-    "pt-BR": "Esta **iguaria** causa 20 de dano de **(escolha um: fogo; gelo; raio; terra; veneno)** a cada um de seus alvos. Essa quantidade aumenta para 30 se você for **nível 30 ou superior**."
+    "pt-BR": "Esta **iguaria** causa 20 de dano de **(escolha um: ar; fogo; gelo; raio; terra; veneno)** a cada um de seus alvos. Essa quantidade aumenta para 30 se você for **nível 30 ou superior**."
   },
   {
     "key": "gourmet_delicacy_effect_6",
@@ -21178,7 +21208,7 @@
     "pl": "Until the end of your next turn, every source that deals **(choose one: air; bolt; earth; fire; ice; poison)** damage deals 5 extra damage to each of this **delicacy**’s targets.",
     "fr": "Until the end of your next turn, every source that deals **(choose one: air; bolt; earth; fire; ice; poison)** damage deals 5 extra damage to each of this **delicacy**’s targets.",
     "es": "Until the end of your next turn, every source that deals **(choose one: air; bolt; earth; fire; ice; poison)** damage deals 5 extra damage to each of this **delicacy**’s targets.",
-    "pt-BR": "Até o final do seu próximo turno, cada fonte de dano de **(escolha um: fogo; gelo; raio; terra; veneno)** causa 5 de dano extra a cada um dos alvos desta **iguaria**."
+    "pt-BR": "Até o final do seu próximo turno, cada fonte de dano de **(escolha um: ar; fogo; gelo; raio; terra; veneno)** causa 5 de dano extra a cada um dos alvos desta **iguaria**."
   },
   {
     "key": "gourmet_delicacy_effect_7",
@@ -21218,7 +21248,7 @@
     "pl": "Each of this **delicacy**’s targets gains Resistance to **(choose one: air; bolt; earth; fire; ice; poison)** damage until the end of your next turn.",
     "fr": "Each of this **delicacy**’s targets gains Resistance to **(choose one: air; bolt; earth; fire; ice; poison)** damage until the end of your next turn.",
     "es": "Each of this **delicacy**’s targets gains Resistance to **(choose one: air; bolt; earth; fire; ice; poison)** damage until the end of your next turn.",
-    "pt-BR": "Cada alvo desta **iguaria** ganha Resistência a dano de **(escolha um: fogo; gelo; raio; terra; veneno)** até o final do seu próximo turno."
+    "pt-BR": "Cada alvo desta **iguaria** ganha Resistência a dano de **(escolha um: ar; fogo; gelo; raio; terra; veneno)** até o final do seu próximo turno."
   },
   {
     "key": "gourmet_delicacy_effect_11",
@@ -21238,7 +21268,7 @@
     "pl": "During the next turn of each of this **delicacy**’s targets, all damage they deal becomes **(choose one: air; bolt; earth; fire; ice; poison)** and its type cannot change.",
     "fr": "During the next turn of each of this **delicacy**’s targets, all damage they deal becomes **(choose one: air; bolt; earth; fire; ice; poison)** and its type cannot change.",
     "es": "During the next turn of each of this **delicacy**’s targets, all damage they deal becomes **(choose one: air; bolt; earth; fire; ice; poison)** and its type cannot change.",
-    "pt-BR": "Durante o próximo turno de cada alvo desta **iguaria**, todo o dano que ele causar se torna de **(escolha um: fogo; gelo; raio; terra; veneno)**, e esse tipo não pode mudar."
+    "pt-BR": "Durante o próximo turno de cada alvo desta **iguaria**, todo o dano que ele causar se torna de **(escolha um: ar; fogo; gelo; raio; terra; veneno)**, e esse tipo não pode mudar."
   },
   {
     "key": "gourmet_delicacy_effect_choose_attributte",
@@ -21258,7 +21288,7 @@
     "pl": "(choose one: air; bolt; earth; fire; ice; poison)",
     "fr": "(choose one: air; bolt; earth; fire; ice; poison)",
     "es": "(choose one: air; bolt; earth; fire; ice; poison)",
-    "pt-BR": "(escolha um: fogo; gelo; raio; terra; veneno)"
+    "pt-BR": "(escolha um: ar; fogo; gelo; raio; terra; veneno)"
   },
   {
     "key": "gourmet_delicacy_effect_choose_some_statuses",
@@ -21268,7 +21298,7 @@
     "pl": "(choose one: dazed; shaken; slow; weak)",
     "fr": "(choose one: dazed; shaken; slow; weak)",
     "es": "(choose one: dazed; shaken; slow; weak)",
-    "pt-BR": "(escolha uma: atordoado; enfurecido; envenenado; abalado; lento; fraco)"
+    "pt-BR": "(escolha uma: atordoado; abalado; lento; fraco)"
   },
   {
     "key": "gourmet_delicacy_effect_choose_all_statuses",
@@ -22008,7 +22038,7 @@
     "pl": "The target loses 20 Mind Points and also suffers **shaken**.",
     "fr": "The target loses 20 Mind Points and also suffers **shaken**.",
     "es": "The target loses 20 Mind Points and also suffers **shaken**.",
-    "pt-BR": "O alvo perde 20 PM e também fica **atordoado**."
+    "pt-BR": "O alvo perde 20 PM e também fica **abalado**."
   },
   {
     "key": "invoker_frostbite",
@@ -26028,26 +26058,6 @@
     "es": "Un arma equipada",
     "pt-BR": "Uma arma",
     "zh": "一件已装备的武器"
-  },
-  {
-    "key": "magiseed_wrathful_carnation_effect_0",
-    "en": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "it": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "de": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "pl": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "fr": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "es": "When this magiseed leaves your garden, choose up to one enemy you can see. Until the end of your next turn, when the chosen enemy performs an attack or casts an offensive spell (r), they must include you among the targets of that attack of spell (if able). At the end of your turn, you may remove this magiseed from your garden; if you do, erase all sections of your Growth Clock.",
-    "pt-BR": "Quando esta magissemente deixar seu jardim, escolha um inimigo que puder ver. Até o fim do seu próximo turno, sempre que ele fizer um ataque ou lançar um feitiço ofensivo (⚡), deve incluir você entre os alvos, se possível. Além disso, até o fim do seu turno, você pode remover esta magissemente do seu jardim; se o fizer, apague todas as seções do seu Relógio de Germinação."
-  },
-  {
-    "key": "magiseed_remedy_lily_effect_0",
-    "en": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "it": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "de": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "pl": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "fr": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "es": "At the end of your turn, you and every ally you can see recover from poisoned, slow, and weak.",
-    "pt-BR": "No final do seu turno, você e cada aliado que puder ver se recuperam de envenenado, lento e fraco."
   },
   {
     "key": "magiseed_hermit_iris_effect_2",

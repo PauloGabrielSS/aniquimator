@@ -187,12 +187,12 @@ export const statusEffects = [
 
 // Damage types for delicacy effect options
 export const getDamageTypes = (t) => [
-  t("fire"), t("ice"), t("bolt"), t("earth"), t("poison")
+  t("Air").toLowerCase(), t("fire"), t("ice"), t("bolt"), t("earth"), t("poison")
 ];
 
 // Fallback for components that don't have access to translation function
 export const damageTypes = [
-  "fire", "ice", "bolt", "earth", "poison"
+  "air", "fire", "ice", "bolt", "earth", "poison"
 ];
 
 // Attributes for delicacy effect options
@@ -241,6 +241,7 @@ export default {
 
 const choiceMarks = (t) => [
   { type: "statusEffect", mark: t("gourmet_delicacy_effect_choose_all_statuses"), options: getStatusEffects(t) },
+  { type: "statusEffect", mark: t("gourmet_delicacy_effect_choose_some_statuses"), options: [t("dazed"), t("shaken"), t("slow"), t("weak")] },
   { type: "damageType", mark: t("gourmet_delicacy_effect_choose_damage_type"), options: getDamageTypes(t) },
   { type: "attribute", mark: t("gourmet_delicacy_effect_choose_attributte"), options: getAttributes(t) },
 ];

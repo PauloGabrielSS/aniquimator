@@ -22,7 +22,7 @@ const heroicSkills = [
     page: 234,
     classes: [],
     requirement: "",
-    description: "Os benefícios de lutar com duas armas valem para quaisquer armas, mesmo de categorias diferentes ou uma corpo a corpo e outra à distância. Com duas armas de categorias diferentes equipadas: +2 de Defesa e o segundo ataque de cada turno causa +5 de dano.",
+    description: "Os benefícios de lutar com duas armas valem mesmo que elas sejam de categorias diferentes.",
   },
   {
     name: "Feitiços Extras",
@@ -86,7 +86,7 @@ const heroicSkills = [
     page: 234,
     classes: ["Entropist"],
     requirement: "",
-    description: "Você aprende o feitiço supremo Cometa (50 PM, instantâneo): 60 de dano a uma criatura que você veja ou 40 a todos os inimigos que você veja. +5 no 20º nível e +10 no 40º. O dano não tem tipo, então Afinidades não o afetam.",
+    description: "Você aprende o feitiço supremo Cometa (50 PM, instantâneo): 60 de dano a uma criatura que você veja ou 40 a qualquer número de criaturas que você veja. +5 no 20º nível e +10 no 40º. O dano não tem tipo, então Afinidades não o afetam.",
   },
   {
     name: "Companheiro Heroico",
@@ -94,7 +94,7 @@ const heroicSkills = [
     page: 235,
     classes: ["Wayfarer"],
     requirement: "ter Companheiro Fiel",
-    description: "Seu companheiro ganha +10 PV máximos, causa +5 de dano, sobe um passo em um Atributo à sua escolha (máx. d12) e recebe um poder adicional. No 40º nível ele ganha mais um poder.",
+    description: "Seu companheiro ganha +10 PV máximos, sobe um passo em um Atributo à sua escolha (máx. d12) e recebe um poder adicional. No 40º nível ele ganha mais um poder.",
   },
   {
     name: "Desalmado",
@@ -102,7 +102,7 @@ const heroicSkills = [
     page: 235,
     classes: ["Darkblade"],
     requirement: "",
-    description: "Ao acertar um ataque de alvo único numa criatura com quem tem Laço, você pode gastar metade dos seus PV atuais para o ataque causar dano adicional igual a 10 × a força do Laço. Uma vez por turno.",
+    description: "No seu turno em conflito, ao acertar um ataque de alvo único numa criatura com quem tem Laço, você pode gastar metade dos seus PV atuais para o ataque causar dano adicional igual a 10 × a força do Laço. Uma vez por turno.",
   },
   {
     name: "Domínio Quimérico",
@@ -142,7 +142,7 @@ const heroicSkills = [
     page: 237,
     classes: ["Weaponmaster"],
     requirement: "",
-    description: "Em ataques corpo a corpo com multi, some o valor de multi ao teste de Precisão e cause +5 de dano; se atingir só uma criatura, mais +5.",
+    description: "Ao fazer um ataque corpo a corpo com multi que tenha uma só criatura como alvo, ele causa +5 de dano se tiver multi (2), ou +10 se tiver multi (3) ou mais.",
   },
   {
     name: "Imbatível",
@@ -174,7 +174,7 @@ const heroicSkills = [
     page: 238,
     classes: ["Fury"],
     requirement: "",
-    description: "Armas de duas mãos de espada, lança, malho e pesada ocupam um só espaço de mão. O primeiro ataque de cada turno com arma de duas mãos causa +5 de dano e ignora Resistências.",
+    description: "Armas de duas mãos de espada, lança, malho e pesada ocupam um só espaço de mão. Dá para usar duas delas, ou uma com escudo.",
   },
   {
     name: "Melhoria",
@@ -182,7 +182,7 @@ const heroicSkills = [
     page: 238,
     classes: ["Tinkerer"],
     requirement: "",
-    description: "Num descanso, aplique ou troque características (de até 1.000z cada) em armas, armaduras e escudos do grupo, pagando a soma dos custos menos 100z × seu NP em Visionário.",
+    description: "Uma vez por descanso, modifique uma única arma, armadura ou escudo: adicione uma característica a um item sem nenhuma ou troque a que ele tem. Ela vem da lista padrão, com modificador de até +1.000 z, e você paga o dobro desse modificador. O item fica pronto no fim do descanso.",
   },
   {
     name: "Mira Perfeita",
@@ -262,7 +262,7 @@ const heroicSkills = [
     page: 241,
     classes: ["Elementalist"],
     requirement: "",
-    description: "Você aprende o feitiço supremo Vulcão (40 PM): 50 de dano de fogo a uma criatura visível ou 30 a todos os inimigos visíveis (+5 no 20º nível, +10 no 40º). Ignora Resistências e Imunidades. O tipo pode virar ar, gelo, raio ou terra, se combinar com o personagem.",
+    description: "Você aprende o feitiço supremo Vulcão (40 PM): 50 de dano de fogo a uma criatura visível ou 30 a qualquer número de criaturas visíveis (+5 no 20º nível, +10 no 40º). Ignora Resistências e Imunidades.",
   },
   {
     name: "Adepto das Lâminas",
@@ -326,7 +326,7 @@ const heroicSkills = [
     page: 156,
     classes: ["Commander", "Weaponmaster"],
     requirement: "",
-    description: "Após acertar com lança (sem outra arma), gaste 2 PM: o ataque causa metade do dano a todos os alvos e um deles precisa gastar 10 PM para fazer o tipo de ação que você escolher, até seu próximo turno.",
+    description: "Após acertar com lança (sem outra arma), gaste 20 PM: o ataque causa metade do dano a todos os alvos e um deles precisa gastar 10 PM para fazer o tipo de ação que você escolher, até seu próximo turno.",
   },
   {
     name: "Hoplita",
@@ -366,7 +366,7 @@ const heroicSkills = [
     page: 158,
     classes: ["Fury", "Weaponmaster"],
     requirement: "",
-    description: "Ataques corpo a corpo com arma de luta (sem arma marcial ou escudo) dão 1 Ponto de Coragem e causam dano adicional de 2 + seus Pontos de Coragem. No fim da cena, ou com 5+ pontos no fim do turno, gaste todos e recupere 10 PV e 10 PM.",
+    description: "Ataques corpo a corpo com arma de luta (sem arma marcial ou escudo) dão 1 Ponto de Coragem e causam dano adicional igual aos seus Pontos de Coragem. No fim da cena, ou com 5+ pontos no fim do turno, gaste todos e recupere 10 PV e 10 PM.",
   },
   {
     name: "Mira Arcana",
@@ -428,7 +428,7 @@ const heroicSkills = [
     name: "Teia de Aranha",
     book: "high",
     page: 161,
-    classes: ["Fury", "Weaponmaster"],
+    classes: ["Weaponmaster"],
     requirement: "",
     description: "Atacando com malho e sem outra arma, faça dois ataques (mesmo alvo ou não) pelas regras de duas armas. Não acumula com a personalização rápida.",
   },
@@ -438,7 +438,7 @@ const heroicSkills = [
     page: 161,
     classes: ["Symbolist"],
     requirement: "",
-    description: "Ação + até 30 PM: para cada 5 PM, uma criatura visível se livra de todas as condições e de efeitos com duração \"Cena\".",
+    description: "Ação + até 30 PM: para cada 5 PM, uma criatura visível se livra de todas as condições e dos feitiços com duração \"Cena\".",
   },
   {
     name: "Tiroteio",
@@ -454,7 +454,7 @@ const heroicSkills = [
     page: 161,
     classes: ["Chanter"],
     requirement: "",
-    description: "Ao cantar um verso médio ou forte, dobre o custo em PM ou gaste 1 Ponto de Fabula: testes de Precisão seus e dos aliados que ouvem viram críticos com dados iguais (se não for falha crítica).",
+    description: "Ao cantar um verso médio ou forte, dobre o custo em PM ou gaste 1 Ponto de Fabula: até o início do seu próximo turno, testes de Precisão seus e dos aliados que ouvem viram críticos com dados iguais (se não for falha crítica).",
   },
   {
     name: "Acromorfose Maior",
@@ -518,7 +518,7 @@ const heroicSkills = [
     page: 174,
     classes: ["Tinkerer"],
     requirement: "ter Engenhocas (tecnomagia avançada)",
-    description: "Ataques com o magicanhão causam +5 de dano. Ao atacar só com ele, escolha: destruir e recriar o magicanhão sem custo de PI; ou o ataque ganha multi (3); ou faça dois ataques pelas regras de duas armas.",
+    description: "Ataques com o magicanhão causam +5 de dano. Ao atacar com ele, escolha: destruir e recriar o magicanhão sem custo de PI; ou o ataque ganha multi (3); ou faça dois ataques pelas regras de duas armas.",
   },
   {
     name: "Mimeoclepse",

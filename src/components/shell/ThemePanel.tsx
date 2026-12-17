@@ -99,6 +99,7 @@ function ModeSwitch() {
 /** Escolha do tema visual (detalhes), independente das cores. */
 function StylePicker() {
   const { themeStyle, setThemeStyle } = useThemeContext();
+  const [open, setOpen] = React.useState(false);
   const options: { id: ThemeStyle; name: string; hint: string }[] = [
     { id: "default", name: "Padrão", hint: "Limpo, sem textura" },
     { id: "arcano", name: "Arcano", hint: "Colmeia e losangos" },
@@ -204,9 +205,15 @@ function StylePicker() {
     },
   };
   return (
-    <div className="space-y-2">
-      <span className="text-xs font-medium text-muted-foreground">Tema</span>
-      <div className="grid grid-cols-3 gap-2">
+    <div className="rounded-lg border">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+        <Palette className="size-4 text-muted-foreground" />
+        <span className="flex-1 text-sm font-medium">Tema</span>
+        <span className="text-xs text-muted-foreground">{options.find((o) => o.id === themeStyle)?.name}</span>
+        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+      <div className="grid grid-cols-3 gap-2 border-t p-3">
         {options.map((o) => {
           const on = themeStyle === o.id;
           return (
@@ -248,6 +255,7 @@ function StylePicker() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

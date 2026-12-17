@@ -77,7 +77,7 @@ Você pode mudar para **trevas** o tipo de qualquer dano que causar, e seu dano 
 
 **+2** em testes para examinar ou interagir com máquinas, tecnologia e construtos (exceto Precisão e Magia).` },
   { name: "Veículo Velho", at: { high: 123 }, about: "Você tem um veículo surrado e muito querido.",
-    effect: `Escolha um transporte médio ou grande (terrestre, navio, aeronave ou nave espacial), que leva o grupo e cerca de doze passageiros, mas **não serve para combate**. Só pode ser destruído com sua permissão.
+    effect: `Escolha um transporte (terrestre, navio ou aeronave), que leva o grupo e mais dois ou três convidados, mas **não serve para combate**. Só pode ser destruído com sua permissão.
 
 Uma vez por sessão, o mestre pode dar **2 Pontos de Fabula** para criar uma complicação ligada a ele.` },
   { name: "Voo", at: { high: 123, natural: 129 }, about: "Você voa ou levita por natureza.",
