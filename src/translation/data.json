@@ -1525,7 +1525,7 @@
     "pl": "Wściekłość",
     "fr": "Enragé",
     "es": "Enfurecido",
-    "pt-BR": "Enfurecido",
+    "pt-BR": "Furioso",
     "zh": ""
   },
   {
@@ -23038,7 +23038,7 @@
     "pl": "USUNIĘTO BNa",
     "fr": "PNJ SUPPRIMÉ",
     "es": "PNJ ELIMINADO",
-    "pt-BR": "NPC DELETADO"
+    "pt-BR": "NPC excluído"
   },
   {
     "key": "combat_sim_edit_hp",
@@ -23238,7 +23238,7 @@
     "pl": "{{npc-name}} używa {{attack-name}}{{attack-range-icon}}! Wyrzucono 【{{dice1}} + {{dice2}}】{{prec}} = {{total-hit-score}} accuracy check! The attack did 【{{hr}} + {{extra-damage}}】 = {{damage}} {{damage-type}} {{damage-type-icon}} damage! {{effect}}",
     "fr": "{{npc-name}} utilise {{attack-name}}{{attack-range-icon}} ! Iel lance 【{{dice1}} + {{dice2}}】{{prec}} = {{total-hit-score}} test de précision ! L'attaque fait 【{{hr}} + {{extra-damage}}】 = {{damage}} dégâts de {{damage-type}} {{damage-type-icon}} ! {{effect}}",
     "es": "¡{{npc-name}} ha usado {{attack-name}}{{attack-range-icon}}! Ha sacado 【{{dice1}} + {{dice2}}】{{prec}} = {{total-hit-score}} en su tirada de puntería. ¡El ataque ha infligido 【{{hr}} + {{extra-damage}}】 = {{damage}} {{damage-type}} {{damage-type-icon}} daño! {{effect}}",
-    "pt-BR": "{{npc-name}} usou {{attack-name}}{{attack-range-icon}}! Ele rolou 【{{dice1}} + {{dice2}}】{{prec}} = {{total-hit-score}} teste de precisão! O ataque causou 【{{hr}} + {{extra-damage}}】 = {{damage}} {{damage-type}} {{damage-type-icon}} de dano! {{effect}}"
+    "pt-BR": "{{npc-name}} usou {{attack-name}}{{attack-range-icon}}: precisão 【{{dice1}} + {{dice2}}】{{prec}} = {{total-hit-score}}. Dano 【{{hr}} + {{extra-damage}}】 = {{damage}} {{damage-type-icon}} {{damage-type}}. {{effect}}"
   },
   {
     "key": "combat_sim_log_clear",
@@ -23258,7 +23258,7 @@
     "pl": "New clock {{name}} created",
     "fr": "Nouveau cadran {{name}} créé",
     "es": "New clock {{name}} created",
-    "pt-BR": "Novo Relógio {{name}} criado"
+    "pt-BR": "Relógio {{name}} criado"
   },
   {
     "key": "combat_sim_log_clock_current_state",
@@ -23268,7 +23268,7 @@
     "pl": "Clock {{name}} is currently at {{current}}/{{max}} completed sections",
     "fr": "Le cadran {{name}} est actuellement à {{current}}/{{max}} sections remplies",
     "es": "Clock {{name}} is currently at {{current}}/{{max}} completed sections",
-    "pt-BR": "O relógio {{name}} está atualmente em {{current}}/{{max}} seções concluídas"
+    "pt-BR": "Relógio {{name}}: {{current}}/{{max}}"
   },
   {
     "key": "combat_sim_log_clock_removed",
@@ -23278,7 +23278,7 @@
     "pl": "Clock {{name}} has been deleted",
     "fr": "Le cadran {{name}} a été supprimé",
     "es": "Clock {{name}} has been deleted",
-    "pt-BR": "O relógio {{name}} foi excluído"
+    "pt-BR": "Relógio {{name}} excluído"
   },
   {
     "key": "combat_sim_log_clock_reset",
@@ -23288,7 +23288,7 @@
     "pl": "Clock {{name}} has been reset to {{current}}/{{max}}",
     "fr": "Le cadran {{name}} a été réinitialisé à {{current}}/{{max}}",
     "es": "Clock {{name}} has been reset to {{current}}/{{max}}",
-    "pt-BR": "O relógio {{name}} foi reiniciado para {{current}}/{{max}}"
+    "pt-BR": "Relógio {{name}} zerado"
   },
   {
     "key": "combat_sim_log_clock_updated",
@@ -23298,7 +23298,7 @@
     "pl": "Clock {{name}} updated. Completed sections {{current}}/{{max}}",
     "fr": "Le cadran {{name}} est mis à jour. {{current}}/{{max}} sections remplies.",
     "es": "Clock {{name}} updated. Completed sections {{current}}/{{max}}",
-    "pt-BR": "Relógio {{name}} Atualizado. Seções completadas {{current}}/{{max}}"
+    "pt-BR": "Relógio {{name}} foi para {{current}}/{{max}}"
   },
   {
     "key": "combat_sim_log_crit_failure",
@@ -23388,7 +23388,7 @@
     "pl": "{{value1}} otrzymuje {{value2}} {{value3}} obrażeń",
     "fr": "{{value1}} subit {{value2}} dégâts de {{value3}}",
     "es": "{{value1}} recibe {{value2}} {{value3}} daño",
-    "pt-BR": "{{value1}} recebe {{value2}} {{value3}} de dano"
+    "pt-BR": "{{value1}} sofreu {{value2}} de dano de {{value3}}"
   },
   {
     "key": "combat_sim_log_npc_damage_no_type",
@@ -23398,7 +23398,7 @@
     "pl": "{{value1}} otrzymuje {{value2}} obrażeń.",
     "fr": "{{value1}} subit {{value2}} dégâts",
     "es": "{{value1}} recibe {{value2}} daño",
-    "pt-BR": "{{value1}} recebe {{value2}} de dano"
+    "pt-BR": "{{value1}} sofreu {{value2}} de dano"
   },
   {
     "key": "combat_sim_log_npc_fainted",
@@ -23408,7 +23408,7 @@
     "pl": "{{fainted-icon}} {{value1}} traci przytomność.",
     "fr": "{{fainted-icon}} {{value1}} a perdu tous ses PV.",
     "es": "{{fainted-icon}} {{value1}} ha caído.",
-    "pt-BR": "{{fainted-icon}} {{value1}} desmaiou."
+    "pt-BR": "{{fainted-icon}} {{value1}} caiu"
   },
   {
     "key": "combat_sim_log_npc_heal",
@@ -23418,7 +23418,7 @@
     "pl": "{{value1}} leczy {{value2}} {{value3}}",
     "fr": "{{value1}} se soigne de {{value2}} {{value3}}",
     "es": "{{value1}} sana {{value2}} {{value3}}",
-    "pt-BR": "{{value1}} curou {{value2}} {{value3}}"
+    "pt-BR": "{{value1}} recuperou {{value2}} {{value3}}"
   },
   {
     "key": "combat_sim_log_npc_removed",
@@ -23478,7 +23478,7 @@
     "pl": "{{npc-name}} rzuca zaklęcie {{spell-name}}{{offensive-spell-icon}} celując w {{targets}} cel/e! Wyrzucono 【{{dice1}} + {{dice2}}】{{extra-magic}} = {{total-hit-score}} magic check! HR = {{hr}}. {{effect}}",
     "fr": "{{npc-name}} utilise {{spell-name}}{{offensive-spell-icon}} contre {{targets}} cible(s) ! Iel lance 【{{dice1}} + {{dice2}}】{{extra-magic}} = {{total-hit-score}} test de magie ! VH = {{hr}}. {{effect}}",
     "es": "{{npc-name}} ha usado {{spell-name}}{{offensive-spell-icon}} contra {{targets}} objetivo(s). Ha sacado un 【{{dice1}} + {{dice2}}】{{extra-magic}} = {{total-hit-score}} en su tirada de magia. HR =  {{hr}}. {{effect}}",
-    "pt-BR": "{{npc-name}} usou {{spell-name}}{{offensive-spell-icon}} contra {{targets}} alvo(s)! Ele rolou 【{{dice1}} + {{dice2}}】{{extra-magic}} = {{total-hit-score}} teste de mágica! HR = {{hr}}. {{effect}}"
+    "pt-BR": "{{npc-name}} lançou {{spell-name}}{{offensive-spell-icon}} em {{targets}} alvo(s): magia 【{{dice1}} + {{dice2}}】{{extra-magic}} = {{total-hit-score}}. RA = {{hr}}. {{effect}}"
   },
   {
     "key": "combat_sim_log_spell_use",
@@ -23488,7 +23488,7 @@
     "pl": "{{value1}} rzuca zaklęcie {{value2}}{{spell-icon}} celując w {{value3}} cel/e! {{value4}}",
     "fr": "{{value1}} utilise {{value2}}{{spell-icon}} contre {{value3}} cible(s) ! {{value4}}",
     "es": "¡{{value1}} ha usado {{value2}}{{spell-icon}} contra {{value3}} objetivo(s)! {{value4}}",
-    "pt-BR": "{{value1}} usou {{value2}}{{spell-icon}} contra {{value3}} alvo(s)! {{value4}}"
+    "pt-BR": "{{value1}} lançou {{value2}}{{spell-icon}} em {{value3}} alvo(s). {{value4}}"
   },
   {
     "key": "combat_sim_log_standard_roll",
@@ -23508,7 +23508,7 @@
     "pl": "{{value1}} now suffers {{value3}} status",
     "fr": "{{value1}} subit l'état {{value3}}",
     "es": "{{value1}} ahora sufre el estado {{value3}}",
-    "pt-BR": "{{value1}} agora sofre {{value3}} em status"
+    "pt-BR": "{{value1}} recebeu a condição {{value3}}"
   },
   {
     "key": "combat_sim_log_status_effect_removed",
@@ -23518,7 +23518,7 @@
     "pl": "{{value1}} healed from {{value3}} status",
     "fr": "{{value1}} se débarrase de l'état {{value3}}",
     "es": "{{value1}} curado del estado {{value3}}",
-    "pt-BR": "{{value1}} curou de {{value3}} um status"
+    "pt-BR": "{{value1}} perdeu a condição {{value3}}"
   },
   {
     "key": "combat_sim_log_turn_checked",
@@ -23528,7 +23528,7 @@
     "pl": "Tura {{value2}} zakończona przez {{value1}}",
     "fr": "{{value1}} achève son {{value2}}e tour",
     "es": "{{value1}} completado en el turno número {{value2}}",
-    "pt-BR": "{value1}} turno concluído número {{value2}}"
+    "pt-BR": "{{value1}} terminou o turno {{value2}}"
   },
   {
     "key": "combat_sim_log_used_ultima_point",
@@ -26578,5 +26578,40 @@
     "key": "deck",
     "en": "deck",
     "pt-BR": "Baralho"
+  },
+  {
+    "key": "Champion(1)",
+    "en": "Champion (1)",
+    "pt-BR": "Campeão (1)"
+  },
+  {
+    "key": "Champion(2)",
+    "en": "Champion (2)",
+    "pt-BR": "Campeão (2)"
+  },
+  {
+    "key": "Champion(3)",
+    "en": "Champion (3)",
+    "pt-BR": "Campeão (3)"
+  },
+  {
+    "key": "Champion(4)",
+    "en": "Champion (4)",
+    "pt-BR": "Campeão (4)"
+  },
+  {
+    "key": "Champion(5)",
+    "en": "Champion (5)",
+    "pt-BR": "Campeão (5)"
+  },
+  {
+    "key": "Champion(6)",
+    "en": "Champion (6)",
+    "pt-BR": "Campeão (6)"
+  },
+  {
+    "key": "nodmg",
+    "en": "no damage",
+    "pt-BR": "sem dano"
   }
 ]

@@ -30,17 +30,16 @@ export default function BattleHeader({
   isMobile,
   isDifferentUser,
   isAutoSaveEnabled = false,
-  lastManualSaved = null,
   lastAutoSaved = null,
   isDirty = false,
 }) {
-  const saved = lastAutoSaved || lastManualSaved;
+  const saved = lastAutoSaved;
   return (
     <div className="tw flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-card-foreground shadow-sm">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+      <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground sm:grid">
         <Swords className="size-4" />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-full sm:basis-0">
         {isEditing ? (
           <Input
             autoFocus
@@ -59,7 +58,7 @@ export default function BattleHeader({
             className="group flex max-w-full items-center gap-1.5 text-left"
             title={isDifferentUser ? undefined : "Renomear encontro"}
           >
-            <h1 className="truncate text-lg font-semibold leading-tight">{encounterName || "Encontro"}</h1>
+            <h1 className="m-0 break-words text-lg font-semibold leading-tight">{encounterName || "Encontro"}</h1>
             {!isDifferentUser && <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />}
           </button>
         )}
@@ -78,7 +77,7 @@ export default function BattleHeader({
       </div>
 
       {/* Rodada */}
-      <div className="flex items-center rounded-xl border bg-background">
+      <div className="mr-auto flex items-center rounded-xl border bg-background sm:mr-0">
         <Button variant="ghost" size="icon-sm" onClick={handleDecreaseRound} disabled={round <= 1 || isDifferentUser} aria-label="Rodada anterior">
           <ChevronLeft />
         </Button>

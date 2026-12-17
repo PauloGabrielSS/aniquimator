@@ -1,235 +1,65 @@
-import {
-  Box,
-  Button,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
-import HealthBar from "./HealthBar";
-import { GiHearts } from "react-icons/gi";
-import { FaStar } from "react-icons/fa";
-import { t } from "../../../translation/translate";
-import { useTheme } from "@mui/material/styles";
+import React from "react";
+import { Crown, Droplet, Heart, HeartCrack, Minus, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { NPC_STATUS } from "../../../libs/combat";
+import { calcHP, calcMP } from "../../../libs/npcs";
+import { CONDITION_ICON } from "../../player/playerSheet/CharacterOverview";
 
-const StatsTab = ({
-  selectedNPC,
-  calcHP,
-  calcMP,
-  handleOpen,
-  toggleStatusEffect,
-  handleDecreaseUltima,
-  handleIncreaseUltima,
-}) => {
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === "dark";
-
-  const isCrisis =
-    selectedNPC?.combatStats?.currentHp <= Math.floor(calcHP(selectedNPC) / 2);
-
+function Bar({ icon: Icon, label, now, max, color, alert, onClick, action }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (now / max) * 100)) : 0;
   return (
-    <Box>
-      {/* HP Section */}
-      <Box sx={{ marginTop: 2, display: "flex", alignItems: "center" }}>
-        <HealthBar
-          label={t("HP")}
-          currentValue={selectedNPC?.combatStats?.currentHp || 0}
-          maxValue={calcHP(selectedNPC)}
-          startColor={isCrisis ? "#D32F2F" : "#66bb6a"}
-          endColor={isCrisis ? "#B71C1C" : "#39823d"} //#39823d #388e3c
-          bgColor="#333333"
-          rightText={isCrisis && t("CRISIS")}
-          rightTextColor={isCrisis && "#ffff00"}
-        />
-      </Box>
-
-      {/* MP Section */}
-      <Box sx={{ marginTop: "-0.2rem", display: "flex", alignItems: "center" }}>
-        <HealthBar
-          label={t("MP")}
-          currentValue={selectedNPC?.combatStats?.currentMp || 0}
-          maxValue={calcMP(selectedNPC)}
-          startColor="#42a5f5"
-          endColor="#02679e"
-          bgColor="#333333"
-        />
-      </Box>
-
-      <Box sx={{ marginTop: 1, display: "flex", alignItems: "center" }}>
-        <Button
-          variant="contained"
-          color="primary"
-          onClick={() => handleOpen("HP", selectedNPC)}
-          size="small"
-          sx={{
-            bgcolor: isCrisis ? "#B71C1C" : "#388e3c",
-            "&:hover": { bgcolor: isCrisis ? "#8b1515" : "#224d24" },
-            borderRadius: 0,
-            fontWeight: "bold",
-            fontFamily: "'Press Start 2P', cursive",
-            fontSize: {
-              xs: "0.5rem",
-              sm: "0.6rem",
-              md: "0.7rem",
-              lg: "0.8rem",
-            },
-          }}
-          fullWidth
-          startIcon={<GiHearts />}
-        >
-          {t("combat_sim_edit_hp")}
-        </Button>
-        <Button
-          variant="contained"
-          onClick={() => handleOpen("MP", selectedNPC)}
-          size="small"
-          sx={{
-            ml: 1,
-            bgcolor: "#0288d1",
-            "&:hover": { bgcolor: "#013652" },
-            borderRadius: 0,
-            fontWeight: "bold",
-            fontFamily: "'Press Start 2P', cursive",
-            fontSize: {
-              xs: "0.5rem",
-              sm: "0.6rem",
-              md: "0.7rem",
-              lg: "0.8rem",
-            },
-          }}
-          fullWidth
-          startIcon={<FaStar />}
-        >
-          {t("combat_sim_edit_mp")}
-        </Button>
-      </Box>
-
-      {/* Status Effects */}
-      <Box sx={{ marginTop: 3 }}>
-        {[
-          [
-            { label: "Slow", color: "#1565c0" },
-            { label: "Dazed", color: "#ab47bc" },
-            { label: "Weak", color: "#ff7043" },
-            { label: "Shaken", color: "#e8b923" },
-          ],
-          [
-            { label: "Enraged", color: "#d32f2f" },
-            { label: "Poisoned", color: "#4caf50" },
-          ],
-        ].map((row, rowIndex) => (
-          <ToggleButtonGroup
-            key={rowIndex}
-            value={selectedNPC?.combatStats?.statusEffects || []}
-            exclusive
-            onChange={(event, newStatusEffects) =>
-              toggleStatusEffect(selectedNPC, newStatusEffects)
-            }
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center", // Center the buttons
-              mt: rowIndex === 0 ? 0 : 1,
-            }}
-          >
-            {row.map(({ label, color }) => (
-              <ToggleButton
-                key={label}
-                value={label}
-                sx={{
-                  flex: "1 1 16%",
-                  minWidth: "80px", // Minimum width for small screens
-                  justifyContent: "center",
-                  padding: "5px 0",
-                  backgroundColor: isDarkMode ? "#424242" : "#ECECEC", // Background color changes for dark mode
-                  color: isDarkMode ? "#fff !important" : "black !important", // Text color adjusts for dark mode
-                  fontWeight: "bold",
-                  letterSpacing: "1.5px",
-                  fontSize: {
-                    xs: "0.6rem",
-                    sm: "0.75rem",
-                    md: "0.9rem",
-                    lg: "1.2rem",
-                  }, // Adjust font size for smaller screens
-                  transition: "all 0.3s ease-in-out",
-                  "&:hover": {
-                    backgroundColor: isDarkMode
-                      ? "#616161 !important"
-                      : "#D3D3D3 !important", // Hover effect adjusts for dark mode
-                    color: isDarkMode ? "#fff !important" : "black !important", // Text color on hover
-                  },
-                  "&.Mui-selected": {
-                    backgroundColor: color,
-                    color: "white !important",
-                    "&:hover": {
-                      backgroundColor: color + " !important",
-                      color: "white !important",
-                    },
-                  },
-                }}
-              >
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: "bold",
-                    textAlign: "center",
-                    color: "inherit",
-                    fontSize: { xs: "1rem", sm: "1.2rem" }, // Adjust typography size for small screens
-                  }}
-                >
-                  {t(label)}
-                </Typography>
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        ))}
-      </Box>
-      {/* Ultima Points */}
-      {selectedNPC?.villain &&
-        selectedNPC?.combatStats?.ultima !== undefined && (
-          <Box
-            sx={{
-              marginTop: 3,
-              padding: 2,
-              display: "flex",
-              flexDirection: "row", // Set flexDirection to 'row' to align items horizontally
-              alignItems: "center", // Vertically center the items
-              justifyContent: "center", // Center the items horizontally
-              gap: 2, // Add space between elements
-            }}
-          >
-            {/* Decrease Button */}
-            <Button
-              variant="contained"
-              onClick={handleDecreaseUltima}
-              disabled={selectedNPC?.combatStats?.ultima <= 0}
-            >
-              -
-            </Button>
-
-            {/* Ultima value */}
-            <Typography
-              variant="h4"
-              sx={{
-                marginBottom: 0,
-                fontWeight: "bold",
-                color: isDarkMode ? "#fff" : "#000", // Text color adjusts for dark mode
-              }}
-            >
-              Ultima Points: {selectedNPC?.combatStats?.ultima}
-            </Typography>
-
-            {/* Increase Button */}
-            <Button
-              variant="contained"
-              onClick={handleIncreaseUltima}
-              disabled={selectedNPC?.combatStats?.ultima >= 30}
-            >
-              +
-            </Button>
-          </Box>
-        )}
-    </Box>
+    <div className={cn("rounded-xl border bg-background/60 p-3", alert && "border-rose-500/50 bg-rose-500/5")}>
+      <div className="flex items-center gap-2">
+        <Icon className="size-4 shrink-0" style={{ color }} />
+        <span className="text-sm font-semibold">{label}</span>
+        {alert && <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3.5" /> {alert}</span>}
+        <span className="ml-auto text-lg font-bold tabular-nums">{now}<span className="text-sm font-normal text-muted-foreground">/{max}</span></span>
+      </div>
+      <div className="my-2 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} /></div>
+      <Button size="sm" variant="outline" className="w-full" onClick={onClick}>{action}</Button>
+    </div>
   );
-};
+}
 
-export default StatsTab;
+/** PV, PM, condições e Pontos Ultima do NPC. */
+export default function StatsTab({ npc, onStat, onStatus, onUltima }) {
+  const maxHp = calcHP(npc);
+  const maxMp = calcMP(npc);
+  const hp = npc.combatStats?.currentHp ?? maxHp;
+  const mp = npc.combatStats?.currentMp ?? maxMp;
+  const crisis = hp <= Math.floor(maxHp / 2);
+  const on = npc.combatStats?.statusEffects || [];
+  const ultima = npc.combatStats?.ultima;
+  return (
+    <div className="space-y-3">
+      <Bar icon={Heart} label="PV" now={hp} max={maxHp} color={crisis ? "#e11d48" : "#16a34a"} alert={hp <= 0 ? "Caído" : crisis ? "Em crise" : ""} onClick={() => onStat("HP", npc)} action="Dano ou cura" />
+      <Bar icon={Droplet} label="PM" now={mp} max={maxMp} color="#0284c7" onClick={() => onStat("MP", npc)} action="Gastar ou recuperar" />
+      <div className="space-y-1.5">
+        <p className="m-0 text-xs font-medium text-muted-foreground">Condições</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {NPC_STATUS.map(([key, name]) => {
+            const Icon = CONDITION_ICON[key.toLowerCase()];
+            const active = on.includes(key);
+            const immune = npc.immunities?.[key.toLowerCase()];
+            return (
+              <button key={key} type="button" aria-pressed={active} onClick={() => onStatus(npc, key)} title={immune ? `${npc.name} é imune a esta condição` : undefined} className={cn("flex min-h-10 items-center gap-2 rounded-xl border px-3 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", active ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-muted hover:text-foreground", immune && !active && "border-dashed opacity-60")}>
+                <Icon className="size-4 shrink-0" /> <span className="min-w-0 flex-1">{name}</span>
+                {immune && <span className="text-[10px] font-semibold">Imune</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {npc.villain && ultima !== undefined && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3">
+          <Crown className="size-4 text-amber-500" />
+          <span className="flex-1 text-sm font-semibold">Pontos Ultima</span>
+          <Button size="icon-sm" variant="outline" disabled={ultima <= 0} aria-label="Gastar 1 Ponto Ultima" onClick={() => onUltima(-1)}><Minus /></Button>
+          <b className="w-8 text-center text-lg tabular-nums">{ultima}</b>
+          <Button size="icon-sm" variant="outline" disabled={ultima >= 30} aria-label="Devolver 1 Ponto Ultima" onClick={() => onUltima(1)}><Plus /></Button>
+        </div>
+      )}
+    </div>
+  );
+}

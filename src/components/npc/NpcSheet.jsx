@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
+import { npcDie } from "../../libs/combat";
 import { RANK_LABEL } from "./NpcCard";
 
 const ATTRS = [
@@ -40,6 +41,12 @@ const safe = (fn) => {
   }
 };
 
+const DmgIcon = ({ type }) => (
+  <span className="inline-flex align-[-3px]">
+    <TypeIcon type={type} />
+  </span>
+);
+
 function Md({ children }) {
   if (!children) return null;
   return (
@@ -66,13 +73,19 @@ function Section({ icon: Icon, title, count, children }) {
 /**
  * Ficha do NPC no estilo novo. `compact` mostra só o essencial para a mesa
  * (atributos, PV/PM, defesas, afinidades e um resumo); um clique expande.
+ * `study` limita ao que a ação Estudo revela: 1 = PV/PM, 2 = atributos, traços,
+ * defesas e afinidades, 3 = ataques e magias. 0 mostra tudo.
  */
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0 }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
   const hp = safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
+  const sees = (level) => !study || study >= level;
+  // Defesa total: dado do atributo (com as condições do combate) + bônus; armadura marcial e valor fixo não usam o dado.
+  const def = safe(() => calcDef(n) + (n.armor?.def > 0 || n.extra?.defOverride ? 0 : npcDie(n, "dexterity")));
+  const mdef = safe(() => calcMDef(n) + (n.extra?.mDefOverride ? 0 : npcDie(n, "insight")));
   const champion = String(n.rank || "").startsWith("champion");
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);
@@ -84,7 +97,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   ].filter(([c]) => c > 0);
 
   return (
-    <article ref={ref} className={cn("tw overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
+    <article ref={ref} className={cn("tw @container overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
       {/* Cabeçalho */}
       <header className="relative flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
@@ -103,7 +116,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t(n.species || "Beast")} · {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
-            {n.traits ? ` · ${n.traits}` : ""}
+            {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {champion && n.villain && (
@@ -111,10 +124,10 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}
               </span>
             )}
-            {n.phases > 0 && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{n.phases} fase{n.phases > 1 ? "s" : ""}</span>}
-            {n.multipart && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">Multiparte: {n.multipart}</span>}
+            {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{n.phases} fase{n.phases > 1 ? "s" : ""}</span>}
+            {n.multipart && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">Multiparte: {n.multipart}</span>}
           </div>
-          {n.description && !compact && (
+          {n.description && !compact && !study && (
             <button type="button" onClick={() => setDescOpen((v) => !v)} className="mt-1.5 block text-left text-xs text-muted-foreground">
               <span className={cn(!descOpen && "line-clamp-2")}>
                 <Md>{n.description}</Md>
@@ -125,9 +138,9 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       </header>
 
       {/* Números */}
-      <div className="grid grid-cols-4 gap-px border-y bg-border text-center sm:grid-cols-9">
-        {ATTRS.map(([k, s]) => (
-          <div key={k} className="bg-card px-1 py-1.5">
+      <div className={cn("grid gap-px border-y bg-border text-center", sees(2) ? "grid-cols-[repeat(20,minmax(0,1fr))] @xl:grid-cols-9" : "grid-cols-2")}>
+        {sees(2) && ATTRS.map(([k, s]) => (
+          <div key={k} className="col-span-5 bg-card px-1 py-1.5 @xl:col-span-1">
             <div className="text-[9px] font-bold tracking-wider text-muted-foreground">{s}</div>
             <div className="text-sm font-bold tabular-nums">d{n.attributes[k]}</div>
           </div>
@@ -136,10 +149,10 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           ["PV", hp, Heart, "text-rose-600 dark:text-rose-400", typeof hp === "number" ? `Crise ${Math.floor(hp / 2)}` : null],
           ["PM", mp, Droplet, "text-sky-600 dark:text-sky-400"],
           ["INIC", safe(() => calcInit(n)), Zap, ""],
-          ["DEF", safe(() => calcDef(n)), Shield, ""],
-          ["DEF M", safe(() => calcMDef(n)), Sparkles, ""],
-        ].map(([k, v, Icon, c, sub]) => (
-          <div key={k} className="bg-card px-1 py-1.5" title={sub || undefined}>
+          ["DEF", def, Shield, ""],
+          ["DEF M", mdef, Sparkles, ""],
+        ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
+          <div key={k} className={cn("bg-card px-1 py-1.5", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub || undefined}>
             <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
               <Icon className="size-2.5" /> {k}
             </div>
@@ -149,7 +162,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       </div>
 
       {/* Afinidades e imunidades */}
-      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
+      {sees(2) && <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
         {DAMAGE.map((d) => {
           const a = AFF[n.affinities?.[d]];
           return (
@@ -169,7 +182,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </span>
         )}
         {!affs.length && !immune.length && <span className="text-[11px] text-muted-foreground">Sem afinidades.</span>}
-      </div>
+      </div>}
 
       {compact ? (
         <button
@@ -185,7 +198,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       ) : (
         <AnimatePresence initial={false}>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            {(n.attacks?.length > 0 || n.weaponattacks?.length > 0) && (
+            {sees(3) && (n.attacks?.length > 0 || n.weaponattacks?.length > 0) && (
               <Section icon={Sword} title="Ataques" count={(n.attacks?.length || 0) + (n.weaponattacks?.length || 0)}>
                 {(n.attacks || []).map((a, i) => (
                   <li key={`a${i}`} className="text-sm">
@@ -196,7 +209,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                       {a.type !== "nodmg" && (
                         <>
                           {" "}
-                          ◆ <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <TypeIcon type={a.type} /> {t(a.type)}
+                          ◆ <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type} /> {t(a.type)}
                         </>
                       )}
                     </span>
@@ -215,7 +228,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                     {a.weapon?.name && <span className="text-muted-foreground"> ({a.weapon.name})</span>}{" "}
                     <span className="text-muted-foreground">
                       ◆ 【{SHORT[a.weapon?.att1]} + {SHORT[a.weapon?.att2]}】{safe(() => calcPrecision(a, n)) > 0 ? ` +${safe(() => calcPrecision(a, n))}` : ""} ◆{" "}
-                      <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <TypeIcon type={a.type || a.weapon?.type} /> {t(a.type || a.weapon?.type)}
+                      <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type || a.weapon?.type} /> {t(a.type || a.weapon?.type)}
                     </span>
                     {a.special?.length > 0 && (
                       <span className="text-muted-foreground">
@@ -227,7 +240,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 ))}
               </Section>
             )}
-            {n.spells?.length > 0 && (
+            {sees(3) && n.spells?.length > 0 && (
               <Section icon={Wand2} title="Magias" count={n.spells.length}>
                 {n.spells.map((s, i) => (
                   <li key={i} className="text-sm">
@@ -255,7 +268,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
               ["raregear", Gem, "Equipamento raro"],
               ["notes", NotebookPen, "Notas"],
             ].map(([key, Icon, title]) =>
-              n[key]?.length ? (
+              !study && n[key]?.length ? (
                 <Section key={key} icon={Icon} title={title} count={n[key].length}>
                   {n[key].map((it, i) => (
                     <li key={i} className="text-sm">

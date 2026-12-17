@@ -5,47 +5,11 @@ import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc, setDoc, collection, addDoc } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
-import {
-  Grid,
-  Divider,
-  Fab,
-  Fade,
-  Tooltip,
-  IconButton,
-  Paper,
-  useTheme,
-  useMediaQuery,
-  Alert,
-  Snackbar
-} from "@mui/material";
-import {
-  Download,
-  Save,
-  Share,
-  ArrowUpward,
-  ContentCopy,
-} from "@mui/icons-material";
 import Layout from "../../components/Layout";
-import NpcPretty from "../../components/npc/Pretty";
-// import NpcUgly from "../../components/npc/Ugly";
-import EditBasics from "../../components/npc/EditBasics";
-import ExplainSkills from "../../components/npc/ExplainSkills";
-import EditAttacks from "../../components/npc/EditAttacks";
-import EditWeaponAttacks from "../../components/npc/EditWeaponAttacks";
-import EditAffinities from "../../components/npc/EditAffinities";
-import EditSpecial from "../../components/npc/EditSpecial";
-import ExplainAffinities from "../../components/npc/ExplainAffinities";
-import EditExtra from "../../components/npc/EditExtra";
-import EditSpells from "../../components/npc/EditSpells";
-import EditActions from "../../components/npc/EditActions";
-import EditNotes from "../../components/npc/EditNotes";
-import EditRareGear from "../../components/npc/EditRareGear";
 import EditPublish from "../../components/npc/EditPublish";
-import Probs from "../probs/probs";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import Export from "../../components/Export";
 import { useTranslate } from "../../translation/translate";
-import CustomHeader from "../../components/common/CustomHeader";
 import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
 import deepEqual from "deep-equal";
@@ -56,10 +20,12 @@ import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
 import NpcSheet from "../../components/npc/NpcSheet";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
 import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
-import { NpcAttacksForm, NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
+import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
+import { NpcAttacksForm, NpcWeaponAttacksForm, NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
 import NpcHitChance from "../../components/npc/forms/NpcHitChance";
 import { RANK_LABEL } from "../../components/npc/NpcCard";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/shell/toast";
 import {
   Copy as CopyIcon,
   Download as DownloadIcon,
@@ -101,20 +67,15 @@ function NpcSection({ id, icon: Icon, title, subtitle, children }) {
 
 export default function NpcEdit() {
   const { t } = useTranslate(); // Translation hook
-  const theme = useTheme(); // Theme hook for MUI
-  const secondary = theme.palette.secondary.main; // Secondary color from theme
-  const isSmallScreen = useMediaQuery("(max-width: 899px)"); // Media query hook for screen size
 
   let params = useParams(); // URL parameters hook
   const location = useLocation(); // Location hook for getting URL
   const ref = doc(firestore, "npc-personal", params.npcId); // Firestore document reference
 
   const [user] = useAuthState(auth); // Authentication state hook
-  const [showScrollTop, setShowScrollTop] = useState(true); // State for scroll-to-top button visibility
 
   const [checkedRules, setCheckedRules] = useState(false);
   const [rulesDialogOpen, setRulesDialogOpen] = useState(false);
-  const [openShareSnackbar, setOpenShareSnackbar] = useState(false);
 
   const handleCheckboxChange = (event) => {
     setCheckedRules(event.target.checked);
@@ -134,11 +95,6 @@ export default function NpcEdit() {
   if (user && moderators.includes(user.uid)) {
     isModerator = true;
   }
-
-  // Scroll-to-top handler
-  const handleMoveToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
@@ -171,26 +127,8 @@ export default function NpcEdit() {
 
   // Effect for scroll, focus, and blur events, and keyboard shortcuts
   useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 200);
-    };
-
-    const handleFocus = () => {
-      setShowScrollTop(false);
-    };
-
-    const handleBlur = () => {
-      setShowScrollTop(window.scrollY > 200);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    document.body.addEventListener("focus", handleFocus, true);
-    document.body.addEventListener("blur", handleBlur, true);
     document.addEventListener("keydown", handleCtrlS);
     return () => {
-      window.removeEventListener("scroll", handleScroll);
-      document.body.removeEventListener("focus", handleFocus, true);
-      document.body.removeEventListener("blur", handleBlur, true);
       document.removeEventListener("keydown", handleCtrlS);
     };
   }, [handleCtrlS]);
@@ -272,12 +210,7 @@ export default function NpcEdit() {
     const url = new URL(window.location.href);
     url.search = ""; // Strip query params
     await navigator.clipboard.writeText(url.toString());
-    setOpenShareSnackbar(true); // Show snackbar
-  };
-
-  const handleClose = (event, reason) => {
-    if (reason === "clickaway") return;
-    setOpenShareSnackbar(false);
+    toast.success("Link copiado");
   };
 
   // Function to download NPC as image
@@ -290,13 +223,7 @@ export default function NpcEdit() {
       <Layout unsavedChanges={isUpdated}>
         {/* Main Grid Container */}
         {user && isModerator && user.uid !== npc.uid && (
-          <Alert
-            severity="warning"
-            variant="filled"
-            sx={{ marginBottom: "10px" }}
-          >
-            Moderator view
-          </Alert>
+          <p className="tw m-0 mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm">Você está vendo como moderador.</p>
         )}
         <div>
           {/* Cabeçalho: nome, resumo e ações */}
@@ -375,16 +302,15 @@ export default function NpcEdit() {
 
                 <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
                   <NpcAffinitiesForm npc={npcTemp} setNpc={setNpcTemp} />
-                  <div className="npc-legacy mt-5 border-t pt-4">
-                    <p className="tw mb-1 text-sm font-semibold">Bônus e imunidades a condições</p>
-                    <EditExtra npc={npcTemp} setNpc={setNpcTemp} />
+                  <div className="mt-5 border-t pt-4">
+                    <NpcExtraForm npc={npcTemp} setNpc={setNpcTemp} />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Ataques básicos e com armas">
                   <NpcAttacksForm npc={npcTemp} setNpc={setNpcTemp} />
-                  <div className="npc-legacy mt-5 border-t pt-2">
-                    <EditWeaponAttacks npc={npcTemp} setNpc={setNpcTemp} />
+                  <div className="mt-5 border-t pt-4">
+                    <NpcWeaponAttacksForm npc={npcTemp} setNpc={setNpcTemp} />
                   </div>
                 </NpcSection>
 
@@ -408,13 +334,6 @@ export default function NpcEdit() {
             </>
           )}
         </div>
-        <Snackbar
-          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-          open={openShareSnackbar}
-          autoHideDuration={2000}
-          onClose={handleClose}
-          message={t("Copied to Clipboard!")}
-        />
       </Layout>
     </NpcProvider>
   );

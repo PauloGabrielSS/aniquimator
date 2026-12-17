@@ -1,124 +1,38 @@
 import React, { useState } from "react";
-import { TextField, Button } from "@mui/material";
-import { Send } from "@mui/icons-material";
-import { t } from "../../../translation/translate";
+import { Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { npcLabel } from "../../../libs/combat";
+import { Field } from "../../npc/forms/NpcBasicsForm";
 
-const NotesTab = ({
-  selectedNPC,
-  setSelectedNPC,
-  selectedNPCs,
-  setSelectedNPCs,
-  addLog,
-}) => {
-  const [customLog, setCustomLog] = useState("");
-
-  const handleSendLog = () => {
-    const npcName =
-      selectedNPC.name +
-      (selectedNPC?.combatStats?.combatNotes
-        ? "【" + selectedNPC.combatStats.combatNotes + "】"
-        : "");
-    const trimmedLog = customLog.trim();
-    if (!trimmedLog) return;
-
-    // Add log entry
-    addLog(npcName + ": " + trimmedLog);
-
-    setCustomLog(""); // Clear the textfield after sending
+/** Apelido no combate, anotações do NPC e mensagem livre no registro. */
+export default function NotesTab({ npc, onChange, addLog, hideLogs }) {
+  const [text, setText] = useState("");
+  const send = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    addLog(`${npcLabel(npc)}: ${text.trim()}`);
+    setText("");
   };
-
   return (
-    <>
-      <TextField
-        label={t("combat_sim_combat_notes")}
-        variant="outlined"
-        fullWidth
-        rows={1}
-        inputProps={{ maxLength: 50 }}
-        placeholder={t("combat_sim_combat_notes_detail")}
-        value={
-          selectedNPCs.find((npc) => npc.combatId === selectedNPC.combatId)
-            ?.combatStats?.combatNotes || ""
-        }
-        onChange={(e) => {
-          const updatedNPCs = selectedNPCs.map((npc) => {
-            if (npc.combatId === selectedNPC.combatId) {
-              return {
-                ...npc,
-                combatStats: {
-                  ...npc.combatStats,
-                  combatNotes: e.target.value,
-                },
-              };
-            }
-            return npc;
-          });
-
-          setSelectedNPCs(updatedNPCs);
-
-          // Update selectedNPC
-          setSelectedNPC((prev) => ({
-            ...prev,
-            combatStats: {
-              ...prev.combatStats,
-              combatNotes: e.target.value,
-            },
-          }));
-        }}
-        sx={{ mt: 2 }}
-      />
-      <TextField
-        label={t("Notes")}
-        variant="outlined"
-        fullWidth
-        multiline
-        rows={10}
-        inputProps={{ maxLength: 2000 }}
-        value={
-          selectedNPCs.find((npc) => npc.combatId === selectedNPC.combatId)
-            ?.combatStats?.notes || ""
-        }
-        onChange={(e) => {
-          const updatedNPCs = selectedNPCs.map((npc) => {
-            if (npc.combatId === selectedNPC.combatId) {
-              return {
-                ...npc,
-                combatStats: {
-                  ...npc.combatStats,
-                  notes: e.target.value,
-                },
-              };
-            }
-            return npc;
-          });
-
-          setSelectedNPCs(updatedNPCs);
-        }}
-        sx={{ mt: 2 }}
-      />
-      <TextField
-        label={t("combat_sim_custom_log")}
-        variant="outlined"
-        fullWidth
-        value={customLog}
-        onChange={(e) => setCustomLog(e.target.value)}
-        sx={{ mt: 2 }}
-        InputProps={{
-          endAdornment: (
-            <Button
-              onClick={handleSendLog}
-              color="primary"
-              variant="contained"
-              startIcon={<Send />}
-              disabled={!customLog}
-            >
-              {t("combat_sim_send_log")}
-            </Button>
-          ),
-        }}
-      />
-    </>
+    <div className="space-y-4">
+      <Field label="Apelido no combate" hint="Aparece ao lado do nome. Ajuda quando há NPCs repetidos.">
+        <Input value={npc.combatStats?.combatNotes || ""} maxLength={50} placeholder="Ex.: o da esquerda" onChange={(e) => onChange({ combatNotes: e.target.value })} />
+      </Field>
+      <Field label="Anotações">
+        <Textarea rows={8} value={npc.combatStats?.notes || ""} maxLength={2000} placeholder="O que este NPC já fez, quem ele persegue, o que planeja…" onChange={(e) => onChange({ notes: e.target.value })} />
+      </Field>
+      {!hideLogs && (
+        <form onSubmit={send}>
+          <Field label="Escrever no registro">
+            <div className="flex gap-2">
+              <Input value={text} maxLength={300} placeholder="Ex.: foge pela janela" onChange={(e) => setText(e.target.value)} />
+              <Button type="submit" disabled={!text.trim()}><Send /> Enviar</Button>
+            </div>
+          </Field>
+        </form>
+      )}
+    </div>
   );
-};
-
-export default NotesTab;
+}

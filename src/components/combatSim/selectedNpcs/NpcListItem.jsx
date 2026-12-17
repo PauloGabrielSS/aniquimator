@@ -13,8 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
+import { statusName, turnCount as turnsOf } from "../../../libs/combat";
 
-const STATUS_PT = { slow: "Lento", dazed: "Atordoado", weak: "Fraco", shaken: "Abalado", enraged: "Furioso", poisoned: "Envenenado" };
 
 function MiniBar({ icon: Icon, value, max, color, onClick, label, alert }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
@@ -51,15 +51,12 @@ export default function NpcListItem({
   handleMoveDown,
   handleRemoveNPC,
   isMobile,
-  getTurnCount,
   handleHpMpClick,
   selectedNPCs,
   useDragAndDrop,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
-  const turnCount = getTurnCount(npc.rank);
-  if (!npc.combatStats.turns) npc.combatStats.turns = new Array(turnCount).fill(false);
-  const turns = npc.combatStats.turns;
+  const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
   const maxHp = npc.id ? calcHP(npc) : 0;
   const maxMp = npc.id ? calcMP(npc) : 0;
   const hp = npc.combatStats?.currentHp ?? maxHp;
@@ -113,8 +110,8 @@ export default function NpcListItem({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-semibold">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+        <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
+          <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
           {npc.combatStats?.combatNotes && (
             <span className="truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary">【{npc.combatStats.combatNotes}】</span>
           )}
@@ -124,9 +121,9 @@ export default function NpcListItem({
             </span>
           )}
         </div>
-        <p className="truncate text-[11px] text-muted-foreground">
+        <p className="m-0 break-words text-[11px] text-muted-foreground sm:truncate">
           Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
-          {statuses.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {statuses.map((s) => STATUS_PT[s] || s).join(", ")}</span>}
+          {statuses.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
         </p>
         {npc.id && (
           <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>

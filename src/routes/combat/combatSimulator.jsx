@@ -1,1655 +1,433 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useParams } from "react-router-dom";
-import Layout from "../../components/Layout";
-import {
-  Typography,
-  Box,
-  CircularProgress,
-  useMediaQuery,
-  Snackbar,
-  Alert,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import BattleHeader from "../../components/combatSim/BattleHeader";
-import NpcSelector from "../../components/combatSim/NpcSelector";
-import { calcHP, calcMP } from "../../libs/npcs";
-import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
-import useDownloadImage from "../../hooks/useDownloadImage";
-import NPCDetail from "../../components/combatSim/NPCDetail";
-import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
-import { typesList } from "../../libs/types";
-import { t } from "../../translation/translate";
-import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
-import CombatLog from "../../components/combatSim/CombatLog";
-import { DragHandle } from "@mui/icons-material";
-import debounce from "lodash.debounce";
-import { openCharTab } from "../../libs/charTabs";
-import { globalConfirm } from "../../utility/globalConfirm";
-import { useNavigate } from "react-router-dom";
-import { useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
-import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { GripVertical, Loader2, Lock, SearchX } from "lucide-react";
+import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
-import { auth, firestore } from "../../firebase";
+import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
+import { EmptyState } from "@/components/shell/PageHeader";
+import { toast } from "@/components/shell/toast";
+import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
-import {
-  collection,
-  query,
-  where,
-  doc,
-  setDoc,
-  getDoc,
-  getDocs,
-  updateDoc,
-} from "@local-db/firestore";
+import BattleHeader from "../../components/combatSim/BattleHeader";
+import CombatLog from "../../components/combatSim/CombatLog";
+import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
+import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
+import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
+import NPCDetail from "../../components/combatSim/NPCDetail";
+import NpcSelector from "../../components/combatSim/NpcSelector";
 import PartyPanel from "../../components/combatSim/PartyPanel";
-import { useGroups } from "@local-db/groups";
-import { useCollectionData } from "@local-db/hooks-firestore";
-import { useDocumentData } from "@local-db/hooks-firestore";
+import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
+import { auth, firestore } from "../../firebase";
+import useDownloadImage from "../../hooks/useDownloadImage";
+import { useMedia } from "../../hooks/useMedia";
+import { openCharTab } from "../../libs/charTabs";
+import { npcLabel, turnCount, villainUltima } from "../../libs/combat";
+import { calcHP, calcMP } from "../../libs/npcs";
+import { useCombatSettings } from "../../stores/combatSimSettingsStore";
+import { t } from "../../translation/translate";
+import { globalConfirm } from "../../utility/globalConfirm";
+
+const MAX_NPCS = 30;
+const MAX_LOGS = 50;
 
 export default function CombatSimulator() {
-  const [user, loading, error] = useAuthState(auth);
-  //console.debug("user, loading, error", user, loading, error);
+  const [user, loading] = useAuthState(auth);
+  const { id } = useParams();
   const [isDirty, setIsDirty] = useState(false);
-
   return (
     <Layout fullWidth={user} unsavedChanges={isDirty}>
-      {loading && (
-        <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-          <CircularProgress />
-        </Box>
-      )}
-      {!loading && !user && (
-        <>
-          <Typography sx={{ my: 1 }}>
-            {t("You must be logged in to use this feature")}
-          </Typography>
-          <SignIn />
-        </>
-      )}
-      {user && (
-        <CombatSim user={user} setIsDirty={setIsDirty} isDirty={isDirty} />
-      )}
+      {loading ? <Loading /> : user ? <CombatSim key={id} id={id} user={user} onDirty={setIsDirty} /> : <SignIn />}
     </Layout>
   );
 }
 
-const CombatSim = ({ user, setIsDirty, isDirty }) => {
-  // ========== Base States ==========
-  const { id } = useParams(); // Get the encounter ID from the URL
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === "dark"; // Check if dark mode is enabled
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const inputRef = useRef(null);
-  const [loading, setLoading] = useState(true); // Loading state
-  const [initialized, setInitialized] = useState(false); // Initialized state
+const Loading = () => (
+  <div className="tw grid place-items-center py-20 text-muted-foreground" role="status" aria-label="Carregando">
+    <Loader2 className="size-7 animate-spin" />
+  </div>
+);
+
+/** Junta o NPC da galeria com o estado dele neste combate. */
+function mergeNpc(ref, data) {
+  const stats = ref.combatStats || {};
+  if (!data) return { id: undefined, combatId: ref.combatId, combatStats: stats };
+  const maxHp = calcHP(data);
+  const maxMp = calcMP(data);
+  return {
+    ...data,
+    id: ref.id,
+    combatId: ref.combatId,
+    combatStats: {
+      ...stats,
+      currentHp: Math.min(stats.currentHp ?? maxHp, maxHp),
+      currentMp: Math.min(stats.currentMp ?? maxMp, maxMp),
+      turns: stats.turns || Array(turnCount(data.rank)).fill(false),
+      statusEffects: stats.statusEffects || [],
+    },
+  };
+}
+
+function CombatSim({ id, user, onDirty }) {
   const navigate = useNavigate();
+  const isMobile = useMedia("(max-width: 899.95px)");
+  const s = useCombatSettings();
 
-  // ========== Firebase ==========
-  const encounterRef = doc(firestore, "encounters", id);
-  const [encounterData, loadingEncounter] = useDocumentData(encounterRef, {
-    idField: "id",
-  });
+  const ref = useMemo(() => doc(firestore, "encounters", id), [id]);
+  const [saved, loadingSaved] = useDocumentData(ref, { idField: "id" });
+  const [myNpcs, loadingNpcs] = useCollectionData(query(collection(firestore, "npc-personal"), where("uid", "==", user.uid)), { idField: "id" });
 
-  const npcsRef = collection(firestore, "npc-personal");
-  const npcsQuery = query(npcsRef, where("uid", "==", user.uid));
-  const [npcsList, loadingNpcs] = useCollectionData(npcsQuery, {
-    idField: "id",
-  });
-
-  // ========== Clock States ==========
-  const [clockDialogOpen, setClockDialogOpen] = useState(false);
-  const [encounterClocks, setEncounterClocks] = useState([]); // Store clocks for the encounter
-
-  // ========== User Preferences (Zustand Storage) ==========
-  const {
-    // Automation / Interface settings
-    npcReorderingMethod,
-    noteReorderingMethod,
-    autosaveEnabled,
-    autosaveInterval,
-    showSaveSnackbar,
-    hideLogs,
-    askBeforeRemoveNpc,
-    autoRemoveNPCFaint,
-    askBeforeRemoveClock,
-
-    // Visible log types
-    logClockAdded,
-    logClockRemoved,
-    logClockReset,
-    logClockUpdate,
-    logEncounterNameUpdated,
-    logNewRound,
-    logNpcAdded,
-    logNpcDamage,
-    logNpcDamageNoType,
-    logNpcFainted,
-    logNpcHeal,
-    logNpcRemoved,
-    logNpcUsedMp,
-    logRoundDecrease,
-    logRoundIncrease,
-    logStatusEffectAdded,
-    logStatusEffectRemoved,
-    logTurnChecked,
-    logUseUltimaPoint,
-  } = useCombatSimSettingsStore.getState().settings;
-  const AUTO_SAVE_DELAY = 1000 * (autosaveInterval ?? 1); // Aniquimator: salva ~1s após cada alteração
-
-  // ========== Encounter States ==========
-  const [encounter, setEncounter] = useState(null); // Current encounter
-  const [encounterName, setEncounterName] = useState(""); // Encounter name
-  const [isEditing, setIsEditing] = useState(false); // Encounter name editing state
-  const [npcList, setNpcList] = useState([]); // Available NPCs
-  const [selectedNPCs, setSelectedNPCs] = useState([]); // Selected NPCs
-  const [selectedNPC, setSelectedNPC] = useState(null); // Selected NPC (for NPC Sheet)
-  const [npcClicked, setNpcClicked] = useState(null); // NPC clicked for HP/MP change
-  const [npcDrawerOpen, setNpcDrawerOpen] = useState(false); // NPC Drawer open (mobile)
-  const [lastSaved, setLastSaved] = useState(null); // Last saved time
-  const [lastAutoSaved, setLastAutoSaved] = useState(null); // Last auto-saved time
-  const [encounterNotes, setEncounterNotes] = useState([]); // Encounter notes
-
-  // ========== UI Interaction States ==========
-  const [npcDetailWidth, setNpcDetailWidth] = useState(30); // NPC detail width (%)
-  const isResizing = useRef(false); // Resizing flag
-  const startX = useRef(0);
-  const startWidth = useRef(npcDetailWidth);
-  const prevSelectedNpcsRef = useRef(null);
-  const prevRoundRef = useRef(null);
-  const prevLogsRef = useRef(null);
-  const prevEncounterNameRef = useRef(null);
-  const prevEncounterNotesRef = useRef(null);
-
-  const [anchorEl, setAnchorEl] = useState(null); // Turns popover anchor
-  const [popoverNpcId, setPopoverNpcId] = useState(null); // Popover NPC ID
-  const [tabIndex, setTabIndex] = useState(0); // NPC sheet/stats/rolls/notes tab index
-
-  const [notesDialogOpen, setNotesDialogOpen] = useState(false); // Notes dialog open
-
-  const [open, setOpen] = useState(false); // HP/MP dialog open
-  const [statType, setStatType] = useState(null); // "HP" or "MP"
-  const [value, setValue] = useState(0); // HP/MP value
-  const [isHealing, setIsHealing] = useState(false); // Heal = true, Damage = false
-  const [damageType, setDamageType] = useState(""); // Damage type
-  const [isGuarding, setIsGuarding] = useState(false); // Guarding state
-  const [isIgnoreResistance, setIsIgnoreResistance] = useState(false); // Ignore resistance state
-  const [isIgnoreImmunity, setIsIgnoreImmunity] = useState(false); // Ignore immunity state
-
-  const [isSaveSnackbarOpen, setIsSaveSnackbarOpen] = useState(false); // Save snackbar open
-
-  // ========== Study and Download Image States ==========
-  const [selectedStudy, setSelectedStudy] = useState(0); // Study dropdown
-  const ref = useRef(); // NPC sheet image ref
-  const [downloadImage, downloadSnackbar] = useDownloadImage(
-    selectedNPC?.name,
-    ref
-  ); // Download image hook
-
-  // ========== Logs States ==========
-  const [logs, setLogs] = useState([]);
-  const [logOpen, setLogOpen] = useState(false);
-  const handleLogToggle = (newState) => {
-    setLogOpen(newState);
-  };
-
-  // ========== User states ==========
-  const isDifferentUser = encounter?.uid !== user?.uid;
-
-  // ---- Jogadores dos grupos do mestre no encontro ----
-  const { groups: myGroups } = useGroups();
-  const mastersGroup = (myGroups || []).some((g) => g.isOwner);
-  const party = encounter?.party || [];
-  const updateParty = useCallback(
-    (next) => {
-      setEncounter((prev) => (prev ? { ...prev, party: next } : prev));
-      updateDoc(doc(firestore, "encounters", id), { party: next }).catch((e) => console.error(e));
+  const [enc, setEnc] = useState(null); // o encontro em edição, no mesmo formato do documento
+  const [dirty, setDirtyState] = useState(false);
+  const dirtyRef = useRef(false);
+  const [savedAt, setSavedAt] = useState(null);
+  const setDirty = useCallback(
+    (v) => {
+      dirtyRef.current = v;
+      setDirtyState(v);
+      onDirty(v);
     },
-    [id]
+    [onDirty]
   );
-  // Nova rodada: todo mundo volta a poder agir.
-  const lastRound = useRef(null);
+  // Traz o que está guardado, sem passar por cima do que ainda não foi salvo.
   useEffect(() => {
-    const r = encounter?.round;
-    if (lastRound.current !== null && r !== lastRound.current && !isDifferentUser && party.some((m) => m.acted)) {
-      updateParty(party.map((m) => ({ ...m, acted: false })));
-    }
-    lastRound.current = r ?? null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [encounter?.round]);
-  const partyHeight = party.length ? 168 : !isDifferentUser ? 76 : 0;
-  const isPrivate = encounter?.private && isDifferentUser;
+    if (saved && !dirtyRef.current) setEnc(saved);
+  }, [saved]);
 
-  function addLog(
-    logText,
-    value1 = null,
-    value2 = null,
-    value3 = null,
-    value4 = null,
-    value5 = null
-  ) {
-    if (hideLogs) return;
+  const readOnly = !!enc && enc.uid !== user.uid;
 
-    /* max of 50 logs */
-    if (logs.length >= 50) {
-      // remove the oldest log: {text, timestamp} sorted by {timestamp} and add the new one
-      const sortedLogs = [...logs].sort((a, b) => a.timestamp - b.timestamp);
-      const newLogs = sortedLogs.slice(1);
-      newLogs.push({
-        text: logText,
-        timestamp: Date.now(),
-        value1: value1,
-        value2: value2,
-        value3: value3,
-        value4: value4,
-        value5: value5,
-      });
-      setLogs(newLogs);
-    } else {
-      setLogs((prevLogs) => [
-        ...prevLogs,
-        {
-          text: logText,
-          timestamp: Date.now(),
-          value1: value1,
-          value2: value2,
-          value3: value3,
-          value4: value4,
-          value5: value5,
-        },
-      ]);
-    }
-  }
-
-  const clearLogs = () => {
-    // Function to clear logs
-    setLogs([]);
+  /* ---------- Salvar ---------- */
+  const change = (fn) => {
+    if (readOnly) return;
+    setEnc((e) => ({ ...e, ...fn(e) }));
+    setDirty(true);
   };
-
-  // Debounced save function
-  const debouncedSave = useCallback(
-    debounce(() => {
-      // Skip the isDirty check here since we're only calling this when isDirty is true
-      if (autosaveEnabled) {
-        // Use the same validation as in handleSaveState
-        if (selectedNPCs.some((npc) => !npc.id)) {
-          console.warn("Skipping autosave due to invalid NPCs");
-          return;
-        }
-
-        const currentTime = new Date();
-        setLastAutoSaved(currentTime);
-
-        // Save encounter state (only necessary data)
-        setDoc(doc(firestore, "encounters", id), {
-          ...encounter,
-          name: encounterName,
-          selectedNPCs: selectedNPCs.map((npc) => ({
-            id: npc.id,
-            combatId: npc.combatId,
-            combatStats: npc.combatStats,
-          })),
-          round: encounter.round,
-          logs: logs,
-          clocks: encounterClocks, // Save clocks state
-          notes: encounterNotes, // Save notes state
-          private: encounter?.private || true,
-          lastAutoSaved: currentTime,
-        });
-
-        console.log("Autosaved encounter state");
-        setIsSaveSnackbarOpen(true);
-        setIsDirty(false);
+  const save = (e) => {
+    const now = new Date();
+    setDirty(false);
+    setSavedAt(now);
+    return Promise.resolve(
+      setDoc(ref, { ...e, round: e.round || 1, private: e.private !== false, updatedAt: now.toISOString(), lastAutoSaved: now.toISOString() })
+    ).then(
+      () => s.showSaveSnackbar && toast.success("Encontro salvo"),
+      (err) => {
+        console.error("Falha ao salvar o combate:", err);
+        setDirty(true);
+        toast.error("Não foi possível salvar o combate");
       }
-    }, AUTO_SAVE_DELAY),
-    [autosaveEnabled, selectedNPCs, encounter, encounterName, logs, id]
-  );
-
-// useEffect to detect actual encounter changes
+    );
+  };
+  // Só o que a tela tem agora, para os salvamentos que acontecem fora do render.
+  const now = useRef({});
+  now.current = { enc, dirty, auto: s.autosaveEnabled, save };
   useEffect(() => {
-    if (!initialized) return;
-    // Skip first render
-    if (prevSelectedNpcsRef.current === null) {
-      prevSelectedNpcsRef.current = JSON.parse(JSON.stringify(selectedNPCs));
-      prevRoundRef.current = encounter?.round;
-      prevLogsRef.current = [...logs];
-      prevEncounterNameRef.current = encounterName;
-      prevEncounterNotesRef.current = JSON.parse(JSON.stringify(encounterNotes));
-      return;
-    }
-
-    // Only trigger dirty if something actually changed
-    let hasChanges = false;
-
-    // Check if round changed
-    if (prevRoundRef.current !== encounter?.round) {
-      hasChanges = true;
-    }
-
-    // Check if name changed
-    if (prevEncounterNameRef.current !== encounterName) {
-      hasChanges = true;
-    }
-
-    // Check if logs changed
-    if (prevLogsRef.current?.length !== logs?.length) {
-      hasChanges = true;
-    }
-
-    // Check if clocks changed
-    if (JSON.stringify(encounter?.clocks) !== JSON.stringify(encounterClocks)) {
-      hasChanges = true;
-    }
-
-    // Check if notes changed
-    if (JSON.stringify(encounter?.notes) !== JSON.stringify(encounterNotes)) {
-      hasChanges = true;
-    }
-
-    // Complex deep comparison for NPCs
-    if (selectedNPCs.length !== prevSelectedNpcsRef.current?.length) {
-      hasChanges = true;
-    } else {
-      // Check if any NPC stats changed
-      for (let i = 0; i < selectedNPCs.length; i++) {
-        const currentNpc = selectedNPCs[i];
-        const prevNpc = prevSelectedNpcsRef.current[i];
-
-        if (currentNpc.combatId !== prevNpc.combatId) {
-          hasChanges = true;
-          break;
-        }
-
-        // Check HP/MP changes
-        if (
-          currentNpc.combatStats.currentHp !== prevNpc.combatStats.currentHp ||
-          currentNpc.combatStats.currentMp !== prevNpc.combatStats.currentMp
-        ) {
-          hasChanges = true;
-          break;
-        }
-
-        // Check status effects changes
-        const currentEffects = currentNpc.combatStats.statusEffects || [];
-        const prevEffects = prevNpc.combatStats.statusEffects || [];
-        if (JSON.stringify(currentEffects) !== JSON.stringify(prevEffects)) {
-          hasChanges = true;
-          break;
-        }
-
-        // Check turns changes
-        const currentTurns = currentNpc.combatStats.turns || [];
-        const prevTurns = prevNpc.combatStats.turns || [];
-        if (JSON.stringify(currentTurns) !== JSON.stringify(prevTurns)) {
-          hasChanges = true;
-          break;
-        }
-      }
-    }
-
-    // Only set dirty flag if actual changes were detected
-    if (hasChanges && encounter && !selectedNPCs.some((npc) => !npc.id)) {
-      setIsDirty(true);
-    } else {
-      setIsDirty(false);
-    }
-
-    // Update all refs for next comparison
-    prevSelectedNpcsRef.current = JSON.parse(JSON.stringify(selectedNPCs));
-    prevRoundRef.current = encounter?.round;
-    prevLogsRef.current = [...logs];
-    prevEncounterNameRef.current = encounterName;
-  }, [selectedNPCs, encounter, logs, encounterName, encounterClocks, encounterNotes, initialized]);
-
-  // Window event listener for beforeunload to prevent leaving the page with unsaved changes
+    if (!dirty || !s.autosaveEnabled) return undefined;
+    const timer = setTimeout(() => now.current.save(now.current.enc), 1000 * (s.autosaveInterval ?? 1));
+    return () => clearTimeout(timer);
+  }, [dirty, enc, s.autosaveEnabled, s.autosaveInterval]);
+  // Ao trocar de aba ou fechar a página, grava na hora o que estava esperando.
   useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      if (isDirty && !autosaveEnabled) {
+    const unload = (e) => {
+      const c = now.current;
+      if (!c.dirty) return;
+      if (c.auto) c.save(c.enc);
+      else {
         e.preventDefault();
-        // Some browsers require setting returnValue to show the dialog
-        e.returnValue =
-          "You have unsaved changes. Are you sure you want to leave?";
+        e.returnValue = "";
       }
     };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
+    window.addEventListener("beforeunload", unload);
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("beforeunload", unload);
+      if (now.current.dirty && now.current.auto) now.current.save(now.current.enc);
     };
-  }, [isDirty, autosaveEnabled]);
+  }, []);
 
-  // useEffect for triggering the autosave when dirty
+  /* ---------- NPCs ---------- */
+  // Quem abre o encontro de outra pessoa precisa buscar os NPCs do dono.
+  const [ownerNpcs, setOwnerNpcs] = useState(null);
   useEffect(() => {
-    if (isDirty && autosaveEnabled) {
-      console.log("isDirty is true, triggering debounced save");
-      debouncedSave();
-    }
+    if (!readOnly) return;
+    getDocs(query(collection(firestore, "npc-personal"), where("uid", "==", enc.uid))).then(
+      (snap) => setOwnerNpcs(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      () => setOwnerNpcs([])
+    );
+  }, [readOnly, enc?.uid]);
+  const source = readOnly ? ownerNpcs : myNpcs;
+  const npcs = useMemo(() => {
+    const byId = new Map((source || []).map((n) => [n.id, n]));
+    return (enc?.selectedNPCs || []).map((r) => mergeNpc(r, byId.get(r.id)));
+  }, [enc?.selectedNPCs, source]);
+  const [selectedId, setSelectedId] = useState(null);
+  const selected = npcs.find((n) => n.combatId === selectedId && n.id) || null;
 
-    return () => {
-      debouncedSave.cancel();
-    };
-  }, [isDirty, autosaveEnabled, debouncedSave]);
-
-  // Ao trocar de aba (a tela é desmontada) grava na hora o que ainda
-  // estava esperando o auto-save, para não perder a última alteração.
-  const pendingSave = useRef(null);
-  pendingSave.current =
-    isDirty && autosaveEnabled && encounter && !selectedNPCs.some((npc) => !npc.id)
-      ? () =>
-          setDoc(doc(firestore, "encounters", id), {
-            ...encounter,
-            name: encounterName,
-            selectedNPCs: selectedNPCs.map((npc) => ({ id: npc.id, combatId: npc.combatId, combatStats: npc.combatStats })),
-            round: encounter.round,
-            logs,
-            clocks: encounterClocks,
-            notes: encounterNotes,
-            private: encounter?.private || true,
-            lastAutoSaved: new Date(),
-          })
-      : null;
-  useEffect(
-    () => () => {
-      try {
-        pendingSave.current?.();
-      } catch (e) {
-        console.error("Falha ao salvar o combate ao sair:", e);
-      }
-    },
-    []
-  );
-
-  // Cada combate aberto vira uma aba no topo.
-  useEffect(() => {
-    if (id && encounter) openCharTab({ type: "combat", id, name: encounterName || "Combate" });
-  }, [id, encounter ? 1 : 0, encounterName]);
-
-  // Window event listener for beforeunload to save when leaving
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (isDirty && autosaveEnabled) {
-        handleSaveState();
-        console.log("Saved before unload");
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDirty, autosaveEnabled]);
-
-  // Fetch encounter and NPCs on initial load
-  useEffect(() => {
-    if (document.hidden) return; // Prevent fetch on tab switch
-    const fetchEncounter = async () => {
-      setEncounter(encounterData);
-      setEncounterName(encounterData?.name || "");
-      setLogs(encounterData?.logs || []);
-      setEncounterClocks(encounterData?.clocks || []);
-      setEncounterNotes(encounterData?.notes || []);
-      prevSelectedNpcsRef.current = JSON.parse(
-        JSON.stringify(encounterData?.selectedNPCs || [])
-      );
-      prevEncounterNameRef.current = encounterData?.name || "";
-      prevLogsRef.current = [...(encounterData?.logs || [])];    
-      prevRoundRef.current = encounterData?.round;
-
-      if (!encounterData?.selectedNPCs?.length) {
-        setSelectedNPCs([]);
-        setLoading(false);
-        setInitialized(true);
-        return;
-      }
-
-      // Fetch all NPCs in one query
-      const npcIds = encounterData.selectedNPCs.map((npc) => npc.id);
-      const npcQuery = query(
-        collection(firestore, "npc-personal"),
-        where("__name__", "in", npcIds),
-        where("uid", "==", encounterData.uid)
-      );
-
-      try {
-        console.log("Fetching NPCs...");
-        const querySnapshot = await getDocs(npcQuery);
-        const npcMap = new Map();
-
-        querySnapshot.forEach((doc) => {
-          npcMap.set(doc.id, {
-            ...doc.data(),
-            id: doc.id,
-          });
-        });
-
-        const loadedNPCs = encounterData.selectedNPCs.map((npcData) => {
-          const fetchedNpc = npcMap.get(npcData.id);
-
-          if (!fetchedNpc) {
-            console.error("NPC not found:", npcData.id);
-            return {
-              combatId: npcData.combatId,
-              combatStats: npcData.combatStats,
-              id: npcData.id,
-              name: "Unknown NPC",
-            };
-          }
-
-          // Calculate max HP/MP from the fetched NPC
-          const maxHp = calcHP(fetchedNpc);
-          const maxMp = calcMP(fetchedNpc);
-
-          // Clamp current HP/MP to max values
-          const currentHp = Math.min(
-            npcData.combatStats?.currentHp || maxHp,
-            maxHp
-          );
-          const currentMp = Math.min(
-            npcData.combatStats?.currentMp || maxMp,
-            maxMp
-          );
-
-          return {
-            ...fetchedNpc,
-            combatId: npcData.combatId,
-            combatStats: {
-              ...npcData.combatStats,
-              currentHp,
-              currentMp,
-              turns:
-                npcData.combatStats?.turns ||
-                Array(getTurnCount(fetchedNpc.rank)).fill(false),
-              statusEffects: npcData.combatStats?.statusEffects || [],
-            },
-          };
-        });
-
-        setSelectedNPCs(loadedNPCs);
-        prevSelectedNpcsRef.current = JSON.parse(JSON.stringify(loadedNPCs));
-      } catch (error) {
-        console.error("Error fetching NPCs:", error);
-        setSelectedNPCs([]);
-      }
-
-      setLoading(false);
-      setInitialized(true);
-    };
-
-    const fetchNpcs = async () => {
-      setNpcList(npcsList);
-    };
-
-    fetchEncounter();
-    fetchNpcs();
-  }, [id, encounterData, npcsList, user.uid]);
-
-  // Fetch single NPC
-  const getNpc = async (npcId) => {
-    try {
-      const npcDocRef = doc(firestore, "npc-personal", npcId);
-      const npcDocSnap = await getDoc(npcDocRef); // Fetch document
-      console.log("Fetching selected NPC...");
-      if (npcDocSnap.exists()) {
-        return npcDocSnap.data(); // Return the NPC data
-      } else {
-        console.error("NPC not found:", npcId);
-        return null;
-      }
-    } catch (error) {
-      console.error("Error fetching NPC:", error);
-      return null;
-    }
+  /* ---------- Registro ---------- */
+  const [logOpen, setLogOpen] = useState(false);
+  const addLog = (text, value1 = null, value2 = null, value3 = null, value4 = null, value5 = null) => {
+    if (s.hideLogs) return;
+    const entry = { text, timestamp: Date.now(), value1, value2, value3, value4, value5 };
+    change((e) => ({ logs: [...(e.logs || []), entry].slice(-MAX_LOGS) }));
   };
 
-  // Save encounter state
-  const handleSaveState = () => {
-    if (selectedNPCs.some((npc) => !npc.id)) {
-      alert(t("combat_sim_error_saving_encounter_deleted_npcs"));
+  const patchNpc = (combatId, patch) =>
+    change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.combatId === combatId ? { ...r, combatStats: { ...r.combatStats, ...patch } } : r)) }));
+
+  const addNpc = (npcId) => {
+    const npc = (myNpcs || []).find((n) => n.id === npcId);
+    if (!npc) return;
+    if (npcs.length >= MAX_NPCS) {
+      toast.error(`O encontro aceita até ${MAX_NPCS} NPCs`);
       return;
     }
+    const ultima = villainUltima(npc.villain);
+    const combatStats = { notes: "", currentHp: calcHP(npc), currentMp: calcMP(npc), turns: Array(turnCount(npc.rank)).fill(false), statusEffects: [], ...(ultima !== null && { ultima }) };
+    change((e) => ({ selectedNPCs: [...(e.selectedNPCs || []), { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats }] }));
+    if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
+  };
+  const removeNpc = async (combatId, auto = false) => {
+    if (s.askBeforeRemoveNpc && !auto && !(await globalConfirm(t("combat_sim_remove_npc_confirm")))) return;
+    const npc = npcs.find((n) => n.combatId === combatId);
+    change((e) => ({ selectedNPCs: e.selectedNPCs.filter((r) => r.combatId !== combatId) }));
+    setSelectedId((v) => (v === combatId ? null : v));
+    if (npc?.id && s.logNpcRemoved) addLog("combat_sim_log_npc_removed", npcLabel(npc));
+  };
+  const sortNpcs = (list) =>
+    change((e) => {
+      const byId = new Map(e.selectedNPCs.map((r) => [r.combatId, r]));
+      return { selectedNPCs: list.map((n) => byId.get(n.combatId)).filter(Boolean) };
+    });
 
-    const currentTime = new Date();
-    setLastSaved(currentTime);
-
-    // Create combat stats objects with only necessary data
-    const combatStatsToSave = selectedNPCs.map((npc) => ({
-      id: npc.id,
-      combatId: npc.combatId,
-      combatStats: {
-        currentHp: npc.combatStats.currentHp,
-        currentMp: npc.combatStats.currentMp,
-        statusEffects: npc.combatStats.statusEffects || [],
-        turns: npc.combatStats.turns || [],
-        combatNotes: npc.combatStats.combatNotes || "",
-        ...(npc.combatStats.ultima !== undefined && {
-          ultima: npc.combatStats.ultima,
-        }),
-      },
+  /* ---------- Rodadas e turnos ---------- */
+  const setTurns = (combatId, turns) => {
+    const npc = npcs.find((n) => n.combatId === combatId);
+    if (!npc) return;
+    patchNpc(combatId, { turns });
+    const count = (l) => l.filter(Boolean).length;
+    if (s.logTurnChecked && count(turns) > count(npc.combatStats.turns)) addLog("combat_sim_log_turn_checked", npcLabel(npc), count(turns));
+  };
+  const markTurn = (combatId) => {
+    const turns = npcs.find((n) => n.combatId === combatId)?.combatStats.turns || [];
+    const i = turns.findIndex((x) => !x);
+    if (i >= 0) setTurns(combatId, turns.map((x, j) => x || j === i));
+  };
+  // Nova rodada: todo mundo volta a poder agir.
+  const goToRound = (step, log, freshTurns = false) => {
+    const round = Math.max(1, (enc.round || 1) + step);
+    change((e) => ({
+      round,
+      ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
+      ...(freshTurns && { selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
-
-    // Save encounter state (only store necessary identifiers: id and combatId)
-    setDoc(doc(firestore, "encounters", id), {
-      ...encounter,      
-      name: encounterName,
-      selectedNPCs: combatStatsToSave,
-      round: encounter.round || 1,
-      logs: logs || [],
-      clocks: encounterClocks || [],
-      notes: encounterNotes || [],
-      private: encounter?.private !== false, // Default to private if not set
-    });
-
-    setIsSaveSnackbarOpen(true);
-
-    setIsDirty(false);
+    if (log) addLog(log, round);
+  };
+  const updateParty = (party) => {
+    if (readOnly) return;
+    setEnc((e) => ({ ...e, party }));
+    updateDoc(ref, { party }).catch((e) => console.error(e));
   };
 
-  // Calculate time since last save
-  const minutes = Math.floor((new Date() - lastSaved) / 1000 / 60);
-
-  const timeAgo = lastSaved
-    ? t("combat_sim_last_saved_before") +
-      " " +
-      minutes +
-      " " +
-      t("combat_sim_last_saved_after")
-    : "Not saved yet";
-
-  /* ENCOUNTER NAME EDITING */
-  // Handle Encounter Name Change
-  const handleEncounterNameChange = (event) => {
-    setEncounterName(event.target.value);
-  };
-
-  // Save Encounter Name
-  const handleSaveEncounterName = () => {
-    if (encounterName.trim() === "") {
-      return;
-    }
-    setIsEditing(false);
-
-    if (logEncounterNameUpdated) {
-      // Add log entry
-      addLog("combat_sim_log_encounter_name_updated");
+  /* ---------- PV, PM, condições e Ultima ---------- */
+  const [stat, setStat] = useState(null);
+  const openStat = (type, npc) => !readOnly && setStat({ npc, stat: type });
+  const applyStat = ({ npc, stat: type, delta, type: damage }) => {
+    const hp = type === "HP";
+    const before = hp ? npc.combatStats.currentHp : npc.combatStats.currentMp;
+    const after = Math.max(0, Math.min(hp ? calcHP(npc) : calcMP(npc), before + delta));
+    patchNpc(npc.combatId, hp ? { currentHp: after } : { currentMp: after });
+    const name = npcLabel(npc);
+    const n = Math.abs(delta);
+    if (delta > 0 && s.logNpcHeal) addLog("combat_sim_log_npc_heal", name, n, type);
+    if (delta < 0 && !hp && s.logNpcUsedMp) addLog("combat_sim_log_npc_used_mp", name, n);
+    if (delta < 0 && hp && damage && s.logNpcDamage) addLog("combat_sim_log_npc_damage", name, n, damage);
+    if (delta < 0 && hp && !damage && s.logNpcDamageNoType) addLog("combat_sim_log_npc_damage_no_type", name, n);
+    if (hp && after === 0 && before > 0) {
+      if (s.logNpcFainted) addLog("combat_sim_log_npc_fainted", name);
+      if (s.autoRemoveNPCFaint) removeNpc(npc.combatId, true);
     }
   };
-
-  // Handle Enter key press and blur for saving encounter name
-  const handleKeyPress = (event) => {
-    if (event.key === "Enter") {
-      handleSaveEncounterName();
-    }
+  const toggleStatus = (npc, status) => {
+    const list = npc.combatStats.statusEffects || [];
+    const on = list.includes(status);
+    patchNpc(npc.combatId, { statusEffects: on ? list.filter((x) => x !== status) : [...list, status] });
+    if (on ? s.logStatusEffectRemoved : s.logStatusEffectAdded) addLog(on ? "combat_sim_log_status_effect_removed" : "combat_sim_log_status_effect_added", npcLabel(npc), null, status);
+  };
+  const changeUltima = (step) => {
+    patchNpc(selected.combatId, { ultima: Math.max(0, Math.min(30, (selected.combatStats.ultima || 0) + step)) });
+    if (step < 0 && s.logUsedUltimaPoint) addLog("combat_sim_log_used_ultima_point", npcLabel(selected));
   };
 
-  // Handle Blur for saving encounter name
-  const handleBlur = () => {
-    handleSaveEncounterName();
+  /* ---------- Relógios e anotações ---------- */
+  const [clocksOpen, setClocksOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const clocks = enc?.clocks || [];
+  const logClock = (key, clock, state = clock.state) =>
+    addLog(key, "--isClock--", { name: clock.name, current: (state || []).filter(Boolean).length, max: clock.sections });
+  const setClock = (i, state) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, state } : c)) }));
+  const addClock = (clock) => {
+    change((e) => ({ clocks: [...(e.clocks || []), clock] }));
+    if (s.logClockAdded) logClock("combat_sim_log_clock_added", clock);
+  };
+  const fillClock = (i, state) => {
+    setClock(i, state);
+    if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", clocks[i], state);
+  };
+  const resetClock = (i) => {
+    const state = Array(clocks[i].sections).fill(false);
+    setClock(i, state);
+    if (s.logClockReset) logClock("combat_sim_log_clock_reset", clocks[i], state);
+  };
+  const removeClock = async (i) => {
+    if (s.askBeforeRemoveClock && !(await globalConfirm(t("combat_sim_remove_clock_confirm")))) return;
+    change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }));
+    if (s.logClockRemoved) logClock("combat_sim_log_clock_removed", clocks[i]);
   };
 
-  // Handle Edit Click
-  const handleEditClick = () => {
-    setIsEditing(true);
+  /* ---------- Tela ---------- */
+  const [draft, setDraft] = useState(null); // nome em edição
+  const finishName = () => {
+    const name = draft?.trim();
+    setDraft(null);
+    if (!name || name === enc.name) return;
+    change(() => ({ name }));
+    if (s.logEncounterNameUpdated) addLog("combat_sim_log_encounter_name_updated");
   };
-
-  /* NPC ROUNDS AND TURNS */
-  // Handle Round Increase
-  const handleIncreaseRound = () => {
-    // Increment the round
-    encounter.round += 1;
-    setEncounter({ ...encounter }); // Trigger re-render or state update
-
-    if (logRoundIncrease) {
-      // Add log entry
-      addLog("combat_sim_log_round_increase", encounter.round);
-    }
-  };
-
-  // Handle Round Decrease
-  const handleDecreaseRound = () => {
-    // Decrease the round and prevent negative values
-    encounter.round = Math.max(1, encounter.round - 1);
-    setEncounter({ ...encounter }); // Trigger re-render or state update
-
-    if (logRoundDecrease) {
-      // Add log entry
-      addLog("combat_sim_log_round_decrease", encounter.round);
-    }
-  };
-
-  // Handle Reset Turns
-  const handleResetTurns = () => {
-    // Reset the turns for each selected NPC
-    selectedNPCs.forEach((npc) => {
-      npc.combatStats.turns = npc.combatStats.turns.map(() => false); // Reset all turns
-      handleUpdateNpcTurns(npc.combatId, npc.combatStats.turns);
-    });
-
-    // Increment the round
-    encounter.round += 1;
-    setEncounter({ ...encounter }); // Trigger re-render or state update
-
-    if (logNewRound) {
-      // Add log entry
-      addLog("combat_sim_log_new_round", encounter.round);
-    }
-  };
-
-  // Handle Update NPC Turns
-  const handleUpdateNpcTurns = (combatId, newTurns) => {
-    setSelectedNPCs((prev) =>
-      prev.map((npc) =>
-        npc.combatId === combatId
-          ? { ...npc, combatStats: { ...npc.combatStats, turns: newTurns } }
-          : npc
-      )
-    );
-
-    // Add log entry if new turns have been checked so oldTurns < newTurns
-    const npc = selectedNPCs.find((npc) => npc.combatId === combatId);
-    if (npc) {
-      const oldTurns = npc.combatStats.turns;
-      const newTurnsCount = newTurns.filter((turn) => turn).length;
-      const oldTurnsCount = oldTurns.filter((turn) => turn).length;
-      if (newTurnsCount > oldTurnsCount) {
-        if (logTurnChecked) {
-          addLog(
-            "combat_sim_log_turn_checked",
-            npc.name +
-              (npc?.combatStats?.combatNotes
-                ? "【" + npc.combatStats.combatNotes + "】"
-                : ""),
-            newTurnsCount
-          );
-        }
-      }
-    }
-  };
-
-  // Handle Turns Popover open
-  const handlePopoverOpen = (event, npcId) => {
-    setAnchorEl(event.currentTarget);
-    setPopoverNpcId(npcId);
-  };
-
-  // Handle Turns Popover close
-  const handlePopoverClose = (e) => {
-    e.stopPropagation();
-    setAnchorEl(null);
-    setPopoverNpcId(null);
-  };
-
-  // Determine number of turns based on rank
-  const getTurnCount = (rank) => {
-    if (rank === "soldier" || rank === "champion1" || !rank) return 1;
-    if (rank === "elite") return 2;
-    const match = rank.match(/champion(\d)/);
-    return match ? parseInt(match[1], 10) : 1;
-  };
-
-  // Handle Select NPC from the list of available NPCs
-  const handleSelectNPC = async (npcId) => {
-    if (selectedNPCs.length < 30) {
-      const npc = await getNpc(npcId); // Fetch full NPC data using getNpc
-
-      // Calculate Ultima value only if the NPC is a villain
-      let ultimaValue = null;
-      if (npc.villain === "minor") {
-        ultimaValue = 5;
-      } else if (npc.villain === "major") {
-        ultimaValue = 10;
-      } else if (npc.villain === "superme") {
-        ultimaValue = 15;
-      }
-
-      // Create combatStats object and conditionally add ultima
-      const combatStats = {
-        notes: "",
-        currentHp: calcHP(npc),
-        currentMp: calcMP(npc),
-        ...(ultimaValue !== null && { ultima: ultimaValue }), // Only add ultima if it's not null
-      };
-
-      setSelectedNPCs((prev) => [
-        ...prev,
-        {
-          ...npc,
-          id: npcId,
-          combatId: `${npc.id}-${Date.now()}`,
-          combatStats: combatStats,
-        },
-      ]);
-
-      if (logNpcAdded) {
-        // Add log entry to logs array
-        addLog("combat_sim_log_npc_added", npc.name);
-      }
-    } else {
-      if (window.electron) {
-        window.electron.alert(t("combat_sim_too_many_npcs"));
-      } else {
-        alert(t("combat_sim_too_many_npcs"));
-      }
-    }
-  };
-
-  // Handle Remove NPC from the selected NPCs list
-  const handleRemoveNPC = async (npcCombatId, isAutoRemove = false) => {
-    if (askBeforeRemoveNpc && !isAutoRemove) {
-      const confirmRemove = await globalConfirm(
-        t("combat_sim_remove_npc_confirm")
-      );
-      if (!confirmRemove) return;
-    }
-
-    setSelectedNPCs((prev) =>
-      prev.filter((npc) => npc.combatId !== npcCombatId)
-    );
-    // if selectedNPC is the one removed, set selectedNPC to null
-    if (selectedNPC?.combatId === npcCombatId) {
-      setSelectedNPC(null);
-    }
-
-    // Add log entry to logs array
-    const npc = selectedNPCs.find((npc) => npc.combatId === npcCombatId);
-    if (npc && logNpcRemoved) {
-      addLog(
-        "combat_sim_log_npc_removed",
-        npc.name +
-          (npc?.combatStats?.combatNotes
-            ? "【" + npc.combatStats.combatNotes + "】"
-            : "")
-      );
-    }
-  };
-
-  // Handle Move Up in the selected NPCs list
-  const handleMoveUp = (npcCombatId) => {
-    const index = selectedNPCs.findIndex((npc) => npc.combatId === npcCombatId);
-    if (index > 0) {
-      const updatedNPCs = [...selectedNPCs];
-      const [movedNpc] = updatedNPCs.splice(index, 1);
-      updatedNPCs.splice(index - 1, 0, movedNpc);
-      setSelectedNPCs(updatedNPCs);
-    }
-  };
-
-  // Handle Move Down in the selected NPCs list
-  const handleMoveDown = (npcCombatId) => {
-    const index = selectedNPCs.findIndex((npc) => npc.combatId === npcCombatId);
-    if (index < selectedNPCs.length - 1) {
-      const updatedNPCs = [...selectedNPCs];
-      const [movedNpc] = updatedNPCs.splice(index, 1);
-      updatedNPCs.splice(index + 1, 0, movedNpc);
-      setSelectedNPCs(updatedNPCs);
-    }
-  };
-
-  const handleSortEnd = (sortedNPCs) => {
-    setSelectedNPCs(sortedNPCs);
-  };
-
-  // Handle NPC Click in the selected NPCs list
-  const handleNpcClick = (npcCombatId) => {
-    const npc = selectedNPCs.find((npc) => npc.combatId === npcCombatId);
-    setSelectedNPC(npc); // Set clicked NPC as the selected NPC
-    setSelectedStudy(0);
-  };
-
-  // Handle Study Change
-  const handleStudyChange = (event) => {
-    setSelectedStudy(event.target.value);
-  };
-
-  // Handle Open HP/MP Dialog
-  const handleOpen = (type, npc) => {
-    setStatType(type);
-    setValue("");
-    setDamageType("");
-    setIsGuarding(false);
-    setIsIgnoreResistance(false);
-    setIsIgnoreImmunity(false);
-    setOpen(true);
-    setNpcClicked(npc);
-
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 100);
-  };
-
-  // Handle Close HP/MP Dialog
-  const handleClose = () => {
-    setOpen(false);
-    setNpcClicked(null);
-    setIsHealing(false);
-  };
-
-  // Handle Confirm HP/MP Dialog
-  const handleConfirm = () => {
-    let adjustedValue = 0;
-
-    if (!isHealing && statType === "HP") {
-      adjustedValue = -Number(
-        calculateDamage(npcClicked, value, damageType, isGuarding)
-      );
-    } else {
-      adjustedValue = isHealing ? Number(value) : -Number(value);
-    }
-
-    const updatedNPCs = selectedNPCs.map((npc) => {
-      if (npc.combatId === npcClicked.combatId) {
-        const maxHP = calcHP(npcClicked);
-        const maxMP = calcMP(npcClicked);
-        const newHp = Math.min(
-          Math.max(
-            npc.combatStats.currentHp + (statType === "HP" ? adjustedValue : 0),
-            0
-          ),
-          maxHP
-        );
-        const newMp = Math.min(
-          Math.max(
-            npc.combatStats.currentMp + (statType === "MP" ? adjustedValue : 0),
-            0
-          ),
-          maxMP
-        );
-
-        return {
-          ...npc,
-          combatStats: {
-            ...npc.combatStats,
-            currentHp: statType === "HP" ? newHp : npc.combatStats.currentHp,
-            currentMp: statType === "MP" ? newMp : npc.combatStats.currentMp,
-          },
-        };
-      }
-      return npc;
-    });
-
-    setSelectedNPCs(updatedNPCs);
-
-    if (selectedNPC && selectedNPC.combatId === npcClicked.combatId) {
-      const maxHP = calcHP(npcClicked);
-      const maxMP = calcMP(npcClicked);
-      const newHp = Math.min(
-        Math.max(
-          npcClicked.combatStats.currentHp +
-            (statType === "HP" ? adjustedValue : 0),
-          0
-        ),
-        maxHP
-      );
-      const newMp = Math.min(
-        Math.max(
-          npcClicked.combatStats.currentMp +
-            (statType === "MP" ? adjustedValue : 0),
-          0
-        ),
-        maxMP
-      );
-
-      setSelectedNPC({
-        ...selectedNPC,
-        combatStats: {
-          ...selectedNPC.combatStats,
-          currentHp:
-            statType === "HP" ? newHp : selectedNPC.combatStats.currentHp,
-          currentMp:
-            statType === "MP" ? newMp : selectedNPC.combatStats.currentMp,
-        },
-      });
-    }
-
-    handleClose();
-
-    // log for damage
-    if (
-      adjustedValue < 0 &&
-      statType === "HP" &&
-      damageType !== "" &&
-      logNpcDamage
-    ) {
-      addLog(
-        "combat_sim_log_npc_damage",
-        npcClicked.name +
-          (npcClicked?.combatStats?.combatNotes
-            ? "【" + npcClicked.combatStats.combatNotes + "】"
-            : ""),
-        Math.abs(adjustedValue),
-        damageType
-      );
-    } else if (adjustedValue < 0 && statType === "HP" && logNpcDamageNoType) {
-      addLog(
-        "combat_sim_log_npc_damage_no_type",
-        npcClicked.name +
-          (npcClicked?.combatStats?.combatNotes
-            ? "【" + npcClicked.combatStats.combatNotes + "】"
-            : ""),
-        Math.abs(adjustedValue)
-      );
-    } else if (adjustedValue < 0 && statType === "MP" && logNpcUsedMp) {
-      addLog(
-        "combat_sim_log_npc_used_mp",
-        npcClicked.name +
-          (npcClicked?.combatStats?.combatNotes
-            ? "【" + npcClicked.combatStats.combatNotes + "】"
-            : ""),
-        Math.abs(adjustedValue)
-      );
-    } else if (adjustedValue > 0 && logNpcHeal) {
-      addLog(
-        "combat_sim_log_npc_heal",
-        npcClicked.name +
-          (npcClicked?.combatStats?.combatNotes
-            ? "【" + npcClicked.combatStats.combatNotes + "】"
-            : ""),
-        Math.abs(adjustedValue),
-        statType
-      );
-    }
-
-    // Add log if npc fainted after damage (0.5 seconds delay)
-    if (
-      npcClicked.combatStats.currentHp +
-        (statType === "HP" ? adjustedValue : 0) <=
-      0
-    ) {
-      if (logNpcFainted) {
-        setTimeout(() => {
-          addLog(
-            "combat_sim_log_npc_fainted",
-            npcClicked.name +
-              (npcClicked?.combatStats?.combatNotes
-                ? "【" + npcClicked.combatStats.combatNotes + "】"
-                : "")
-          );
-        }, 200);
-      }
-      if (autoRemoveNPCFaint) {
-        setTimeout(() => {
-          handleRemoveNPC(npcClicked.combatId, true);
-        }, 300);
-      }
-    }
-  };
-
-  // Calculate damage with affinities
-  function calculateDamage(
-    npc,
-    damageValue,
-    damageType = "",
-    isGuarding = false
-  ) {
-    const affinities = npc.affinities || {};
-    const damage = parseInt(damageValue, 10) || 0;
-
-    // Default damage value
-    let finalDamage = damage;
-
-    if (affinities[damageType]) {
-      switch (affinities[damageType]) {
-        case "vu": // Vulnerable (x2)
-          finalDamage = isGuarding ? damage : damage * 2;
-          break;
-        case "rs": // Resistant (x0.5, rounded down)
-          finalDamage = Math.floor(damage * 0.5);
-          break;
-        case "ab": // Absorb (turn damage into healing)
-          finalDamage = -damage;
-          break;
-        case "im": // Immune (no damage)
-          finalDamage = 0;
-          break;
-        default:
-          break;
-      }
-    } else if (isGuarding) {
-      finalDamage = Math.floor(damage * 0.5);
-    }
-
-    if (isGuarding && damageType === "") {
-      finalDamage = Math.floor(damage * 0.5);
-    }
-
-    return finalDamage;
-  }
-
-  // Handle Input Change in HP/MP Dialog
-  const handleChange = (e) => {
-    const inputValue = e.target.value;
-    if (/^\d*$/.test(inputValue)) {
-      setValue(inputValue);
-    }
-  };
-
-  // Handle Submit in HP/MP Dialog
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (value !== "") handleConfirm(isHealing ? Number(value) : -Number(value));
-    else handleClose();
-  };
-
-  // Handle Status Effect Toggle
-  const toggleStatusEffect = (npc, status) => {
-    const updatedStatusEffects = [...(npc.combatStats?.statusEffects || [])];
-
-    // Toggle the status effect (add if not present, remove if present)
-    if (updatedStatusEffects.includes(status)) {
-      const index = updatedStatusEffects.indexOf(status);
-      updatedStatusEffects.splice(index, 1);
-    } else {
-      updatedStatusEffects.push(status);
-    }
-
-    // Update the NPC with the new status effects
-    const updatedNPC = {
-      ...npc,
-      combatStats: {
-        ...npc.combatStats,
-        statusEffects: updatedStatusEffects,
-      },
+  const [drawer, setDrawer] = useState(false);
+  const [width, setWidth] = useState(32);
+  const clampWidth = (w) => Math.max(20, Math.min(50, w));
+  const startResize = (e) => {
+    const x0 = e.clientX;
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const move = (m) => setWidth(clampWidth(width - ((m.clientX - x0) / window.innerWidth) * 100));
+    const stop = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", stop);
+      el.removeEventListener("pointercancel", stop);
     };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", stop);
+    el.addEventListener("pointercancel", stop);
+  };
+  const sheetRef = useRef(null);
+  const [downloadImage] = useDownloadImage(selected?.name || "npc", sheetRef);
 
-    setSelectedNPC(updatedNPC);
+  useEffect(() => {
+    if (enc?.uid) openCharTab({ type: "combat", id, name: enc.name || "Combate" });
+  }, [id, enc?.uid, enc?.name]);
 
-    // Update data in the selectedNPCs list
-    setSelectedNPCs((prev) =>
-      prev.map((npc) =>
-        npc.combatId === updatedNPC.combatId ? updatedNPC : npc
-      )
-    );
+  if (!enc) return loadingSaved || saved ? <Loading /> : <div className="tw py-8"><EmptyState icon={SearchX} title="Encontro não encontrado" description="Ele pode ter sido excluído. Volte à lista para abrir outro." /></div>;
+  if (readOnly && enc.private !== false) return <div className="tw py-8"><EmptyState icon={Lock} title="Este encontro é particular" description="Só quem criou pode abrir." /></div>;
+  if (!source) return <Loading />;
 
-    // Add log entry if status effect is added or removed
-    if (updatedStatusEffects.includes(status)) {
-      if (logStatusEffectAdded) {
-        addLog(
-          "combat_sim_log_status_effect_added",
-          npc.name +
-            (npc?.combatStats?.combatNotes
-              ? "【" + npc.combatStats.combatNotes + "】"
-              : ""),
-          null,
-          status
-        );
-      }
-    } else {
-      if (logStatusEffectRemoved) {
-        addLog(
-          "combat_sim_log_status_effect_removed",
-          npc.name +
-            (npc?.combatStats?.combatNotes
-              ? "【" + npc.combatStats.combatNotes + "】"
-              : ""),
-          null,
-          status
-        );
-      }
+  const party = enc.party || [];
+  const offset = (isMobile ? 195 : 157) + (party.length ? 168 : readOnly ? 0 : 76);
+  const edit = async () => {
+    if (dirty) {
+      if (s.autosaveEnabled) await save(enc);
+      else if (!(await globalConfirm("Há alterações não salvas. Sair mesmo assim?"))) return;
     }
+    navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}` } });
   };
-
-  // Calculate Current Attribute Value based on Status Effects
-  function calcAttr(statusEffect1, statusEffect2, attribute, npc) {
-    // Define the base attribute value (e.g., dexterity)
-    let attributeValue = npc?.attributes?.[attribute] || 6; // Default to 6 if attribute is missing
-
-    // Check in npc.combatStats.statusEffects for the status effects
-    if (npc.combatStats.statusEffects?.includes(statusEffect1)) {
-      attributeValue -= 2;
-    }
-    if (npc.combatStats.statusEffects?.includes(statusEffect2)) {
-      attributeValue -= 2;
-    }
-
-    // Ensure the attribute stays within the defined bounds
-    attributeValue = Math.max(6, Math.min(12, attributeValue));
-
-    return attributeValue;
-  }
-
-  // Handle Ultima Points
-  const handleIncreaseUltima = () => {
-    // update SelectedNPC and selectedNPCs
-    setSelectedNPC((prev) => ({
-      ...prev,
-      combatStats: {
-        ...prev.combatStats,
-        ultima: prev.combatStats.ultima + 1,
-      },
-    }));
-    setSelectedNPCs((prev) =>
-      prev.map((npc) =>
-        npc.combatId === selectedNPC.combatId
-          ? {
-              ...npc,
-              combatStats: {
-                ...npc.combatStats,
-                ultima: npc.combatStats.ultima + 1,
-              },
-            }
-          : npc
-      )
-    );
-  };
-
-  const handleDecreaseUltima = () => {
-    // update SelectedNPC and selectedNPCs
-    setSelectedNPC((prev) => ({
-      ...prev,
-      combatStats: {
-        ...prev.combatStats,
-        ultima: prev.combatStats.ultima - 1,
-      },
-    }));
-    setSelectedNPCs((prev) =>
-      prev.map((npc) =>
-        npc.combatId === selectedNPC.combatId
-          ? {
-              ...npc,
-              combatStats: {
-                ...npc.combatStats,
-                ultima: npc.combatStats.ultima - 1,
-              },
-            }
-          : npc
-      )
-    );
-
-    if (logUseUltimaPoint) {
-      // Add log entry
-      addLog(
-        "combat_sim_log_used_ultima_point",
-        selectedNPC.name +
-          (selectedNPC?.combatStats?.combatNotes
-            ? "【" + selectedNPC.combatStats.combatNotes + "】"
-            : "")
-      );
-    }
-  };
-
-  // NPC Detail width resizing
-  const handleMouseDown = (e) => {
-    isResizing.current = true;
-    startX.current = e.clientX;
-    startWidth.current = npcDetailWidth;
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
-  };
-
-  const handleMouseMove = (e) => {
-    if (!isResizing.current) return;
-
-    const deltaX = e.clientX - startX.current;
-    const newWidth = Math.max(
-      20, // Minimum width is 20%
-      Math.min(50, startWidth.current - (deltaX / window.innerWidth) * 100)
-    );
-    setNpcDetailWidth(newWidth);
-  };
-
-  const handleMouseUp = () => {
-    isResizing.current = false;
-    document.removeEventListener("mousemove", handleMouseMove);
-    document.removeEventListener("mouseup", handleMouseUp);
-  };
-
-  const checkNewTurn = (npcId) => {
-    // Check if the NPC has any turns left, and if so activate the next available turn
-    const npc = selectedNPCs.find((npc) => npc.combatId === npcId);
-    if (npc) {
-      const currentTurns = [...npc.combatStats.turns];
-
-      // Find the index of the first unused turn
-      const nextTurnIndex = currentTurns.findIndex((turn) => !turn);
-
-      // If there's an unused turn, activate only that one
-      if (nextTurnIndex !== -1) {
-        const newTurns = [...currentTurns];
-        newTurns[nextTurnIndex] = true;
-        handleUpdateNpcTurns(npc.combatId, newTurns);
-      }
-    }
-  };
-
-  const handleEditNPC = async () => {
-    if (!selectedNPC) return;
-    if (isDirty) {
-      const confirm = await globalConfirm(
-        "You have unsaved changes. Are you sure you want to leave?"
-      );
-      if (!confirm) return;
-    }
-    // Navigate to the NPC editor at /npc-gallery/:npcId
-    navigate(`/npc-gallery/${selectedNPC.id}`, {
-      state: {
-        from: `/combat-sim/${encounter.id}`,
-      },
-    });
-  };
-
-  const handleSaveClock = (newClock) => {
-    setEncounterClocks([...encounterClocks, newClock]);
-    if (logClockAdded) {
-      addLog("combat_sim_log_clock_added", "--isClock--", {
-        name: newClock.name,
-      });
-    }
-  };
-
-  const handleUpdateClock = (index, newState) => {
-    const updatedClocks = [...encounterClocks];
-    updatedClocks[index] = {
-      ...updatedClocks[index],
-      state: newState,
-    };
-    setEncounterClocks(updatedClocks);
-    if (logClockUpdate) {
-      addLog("combat_sim_log_clock_updated", "--isClock--", {
-        name: updatedClocks[index].name,
-        current: newState.filter(Boolean).length,
-        max: updatedClocks[index].sections,
-      });
-    }
-  };
-
-  const handleRemoveClock = async (index) => {
-    if (askBeforeRemoveClock) {
-      const confirmRemove = await globalConfirm(
-        t("combat_sim_remove_clock_confirm")
-      );
-      if (!confirmRemove) return;
-    }
-
-    const clockName = encounterClocks[index].name;
-    setEncounterClocks(encounterClocks.filter((_, i) => i !== index));
-    if (logClockRemoved) {
-      addLog("combat_sim_log_clock_removed", "--isClock--", {
-        name: clockName,
-      });
-    }
-  };
-
-  const handleResetClock = (index) => {
-    const updatedClocks = [...encounterClocks];
-    updatedClocks[index] = {
-      ...updatedClocks[index],
-      state: new Array(updatedClocks[index].sections).fill(false),
-    };
-    setEncounterClocks(updatedClocks);
-    if (logClockReset) {
-      addLog("combat_sim_log_clock_reset", "--isClock--", {
-        name: updatedClocks[index].name,
-        current: updatedClocks[index].state.filter(Boolean).length,
-        max: updatedClocks[index].sections,
-      });
-    }
-  };
-
-  const handleNotesSave = (newNotes) => {
-    setEncounterNotes(newNotes);
-  };
-
-  // During loading state
-  if (loading || loadingEncounter) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  // If encounter's uuid is different from user's uid and encounter is private, show error message
-  if (isPrivate) {
-    return (
-      <Box sx={{ textAlign: "center", mt: 10 }}>
-        <Typography variant="h5" color="error">
-          {t("combat_sim_encounter_is_private")}
-        </Typography>
-      </Box>
-    );
-  }
-
-  // If encounter is not found
-  if (!encounter) {
-    return (
-      <Box sx={{ textAlign: "center", mt: 10 }}>
-        <Typography variant="h5" color="error">
-          {t("combat_sim_encounter_not_found")}
-        </Typography>
-      </Box>
-    );
-  }
+  const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={addNpc} loading={loadingNpcs} />;
 
   return (
-    <Box
-      sx={{
-        padding: 2,
-        display: "flex",
-        flexDirection: "column",
-        gap: 1,
-        mt: -2,
-      }}
-    >
-      {/* Encounter Name, Save Button and Last Saved Time */}
+    <div className="tw flex flex-col gap-2 sm:px-2">
       <BattleHeader
-        encounterName={encounterName}
-        isEditing={isEditing}
-        handleEditClick={handleEditClick}
-        handleEncounterNameChange={handleEncounterNameChange}
-        handleBlur={handleBlur}
-        handleKeyPress={handleKeyPress}
-        handleSaveState={handleSaveState}
-        timeAgo={timeAgo}
-        round={encounter.round}
-        handleIncreaseRound={handleIncreaseRound}
-        handleDecreaseRound={handleDecreaseRound}
+        encounterName={draft ?? enc.name ?? ""}
+        isEditing={draft !== null}
+        handleEditClick={() => setDraft(enc.name || "")}
+        handleEncounterNameChange={(e) => setDraft(e.target.value)}
+        handleBlur={finishName}
+        handleKeyPress={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        handleSaveState={() => save(enc)}
+        round={enc.round || 1}
+        handleIncreaseRound={() => goToRound(1, s.logRoundIncrease && "combat_sim_log_round_increase")}
+        handleDecreaseRound={() => goToRound(-1, s.logRoundDecrease && "combat_sim_log_round_decrease")}
         isMobile={isMobile}
-        isDifferentUser={isDifferentUser}
-        isAutoSaveEnabled={autosaveEnabled}
-        lastManualSaved={lastSaved}
-        lastAutoSaved={lastAutoSaved}
-        isDirty={isDirty}
+        isDifferentUser={readOnly}
+        isAutoSaveEnabled={s.autosaveEnabled}
+        lastAutoSaved={savedAt}
+        isDirty={dirty}
       />
-
-      {/* Clock Management Dialog */}
-      <CombatSimClocks
-        open={clockDialogOpen}
-        onClose={() => setClockDialogOpen(false)}
-        clocks={encounterClocks}
-        onSave={(newClock) => handleSaveClock(newClock)}
-        onUpdate={(index, newState) => handleUpdateClock(index, newState)}
-        onRemove={(index) => handleRemoveClock(index)}
-        onReset={(index) => handleResetClock(index)}
-        addLog={addLog}
-      />
-
-      <PartyPanel party={party} onChange={updateParty} readOnly={isDifferentUser} />
-
-      {isMobile && (
-        <NpcSelector // NPC Selector
-          isMobile={isMobile}
-          npcDrawerOpen={npcDrawerOpen}
-          setNpcDrawerOpen={setNpcDrawerOpen}
-          npcList={npcList}
-          handleSelectNPC={handleSelectNPC}
-          loading={loadingNpcs}
-        />
-      )}
-
-      {/* Three Columns: NPC Selector, Selected NPCs, NPC Sheet */}
-      <Box
-        sx={{
-          display: "flex",
-          gap: 2,
-          height: isMobile ? `calc(100vh - ${195 + partyHeight}px)` : `calc(100vh - ${157 + partyHeight}px)`,
-          minHeight: 420,
-        }}
-      >
-        {/* NPC Selector */}
-        {!isMobile && !isDifferentUser && (
-          <NpcSelector
-            isMobile={isMobile}
-            npcDrawerOpen={npcDrawerOpen}
-            setNpcDrawerOpen={setNpcDrawerOpen}
-            npcList={npcList}
-            handleSelectNPC={handleSelectNPC}
-          />
-        )}
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            bgcolor: "var(--card)",
-            color: "var(--card-foreground)",
-            border: "1px solid var(--border)",
-            borderRadius: "16px",
-            padding: 1.5,
-            display: "flex",
-            flexDirection: "column",
-            height: "100%",
-          }}
-        >
-          {/* Selected NPCs */}
+      <PartyPanel party={party} onChange={updateParty} readOnly={readOnly} />
+      {isMobile && !readOnly && selector}
+      <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
+        {!isMobile && !readOnly && selector}
+        <section aria-label="NPCs no encontro" className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
           <SelectedNpcs
-            selectedNPCs={selectedNPCs}
-            handleResetTurns={handleResetTurns}
-            handleMoveUp={handleMoveUp}
-            handleMoveDown={handleMoveDown}
-            handleRemoveNPC={handleRemoveNPC}
-            handleUpdateNpcTurns={handleUpdateNpcTurns}
-            handlePopoverOpen={handlePopoverOpen}
-            handlePopoverClose={handlePopoverClose}
-            anchorEl={anchorEl}
-            popoverNpcId={popoverNpcId}
-            getTurnCount={getTurnCount}
-            handleNpcClick={handleNpcClick}
-            handleHpMpClick={(type, npc) => handleOpen(type, npc)}
+            npcs={npcs}
+            selectedId={selectedId}
             isMobile={isMobile}
-            selectedNpcID={selectedNPC?.combatId}
-            isDifferentUser={isDifferentUser}
-            useDragAndDrop={npcReorderingMethod === "dragAndDrop"}
-            onSortEnd={handleSortEnd}
-            onClockClick={() => setClockDialogOpen(true)}
-            onNotesClick={() => setNotesDialogOpen(true)}
+            useDragAndDrop={s.npcReorderingMethod === "dragAndDrop"}
+            onOpen={setSelectedId}
+            onSort={sortNpcs}
+            onRemove={removeNpc}
+            onTurns={setTurns}
+            onStat={openStat}
+            onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+            onClocks={() => setClocksOpen(true)}
+            onNotes={() => setNotesOpen(true)}
           />
-          {/* Combat Log */}
-          {!hideLogs && (
-            <CombatLog
-              isMobile={false}
-              logs={logs}
-              open={logOpen}
-              onToggle={handleLogToggle}
-              clearLogs={clearLogs}
-            />
-          )}
-        </Box>
-        {/* NPC Detail Resize Handle */}
-        {selectedNPC && (
-          <Box
-            sx={{
-              width: "5px",
-              cursor: "ew-resize",
-              backgroundColor: isDarkMode ? "#555" : "#ccc",
-              "&:hover": { backgroundColor: isDarkMode ? "#777" : "#aaa" },
-              marginLeft: -1,
-              marginRight: -2,
-              p: "0 5px",
-              borderRadius: "8px 0 0 8px",
-              display: "flex", // Flexbox to center the icon
-              justifyContent: "center", // Horizontally center the icon
-              alignItems: "center", // Vertically center the icon
+          {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => change(() => ({ logs: [] }))} readOnly={readOnly} />}
+        </section>
+        {selected && !isMobile && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Largura do painel do NPC"
+            aria-valuenow={Math.round(width)}
+            aria-valuemin={20}
+            aria-valuemax={50}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onKeyDown={(e) => {
+              const step = { ArrowLeft: 2, ArrowRight: -2 }[e.key];
+              if (step) setWidth((w) => clampWidth(w + step));
             }}
-            onMouseDown={handleMouseDown}
+            className="-mx-2.5 grid w-3 shrink-0 cursor-ew-resize touch-none place-items-center rounded-full text-muted-foreground/60 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <DragHandle
-              fontSize="small"
-              sx={{
-                color: isDarkMode ? "#ddd" : "#555",
-                transform: "rotate(90deg)", // Rotate the icon by 90 degrees
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            />
-          </Box>
+            <GripVertical className="size-3.5" />
+          </div>
         )}
-        {/* NPC Detail */}
         <NPCDetail
-          selectedNPC={selectedNPC}
-          setSelectedNPC={setSelectedNPC}
-          tabIndex={tabIndex}
-          setTabIndex={setTabIndex}
-          selectedStudy={selectedStudy}
-          handleStudyChange={handleStudyChange}
-          downloadImage={downloadImage}
-          calcHP={calcHP}
-          calcMP={calcMP}
-          handleOpen={handleOpen}
-          toggleStatusEffect={toggleStatusEffect}
-          selectedNPCs={selectedNPCs}
-          setSelectedNPCs={setSelectedNPCs}
-          calcAttr={calcAttr}
-          handleDecreaseUltima={handleDecreaseUltima}
-          handleIncreaseUltima={handleIncreaseUltima}
-          npcRef={ref}
+          npc={selected}
+          settings={s}
           isMobile={isMobile}
+          width={`${width}%`}
+          readOnly={readOnly}
+          onClose={() => setSelectedId(null)}
+          onPatch={(patch) => patchNpc(selected.combatId, patch)}
+          onStat={openStat}
+          onStatus={toggleStatus}
+          onUltima={changeUltima}
+          onEdit={edit}
+          onTurn={markTurn}
           addLog={addLog}
           openLogs={() => setLogOpen(true)}
-          npcDetailWidth={`${npcDetailWidth}%`}
-          checkNewTurn={checkNewTurn}
-          handleEditNPC={handleEditNPC}
+          sheetRef={sheetRef}
+          onDownload={downloadImage}
         />
-      </Box>
-      <DamageHealDialog
-        open={open}
-        handleClose={handleClose}
-        handleSubmit={(e) => handleSubmit(e)}
-        handleChange={(e) => handleChange(e)}
-        statType={statType}
-        npcClicked={npcClicked}
-        typesList={typesList}
-        value={value}
-        setValue={setValue}
-        isHealing={isHealing}
-        setIsHealing={setIsHealing}
-        damageType={damageType}
-        setDamageType={setDamageType}
-        isGuarding={isGuarding}
-        setIsGuarding={setIsGuarding}
-        isIgnoreResistance={isIgnoreResistance}
-        setIsIgnoreResistance={setIsIgnoreResistance}
-        isIgnoreImmunity={isIgnoreImmunity}
-        setIsIgnoreImmunity={setIsIgnoreImmunity}
-        inputRef={inputRef}
+      </div>
+      <DamageHealDialog target={stat} onClose={() => setStat(null)} onApply={applyStat} />
+      <CombatSimClocks
+        open={clocksOpen}
+        onClose={() => setClocksOpen(false)}
+        clocks={clocks}
+        onSave={addClock}
+        onUpdate={fillClock}
+        onRemove={removeClock}
+        onReset={resetClock}
+        onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])}
       />
-      {/* Notes Dialog */}
       <GeneralNotesDialog
-        open={notesDialogOpen}
-        onClose={() => setNotesDialogOpen(false)}
-        onSave={handleNotesSave}
-        notes={encounterNotes}
-        useDragAndDrop={noteReorderingMethod === "dragAndDrop"}
-        maxNotesCount={5} // unlimited in desktop version
-        maxNoteLength={500} // unlimited in desktop version
+        open={notesOpen}
+        onClose={() => setNotesOpen(false)}
+        onSave={(notes) => change(() => ({ notes }))}
+        notes={enc.notes || []}
+        useDragAndDrop={s.noteReorderingMethod === "dragAndDrop"}
+        maxNotesCount={5}
+        maxNoteLength={500}
+        readOnly={readOnly}
       />
-      {/* Save Snackbar to inform user that it has been saved */}
-      {showSaveSnackbar && (
-        <Snackbar
-          open={isSaveSnackbarOpen}
-          autoHideDuration={3000}
-          onClose={() => setIsSaveSnackbarOpen(false)}
-          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        >
-          <Alert
-            onClose={() => setIsSaveSnackbarOpen(false)}
-            severity={"success"}
-            sx={{ width: "100%" }}
-          >
-            {t("combat_sim_log_encounter_saved")}
-          </Alert>
-        </Snackbar>
-      )}
-      {downloadSnackbar}
-    </Box>
+    </div>
   );
-};
+}

@@ -1,301 +1,106 @@
-import React from "react";
-import {
-  Box,
-  Typography,
-  Button,
-  List,
-  ListItem,
-  Divider,
-} from "@mui/material";
-import CasinoIcon from "@mui/icons-material/Casino";
+import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import {
-  DistanceIcon,
-  MeleeIcon,
-  OffensiveSpellIcon,
-  SpellIcon,
-} from "../../icons.jsx";
-import Diamond from "../../Diamond.jsx";
-import { calcPrecision, calcDamage, calcMagic } from "../../../libs/npcs.js";
-import { t } from "../../../translation/translate.jsx";
-import { useCombatSimSettingsStore } from "../../../stores/combatSimSettingsStore.js";
+import { Crosshair, Dices, Sparkles, Sword, X, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { attrShort } from "../../../libs/combat";
+import { damageType } from "../../../libs/damageTypes";
+import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
+import { TypeIcon } from "../../player/stats/types";
 
-const RollsTab = ({
-  selectedNPC,
-  setClickedData,
-  setOpen,
-  handleAttack,
-  handleSpell,
-}) => {
-  const hideLogs = useCombatSimSettingsStore.getState().settings.hideLogs;
-  const autoUseMP = useCombatSimSettingsStore.getState().settings.autoUseMP;
-  const autoRollSpellOneTarget =
-    useCombatSimSettingsStore.getState().settings.autoRollSpellOneTarget;
+const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
+const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-xs">{children}</span>;
 
-  const generateButtonLabel = (attack) => {
-    const attributeMap = {
-      dexterity: "DEX",
-      insight: "INS",
-      might: "MIG",
-      will: "WLP",
-    };
-
-    // Determine the source and correct attribute keys
-    let source, attrKey1, attrKey2;
-
-    if (attack.weapon) {
-      source = attack.weapon;
-      attrKey1 = "att1";
-      attrKey2 = "att2";
-    } else if (attack.spell) {
-      source = attack.spell;
-      attrKey1 = "attr1";
-      attrKey2 = "attr2";
-    } else {
-      source = attack;
-      attrKey1 = "attr1";
-      attrKey2 = "attr2";
-    }
-
-    // Extract attributes
-    const attr1 = source?.[attrKey1];
-    const attr2 = source?.[attrKey2];
-
-    if (!attr1 || !attr2) return "Invalid Attack"; // Handle missing attributes
-
-    const translatedAttribute1 = `${t(attributeMap[attr1])} d${
-      selectedNPC.attributes[attr1]
-    }`;
-    const translatedAttribute2 = `${t(attributeMap[attr2])} d${
-      selectedNPC.attributes[attr2]
-    }`;
-
-    return `【${translatedAttribute1} + ${translatedAttribute2}】`;
-  };
-
-  const damageTypeLabels = {
-    physical: "physical_damage",
-    wind: "air_damage",
-    bolt: "bolt_damage",
-    dark: "dark_damage",
-    earth: "earth_damage",
-    fire: "fire_damage",
-    ice: "ice_damage",
-    light: "light_damage",
-    poison: "poison_damage",
-  };
-
-  const StyledMarkdown = ({ children, ...props }) => {
-    return (
-      <div
-        style={{
-          whiteSpace: "pre-line",
-          display: "inline",
-          margin: 0,
-          padding: 1,
-        }}
-      >
-        <ReactMarkdown
-          {...props}
-          components={{
-            p: (props) => <p style={{ margin: 0, padding: 0 }} {...props} />,
-            ul: (props) => <ul style={{ margin: 0, padding: 0 }} {...props} />,
-            li: (props) => <li style={{ margin: 0, padding: 0 }} {...props} />,
-            strong: (props) => (
-              <strong style={{ fontWeight: "bold" }} {...props} />
-            ),
-            em: (props) => <em style={{ fontStyle: "italic" }} {...props} />,
-          }}
-        >
-          {children}
-        </ReactMarkdown>
-      </div>
-    );
-  };
-
-  const handleSpellClick = (spellData) => {
-    let updatedSpellData = spellData;
-    if (!spellData.maxTargets || spellData.maxTargets === 0) {
-      updatedSpellData = {
-        ...spellData,
-        maxTargets: 1,
-      };
-    }
-
-    setClickedData(updatedSpellData);
-    if (autoRollSpellOneTarget && updatedSpellData.maxTargets === 1) {
-      handleSpell(updatedSpellData);
-    } else {
-      setOpen(true);
-    }
-  };
-
-  // Check if the selected NPC has enough MP to cast the spell for at least 1 target
-  const getHasEnoughMP = (selectedNPC, spellData) => {
-    if (!autoUseMP) return true;
-    const mpCost = spellData.mp;
-    const currentMp = selectedNPC.combatStats.currentMp;
-    return mpCost <= currentMp;
-  };
-
+/** Resultado da última rolagem deste NPC. */
+export function RollResult({ roll, onClose }) {
+  if (!roll) return null;
   return (
-    <List sx={{ width: "100%", bgcolor: "background.paper" }}>
-      {[
-        ...(selectedNPC?.attacks || []).map((attack) => ({
-          type: "Attack",
-          data: attack,
-          extra: attack.special?.length ? attack.special.join("\n\n") : null,
-          icon: attack.range === "distance" ? <DistanceIcon /> : <MeleeIcon />,
-        })),
-        ...(selectedNPC?.weaponattacks || []).map((wattack) => ({
-          type: "Weapon Attack",
-          data: wattack,
-          extra: wattack.special?.length ? wattack.special.join("\n\n") : null,
-          icon:
-            wattack.weapon.range === "distance" ? (
-              <DistanceIcon />
-            ) : (
-              <MeleeIcon />
-            ),
-        })),
-        ...(selectedNPC?.spells || []).map((spell) => ({
-          type: "Spell",
-          data: spell,
-          extra: spell.effect || null,
-          icon: <SpellIcon />,
-        })),
-      ].map(({ type, data, extra, icon }, index) => (
-        <ListItem
-          key={index}
-          sx={{
-            display: "flex",
-            alignItems: "stretch",
-            borderBottom: "1px solid #ddd",
-            py: 1,
-            minHeight: 80,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", minWidth: 25 }}>
-            {icon}
-          </Box>
-          <Divider orientation="vertical" flexItem sx={{ mx: 1, my: -1 }} />
-          <Box sx={{ flexGrow: 1, px: 2 }}>
-            <Typography variant="subtitle1" fontWeight="bold">
-              {data.name}{" "}
-              {type === "Spell" && data.type === "offensive" && (
-                <OffensiveSpellIcon />
-              )}
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                ml: type === "Spell" && data.type !== "offensive" ? 0 : -1,
-              }}
-            >
-              {(type === "Attack" || type === "Weapon Attack") && (
-                <>
-                  <strong>{generateButtonLabel(data)}</strong>
-                  {calcPrecision(data, selectedNPC) > 0 &&
-                    `+${calcPrecision(data, selectedNPC)} `}
-                  {data.type !== "nodmg" && (
-                    <>
-                      <strong>
-                        <Diamond />【
-                        {t("HR") + " + " + calcDamage(data, selectedNPC)}】
-                      </strong>
-                      <span style={{ textTransform: "lowercase" }}>
-                        <StyledMarkdown
-                          allowedElements={["strong"]}
-                          unwrapDisallowed={true}
-                        >
-                          {t(
-                            damageTypeLabels[
-                              type === "Attack" ? data.type : data.weapon.type
-                            ]
-                          )}
-                        </StyledMarkdown>
-                      </span>
-                    </>
-                  )}
-                </>
-              )}
-              {type === "Spell" && (
-                <>
-                  {data.type === "offensive" && (
-                    <>
-                      <strong>{generateButtonLabel(data)}</strong>
-                      {calcMagic(selectedNPC) > 0 &&
-                        `+${calcMagic(selectedNPC)} `}
-                      <Diamond />
-                    </>
-                  )}{" "}
-                  {data.mp} MP <Diamond /> {data.target} <Diamond />{" "}
-                  {data.duration}
-                </>
-              )}
-            </Typography>
-            {extra && (
-              <Box sx={{ maxWidth: "80%", overflowWrap: "break-word" }}>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  component="div"
-                  sx={{ whiteSpace: "pre-wrap", my: -1 }}
-                >
-                  <StyledMarkdown>{extra}</StyledMarkdown>
-                </Typography>
-              </Box>
-            )}
-          </Box>
-          {!hideLogs && (
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "stretch",
-                my: -1,
-                mx: -2,
-              }}
-            >
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={() => {
-                  if (type === "Spell") {
-                    handleSpellClick(data);
-                  } else {
-                    handleAttack(
-                      data,
-                      type === "Attack"
-                        ? "attack"
-                        : type === "Weapon Attack"
-                        ? "weapon"
-                        : "spell"
-                    );
-                  }
-                }}
-                disabled={
-                  type === "Spell" && !getHasEnoughMP(selectedNPC, data)
-                }
-                sx={{
-                  color: "#fff",
-                  minWidth: 40,
-                  width: 40,
-                  height: "100%",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  borderRadius: 0,
-                }}
-              >
-                <CasinoIcon />
-              </Button>
-            </Box>
-          )}
-        </ListItem>
-      ))}
-    </List>
+    <div role="status" className={cn("flex items-center gap-3 rounded-xl border p-3", roll.crit ? "border-emerald-500/50 bg-emerald-500/10" : roll.fumble ? "border-rose-500/50 bg-rose-500/10" : "border-primary/40 bg-primary/5")}>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 break-words text-sm font-semibold">{roll.name}</p>
+        <p className="m-0 text-xs tabular-nums text-muted-foreground">
+          {attrShort(roll.a1)} {roll.d1} + {attrShort(roll.a2)} {roll.d2}{plus(roll.bonus)}
+          {roll.crit && <b className="ml-1.5 text-emerald-700 dark:text-emerald-300">Sucesso crítico</b>}
+          {roll.fumble && <b className="ml-1.5 text-rose-700 dark:text-rose-300">Falha crítica</b>}
+        </p>
+      </div>
+      {roll.damage != null && (
+        <p className="m-0 text-right">
+          <span className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground">Dano {roll.type && <TypeIcon type={roll.type} />}</span>
+          <b className="text-xl tabular-nums">{roll.damage}</b>
+        </p>
+      )}
+      <p className="m-0 text-right">
+        <span className="block text-[11px] text-muted-foreground">Total</span>
+        <b className="text-2xl leading-none tabular-nums">{roll.total}</b>
+      </p>
+      <button type="button" aria-label="Fechar resultado" onClick={onClose} className="-mr-1 grid size-7 place-items-center self-start rounded-md text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
+    </div>
   );
-};
+}
 
-export default RollsTab;
+function SpellTargets({ spell, mp, free, onCast, onCancel }) {
+  const max = Math.max(1, Number(spell.maxTargets) || 1);
+  return (
+    <div className="mt-2 rounded-lg border bg-muted/40 p-2">
+      <p className="m-0 mb-1.5 text-xs text-muted-foreground">Quantos alvos?</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {Array.from({ length: max }, (_, i) => i + 1).map((n) => {
+          const cost = n * (Number(spell.mp) || 0);
+          return <Button key={n} size="sm" variant="outline" disabled={!free && cost > mp} onClick={() => onCast(n)}>{n} <span className="text-xs text-muted-foreground">{cost} PM</span></Button>;
+        })}
+        <Button size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Ataques e feitiços do NPC, cada um com o seu botão de rolar. */
+export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell }) {
+  const [asking, setAsking] = useState(null);
+  const mp = npc.combatStats?.currentMp ?? 0;
+  const items = [
+    ...(npc.attacks || []).map((a, i) => ({ id: `a${i}`, a, name: a.name || "Ataque", far: a.range === "distance", at: [a.attr1, a.attr2], type: a.type, text: a.special?.join("\n\n") })),
+    ...(npc.weaponattacks || []).map((a, i) => ({ id: `w${i}`, a, name: a.name || a.weapon?.name || "Ataque", far: a.weapon?.range === "distance", at: [a.weapon?.att1, a.weapon?.att2], type: a.type || a.weapon?.type, text: a.special?.join("\n\n"), weapon: true })),
+    ...(npc.spells || []).map((a, i) => ({ id: `s${i}`, a, name: a.name || "Feitiço", spell: true, text: a.effect })),
+  ];
+  const magic = calcMagic(npc);
+  const cast = (x, n) => {
+    setAsking(null);
+    onSpell(x.a, n);
+  };
+  if (!items.length) return <p className="m-0 rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Este NPC não tem ataques nem feitiços. Use Editar para criar.</p>;
+  return (
+    <ul className="m-0 space-y-2">
+      {items.map((x) => {
+        const off = x.spell && x.a.type === "offensive";
+        const short = x.spell && autoUseMP && (Number(x.a.mp) || 0) > mp;
+        const one = (Number(x.a.maxTargets) || 1) === 1;
+        const Icon = x.spell ? (off ? Zap : Sparkles) : x.far ? Crosshair : Sword;
+        return (
+          <li key={x.id} className="rounded-xl border bg-background/60 p-3">
+            <div className="flex items-start gap-2.5">
+              <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", off ? "bg-rose-500/15 text-rose-600 dark:text-rose-400" : "bg-primary/15 text-primary")} title={x.spell ? (off ? "Feitiço ofensivo" : "Feitiço") : x.far ? "À distância" : "Corpo a corpo"}><Icon className="size-4" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="m-0 break-words text-sm font-semibold">{x.name}</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {!x.spell && <Chip>【{attrShort(x.at[0])} + {attrShort(x.at[1])}】{plus(calcPrecision(x.a, npc))}</Chip>}
+                  {!x.spell && x.type !== "nodmg" && <Chip>RA + {calcDamage(x.a, npc)} <TypeIcon type={x.type} /> {damageType(x.type)?.label}</Chip>}
+                  {off && <Chip>【{attrShort(x.a.attr1)} + {attrShort(x.a.attr2)}】{plus(magic)}</Chip>}
+                  {x.spell && <Chip><b>{Number(x.a.mp) || 0} PM</b>{one ? "" : ` por alvo, até ${x.a.maxTargets}`}</Chip>}
+                  {x.spell && x.a.target && <Chip>{x.a.target}</Chip>}
+                  {x.spell && x.a.duration && <Chip>{x.a.duration}</Chip>}
+                </div>
+              </div>
+              <Button size="sm" disabled={short} title={short ? "PM insuficientes" : undefined} aria-label={`${x.spell ? "Lançar" : "Rolar"} ${x.name}`} onClick={() => (!x.spell ? onAttack(x.a, x) : one && (autoOneTarget || !off) ? cast(x, 1) : setAsking(asking === x.id ? null : x.id))}>
+                {x.spell ? <Sparkles /> : <Dices />} {x.spell ? "Lançar" : "Rolar"}
+              </Button>
+            </div>
+            {x.text?.trim() && <div className="mt-2 text-sm text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground"><ReactMarkdown>{x.text}</ReactMarkdown></div>}
+            {asking === x.id && <SpellTargets spell={x.a} mp={mp} free={!autoUseMP} onCast={(n) => cast(x, n)} onCancel={() => setAsking(null)} />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

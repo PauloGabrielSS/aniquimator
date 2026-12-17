@@ -1,29 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { closeCharTab } from "../../libs/charTabs";
-import {
-  Button,
-  TextField,
-  Grid,
-  Box,
-  Typography,
-  IconButton,
-  Paper,
-  Tooltip,
-  Snackbar,
-  Alert,
-  Fade,
-  CircularProgress,
-} from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import SettingsIcon from "@mui/icons-material/Settings";
 import Layout from "../../components/Layout";
-import { useTheme } from "@mui/material/styles";
-import CustomHeaderAlt from "../../components/common/CustomHeaderAlt";
 import SettingsDialog from "../../components/combatSim/SettingsDialog";
-import { SportsMartialArts } from "@mui/icons-material";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import PageHeader from "@/components/shell/PageHeader";
+import { toast } from "@/components/shell/toast";
 import { Button as UIButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -37,7 +20,6 @@ import {
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { Clock3, Copy, MoreHorizontal, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2 } from "lucide-react";
-import { useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
@@ -55,27 +37,8 @@ import { useCollectionData } from "@local-db/hooks-firestore";
 const MAX_ENCOUNTERS = 50;
 
 export default function CombatSimulatorEncounters() {
-  const [user, loading, error] = useAuthState(auth);
-  console.debug("user, loading, error", user, loading, error);
-
-  return (
-    <Layout fullWidth={user}>
-      {loading && (
-        <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
-          <CircularProgress />
-        </Box>
-      )}
-      {!loading && !user && (
-        <>
-          <Typography sx={{ my: 1 }}>
-            {t("You must be logged in to use this feature")}
-          </Typography>
-          <SignIn />
-        </>
-      )}
-      {user && <CombatSimEncounters user={user} />}
-    </Layout>
-  );
+  const [user, loading] = useAuthState(auth);
+  return <Layout fullWidth={user}>{user ? <CombatSimEncounters user={user} /> : !loading && <SignIn />}</Layout>;
 }
 
 const CombatSimEncounters = ({ user }) => {
@@ -94,26 +57,6 @@ const CombatSimEncounters = ({ user }) => {
   const npcsById = React.useMemo(() => Object.fromEntries((npcList || []).map((n) => [n.id, n])), [npcList]);
   const [settingsOpen, setSettingsOpen] = useState(false); // State for settings dialog
   const navigate = useNavigate();
-  const theme = useTheme();
-  const isDarkMode = theme.palette.mode === "dark";
-
-  const settingsStore = useCombatSimSettingsStore();
-  const [localSettings, setLocalSettings] = useState({});
-
-  const [notification, setNotification] = useState({
-    open: false,
-    message: "",
-    severity: "success",
-  });
-
-  // Handler to update individual settings
-  const handleSettingChange = useCallback((name, value) => {
-    setLocalSettings((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  }, []);
-
   useEffect(() => {
     if (!loading && encountersList) {
       const sortedEncounters = [...encountersList].sort(
@@ -122,46 +65,6 @@ const CombatSimEncounters = ({ user }) => {
       setEncounters(sortedEncounters);
     }
   }, [encountersList, loading]);
-
-  // Initialize settings
-  useEffect(() => {
-    // Check if settings exist in localStorage with getSettings
-    let persistedSettings = settingsStore.getSettings();
-    if (persistedSettings && Object.keys(persistedSettings).length > 0) {
-      setLocalSettings(persistedSettings);
-    } else if (!settingsStore.isInitialized) {
-      // Only initialize settings if not already initialized
-      settingsStore.initializeSettings();
-      setLocalSettings(settingsStore.getSettings());
-    }
-  }, [settingsStore]);
-
-  // Save settings to the persisted store
-  const handleSaveSettings = useCallback(() => {
-    // Save local settings to the persisted store
-    settingsStore.updateSettings(localSettings);
-
-    setSettingsOpen(false);
-    showNotification(t("combat_sim_settings_saved_successfully"));
-  }, [localSettings, settingsStore, setSettingsOpen]);
-
-  // Close settings dialog without saving changes
-  const handleCloseSettings = useCallback(() => {
-    setSettingsOpen(false);
-
-    // Reset local settings to match store when the user cancels
-    setLocalSettings(settingsStore.settings);
-  }, [settingsStore.settings]);
-
-  // Show notification helper
-  const showNotification = (message, severity = "success") => {
-    setNotification({ open: true, message, severity });
-  };
-
-  // Handle notification close
-  const handleNotificationClose = () => {
-    setNotification((prev) => ({ ...prev, open: false }));
-  };
 
   const handleEncounterNameChange = (event) => {
     setEncounterName(event.target.value);
@@ -184,13 +87,11 @@ const CombatSimEncounters = ({ user }) => {
     // Add doc to firebase
     const docRef = collection(firestore, "encounters");
     try {
-      const res = await addDoc(docRef, newEncounter);
-      console.debug(res);
-      showNotification(t("combat_sim_encounter_created"));
+      await addDoc(docRef, newEncounter);
+      toast.success(t("combat_sim_encounter_created"));
     } catch (e) {
       console.error("Error saving encounter:", e);
-      showNotification(t("combat_sim_error_creating_encounter"), "error");
-      console.debug(e);
+      toast.error(t("combat_sim_error_creating_encounter"));
     }
 
     setEncounterName("");
@@ -207,11 +108,10 @@ const CombatSimEncounters = ({ user }) => {
     try {
       await deleteDoc(docRef);
       closeCharTab(`combat:${id}`);
-      showNotification(t("combat_sim_encounter_deleted"));
+      toast.success(t("combat_sim_encounter_deleted"));
     } catch (e) {
       console.error("Error deleting encounter:", e);
-      showNotification(t("combat_sim_error_deleting_encounter"), "error");
-      console.debug(e);
+      toast.error(t("combat_sim_error_deleting_encounter"));
     }
   };
 
@@ -253,10 +153,10 @@ const CombatSimEncounters = ({ user }) => {
         updatedAt: now,
         uid: user.uid,
       });
-      showNotification("Encontro duplicado");
+      toast.success("Encontro duplicado");
     } catch (e) {
       console.error(e);
-      showNotification(t("combat_sim_error_creating_encounter"), "error");
+      toast.error(t("combat_sim_error_creating_encounter"));
     }
   };
 
@@ -360,34 +260,7 @@ const CombatSimEncounters = ({ user }) => {
         </div>
       )}
 
-      {/* Settings Dialog */}
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={handleCloseSettings}
-        onSave={handleSaveSettings}
-        settings={localSettings}
-        onSettingChange={handleSettingChange}
-        storeSettings={settingsStore.settings}
-        resetToDefaults={settingsStore.resetToDefaults}
-      />
-
-      {/* Notifications */}
-      <Snackbar
-        open={notification.open}
-        autoHideDuration={4000}
-        onClose={handleNotificationClose}
-        TransitionComponent={Fade}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          onClose={handleNotificationClose}
-          severity={notification.severity}
-          variant="filled"
-          sx={{ width: "100%" }}
-        >
-          {notification.message}
-        </Alert>
-      </Snackbar>
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 };

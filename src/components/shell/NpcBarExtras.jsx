@@ -27,7 +27,7 @@ export default function NpcBarExtras() {
         </TooltipTrigger>
         <TooltipContent>Compêndio</TooltipContent>
       </Tooltip>
-      <EditCompendiumModal typeName="spells" open={open} onClose={() => setOpen(false)} onSave={() => {}} />
+      <EditCompendiumModal typeName="spell" open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

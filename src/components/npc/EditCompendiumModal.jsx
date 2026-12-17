@@ -1,310 +1,85 @@
-import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  List,
-  ListItemButton,
-  ListItemText,
-  Typography,
-  IconButton,
-  Select,
-  MenuItem,
-  Divider,
-  Box,
-} from "@mui/material";
-import { useTranslate } from "../../translation/translate";
-import ReactMarkdown from "react-markdown";
-import { Close } from "@mui/icons-material";
-import Diamond from "../Diamond";
-import { OffensiveSpellIcon } from "../icons";
-import { Martial } from "../icons";
-import { npcSpells } from "../../libs/npcSpells";
+import React, { useEffect, useState } from "react";
+import { Plus, Sword, Wand2, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { attrShort } from "../../libs/combat";
 import { npcAttacks } from "../../libs/npcAttacks";
-import attributes from "../../libs/attributes";
-import { CloseBracket, OpenBracket } from "../Bracket";
+import { npcSpells } from "../../libs/npcSpells";
+import { useTranslate } from "../../translation/translate";
+import { Segmented } from "../player/equipment/GearEditor";
+import { SearchBox, norm } from "../player/informations/QuirkPicker";
+import { TypeIcon } from "../player/stats/types";
+import { Markdown } from "@/components/shell/MarkdownField";
 
-const EditCompendiumModal = ({ open, onClose, typeName, onSave }) => {
+const LISTS = { spell: npcSpells, basic: npcAttacks };
+const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs">{children}</span>;
+
+/** Magias e ataques prontos para NPCs. Sem `onSave`, serve só para consulta. */
+export default function EditCompendiumModal({ open, onClose, typeName = "spell", onSave }) {
   const { t } = useTranslate();
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [type, setType] = useState([]);
-  const [selectedType, setSelectedType] = useState(typeName || "spell");
-
-  const damageTypeLabels = {
-    physical: "physical_damage",
-    wind: "air_damage",
-    bolt: "bolt_damage",
-    dark: "dark_damage",
-    earth: "earth_damage",
-    fire: "fire_damage",
-    ice: "ice_damage",
-    light: "light_damage",
-    poison: "poison_damage",
-  };
-
-  // Effect to set the correct type based on selectedType
+  const [kind, setKind] = useState(typeName);
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState(null);
   useEffect(() => {
-    let newType = [];
-    switch (selectedType) {
-      case "spell":
-        newType = npcSpells;
-        break;
-      case "basic":
-        newType = npcAttacks;
-        break;
-      default:
-        newType = [];
-        break;
-    }
-    setType(newType);
-    setSelectedItem(newType.length > 0 ? newType[0] : null);
-  }, [selectedType]);
-
-  // Effect to set the default selectedType when dialog opens
-  useEffect(() => {
-    if (open) {
-      setSelectedType(typeName || "spell");
-    }
+    if (!open) return;
+    setKind(typeName);
+    setQ("");
+    setPicked(null);
   }, [open, typeName]);
-
-  const handleSave = () => {
-    if (selectedItem) {
-      onSave(selectedItem);
-    }
-    onClose();
-  };
-
-  const handleItemClick = (item) => {
-    setSelectedItem(item);
-  };
-
-  const StyledMarkdown = ({ children, ...props }) => {
-    return (
-      <div
-        style={{
-          whiteSpace: "pre-line",
-          display: "inline",
-          margin: 0,
-          padding: 1,
-        }}
-      >
-        <ReactMarkdown
-          {...props}
-          components={{
-            p: (props) => <p style={{ margin: 0, padding: 0 }} {...props} />,
-            ul: (props) => <ul style={{ margin: 0, padding: 0 }} {...props} />,
-            li: (props) => <li style={{ margin: 0, padding: 0 }} {...props} />,
-            strong: (props) => (
-              <strong style={{ fontWeight: "bold" }} {...props} />
-            ),
-            em: (props) => <em style={{ fontStyle: "italic" }} {...props} />,
-          }}
-        >
-          {children}
-        </ReactMarkdown>
-      </div>
-    );
-  };
-  
-  const handleTypeChange = (event) => {
-    setSelectedType(event.target.value);
-  };
-
+  const list = LISTS[kind].filter((x) => !q.trim() || norm(`${x.name} ${x.category || ""}`).includes(norm(q)));
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "80%",
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle sx={{ fontWeight: "bold", fontSize: "1.5rem" }}>
-        <Grid container alignItems="center" justifyContent="space-between">
-          <Grid item xs>
-            <Select
-              value={selectedType}
-              onChange={handleTypeChange}
-              fullWidth
-              displayEmpty
-              inputProps={{ "aria-label": "Select type" }}
-            >
-              <MenuItem value="spell">{t("Spells")}</MenuItem>
-              <MenuItem value="basic">{t("Basic Attacks")}</MenuItem>
-            </Select>
-          </Grid>
-          <Grid item>
-            <IconButton
-              aria-label="close"
-              onClick={onClose}
-              sx={{
-                color: (theme) => theme.palette.grey[500],
-              }}
-            >
-              <Close />
-            </IconButton>
-          </Grid>
-        </Grid>
-      </DialogTitle>
-      <Divider />
-      <DialogContent>
-        <Grid container>
-          <Grid item xs={4} sx={{ maxHeight: "40vh", overflowY: "auto" }}>
-            <List component="nav">
-              {type.map((item, index) => (
-                <ListItemButton
-                  key={index}
-                  onClick={() => handleItemClick(item)}
-                  selected={selectedItem === item}
-                >
-                  <ListItemText
-                    primary={
-                      <>
-                        {item.name}
-                        {item.type === "offensive" && <OffensiveSpellIcon />}
-                        {item.martial === true && <Martial />}
-                      </>
-                    }
-                  />
-                </ListItemButton>
-              ))}
-            </List>
-          </Grid>
-          <Grid
-            item
-            xs={8}
-            sx={{ maxHeight: "40vh", overflowY: "auto", px: 2 }}
-          >
-            {selectedItem && (
-              <div>
-                <Typography variant="h3">
-                  {selectedItem.name}{" "}
-                  {selectedItem.type === "offensive" && <OffensiveSpellIcon />}
-                </Typography>
-                {selectedType === "basic" && (
-                  <>
-                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                      {t(selectedItem.category)}
-                      <Box component="span" mx={1}>
-                        <Diamond />
-                      </Box>
-                      {selectedItem.hands === 1
-                        ? t("One-handed")
-                        : t("Two-handed")}
-                      <Box component="span" mx={1}>
-                        <Diamond />
-                      </Box>
-                      {selectedItem.melee ? t("Melee") : t("Ranged")}
-                    </Typography>
-                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                      <strong>
-                        <OpenBracket />
-                        {selectedItem.attr1 &&
-                          attributes[selectedItem.attr1]?.shortcaps}
-                        {" + "}
-                        {selectedItem.attr2 &&
-                          attributes[selectedItem.attr2]?.shortcaps}
-                        <CloseBracket />
-                      </strong>
-                      <Box component="span" mx={1}>
-                        <Diamond />
-                      </Box>
-                      <strong>
-                        <OpenBracket />
-                        {t("HR")} + {5 + selectedItem.flatdmg}
-                        <CloseBracket />
-                      </strong>{" "}
-                      <span>
-                        <ReactMarkdown
-                          allowedElements={["strong"]}
-                          unwrapDisallowed={true}
-                        >
-                          {t(damageTypeLabels[selectedItem.type])}
-                        </ReactMarkdown>
-                      </span>
-                    </Typography>
-                    <Typography variant="body2">
-                      {selectedItem.specials}
-                    </Typography>
-                  </>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex h-[85vh] flex-col gap-3 sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Compêndio</DialogTitle>
+          <DialogDescription>{onSave ? "Toque em um item para ler e copiar para o NPC." : "Toque em um item para ler."}</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented value={kind} onChange={(v) => { setKind(v); setPicked(null); }} options={[["spell", "Magias"], ["basic", "Ataques básicos"]]} />
+          <div className="min-w-40 flex-1"><SearchBox value={q} onChange={setQ} placeholder="Buscar" /></div>
+        </div>
+        <ul className="m-0 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5">
+          {list.map((x) => {
+            const on = picked === x;
+            const off = x.type === "offensive";
+            const Icon = kind === "basic" ? Sword : off ? Zap : Wand2;
+            return (
+              <li key={x.name + x.category} className={cn("list-none rounded-xl border", on && "border-primary/60 bg-primary/5")}>
+                <button type="button" aria-expanded={on} onClick={() => setPicked(on ? null : x)} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
+                  <Icon className={cn("size-4 shrink-0", off ? "text-rose-600 dark:text-rose-400" : "text-primary")} />
+                  <span className="min-w-0 flex-1 text-sm font-semibold">{x.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{kind === "spell" ? `${x.mp} PM` : x.category}</span>
+                </button>
+                {on && (
+                  <div className="flex flex-col gap-2.5 px-3 pb-3">
+                    <div className="flex flex-wrap gap-1">
+                      {kind === "spell" ? (
+                        <>
+                          <Chip>{x.mp} PM{x.maxTargets !== 1 ? " por alvo" : ""}</Chip>
+                          <Chip>{x.target}</Chip>
+                          <Chip>{x.duration}</Chip>
+                        </>
+                      ) : (
+                        <>
+                          <Chip>【{attrShort(x.attr1)} + {attrShort(x.attr2)}】{x.flathit > 0 ? ` +${x.flathit}` : ""}</Chip>
+                          <Chip>RA + {5 + (x.flatdmg || 0)} <TypeIcon type={x.type} /> {t(x.type)}</Chip>
+                          <Chip>{x.range === "distance" ? "À distância" : "Corpo a corpo"}</Chip>
+                          <Chip>{x.hands === 1 ? "Uma mão" : "Duas mãos"}</Chip>
+                          {x.martial && <Chip>Marcial</Chip>}
+                        </>
+                      )}
+                    </div>
+                    {x.effect && <Markdown>{x.effect}</Markdown>}
+                    {onSave && <Button size="sm" className="self-start" onClick={() => onSave(x)}><Plus /> Colocar no NPC</Button>}
+                  </div>
                 )}
-                {selectedType === "spell" && (
-                  <>
-                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                      {selectedItem.mp}{" "}
-                      {selectedItem.maxTargets !== 1 ? " × " + t("T") : ""}{" "}
-                      {t("MP")}
-                      <Box component="span" mx={1}>
-                        <Diamond />
-                      </Box>
-                      <StyledMarkdown
-                        allowedElements={["strong"]}
-                        unwrapDisallowed={true}
-                      >
-                        {selectedItem.target}
-                      </StyledMarkdown>
-                      <Box component="span" mx={1}>
-                        <Diamond />
-                      </Box>
-                      <StyledMarkdown
-                        allowedElements={["strong"]}
-                        unwrapDisallowed={true}
-                      >
-                        {selectedItem.duration}
-                      </StyledMarkdown>
-                    </Typography>
-                    <StyledMarkdown
-                      allowedElements={["strong"]}
-                      unwrapDisallowed={true}
-                    >
-                      {selectedItem.effect}
-                    </StyledMarkdown>
-                  </>
-                )}
-              </div>
-            )}
-          </Grid>
-        </Grid>
+              </li>
+            );
+          })}
+          {!list.length && <li className="list-none py-8 text-center text-sm text-muted-foreground">Nada com esse nome.</li>}
+        </ul>
       </DialogContent>
-      <Divider />
-      <DialogActions>
-        <Grid container alignItems="center" justifyContent="space-between">
-          <Grid item xs={12} sm="auto">
-            <Typography variant="body2">
-              <strong>Disclaimer:</strong> For personal use only; do not share
-              exported data on official channels.
-            </Typography>
-          </Grid>
-          <Grid item xs={12} sm="auto" container justifyContent="flex-end">
-            <Button
-              disabled
-              variant="contained"
-              color="secondary"
-              sx={{ mr: 1 }}
-            >
-              {t("Export JSON")}
-            </Button>
-            <Button
-              disabled
-              variant="contained"
-              color="secondary"
-              sx={{ mr: 1 }}
-            >
-              {t("Import JSON")}
-            </Button>
-            <Button variant="contained" color="secondary" onClick={handleSave}>
-              {t("Add Item")}
-            </Button>
-          </Grid>
-        </Grid>
-      </DialogActions>
     </Dialog>
   );
-};
-
-export default EditCompendiumModal;
+}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BookOpen, Plus, Sparkles, Sword, Trash2, Wand2 } from "lucide-react";
+import { BookOpen, Plus, Sparkles, Sword, Swords, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { useTranslate } from "../../../translation/translate";
 import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
+import { baseWeapons } from "../../../libs/equip";
 import CompendiumHandler from "../CompendiumHandler";
 import { Field, NativeSelect, Stepper } from "./NpcBasicsForm";
 
@@ -244,6 +245,100 @@ export function NpcAttacksForm({ npc, setNpc }) {
       </ListShell>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="basic" open={compendium} onClose={() => setCompendium(false)} />
     </>
+  );
+}
+
+/* ---------- Ataques com arma ---------- */
+
+/** Ataques que usam uma arma do livro: precisão e dano vêm dela. */
+export function NpcWeaponAttacksForm({ npc, setNpc }) {
+  const { t } = useTranslate();
+  const { update, add, remove, move } = useList(setNpc, "weaponattacks");
+  const list = npc.weaponattacks || [];
+  return (
+    <ListShell
+      icon={Swords}
+      title="Ataques com arma"
+      count={list.length}
+      addLabel="Ataque com arma"
+      onAdd={() => add({ name: "", weapon: baseWeapons[0], type: baseWeapons[0].type, special: [] })}
+      empty="Nenhum ataque com arma. Clique para escolher a primeira."
+    >
+      {list.map((a, i) => {
+        const w = a.weapon || baseWeapons[0];
+        const type = a.type || w.type;
+        const prec = safe(() => calcPrecision(a, npc));
+        return (
+          <ItemCard
+            key={i}
+            onRemove={() => remove(i)}
+            onUp={i > 0 ? () => move(i, -1) : null}
+            onDown={i < list.length - 1 ? () => move(i, 1) : null}
+            preview={
+              <>
+                <Chip>{w.range === "distance" ? "🏹 À distância" : "⚔️ Corpo a corpo"}</Chip>
+                <Chip>
+                  【{short(w.att1)} + {short(w.att2)}】{prec > 0 ? ` +${prec}` : ""}
+                </Chip>
+                {type !== "nodmg" && (
+                  <Chip>
+                    <TypeIcon type={type} /> RA + {safe(() => calcDamage(a, npc))} {t(type)}
+                  </Chip>
+                )}
+                {w.martial && <Chip>Marcial</Chip>}
+              </>
+            }
+          >
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <Field label="Nome">
+                <Input value={a.name || ""} onChange={(e) => update(i, { name: e.target.value })} placeholder={w.name} />
+              </Field>
+              <Field label="Arma">
+                <NativeSelect
+                  value={w.name}
+                  onChange={(name) => {
+                    const weapon = baseWeapons.find((x) => x.name === name);
+                    // O tipo acompanha a arma, a menos que tenha sido trocado à mão.
+                    if (weapon) update(i, { weapon, ...(type === w.type && { type: weapon.type }) });
+                  }}
+                >
+                  {!baseWeapons.some((x) => x.name === w.name) && <option value={w.name}>{w.name}</option>}
+                  {[...new Set(baseWeapons.map((x) => x.category))].map((c) => (
+                    <optgroup key={c} label={t(c)}>
+                      {baseWeapons.filter((x) => x.category === c).map((x) => (
+                        <option key={x.name} value={x.name}>
+                          {x.name} ({short(x.att1)} + {short(x.att2)}{x.prec > 0 ? ` +${x.prec}` : ""}, RA + {x.damage})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </NativeSelect>
+              </Field>
+            </div>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+              <Field label="Dano">
+                <DamageSelect value={type} allowNone t={t} onChange={(v) => update(i, { type: v })} />
+              </Field>
+              <Field label="Bônus de precisão">
+                <Stepper label="precisão" value={Number(a.flathit) || 0} min={-10} max={20} onChange={(v) => update(i, { flathit: v })} />
+              </Field>
+              <Field label="Bônus de dano">
+                <Stepper label="dano" value={Number(a.flatdmg) || 0} min={-20} max={40} onChange={(v) => update(i, { flatdmg: v })} />
+              </Field>
+            </div>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[1fr_auto]">
+              <Field label="Efeito especial" hint="Cada efeito especial custa 1 ponto de habilidade.">
+                <Textarea rows={2} value={a.special?.[0] || ""} onChange={(e) => update(i, { special: e.target.value ? [e.target.value] : [] })} placeholder="Ex.: o alvo fica lento." />
+              </Field>
+              <label className="flex items-center gap-2 self-end pb-2 text-xs text-muted-foreground">
+                <Switch checked={!!a.extraDamage} onCheckedChange={(v) => update(i, { extraDamage: v })} />
+                Dano extra
+              </label>
+            </div>
+          </ItemCard>
+        );
+      })}
+    </ListShell>
   );
 }
 

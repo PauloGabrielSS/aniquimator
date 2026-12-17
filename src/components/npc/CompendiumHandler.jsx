@@ -1,71 +1,19 @@
-import React from 'react';
-import EditCompendiumModal from './EditCompendiumModal';
+import React from "react";
+import { toast } from "@/components/shell/toast";
+import EditCompendiumModal from "./EditCompendiumModal";
 
-const CompendiumHandler = ({ npc, setNpc, typeName, open, onClose }) => {
-  const handleSave = (selectedItem) => {
-    const newState = { ...npc };
-
-    switch (selectedItem.itemType) {
-      case 'spell':
-        if (!newState.spells) {
-          newState.spells = [];
-        }
-        newState.spells.push({
-          itemType: 'spell',
-          name: selectedItem.name,
-          attr1: selectedItem.attr1 || 'dexterity',
-          attr2: selectedItem.attr2 || 'dexterity',
-          type: selectedItem.type || '',
-          damagetype: selectedItem.damagetype || 'physical',
-          mp: selectedItem.mp,
-          maxTargets: selectedItem.maxTargets || 0,
-          target: selectedItem.target,
-          duration: selectedItem.duration,
-          effect: selectedItem.effect,
-          special: selectedItem.special || [],
-        });
-        break;
-
-      case 'basic':
-        if (!newState.attacks) {
-          newState.attacks = [];
-        }
-        let range = 'melee';
-        if (selectedItem.ranged === true) {
-          range = 'distance';
-        } else if (selectedItem.melee === true) {
-          range = 'melee';
-        }
-
-        newState.attacks.push({
-          itemType: 'basic',
-          name: selectedItem.name,
-          range: range,
-          attr1: selectedItem.attr1 || 'dexterity',
-          attr2: selectedItem.attr2 || 'dexterity',
-          type: selectedItem.type,
-          flathit: selectedItem.flathit,
-          flatdmg: selectedItem.flatdmg,
-          special: [],
-        });
-        break;
-
-      default:
-        break;
-    }
-
-    setNpc(newState);
+/** Compêndio que copia a magia ou o ataque escolhido para o NPC. */
+export default function CompendiumHandler({ setNpc, typeName, open, onClose }) {
+  const save = (item) => {
+    const key = item.itemType === "spell" ? "spells" : "attacks";
+    const base = { itemType: item.itemType, name: item.name, attr1: item.attr1 || "dexterity", attr2: item.attr2 || "dexterity", special: [] };
+    const copy =
+      key === "spells"
+        ? { ...base, type: item.type || "", damagetype: item.damagetype || "physical", mp: item.mp, maxTargets: item.maxTargets || 0, target: item.target, duration: item.duration, effect: item.effect, special: item.special || [] }
+        : { ...base, type: item.type, range: item.range === "distance" ? "distance" : "melee", flathit: item.flathit, flatdmg: item.flatdmg };
+    setNpc((p) => ({ ...p, [key]: [...(p[key] || []), copy] }));
+    toast.success(`${item.name} entrou no NPC`);
     onClose();
   };
-
-  return (
-    <EditCompendiumModal
-      open={open}
-      onClose={onClose}
-      typeName={typeName}
-      onSave={handleSave}
-    />
-  );
-};
-
-export default CompendiumHandler;
+  return <EditCompendiumModal open={open} onClose={onClose} typeName={typeName} onSave={save} />;
+}

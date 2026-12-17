@@ -1,6 +1,13 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getDefaultSettings } from '../utility/combatSimSettings';
+
+/** Preferências com os padrões preenchidos (quem nunca abriu as configurações também os recebe). */
+export const useCombatSettings = () => {
+  const settings = useCombatSimSettingsStore((s) => s.settings);
+  return useMemo(() => ({ ...getDefaultSettings(), ...settings }), [settings]);
+};
 
 // Create a store with persistence
 export const useCombatSimSettingsStore = create(
