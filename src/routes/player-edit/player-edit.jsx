@@ -82,6 +82,7 @@ import PlayerTherioforms from "../../components/player/playerSheet/PlayerTheriof
 import PlayerVehicle from "../../components/player/playerSheet/PlayerVehicle";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
+import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
 import { useSheetViewers } from "@local-db/views";
 import PlayerDeck from "../../components/player/playerSheet/PlayerDeck.jsx";
@@ -231,6 +232,7 @@ export default function PlayerEdit() {
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
   const { isUpdated } = useAutoSave(ref, player, playerTemp, setPlayerTemp, isOwner);
   // Zênites recebidos e itens recusados voltam sozinhos para a ficha.
+  useGroupMoments(playerTemp, setPlayerTemp, isOwner && !!playerTemp, myGroups);
   useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !!playerTemp);
 
   // Warn user when leaving the page with unsaved changes
@@ -408,7 +410,8 @@ export default function PlayerEdit() {
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (
         <>
-        <div className="tw mb-2 flex justify-end">
+        <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
+          {isOwner && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} />}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
           </UiButton>

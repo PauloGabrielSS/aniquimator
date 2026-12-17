@@ -24,6 +24,7 @@
 //   POST   /api/groups/:id/transfer            -> { uid } passa o posto de mestre
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
+//   POST   /api/groups/:id/moment              -> { kind: scene|rest|session } o mestre encerra para a mesa
 //   DELETE /api/groups/:id/effects/:effectId   -> remove efeito (quem aplicou, dono do alvo ou mestre)
 //
 // Privacidade: personagens e NPCs só aparecem para o dono e para quem está
@@ -39,6 +40,7 @@ import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
+import { MOMENT_KINDS, endsAt } from "./moments.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
@@ -470,6 +472,17 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         await groups.setEffects(id, list.filter((x) => x.id !== p[2]));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
+    }
+
+    // /api/groups/:id/moment  POST {kind} -> o mestre marca fim da cena, descanso ou fim
+    // da sessão. Cada ficha se ajusta no aparelho do dono; aqui saem os efeitos do grupo.
+    if (p[1] === "moment" && p.length === 2 && method === "POST") {
+      const group = await loadGroup(id, user, { owner: true });
+      const { kind } = await readJson(req);
+      if (!MOMENT_KINDS.includes(kind)) throw httpError(400, "Momento desconhecido.");
+      const list = Array.isArray(group.effects) ? group.effects : [];
+      await groups.setMoment(id, { [kind]: Date.now() }, list.filter((e) => !endsAt(e.duration, kind)));
+      return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
     }
 
     // /api/groups/:id/roll  -> manda a rolagem para o canal do Discord do grupo

@@ -204,6 +204,13 @@ export function effectsOn(groups, charId) {
   return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** O mestre marca fim da cena ("scene"), descanso ("rest") ou fim da sessão ("session"). */
+export async function markMoment(groupId, kind) {
+  const res = await api("POST", `/api/groups/${enc(groupId)}/moment`, { kind });
+  upsertLocal(res.group);
+  return res.group;
+}
+
 /** Você é mestre de algum grupo em que este personagem está? */
 export function isMasterOf(groups, character) {
   const ids = Array.isArray(character?.groups) ? character.groups : [];

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import NumberField from "./NumberField";
 import SpecialCounters from "./SpecialCounters";
 import PotionShop from "./PotionShop";
+import { applyMoment } from "../../../libs/moments";
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
@@ -59,27 +60,7 @@ export default function PlayerControls({ player, setPlayer }) {
       },
     }));
 
-  const rest = () =>
-    setPlayer((p) => ({
-      ...p,
-      stats: {
-        ...p.stats,
-        hp: { ...p.stats.hp, current: p.stats.hp.max },
-        mp: { ...p.stats.mp, current: p.stats.mp.max },
-      },
-      // Benefícios de acampamento valem só até o próximo descanso.
-      selfEffects: (p.selfEffects || []).filter((e) => e.kind !== "camp"),
-      // Descansar também cura todas as condições (Livro Básico, p. 90).
-      statuses: {
-        ...(p.statuses || {}),
-        slow: false,
-        dazed: false,
-        weak: false,
-        shaken: false,
-        enraged: false,
-        poisoned: false,
-      },
-    }));
+  const rest = () => setPlayer((p) => applyMoment(p, "rest"));
 
   const setFabula = (v) =>
     setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, Math.min(9999, v)) } }));
@@ -112,7 +93,7 @@ export default function PlayerControls({ player, setPlayer }) {
               <BedDouble /> Descansar
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Recupera todos os PV e PM e cura todas as condições (PI não voltam).</TooltipContent>
+          <TooltipContent>Recupera todos os PV e PM e cura todas as condições (PI não voltam). Também encerra a cena e libera as habilidades de uma vez por descanso.</TooltipContent>
         </Tooltip>
       </header>
 

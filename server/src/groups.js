@@ -52,7 +52,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -107,6 +107,7 @@ const SQL = {
     FROM docs d
     WHERE d.collection = 'player-personal' AND NOT d.deleted
       AND jsonb_typeof(d.data->'groups') = 'array' AND d.data->'groups' ? $1`,
+  setMoment: `UPDATE groups SET moments = moments || $2::jsonb, effects = $3::jsonb, updated_at = $4 WHERE id = $1 RETURNING id`,
   setEffects: `UPDATE groups SET effects = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
@@ -233,6 +234,8 @@ export function createGroupStore(pool, docsSql) {
           // Ícones de status dos personagens visíveis a todos, salvo se o mestre esconder.
           hideStatuses: !!g.hide_statuses,
           features: fullFeatures(g.features),
+          // Última vez que o mestre marcou fim da cena, descanso e fim da sessão.
+          moments: g.moments || {},
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -466,6 +469,10 @@ export function createGroupStore(pool, docsSql) {
     async charInGroup(charId, groupId) {
       const { rows } = await q(SQL.charInGroup, [charId, groupId]);
       return rows[0] || null;
+    },
+
+    async setMoment(groupId, moment, effects) {
+      await q(SQL.setMoment, [groupId, JSON.stringify(moment), JSON.stringify(effects), now()]);
     },
 
     async setEffects(groupId, effects) {

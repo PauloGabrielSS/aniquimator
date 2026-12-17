@@ -1,3 +1,4 @@
+import RareErrataNotice from "./RareErrataNotice";
 import React, { useRef } from "react";
 import { useTheme } from "@mui/material/styles";
 import { useTranslate } from "../../../translation/translate";
@@ -357,6 +358,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
 
   return (
     <>
+      <RareErrataNotice player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
       <EquipmentInventory
         player={player}
         setPlayer={setPlayer}

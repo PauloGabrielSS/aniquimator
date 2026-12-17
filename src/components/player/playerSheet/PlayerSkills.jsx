@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crown, LayoutGrid, List, Search, Send, Swords } from "lucide-react";
+import { Check, ChevronDown, Crown, LayoutGrid, List, RotateCcw, Search, Send, Swords } from "lucide-react";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -13,7 +13,9 @@ import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { skillTargets } from "../../../libs/skillTargets";
 import heroicSkills from "../../../libs/heroicSkills";
-import { skillLimit } from "../../../libs/skillLimits";
+import { LIMITS, skillLimit } from "../../../libs/skillLimits";
+import { canTrack, isUsed, toggleUse } from "../../../libs/moments";
+import { Button } from "@/components/ui/button";
 import TargetBadges, { LimitLegend } from "../TargetBadges";
 
 function LevelPips({ value, max }) {
@@ -88,6 +90,26 @@ function skillInfo(skill, t) {
 const SkillGlyph = ({ skill, className }) =>
   skill.heroic ? <Crown className={cn("shrink-0 text-amber-500", className)} /> : <SkillIcon skillName={skill.skillName} className={cn("text-primary", className)} />;
 
+/** Marca a habilidade limitada como usada, ou libera de novo. */
+export function UseToggle({ skill, limit, player, setPlayer, full }) {
+  if (!canTrack(limit)) return null;
+  const used = isUsed(player, skill);
+  if (!setPlayer) return used ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Usada</span> : null;
+  return (
+    <Button
+      size="sm"
+      variant={used ? "secondary" : "outline"}
+      aria-pressed={used}
+      title={used ? "Marcar como disponível de novo" : `${LIMITS[limit.key]}: marcar que já usou`}
+      className={cn("shrink-0", !full && "h-7 px-2 text-xs")}
+      onClick={() => toggleUse(setPlayer, skill, limit)}
+    >
+      {used ? <RotateCcw className="size-3" /> : <Check className="size-3" />}
+      <span className={cn(!full && "max-sm:sr-only")}>{used ? "Usada" : full ? "Marcar como usada" : "Usar"}</span>
+    </Button>
+  );
+}
+
 function SkillDetail({ skill, info, allies, player, setPlayer }) {
   const { name, desc, targets, limit } = info;
   const shownAllies = targets.ally ? allies || [] : [];
@@ -132,7 +154,7 @@ function SkillArt({ skill, name, cls, className, iconClass = "size-14" }) {
 }
 
 /** Carta de habilidade: arte, nome, nível, resumo e alvos. Clicar abre a descrição inteira. */
-function SkillCard({ skill, info, cls, onOpen }) {
+function SkillCard({ skill, info, cls, onOpen, used }) {
   const { name, desc, targets, limit } = info;
   return (
     <button
@@ -144,7 +166,8 @@ function SkillCard({ skill, info, cls, onOpen }) {
       )}
     >
       <span className="relative block w-full">
-        <SkillArt skill={skill} name={name} cls={cls} className="h-24 w-full" />
+        <SkillArt skill={skill} name={name} cls={cls} className={cn("h-24 w-full", used && "grayscale")} />
+        {used && <span className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-black uppercase tracking-[0.2em] text-white">Usada</span>}
         <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">{levelText(skill)}</span>
       </span>
       <span className="flex w-full flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
@@ -167,7 +190,7 @@ function SkillCards({ skills, cls, t, ...rest }) {
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-3">
         {skills.map((s, i) => (
           <li key={`${s.skillName}-${i}`}>
-            <SkillCard skill={s} info={skillInfo(s, t)} cls={cls} onOpen={() => setPicked(s.skillName)} />
+            <SkillCard skill={s} info={skillInfo(s, t)} cls={cls} used={isUsed(rest.player, s)} onOpen={() => setPicked(s.skillName)} />
           </li>
         ))}
       </ul>
@@ -184,6 +207,9 @@ function SkillCards({ skills, cls, t, ...rest }) {
                 </div>
               </DialogDescription>
               <SkillDetail skill={open} info={info} {...rest} />
+              <div className="mt-3 flex justify-end empty:hidden">
+                <UseToggle skill={open} limit={info.limit} player={rest.player} setPlayer={rest.setPlayer} full />
+              </div>
             </div>
           </DialogContent>
         )}
@@ -196,18 +222,20 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
   const [open, setOpen] = useState(false);
   const info = skillInfo(skill, t);
   const { name, targets, limit } = info;
+  const used = isUsed(player, skill);
   return (
     <li className={cn("overflow-hidden rounded-xl border transition-colors", open ? "border-primary/40 bg-background/70" : "bg-background/40")}>
+      <div className="flex items-center pr-2">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50"
+        className={cn("flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50", used && "opacity-50 grayscale")}
       >
         <SkillGlyph skill={skill} className="size-6" />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-semibold">{name}</span>
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
             <TargetBadges targets={targets} limit={limit} />
             {skill.heroic && (
               <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
@@ -227,6 +255,8 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
+      <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
+      </div>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div

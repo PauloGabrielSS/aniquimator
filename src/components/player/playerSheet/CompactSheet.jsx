@@ -13,6 +13,8 @@ import { ClassBadge } from "../../../libs/classIcons";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { skillLimit } from "../../../libs/skillLimits";
 import TargetBadges from "../TargetBadges";
+import { isUsed } from "../../../libs/moments";
+import { UseToggle } from "./PlayerSkills";
 import { TypeIcon } from "../stats/types";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
 import { GambleTable } from "../spells/SpellEntropistGamble";
@@ -86,7 +88,7 @@ function Block({ icon: Icon, title, aside, children }) {
 }
 
 /** Linha única: nome, resumo e ação; o resto abre ao clicar. */
-function Row({ icon, title, tags, meta, action, children, forceOpen }) {
+function Row({ icon, title, tags, meta, action, children, forceOpen, dim }) {
   const [open, setOpen] = useState(false);
   const shown = forceOpen || open;
   const has = !!children;
@@ -98,7 +100,7 @@ function Row({ icon, title, tags, meta, action, children, forceOpen }) {
           disabled={!has}
           aria-expanded={has ? shown : undefined}
           onClick={() => setOpen((v) => !v)}
-          className={cn("flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left outline-none", has && "hover:bg-muted/40 focus-visible:bg-muted/50")}
+          className={cn("flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left outline-none", has && "hover:bg-muted/40 focus-visible:bg-muted/50", dim && "opacity-50 grayscale")}
         >
           <span className="grid size-5 shrink-0 place-items-center text-muted-foreground">{icon}</span>
           <span className="min-w-0 flex-1">
@@ -206,8 +208,8 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
       const own = c.isHomebrew === undefined ? true : c.isHomebrew;
       const list = (c.skills || [])
         .filter((s) => s.currentLvl > 0)
-        .map((s, i) => ({ key: `${c.name}-${i}`, raw: s.skillName, name: own ? s.skillName : t(s.skillName), desc: own ? s.description : t(s.description), lvl: s.currentLvl, max: s.maxLvl, cls: c.name, limit: skillLimit({ ...s, isHomebrew: own }, own ? s.description : t(s.description)) }));
-      if (c.heroic?.name) list.push({ key: `${c.name}-heroic`, name: c.heroic.name, desc: c.heroic.description, heroic: true, cls: c.name, limit: skillLimit({ skillName: c.heroic.name, heroic: true }, c.heroic.description) });
+        .map((s, i) => ({ key: `${c.name}-${i}`, raw: s.skillName, skill: { skillName: s.skillName }, name: own ? s.skillName : t(s.skillName), desc: own ? s.description : t(s.description), lvl: s.currentLvl, max: s.maxLvl, cls: c.name, limit: skillLimit({ ...s, isHomebrew: own }, own ? s.description : t(s.description)) }));
+      if (c.heroic?.name) list.push({ key: `${c.name}-heroic`, name: c.heroic.name, desc: c.heroic.description, heroic: true, skill: { skillName: c.heroic.name, heroic: true }, cls: c.name, limit: skillLimit({ skillName: c.heroic.name, heroic: true }, c.heroic.description) });
       return list;
     })
     .filter((s) => hit(s.name, s.desc, t(s.cls)));
@@ -521,6 +523,8 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                   title={s.name}
                   tags={<>{!s.heroic && s.max > 1 && <Tag>NH {s.lvl}</Tag>}<TargetBadges limit={s.limit} /></>}
                   meta={`${t(s.cls)}${s.heroic ? " · Heroica" : ""}`}
+                  dim={isUsed(player, s.skill)}
+                  action={<UseToggle skill={s.skill} limit={s.limit} player={player} setPlayer={isEditMode ? setPlayer : undefined} />}
                 >
                   {String(s.desc || "").trim() ? <Text>{s.desc}</Text> : null}
                 </Row>

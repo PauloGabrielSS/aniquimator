@@ -6,6 +6,9 @@ import {
   Copy,
   Crown,
   EyeOff,
+  BedDouble,
+  CalendarCheck,
+  Clapperboard,
   Eye,
   Sparkles,
   LogOut,
@@ -68,6 +71,7 @@ import {
   transferMaster,
   useGroupsPolling,
   removeGroupEffect,
+  markMoment,
   useGroupPresence,
   removeCharacterFromGroup,
   createDiscordCode,
@@ -506,6 +510,35 @@ export default function GroupPage() {
         </TabsContent>
 
         <TabsContent value="characters" className="pt-4">
+          {group.isOwner && allChars.length > 0 && (
+            <section className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
+              <div className="min-w-48 flex-1">
+                <h2 className="text-sm font-semibold">Encerrar para a mesa</h2>
+                <p className="text-xs text-muted-foreground">Vale para todas as fichas do grupo. As que estiverem fechadas se ajustam quando o dono abrir.</p>
+              </div>
+              {(
+                [
+                  ["scene", "Fim da cena", Clapperboard, "As habilidades de uma vez por cena ou conflito voltam, e acabam os efeitos que duram até o fim da cena, inclusive Arcanos, transformações e contadores de cena."],
+                  ["rest", "Descanso", BedDouble, "Todos recuperam PV e PM, curam as condições e recebem de volta as habilidades de uma vez por descanso. A cena também é encerrada."],
+                  ["session", "Fim da sessão", CalendarCheck, "A cena é encerrada e as habilidades de uma vez por sessão voltam."],
+                ] as const
+              ).map(([kind, label, Icon, text]) => (
+                <Button
+                  key={kind}
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    ask(`${label} para toda a mesa?`, `${text} Cada jogador vê um aviso na ficha.`, async () => {
+                      await markMoment(group.id, kind);
+                      toast.success(`${label}: marcado para a mesa`);
+                    })
+                  }
+                >
+                  <Icon /> {label}
+                </Button>
+              ))}
+            </section>
+          )}
           {effects.length > 0 && (
             <section className="mb-4 rounded-2xl border bg-card p-4">
               <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
