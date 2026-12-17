@@ -2,20 +2,19 @@ import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crown, LayoutGrid, List, Search, Send, Swords } from "lucide-react";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
-import { Tooltip as TooltipPrimitive } from "@animate-ui/react/primitives/radix-ui";
-import { Tooltip, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
-import { ClassBadge } from "../../../libs/classIcons";
+import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { skillTargets } from "../../../libs/skillTargets";
 import heroicSkills from "../../../libs/heroicSkills";
 import { skillLimit } from "../../../libs/skillLimits";
-import TargetBadges, { LimitLegend, MiniMarks } from "../TargetBadges";
+import TargetBadges, { LimitLegend } from "../TargetBadges";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
@@ -110,72 +109,85 @@ const initials = (name) => {
   return ((w[0]?.[0] || String(name || "?")[0]) + (w[1]?.[0] || "")).toUpperCase();
 };
 
-/** Quadradinho só com o ícone: a descrição aparece ao passar o mouse e abre ao clicar. */
-function SkillTile({ skill, info, selected, onSelect }) {
-  const { name, desc, targets, limit } = info;
+/** Arte da carta: cor da classe (dourado nas Heroicas) com o ícone da habilidade. */
+function SkillArt({ skill, name, cls, className, iconClass = "size-14" }) {
+  const color = skill.heroic ? "#d97706" : classColor(cls) || "var(--primary)";
+  const Glyph = ({ className: c }) => (skill.heroic ? <Crown aria-hidden className={c} /> : <SkillIcon skillName={skill.skillName} className={c} />);
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={name}
-          aria-expanded={selected}
-          onClick={onSelect}
-          className={cn(
-            "relative grid size-16 place-items-center rounded-xl border pb-3 outline-none transition-colors hover:border-primary/60 hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring",
-            selected ? "border-primary bg-primary/10" : skill.heroic ? "border-amber-500/50 bg-amber-500/5" : "bg-background/40"
-          )}
-        >
-          {skill.isHomebrew && !skill.heroic ? (
-            // Habilidade própria não tem desenho: as iniciais evitam ícones iguais.
-            <span className="text-lg font-bold text-primary">{initials(name)}</span>
-          ) : (
-            <SkillGlyph skill={skill} className="size-8" />
-          )}
-          {!skill.heroic && <span className="absolute left-1 top-0.5 text-[10px] font-bold tabular-nums text-muted-foreground">{skill.currentLvl}</span>}
-          <MiniMarks targets={targets} limit={limit} />
-        </button>
-      </TooltipTrigger>
-      <TooltipPrimitive.Portal>
-        <TooltipPrimitive.Content
-          sideOffset={6}
-          collisionPadding={12}
-          className={cn("tw z-[1200] w-80 max-w-[90vw] rounded-xl border bg-popover p-3 text-left text-sm text-popover-foreground shadow-lg", selected && "hidden")}
-        >
-          <p className="flex items-baseline gap-2">
-            <b className="min-w-0 flex-1">{name}</b>
-            <span className="text-[11px] text-muted-foreground">{levelText(skill)}</span>
-          </p>
-          <TargetBadges targets={targets} limit={limit} labeled className="my-2" />
-          <div className="line-clamp-[14]">{desc?.trim() ? <Markdown className="text-xs text-foreground/90">{desc}</Markdown> : "Sem descrição."}</div>
-        </TooltipPrimitive.Content>
-      </TooltipPrimitive.Portal>
-    </Tooltip>
+    <span
+      className={cn("relative grid shrink-0 place-items-center overflow-hidden text-white", className)}
+      style={{ background: `radial-gradient(circle at 50% 35%, color-mix(in oklab, ${color} 78%, white), ${color} 45%, color-mix(in oklab, ${color} 45%, black))` }}
+    >
+      {skill.isHomebrew && !skill.heroic ? (
+        // Habilidade própria não tem desenho: as iniciais evitam cartas iguais.
+        <span className="text-3xl font-black drop-shadow-md">{initials(name)}</span>
+      ) : (
+        <>
+          <Glyph className="absolute -bottom-6 -right-5 size-28 opacity-15" />
+          <Glyph className={cn("relative drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]", iconClass)} />
+        </>
+      )}
+    </span>
   );
 }
 
-/** Habilidades de uma classe em ícones, com a escolhida aberta embaixo. */
-function SkillTiles({ skills, t, ...rest }) {
+/** Carta de habilidade: arte, nome, nível, resumo e alvos. Clicar abre a descrição inteira. */
+function SkillCard({ skill, info, cls, onOpen }) {
+  const { name, desc, targets, limit } = info;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 bg-background/60 text-left shadow-sm outline-none transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        skill.heroic ? "border-amber-500/70" : "border-border hover:border-primary/60"
+      )}
+    >
+      <span className="relative block w-full">
+        <SkillArt skill={skill} name={name} cls={cls} className="h-24 w-full" />
+        <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">{levelText(skill)}</span>
+      </span>
+      <span className="flex w-full flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
+        <span className="text-sm font-bold leading-tight">{name}</span>
+        {!skill.heroic && <LevelPips value={skill.currentLvl} max={skill.maxLvl} />}
+        <span className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">{plain(desc) || "Sem descrição."}</span>
+        <TargetBadges targets={targets} limit={limit} labeled className="mt-auto pt-1.5" />
+      </span>
+    </button>
+  );
+}
+
+/** Habilidades de uma classe em cartas; a escolhida abre numa janela. */
+function SkillCards({ skills, cls, t, ...rest }) {
   const [picked, setPicked] = useState(null);
   const open = skills.find((s) => s.skillName === picked);
   const info = open && skillInfo(open, t);
   return (
     <>
-      <div className="flex flex-wrap gap-3">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-3">
         {skills.map((s, i) => (
-          <SkillTile key={`${s.skillName}-${i}`} skill={s} info={skillInfo(s, t)} selected={s === open} onSelect={() => setPicked((p) => (p === s.skillName ? null : s.skillName))} />
+          <li key={`${s.skillName}-${i}`}>
+            <SkillCard skill={s} info={skillInfo(s, t)} cls={cls} onOpen={() => setPicked(s.skillName)} />
+          </li>
         ))}
-      </div>
-      {open && (
-        <div key={open.skillName} className="mt-3 rounded-xl border border-primary/40 bg-background/70 p-3">
-          <div className="mb-2 flex items-center gap-2">
-            <SkillGlyph skill={open} className="size-6" />
-            <h4 className="min-w-0 flex-1 text-sm font-semibold">{info.name}</h4>
-            {open.heroic ? <span className="text-xs text-muted-foreground">Heroica</span> : <LevelPips value={open.currentLvl} max={open.maxLvl} />}
-          </div>
-          <SkillDetail skill={open} info={info} {...rest} />
-        </div>
-      )}
+      </ul>
+      <Dialog open={!!open} onOpenChange={(v) => !v && setPicked(null)}>
+        {open && (
+          <DialogContent className="tw flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:text-white">
+            <SkillArt skill={open} name={info.name} cls={cls} className="h-28 w-full" iconClass="size-16" />
+            <div className="min-h-0 overflow-y-auto p-5">
+              <DialogTitle className="text-lg font-bold leading-tight">{info.name}</DialogTitle>
+              <DialogDescription asChild>
+                <div className="mb-3 mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                  {t(cls)} · {levelText(open)}
+                  {!open.heroic && <LevelPips value={open.currentLvl} max={open.maxLvl} />}
+                </div>
+              </DialogDescription>
+              <SkillDetail skill={open} info={info} {...rest} />
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </>
   );
 }
@@ -236,13 +248,13 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
 const VIEW_KEY = "skillsView";
 const readView = () => {
   try {
-    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "icons";
+    return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "list";
   } catch {
-    return "icons";
+    return "list";
   }
 };
 
-/** Habilidades aprendidas (e Heroicas), agrupadas por classe, em ícones ou em lista. */
+/** Habilidades aprendidas (e Heroicas), agrupadas por classe, em lista ou em cartas. */
 export default function PlayerSkills({ player, setPlayer, isEditMode }) {
   const canSelf = isEditMode && setPlayer ? setPlayer : undefined;
   const { t } = useTranslate();
@@ -292,7 +304,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
     <SectionCard
       icon={Swords}
       title="Habilidades"
-      subtitle={`${total} habilidade${total === 1 ? "" : "s"} · ${view === "icons" ? "passe o mouse ou clique" : "clique"} para ver a descrição`}
+      subtitle={`${total} habilidade${total === 1 ? "" : "s"} · clique para ver a descrição`}
       action={
         <div className="flex items-center gap-2">
           {total > 6 && (
@@ -308,7 +320,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
           </label>
         )}
           <div className="flex rounded-lg border p-0.5" role="group" aria-label="Como mostrar as habilidades">
-            {[["icons", "Só ícones", LayoutGrid], ["list", "Lista", List]].map(([v, label, Icon]) => (
+            {[["list", "Lista", List], ["cards", "Cartas", LayoutGrid]].map(([v, label, Icon]) => (
               <button
                 key={v}
                 type="button"
@@ -334,8 +346,8 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
               <span className="rounded-md bg-muted px-1.5 py-px text-[10px] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />
             </p>
-            {view === "icons" ? (
-              <SkillTiles skills={g.skills} t={t} allies={allies} player={player} setPlayer={canSelf} />
+            {view === "cards" ? (
+              <SkillCards skills={g.skills} cls={g.key} t={t} allies={allies} player={player} setPlayer={canSelf} />
             ) : (
               <ul className="grid items-start gap-2 md:grid-cols-2">
                 {g.skills.map((s, i) => (
@@ -345,7 +357,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
             )}
           </div>
         ))}
-        <LimitLegend keys={limits} />
+        {view === "list" && <LimitLegend keys={limits} />}
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nada encontrado.</p>}
       </div>
     </SectionCard>

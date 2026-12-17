@@ -62,25 +62,6 @@ export default function TargetBadges({ targets, limit, labeled, className }) {
   );
 }
 
-/** Marcas pequenas para o quadradinho da habilidade (a dica fica no próprio quadradinho). */
-export function MiniMarks({ targets, limit }) {
-  const L = limit && LIMIT_ICONS[limit.key];
-  return (
-    <>
-      <span className="absolute inset-x-0 bottom-1 flex justify-center gap-1" aria-hidden>
-        {KINDS.filter((k) => targets?.[k.key]).map(({ key, icon: Icon, cls }) => (
-          <Icon key={key} className={cn("size-3 !bg-transparent", cls)} />
-        ))}
-      </span>
-      {L && (
-        <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-amber-950 shadow-sm ring-2 ring-card" aria-hidden>
-          <L className="size-3" />
-        </span>
-      )}
-    </>
-  );
-}
-
 /** Explica os ícones de limite que aparecem na lista. */
 export function LimitLegend({ keys }) {
   const shown = Object.keys(LIMITS).filter((k) => keys.has(k));
