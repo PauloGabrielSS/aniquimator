@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { Droplet, Heart, Infinity as InfinityIcon, LogOut, Sparkles, X, Zap } from "lucide-react";
+import { Droplet, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -10,6 +10,14 @@ import { Markdown } from "../../shell/MarkdownField";
 import SpellArcanist, { ArcanaBadge } from "../spells/SpellArcanist";
 
 const SUMMON_COST = 40;
+
+/** Arcanos do Codex Extra que acumulam pontos enquanto estão fundidos. */
+const ARCANA_POINTS = {
+  airmid: { name: "Pontos de Remédio", start: 3 },
+  marchosias: { name: "Pontos de Glifo", start: 0 },
+  rangda: { name: "Pontos de Feitiçaria", start: 0 },
+};
+const pointsOf = (a) => ARCANA_POINTS[String(a?.name || "").trim().toLowerCase()];
 
 function skillLevel(player, name) {
   let lvl = 0;
@@ -43,6 +51,9 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
 
   const can = isEditMode && !!setPlayer;
   const merged = player.arcanum ? arcana.find((a) => a._key === player.arcanum.key) : null;
+  const pts = pointsOf(merged);
+  const points = Number(player.arcanum?.points ?? pts?.start) || 0;
+  const setPoints = (n) => setPlayer((p) => (p.arcanum ? { ...p, arcanum: { ...p.arcanum, points: Math.max(0, n) } } : p));
   const mp = player.stats?.mp?.current ?? 0;
   const regen = skillLevel(player, "Arcane Regeneration") * 5;
   const lackMp = useMp && mp < SUMMON_COST;
@@ -54,11 +65,11 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
       const st = { ...p.stats };
       if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - SUMMON_COST) };
       if (regen) st.hp = { ...st.hp, current: Math.min(st.hp.max, (st.hp.current || 0) + regen) };
-      return { ...p, stats: st, arcanum: { key: a._key, name: a.name } };
+      return { ...p, stats: st, arcanum: { key: a._key, name: a.name, ...(pointsOf(a) ? { points: pointsOf(a).start } : {}) } };
     });
   };
   const dismiss = (voluntary) => {
-    if (voluntary && merged) setLastDismiss(merged);
+    if (voluntary && merged) setLastDismiss({ ...merged, _points: points });
     setDismissing(false);
     setPlayer((p) => {
       const { arcanum, ...rest } = p;
@@ -95,6 +106,16 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                   </Button>
                 )}
               </div>
+              {pts && (
+                <div className="relative mt-3 flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-background/70 px-3 py-2">
+                  <span className="text-sm font-semibold">{pts.name}</span>
+                  <span className="flex items-center gap-1.5">
+                    {can && <Button variant="outline" size="icon-sm" aria-label={`Diminuir ${pts.name}`} onClick={() => setPoints(points - 1)}><Minus /></Button>}
+                    <span className="min-w-7 text-center text-lg font-black tabular-nums">{points}</span>
+                    {can && <Button variant="outline" size="icon-sm" aria-label={`Aumentar ${pts.name}`} onClick={() => setPoints(points + 1)}><Plus /></Button>}
+                  </span>
+                </div>
+              )}
               <div className="relative mt-3 grid items-start gap-2 md:grid-cols-2">
                 <div className="rounded-xl border border-primary/30 bg-background/70 p-3">
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-primary">
@@ -145,6 +166,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                 <div className="text-sm font-bold">
                   {lastDismiss.name} dispensado{lastDismiss.dismiss && !/^(dispensar|dismiss)$/i.test(lastDismiss.dismiss) ? `: ${lastDismiss.dismiss}` : ""}
                 </div>
+                {pointsOf(lastDismiss) && <p className="mt-1 text-xs font-semibold">{pointsOf(lastDismiss).name} ao dispensar: {lastDismiss._points}</p>}
                 <div className="mt-1 text-sm"><Markdown>{lastDismiss.dismissDesc || "—"}</Markdown></div>
               </div>
               <button type="button" onClick={() => setLastDismiss(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">

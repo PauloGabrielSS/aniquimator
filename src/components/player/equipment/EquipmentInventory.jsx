@@ -19,6 +19,7 @@ import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
 import { customDefense } from "../../../libs/customWeaponForm";
 import DragGallery from "./DragGallery";
+import RareItemPicker from "./RareItemPicker";
 import { derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
@@ -567,6 +568,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   };
   const setQty = (index, quantity) =>
     setPlayer((p) => ({ ...p, items: (p.items || []).map((x, j) => (j === index ? { ...x, quantity } : x)) }));
+  const [rareOpen, setRareOpen] = useState(false);
   const add = (kind) => (kind === "item" ? setItemDialog({}) : onAdd(kind));
   const edit = (kind, index) => (kind === "item" ? setItemDialog({ index }) : onEdit(kind, index));
   const remove = (kind, index) =>
@@ -707,6 +709,9 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 <Plus className="size-3.5" /> <k.icon className="size-3.5" /> {k.label}
               </Button>
             ))}
+            <Button size="sm" onClick={() => setRareOpen(true)}>
+              <Sparkles className="size-3.5" /> Itens raros
+            </Button>
             <Button size="sm" variant="ghost" className="ml-auto" onClick={onUpload}>
               <Upload className="size-3.5" /> Importar JSON
             </Button>
@@ -824,6 +829,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
         </AlertDialogContent>
       </AlertDialog>
 
+      <RareItemPicker open={rareOpen} onOpenChange={setRareOpen} player={player} setPlayer={setPlayer} />
       <GenericItemDialog
         open={!!itemDialog}
         onOpenChange={(v) => !v && setItemDialog(null)}

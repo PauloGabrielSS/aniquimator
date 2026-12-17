@@ -12,6 +12,10 @@ const keepOrder = (old, next) => {
   const pos = {};
   if (old?.order != null && next?.order == null) pos.order = old.order;
   if (old?.gallery && !next?.gallery) pos.gallery = old.gallery;
+  // Espaços de tecnosfera, origem do item raro e marcas da forma mágica.
+  ["techId", "techSlot", "rare", "fromForm", "formStowed", "formType"].forEach((k) => {
+    if (old?.[k] !== undefined && next?.[k] === undefined) pos[k] = old[k];
+  });
   return next && Object.keys(pos).length ? { ...next, ...pos } : next;
 };
 

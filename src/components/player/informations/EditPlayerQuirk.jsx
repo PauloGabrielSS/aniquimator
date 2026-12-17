@@ -1,13 +1,31 @@
-import React from "react";
-import { Sparkle, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { BookOpen, ShieldCheck, Sparkle, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import MarkdownField from "../../shell/MarkdownField";
 import { SectionCard } from "./EditPlayerBasics";
+import QuirkPicker from "./QuirkPicker";
+import quirks from "../../../libs/quirks";
+import { Stepper } from "../../npc/forms/NpcBasicsForm";
 
 export default function EditPlayerQuirk({ player, setPlayer, isEditMode }) {
   const quirk = player.quirk || {};
   const setQuirk = (key, value) => setPlayer((p) => ({ ...p, quirk: { ...(p.quirk || {}), [key]: value } }));
+  const [picking, setPicking] = useState(false);
+  const book = quirks.find((q) => q.name === quirk.name);
+  const pick = (q) =>
+    setPlayer((p) => ({ ...p, quirk: { name: q.name, description: q.about, effect: q.effect, max: q.max || {} } }));
+  // Afinidades fixas da peculiaridade que ainda não estão na ficha.
+  const pendingAff =
+    !!book &&
+    (Object.entries(book.aff || {}).some(([k, v]) => (player.affinities || {})[k] !== v) ||
+      (book.imm || []).some((k) => !(player.immunities || {})[k]));
+  const applyAff = () =>
+    setPlayer((p) => ({
+      ...p,
+      affinities: { ...(p.affinities || {}), ...(book.aff || {}) },
+      immunities: { ...(p.immunities || {}), ...Object.fromEntries((book.imm || []).map((k) => [k, true])) },
+    }));
   const hasAny = !!(quirk.name || quirk.description || quirk.effect);
 
   return (
@@ -16,9 +34,12 @@ export default function EditPlayerQuirk({ player, setPlayer, isEditMode }) {
       title="Peculiaridade"
       subtitle="Regra opcional: um detalhe marcante que muda como o personagem joga"
       action={
-        isEditMode &&
-        hasAny && (
-          <Button
+        isEditMode && (
+          <div className="flex items-center gap-1">
+            <Button type="button" size="sm" onClick={() => setPicking(true)}>
+              <BookOpen /> Escolher do livro
+            </Button>
+            {hasAny && <Button
             type="button"
             variant="ghost"
             size="sm"
@@ -26,7 +47,8 @@ export default function EditPlayerQuirk({ player, setPlayer, isEditMode }) {
             onClick={() => setPlayer((p) => ({ ...p, quirk: { name: "", description: "", effect: "" } }))}
           >
             <Trash2 /> Limpar
-          </Button>
+          </Button>}
+          </div>
         )
       }
     >
@@ -45,6 +67,22 @@ export default function EditPlayerQuirk({ player, setPlayer, isEditMode }) {
               className="h-10 font-medium sm:max-w-md"
             />
           </label>
+          {pendingAff && isEditMode && (
+            <Button type="button" variant="outline" size="sm" onClick={applyAff}>
+              <ShieldCheck /> Aplicar afinidades e imunidades na ficha
+            </Button>
+          )}
+          {isEditMode && hasAny && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-medium text-muted-foreground">Aumento permanente</span>
+              {[["hp", "PV"], ["mp", "PM"], ["ip", "PI"]].map(([k, label]) => (
+                <span key={k} className="flex items-center gap-1.5 text-xs font-semibold">
+                  {label}
+                  <Stepper value={Number(quirk.max?.[k]) || 0} min={0} max={99} label={`${label} da peculiaridade`} onChange={(v) => setQuirk("max", { ...(quirk.max || {}), [k]: v })} />
+                </span>
+              ))}
+            </div>
+          )}
           <div className="grid gap-4 lg:grid-cols-2">
             <MarkdownField
               label="Descrição"
@@ -65,6 +103,7 @@ export default function EditPlayerQuirk({ player, setPlayer, isEditMode }) {
           </div>
         </div>
       )}
+      <QuirkPicker open={picking} onOpenChange={setPicking} current={quirk.name} onPick={pick} />
     </SectionCard>
   );
 }

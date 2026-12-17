@@ -3,6 +3,8 @@
 // dicas que aparecem ao passar o mouse. Mesma lógica do PlayerCard original.
 
 import { customDefense } from "./customWeaponForm";
+import { techTotals } from "./technospheres";
+import { optionalMax } from "./quirks";
 export const ATTRS = [
   { key: "dexterity", short: "DES", name: "Destreza", up: "dexUp", down: ["slow", "enraged"] },
   { key: "insight", short: "AST", name: "Astúcia", up: "insUp", down: ["dazed", "enraged"] },
@@ -86,6 +88,8 @@ export function derivePlayer(player) {
   const customDef = (player?.customWeapons || []).filter((x) => x.isEquipped).map(customDefense);
   const accessory = player?.accessories?.find((x) => x.isEquipped) || null;
   const mods = player?.modifiers || {};
+  const tech = techTotals(player);
+  const extra = optionalMax(player);
 
   const vehicle = (player?.classes || [])
     .flatMap((c) => c.spells || [])
@@ -126,6 +130,7 @@ export function derivePlayer(player) {
     ["Modificador da armadura", armorModule ? 0 : armor?.defModifier || 0],
     ["Acessório", accessory?.defModifier || 0],
     ["Armas", sum(weapons, (w) => w.defModifier) + sum(customDef, (d) => d.def)],
+    ["Tecnosferas", tech.def],
     ["Modificadores", mods.def || 0],
     ["Esquiva (ladino)", dodge],
   ];
@@ -149,6 +154,7 @@ export function derivePlayer(player) {
     ["Modificador da armadura", armorModule ? 0 : armor?.mDefModifier || 0],
     ["Acessório", accessory?.mDefModifier || 0],
     ["Armas", sum(weapons, (w) => w.mDefModifier) + sum(customDef, (d) => d.mdef)],
+    ["Tecnosferas", tech.mdef],
     ["Modificadores", mods.mdef || 0],
   ];
   mdef.value = mdef.base + sum(mdefBits, (b) => b[1]);
@@ -160,6 +166,7 @@ export function derivePlayer(player) {
     ["Armadura", armorModule ? 0 : (armor?.init || 0) + (armor?.initModifier || 0)],
     ["Escudos", sum(shields, (s) => s.initModifier)],
     ["Acessório", accessory?.initModifier || 0],
+    ["Tecnosferas", tech.init],
     ["Modificadores", mods.init || 0],
   ];
   init.value = sum(initBits, (b) => b[1]);
@@ -178,9 +185,9 @@ export function derivePlayer(player) {
   const von = Number(attributes.willpower) || 8;
   const explain = (lines) => lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v > 0 ? "+" : ""}${v}`);
   const maxes = {
-    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Modificadores", mods.hp || 0]])],
-    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Modificadores", mods.mp || 0]])],
-    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Modificadores", mods.ip || 0]])],
+    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Peculiaridade", extra.quirk.hp], ["Regra de tecnosferas", extra.tech.hp], ["Modificadores", mods.hp || 0]])],
+    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Peculiaridade", extra.quirk.mp], ["Regra de tecnosferas", extra.tech.mp], ["Modificadores", mods.mp || 0]])],
+    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Peculiaridade", extra.quirk.ip], ["Modificadores", mods.ip || 0]])],
   };
 
   const hp = player?.stats?.hp || { current: 0, max: 0 };

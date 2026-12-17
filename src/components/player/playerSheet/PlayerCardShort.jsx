@@ -1,3 +1,4 @@
+import { techTotals } from "../../../libs/technospheres";
 import { physicalSummary } from "../../../libs/playerInfo";
 import React from "react";
 import { Paper, Grid, Typography, Divider, Card } from "@mui/material";
@@ -75,6 +76,7 @@ export default function PlayerCardShort({
       : player.attributes.dexterity) +
     (equippedShield !== null ? equippedShield.def : 0) +
     (player.modifiers?.def || 0) +
+    techTotals(player).def +
     (equippedArmor !== null ? equippedArmor.defModifier || 0 : 0) +
     (equippedShield !== null ? equippedShield.defModifier || 0 : 0) +
     (equippedAccessory !== null ? equippedAccessory.defModifier || 0 : 0) +
@@ -90,6 +92,7 @@ export default function PlayerCardShort({
       : player.attributes.insight) +
     (equippedShield !== null ? equippedShield.mdef : 0) +
     (player.modifiers?.mdef || 0) +
+    techTotals(player).mdef +
     (equippedArmor !== null ? equippedArmor.mDefModifier || 0 : 0) +
     (equippedShield !== null ? equippedShield.mDefModifier || 0 : 0) +
     (equippedAccessory !== null ? equippedAccessory.mDefModifier || 0 : 0) +
@@ -102,6 +105,7 @@ export default function PlayerCardShort({
   const currInit =
     (equippedArmor !== null ? equippedArmor.init : 0) +
     (player.modifiers?.init || 0) +
+    techTotals(player).init +
     (equippedArmor !== null ? equippedArmor.initModifier || 0 : 0) +
     (equippedShield !== null ? equippedShield.initModifier || 0 : 0) +
     (equippedAccessory !== null ? equippedAccessory.initModifier || 0 : 0);

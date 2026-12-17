@@ -4,6 +4,7 @@
 
 import { derivePlayer } from "./playerDerived";
 import { isSecondaryForm } from "./customWeaponForm";
+import { sphereBonus } from "./technospheres";
 
 const sumSkill = (player, special) =>
   (player.classes || [])
@@ -106,7 +107,11 @@ export function getEquipment(player) {
       type: w.type || "physical",
       quality: w.quality || "",
     })),
-    ...customWeapons.map(normalizeCustom),
+    ...customWeapons.map((w) => {
+      const c = normalizeCustom(w);
+      const b = sphereBonus(player.tech, w, "weapon");
+      return { ...c, prec: c.prec + b.prec, damage: c.damage + b.damage, type: b.type || c.type };
+    }),
   ];
 
   // Guardião — Escudeiro Duplo: com 2 escudos, ganha o ataque "Escudos Gêmeos".

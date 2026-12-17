@@ -98,6 +98,12 @@ import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
 import { Maximize2, Minimize2 } from "lucide-react";
+import { optionalMax } from "../../libs/quirks";
+import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
+import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
+import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
+import PlayerCamp, { EditCamp } from "../../components/player/playerSheet/Camp";
+import Technospheres, { PlayerTechspheres } from "../../components/player/equipment/Technospheres";
 import { Button as UiButton } from "@/components/ui/button";
 import { fixVerticalLabels } from "../../utility/screenshotFix";
 
@@ -301,6 +307,12 @@ export default function PlayerEdit() {
           .reduce((a, b) => a + b, 0);
         mpBonus += focusedBonus;
 
+        // Peculiaridade e regra de tecnosferas (aumentos permanentes).
+        const extra = optionalMax(prevPlayer);
+        hpBonus += extra.quirk.hp + extra.tech.hp;
+        mpBonus += extra.quirk.mp + extra.tech.mp;
+        ipBonus += extra.quirk.ip;
+
         const maxHP = baseMaxHP + hpBonus;
         const maxMP = baseMaxMP + mpBonus;
         const maxIP = 6 + ipBonus;
@@ -364,7 +376,7 @@ export default function PlayerEdit() {
   }
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
-  const classPanels = [PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
+  const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
     <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
   ));
 
@@ -418,6 +430,7 @@ export default function PlayerEdit() {
                 clockState={ritualClockState}
                 setClockState={setRitualClockState}
               />
+              <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
               <PlayerCompanion player={playerTemp} isEditMode={isOwner} />
             </CompactSheet>
           ) : (
@@ -453,6 +466,7 @@ export default function PlayerEdit() {
                     clockState={ritualClockState}
                     setClockState={setRitualClockState}
                   />
+                  <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
                   <PlayerCompanion player={playerTemp} isEditMode={isOwner} />
                   <PlayerNotes
                     player={playerTemp}
@@ -523,6 +537,8 @@ export default function PlayerEdit() {
             isEditMode={isOwner}
           />
           <div style={{ height: 12 }} />
+          <EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+          <EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
           <EditPlayerAppearance
             player={playerTemp}
             setPlayer={setPlayerTemp}
@@ -555,6 +571,7 @@ export default function PlayerEdit() {
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
+          <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
         </>
         )}
         {openTab === 5 && (
@@ -564,6 +581,7 @@ export default function PlayerEdit() {
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
+          <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
         </>
         )}
         {openTab === 6 && (

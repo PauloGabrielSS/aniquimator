@@ -67,6 +67,8 @@ export default function PlayerControls({ player, setPlayer }) {
         hp: { ...p.stats.hp, current: p.stats.hp.max },
         mp: { ...p.stats.mp, current: p.stats.mp.max },
       },
+      // Benefícios de acampamento valem só até o próximo descanso.
+      selfEffects: (p.selfEffects || []).filter((e) => e.kind !== "camp"),
       // Descansar também cura todas as condições (Livro Básico, p. 90).
       statuses: {
         ...(p.statuses || {}),
