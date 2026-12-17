@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { spellList } from "../../../libs/classes";
 import { useTranslate } from "../../../translation/translate";
 import SpellDefault from "./SpellDefault";
+import { oldSpellName } from "../../../libs/spellErrata";
 
 /**
  * De quais listas do livro cada classe pode tirar feitiços.
@@ -136,7 +137,7 @@ export default function SpellBookPicker({ open, onOpenChange, className, owned =
           ) : (
             <ul className="space-y-1">
               {list.map((s) => {
-                const has = ownedSet.has(s.tName.toLowerCase());
+                const has = ownedSet.has(s.tName.toLowerCase()) || ownedSet.has(String(oldSpellName(s.name) || "").toLowerCase());
                 return (
                   <li key={s.name}>
                     <SpellDefault

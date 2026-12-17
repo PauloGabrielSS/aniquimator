@@ -13278,7 +13278,7 @@
     "pl": "Area Status",
     "fr": "Zone d'état",
     "es": "Area Status",
-    "pt-BR": "Status da área"
+    "pt-BR": "Condição em Área"
   },
   {
     "key": "AreaStatus_desc",
@@ -13358,7 +13358,7 @@
     "pl": "Curse XL",
     "fr": "Malédiction XL",
     "es": "Curse XL",
-    "pt-BR": "Maldição XL"
+    "pt-BR": "Ultramaldição"
   },
   {
     "key": "CurseXL_desc",
@@ -13438,7 +13438,7 @@
     "pl": "Mind Theft",
     "fr": "Vol de magie",
     "es": "Mind Theft",
-    "pt-BR": "Roubo de Mente"
+    "pt-BR": "Roubo de Mana"
   },
   {
     "key": "MindTheft_desc",
@@ -13478,7 +13478,7 @@
     "pl": "Quicken",
     "fr": "Hâte",
     "es": "Quicken",
-    "pt-BR": "Acelerado"
+    "pt-BR": "Acelerar"
   },
   {
     "key": "Quicken_desc",
@@ -13518,7 +13518,7 @@
     "pl": "Shell",
     "fr": "Carapace",
     "es": "Shell",
-    "pt-BR": "Casca"
+    "pt-BR": "Concha"
   },
   {
     "key": "Shell_desc",
@@ -13538,7 +13538,7 @@
     "pl": "War Cry",
     "fr": "Cri de guerre",
     "es": "War Cry",
-    "pt-BR": "Grito de Guerra"
+    "pt-BR": "Brado de Guerra"
   },
   {
     "key": "WarCry_desc",
@@ -13558,7 +13558,7 @@
     "pl": "Weaken",
     "fr": "Affaiblissement",
     "es": "Weaken",
-    "pt-BR": "Enfraquecido"
+    "pt-BR": "Enfraquecer"
   },
   {
     "key": "Weaken_desc",
@@ -13628,7 +13628,7 @@
     "pl": "Bind and Summon",
     "fr": "Lier et Invoquer",
     "es": "Bind and Summon",
-    "pt-BR": "Vincular e convocar"
+    "pt-BR": "Vincular e Invocar"
   },
   {
     "key": "BindAndSummon_desc",
@@ -13658,7 +13658,7 @@
     "pl": "Emergency Arcanum",
     "fr": "Arcanum d'Urgence",
     "es": "Emergency Arcanum",
-    "pt-BR": "Arcano de Emergência"
+    "pt-BR": "Arcano Emergencial"
   },
   {
     "key": "EmergencyArcanum_desc",
@@ -13678,7 +13678,7 @@
     "pl": "Ritual Arcanism",
     "fr": "Arcanisme Rituel",
     "es": "Ritual de arcanismo",
-    "pt-BR": "Ritual de Arcanismo"
+    "pt-BR": "Arcanismo Ritualista"
   },
   {
     "key": "RitualArcanism_desc",
@@ -13758,7 +13758,7 @@
     "pl": "Feral Speech",
     "fr": "Langue des Bêtes",
     "es": "Feral Speech",
-    "pt-BR": "Fala Feral"
+    "pt-BR": "Língua das Feras"
   },
   {
     "key": "FeralSpeech_desc",
@@ -13798,7 +13798,7 @@
     "pl": "Ritual Chimerism",
     "fr": "Chimérisme Rituel",
     "es": "Ritual de quimerismo",
-    "pt-BR": "Ritual de Quimerismo"
+    "pt-BR": "Quimerismo Ritualista"
   },
   {
     "key": "RitualChimerism_desc",
@@ -13818,7 +13818,7 @@
     "pl": "Spell Mimic",
     "fr": "Imitation de Sort",
     "es": "Spell Mimic",
-    "pt-BR": "Feitiço Mímico"
+    "pt-BR": "Imitação Mágica"
   },
   {
     "key": "SpellMimic_desc",
@@ -13848,7 +13848,7 @@
     "pl": "After you deal damage to one or more creatures, if you have a Bond towards at least one of those creatures, you may recover【SL × 2】Hit Points and【SL × 2】Mind Points.",
     "fr": "Après avoir infligé des dégâts à une ou plusieurs créatures, si vous avez un lien avec au moins l’une d’entre elles, vous pouvez récupérer 【NC × 2】 Points de Vie et **【NC × 2】** Points de Magie.",
     "es": "After you deal damage to one or more creatures, if you have a Bond towards at least one of those creatures, you may recover【SL × 2】Hit Points and【SL × 2】Mind Points.",
-    "pt-BR": "Depois de causar dano a uma ou mais criaturas, se você tiver um vínculo com pelo menos uma dessas criaturas, você poderá recuperar【NH × 2】Pontos de Vida e【NH × 2】Pontos Mentais."
+    "pt-BR": "Uma vez por turno (contando os turnos de outras criaturas), depois de causar dano a um ou mais inimigos com quem você tem um Laço, você recupera 【NH × 2】Pontos de Vida e【NH × 2】Pontos Mentais."
   },
   {
     "key": "Dark Blood",
@@ -13858,7 +13858,7 @@
     "pl": "Dark Blood",
     "fr": "Sang Ténébreux",
     "es": "Dark Blood",
-    "pt-BR": "Sangue Sombrio"
+    "pt-BR": "Sangue das Trevas"
   },
   {
     "key": "DarkBlood_desc",
@@ -13878,7 +13878,7 @@
     "pl": "Heart of Darkness",
     "fr": "Coeur des Ténèbres",
     "es": "Heart of Darkness",
-    "pt-BR": "Coração de Trevas"
+    "pt-BR": "Coração da Escuridão"
   },
   {
     "key": "HeartOfDarkness_desc",
@@ -13898,7 +13898,7 @@
     "pl": "Painful Lessons",
     "fr": "Douloureuse Leçon",
     "es": "Painful Lessons",
-    "pt-BR": "Lições Dolorosas"
+    "pt-BR": "Lição Dolorosa"
   },
   {
     "key": "PainfulLessons_desc",
@@ -13918,7 +13918,7 @@
     "pl": "Shadow Strike",
     "fr": "Frappe de l'Ombre",
     "es": "Shadow Strike",
-    "pt-BR": "Golpe Sombrio"
+    "pt-BR": "Golpe das Sombras"
   },
   {
     "key": "ShadowStrike_desc",
@@ -13928,7 +13928,7 @@
     "pl": "You have learned to channel your vital force into your attacks. You may use an action to perform a Shadow Strike: roll your current Might die and lose an amount of Hit Points equal to 【the number rolled on your Might die】. If this didn't reduce your Hit Points to 0, you may perform a free attack with a weapon you have equipped: if this attack hits one or more targets, it deals extra damage equal to 【SL + the number rolled on your Might die】. However, all damage dealt by this attack becomes dark and its damage type cannot be changed.",
     "fr": "Vous avez appris à canaliser votre énergie vitale dans vos attaques. Vous pouvez utiliser une action pour effectuer une **Frappe de l’ombre**. Lancez alors votre dé de **Puissance** actuel : le résultat **indique le nombre de Points de Vie que vous perdez**. Si vous n’êtes pas tombé à 0 Point de Vie, vous pouvez réaliser une **attaque gratuite** avec une arme dont vous êtes équipé : si l’attaque touche au moins une cible, elle inflige un nombre de dégâts supplémentaire égal à **【NC + résultat obtenu au dé de Puissance】**. Tous les dégâts infligés par l’attaque deviennent toutefois des dégâts de **ténèbres**, et on ne peut pas changer leur type.",
     "es": "You have learned to channel your vital force into your attacks. You may use an action to perform a Shadow Strike: roll your current Might die and lose an amount of Hit Points equal to 【the number rolled on your Might die】. If this didn't reduce your Hit Points to 0, you may perform a free attack with a weapon you have equipped: if this attack hits one or more targets, it deals extra damage equal to 【SL + the number rolled on your Might die】. However, all damage dealt by this attack becomes dark and its damage type cannot be changed.",
-    "pt-BR": "Você aprendeu a canalizar sua força vital para seus ataques. Você pode usar uma ação para realizar um Golpe Sombrio: jogue seu dado de Potência atual e perca uma quantidade de Pontos de Vida igual ao 【o número obtido em seu dado de Vigor】. Se isso não reduziu seus Pontos de Vida a 0, você pode realizar um ataque livre com uma arma que você tenha equipado: se este ataque atingir um ou mais alvos, ele causará dano extra igual a 【NH + o número obtido no seu dado de Vigor. 】. No entanto, todo o dano causado por este ataque torna-se trevas e seu tipo de dano não pode ser alterado."
+    "pt-BR": "Você aprendeu a canalizar sua força vital para seus ataques. Você pode usar uma ação para realizar um Golpe das Sombras: jogue seu dado de Potência atual e perca uma quantidade de Pontos de Vida igual ao 【o número obtido em seu dado de Vigor】. Se isso não reduziu seus Pontos de Vida a 0, você pode realizar um ataque livre com uma arma que você tenha equipado: se este ataque atingir um ou mais alvos, ele causará dano extra igual a 【NH + o número obtido no seu dado de Vigor. 】. No entanto, todo o dano causado por este ataque torna-se trevas e seu tipo de dano não pode ser alterado."
   },
   {
     "key": "Cataclysm",
@@ -13938,7 +13938,7 @@
     "pl": "Cataclysm",
     "fr": "Cataclysme",
     "es": "Cataclysm",
-    "pt-BR": "Cataclisma"
+    "pt-BR": "Cataclismo"
   },
   {
     "key": "Cataclysm_desc",
@@ -13998,7 +13998,7 @@
     "pl": "Ritual Elementalism",
     "fr": "Élémentalisme Rituel",
     "es": "Ritual de elementalismo",
-    "pt-BR": "Ritual de Elementalismo"
+    "pt-BR": "Elementalismo Ritualista"
   },
   {
     "key": "RitualElementalism_desc",
@@ -14028,7 +14028,7 @@
     "pl": "When you cast an offensive (⚡) spell targeting a single creature, if the spell has a total Mind Point cost of 【SL × 10】 or lower and you have one or more bow, brawling, dagger, flail, spear, or sword weapons equipped, you may choose one of those weapons. If you do, your Magic Check for the spell will use the chosen weapon's Accuracy Check formula; for instance, the Magic Check for an Elementalist spell cast through a bronze sword (Core Rulebook, page 131) will be 【DEX + MIG】+1 instead of 【INS + WLP】.",
     "fr": "Quand vous lancez un sort offensif (⚡) visant **une seule créature** en étant équipé d’une ou plusieurs armes de catégorie **arme**, **lutte**, **dague**, **articulé**, **lance** ou **épée**, si le **coût total en Points de Magie du sort est inférieur ou égal à 【NC × 10】**, vous pouvez choisir une de ces armes : le test de magie du sort est effectué à l’aide de la formule de précision de l’arme en question. Par exemple, le test de magie d’un sort d’Élémentaliste lancé au moyen d’une **épée de bronze** (page **131**) se fait avec **【DEX + PUI】+1** au lieu d’ **【INT + VOL】**.",
     "es": "When you cast an offensive (⚡) spell targeting a single creature, if the spell has a total Mind Point cost of 【SL × 10】 or lower and you have one or more bow, brawling, dagger, flail, spear, or sword weapons equipped, you may choose one of those weapons. If you do, your Magic Check for the spell will use the chosen weapon's Accuracy Check formula; for instance, the Magic Check for an Elementalist spell cast through a bronze sword (Core Rulebook, page 131) will be 【DEX + MIG】+1 instead of 【INS + WLP】.",
-    "pt-BR": "Quando você lança um feitiço ofensivo (⚡) visando uma única criatura, se o feitiço tiver um custo total de Pontos Mentais de 【NH × 10】 ou inferior e você tiver uma ou mais armas de arco, briga, adaga, mangual, lança ou espada equipado, você pode escolher uma dessas armas. Se você fizer isso, seu Teste Mágico para o feitiço usará a fórmula de Verificação de Precisão da arma escolhida; por exemplo, o Teste de Magia para um feitiço Elementalista lançado através de uma espada de bronze (Livro Básico, página 131) será 【DES + VIG】+1 em vez de 【INT + VON】.\r\n"
+    "pt-BR": "Ao lançar um feitiço ofensivo (⚡) com custo total de até 【NH × 20】 PM e uma única criatura como alvo, você pode escolher uma arma equipada que não seja arcana: o teste de Magia passa a usar a fórmula de Precisão dessa arma. Se a fórmula tiver Destreza, some também 【NH】 ao teste. Exemplo: com uma espada de bronze e NH 2, o teste é 【DES + VIG】+3 em vez de 【AST + VON】."
   },
   {
     "key": "Absorb MP",
@@ -14098,7 +14098,7 @@
     "pl": "Ritual Entropism",
     "fr": "Entropisme Rituel",
     "es": "Ritual de entropismo",
-    "pt-BR": "Ritual de Entropismo"
+    "pt-BR": "Entropismo Ritualista"
   },
   {
     "key": "RitualEntropism_desc",
@@ -14118,7 +14118,7 @@
     "pl": "Stolen Time",
     "fr": "Temps Dérobé",
     "es": "Stolen Time",
-    "pt-BR": "Tempo Perdido"
+    "pt-BR": "Tempo Roubado"
   },
   {
     "key": "StolenTime_desc",
@@ -14128,7 +14128,7 @@
     "pl": "During a conflict, you may use an action to interfere with the flow of time by spending up to 【SL × 5】 Mind Points. For every 5 Mind Points you spend this way, choose one option: one creature you can see suffers slow; or one creature you can see recovers from slow; or one creature you can see may immediately perform the Equipment action for free; OR choose one ally you can see who has yet to take a turn during this round: that ally may take their turn immediately after yours during this round. Each option can only be chosen once per use of this Skill.",
     "fr": "Pendant un conflit, vous pouvez utiliser une action pour perturber le déroulement du temps en dépensant jusqu’à **【NC × 5】** Points de Magie. Pour chaque tranche de 5 PM dépensée de la sorte, choisissez une option : une créature que vous voyez subit l’état **ralenti**, **ou** une créature que vous voyez se débarrasse de l’état **ralenti**, **ou** une créature que vous voyez peut aussitôt effectuer gratuitement l’action **Équipement**, **ou** vous choisissez un allié que vous pouvez voir et qui n’a pas encore joué son tour durant ce round : cet allié peut jouer immédiatement son tour après le vôtre pendant ce round. Chaque option ne peut être choisie qu’une fois par utilisation de cette compétence.",
     "es": "During a conflict, you may use an action to interfere with the flow of time by spending up to 【SL × 5】 Mind Points. For every 5 Mind Points you spend this way, choose one option: one creature you can see suffers slow; or one creature you can see recovers from slow; or one creature you can see may immediately perform the Equipment action for free; OR choose one ally you can see who has yet to take a turn during this round: that ally may take their turn immediately after yours during this round. Each option can only be chosen once per use of this Skill.",
-    "pt-BR": "Durante um conflito, você pode usar uma ação para interferir no fluxo do tempo gastando até 【NH × 5】 Pontos Mentais. Para cada 5 Pontos Mentais que você gasta desta forma, escolha uma opção: uma criatura que você pode ver sofre lentidão; ou uma criatura que você possa ver se recupera de lentidão; ou uma criatura que você possa ver pode realizar imediatamente a ação de Equipamento de graça; OU escolha um aliado que você possa ver e que ainda não tenha jogado durante esta rodada: esse aliado pode jogar seu turno imediatamente após o seu durante esta rodada. Cada opção só pode ser escolhida uma vez por uso desse Poder."
+    "pt-BR": "Durante um conflito, você pode usar uma ação para interferir no fluxo do tempo gastando até 【NH × 5】 Pontos Mentais. Para cada 5 Pontos Mentais que você gasta desta forma, escolha uma opção: uma criatura que você pode ver sofre lentidão; ou uma criatura que você possa ver se recupera de lentidão; ou uma criatura que você possa ver pode realizar imediatamente a ação de Equipamento de graça; ou um inimigo lento que você possa ver perde 【10 + (NH × 5)】 Pontos de Vida; OU escolha um aliado que você possa ver e que ainda não tenha jogado durante esta rodada: esse aliado pode jogar seu turno imediatamente após o seu durante esta rodada. Cada opção só pode ser escolhida uma vez por uso desse Poder."
   },
   {
     "key": "Adrenaline",
@@ -14278,7 +14278,7 @@
     "pl": "Dual Shieldbearer",
     "fr": "Boucliers Doubles",
     "es": "Dual Shieldbearer",
-    "pt-BR": "Escudeiro Duplo"
+    "pt-BR": "Duplo Escudeiro"
   },
   {
     "key": "DualShieldbearer_desc",
@@ -14288,7 +14288,7 @@
     "pl": "You may now equip a shield in your main hand slot. As long as you have two shields equipped, you gain the benefits of both items and may treat them as the following combined two-handed melee brawling weapon: Twin Shields【MIG + MIG】【HR + 5】 physical Deals extra damage equal to your 【SL】 in Defensive Mastery.",
     "fr": "Vous pouvez désormais vous équiper d’un **bouclier** dans votre **emplacement** de **main directrice**. Tant que vous êtes équipé de deux boucliers, vous bénéficiez des effets des deux et pouvez les traiter comme l’arme de **lutte** à deux mains combinée suivante : Boucliers jumeaux 【PUI + PUI】【VH + 5】 physiques, Infligent un nombre de dégâts supplémentaires égal à votre **【NC】** en **maîtrise défensive**.",
     "es": "You may now equip a shield in your main hand slot. As long as you have two shields equipped, you gain the benefits of both items and may treat them as the following combined two-handed melee brawling weapon: Twin Shields【MIG + MIG】【HR + 5】 physical Deals extra damage equal to your 【SL】 in Defensive Mastery.",
-    "pt-BR": "Agora você pode equipar um escudo no slot da mão principal. Contanto que você tenha dois escudos equipados, você ganha os benefícios de ambos os itens e pode tratá-los como a seguinte arma combinada de luta corpo a corpo de duas mãos: Escudos Gêmeos 【VIG + VIG】 【NH + 5】 físico Causa dano extra igual ao seu 【NH】 em Maestria Defensiva."
+    "pt-BR": "Agora você pode equipar um escudo no slot da mão principal. Contanto que você tenha dois escudos equipados, você ganha os benefícios de ambos os itens e pode tratá-los como a seguinte arma combinada de luta corpo a corpo de duas mãos: Escudos Gêmeos 【VIG + VIG】 【RA + 5】 físico Causa dano extra igual ao seu 【NH】 em Maestria Defensiva."
   },
   {
     "key": "Fortress",
@@ -14338,7 +14338,7 @@
     "pl": "Flash of Insight",
     "fr": "Éclaire de Génie",
     "es": "Flash of Insight",
-    "pt-BR": "Lampejo de Percepção"
+    "pt-BR": "Lampejo de Saber"
   },
   {
     "key": "FlashOfInsight_desc",
@@ -14358,7 +14358,7 @@
     "pl": "Focused",
     "fr": "Concentration",
     "es": "Centrado",
-    "pt-BR": "Focado"
+    "pt-BR": "Concentrado"
   },
   {
     "key": "Focused_desc",
@@ -14398,7 +14398,7 @@
     "pl": "Quick Assessment",
     "fr": "Estimation Rapide",
     "es": "Quick Assessment",
-    "pt-BR": "Avaliação Rápida"
+    "pt-BR": "Análise Rápida"
   },
   {
     "key": "QuickAssessment_desc",
@@ -14428,7 +14428,7 @@
     "pl": "You may perfectly recall the details of any scene you have visited within the past week. You can \"go back in time\" within your mind in order to examine and investigate such scenes again — your Flash of Insight Skill will apply to these memories as well.",
     "fr": "Vous vous rappelez à la perfection les détails de tout endroit que vous avez visité durant la semaine passée. Vous pouvez « remonter mentalement le temps » pour examiner ces lieux et y enquêter de nouveau : votre compétence **Éclair de génie** s’applique également à ces souvenirs.",
     "es": "You may perfectly recall the details of any scene you have visited within the past week. You can \"go back in time\" within your mind in order to examine and investigate such scenes again — your Flash of Insight Skill will apply to these memories as well.",
-    "pt-BR": "Você pode se lembrar perfeitamente dos detalhes de qualquer cena que visitou na semana passada. Você pode \"voltar no tempo\" em sua mente para examinar e investigar tais cenas novamente - seu poder Lampejo de Percepção também se aplicará a essas memórias."
+    "pt-BR": "Você pode se lembrar perfeitamente dos detalhes de qualquer cena que visitou na semana passada. Você pode \"voltar no tempo\" em sua mente para examinar e investigar tais cenas novamente - seu poder Lampejo de Saber também se aplicará a essas memórias."
   },
   {
     "key": "Condemn",
@@ -14448,7 +14448,7 @@
     "pl": "You may use an action and spend 5 mp to perform an Opposed 【INS + WLP】 Check against a creature that can hear and understand you — describe your accusations! If you succeed, the target loses 【SL × 10】 Mind Points and suffers dazed or shaken (your choice). You gain a bonus equal to 【SL】 to your 【INS + WLP】 Checks for this Skill.",
     "fr": "Vous pouvez utiliser une action et dépenser 5 Points de Magie pour effectuer un test d’ **【INT + VOL】** opposé contre une créature capable de vous entendre et de vous comprendre : décrivez vos accusations ! Si vous réussissez, la cible perd **【NC × 10】** Points de Magie et subit l’état **étourdi** ou **traumatisé** (c’est vous qui choisissez). Vous bénéficiez d’un bonus égal à votre **【NC】** au test d’ **【INT + VOL】** réalisé pour cette compétence.",
     "es": "You may use an action and spend 5 mp to perform an Opposed 【INS + WLP】 Check against a creature that can hear and understand you — describe your accusations! If you succeed, the target loses 【SL × 10】 Mind Points and suffers dazed or shaken (your choice). You gain a bonus equal to 【SL】 to your 【INS + WLP】 Checks for this Skill.",
-    "pt-BR": "Você pode usar uma ação e gastar 5 PM para realizar um teste Oposto 【INT + VON】 contra uma criatura que pode ouvir e entender você — descreva suas acusações! Se você tiver sucesso, o alvo perde 【NP × 10】 Pontos Mentais e fica atordoado ou abalado (sua escolha). Você ganha um bônus igual a 【NP】 em seus testes 【INT + VON】 para esse Poder."
+    "pt-BR": "Você pode usar uma ação e gastar 5 PM para realizar um teste Oposto 【INT + VON】 contra uma criatura que pode ouvir e entender você — descreva suas acusações! Se você tiver sucesso, o alvo perde 【NP × 10】 Pontos Mentais e fica atordoado ou abalado (sua escolha). Além disso, até o início do seu próximo turno, toda fonte de dano causa 【NP】 de dano extra a ele. Você ganha um bônus igual a 【NP】 em seus testes 【INT + VON】 para esse Poder."
   },
   {
     "key": "Encourage",
@@ -14538,7 +14538,7 @@
     "pl": "Cheap Shot",
     "fr": "Coup Bas",
     "es": "Cheap Shot",
-    "pt-BR": "Tiro Barato"
+    "pt-BR": "Golpe Baixo"
   },
   {
     "key": "CheapShot_desc",
@@ -14598,7 +14598,7 @@
     "pl": "See You Later",
     "fr": "À Plus Tard !",
     "es": "See You Later",
-    "pt-BR": "Te Vejo Depois"
+    "pt-BR": "Vejo Você Mais Tarde"
   },
   {
     "key": "SeeYouLater_desc",
@@ -14668,7 +14668,7 @@
     "pl": "After a creature you can see performs a ranged attack, you may spend an amount of Mind Points equal to the total Result of their Accuracy Check in order to have the attack fail automatically against all targets. You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.",
     "fr": "Après qu’une créature que vous voyez a réalisé une attaque **à distance**, vous pouvez dépenser un nombre de Points de Magie égal au résultat de son test de précision pour qu’elle échoue contre toutes ses cibles. Vous ne pouvez utiliser cette compétence que si vous êtes équipé d’une arme **à distance**, et elle ne fonctionne pas contre une **réussite critique** au test de précision.",
     "es": "After a creature you can see performs a ranged attack, you may spend an amount of Mind Points equal to the total Result of their Accuracy Check in order to have the attack fail automatically against all targets. You can only use this Skill if you have a ranged weapon equipped, and it has no effect if the Accuracy Check was a critical success.",
-    "pt-BR": "Depois que uma criatura que você pode ver realizar um ataque à distância, você pode gastar uma quantidade de Pontos Mentais igual ao Resultado total de seu Teste de Precisão para que o ataque falhe automaticamente contra todos os alvos. Você só pode usar esse Poder se tiver uma arma de longo alcance equipada, e ela não terá efeito se o Teste de Precisão for um sucesso crítico."
+    "pt-BR": "Depois que uma criatura que você pode ver realizar um ataque à distância, você pode gastar Pontos de Mana iguais a 【5 + o resultado do teste de Precisão dela】 para que o ataque falhe automaticamente contra todos os alvos. Você só pode usar esse Poder se tiver uma arma de longo alcance equipada, e ela não terá efeito se o Teste de Precisão for um sucesso crítico."
   },
   {
     "key": "Hawkeye",
@@ -14678,7 +14678,7 @@
     "pl": "Hawkeye",
     "fr": "Oeil de Lynx",
     "es": "Hawkeye",
-    "pt-BR": "Olho de Águia"
+    "pt-BR": "Olhos de Águia"
   },
   {
     "key": "Hawkeye_desc",
@@ -14688,7 +14688,7 @@
     "pl": "When you perform the Guard action, if you choose not to provide cover to another creature, you may choose one option: the next ranged attack you perform before the end of the current scene will deal 【SL × 2】 extra damage; OR you may immediately perform a free attack with a bow or firearm you have equipped, treating your High Roll (HR) as 0 when calculating damage dealt by this attack.",
     "fr": "Quand vous effectuez l’action **Garde**, si vous décidez de **ne pas** couvrir une autre créature, vous pouvez choisir une option : la prochaine attaque **à distance** que vous effectuez avant la fin de la scène en cours inflige **【NC × 2】** dégâts supplémentaires, **ou** vous pouvez immédiatement effectuer une **attaque gratuite** avec un **arc** ou une **arme à feu** dont vous êtes équipé, en considérant que votre **valeur haute 【VH】** est égale à 0 pour calculer les dégâts infligés.",
     "es": "When you perform the Guard action, if you choose not to provide cover to another creature, you may choose one option: the next ranged attack you perform before the end of the current scene will deal 【SL × 2】 extra damage; OR you may immediately perform a free attack with a bow or firearm you have equipped, treating your High Roll (HR) as 0 when calculating damage dealt by this attack.",
-    "pt-BR": "Ao realizar a ação de Guarda, se você optar por não fornecer cobertura para outra criatura, você pode escolher uma opção: o próximo ataque à distância que você realizar antes do final da cena atual causará 【NH × 2】 de dano extra; OU você pode realizar imediatamente um ataque livre com um arco ou arma de fogo que você tenha equipado, tratando seu Rolagem Alta (RA) como 0 ao calcular o dano causado por este ataque."
+    "pt-BR": "Ao realizar a ação de Guarda, se você optar por não fornecer cobertura para outra criatura, você pode escolher uma opção: o próximo ataque à distância que você realizar antes do final da cena atual causará 【NH × 3】 de dano extra; OU você pode realizar imediatamente um ataque livre com um arco ou arma de fogo que você tenha equipado, tratando seu Rolagem Alta (RA) como 0 ao calcular o dano causado por este ataque."
   },
   {
     "key": "Ranged Weapon Mastery",
@@ -14698,7 +14698,7 @@
     "pl": "Ranged Weapon Mastery",
     "fr": "Maîtrise des Armes À Distance",
     "es": "Ranged Weapon Mastery",
-    "pt-BR": "Maestria em Armas de Longo Alcance"
+    "pt-BR": "Maestria com Armas à Distância"
   },
   {
     "key": "RangedWeaponMastery_desc",
@@ -14748,7 +14748,7 @@
     "pl": "When you cast a spell that targets one or more allies, if you have an arcane weapon equipped, you may have each of those allies recover an amount of Hit Points equal to 【SL, multiplied by the number of Bonds you have】. This healing is separate from any healing caused by the effects of the spell.",
     "fr": "Quand vous lancez un sort qui prend pour cible un ou plusieurs alliés, si vous êtes équipé d’une **arme arcanique**, vous pouvez faire récupérer à chacun de ces alliés un nombre de Points de Vie égal à **【NC × le nombre de liens que vous avez】** . Ces soins s’ajoutent à tous ceux qui proviendraient des effets d’un sort et en sont distincts.",
     "es": "When you cast a spell that targets one or more allies, if you have an arcane weapon equipped, you may have each of those allies recover an amount of Hit Points equal to 【SL, multiplied by the number of Bonds you have】. This healing is separate from any healing caused by the effects of the spell.",
-    "pt-BR": "Quando você lança um feitiço que tem como alvo um ou mais aliados, se você tiver uma arma arcana equipada, você poderá fazer com que cada um desses aliados recupere uma quantidade de Pontos de Vida igual a 【NH, multiplicado pelo número de Laços que você possui】. Esta cura é separada de qualquer cura causada pelos efeitos do feitiço."
+    "pt-BR": "Quando você lança um feitiço que tem como alvo um ou mais aliados, se você tiver uma arma arcana equipada, você poderá fazer com que cada um desses aliados recupere uma quantidade de Pontos de Vida igual a 【3 + (NH × número de Laços que você possui)】. Esta cura é separada de qualquer cura causada pelos efeitos do feitiço."
   },
   {
     "key": "Ritual Spiritism",
@@ -14758,7 +14758,7 @@
     "pl": "Ritual Spiritism",
     "fr": "Spiritisme Rituel",
     "es": "Ritual de espiritismo",
-    "pt-BR": "Ritual de Espiritismo"
+    "pt-BR": "Espiritualismo Ritualista"
   },
   {
     "key": "RitualSpiritism_desc",
@@ -14828,7 +14828,7 @@
     "pl": "When you cast a spell, if you don't have enough Mind Points to pay for its total cost, you may choose to spend twice as many Hit Points instead. You cannot use this Skill if doing so would reduce you to 0 Hit Points. If a spell cast this way would cause you to recover Hit Points, you instead recover no Hit Points (the spell functions normally on any other target).",
     "fr": "Quand vous lancez un sort, si vous n’avez pas assez de Points de Magie pour en payer le coût total, vous pouvez choisir de payer **le double en Points de Vie** à la place. Vous ne pouvez pas utiliser cette compétence si l’opération vous réduit à 0 Point de Vie. Si un sort lancé de cette façon est censé vous redonner des Points de Vie, il ne vous en octroie aucun (mais fonctionne normalement vis-à-vis des autres cibles).",
     "es": "When you cast a spell, if you don't have enough Mind Points to pay for its total cost, you may choose to spend twice as many Hit Points instead. You cannot use this Skill if doing so would reduce you to 0 Hit Points. If a spell cast this way would cause you to recover Hit Points, you instead recover no Hit Points (the spell functions normally on any other target).",
-    "pt-BR": "Ao lançar um feitiço, se você não tiver Pontos Mentais suficientes para pagar seu custo total, você pode optar por gastar o dobro de Pontos de Vida. Você não pode usar esse Poder se isso reduziria seus pontos de vida a 0. Se uma magia conjurada desta forma fizer com que você recupere Pontos de Vida, você não recupera nenhum Ponto de Vida (a magia funciona normalmente em qualquer outro alvo)."
+    "pt-BR": "Se você não tiver Pontos de Mana para pagar o custo total de um feitiço, pode lançá-lo gastando 【10 + o custo total em PM】 Pontos de Vida no lugar. Um feitiço pago assim nunca recupera os seus próprios PV (os outros alvos são afetados normalmente)."
   },
   {
     "key": "Emergency Item",
@@ -14838,7 +14838,7 @@
     "pl": "Emergency Item",
     "fr": "Accessoire d'Urgence",
     "es": "Emergency Item",
-    "pt-BR": "Item de Emergência"
+    "pt-BR": "Item Emergencial"
   },
   {
     "key": "EmergencyItem_desc",
@@ -14858,7 +14858,7 @@
     "pl": "Gadgets",
     "fr": "Gadgets",
     "es": "Invenciones",
-    "pt-BR": "Invenções"
+    "pt-BR": "Engenhocas"
   },
   {
     "key": "Gadgets_desc",
@@ -14868,7 +14868,7 @@
     "pl": "When you first acquire this Skill, choose a gadget type: Alchemy, Infusion, or Magitech. You gain its basic benefits. Whenever you take this Skill again, choose one option: you gain the basic benefits of a new gadget type; OR you gain the advanced benefits of a gadget type whose basic benefits you already obtained; OR you gain the superior benefits of a gadget type whose advanced benefits you already obtained.",
     "fr": "Quand vous obtenez cette compétence pour la première fois, choisissez un type de gadget : **alchimie**, **inoculation** ou **technomagie**. Vous recevez ses **atouts de base**. Chaque fois que vous reprenez cette compétence, choisissez une option : vous obtenez les **atouts de base** d’un nouveau type de gadget, **ou** vous obtenez les **atouts avancés** d’un gadget dont vous possédez déjà les **atouts de base**, **ou** vous obtenez les **atouts supérieurs** d’un type de gadget dont vous possédez déjà les **atouts avancés**.",
     "es": "When you first acquire this Skill, choose a gadget type: Alchemy, Infusion, or Magitech. You gain its basic benefits. Whenever you take this Skill again, choose one option: you gain the basic benefits of a new gadget type; OR you gain the advanced benefits of a gadget type whose basic benefits you already obtained; OR you gain the superior benefits of a gadget type whose advanced benefits you already obtained.",
-    "pt-BR": "Quando você adquire esta Perícia pela primeira vez, escolha um tipo de Invenção: Alquimia, Infusão ou Magitecnologia. Você recebe seus benefícios básicos. Sempre que adquirir esta Perícia novamente, escolha uma das opções a seguir: você recebe os benefícios básicos de um novo tipo de engenhoca; OU você recebe os benefícios avançados de um tipo de engenhoca cujos benefícios básicos você já obteve; OU você recebe os benefícios superiores de um tipo de engenhoca cujos benefícios avançados você já obteve."
+    "pt-BR": "Quando você adquire esta Perícia pela primeira vez, escolha um tipo de engenhoca: Alquimia, Infusão ou Magitecnologia. Você recebe seus benefícios básicos. Sempre que adquirir esta Perícia novamente, escolha uma das opções a seguir: você recebe os benefícios básicos de um novo tipo de engenhoca; OU você recebe os benefícios avançados de um tipo de engenhoca cujos benefícios básicos você já obteve; OU você recebe os benefícios superiores de um tipo de engenhoca cujos benefícios avançados você já obteve."
   },
   {
     "key": "Potion Rain",
@@ -14878,7 +14878,7 @@
     "pl": "Potion Rain",
     "fr": "Pluie de Potions",
     "es": "Potion Rain",
-    "pt-BR": "Chuva de Poção"
+    "pt-BR": "Chuva de Poções"
   },
   {
     "key": "PotionRain_desc",
@@ -14958,7 +14958,7 @@
     "pl": "Resourceful",
     "fr": "Ressources",
     "es": "Resourceful",
-    "pt-BR": "Engenhoso"
+    "pt-BR": "Prático"
   },
   {
     "key": "Resourceful_desc",
@@ -15018,7 +15018,7 @@
     "pl": "Well-Traveled",
     "fr": "Bourlingueur",
     "es": "Well-Traveled",
-    "pt-BR": "Bem Viajado"
+    "pt-BR": "Viajante Experiente"
   },
   {
     "key": "WellTraveled_desc",
@@ -15038,7 +15038,7 @@
     "pl": "Bladestorm",
     "fr": "Tempête d'Acier",
     "es": "Bladestorm",
-    "pt-BR": "Tempestade de Lâminas"
+    "pt-BR": "Chuva de Lâminas"
   },
   {
     "key": "Bladestorm_desc",
@@ -15058,7 +15058,7 @@
     "pl": "Bone Crusher",
     "fr": "Broyage",
     "es": "Bone Crusher",
-    "pt-BR": "Esmaga-Ossos"
+    "pt-BR": "Quebra-ossos"
   },
   {
     "key": "BoneCrusher_desc",
@@ -15078,7 +15078,7 @@
     "pl": "Breach",
     "fr": "Brèche",
     "es": "Breach",
-    "pt-BR": "Brecha"
+    "pt-BR": "Trespassar"
   },
   {
     "key": "Breach_desc",
@@ -15118,7 +15118,7 @@
     "pl": "Melee Weapon Mastery",
     "fr": "Maîtrise des Armes de Corps À Corps",
     "es": "Maestría con armas cuerpo a cuerpo",
-    "pt-BR": "Maestria com Armas Corpo-a-Corpo"
+    "pt-BR": "Maestria com Armas Corpo a Corpo"
   },
   {
     "key": "MeleeWeaponMastery_desc",
@@ -15158,7 +15158,7 @@
     "pl": "High or Low",
     "fr": "Des Hauts et Des Bas",
     "es": "High or Low",
-    "pt-BR": "Alto ou Baixo"
+    "pt-BR": "Altos e Baixos"
   },
   {
     "key": "HighOrLow_desc",
@@ -15238,7 +15238,7 @@
     "pl": "Beyond The Realms Of Death",
     "fr": "Au-Delà Du Royaume Des Morts",
     "es": "Beyond The Realms Of Death",
-    "pt-BR": "Além dos Domínios da Morte"
+    "pt-BR": "Além do Reino da Morte"
   },
   {
     "key": "BeyondTheRealmsOfDeath_desc",
@@ -15258,7 +15258,7 @@
     "pl": "Children Of The Grave",
     "fr": "Les Enfants Du Cimetière",
     "es": "Children Of The Grave",
-    "pt-BR": "Criança dos Túmulos"
+    "pt-BR": "Filhos da Sepultura"
   },
   {
     "key": "ChildrenOfTheGrave_desc",
@@ -15298,7 +15298,7 @@
     "pl": "For Whom The Bell Tolls",
     "fr": "Pour Qui Sonne Le Glas",
     "es": "For Whom The Bell Tolls",
-    "pt-BR": "Por Quem os Sinos Tocam"
+    "pt-BR": "Por Quem os Sinos Dobram"
   },
   {
     "key": "ForWhomTheBellTolls_desc",
@@ -15338,7 +15338,7 @@
     "pl": "Magichant",
     "fr": "Magichant",
     "es": "Magichant",
-    "pt-BR": "MagiCanto"
+    "pt-BR": "Magicanto"
   },
   {
     "key": "Magichant_desc",
@@ -15358,7 +15358,7 @@
     "pl": "Resonance",
     "fr": "Résonance",
     "es": "Resonance",
-    "pt-BR": "Ressonância"
+    "pt-BR": "Harmonia"
   },
   {
     "key": "Resonance_desc",
@@ -15378,7 +15378,7 @@
     "pl": "Siren's Song",
     "fr": "Chant de Sirène",
     "es": "Siren's Song",
-    "pt-BR": "Canção da Sereia"
+    "pt-BR": "Canto da Sereia"
   },
   {
     "key": "SirensSong_desc",
@@ -15398,7 +15398,7 @@
     "pl": "Sound Barrier",
     "fr": "Mur du Son",
     "es": "Sound Barrier",
-    "pt-BR": "Barreira de Som"
+    "pt-BR": "Barreira Sonora"
   },
   {
     "key": "SoundBarrier_desc",
@@ -15438,7 +15438,7 @@
     "pl": "Bishop's Edict",
     "fr": "Décret du Fou",
     "es": "Bishop's Edict",
-    "pt-BR": "Edito do Bispo"
+    "pt-BR": "Decreto do Bispo"
   },
   {
     "key": "BishopsEdict_desc",
@@ -15458,7 +15458,7 @@
     "pl": "Charging Cavalry",
     "fr": "Charge de Cavalerie",
     "es": "Charging Cavalry",
-    "pt-BR": "Cavalaria de Ataque"
+    "pt-BR": "Carga de Cavalaria"
   },
   {
     "key": "ChargingCavalry_desc",
@@ -15478,7 +15478,7 @@
     "pl": "Crushing Chariot",
     "fr": "Mat par le Char",
     "es": "Crushing Chariot",
-    "pt-BR": "Carruagem Esmagadora"
+    "pt-BR": "Carruagem Devastadora"
   },
   {
     "key": "CrushingChariot_desc",
@@ -15488,7 +15488,7 @@
     "pl": "After you use Bishop's Edict, Charging Cavalry, or King's Castle, you may choose another Player Character that can hear you who has yet to take a turn during this round. That character may take their turn immediately after yours during this round.",
     "fr": "Après avoir utilisé **Décret du fou**, **Charge de cavalerie** ou **Roque du roi**, vous pouvez choisir un autre personnage joueur capable de vous entendre et qui n’a pas encore joué son tour durant ce round. Ce personnage peut jouer son tour immédiatement après vous durant ce round.",
     "es": "After you use Bishop's Edict, Charging Cavalry, or King's Castle, you may choose another Player Character that can hear you who has yet to take a turn during this round. That character may take their turn immediately after yours during this round.",
-    "pt-BR": "Depois de usar o Édito do Bispo, a Cavalaria de Ataque ou o Castelo do Rei, você pode escolher outro Personagem de Jogador que possa ouvi-lo e que ainda não tenha jogado durante esta rodada. Esse personagem pode jogar seu turno imediatamente após o seu durante esta rodada."
+    "pt-BR": "Depois de usar o Decreto do Bispo, a Carga de Cavalaria ou o Roque do Rei, você pode escolher outro Personagem de Jogador que possa ouvi-lo e que ainda não tenha jogado durante esta rodada. Esse personagem pode jogar seu turno imediatamente após o seu durante esta rodada."
   },
   {
     "key": "King's Castle",
@@ -15498,7 +15498,7 @@
     "pl": "King's Castle",
     "fr": "Roque du Roi",
     "es": "King's Castle",
-    "pt-BR": "Castelo do Rei"
+    "pt-BR": "Roque do Rei"
   },
   {
     "key": "KingsCastle_desc",
@@ -15518,7 +15518,7 @@
     "pl": "Queen's Gambit",
     "fr": "Gambit de la Reine",
     "es": "Queen's Gambit",
-    "pt-BR": "Gambito da Rainha"
+    "pt-BR": "Gambito da Dama"
   },
   {
     "key": "QueensGambit_desc",
@@ -15528,7 +15528,7 @@
     "pl": "During a conflict, you may use an action to perform a free attack with a weapon you have equipped, treating your High Roll (HR) as 0 when calculating damage. After the attack is resolved, choose one option: one ally who is able to hear you recovers 【5 + (SL × 5)】 Hit Points; OR you may immediately use a Skill you acquired among Bishop's Edict, Charging Cavalry, or King's Castle for free (spending the appropriate MP).",
     "fr": "Pendant un conflit, vous pouvez utiliser une action pour effectuer une **attaque gratuite** avec une arme dont vous êtes équipé, en considérant votre **valeur haute** comme 0 quand vous calculez les dégâts. Une fois cette attaque résolue, vous pouvez choisir une option : un allié capable de vous entendre récupère **【5 + (NC × 5)】** PV **ou** vous utilisez gratuitement une compétence que vous possédez, à choisir parmi **Décret du fou**, **Charge de cavalerie** et **Roque du roi** (en dépensant les PM nécessaires).",
     "es": "During a conflict, you may use an action to perform a free attack with a weapon you have equipped, treating your High Roll (HR) as 0 when calculating damage. After the attack is resolved, choose one option: one ally who is able to hear you recovers 【5 + (SL × 5)】 Hit Points; OR you may immediately use a Skill you acquired among Bishop's Edict, Charging Cavalry, or King's Castle for free (spending the appropriate MP).",
-    "pt-BR": "Durante um conflito, você pode usar uma ação para realizar um ataque livre com uma arma que você tenha equipado, tratando sua Rolagem Alta (RA) como 0 ao calcular o dano. Após o ataque ser resolvido, escolha uma opção: um aliado que seja capaz de ouvi-lo recupera 【5 + (NP × 5)】 Pontos de Vida; OU você pode usar imediatamente um Poder adquirido entre o Édito do Bispo, a Cavalaria de Ataque ou o Castelo do Rei gratuitamente (gastando o PM apropriado)."
+    "pt-BR": "Durante um conflito, você pode usar uma ação para realizar um ataque livre com uma arma que você tenha equipado, tratando sua Rolagem Alta (RA) como 0 ao calcular o dano. Após o ataque ser resolvido, escolha uma opção: um aliado que seja capaz de ouvi-lo recupera 【5 + (NP × 5)】 Pontos de Vida; OU você pode usar imediatamente um Poder adquirido entre o Decreto do Bispo, a Carga de Cavalaria ou o Roque do Rei gratuitamente (gastando o PM apropriado)."
   },
   {
     "key": "Dance",
@@ -15558,7 +15558,7 @@
     "pl": "Follow My Lead",
     "fr": "Suis Mes Pas",
     "es": "Follow My Lead",
-    "pt-BR": "Siga meu Comando"
+    "pt-BR": "Me Acompanhe"
   },
   {
     "key": "FollowMyLead_desc",
@@ -15598,7 +15598,7 @@
     "pl": "Quick-Change",
     "fr": "Changement de Costume",
     "es": "Quick-Change",
-    "pt-BR": "Mudança Rápida"
+    "pt-BR": "Troca de Figurino"
   },
   {
     "key": "QuickChange_desc",
@@ -15818,7 +15818,7 @@
     "pl": "Psychokinesis",
     "fr": "Psychokinésie",
     "es": "Psychokinesis",
-    "pt-BR": "Psicocinesia"
+    "pt-BR": "Psicocinese"
   },
   {
     "key": "Psychokinesis_desc",
@@ -15838,7 +15838,7 @@
     "pl": "Akromorphosis",
     "fr": "Akromorphose",
     "es": "Akromorphosis",
-    "pt-BR": "Akromorfose"
+    "pt-BR": "Acromorfose"
   },
   {
     "key": "Akromorphosis_desc",
@@ -15938,7 +15938,7 @@
     "pl": "Compression Tech",
     "fr": "Technologie de Compression",
     "es": "Compression Tech",
-    "pt-BR": "Tecnologia de Compressão"
+    "pt-BR": "Compressão Tecnológica"
   },
   {
     "key": "CompressionTech_desc",
@@ -16018,7 +16018,7 @@
     "pl": "Strong Grip",
     "fr": "Poigne",
     "es": "Strong Grip",
-    "pt-BR": "Aperto forte"
+    "pt-BR": "Pulso Firme"
   },
   {
     "key": "StrongGrip_desc",
@@ -16078,7 +16078,7 @@
     "pl": "Flare",
     "fr": "Trait de feu",
     "es": "Flare",
-    "pt-BR": "Labareda"
+    "pt-BR": "Clarão"
   },
   {
     "key": "Flare_desc",
@@ -16178,7 +16178,7 @@
     "pl": "Soaring Strike",
     "fr": "Frappe volante",
     "es": "Soaring Strike",
-    "pt-BR": "Ataque Crescente"
+    "pt-BR": "Golpe de Sobrevoo"
   },
   {
     "key": "SoaringStrike_desc",
@@ -16188,7 +16188,7 @@
     "pl": "The wind carries your strikes across the battlefield. You may immediately perform a free attack with a melee weapon you have equipped. This attack may target creatures that can only be targeted by ranged attacks. If you used a weapon belonging to the brawling or spear Category for this attack, it deals 5 extra damage. If you hit a flying target with this attack, you may force them to land immediately.",
     "fr": "Le vent porte vos attaques à l’autre bout du champ de bataille. Vous pouvez immédiatement réaliser une **attaque gratuite** avec une arme de **corps à corps** dont vous êtes équipé. Cette attaque peut prendre pour cible des créatures qu’on ne peut viser qu’avec des attaques **à distance**. Si vous utilisez une arme de catégorie **lutte** ou **lance**, l’attaque inflige 5 dégâts de plus. Si vous touchez une cible volante à l’aide de cette attaque, vous pouvez la forcer à atterrir immédiatement.",
     "es": "The wind carries your strikes across the battlefield. You may immediately perform a free attack with a melee weapon you have equipped. This attack may target creatures that can only be targeted by ranged attacks. If you used a weapon belonging to the brawling or spear Category for this attack, it deals 5 extra damage. If you hit a flying target with this attack, you may force them to land immediately.",
-    "pt-BR": "O vento carrega seus ataques pelo campo de batalha. Você pode realizar imediatamente um ataque livre com uma arma corpo a corpo que tenha equipado. Este ataque pode ter como alvo criaturas que só podem ser alvo de ataques à distância. Se você usou uma arma pertencente à categoria Luta ou Lança para este ataque, ela causa 5 de dano extra. Se você atingir um alvo voador com este ataque, poderá forçá-lo a pousar imediatamente."
+    "pt-BR": "O vento carrega seus ataques pelo campo de batalha. Você pode realizar imediatamente um ataque livre com uma arma corpo a corpo que tenha equipado. Este ataque pode ter como alvo criaturas que só podem ser alvo de ataques à distância. Se você usou uma arma pertencente à categoria Espada, Lança ou Luta para este ataque, ela causa 5 de dano extra. Se você atingir um alvo voador com este ataque, ele é forçado a pousar imediatamente."
   },
   {
     "key": "Terra",
@@ -16258,7 +16258,7 @@
     "pl": "Vortex",
     "fr": "Vortex",
     "es": "Vortex",
-    "pt-BR": "Vortex"
+    "pt-BR": "Vórtice"
   },
   {
     "key": "Vortex_desc",
@@ -16268,7 +16268,47 @@
     "pl": "A roaring gale surrounds you, blowing away arrows and bullets. Until this spell ends, you gain a +2 bonus to your Defense against ranged attacks.",
     "fr": "Un véritable ouragan vous entoure, déviant flèches et balles. Jusqu’à ce que les effets de ce sort s’achèvent, vous bénéficiez d’un bonus de +2 à la Défense contre les attaques **à distance**.",
     "es": "A roaring gale surrounds you, blowing away arrows and bullets. Until this spell ends, you gain a +2 bonus to your Defense against ranged attacks.",
-    "pt-BR": "Um vendaval forte envolve você, soprando flechas e balas. Até que esta magia termine, você ganha +2 de bônus em sua Defesa contra ataques à distância."
+    "pt-BR": "Uma rajada de vento comprimido atinge um inimigo. O alvo sofre 【RA + 25】 de dano de ar. O dano deste feitiço ignora Resistências."
+  },
+  {
+    "key": "Boulder",
+    "en": "Boulder",
+    "it": "",
+    "de": "",
+    "pl": "",
+    "fr": "",
+    "es": "",
+    "pt-BR": "Pedregulho"
+  },
+  {
+    "key": "Boulder_desc",
+    "en": "",
+    "it": "",
+    "de": "",
+    "pl": "",
+    "fr": "",
+    "es": "",
+    "pt-BR": "Você arremessa uma rocha colossal contra o inimigo. O alvo sofre 【RA + 25】 de dano de terra. O dano deste feitiço ignora Resistências."
+  },
+  {
+    "key": "Spirit Bastion",
+    "en": "Spirit Bastion",
+    "it": "",
+    "de": "",
+    "pl": "",
+    "fr": "",
+    "es": "",
+    "pt-BR": "Bastião Espiritual"
+  },
+  {
+    "key": "SpiritBastion_desc",
+    "en": "",
+    "it": "",
+    "de": "",
+    "pl": "",
+    "fr": "",
+    "es": "",
+    "pt-BR": "Você cerca os alvos com energia protetora. Escolha um tipo de dano: luz, trevas ou veneno. Até que este feitiço termine, cada alvo ganha Resistência ao tipo escolhido."
   },
   {
     "key": "Acceleration",
@@ -16288,7 +16328,7 @@
     "pl": "You bend the fabric of time. Until this spell ends, the target gains the ability to perform a single additional action during each of their turns. Once the target has performed a total of two additional actions granted by this spell, this spell ends.",
     "fr": "Vous altérez la trame du temps. Jusqu’à ce que cesse l’effet de ce sort, la cible a le pouvoir d’effectuer une action de plus à chacun de ses tours. Une fois qu’elle a réalisé un total de deux actions supplémentaires permises par ce sort, les effets de celui-ci s’achèvent.",
     "es": "You bend the fabric of time. Until this spell ends, the target gains the ability to perform a single additional action during each of their turns. Once the target has performed a total of two additional actions granted by this spell, this spell ends.",
-    "pt-BR": "Você dobra a estrutura do tempo. Até que esta magia termine, o alvo ganha a habilidade de realizar uma única ação adicional durante cada um de seus turnos. Uma vez que o alvo tenha realizado um total de duas ações adicionais concedidas por esta magia, esta magia termina."
+    "pt-BR": "Enquanto o feitiço durar, no fim de cada turno dele o alvo pode escolher uma opção: fazer um ataque livre com uma arma equipada; OU fazer a ação Feitiço sem gastar uma ação, com um feitiço de custo total de até 10 PM (o custo ainda é pago). Termina depois que o alvo usar este efeito pela segunda vez."
   },
   {
     "key": "Anomaly",
@@ -16318,7 +16358,7 @@
     "pl": "Dark Weapon",
     "fr": "Arme ténébreuse",
     "es": "Dark Weapon",
-    "pt-BR": "Arma Sombria"
+    "pt-BR": "Arma das Trevas"
   },
   {
     "key": "DarkWeapon_desc",
@@ -16358,7 +16398,7 @@
     "pl": "Divination",
     "fr": "Divination",
     "es": "Divination",
-    "pt-BR": "Adivinhação"
+    "pt-BR": "Divinação"
   },
   {
     "key": "Divination_desc",
@@ -16388,7 +16428,7 @@
     "pl": "You consume a creature's psyche. The target loses 【HR + 15】 Mind Points. Then, you recover an amount of Mind Points equal to half the Mind Points loss they suffered (if the loss was reduced to 0 in some way, you recover none).",
     "fr": "Vous absorbez l’énergie psychique d’une créature. La cible perd **【VH + 15】** Points de Magie. Ensuite, vous récupérez un nombre de Points de Magie égal à la moitié des points perdus (si la perte en question a été réduite à 0 d’une façon ou d’une autre, vous ne gagnez rien).",
     "es": "You consume a creature's psyche. The target loses 【HR + 15】 Mind Points. Then, you recover an amount of Mind Points equal to half the Mind Points loss they suffered (if the loss was reduced to 0 in some way, you recover none).",
-    "pt-BR": "Você consome a psique de uma criatura. O alvo perde 【RA + 15】 Pontos Mentais. Então, você recupera uma quantidade de Pontos Mentais igual à metade da perda de Pontos Mentais que eles sofreram (se a perda foi reduzida a 0 de alguma forma, você não recupera nenhum)."
+    "pt-BR": "Você consome a psique de uma criatura. O alvo perde 【RA + 20】 Pontos Mentais. Então, você recupera uma quantidade de Pontos Mentais igual à metade da perda de Pontos Mentais que eles sofreram (se a perda foi reduzida a 0 de alguma forma, você não recupera nenhum)."
   },
   {
     "key": "Drain Vigor",
@@ -16418,7 +16458,7 @@
     "pl": "Mirror",
     "fr": "Miroir",
     "es": "Mirror",
-    "pt-BR": "Espelho"
+    "pt-BR": "Espelhar"
   },
   {
     "key": "Mirror_desc",
@@ -16438,7 +16478,7 @@
     "pl": "Omega",
     "fr": "Oméga",
     "es": "Omega",
-    "pt-BR": "Omega"
+    "pt-BR": "Ômega"
   },
   {
     "key": "Omega_desc",
@@ -16508,7 +16548,7 @@
     "pl": "You project your soul outside your body and direct it to surround the targets, shielding them from dangerous magic. Until this spell ends, each target may treat their Magic Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
     "fr": "Vous projetez votre âme hors de votre corps afin qu’elle entoure les cibles et les protège contre la magie néfaste. Jusqu’à la fin des effets de ce sort, chaque cible fait comme si sa Défense magique était de 12 contre tout effet qui la prend pour cible (mais peut utiliser sa valeur normale si elle est supérieure à 12).",
     "es": "You project your soul outside your body and direct it to surround the targets, shielding them from dangerous magic. Until this spell ends, each target may treat their Magic Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
-    "pt-BR": "Você projeta sua alma fora do corpo e a direciona para cercar os alvos, protegendo-os de magia perigosa. Até que esta magia termine, cada alvo pode tratar sua Defesa Mágica como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12)."
+    "pt-BR": "Você projeta sua alma fora do corpo e a direciona para cercar os alvos, protegendo-os de magia perigosa. Até que esta magia termine, cada alvo pode tratar sua Defesa Mágica como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12). O valor sobe para 13 se você estiver no nível 20 ou superior, ou para 14 no nível 40 ou superior."
   },
   {
     "key": "Awaken",
@@ -16548,7 +16588,7 @@
     "pl": "You project your soul outside your body and weave it into a barrier to protect the targets from attacks. Until this spell ends, each target may treat their Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
     "fr": "Vous projetez votre âme hors de votre corps afin d’en faire une barrière protégeant les cibles contre les attaques. Jusqu’à la fin des effets de ce sort, chaque cible fait comme si sa Défense était de 12 contre tout effet qui la prend pour cible (mais peut utiliser sa valeur normale si elle est supérieure à 12).",
     "es": "You project your soul outside your body and weave it into a barrier to protect the targets from attacks. Until this spell ends, each target may treat their Defense as being equal to 12 against any effects that target it (they are still free to use their normal Defense score if higher than 12).",
-    "pt-BR": "Você projeta sua alma fora do corpo e a transforma em uma barreira para proteger os alvos de ataques. Até que este feitiço termine, cada alvo pode tratar sua Defesa como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12)."
+    "pt-BR": "Você projeta sua alma fora do corpo e a transforma em uma barreira para proteger os alvos de ataques. Até que este feitiço termine, cada alvo pode tratar sua Defesa como sendo igual a 12 contra quaisquer efeitos que o tenham como alvo (eles ainda estão livres para usar seu valor de Defesa normal se for maior que 12). O valor sobe para 13 se você estiver no nível 20 ou superior, ou para 14 no nível 40 ou superior."
   },
   {
     "key": "Cleanse",
@@ -16558,7 +16598,7 @@
     "pl": "Cleanse",
     "fr": "Purification",
     "es": "Cleanse",
-    "pt-BR": "Limpar"
+    "pt-BR": "Purificar"
   },
   {
     "key": "Cleanse_desc",
@@ -16618,7 +16658,7 @@
     "pl": "Heal",
     "fr": "Heal",
     "es": "Heal",
-    "pt-BR": "Cura"
+    "pt-BR": "Curar"
   },
   {
     "key": "Heal_desc",
@@ -16658,7 +16698,7 @@
     "pl": "Mercy",
     "fr": "Mercy",
     "es": "Mercy",
-    "pt-BR": "Misericórdia"
+    "pt-BR": "Piedade"
   },
   {
     "key": "Mercy_desc",
@@ -16708,7 +16748,7 @@
     "pl": "You imbue a weapon with the cleansing energy of your spirit. Until this spell ends, all damage dealt by the weapon becomes of the light type. If you have that weapon equipped while you cast this spell, you may perform a free attack with it as part of the same action. This spell can only be cast on a weapon equipped by a willing creature.",
     "fr": "You imbue a weapon with the cleansing energy of your spirit. Until this spell ends, all damage dealt by the weapon becomes of the light type. If you have that weapon equipped while you cast this spell, you may perform a free attack with it as part of the same action. This spell can only be cast on a weapon equipped by a willing creature.",
     "es": "You imbue a weapon with the cleansing energy of your spirit. Until this spell ends, all damage dealt by the weapon becomes of the light type. If you have that weapon equipped while you cast this spell, you may perform a free attack with it as part of the same action. This spell can only be cast on a weapon equipped by a willing creature.",
-    "pt-BR": "Você imbui uma arma com a energia purificadora do seu espírito. Até que este feitiço termine, todo dano causado pela arma se torna do tipo leve. Se você tiver aquela arma equipada enquanto lança esta magia, você pode realizar um ataque livre com ela como parte da mesma ação. Este feitiço só pode ser lançado em uma arma equipada por uma criatura voluntária."
+    "pt-BR": "Você imbui uma arma com a energia purificadora do seu espírito. Até que este feitiço termine, todo dano causado pela arma se torna do tipo luz. Se você tiver aquela arma equipada enquanto lança esta magia, você pode realizar um ataque livre com ela como parte da mesma ação. Este feitiço só pode ser lançado em uma arma equipada por uma criatura voluntária."
   },
   {
     "key": "Torpor",
@@ -16738,7 +16778,7 @@
     "pl": "Gamble",
     "fr": "Jeu de hasard",
     "es": "Gamble",
-    "pt-BR": "Aposta"
+    "pt-BR": "Apostar"
   },
   {
     "key": "GambleEffect1",
@@ -16798,7 +16838,7 @@
     "pl": "Battle Gardening",
     "fr": "Battle Gardening",
     "es": "Battle Gardening",
-    "pt-BR": "Jardinagem de Combate"
+    "pt-BR": "Jardinagem Marcial"
   },
   {
     "key": "BattleGardening_desc",
@@ -16878,7 +16918,7 @@
     "pl": "Verdant Sway",
     "fr": "Verdant Sway",
     "es": "Verdant Sway",
-    "pt-BR": "Balanço Verdejante"
+    "pt-BR": "Influência Verdejante"
   },
   {
     "key": "VerdantSway_desc",
@@ -16898,7 +16938,7 @@
     "pl": "Cooking",
     "fr": "Cooking",
     "es": "Cooking",
-    "pt-BR": "Cooking"
+    "pt-BR": "Culinária"
   },
   {
     "key": "Cooking_desc",
@@ -16918,7 +16958,7 @@
     "pl": "Knife And Fork",
     "fr": "Knife And Fork",
     "es": "Knife And Fork",
-    "pt-BR": "Faca e Garfo"
+    "pt-BR": "Garfo e Faca"
   },
   {
     "key": "KnifeAndFork_desc",
@@ -17038,7 +17078,7 @@
     "pl": "Linked Invocation",
     "fr": "Linked Invocation",
     "es": "Linked Invocation",
-    "pt-BR": "Invocação Vinculada"
+    "pt-BR": "Invocações Conectadas"
   },
   {
     "key": "LinkedInvocation_desc",
@@ -17058,7 +17098,7 @@
     "pl": "Ripples",
     "fr": "Ripples",
     "es": "Ripples",
-    "pt-BR": "Ondulações"
+    "pt-BR": "Cascata"
   },
   {
     "key": "Ripples_desc",
@@ -17078,7 +17118,7 @@
     "pl": "Wellspring Expansion",
     "fr": "Wellspring Expansion",
     "es": "Wellspring Expansion",
-    "pt-BR": "Expansão de Manancial"
+    "pt-BR": "Expandir Manancial"
   },
   {
     "key": "WellspringExpansion_desc",
@@ -17118,7 +17158,7 @@
     "pl": "I've Heard Of It!",
     "fr": "I've Heard Of It!",
     "es": "I've Heard Of It!",
-    "pt-BR": "Eu Ouvi Falar!"
+    "pt-BR": "Já Ouvi Falar"
   },
   {
     "key": "IveHeardOfIt_desc",
@@ -17138,7 +17178,7 @@
     "pl": "Private Stock",
     "fr": "Private Stock",
     "es": "Private Stock",
-    "pt-BR": "Estoque Privado"
+    "pt-BR": "Estoque Pessoal"
   },
   {
     "key": "PrivateStock_desc",
@@ -17158,7 +17198,7 @@
     "pl": "Real Treasure",
     "fr": "Real Treasure",
     "es": "Real Treasure",
-    "pt-BR": "Tesouro Verdadeiro"
+    "pt-BR": "Verdadeiro Tesouro"
   },
   {
     "key": "RealTreasure_desc",

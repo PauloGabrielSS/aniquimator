@@ -129,7 +129,7 @@ export const npcSpells = [
   },
   {
     itemType: "spell",
-    name: t("Poison", true),
+    name: "Envenenar",
     attr1: "insight",
     attr2: "will",
     type: "offensive",

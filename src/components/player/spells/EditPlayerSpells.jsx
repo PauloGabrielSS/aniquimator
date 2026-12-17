@@ -8,6 +8,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
 import { BookOpen, Plus, WandSparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import SpellErrataNotice from "./SpellErrataNotice";
 import SpellBookPicker, { bookSpellsFor, isMagisphereClass } from "./SpellBookPicker";
 
 /** Nomes dos tipos de feitiço de classe. */
@@ -1205,6 +1206,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw flex flex-col gap-3">
+      <SpellErrataNotice player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
       {isEditMode && (
         <SectionCard
           icon={WandSparkles}

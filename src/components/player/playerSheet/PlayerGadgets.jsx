@@ -101,7 +101,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
     <div className="tw mt-3">
       <SectionCard
         icon={Wrench}
-        title="Invenções"
+        title="Engenhocas"
         subtitle={`Inventor · ${ip} PI · ${mp} PM`}
         action={
           can && (
