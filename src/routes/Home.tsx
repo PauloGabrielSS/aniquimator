@@ -17,6 +17,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/npc-gallery": "Inimigos, chefes e companheiros",
   "/npc-compedium": "NPC's publicados",
   "/combat-sim": "PV, PM, turnos e relógios",
+  "/gm": "Viagem, masmorras, recompensas e ideias",
   "/generate": "Itens raros, rituais e projetos",
   "/roller": "Rolagens compartilhadas",
 };

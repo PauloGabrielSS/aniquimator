@@ -103,6 +103,7 @@ import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicFor
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
 import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
 import PlayerCamp, { EditCamp } from "../../components/player/playerSheet/Camp";
+import Projects from "../../components/player/equipment/Projects";
 import Technospheres, { PlayerTechspheres } from "../../components/player/equipment/Technospheres";
 import { Button as UiButton } from "@/components/ui/button";
 import { fixVerticalLabels } from "../../utility/screenshotFix";
@@ -581,6 +582,7 @@ export default function PlayerEdit() {
             setPlayer={setPlayerTemp}
             isEditMode={isOwner}
           />
+          <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
           <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
         </>
         )}

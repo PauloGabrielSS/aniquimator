@@ -336,6 +336,9 @@ function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
               <Input type="number" min={0} value={form.cost} onChange={set("cost")} />
             </label>
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={!!form.material} onCheckedChange={(v) => setForm((f) => ({ ...f, material: v }))} /> É um material (paga projetos e fabricação pelo valor)
+          </label>
           <div className="grid min-w-0 gap-1 text-sm font-medium">
             Descrição
             <MarkdownField
@@ -366,7 +369,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
   const K = KINDS[kind];
   const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
   const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
-  const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : kind === "item" ? "Item" : "Acessório";
+  const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : kind === "item" ? (item.material ? "Material" : "Item") : "Acessório";
   const qualityRaw = String((kind === "item" ? item.description : item.quality) || "").trim();
   const quality = plain(qualityRaw);
   const qty = Number(item.quantity) || 1;

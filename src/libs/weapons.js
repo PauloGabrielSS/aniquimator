@@ -246,6 +246,35 @@ const weapons = [
       melee: true,
       martial: true
     },
+    // Armas improvisadas (Livro Básico, p. 130-131): quebram depois do ataque.
+    {
+      category: "Brawling",
+      name: "Arma improvisada (corpo a corpo)",
+      cost: 0,
+      att1: "dexterity",
+      att2: "might",
+      prec: 0,
+      damage: 2,
+      type: "physical",
+      hands: 1,
+      melee: true,
+      martial: false,
+      note: "Quebra depois do ataque."
+    },
+    {
+      category: "Thrown",
+      name: "Arma improvisada (à distância)",
+      cost: 0,
+      att1: "dexterity",
+      att2: "might",
+      prec: 0,
+      damage: 2,
+      type: "physical",
+      hands: 1,
+      ranged: true,
+      martial: false,
+      note: "Quebra depois do ataque."
+    },
   ];
   
   export default weapons;

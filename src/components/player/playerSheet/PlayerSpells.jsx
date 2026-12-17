@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
@@ -221,6 +222,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </div>
           {result.crit && <span className="ml-auto rounded-full bg-amber-400 px-3 py-1 text-sm font-black uppercase text-black">Sucesso crítico!</span>}
           {result.fumble && <span className="ml-auto rounded-full bg-red-600 px-3 py-1 text-sm font-black uppercase text-white">Falha crítica!</span>}
+          {(result.crit || result.fumble) && <OpportunityButton fail={result.fumble} className="w-full" />}
         </div>
       )}
       {result?.kind === "cast" && (

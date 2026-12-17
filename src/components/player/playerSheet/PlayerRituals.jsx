@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
@@ -288,6 +289,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 </b>{" "}
                 {roll.ok ? "O ritual tem o efeito desejado." : "O mestre descreve como o efeito se distorce de forma catastrófica."}
                 {roll.pm ? <span className="ml-1 text-xs text-sky-600 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
+                {(roll.crit || roll.fumble) && <OpportunityButton fail={roll.fumble} />}
               </div>
               <button type="button" onClick={() => setRoll(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
                 <RotateCcw className="size-4" />

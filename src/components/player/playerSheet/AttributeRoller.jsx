@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import OpportunityButton from "./Opportunity";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -347,6 +348,7 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds,
                       )}
                     >
                       {tone === "success" ? "SUCESSO CRÍTICO!" : "FALHA CRÍTICA!"}
+                    <OpportunityButton fail={tone === "fail"} />
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-2 text-center">

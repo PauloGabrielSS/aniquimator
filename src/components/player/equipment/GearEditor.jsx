@@ -283,6 +283,8 @@ export default function GearEditor({ kind, open, item, onClose, onSave, onDelete
       ...s,
       base: b,
       name: t(b.name),
+      // Armas improvisadas já vêm com o aviso de que quebram.
+      ...(b.note ? { quality: b.note } : s.base?.note && s.quality === s.base.note ? { quality: "" } : {}),
       category: b.category || s.category,
       ...(kind === "weapon"
         ? { type: b.type, hands: b.hands, att1: b.att1, att2: b.att2, martial: b.martial, damageBonus: false, damageReworkBonus: false, precBonus: false }

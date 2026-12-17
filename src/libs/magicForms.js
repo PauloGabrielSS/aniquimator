@@ -37,7 +37,7 @@ export function auraText(form) {
   return `${m.who} fica ${m.key === "affection" ? `imune à condição ${a.cond}` : a.cond}.`;
 }
 const isBook = (b) => !/rework/i.test(b.name);
-export const formWeapons = (f) => weapons.filter((w) => isBook(w) && w.name !== "Unarmed Strike" && (f?.focuses || []).some((k) => focus(k)?.cats.includes(w.category)));
+export const formWeapons = (f) => weapons.filter((w) => isBook(w) && w.cost > 0 && (f?.focuses || []).some((k) => focus(k)?.cats.includes(w.category)));
 /** Os focos marciais liberam qualquer armadura básica; os outros, só as não marciais. */
 export const formArmors = (f) => armorList.filter((a) => isBook(a) && (!a.martial || (f?.focuses || []).some((k) => focus(k)?.martial)));
 

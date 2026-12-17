@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
-import {
+import { Compass,
   ArrowLeft,
   Menu,
   UsersRound,
@@ -43,6 +43,7 @@ export const NAV: NavItem[] = [
   { to: "/npc-gallery", label: "NPC's", icon: Skull, match: /^\/npc-gallery/ },
   { to: "/npc-compedium", label: "Compêndio", icon: BookOpen, match: /^\/npc-compedium/ },
   { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/ },
+  { to: "/gm", label: "Mestre", icon: Compass, match: /^\/gm/ },
   { to: "/generate", label: "Gerador", icon: Sparkles, match: /^\/generate/ },
   { to: "/roller", label: "Dados", icon: Dices, match: /^\/roller/ },
 ];

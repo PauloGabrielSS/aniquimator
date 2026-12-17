@@ -335,7 +335,7 @@ function Projects() {
   const defectMod = defect ? 0.75 : 1;
   const cost =
     powerCosts[power] * areaCosts[area] * usesCosts[uses] * defectMod;
-  const progress = Math.ceil(cost / 100 > 1 ? cost / 100 : 1);
+  const progress = Math.max(1, Math.floor(cost / 100));
   const progressPerDay = tinkerers * 2 + helpers + visionary;
   const days = progress / progressPerDay;
 

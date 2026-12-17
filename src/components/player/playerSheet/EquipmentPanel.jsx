@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import OpportunityButton from "./Opportunity";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
@@ -425,6 +426,7 @@ function RollDialog({ roll, onClose, onReroll, t, fp, onFabula }) {
                       )}
                     >
                       {tone === "success" ? "SUCESSO CRÍTICO!" : "FALHA CRÍTICA!"}
+                    <OpportunityButton fail={tone === "fail"} />
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-2 text-center">

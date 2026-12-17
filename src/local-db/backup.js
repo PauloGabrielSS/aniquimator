@@ -107,7 +107,7 @@ export async function restoreBackup(bytes) {
 
 /* ---------- Fichas criadas sem conta → conta na nuvem ---------- */
 
-const LOCAL_COLLECTIONS = ["player-personal", "npc-personal", "encounters", "rolls-prepared", "pc-folders"];
+const LOCAL_COLLECTIONS = ["player-personal", "npc-personal", "encounters", "rolls-prepared", "pc-folders", "gm-tools"];
 const MIGRATION_KEY = "aniquimator.localUpload";
 
 /** Quantas fichas existem no banco deste navegador (modo sem conta). */

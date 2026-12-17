@@ -56,6 +56,7 @@ function CombatSimulatorKeyed() {
   const { id } = useParams();
   return <CombatSimulator key={id} />;
 }
+const GmTools = React.lazy(() => import("./routes/gm/gm"));
 const PlayerGallery = React.lazy(() =>
   import("./routes/player-gallery/player-gallery")
 );
@@ -157,6 +158,14 @@ const App = () => {
                 element={
                   <Suspense fallback={<LoadingPage />}>
                     <NpcCompedium />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/gm"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <GmTools />
                   </Suspense>
                 }
               />

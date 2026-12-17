@@ -94,7 +94,7 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
 // Coleções que só o dono vê, a não ser que a ficha esteja num grupo seu.
 export const SHAREABLE = ["player-personal", "npc-personal"];
 // Coleções que só o dono vê, sempre.
-export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders"];
+export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders", "gm-tools"];
 
 // Condição SQL "o usuário $n pode ver este documento" (alias d).
 export function visibleSql(n) {

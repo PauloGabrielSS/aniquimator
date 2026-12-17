@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, Coins, Plus, ShoppingCart } from "lucide-react";
+import { Check, Coins, Hammer, Plus, ShoppingCart } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "../../shell/MarkdownField";
@@ -7,6 +7,9 @@ import { useTranslate } from "../../../translation/translate";
 import { damageType } from "../../../libs/damageTypes";
 import { attrShort } from "../../../libs/playerEquipment";
 import rareItems, { RARE_BOOKS, RARE_KINDS, rareSource, toSheetItem, toVehicleModule } from "../../../libs/rareItems";
+import { consumeMaterials, craftLimit, materialsValue } from "../../../libs/projects";
+import { Switch } from "@/components/ui/switch";
+import MaterialPicker from "./MaterialPicker";
 import { Pills, SearchBox, norm } from "../informations/QuirkPicker";
 
 const LIST = { weapon: "weapons", armor: "armor", shield: "shields", accessory: "accessories" };
@@ -56,6 +59,12 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
   const [got, setGot] = useState({});
   const zenit = Number(player.info?.zenit) || 0;
   const vehicle = findVehicle(player);
+  const [craft, setCraft] = useState(false);
+  const [mats, setMats] = useState({});
+  const [artisan, setArtisan] = useState(true);
+  const limit = craftLimit(player.lvl);
+  const matValue = materialsValue(player, mats);
+  const feeOf = (it) => (artisan ? Math.ceil(it.cost / 10) : 0);
 
   const list = useMemo(
     () =>
@@ -66,11 +75,13 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
     [q, kind, book, price, t]
   );
 
-  const give = (it, buy) => {
+  const give = (it, buy, made) => {
+    const pay = made ? feeOf(it) : buy ? it.cost : 0;
     setPlayer((p) => {
       const have = Number(p.info?.zenit) || 0;
-      if (buy && have < it.cost) return p;
-      const next = buy ? { ...p, info: { ...p.info, zenit: have - it.cost } } : { ...p };
+      if (have < pay) return p;
+      const next = pay ? { ...p, info: { ...p.info, zenit: have - pay } } : { ...p };
+      if (made) next.items = consumeMaterials(p.items, mats);
       if (it.kind === "module") {
         const at = findVehicle(p);
         if (!at) return p;
@@ -80,6 +91,7 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
       next[LIST[it.kind]] = [...(p[LIST[it.kind]] || []), toSheetItem(it)];
       return next;
     });
+    if (made) setMats({});
     setGot((g) => ({ ...g, [it.id]: (g[it.id] || 0) + 1 }));
   };
 
@@ -98,6 +110,18 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
           <Pills label="Livro" value={book} onChange={setBook} options={[["all", "Todos os livros"], ...Object.entries(RARE_BOOKS)]} />
           <Pills label="Preço" value={price} onChange={setPrice} options={PRICES} />
         </div>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <Switch checked={craft} onCheckedChange={setCraft} /> Fabricar com materiais
+        </label>
+        {craft && (
+          <div className="space-y-2 rounded-xl border p-3 text-sm">
+            <p className="text-xs text-muted-foreground">Regra opcional (Atlas: Fantasia Natural, p. 76). Itens de até {limit} z (60 × nível), com materiais de valor igual ou maior; a sobra se perde. Leva um descanso.</p>
+            <MaterialPicker player={player} value={mats} onChange={setMats} />
+            <label className="flex items-center gap-2">
+              <Switch checked={artisan} onCheckedChange={setArtisan} /> Feito por um artesão (cobra 10% do item)
+            </label>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">{list.length} ite{list.length === 1 ? "m" : "ns"}</p>
         <ul className="-mx-1 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1">
           {list.map((it) => {
@@ -119,8 +143,16 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
                     <span className="text-xs text-muted-foreground">Precisa de um veículo de Piloto</span>
                   ) : (
                     <span className="flex gap-1.5">
+                      {craft ? (
+                        <Button size="sm" aria-label={`Fabricar ${it.name}`} title={it.cost > limit ? `Acima do limite de ${limit} z` : matValue < it.cost ? "Faltam materiais" : undefined} disabled={it.cost > limit || matValue < it.cost || zenit < feeOf(it)} onClick={() => give(it, false, true)}>
+                          <Hammer /> Fabricar{feeOf(it) ? ` (${feeOf(it)} z)` : ""}
+                        </Button>
+                      ) : (
+                        <>
                       <Button size="sm" variant="outline" aria-label={`Adicionar ${it.name}`} onClick={() => give(it, false)}><Plus /> Adicionar</Button>
                       <Button size="sm" aria-label={`Comprar ${it.name}`} disabled={zenit < it.cost} onClick={() => give(it, true)}><ShoppingCart /> Comprar</Button>
+                        </>
+                      )}
                     </span>
                   )}
                   {got[it.id] > 0 && (
