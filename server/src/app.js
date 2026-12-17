@@ -32,6 +32,10 @@
 //   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
 //   PUT    /api/groups/:id/battle              -> { encounterId, open?, battle } (mestre)
 //   DELETE /api/groups/:id/battle?encounter=   -> encerra (mestre)
+//   POST   /api/groups/:id/battle/actions      -> { charId, kind, ... } pedido do jogador
+//   POST   /api/groups/:id/battle/actions/:aid -> { status, results } resposta do mestre (ou cancelar, quem pediu)
+//   POST   /api/groups/:id/battle/hits         -> { charIds, mode, amount, type, conds } golpe do mestre
+//   POST   /api/groups/:id/battle/hits/:hid    -> { status, taken } resposta do dono do personagem
 //   DELETE /api/groups/:id/effects/:effectId   -> remove efeito (quem aplicou, dono do alvo ou mestre)
 //
 // Privacidade: personagens e NPCs só aparecem para o dono e para quem está
@@ -46,7 +50,7 @@ import { LIMITS, PALETTES, imgPath, isEmail, normalizeEmail } from "./groups.js"
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
-import { cleanBattle, createBattles } from "./battles.js";
+import { cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, endsAt } from "./moments.js";
@@ -339,6 +343,78 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
 
   async function myGroup(id, uid) {
     return withPresence((await groups.listForUser(uid)).find((g) => g.id === id) || null);
+  }
+
+  // Pedidos dos jogadores e golpes do mestre no combate aberto.
+  async function battleAction(req, res, gid, what, itemId, method, user, master) {
+    if (method !== "POST" || !["actions", "hits"].includes(what)) throw httpError(404, "Rota não encontrada.");
+    const b = await battles.get(gid);
+    if (!b) throw httpError(409, "Não há combate aberto neste grupo.");
+    const body = await readJson(req);
+    await statesOf(gid, user.uid); // garante os personagens do grupo na memória
+    const inFight = (id) => b.data.party.some((m) => m.id === id) && charStates.ofGroup(gid).find((c) => c.id === id);
+    const newId = () => crypto.randomBytes(6).toString("hex");
+    const bySelf = (list) => list.filter((x) => x.uid === user.uid && x.status === "pending").length;
+
+    if (what === "actions" && !itemId) {
+      const c = inFight(String(body.charId || ""));
+      if (!c || c.owner !== user.uid) throw httpError(403, "Esse personagem não está na luta ou não é seu.");
+      const a = cleanAction(body, b.data.npcs.map((n) => n.key));
+      const out = await battles.edit(gid, (x) => {
+        // Re-rolou ou clicou duas vezes: troca o pedido que ainda espera.
+        const old = a.ref ? x.actions.find((y) => y.ref === a.ref && y.uid === user.uid) : null;
+        if (old && old.status !== "pending") return null;
+        if (!old && bySelf(x.actions) >= 8) return false;
+        const item = { ...a, id: old?.id || newId(), uid: user.uid, charId: c.id, name: cleanText(body.name, 80, "O nome") || "Personagem", at: Date.now(), status: "pending" };
+        x.actions = old ? x.actions.map((y) => (y === old ? item : y)) : [...x.actions, item];
+        return item;
+      });
+      if (out === null) throw httpError(409, "O mestre já respondeu a este pedido.");
+      if (out === false) throw httpError(429, "Espere o mestre responder aos pedidos anteriores.");
+      return send(res, 201, { action: out }, cors);
+    }
+    if (what === "actions") {
+      const status = ["done", "declined", "cancelled"].includes(body.status) ? body.status : null;
+      if (!status) throw httpError(400, "Resposta inválida.");
+      const out = await battles.edit(gid, (x) => {
+        const a = x.actions.find((y) => y.id === itemId);
+        if (!a || (status === "cancelled" ? a.uid !== user.uid : !master)) return null;
+        if (a.status !== "pending") return false;
+        a.status = status;
+        // O jogador só fica sabendo se acertou; o dano final revelaria afinidades.
+        if (status === "done") a.results = Object.fromEntries(a.targets.map((k) => [k, body.results?.[k] === "hit" ? "hit" : "miss"]));
+        return a;
+      });
+      if (out === null) throw httpError(404, "Pedido não encontrado.");
+      if (out === false) throw httpError(409, "Este pedido já foi respondido.");
+      return send(res, 200, { ok: true }, cors);
+    }
+    if (!itemId) {
+      if (!master) throw httpError(403, "Só o mestre pode fazer isso.");
+      const targets = [...new Set((Array.isArray(body.charIds) ? body.charIds : []).map(String))].slice(0, 40).map(inFight).filter(Boolean);
+      if (!targets.length) throw httpError(400, "Escolha quem recebe.");
+      const hit = cleanHit(body);
+      if (!hit.amount && !hit.conds.length) throw httpError(400, "Informe um valor ou uma condição.");
+      const out = await battles.edit(gid, (x) => {
+        const items = targets.map((c) => ({ ...hit, id: newId(), uid: c.owner, charId: c.id, at: Date.now(), status: "pending" }));
+        x.hits.push(...items);
+        return items;
+      });
+      return send(res, 201, { hits: out }, cors);
+    }
+    const status = ["accepted", "declined"].includes(body.status) ? body.status : null;
+    if (!status && !(master && body.status === "cancelled")) throw httpError(400, "Resposta inválida.");
+    const out = await battles.edit(gid, (x) => {
+      const h = x.hits.find((y) => y.id === itemId);
+      if (!h || (status ? h.uid !== user.uid : !master)) return null;
+      if (h.status !== "pending") return false;
+      h.status = body.status;
+      if (status === "accepted") h.taken = cleanText(body.taken, 80, "O resultado");
+      return h;
+    });
+    if (out === null) throw httpError(404, "Não encontrado.");
+    if (out === false) throw httpError(409, "Já foi respondido.");
+    return send(res, 200, { ok: true }, cors);
   }
 
   async function groupRoutes(req, res, p, method, user) {
@@ -886,13 +962,14 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
 
     // /api/groups/:id/battle  -> combate aberto para a mesa. Fica fora de groupRoutes
     // porque muda a cada golpe e não deve fazer todo mundo recarregar os grupos.
-    if (parts[1] === "groups" && parts[3] === "battle" && parts.length === 4) {
+    if (parts[1] === "groups" && parts[3] === "battle" && parts.length <= 6) {
       const gid = checkName(parts[2], "Grupo");
       if (!(await membersOf(gid)).includes(user.uid)) {
         memberCache.delete(gid);
         throw httpError(404, "Grupo não encontrado.");
       }
       const master = (await groupHide(gid)).owner === user.uid;
+      if (parts.length > 4) return battleAction(req, res, gid, parts[4], parts[5], method, user, master);
       if (method === "GET") {
         const b = await battles.get(gid);
         if (!b) return send(res, 200, { battle: null }, cors);
@@ -902,8 +979,11 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
           ...b.data,
           openedAt: b.openedAt,
           encounterId: master ? b.encounterId : undefined,
+          // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
+          actions: (b.actions || []).filter((a) => (master ? a.status === "pending" : a.uid === user.uid)).slice(-12),
+          hits: (b.hits || []).filter((h) => (master ? true : h.uid === user.uid && h.status === "pending")).slice(-12),
           // Personagem oculto: só o dono e o mestre sabem que está na luta.
-          party: b.data.party.filter((m) => chars.has(m.id) && (master || !chars.get(m.id).hidden || chars.get(m.id).owner === user.uid)).map((m) => ({ ...m, mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
+          party: b.data.party.filter((m) => chars.has(m.id) && (master || !chars.get(m.id).hidden || chars.get(m.id).owner === user.uid)).map((m) => ({ ...m, acted: m.acted || (b.actions || []).some((a) => a.kind === "turn" && a.charId === m.id && a.status === "pending"), mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
         };
         const v = crypto.createHash("md5").update(JSON.stringify(battle)).digest("hex").slice(0, 12);
         return send(res, 200, url.searchParams.get("v") === v ? { same: true } : { battle, v }, cors);

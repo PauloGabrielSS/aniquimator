@@ -10,6 +10,7 @@ import { useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
 import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
+import MyActions from "@/components/battle/MyActions";
 import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 
@@ -67,11 +68,13 @@ function Turns({ turns }) {
 
 const anim = { layout: true, initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.97 }, transition: { duration: 0.25 } };
 
-function Enemy({ n }) {
+const onTurn = "border-emerald-500/60 ring-2 ring-emerald-500/40";
+
+function Enemy({ n, turn }) {
   const [bar, text, rough] = TONE[n.state] || TONE.ok;
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} className={cn("flex list-none gap-3 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60")}>
+    <motion.li {...anim} className={cn("flex list-none gap-3 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60", turn && onTurn)}>
       <Portrait img={n.img} name={n.name} down={n.state === "down"} className="size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-2">
@@ -97,11 +100,11 @@ function Enemy({ n }) {
 
 const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Backpack, "#059669"]];
 
-function Ally({ m, c, onOpen }) {
+function Ally({ m, c, onOpen, turn }) {
   const v = m.state?.v;
   const health = v?.hp ? healthOf(v.hp[0], v.hp[1]) : null;
   return (
-    <motion.li {...anim} className={cn("flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50")}>
+    <motion.li {...anim} className={cn("flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
       <div className="flex items-center gap-2.5">
         <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} className="size-11" />
         <div className="min-w-0 flex-1">
@@ -153,6 +156,8 @@ export default function BattlePage() {
     return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Nenhum combate agora" description="Quando o mestre abrir um combate para a mesa, ele aparece aqui sozinho." action={back} /></div></Layout>;
 
   const party = [...battle.party].filter((m) => chars.has(m.id)).sort((a, b) => Number(b.mine) - Number(a.mine));
+  const t = battle.turn;
+  const whose = t?.pc ? (battle.party.find((m) => m.id === t.pc)?.mine ? "Sua vez!" : `É a vez de ${chars.get(t.pc)?.name || "um aliado"}`) : t?.npc ? `É a vez de ${battle.npcs.find((n) => n.key === t.npc)?.name || "um adversário"}` : "";
   return (
     <Layout>
       <div className="tw flex flex-col gap-5 pb-8">
@@ -176,12 +181,15 @@ export default function BattlePage() {
           </div>
         </header>
 
+        {whose && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
+        {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} />)}
+
         {party.length > 0 && (
           <section>
             <Title count={party.length}>Aliados</Title>
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false}>
-                {party.map((m) => <Ally key={m.id} m={m} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
+                {party.map((m) => <Ally key={m.id} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
               </AnimatePresence>
             </ul>
           </section>
@@ -191,7 +199,7 @@ export default function BattlePage() {
           <Title count={battle.npcs.length}>Adversários</Title>
           {battle.npcs.length ? (
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence initial={false}>{battle.npcs.map((n) => <Enemy key={n.key} n={n} />)}</AnimatePresence>
+              <AnimatePresence initial={false}>{battle.npcs.map((n) => <Enemy key={n.key} n={n} turn={t?.npc === n.key} />)}</AnimatePresence>
             </ul>
           ) : (
             <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém à vista.</p>

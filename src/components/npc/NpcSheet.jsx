@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDie } from "../../libs/combat";
+import { npcDefenses } from "../../libs/combat";
 import { RANK_LABEL } from "./NpcCard";
 
 const ATTRS = [
@@ -84,8 +84,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const mp = safe(() => calcMP(n));
   const sees = (level) => !study || study >= level;
   // Defesa total: dado do atributo (com as condições do combate) + bônus; armadura marcial e valor fixo não usam o dado.
-  const def = safe(() => calcDef(n) + (n.armor?.def > 0 || n.extra?.defOverride ? 0 : npcDie(n, "dexterity")));
-  const mdef = safe(() => calcMDef(n) + (n.extra?.mDefOverride ? 0 : npcDie(n, "insight")));
+  const { def, mdef } = npcDefenses(n);
   const champion = String(n.rank || "").startsWith("champion");
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);

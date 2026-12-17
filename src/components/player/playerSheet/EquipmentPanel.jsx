@@ -3,6 +3,7 @@ import OpportunityButton from "./Opportunity";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
+import SendToBattle from "../../battle/SendToBattle";
 import { Feather } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -102,7 +103,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
 
   const doRoll = (weapon) => {
     const result = rollAttack(player, weapon, eq.mods);
-    setRoll({ weapon, result, id: Date.now() });
+    setRoll({ weapon, result, id: Date.now(), ref: crypto.randomUUID() });
     shareRoll(player, {
       title: `Ataque: ${weapon.name || "Arma"}`,
       dice: result.dice,
@@ -128,6 +129,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   const dialog = (
       <RollDialog
         roll={roll}
+        player={isEditMode ? player : null}
         onClose={() => setRoll(null)}
         onReroll={() => roll && doRoll(roll.weapon)}
         t={t}
@@ -330,7 +332,7 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
 }
 
 /** Resultado da rolagem: dados girando por um instante e depois o resultado. */
-function RollDialog({ roll, onClose, onReroll, t, fp, onFabula }) {
+function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([1, 1]);
@@ -453,6 +455,13 @@ function RollDialog({ roll, onClose, onReroll, t, fp, onFabula }) {
                       </div>
                     </div>
                   </div>
+                  {player && (
+                    <SendToBattle
+                      key={roll.ref}
+                      player={player}
+                      action={{ ref: roll.ref, kind: "attack", title: t(roll.weapon.name) || "Ataque", total: r.precision, crit: r.critSuccess, fumble: r.critFail, damage: r.damage, type: r.type, vs: "def" }}
+                    />
+                  )}
                   {canFabula && <FabulaReroll count={r.dice.length} selected={picked} fp={fp} onReroll={() => onFabula(picked)} />}
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={onClose}>

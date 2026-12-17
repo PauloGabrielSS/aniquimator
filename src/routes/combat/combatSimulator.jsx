@@ -7,14 +7,16 @@ import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
-import { closeBattle, publishBattle } from "@local-db/battles";
+import { answerAction, cancelHit, closeBattle, publishBattle, useBattle } from "@local-db/battles";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
+import ActionInbox from "../../components/combatSim/ActionInbox";
 import BattleHeader from "../../components/combatSim/BattleHeader";
 import CombatLog from "../../components/combatSim/CombatLog";
 import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
+import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
 import NpcSelector from "../../components/combatSim/NpcSelector";
@@ -257,6 +259,7 @@ function CombatSim({ id, user, onDirty }) {
     const count = (l) => l.filter(Boolean).length;
     act(`turno de ${npc.name}`, () => {
       patchNpc(combatId, { turns });
+      if (enc.turn?.npc === combatId && count(turns) > count(npc.combatStats.turns)) change(() => ({ turn: null }));
       if (s.logTurnChecked && count(turns) > count(npc.combatStats.turns)) addLog("combat_sim_log_turn_checked", npcLabel(npc), count(turns));
     });
   };
@@ -270,16 +273,25 @@ function CombatSim({ id, user, onDirty }) {
     const round = Math.max(1, (enc.round || 1) + by);
     change((e) => ({
       round,
+      ...(e.turn && { turn: null }),
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
       ...(freshTurns && { selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
   });
-  const updateParty = (party) => {
+  // Jogadores e vez gravam na hora, mesmo com o salvamento automático desligado.
+  const saveNow = (patch) => {
     if (readOnly) return;
-    setEnc((e) => ({ ...e, party }));
-    updateDoc(ref, { party }).catch((e) => console.error(e));
+    latest.current = { ...latest.current, ...patch };
+    setEnc(latest.current);
+    updateDoc(ref, patch).catch((e) => console.error(e));
   };
+  const updateParty = (party) => {
+    const on = latest.current.turn?.pc;
+    saveNow({ party, ...(on && !party.some((m) => m.id === on && !m.acted) && { turn: null }) });
+  };
+  /** Avisa de quem é a vez; tocar de novo em quem já está tira o aviso. */
+  const giveTurn = (turn) => saveNow({ turn: JSON.stringify(turn) === JSON.stringify(latest.current.turn) ? null : turn });
 
   /* ---------- PV, PM, condições e Ultima ---------- */
   const [stat, setStat] = useState(null);
@@ -349,11 +361,7 @@ function CombatSim({ id, user, onDirty }) {
   /* ---------- Aberto para a mesa ---------- */
   const [liveOpen, setLiveOpen] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
-  const saveLive = (live) => {
-    latest.current = { ...latest.current, live };
-    setEnc(latest.current);
-    updateDoc(ref, { live }).catch((e) => console.error(e));
-  };
+  const saveLive = (live) => saveNow({ live });
   const live = !readOnly && source ? enc?.live : null;
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
@@ -422,6 +430,45 @@ function CombatSim({ id, user, onDirty }) {
       setLiveBusy(false);
     }
   };
+  /* ---------- Pedidos dos jogadores ---------- */
+  const { battle: tableView } = useBattle(live?.groupId);
+  const requests = live && tableView?.encounterId === id ? tableView.actions : [];
+  const [hitTarget, setHitTarget] = useState(null); // { id?, preset? }
+  // Fim de turno não precisa de resposta: marca na hora e avisa o servidor
+  // depois de publicar, para o "já agiu" não piscar na tela dos jogadores.
+  const ended = useRef(new Set());
+  useEffect(() => {
+    requests
+      .filter((a) => a.kind === "turn" && !ended.current.has(a.id))
+      .forEach((a) => {
+        ended.current.add(a.id);
+        updateParty((latest.current.party || []).map((m) => (m.id === a.charId ? { ...m, acted: true } : m)));
+        toast(`${a.name} encerrou o turno`);
+        setTimeout(() => answerAction(live.groupId, a.id, "done").catch(() => ended.current.delete(a.id)), 1500);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests]);
+  const answer = async (a, status, results) => {
+    try {
+      await answerAction(live.groupId, a.id, status, results);
+      return true;
+    } catch (e) {
+      toast.error(e.message);
+      return false;
+    }
+  };
+  // Primeiro o servidor: se o pedido já foi respondido em outro aparelho, nada muda aqui.
+  const applyRequest = async (a, rows, type) => {
+    const ok = await answer(a, "done", Object.fromEntries(rows.map((r) => [r.npc.combatId, r.hit ? "hit" : "miss"])));
+    if (!ok) return;
+    act(`${a.title} de ${a.name}`, () => {
+      addLog(`${a.name}: ${a.title}${a.total != null ? ` (${a.total})` : ""}`);
+      rows.forEach((r) => {
+        if (r.dealt) changeStat({ npc: r.npc, stat: "HP", delta: -r.dealt, type });
+      });
+    });
+  };
+
   const toggleHidden = (npc) => patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
   const toggleClock = (i) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, public: !c.public } : c)) }));
 
@@ -477,7 +524,9 @@ function CombatSim({ id, user, onDirty }) {
   if (!source) return <Loading />;
 
   const party = enc.party || [];
-  const offset = (isMobile ? 195 : 157) + (party.length ? 168 : readOnly ? 0 : 76);
+  const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
+  const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
+  const offset = (isMobile ? 195 : 157) + (party.length ? (live ? 206 : 168) : readOnly ? 0 : 76);
   const edit = async () => {
     if (dirty) {
       if (s.autosaveEnabled) await save(enc);
@@ -518,7 +567,13 @@ function CombatSim({ id, user, onDirty }) {
           )
         }
       />
-      <PartyPanel party={party} onChange={updateParty} readOnly={readOnly} />
+      <PartyPanel
+        party={party}
+        onChange={updateParty}
+        readOnly={readOnly}
+        live={live ? { groupId: live.groupId, turn: enc.turn?.pc, hits: tableView?.hits || [], states, onTurn: (pc) => giveTurn({ pc }), onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
+      />
+      {live && <ActionInbox actions={requests.filter((a) => a.kind !== "turn")} npcs={npcs} onApply={applyRequest} onDecline={(a) => answer(a, "declined")} />}
       {isMobile && !readOnly && selector}
       <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
         {!isMobile && !readOnly && selector}
@@ -538,6 +593,8 @@ function CombatSim({ id, user, onDirty }) {
             onNotes={() => setNotesOpen(true)}
             live={!!enc.live}
             onToggleHidden={readOnly ? null : toggleHidden}
+            turn={enc.turn?.npc}
+            onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
           />
           {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
         </section>
@@ -577,8 +634,10 @@ function CombatSim({ id, user, onDirty }) {
           openLogs={() => setLogOpen(true)}
           sheetRef={sheetRef}
           onDownload={downloadImage}
+          onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
         />
       </div>
+      {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       <CombatSimClocks
         open={clocksOpen}

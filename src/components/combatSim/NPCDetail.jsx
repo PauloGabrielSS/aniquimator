@@ -3,7 +3,7 @@ import { Dices, Download, HeartPulse, NotebookPen, Pencil, ScrollText, X } from 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { npcLabel, rollNpc } from "../../libs/combat";
+import { npcLabel, rollNpc, spellDamage } from "../../libs/combat";
 import { calcDamage, calcMagic, calcPrecision } from "../../libs/npcs";
 import NpcSheet from "../npc/NpcSheet";
 import { Segmented } from "../player/equipment/GearEditor";
@@ -16,7 +16,7 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers }) {
   const [tab, setTab] = useState("sheet");
   const [study, setStudy] = useState(0);
   const [last, setLast] = useState(null);
@@ -49,7 +49,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
         totalHitScore: roll.total, hr: roll.high, extraDamage: extra, damage, attackType: info.weapon ? "weapon" : "attack",
         effect: ((info.weapon ? s.showWeaponAttackEffect : s.showBaseAttackEffect) && a.special?.[0]) || "",
       });
-    finish({ ...roll, name: info.name, type: info.type === "nodmg" ? null : info.type, damage: info.type === "nodmg" ? null : damage });
+    finish({ ...roll, vs: "def", name: info.name, type: info.type === "nodmg" ? null : info.type, damage: info.type === "nodmg" ? null : damage });
   };
   const spell = (a, targets) => {
     const cost = (Number(a.mp) || 0) * targets;
@@ -62,7 +62,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
     const magic = calcMagic(npc);
     const roll = rollNpc(npc, a.attr1, a.attr2, magic);
     if (s.logSpellOffensiveRoll) addLog("combat_sim_log_spell_offensive_roll", "--isSpell--", { npcName: name, spellName: a.name, targets, dice1: roll.d1, dice2: roll.d2, extraMagic: magic ? ` + ${magic}` : "", totalHitScore: roll.total, hr: roll.high, effect });
-    return finish({ ...roll, name: a.name, type: null, damage: null });
+    const dealt = spellDamage(a.effect, roll.high);
+    return finish({ ...roll, vs: "mdef", name: a.name, type: dealt.type || null, damage: dealt.damage ?? null });
   };
   const standard = (a1, a2) => {
     const roll = rollNpc(npc, a1, a2);
@@ -88,7 +89,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </button>
         ))}
       </div>
-      <RollResult roll={last} onClose={() => setLast(null)} />
+      <RollResult roll={last} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs }))} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "sheet" && (
           <div className="space-y-2">

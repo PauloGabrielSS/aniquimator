@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Crosshair, Dices, Sparkles, Sword, X, Zap } from "lucide-react";
+import { Crosshair, Dices, Sparkles, Sword, Swords, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { attrShort } from "../../../libs/combat";
@@ -12,10 +12,10 @@ const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-xs">{children}</span>;
 
 /** Resultado da última rolagem deste NPC. */
-export function RollResult({ roll, onClose }) {
+export function RollResult({ roll, onClose, onHitPlayers }) {
   if (!roll) return null;
   return (
-    <div role="status" className={cn("flex items-center gap-3 rounded-xl border p-3", roll.crit ? "border-emerald-500/50 bg-emerald-500/10" : roll.fumble ? "border-rose-500/50 bg-rose-500/10" : "border-primary/40 bg-primary/5")}>
+    <div role="status" className={cn("flex flex-wrap items-center gap-3 rounded-xl border p-3", roll.crit ? "border-emerald-500/50 bg-emerald-500/10" : roll.fumble ? "border-rose-500/50 bg-rose-500/10" : "border-primary/40 bg-primary/5")}>
       <div className="min-w-0 flex-1">
         <p className="m-0 break-words text-sm font-semibold">{roll.name}</p>
         <p className="m-0 text-xs tabular-nums text-muted-foreground">
@@ -35,6 +35,9 @@ export function RollResult({ roll, onClose }) {
         <b className="text-2xl leading-none tabular-nums">{roll.total}</b>
       </p>
       <button type="button" aria-label="Fechar resultado" onClick={onClose} className="-mr-1 grid size-7 place-items-center self-start rounded-md text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
+      {onHitPlayers && roll.vs && (
+        <Button size="sm" className="w-full" onClick={() => onHitPlayers(roll)}><Swords /> Aplicar em jogadores</Button>
+      )}
     </div>
   );
 }

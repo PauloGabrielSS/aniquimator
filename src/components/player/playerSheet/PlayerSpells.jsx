@@ -15,6 +15,8 @@ import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
+import SendToBattle from "../../battle/SendToBattle";
+import { spellDamage } from "../../../libs/combat";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -131,6 +133,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         critFail: d1 === 1 && d2 === 1,
       });
       setResult({
+        ref: crypto.randomUUID(),
         kind: "test", d1, d2, s1, s2,
         total: d1 + d2 + bonus,
         hr: Math.max(d1, d2),
@@ -138,7 +141,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         fumble: d1 === 1 && d2 === 1,
       });
     } else {
-      setResult({ kind: "cast" });
+      setResult({ kind: "cast", ref: crypto.randomUUID() });
     }
   };
 
@@ -231,6 +234,20 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         <div className="flex items-center gap-2 rounded-lg border bg-background p-3 text-sm">
           <Sparkles className="size-4 text-primary" /> Feitiço lançado{useMp ? ` (−${cost} PM)` : ""}.
         </div>
+      )}
+      {(result?.kind === "test" || result?.kind === "cast") && (
+        <SendToBattle
+          key={result.ref}
+          player={player}
+          action={{
+            ref: result.ref,
+            kind: "spell",
+            title: t(spell.name) || "Feitiço",
+            vs: "mdef",
+            max: multi ? targets : 1,
+            ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...spellDamage(t(spell.description), result.hr) }),
+          }}
+        />
       )}
       {gamble && (
         <p className="-mt-1 text-xs text-muted-foreground">

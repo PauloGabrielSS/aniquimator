@@ -25,6 +25,7 @@ import {
   ThemeProvider as AppThemeProvider,
   useThemeContext,
 } from "./ThemeContext";
+import BattleInbox from "./components/battle/BattleInbox";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import ErrorBoundary from "./ErrorBoundary";
 import LoginGate from "./components/auth/LoginGate";
@@ -102,6 +103,7 @@ const App = () => {
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
           <LiveBattleNotice />
+          <BattleInbox />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />

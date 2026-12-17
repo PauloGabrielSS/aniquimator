@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Backpack, Check, Droplet, Heart, HeartCrack, Plus, Skull, UserPlus, Users, X } from "lucide-react";
+import { Backpack, Check, Clock, Droplet, Hand, Heart, HeartCrack, Plus, Swords, Skull, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ function Bar({ icon: Icon, value, max, color, label }) {
 }
 
 /** Um personagem do grupo no encontro, com PV/PM/PI ao vivo da ficha. */
-function PartyMember({ member, onRemove, onToggleTurn, readOnly }) {
+function PartyMember({ member, onRemove, onToggleTurn, readOnly, live }) {
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   if (loading && !pc) return <div className="h-[104px] w-56 shrink-0 animate-pulse rounded-xl bg-muted" />;
   if (!pc)
@@ -48,19 +48,22 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly }) {
         )}
       </div>
     );
-  const hp = pc.stats?.hp || { current: 0, max: 0 };
-  const mp = pc.stats?.mp || { current: 0, max: 0 };
-  const ip = pc.stats?.ip || { current: 0, max: 0 };
+  // Com o combate aberto, os números vêm junto dele e chegam antes da ficha.
+  const now = (k) => (live?.state?.v?.[k] ? { current: live.state.v[k][0], max: live.state.v[k][1] } : pc.stats?.[k] || { current: 0, max: 0 });
+  const hp = now("hp");
+  const mp = now("mp");
+  const ip = now("ip");
   const down = hp.max > 0 && hp.current <= 0;
   const crisis = !down && hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
-  const conds = CONDITIONS.filter(([k]) => pc.statuses?.[k]);
+  const conds = CONDITIONS.filter(([k]) => (live?.state ? live.state.c?.includes(k) : pc.statuses?.[k]));
   return (
     <div
       className={cn(
         "relative flex w-56 shrink-0 flex-col gap-1.5 rounded-xl border bg-card p-2 transition-colors",
         crisis && "border-rose-500/50 bg-rose-500/5",
         down && "opacity-60 grayscale",
-        member.acted && "ring-1 ring-primary/40"
+        member.acted && "ring-1 ring-primary/40",
+        live?.turn && "border-emerald-500/60 ring-2 ring-emerald-500/40"
       )}
     >
       <div className="flex items-center gap-2">
@@ -118,6 +121,30 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly }) {
           ))}
         </div>
       )}
+      {live && !readOnly && (
+        <div className="mt-auto flex gap-1.5">
+          <button type="button" aria-pressed={live.turn} onClick={live.onTurn} title="Avisa a mesa de quem é a vez" className={cn("inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md border text-[11px] font-semibold", live.turn ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+            <Hand className="size-3" /> {live.turn ? "Na vez" : "É a vez"}
+          </button>
+          <button type="button" onClick={live.onHit} title="Dano, cura ou condição" className="inline-flex h-7 flex-1 items-center justify-center gap-1 rounded-md border text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Swords className="size-3" /> Dano
+          </button>
+        </div>
+      )}
+      {live?.hit && (
+        <p className="m-0 flex items-center gap-1 text-[11px]">
+          {live.hit.status === "pending" ? (
+            <>
+              <Clock className="size-3 shrink-0 text-amber-600" /> <span className="min-w-0 flex-1">Esperando aceitar{live.hit.amount ? ` (${live.hit.amount})` : ""}</span>
+              <button type="button" className="text-muted-foreground hover:text-foreground hover:underline" onClick={() => live.onCancel(live.hit.id)}>Cancelar</button>
+            </>
+          ) : live.hit.status === "accepted" ? (
+            <span className="text-muted-foreground">Aceitou: <b className="text-foreground">{live.hit.taken || "feito"}</b></span>
+          ) : (
+            <span className="text-muted-foreground">Recusou o último</span>
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -126,7 +153,7 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly }) {
  * Personagens dos grupos em que você é mestre, dentro do encontro. Os números
  * vêm da ficha de cada jogador, ao vivo (quem altera é o jogador).
  */
-export default function PartyPanel({ party = [], onChange, readOnly }) {
+export default function PartyPanel({ party = [], onChange, readOnly, live = null }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
   const [open, setOpen] = useState(false);
@@ -209,6 +236,7 @@ export default function PartyPanel({ party = [], onChange, readOnly }) {
               key={m.id}
               member={m}
               readOnly={readOnly}
+              live={live && m.groupId === live.groupId ? { state: live.states[m.id], turn: live.turn === m.id, hit: live.hits.filter((h) => h.charId === m.id && h.status !== "cancelled").at(-1), onTurn: () => live.onTurn(m.id), onHit: () => live.onHit(m.id), onCancel: live.onCancel } : null}
               onRemove={() => onChange(party.filter((x) => x.id !== m.id))}
               onToggleTurn={() => onChange(party.map((x) => (x.id === m.id ? { ...x, acted: !x.acted } : x)))}
             />

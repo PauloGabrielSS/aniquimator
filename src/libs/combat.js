@@ -1,4 +1,6 @@
 // Regras e contas do combate, usadas pela tela e pelas janelas.
+import { detectDamageTypes } from "./damageTypes";
+import { calcDef, calcMDef } from "./npcs";
 
 /** Nome no registro: inclui o apelido do combate, se houver. */
 export const npcLabel = (npc) => `${npc.name || "NPC"}${npc.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
@@ -22,6 +24,31 @@ export function damageAfterAffinity(npc, amount, { type = "", guard = false, ign
     default:
       return guard ? half : damage;
   }
+}
+
+/** Defesas totais do NPC agora: dado do atributo (com condições) + bônus. */
+export function npcDefenses(npc) {
+  const safe = (f) => {
+    try {
+      return f();
+    } catch {
+      return 0;
+    }
+  };
+  return {
+    def: safe(() => calcDef(npc) + (npc.armor?.def > 0 || npc.extra?.defOverride ? 0 : npcDie(npc, "dexterity"))),
+    mdef: safe(() => calcMDef(npc) + (npc.extra?.mDefOverride ? 0 : npcDie(npc, "insight"))),
+  };
+}
+
+/** O teste vence a defesa? Crítico sempre acerta e falha crítica sempre erra. */
+export const beats = ({ total, crit, fumble }, defense) => !!crit || (!fumble && Number(total) >= defense);
+
+/** Dano escrito num feitiço ("【RA + 15】 de dano de fogo") com a rolagem alta já somada. */
+export function spellDamage(text, high) {
+  const s = String(text || "").replace(/[*【】[\]]/g, "");
+  const m = s.match(/\b(?:RA|MD|HR)\s*\+\s*(\d+)/i);
+  return { damage: m ? high + Number(m[1]) : undefined, type: detectDamageTypes(s)[0] };
 }
 
 /** Turnos por rodada conforme a patente. */

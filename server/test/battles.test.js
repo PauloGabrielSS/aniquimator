@@ -83,3 +83,53 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
     server.close();
   }
 });
+
+test("pedidos dos jogadores e golpes do mestre: cada um só mexe no que é seu", async () => {
+  const groups = {
+    memberUids: async () => ["mestre", "ana", "ze"],
+    hideStatuses: async () => ({ owner: "mestre", hide: false, features: {} }),
+    charStates: async () => [{ id: "c1", owner: "ana", data: { groups: ["g1"] } }, { id: "c2", owner: "ze", data: { groups: ["g1"] } }],
+    key: async () => ({ key: "k", ids: ["g1"] }),
+    seen: async () => {},
+    saveBattle: async () => {},
+  };
+  const server = http.createServer(createApp({ store: { npcImages: async () => ({}) }, groups, auth: { readSession: (t) => (t ? { uid: t } : null) }, chat: null, log: { error: console.error } }));
+  await new Promise((r) => server.listen(0, r));
+  const P = "/api/groups/g1/battle";
+  const call = async (uid, method, path, body) => {
+    const r = await fetch(`http://127.0.0.1:${server.address().port}${P}${path}`, { method, headers: { Authorization: `Bearer ${uid}` }, body: body && JSON.stringify(body) });
+    return { status: r.status, ...(await r.json()) };
+  };
+  const battle = { title: "x", round: 1, npcs: [{ key: "k1", name: "Lobo" }], party: [{ id: "c1" }, { id: "c2" }] };
+  try {
+    const atk = { ref: "r1", charId: "c1", name: "Lia", kind: "attack", title: "Espada", total: 14, damage: 18, type: "fire", targets: ["k1", "escondido"] };
+    assert.equal((await call("ana", "POST", "/actions", atk)).status, 409, "sem combate aberto");
+    await call("mestre", "PUT", "", { encounterId: "e1", open: true, battle });
+    const { action } = await call("ana", "POST", "/actions", atk);
+    assert.deepEqual([action.targets, action.damage, action.status], [["k1"], 18, "pending"], "alvo que ela não vê é ignorado");
+    assert.equal((await call("ze", "POST", "/actions", atk)).status, 403, "não ataca com o personagem dos outros");
+    assert.equal((await call("ana", "POST", "/actions", { ...atk, damage: 20 })).action.id, action.id, "re-rolagem troca o pedido");
+    assert.equal((await call("mestre", "GET", "")).battle.actions.length, 1);
+    assert.equal((await call("ze", "GET", "")).battle.actions.length, 0);
+    assert.equal((await call("ana", "POST", `/actions/${action.id}`, { status: "done" })).status, 404, "jogador não aprova o próprio golpe");
+    assert.equal((await call("mestre", "POST", `/actions/${action.id}`, { status: "done", results: { k1: "hit" } })).status, 200);
+    assert.equal((await call("mestre", "POST", `/actions/${action.id}`, { status: "done" })).status, 409, "não aplica duas vezes");
+    assert.deepEqual((await call("ana", "GET", "")).battle.actions[0].results, { k1: "hit" });
+
+    await call("ana", "POST", "/actions", { charId: "c1", kind: "turn", title: "Fim do turno" });
+    await call("mestre", "PUT", "", { encounterId: "e1", battle });
+    assert.deepEqual((await call("ze", "GET", "")).battle.party.map((m) => m.acted), [true, false], "publicar de novo não perde pedidos");
+
+    assert.equal((await call("ana", "POST", "/hits", { charIds: ["c2"], amount: 5 })).status, 403);
+    assert.equal((await call("mestre", "POST", "/hits", { charIds: ["c1"], amount: 0 })).status, 400);
+    const { hits } = await call("mestre", "POST", "/hits", { charIds: ["c1", "c2", "fora"], amount: 12, type: "ice", conds: ["slow", "x"] });
+    assert.deepEqual(hits.map((h) => [h.charId, h.conds]), [["c1", ["slow"]], ["c2", ["slow"]]]);
+    assert.deepEqual((await call("ana", "GET", "")).battle.hits.map((h) => h.id), [hits[0].id]);
+    assert.equal((await call("ze", "POST", `/hits/${hits[0].id}`, { status: "accepted" })).status, 404);
+    assert.equal((await call("ana", "POST", `/hits/${hits[0].id}`, { status: "accepted", taken: "−6 PV" })).status, 200);
+    assert.equal((await call("ana", "POST", `/hits/${hits[0].id}`, { status: "accepted" })).status, 409);
+    assert.equal((await call("mestre", "GET", "")).battle.hits[0].taken, "−6 PV");
+  } finally {
+    server.close();
+  }
+});

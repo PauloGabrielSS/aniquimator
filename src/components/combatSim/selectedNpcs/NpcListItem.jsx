@@ -1,7 +1,7 @@
 import React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -56,6 +56,8 @@ export default function NpcListItem({
   useDragAndDrop,
   live,
   onToggleHidden,
+  onTheClock,
+  onTurnOf,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
@@ -81,6 +83,7 @@ export default function NpcListItem({
         selected && "border-primary ring-2 ring-primary/25",
         down && "border-rose-500/40 bg-rose-500/5",
         done && !down && "opacity-70",
+        onTheClock && "border-emerald-500/60 ring-2 ring-emerald-500/40",
         isDragging && "shadow-lg"
       )}
     >
@@ -166,6 +169,11 @@ export default function NpcListItem({
                 <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
                   <ArrowDown /> Descer na ordem
                 </DropdownMenuItem>
+                {live && onTurnOf && (
+                  <DropdownMenuItem onSelect={() => onTurnOf(npc.combatId)}>
+                    <Hand /> {onTheClock ? "Não é mais a vez" : "É a vez deste"}
+                  </DropdownMenuItem>
+                )}
                 {live && onToggleHidden && (
                   <DropdownMenuItem onSelect={() => onToggleHidden(npc)}>
                     {hidden ? <Eye /> : <EyeOff />} {hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"}

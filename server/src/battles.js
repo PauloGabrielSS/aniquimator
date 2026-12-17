@@ -29,6 +29,41 @@ export function cleanBattle(b = {}) {
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),
     party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted })),
+    // De quem é a vez: um personagem ou um NPC que os jogadores veem.
+    turn: b.turn?.pc ? { pc: str(b.turn.pc, 100) } : b.turn?.npc ? { npc: str(b.turn.npc, 160) } : undefined,
+  };
+}
+
+const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
+const opt = (v, min, max) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : int(v, min, max));
+export const ACTION_KINDS = ["attack", "spell", "note", "turn"];
+const MAX_LOG = 60; // pedidos e golpes guardados por combate
+
+/** Pedido do jogador: ataque, feitiço, outra ação ou fim de turno. */
+export function cleanAction(b = {}, npcKeys = []) {
+  return {
+    ref: str(b.ref, 60),
+    kind: ACTION_KINDS.includes(b.kind) ? b.kind : "note",
+    title: str(b.title, 120) || "Ação",
+    text: str(b.text, 300) || undefined,
+    total: opt(b.total, -99, 999),
+    crit: b.crit === true || undefined,
+    fumble: b.fumble === true || undefined,
+    damage: opt(b.damage, 0, 9999),
+    type: TYPES.includes(b.type) ? b.type : undefined,
+    vs: b.vs === "mdef" ? "mdef" : "def",
+    targets: [...new Set((Array.isArray(b.targets) ? b.targets : []).map(String))].filter((k) => npcKeys.includes(k)).slice(0, 30),
+  };
+}
+
+/** Golpe, cura ou condição que o mestre manda para um personagem. */
+export function cleanHit(b = {}) {
+  return {
+    mode: ["damage", "heal", "mploss", "mpgain"].includes(b.mode) ? b.mode : "damage",
+    amount: int(b.amount, 0, 9999),
+    type: TYPES.includes(b.type) ? b.type : undefined,
+    conds: CONDITIONS.filter((c) => Array.isArray(b.conds) && b.conds.includes(c)),
+    from: str(b.from, 120) || undefined,
   };
 }
 
@@ -60,10 +95,28 @@ export function createBattles(groups, now = Date.now) {
       // Outro encontro tomou o lugar, ou foi encerrado em outro aparelho.
       if (!open && cur?.encounterId !== encounterId) return null;
       const same = cur?.encounterId === encounterId;
-      const b = { encounterId, openedAt: same ? cur.openedAt : now(), at: now(), data };
+      const b = { encounterId, openedAt: same ? cur.openedAt : now(), at: now(), data, actions: same ? cur.actions || [] : [], hits: same ? cur.hits || [] : [] };
       live.set(gid, b);
       await groups.saveBattle(gid, b);
       return b;
+    },
+    /** Muda pedidos ou golpes. `fn` recebe o combate e devolve o que responder. */
+    async edit(gid, fn) {
+      const b = await this.get(gid);
+      if (!b) return null;
+      b.actions ||= [];
+      b.hits ||= [];
+      const out = fn(b);
+      // Guarda os mais novos, mas nunca perde o que ainda espera resposta.
+      for (const k of ["actions", "hits"])
+        if (b[k].length > MAX_LOG) {
+          const extra = b[k].length - MAX_LOG;
+          let n = 0;
+          b[k] = b[k].filter((x) => x.status === "pending" || ++n > extra);
+        }
+      b.at = now();
+      await groups.saveBattle(gid, b);
+      return out;
     },
     async close(gid, encounterId) {
       const cur = await this.get(gid);

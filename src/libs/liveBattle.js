@@ -12,7 +12,9 @@ export function healthOf(current, max) {
 
 /** live = { groupId, title, showHp, showConds } */
 export function battleSnapshot(enc, npcs, live) {
+  const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
   return {
+    turn,
     title: live.title || "Combate",
     round: enc.round || 1,
     showHp: !!live.showHp,
