@@ -31,6 +31,8 @@ import LoadingPage from "./components/common/LoadingPage";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/shell/toast";
 import { LocalUploadPrompt } from "./components/shell/AccountMode";
+import { desktop } from "./lib/desktop";
+import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 
 window.addEventListener("vite:preloadError", (event) => {
@@ -74,6 +76,8 @@ const Roller = React.lazy(() => import("./routes/roller/roller"));
 const Groups = React.lazy(() => import("./routes/groups/Groups"));
 const GroupPage = React.lazy(() => import("./routes/groups/GroupPage"));
 const JoinGroup = React.lazy(() => import("./routes/groups/JoinGroup"));
+const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
+const DownloadPage = React.lazy(() => import("./routes/desktop/Download"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 
 
@@ -94,9 +98,26 @@ const App = () => {
         <LoginGate>
         <HashRouter>
           <LocalUploadPrompt />
+          {desktop && <DesktopActivity />}
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route
+                path="/desktop-login"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <DesktopLogin />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/download"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <DownloadPage />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/groups"
                 element={

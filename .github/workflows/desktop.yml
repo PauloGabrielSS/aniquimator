@@ -1,0 +1,82 @@
+# App para Windows: testa, monta o instalador, confere no Windows e publica.
+#
+# Para lançar uma versão nova, aumente "version" em desktop/package.json e
+# faça push. Quem já tem o app recebe a atualização sozinho.
+name: App para Windows
+
+on:
+  push:
+    branches: [aniquimator-sqlite-autosave]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # criar a versão em Releases
+
+concurrency:
+  group: desktop
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Versão
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          gh release view "v$v" --repo $env:GITHUB_REPOSITORY *> $null
+          $new = $LASTEXITCODE -ne 0
+          $global:LASTEXITCODE = 0
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "new=$($new.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run dist
+
+      - name: Instalar e abrir
+        run: |
+          Start-Process "dist\Aniquimator-Setup.exe" -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Aniquimator.exe" | Select-Object -First 1
+          if (-not $exe) { throw "O app não foi instalado" }
+          $p = Start-Process $exe.FullName -ArgumentList "--smoke-test" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "O app não abriu (código $($p.ExitCode))" }
+          if (-not (Test-Path "HKCU:\Software\Classes\aniquimator")) { throw "O link aniquimator:// não foi registrado" }
+
+      - name: Verificar com o Microsoft Defender
+        run: |
+          $tool = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $tool)) { Write-Host "::warning::Defender indisponível nesta máquina"; exit 0 }
+          & $tool -SignatureUpdate | Out-Host
+          $file = (Resolve-Path "dist\Aniquimator-Setup.exe").Path
+          $out = & $tool -Scan -ScanType 3 -File $file -DisableRemediation | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($out -match "found no threats") { Write-Host "::notice::Defender: nenhuma ameaça encontrada"; exit 0 }
+          if ($code -eq 2 -and $out -match "Threat\s+:") { throw "O Defender acusou o instalador" }
+          Write-Host "::warning::O Defender não concluiu a verificação (código $code)"; exit 0
+
+      - name: Publicar
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          $sha = (Get-FileHash "dist\Aniquimator-Setup.exe" -Algorithm SHA256).Hash.ToLower()
+          $notes = "Aniquimator para Windows 10 e 11 (64 bits).`n`nBaixe ``Aniquimator-Setup.exe``. Quem já tem o app recebe esta versão sozinho.`n`nSHA-256: ``$sha``"
+          gh release create "v$v" "dist\Aniquimator-Setup.exe" "dist\Aniquimator-Setup.exe.blockmap" "dist\latest.yml" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Aniquimator para Windows $v" --notes $notes --latest

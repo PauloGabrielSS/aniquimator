@@ -7,6 +7,8 @@ import {
   LogOut,
   LogIn,
   HardDrive,
+  MonitorDown,
+  Settings2,
 } from "lucide-react";
 import DriveBackupDialog from "./DriveBackupDialog";
 import ProfileDialog from "./ProfileDialog";
@@ -28,6 +30,10 @@ import { getCurrentUser, setLocalUserName, signOut } from "@local-db/auth";
 import { exportBackup, importBackup, restoreBackup } from "@local-db/backup";
 import { CLOUD, GUEST, setGuestMode } from "@local-db/config";
 import { toast } from "./toast";
+import { desktop, isWindows } from "@/lib/desktop";
+import DesktopSettings from "./DesktopSettings";
+import NameDialog from "./NameDialog";
+import { goTo } from "@/lib/appUrl";
 
 export function initials(name?: string | null) {
   const parts = String(name || "?").trim().split(/\s+/);
@@ -47,6 +53,8 @@ export default function AccountMenu() {
     }
   }, []);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
+  const [nameOpen, setNameOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [driveOpen, setDriveOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
@@ -87,14 +95,7 @@ export default function AccountMenu() {
   };
 
   const rename = () => {
-    const name = window.prompt(
-      "Seu nome (aparece nas rolagens de dados):",
-      user?.displayName || ""
-    );
-    if (name !== null) {
-      setLocalUserName(name);
-      toast.success("Nome atualizado");
-    }
+    setNameOpen(true); // o app de computador não tem window.prompt
   };
 
   const logout = async () => {
@@ -137,9 +138,12 @@ export default function AccountMenu() {
               <DropdownMenuSeparator />
             </>
           )}
-          <DropdownMenuItem onSelect={() => setDriveOpen(true)}>
-            <HardDrive /> Backup no Google Drive
-          </DropdownMenuItem>
+          {/* O login do Google Drive não funciona dentro do app. */}
+          {!desktop && (
+            <DropdownMenuItem onSelect={() => setDriveOpen(true)}>
+              <HardDrive /> Backup no Google Drive
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={handleExport}>
             <Download /> Exportar backup
           </DropdownMenuItem>
@@ -161,6 +165,16 @@ export default function AccountMenu() {
               <UserPen /> Meu nome
             </DropdownMenuItem>
           )}
+          {desktop && (
+            <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+              <Settings2 /> Configurações do aplicativo
+            </DropdownMenuItem>
+          )}
+          {isWindows && !desktop && (
+            <DropdownMenuItem onSelect={() => goTo("/download")}>
+              <MonitorDown /> Baixar para Windows
+            </DropdownMenuItem>
+          )}
           {CLOUD && (
             <>
               <DropdownMenuSeparator />
@@ -178,6 +192,18 @@ export default function AccountMenu() {
         hidden
         onChange={onFile}
       />
+      {desktop && <DesktopSettings open={settingsOpen} onOpenChange={setSettingsOpen} />}
+      {!CLOUD && (
+        <NameDialog
+          open={nameOpen}
+          onOpenChange={setNameOpen}
+          value={user?.displayName || ""}
+          onSave={(name) => {
+            setLocalUserName(name);
+            toast.success("Nome atualizado");
+          }}
+        />
+      )}
       <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
       {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} />}
     </>

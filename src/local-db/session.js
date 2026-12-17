@@ -84,6 +84,16 @@ export async function loginWithNeonToken(token) {
   return data.user;
 }
 
+/** Pede o código que leva este login para o app de computador. */
+export const desktopLoginCode = async (challenge) => (await api("POST", "/api/auth/desktop", { challenge })).code;
+
+/** No app: troca o código trazido pelo navegador por uma sessão. */
+export async function loginWithDesktopCode({ code, verifier }) {
+  const data = await api("POST", "/api/auth/desktop/finish", { code, verifier }, { auth: false });
+  setSession({ token: data.token, user: data.user });
+  return data.user;
+}
+
 // Atualiza o nome/foto guardados na sessão (sem precisar entrar de novo).
 export function patchSessionUser(patch) {
   if (!session) return;

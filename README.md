@@ -19,6 +19,12 @@ O menu ☰ tem:
 
 ---
 
+## App para Windows
+
+Fica na pasta [`desktop/`](desktop/README.md) e é baixado pela página *Baixar para Windows* do site.
+
+---
+
 ## Login
 
 O login é feito pelo **Neon Auth**, no mesmo projeto do banco:

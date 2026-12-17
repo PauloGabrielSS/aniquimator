@@ -2,6 +2,8 @@
 //
 //   GET    /health                      -> status
 //   POST   /api/auth/neon               -> { token } (JWT do Neon Auth) => { token, user }
+//   POST   /api/auth/desktop            -> { challenge } (logado) => { code } de uso único para o app
+//   POST   /api/auth/desktop/finish     -> { code, verifier } => { token, user }
 //   GET    /api/me                      -> usuário logado + sequência atual
 //   GET    /api/docs/:collection        -> todos os documentos da coleção
 //   GET    /api/docs/:collection/:id    -> um documento
@@ -32,6 +34,7 @@
 // num grupo em que a ficha foi colocada (NPCs publicados aparecem para todos).
 // Encontros e rolagens preparadas só para o dono.
 
+import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
@@ -196,6 +199,7 @@ function cleanGroupFields(body) {
 
 export function createApp({ store, groups, chat, offers, history, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
+  const desktopLogin = createDesktopLogin();
   const presence = createPresence();
   const views = createViews();
   const charStates = createCharStates();
@@ -696,6 +700,21 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
         { token: auth.createSession(user), user: { ...user, name: profile.name || user.name, picture: profile.picture || user.picture } },
         cors
       );
+    }
+
+    // ---- Login do app de computador (veja desktop-login.js) ----
+    if (parts[1] === "auth" && parts[2] === "desktop" && method === "POST") {
+      if (parts.length === 3) {
+        const user = requireUser(req);
+        const { challenge } = await readJson(req);
+        return send(res, 200, { code: desktopLogin.issue(user, challenge) }, cors);
+      }
+      if (parts.length === 4 && parts[3] === "finish") {
+        const { code, verifier } = await readJson(req);
+        const user = desktopLogin.redeem(code, verifier);
+        const profile = (await store.getProfile(user.uid)) || {};
+        return send(res, 200, { token: auth.createSession(user), user: { ...user, name: profile.name || user.name, picture: profile.picture || user.picture } }, cors);
+      }
     }
 
     // ---- Imagens (públicas, endereço com o hash do conteúdo → cache de 1 ano) ----

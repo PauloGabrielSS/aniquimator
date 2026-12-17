@@ -17,7 +17,8 @@ import {
 } from "@mui/material";
 import { Google } from "@mui/icons-material";
 import { API_URL, CLOUD, setGuestMode } from "@local-db/config";
-import { getSession, onSessionChange, loginWithNeonToken } from "@local-db/session";
+import { getSession, onSessionChange, loginWithDesktopCode, loginWithNeonToken } from "@local-db/session";
+import { desktop } from "@/lib/desktop";
 import { getNeonAuth, getNeonToken, authErrorMessage } from "@local-db/neon-auth";
 
 function LoginScreen() {
@@ -101,8 +102,27 @@ function LoginScreen() {
     }
   };
 
+  // No app de computador: o navegador confirmou o login e devolveu um código.
+  useEffect(
+    () =>
+      desktop?.onLogin((done) => {
+        setError(null);
+        setInfo(null);
+        setBusy(true);
+        loginWithDesktopCode(done)
+          .catch((e) => mounted.current && setError(e.message))
+          .finally(() => mounted.current && setBusy(false));
+      }),
+    []
+  );
+
   const signInWithGoogle = () =>
     run(async () => {
+      if (desktop) {
+        await desktop.login();
+        setInfo("Abrimos o seu navegador. Entre por lá e confirme para voltar ao aplicativo.");
+        return;
+      }
       // O navegador vai para o Google e volta para esta mesma página.
       await getNeonAuth().signIn.social({ provider: "google", callbackURL: window.location.href });
     });
@@ -209,7 +229,7 @@ function LoginScreen() {
         {!busy && mode !== "verify" && (
           <>
             <Button fullWidth variant="outlined" size="large" startIcon={<Google />} onClick={signInWithGoogle}>
-              Entrar com Google
+              {desktop ? "Entrar com Google pelo navegador" : "Entrar com Google"}
             </Button>
             <Divider sx={{ my: 2 }}>ou</Divider>
           </>
@@ -292,8 +312,7 @@ function LoginScreen() {
               Usar sem conta
             </Button>
             <Alert severity="warning" variant="outlined" sx={{ mt: 1, textAlign: "left" }}>
-              Sem conta, as fichas ficam <b>só neste navegador</b>. Limpar os dados do navegador,
-              usar aba anônima ou trocar de aparelho pode <b>apagar tudo</b>, e grupos não ficam
+              Sem conta, as fichas ficam <b>só {desktop ? "neste aplicativo" : "neste navegador"}</b>. Limpar os dados{desktop ? "" : " do navegador,\n              usar aba anônima"} ou trocar de aparelho pode <b>apagar tudo</b>, e grupos não ficam
               disponíveis. Exporte backups com frequência. Dá para criar uma conta depois e enviar
               as fichas para ela.
             </Alert>

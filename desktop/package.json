@@ -1,0 +1,55 @@
+{
+  "name": "aniquimator-desktop",
+  "productName": "Aniquimator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aniquimator: fichas, NPCs e combates de Fabula Ultima",
+  "author": "Paulo Gabriel",
+  "license": "MIT",
+  "homepage": "https://aniquimator.onrender.com",
+  "repository": "https://github.com/PauloGabrielSS/aniquimator",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.0"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.aniquimator.desktop",
+    "productName": "Aniquimator",
+    "copyright": "Aniquimator, projeto de fãs não oficial",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json"],
+    "protocols": [{ "name": "Aniquimator", "schemes": ["aniquimator"] }],
+    "publish": [{ "provider": "github", "owner": "PauloGabrielSS", "repo": "aniquimator" }],
+    "electronLanguages": ["pt-BR", "en-US"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Aniquimator-Setup.${ext}",
+      "shortcutName": "Aniquimator",
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

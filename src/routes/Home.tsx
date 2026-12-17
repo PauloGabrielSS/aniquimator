@@ -1,7 +1,8 @@
 import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowRight, Plus, UsersRound } from "lucide-react";
+import { desktop, isWindows } from "@/lib/desktop";
+import { MonitorDown, ArrowRight, Plus, UsersRound } from "lucide-react";
 import Layout from "../components/Layout";
 import { NAV } from "../components/shell/TopBar";
 import { Button } from "../components/ui/button";
@@ -138,6 +139,17 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        {isWindows && !desktop && (
+          <Link to="/download" className="flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-4 text-card-foreground outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"><MonitorDown className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Aniquimator para Windows</span>
+              <span className="block text-xs text-muted-foreground">Janela própria, atualização automática e status no Discord.</span>
+            </span>
+            <span className="text-sm font-semibold text-primary">Baixar</span>
+          </Link>
+        )}
 
         {/* Avisos exigidos pela licença de terceiros da Fabula Ultima */}
         <footer className="flex flex-col items-start gap-6 border-t pt-8 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:items-center">

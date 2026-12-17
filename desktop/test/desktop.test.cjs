@@ -1,0 +1,88 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const net = require("node:net");
+const path = require("node:path");
+const os = require("node:os");
+const crypto = require("node:crypto");
+const { createPresence, createDecoder, encode, buildActivity, clip } = require("../src/discord.cjs");
+const { createLogin, codeFrom, linkFromArgs } = require("../src/login.cjs");
+
+const ID = "123456789012345678";
+const pipe = () => (process.platform === "win32" ? `\\\\?\\pipe\\aniq-test-${crypto.randomUUID()}` : path.join(os.tmpdir(), `aniq-${crypto.randomUUID()}.sock`));
+
+test("mensagens partidas ao meio são remontadas", () => {
+  const d = createDecoder();
+  const b = Buffer.concat([encode(1, { a: 1 }), encode(1, { b: "é" })]);
+  assert.deepEqual(d(b.subarray(0, 11)), []);
+  assert.deepEqual(d(b.subarray(11)).map((m) => m.data), [{ a: 1 }, { b: "é" }]);
+});
+
+test("atividade respeita os limites do Discord", () => {
+  assert.equal(clip("x"), undefined);
+  assert.equal(clip("a".repeat(300)).length, 128);
+  const a = buildActivity({ details: "Na ficha de Lia", state: "" }, { startedAt: 5, site: "https://s" });
+  assert.equal(a.state, undefined);
+  assert.equal(a.buttons[0].url, "https://s");
+});
+
+test("conecta no Discord, envia a atividade e limpa ao desligar", async () => {
+  const p = pipe();
+  const got = [];
+  const server = net.createServer((s) => {
+    const d = createDecoder();
+    s.on("data", (c) =>
+      d(c).forEach((m) => {
+        got.push(m);
+        if (m.op === 0) s.write(encode(1, { cmd: "DISPATCH", evt: "READY" }));
+      })
+    );
+    s.on("error", () => {});
+  });
+  await new Promise((r) => server.listen(p, r));
+  // O primeiro canal não existe: precisa passar para o seguinte.
+  const d = createPresence({ site: "https://s", paths: [pipe(), p] });
+  d.setActivity({ details: "Em combate", state: "Fabula Ultima" });
+  d.configure({ clientId: ID, enabled: true });
+  const until = async (fn) => {
+    for (let i = 0; i < 100 && !fn(); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.ok(fn());
+  };
+  await until(() => got.length === 2);
+  assert.equal(got[0].data.client_id, ID);
+  assert.equal(got[1].data.args.activity.details, "Em combate");
+  assert.equal(d.state, "connected");
+  d.configure({ enabled: false });
+  await until(() => got.length === 3);
+  assert.equal(got[2].data.args.activity, null);
+  assert.equal(d.state, "off");
+  d.stop();
+  server.close();
+});
+
+test("sem Application ID não tenta conectar", () => {
+  let tries = 0;
+  const d = createPresence({ site: "https://s", connect: () => tries++ });
+  d.configure({ clientId: "", enabled: true });
+  assert.equal(tries, 0);
+  assert.equal(d.state, "unconfigured");
+});
+
+test("login: só o app que abriu o navegador consegue concluir, uma vez", () => {
+  let t = 0;
+  const l = createLogin({ site: "https://s", now: () => t });
+  const link = "aniquimator://login?code=" + "k".repeat(43);
+  assert.equal(l.finish(link), null);
+  const challenge = new URL(l.start().replace("/#", "")).searchParams.get("c");
+  const r = l.finish(link);
+  assert.equal(crypto.createHash("sha256").update(r.verifier).digest("base64url"), challenge);
+  assert.equal(l.finish(link), null);
+  l.start();
+  t = 11 * 60 * 1000;
+  assert.equal(l.finish(link), null);
+});
+
+test("links estranhos são ignorados", () => {
+  for (const x of ["https://login?code=" + "k".repeat(43), "aniquimator://outro?code=" + "k".repeat(43), "aniquimator://login?code=<a>", "x"]) assert.equal(codeFrom(x), null);
+  assert.ok(codeFrom("aniquimator://login/?code=" + "k".repeat(43)));
+  assert.equal(linkFromArgs(["a.exe", "--x", "aniquimator://login?code=1"]), "aniquimator://login?code=1");
+});
