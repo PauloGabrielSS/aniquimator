@@ -5,16 +5,14 @@ import { cn } from "@/lib/utils";
 
 const GAP = 8;
 
-// Segurar em botões, chaves e links não começa o arraste.
-const canDrag = (target) => {
-  const el = target?.closest?.("button, a, input, textarea, select, label, [role=switch], [data-drag-ok]");
-  return !el || el.hasAttribute("data-drag-ok");
-};
+// O cartão inteiro serve para arrastar, inclusive sobre os botões: um clique
+// sem mover continua sendo clique. Só campos e a chave de equipar ficam de fora.
+const canDrag = (target) => !target?.closest?.("input, textarea, select, label, [role=switch]");
 
-class HoldMouseSensor extends MouseSensor {
+class CardMouseSensor extends MouseSensor {
   static activators = [{ eventName: "onMouseDown", handler: ({ nativeEvent: e }) => e.button === 0 && canDrag(e.target) }];
 }
-class HoldTouchSensor extends TouchSensor {
+class CardTouchSensor extends TouchSensor {
   static activators = [{ eventName: "onTouchStart", handler: ({ nativeEvent: e }) => e.touches.length === 1 && canDrag(e.target) }];
 }
 
@@ -48,7 +46,8 @@ function Cell({ id, masonry, enabled, children }) {
         drop.setNodeRef(el);
       }}
       {...(enabled ? drag.listeners : {})}
-      className={cn("min-w-0 rounded-xl", enabled && "cursor-grab pointer-coarse:select-none [-webkit-touch-callout:none]", drag.isDragging && "opacity-30")}
+      onDragStart={enabled ? (e) => e.preventDefault() : undefined /* links e imagens não usam o arraste do navegador */}
+      className={cn("min-w-0 rounded-xl", enabled && "cursor-grab select-none [-webkit-touch-callout:none]", drag.isDragging && "opacity-30")}
       style={masonry && span ? { gridRowEnd: `span ${span}` } : undefined}
     >
       <div ref={inner} className={cn("rounded-xl", drop.isOver && !drag.isDragging && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
@@ -59,14 +58,14 @@ function Cell({ id, masonry, enabled, children }) {
 }
 
 /**
- * Itens em galeria (encaixados, sem buracos) ou lista. Segurar e arrastar um
- * item até outro coloca-o naquela posição: `onMove(chave, chaveDestino)`.
+ * Itens em galeria (encaixados, sem buracos) ou lista. Com o mouse basta clicar e
+ * mover; no toque, segurar um instante. Arrastar um item até outro coloca-o naquela posição: `onMove(chave, chaveDestino)`.
  */
 export default function DragGallery({ ids, view, enabled, renderItem, onMove }) {
   const [active, setActive] = useState(null);
   const sensors = useSensors(
-    useSensor(HoldMouseSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
-    useSensor(HoldTouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
+    useSensor(CardMouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(CardTouchSensor, { activationConstraint: { delay: 200, tolerance: 12 } })
   );
   const masonry = view !== "list";
   return (

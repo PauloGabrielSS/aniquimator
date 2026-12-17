@@ -454,7 +454,6 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <button
           type="button"
-          data-drag-ok=""
           onClick={() => quality && setOpen((v) => !v)}
           className={cn("flex min-w-0 flex-1 items-center gap-2.5 text-left", !quality && "cursor-default")}
           aria-expanded={quality ? open : undefined}
