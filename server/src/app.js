@@ -22,6 +22,7 @@
 //   DELETE /api/groups/:id/invites/:email      -> cancela convite (mestre)
 //   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
 //   POST   /api/groups/:id/transfer            -> { uid } passa o posto de mestre
+//   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
 //   DELETE /api/groups/:id/effects/:effectId   -> remove efeito (quem aplicou, dono do alvo ou mestre)
 //
@@ -37,6 +38,7 @@ import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
 import { createPresence } from "./presence.js";
+import { createViews } from "./views.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
@@ -192,6 +194,7 @@ function cleanGroupFields(body) {
 export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const presence = createPresence();
+  const views = createViews();
   const charStates = createCharStates();
   const hideCache = new Map(); // groupId -> { owner, hide, at }
   async function groupHide(gid) {
@@ -777,6 +780,42 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
       return send(res, 200, { ok: true }, cors);
     }
 
+    // /api/views/:ficha  POST {leave?} -> { viewers: [{ uid, name, isOwner }] }
+    // "Estou com esta ficha aberta": devolve quem mais está. Só entra quem pode
+    // abrir a ficha, e cada um só vê o dono e pessoas de um grupo em comum.
+    if (parts[1] === "views" && parts.length === 3 && method === "POST") {
+      const charId = checkName(parts[2], "Personagem");
+      if ((await readJson(req)).leave) {
+        views.leave(charId, user.uid);
+        return send(res, 200, { ok: true }, cors);
+      }
+      let me = views.access(charId, user.uid);
+      if (!me) {
+        const doc = await store.getVisibleDoc("player-personal", charId, user.uid);
+        // Ficha nova que ainda não subiu, ou que a pessoa não pode abrir.
+        if (!doc) return send(res, 200, { viewers: [] }, cors);
+        const { ids } = await groupsKeyOf(user.uid);
+        const profile = await store.getProfile(user.uid);
+        const inGroups = Array.isArray(doc.data?.groups) ? doc.data.groups : [];
+        me = { name: profile.name || user.name || "Jogador", owner: doc.owner === user.uid, groups: inGroups, gids: inGroups.filter((g) => ids.includes(g)) };
+        views.allow(charId, user.uid, me);
+      }
+      views.beat(charId, user.uid, me);
+      const viewers = [];
+      for (const v of views.live(charId)) {
+        if (v.uid === user.uid) continue;
+        for (const gid of v.gids.filter((g) => me.gids.includes(g))) {
+          // O mestre sempre vê; os outros, se o grupo mostra quem está online.
+          const { owner, features } = await groupHide(gid);
+          if (owner === user.uid || features?.showPresence !== false) {
+            viewers.push({ uid: v.uid, name: v.name, isOwner: v.owner, isMaster: owner === v.uid });
+            break;
+          }
+        }
+      }
+      return send(res, 200, { viewers }, cors);
+    }
+
     // /api/groups/:id/presence  GET -> { uid: online|away|offline } (sem banco, com cache)
     if (parts[1] === "groups" && parts[3] === "presence" && parts.length === 4 && method === "GET") {
       const uids = await membersOf(parts[2]);
@@ -859,14 +898,20 @@ export function createApp({ store, groups, chat, offers, auth, allowedOrigin = "
         const data = await withValidGroups(collection, cleanData(body.data), user.uid);
         const result = await store.putDoc(collection, id, user.uid, data);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
-        if (collection === "player-personal") charStates.put(id, user.uid, data);
+        if (collection === "player-personal") {
+          charStates.put(id, user.uid, data);
+          if (views.access(id, user.uid) && String(views.access(id, user.uid).groups) !== String(data.groups || [])) views.forget(id);
+        }
         return send(res, 200, { seq: result.seq }, cors);
       }
 
       if (method === "DELETE") {
         const result = await store.deleteDoc(collection, id, user.uid);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
-        if (collection === "player-personal") charStates.drop(id);
+        if (collection === "player-personal") {
+          charStates.drop(id);
+          views.forget(id);
+        }
         return send(res, 200, { seq: result.seq ?? null }, cors);
       }
     }

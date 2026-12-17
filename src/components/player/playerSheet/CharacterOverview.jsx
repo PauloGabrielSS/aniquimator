@@ -40,6 +40,7 @@ import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostTe
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
+import StatusDialog from "./StatusDialog";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 import AnimatedStatBar from "./AnimatedStatBar";
 import { physicalParts } from "../../../libs/playerInfo";
@@ -341,6 +342,7 @@ export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.la
       hint: `Afinidade: ${AFFINITY[v].effect}.`,
       cls: AFF_CLS[v],
       aff: v,
+      raw: { type: "affinity", data: { aff: v, damage: type } },
     }));
 }
 
@@ -354,27 +356,30 @@ export function selfStatusItems(list) {
       label: e.title,
       hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
       cls: k.cls,
+      raw: { type: "self", data: e },
       style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,
     };
   });
 }
 
-export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [] }) {
+export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid }) {
+  const [openKey, setOpenKey] = useState(null);
   const boosts = activeBoosts(statuses);
   const items = [
-    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40" }] : []),
-    ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" })),
+    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
+    ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } })),
     ...boosts.map((b) => ({
       key: b.key,
       icon: b.up ? ArrowUp : ArrowDown,
       label: b.name,
+      raw: { type: "boost", data: b },
       hint: b.up ? "Dado do atributo maior (máx. d12)." : "Dado do atributo menor (mín. d6).",
       cls: b.up
         ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
         : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
     })),
     ...selfItems,
-    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" })),
+    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
     ...affinities,
   ];
   return (
@@ -386,17 +391,19 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
             const Icon = it.icon || Sparkles;
             return (
               <Hint key={it.key} title={it.label} lines={it.hint ? [it.hint] : []}>
-                <span
-                  tabIndex={0}
+                <button
+                  type="button"
+                  onClick={() => setOpenKey(it.key)}
+                  aria-haspopup="dialog"
                   aria-label={it.hint ? `${it.label}: ${it.hint}` : it.label}
                   className={cn(
-                    "grid size-7 cursor-help place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
+                    "grid size-7 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
                     it.cls
                   )}
                   style={it.style}
                 >
                   {it.node || <Icon className="size-3.5" />}
-                </span>
+                </button>
               </Hint>
             );
           })}
@@ -404,6 +411,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
       ) : (
         <span className="text-xs text-muted-foreground/70">Nenhum efeito ativo.</span>
       )}
+      <StatusDialog items={items} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={setPlayer} uid={uid} />
     </div>
   );
 }
@@ -593,7 +601,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
  * PV/PM/PI animadas, pontos especiais, condições e afinidades.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [] }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -799,6 +807,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
             affinities={affinityStatusItems(player)}
             selfItems={selfStatusItems(selfStatusList(player, t))}
+            player={player}
+            setPlayer={isEditMode ? setPlayer : undefined}
+            uid={uid}
           />
         </div>
       </div>

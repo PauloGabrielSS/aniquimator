@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { initials } from "./AccountMenu";
 import { physicalParts } from "@/libs/playerInfo";
+import StatusDialog from "@/components/player/playerSheet/StatusDialog";
 import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
 
 type Stat = { current?: number; max?: number } | undefined;
@@ -59,11 +60,14 @@ export default function CharacterCard({
   locked,
   status,
   statusIcons,
+  viewerUid,
   lastSeen,
   hideLevel,
 }: {
   /** Ícones de status (condições e efeitos) visíveis no grupo. */
-  statusIcons?: { key: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; cls?: string; style?: React.CSSProperties }[];
+  statusIcons?: { key: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; cls?: string; style?: React.CSSProperties; raw?: unknown }[];
+  /** Seu uid, para saber quais efeitos você pode remover. */
+  viewerUid?: string;
   /** "há 2 h" etc. quando o jogador não está online. */
   lastSeen?: string;
   /** Presença do jogador dono do personagem (undefined = não mostra). */
@@ -87,6 +91,7 @@ export default function CharacterCard({
 }) {
   const c = character;
   const [zoom, setZoom] = React.useState(false);
+  const [statusKey, setStatusKey] = React.useState<string | null>(null);
   const img = c.info?.imgurl;
   const classes = (c.classes || [])
     .filter((k) => k?.name)
@@ -190,18 +195,22 @@ export default function CharacterCard({
           {statusIcons.slice(0, 12).map((it) => {
             const Icon = it.icon;
             return (
-              <span
+              <button
+                type="button"
                 key={it.key}
+                aria-haspopup="dialog"
+                onClick={() => setStatusKey(it.key)}
                 title={it.hint ? `${it.label} — ${it.hint}` : it.label}
                 aria-label={it.label}
-                className={cn("grid size-6 place-items-center rounded-full border", it.cls)}
+                className={cn("grid size-6 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)}
                 style={it.style}
               >
                 <Icon className="size-3.5" />
-              </span>
+              </button>
             );
           })}
-          {statusIcons.length > 12 && <span className="self-center text-[10px] text-muted-foreground">+{statusIcons.length - 12}</span>}
+          {statusIcons.length > 12 && <button type="button" aria-label="Ver os outros status" onClick={() => setStatusKey(statusIcons[12].key)} className="self-center text-[10px] text-muted-foreground hover:text-foreground">+{statusIcons.length - 12}</button>}
+          <StatusDialog items={statusIcons} openKey={statusKey} onOpenKey={setStatusKey} player={c} uid={viewerUid} setPlayer={undefined} />
         </div>
       )}
     {img && (

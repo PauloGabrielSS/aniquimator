@@ -12,8 +12,8 @@ const GROUP_CLS = "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-
 
 function fromParts(conds, boosts, selfList, groupEffects) {
   const out = [];
-  CONDITIONS.filter((c) => conds.includes(c.key)).forEach((c) => out.push({ key: c.key, label: c.name, hint: c.effect, icon: CONDITION_ICON[c.key] || Sparkles, cls: COND_CLS }));
-  activeBoosts(boosts).forEach((b) => out.push({ key: b.key, label: b.name, icon: b.up ? ArrowUp : ArrowDown, cls: b.up ? BOOST_CLS : DROP_CLS }));
+  CONDITIONS.filter((c) => conds.includes(c.key)).forEach((c) => out.push({ key: c.key, label: c.name, hint: c.effect, icon: CONDITION_ICON[c.key] || Sparkles, cls: COND_CLS, raw: { type: "condition", data: c } }));
+  activeBoosts(boosts).forEach((b) => out.push({ key: b.key, label: b.name, icon: b.up ? ArrowUp : ArrowDown, cls: b.up ? BOOST_CLS : DROP_CLS, raw: { type: "boost", data: b } }));
   selfList.forEach((e) => {
     const k = SELF_KIND[e.kind] || SELF_KIND.other;
     out.push({
@@ -22,10 +22,11 @@ function fromParts(conds, boosts, selfList, groupEffects) {
       hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
       icon: k.icon,
       cls: k.cls,
+      raw: { type: "self", data: e },
       style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,
     });
   });
-  groupEffects.forEach((e) => out.push({ key: `fx-${e.id}`, label: e.title, hint: `de ${e.fromName || "aliado"}${e.duration ? ` · ${e.duration}` : ""}`, icon: Sparkles, cls: GROUP_CLS }));
+  groupEffects.forEach((e) => out.push({ key: `fx-${e.id}`, label: e.title, hint: `de ${e.fromName || "aliado"}${e.duration ? ` · ${e.duration}` : ""}`, icon: Sparkles, cls: GROUP_CLS, raw: { type: "group", data: e } }));
   return out;
 }
 

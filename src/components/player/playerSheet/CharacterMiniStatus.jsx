@@ -5,6 +5,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
 import { CONDITION_ICON, affinityStatusItems } from "./CharacterOverview";
+import StatusDialog from "./StatusDialog";
+import { useTranslate } from "../../../translation/translate";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 
 const KEY = "aniq.miniStatus";
@@ -30,7 +32,9 @@ function Mini({ icon: Icon, value, max, color, label }) {
  * Resumo discreto do estado do personagem nas abas fora da ficha principal:
  * retrato, PV/PM/PI e ícones de status. Pode ser escondido (fica salvo).
  */
-export default function CharacterMiniStatus({ player, effects = [] }) {
+export default function CharacterMiniStatus({ player, setPlayer, effects = [], uid }) {
+  const { t } = useTranslate();
+  const [openKey, setOpenKey] = useState(null);
   const [shown, setShown] = useState(() => {
     try {
       return localStorage.getItem(KEY) !== "hidden";
@@ -54,11 +58,11 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
   const crisis = hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
   const statuses = player.statuses || {};
   const icons = [
-    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500" }] : []),
-    ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500" })),
-    ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? ArrowUp : ArrowDown, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500" })),
-    ...selfStatusList(player).map((e) => ({ key: e.key, icon: (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
-    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500" })),
+    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500", raw: { type: "crisis" } }] : []),
+    ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500", raw: { type: "condition", data: c } })),
+    ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? ArrowUp : ArrowDown, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500", raw: { type: "boost", data: b } })),
+    ...selfStatusList(player, t).map((e) => ({ key: e.key, raw: { type: "self", data: e }, icon: (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
+    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500", raw: { type: "group", data: e } })),
     ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
   ];
 
@@ -108,15 +112,15 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
               return (
                 <Tooltip key={it.key}>
                   <TooltipTrigger asChild>
-                    <span tabIndex={0} className={cn("grid size-5 place-items-center rounded-full bg-muted/70 outline-none", it.cls)} style={it.style}>
+                    <button type="button" aria-haspopup="dialog" aria-label={it.label} onClick={() => setOpenKey(it.key)} className={cn("grid size-5 place-items-center rounded-full bg-muted/70 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)} style={it.style}>
                       {it.node ? <span className="scale-[0.8]">{it.node}</span> : <Icon className="size-3" />}
-                    </span>
+                    </button>
                   </TooltipTrigger>
                   <TooltipContent>{it.label}</TooltipContent>
                 </Tooltip>
               );
             })}
-            {icons.length > 8 && <span className="text-[10px] text-muted-foreground">+{icons.length - 8}</span>}
+            {icons.length > 8 && <button type="button" aria-label="Ver os outros status" onClick={() => setOpenKey(icons[8].key)} className="text-[10px] text-muted-foreground hover:text-foreground">+{icons.length - 8}</button>}
           </div>
         )}
         <button
@@ -128,6 +132,7 @@ export default function CharacterMiniStatus({ player, effects = [] }) {
         >
           <EyeOff className="size-3.5" />
         </button>
+        <StatusDialog items={icons} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={setPlayer} uid={uid} />
       </motion.div>
     </AnimatePresence>
   );

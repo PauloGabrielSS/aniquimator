@@ -56,6 +56,14 @@ export function endSelfDance(setPlayer, clsName, idx) {
   }));
 }
 
+/** Texto da dança: o escrito pela pessoa, ou o do site. */
+function danceText(d, t) {
+  if (d.name === "dance_custom_name") return d.effect || "";
+  const key = d.effect || `${d.name}_desc`;
+  const text = t(key);
+  return text === `${d.name}_desc` ? "" : text;
+}
+
 /**
  * Tudo o que está ativo no próprio personagem, num formato só:
  * { key, kind, title, text, duration, color?, remove: {type, id|cls,idx} }
@@ -63,7 +71,7 @@ export function endSelfDance(setPlayer, clsName, idx) {
 export function selfStatusList(player, t = (x) => x) {
   const out = [];
   (player?.selfEffects || []).forEach((e) =>
-    out.push({ key: `self-${e.id}`, kind: SELF_KIND[e.kind] ? e.kind : "other", title: e.title, text: e.text, duration: e.duration, remove: { type: "effect", id: e.id } })
+    out.push({ key: `self-${e.id}`, kind: SELF_KIND[e.kind] ? e.kind : "other", title: e.title, text: e.text, duration: e.duration, at: e.at, remove: { type: "effect", id: e.id } })
   );
   (player?.classes || []).forEach((c) =>
     (c.spells || []).forEach((s, idx) => {
@@ -91,7 +99,7 @@ export function selfStatusList(player, t = (x) => x) {
           key: `dance-${c.name}-${idx}`,
           kind: "dance",
           title: d.customName || t(d.name),
-          text: "",
+          text: danceText(d, t),
           duration: "Até o início do seu próximo turno",
           remove: { type: "dance", cls: c.name, idx },
         });
@@ -106,9 +114,15 @@ export function selfStatusFromSummary(s, t = (x) => x) {
   return (s || []).map((e, i) => {
     if (e.k === "symbol") {
       const m = symbolMeta({ name: e.n, customName: e.t });
-      return { key: `g${i}`, kind: "symbol", title: `${m.prefix || "Símbolo"} ${m.title}${m.options && e.ch != null ? ` (${m.options[e.ch]})` : ""}`, color: m.color };
+      return { key: `g${i}`, kind: "symbol", title: `${m.prefix || "Símbolo"} ${m.title}${m.options && e.ch != null ? ` (${m.options[e.ch]})` : ""}`, color: m.color, text: e.x || (SYMBOLS[e.n] ? t(`${e.n}_desc`) : ""), duration: "Até ser destruído" };
     }
-    return { key: `g${i}`, kind: SELF_KIND[e.k] ? e.k : "other", title: e.k === "dance" ? t(e.t) : e.t, duration: e.d };
+    return {
+      key: `g${i}`,
+      kind: SELF_KIND[e.k] ? e.k : "other",
+      title: e.k === "dance" ? t(e.t) : e.t,
+      duration: e.k === "dance" ? "Até o início do próximo turno" : e.d,
+      text: e.k === "dance" ? danceText({ name: e.n, effect: e.x }, t) : e.x,
+    };
   });
 }
 

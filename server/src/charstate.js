@@ -17,7 +17,7 @@ export function summarize(data) {
   });
   if (Object.keys(b).length) out.b = b;
   (Array.isArray(data?.selfEffects) ? data.selfEffects : []).slice(0, 20).forEach((e) => {
-    if (e && e.title) out.s.push({ k: str(e.kind || "spell", 12), t: str(e.title, 80), d: str(e.duration, 60) || undefined });
+    if (e && e.title) out.s.push({ k: str(e.kind || "spell", 12), t: str(e.title, 80), d: str(e.duration, 60) || undefined, x: str(e.text, 780) || undefined });
   });
   (Array.isArray(data?.classes) ? data.classes : []).forEach((c) =>
     (Array.isArray(c?.spells) ? c.spells : []).forEach((sp) => {
@@ -26,10 +26,10 @@ export function summarize(data) {
         sp.active
           .filter((a) => a && a.how === "self")
           .slice(0, 6)
-          .forEach((a) => out.s.push({ k: "symbol", t: str(a.customName || a.name, 80), n: str(a.name, 60), ch: a.choice ?? undefined }));
+          .forEach((a) => out.s.push({ k: "symbol", t: str(a.customName || a.name, 80), n: str(a.name, 60), ch: a.choice ?? undefined, x: a.customName ? str(a.effect, 780) || undefined : undefined }));
       }
       if (sp.activeDance && sp.activeDance.name) {
-        out.s.push({ k: "dance", t: str(sp.activeDance.customName || sp.activeDance.name, 80), n: str(sp.activeDance.name, 60) });
+        out.s.push({ k: "dance", t: str(sp.activeDance.customName || sp.activeDance.name, 80), n: str(sp.activeDance.name, 60), x: sp.activeDance.name === "dance_custom_name" ? str(sp.activeDance.effect, 780) || undefined : undefined });
       }
     })
   );

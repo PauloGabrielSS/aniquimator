@@ -82,6 +82,7 @@ import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
 import { openChatWindow } from "@local-db/chatDock";
 import { memberLastSeen, memberStatus, lastSeenText, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
+import { useTranslate } from "@/translation/translate";
 import { iconsFromPlayer, iconsFromSummary } from "@/libs/groupStatusIcons";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
@@ -297,6 +298,7 @@ function ShareDialog({
 }
 
 export default function GroupPage() {
+  const { t } = useTranslate();
   const { groupId = "" } = useParams();
   const navigate = useNavigate();
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
@@ -380,11 +382,11 @@ export default function GroupPage() {
   // Ícones de status: ficha completa (sua ou de mestre) ou o resumo da API.
   const loadedFull = new Set(characters.map((c: any) => c.id));
   const iconsOf = (c: any) => {
-    const fx = ((group.effects || []) as any[]).filter((e) => e.targetId === c.id);
-    if (loadedFull.has(c.id)) return iconsFromPlayer(c, fx);
+    const fx = ((group.effects || []) as any[]).filter((e) => e.targetId === c.id).map((e) => ({ ...e, groupId: group.id, groupName: group.name, isMaster: group.isOwner }));
+    if (loadedFull.has(c.id)) return iconsFromPlayer(c, fx, t);
     const st = (livePresence as any)?.states?.[c.id];
     if (!st && (group as any).hideStatuses && !group.isOwner) return [];
-    return iconsFromSummary(st, (group as any).hideStatuses && !group.isOwner ? [] : fx);
+    return iconsFromSummary(st, (group as any).hideStatuses && !group.isOwner ? [] : fx, t);
   };
   // PV/PM/PI do resumo, quando o mestre libera para a mesa.
   const vitalsOf = (c: any) => {
@@ -579,6 +581,7 @@ export default function GroupPage() {
                     status={showPresence ? (statusOf(c.uid) as any) : undefined}
                     lastSeen={seenOf(c.uid)}
                     statusIcons={iconsOf(c)}
+                    viewerUid={user?.uid}
                     onOpen={() => openCharacter(c)}
                     action={
                       <span className="flex items-center">

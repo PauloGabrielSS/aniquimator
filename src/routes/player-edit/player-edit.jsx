@@ -82,6 +82,8 @@ import PlayerTherioforms from "../../components/player/playerSheet/PlayerTheriof
 import PlayerVehicle from "../../components/player/playerSheet/PlayerVehicle";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
+import SheetViewers from "../../components/player/playerSheet/SheetViewers";
+import { useSheetViewers } from "@local-db/views";
 import PlayerDeck from "../../components/player/playerSheet/PlayerDeck.jsx";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import {
@@ -225,6 +227,7 @@ export default function PlayerEdit() {
   const isOwner = user?.uid === player?.uid;
   const { groups: myGroups } = useGroups();
   const hideStats = !!player && !isOwner && !isMasterOf(myGroups, player);
+  const viewers = useSheetViewers(params.playerId, !!player?.groups?.length);
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
   const { isUpdated } = useAutoSave(ref, player, playerTemp, setPlayerTemp, isOwner);
   // Zênites recebidos e itens recusados voltam sozinhos para a ficha.
@@ -386,14 +389,15 @@ export default function PlayerEdit() {
       <SheetTabs
         value={openTab}
         onChange={handleTabChange}
+        badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
           hideStats ? null : openTab !== 0 ? (
-            <CharacterMiniStatus player={playerTemp} effects={receivedEffects} />
+            <CharacterMiniStatus player={playerTemp} setPlayer={isOwner ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
           ) : pastFirstCard ? (
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
               <div className="absolute inset-x-0 top-0">
-                <CharacterMiniStatus player={playerTemp} effects={receivedEffects} />
+                <CharacterMiniStatus player={playerTemp} setPlayer={isOwner ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
               </div>
             </div>
           ) : null
@@ -418,6 +422,7 @@ export default function PlayerEdit() {
               hideStats={hideStats}
               effects={receivedEffects}
               headEnd={setFirstCardEnd}
+              uid={user?.uid}
             >
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
               <PlayerVehicle player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
@@ -442,6 +447,7 @@ export default function PlayerEdit() {
                 isEditMode={isOwner}
                 hideStats={hideStats}
                 effects={receivedEffects}
+                uid={user?.uid}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />

@@ -15,7 +15,7 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
       ["showClasses", "Classes", "Os nomes das classes de cada personagem."],
       ["showProfile", "Identidade e dados pessoais", "Identidade, idade, altura e peso."],
       ["showEffects", "Lista de efeitos da mesa", "O quadro “Efeitos ativos na mesa”. Desligado, cada um vê só os que fez ou recebeu."],
-      ["showPresence", "Quem está online", "A bolinha de presença e o “visto por último”."],
+      ["showPresence", "Quem está online", "A bolinha de presença, o “visto por último” e quem está com a ficha aberta."],
     ],
   },
   {

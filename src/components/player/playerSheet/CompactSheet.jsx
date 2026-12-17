@@ -155,7 +155,7 @@ function MiniClock({ clock, can, onChange }) {
  * Ficha compacta: tudo o que se usa na sessão em linhas curtas, com as mesmas
  * contas e rolagens da ficha completa. `children` são os painéis de classe.
  */
-export default function CompactSheet({ player, setPlayer, isEditMode, hideStats = false, effects = [], headEnd, children }) {
+export default function CompactSheet({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, headEnd, children }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
   const eq = useMemo(() => getEquipment(player), [player]);
@@ -328,7 +328,17 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
         </div>
         <div className="flex flex-wrap items-end justify-between gap-x-4">
           <BoostControls statuses={statuses} isEditMode={isEditMode} setPlayer={setPlayer} />
-          <StatusStrip active={[]} statuses={{}} effects={effects} crisis={false} affinities={affinityStatusItems(player)} selfItems={selfStatusItems(selfStatusList(player, t))} />
+          <StatusStrip
+            active={CONDITIONS.filter((c) => statuses[c.key])}
+            statuses={statuses}
+            effects={effects}
+            crisis={false}
+            affinities={affinityStatusItems(player)}
+            selfItems={selfStatusItems(selfStatusList(player, t))}
+            player={player}
+            setPlayer={isEditMode ? setPlayer : undefined}
+            uid={uid}
+          />
         </div>
       </section>
       <div ref={headEnd} aria-hidden="true" className="-my-1 h-px" />
