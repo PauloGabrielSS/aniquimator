@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { HowItWorks, Md } from "./TinkererParts";
+import DeckHand from "./DeckHand";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 
@@ -331,16 +332,16 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     const r = drawFrom(state, n);
     commit(`Comprar ${n}`, { fullDeck: r.fullDeck, hand: r.hand, discardPile: r.discardPile }, r.reshuffled ? { title: "Descarte embaralhado", text: "O baralho acabou: a pilha de descarte virou o novo baralho." } : null);
   };
-  const discardSelected = () => {
-    const keep = state.hand.filter((_, i) => !selected.includes(i));
-    const out = selected.map((i) => strip(state.hand[i]));
+  const discardCards = (idx) => {
+    const keep = state.hand.filter((_, i) => !idx.includes(i));
+    const out = idx.map((i) => strip(state.hand[i]));
     commit(`Descartar ${out.length}`, { hand: keep, discardPile: [...state.discardPile, ...out] }, { title: "Descarte", cards: out });
   };
-  const useCards = (set) => {
-    const out = selected.map((i) => strip(state.hand[i]));
-    const keep = state.hand.filter((_, i) => !selected.includes(i));
+  const playCards = (set, idx) => {
+    const out = idx.map((i) => strip(state.hand[i]));
+    const keep = state.hand.filter((_, i) => !idx.includes(i));
     const r = drawFrom({ fullDeck: state.fullDeck, hand: keep, discardPile: [...state.discardPile, ...out] }, out.length);
-    const spent = useMp && onSpendMp ? mpCost : 0;
+    const spent = useMp && onSpendMp ? idx.length * 5 : 0;
     if (spent) onSpendMp(spent);
     const eff = set ? setEffect(set, deck, level) : null;
     commit(
@@ -373,6 +374,33 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
   const toggle = (i) => {
     setSelected((s) => (s.includes(i) ? s.filter((x) => x !== i) : s.length >= 5 ? s : [...s, i]));
   };
+
+  /** Ações oferecidas ao segurar a carta `i` (a seleção vai junto se ela fizer parte). */
+  const actionsFor = (i) => {
+    const inSel = selected.includes(i);
+    const drag = inSel ? selected : [i];
+    const group = inSel ? selected : [...selected, i];
+    const n = group.length;
+    const cost = n * 5;
+    const noMp = useMp && onSpendMp && mp != null && mp < cost;
+    const price = useMp && onSpendMp ? `${cost} PM` : "sem gastar PM";
+    const zones = [];
+    if (!inSel && n <= 5)
+      zones.push({ id: "mesa", icon: <Layers />, label: selected.length ? "Juntar às selecionadas" : "Separar", hint: selected.length ? `Fica com ${n} cartas` : "Seleciona para combinar com outras", run: () => setSelected(group) });
+    if (n >= 2 && n <= maxCards) {
+      const options = possibleSets(group.map((k) => state.hand[k]));
+      options.forEach((set) =>
+        zones.push({ id: `set:${set.id}`, tone: "use", icon: set.icon, label: set.name, hint: noMp ? "PM insuficientes" : `${setEffect(set, deck, level).text.replace(/\*\*/g, "")} (${price})`, disabled: noMp, run: () => playCards(set, group) })
+      );
+      if (!options.length)
+        zones.push({ id: "none", tone: "use", icon: <Sparkles />, label: "Usar sem conjunto", hint: noMp ? "PM insuficientes" : `Descarta e compra ${n} (${price})`, disabled: noMp, run: () => playCards(null, group) });
+    }
+    if (n > maxCards) zones.push({ id: "limit", icon: <Hand />, label: `Até ${maxCards} cartas`, hint: "Limite do seu NP em Cartas Mágicas", disabled: true });
+    zones.push({ id: "discard", tone: "danger", icon: <X />, label: "Só descartar", hint: drag.length > 1 ? `${drag.length} cartas` : "Esta carta", run: () => discardCards(drag) });
+    return { drag, zones };
+  };
+  /** Soltar uma carta sobre outra seleciona as duas. */
+  const join = (i, j) => setSelected((s) => [...new Set([...s, i, j])].slice(0, 5));
 
   // Sugestões: conjuntos possíveis com a mão inteira (melhores primeiro).
   const suggestions = useMemo(() => {
@@ -486,24 +514,24 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
       {inConflict ? (
         <div className="rounded-2xl border bg-gradient-to-b from-emerald-900/25 to-emerald-950/10 p-3">
           <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <span>Mão ({state.hand.length})</span>
+            <span>
+              Mão ({state.hand.length})
+              {can && <span className="ml-2 font-normal normal-case tracking-normal">toque para selecionar ou segure e arraste até a ação</span>}
+            </span>
             {selected.length > 0 && (
               <button type="button" onClick={() => setSelected([])} className="normal-case hover:text-foreground">Limpar seleção</button>
             )}
           </div>
           {state.hand.length ? (
-            <div className="flex flex-wrap gap-2 pt-3">
-              {state.hand.map((c, i) => (
-                <PlayingCard
-                  key={i}
-                  card={c}
-                  deck={deck}
-                  selected={selected.includes(i)}
-                  preview={hover?.includes(i)}
-                  onClick={can ? () => toggle(i) : undefined}
-                />
-              ))}
-            </div>
+            <DeckHand
+              count={state.hand.length}
+              enabled={can}
+              actionsFor={actionsFor}
+              onJoin={join}
+              renderCard={(i, floating) => (
+                <PlayingCard card={state.hand[i]} deck={deck} selected={selected.includes(i)} preview={!floating && hover?.includes(i)} onClick={can && !floating ? () => toggle(i) : undefined} />
+              )}
+            />
           ) : (
             <p className="py-4 text-center text-sm text-muted-foreground">Mão vazia.</p>
           )}
@@ -521,7 +549,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
             <span className="text-sm font-bold">{selected.length} carta{selected.length > 1 ? "s" : ""} selecionada{selected.length > 1 ? "s" : ""}</span>
             {onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} amount={mpCost} have={mp} />}
             {onSpendMp && spend && <span className={cn("text-xs", useMp ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground/60")}>{useMp ? `Custa ${mpCost} PM` : "Sem gastar PM"}</span>}
-            <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={discardSelected}>
+            <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => discardCards(selected)}>
               Só descartar
             </Button>
           </div>
@@ -541,7 +569,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                         <div className="font-bold leading-tight">{s.name}</div>
                         <div className="text-[11px] text-muted-foreground">{s.req}</div>
                       </div>
-                      <Button size="sm" disabled={lackMp} onClick={() => useCards(s)} className="bg-emerald-600 text-white hover:bg-emerald-700">
+                      <Button size="sm" disabled={lackMp} onClick={() => playCards(s, selected)} className="bg-emerald-600 text-white hover:bg-emerald-700">
                         <Sparkles className="size-3.5" /> Usar
                       </Button>
                     </div>
@@ -567,7 +595,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                 <div className="min-w-0 flex-1 text-xs text-muted-foreground">
                   {sets.length ? "Ou usar sem efeito:" : "Nenhum conjunto com estas cartas."} descarta e compra {selected.length}.
                 </div>
-                <Button size="sm" variant="outline" disabled={lackMp} onClick={() => useCards(null)}>Usar mesmo assim</Button>
+                <Button size="sm" variant="outline" disabled={lackMp} onClick={() => playCards(null, selected)}>Usar mesmo assim</Button>
               </article>
             </div>
           )}

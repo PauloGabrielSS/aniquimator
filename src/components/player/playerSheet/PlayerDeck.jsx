@@ -41,7 +41,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw mt-3">
-      <SectionCard action={isEditMode && setPlayer && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />} icon={CardsIcon} title="Baralho do Carteador" subtitle="Compre, combine e use conjuntos; dá para desfazer cliques errados">
+      <SectionCard action={isEditMode && setPlayer && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />} icon={CardsIcon} title="Baralho do Carteador" subtitle="Toque ou arraste as cartas para combinar, usar ou descartar; dá para desfazer">
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`} className="flex flex-col gap-2">
