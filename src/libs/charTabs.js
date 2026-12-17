@@ -101,12 +101,11 @@ export function closeCharTab(key) {
   return next[i] || next[i - 1] || null;
 }
 
-export function moveCharTab(from, to) {
-  if (from === to || from < 0 || to < 0 || from >= tabs.length || to >= tabs.length) return;
-  const next = [...tabs];
-  const [t] = next.splice(from, 1);
-  next.splice(to, 0, t);
-  write(next);
+/** Nova ordem das abas visíveis; as que estão no botão "+N" continuam depois. */
+export function orderCharTabs(keys) {
+  const first = keys.map((k) => tabs.find((t) => t.key === k)).filter(Boolean);
+  const next = [...first, ...tabs.filter((t) => !keys.includes(t.key))];
+  if (next.some((t, i) => t !== tabs[i])) write(next);
 }
 
 export function closeOtherCharTabs(key) {

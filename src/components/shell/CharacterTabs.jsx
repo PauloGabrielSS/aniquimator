@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Ghost, Plus, Search, Swords, UserRound, X } from "lucide-react";
+import { ChevronDown, Ghost, GripVertical, Plus, Search, Swords, UserRound, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
@@ -9,7 +11,7 @@ import { firestore, auth } from "@/firebase";
 import { collection, query, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
-import { closeCharTab, closeOtherCharTabs, moveCharTab, openCharTab, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
+import { closeCharTab, closeOtherCharTabs, openCharTab, orderCharTabs, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
 
 /** Ícone e cor de cada tipo de aba. */
 const KIND = {
@@ -30,7 +32,7 @@ function Avatar({ type = "pc", img, name, className }) {
   return (
     <span className={cn("relative shrink-0", className)}>
       {img && !bad ? (
-        <img src={img} alt="" onError={() => setBad(true)} className="size-full rounded-full object-cover" />
+        <img src={img} alt="" draggable={false} onError={() => setBad(true)} className="size-full rounded-full object-cover" />
       ) : (
         <span className="grid size-full place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
           {(name || "?").trim().charAt(0).toUpperCase() || "?"}
@@ -101,9 +103,32 @@ function OpenList({ type, openKeys, onPick }) {
   );
 }
 
+/** Aba que acompanha o mouse (ou o dedo) enquanto é arrastada. */
+function SortableTab({ id, axis = "x", className, children, ...props }) {
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...props}
+      style={{ transform: transform ? (axis === "x" ? `translate3d(${Math.round(transform.x)}px,0,0)` : `translate3d(0,${Math.round(transform.y)}px,0)`) : undefined, transition, WebkitTouchCallout: "none" }}
+      className={cn("relative select-none rounded-lg", isDragging && "z-10 cursor-grabbing bg-background opacity-95 shadow-lg ring-1 ring-primary/40", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Soltar em cima do link contaria como clique e trocaria de aba.
+const blockClick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
+
 /**
  * Abas na barra do topo: cada personagem, NPC ou combate aberto vira uma aba.
  * Clique para trocar, X (ou clique do meio) para fechar, + para abrir outro.
+ * Arraste para mudar a ordem (no celular, segure e arraste).
  */
 export default function CharacterTabs({ activeKey }) {
   const tabs = useCharTabs();
@@ -111,7 +136,8 @@ export default function CharacterTabs({ activeKey }) {
   const [adding, setAdding] = useState(false);
   const [addType, setAddType] = useState(() => activeKey?.split(":")[0] || "pc");
   const [menu, setMenu] = useState(null); // chave da aba com o menu de contexto
-  const drag = useRef(null);
+  const drag = useRef(null); // { moved } enquanto uma aba é arrastada
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));
   const strip = useRef(null);
   const [width, setWidth] = useState(0);
   const [wide, setWide] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 640px)").matches);
@@ -147,6 +173,29 @@ export default function CharacterTabs({ activeKey }) {
   if (active && !visible.includes(active)) visible = [...visible.slice(0, cap - 1), active];
   const hidden = tabs.filter((t) => !visible.includes(t));
 
+  const keys = visible.map((t) => t.key);
+  const startDrag = () => {
+    drag.current = { moved: false };
+    window.addEventListener("click", blockClick, true);
+  };
+  const endDrag = (list, { active: a, over } = {}) => {
+    drag.current = null;
+    setTimeout(() => window.removeEventListener("click", blockClick, true), 60);
+    if (a && over && a.id !== over.id) orderCharTabs(arrayMove(list, list.indexOf(a.id), list.indexOf(over.id)));
+  };
+  // Só na horizontal e sem sair da faixa de abas.
+  const keepInStrip = ({ transform, draggingNodeRect: r }) => {
+    const box = strip.current?.getBoundingClientRect();
+    const x = r && box ? Math.max(box.left - r.left, Math.min(box.right - r.right, transform.x)) : transform.x;
+    return { ...transform, x, y: 0 };
+  };
+  const all = tabs.map((t) => t.key);
+  const shift = (key, step) => {
+    setMenu(null);
+    const i = keys.indexOf(key);
+    orderCharTabs(arrayMove(keys, i, i + step));
+  };
+
   const close = (key) => {
     const next = closeCharTab(key);
     if (key === activeKey) navigate(next ? tabPath(next) : "/");
@@ -162,32 +211,42 @@ export default function CharacterTabs({ activeKey }) {
     <div className="flex min-w-0 flex-1 items-center gap-1">
       <div ref={strip} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
       <div role="tablist" aria-label="Abas abertas" className="flex min-w-0 items-center gap-1">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[keepInStrip]}
+          autoScroll={false}
+          onDragStart={startDrag}
+          onDragMove={({ delta }) => {
+            if (drag.current && Math.abs(delta.x) > 4) {
+              drag.current.moved = true;
+              if (menu) setMenu(null);
+            }
+          }}
+          onDragEnd={(e) => endDrag(keys, e)}
+          onDragCancel={() => endDrag(keys)}
+        >
+        <SortableContext items={keys} strategy={horizontalListSortingStrategy}>
         <AnimatePresence initial={false}>
-          {visible.map((t) => {
+          {visible.map((t, i) => {
             const on = t.key === activeKey;
-            const i = tabs.indexOf(t);
             return (
               <motion.div
                 key={t.key}
-                layout
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
                 transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                data-tab={t.key}
-                draggable
-                onDragStart={() => (drag.current = i)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (drag.current != null) moveCharTab(drag.current, i);
-                  drag.current = null;
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setMenu(t.key);
-                }}
                 className="shrink-0"
               >
+                <SortableTab
+                  id={t.key}
+                  data-tab={t.key}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    if (!drag.current?.moved) setMenu(t.key);
+                  }}
+                >
                 <Popover open={menu === t.key} onOpenChange={(v) => !v && setMenu(null)}>
                   <PopoverAnchor asChild>
                     <span
@@ -199,6 +258,7 @@ export default function CharacterTabs({ activeKey }) {
                     >
                       <Link
                         to={tabPath(t)}
+                        draggable={false}
                         role="tab"
                         aria-selected={on}
                         title={`${t.name} · ${KIND[t.type]?.one || ""}`}
@@ -221,13 +281,18 @@ export default function CharacterTabs({ activeKey }) {
                       >
                         <X className="size-3" />
                       </button>
-                      {on && <motion.span layoutId="char-tab-line" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
+                      {on && <motion.span layoutId="char-tab-line" layoutDependency={activeKey} className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
                     </span>
                   </PopoverAnchor>
                   <PopoverContent align="start" className="tw z-[1200] w-48 p-1">
                     <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), close(t.key))}>
                       Fechar aba
                     </button>
+                    {[["esquerda", -1, i === 0], ["direita", 1, i === visible.length - 1]].map(([side, step, off]) => (
+                      <button key={side} type="button" disabled={off} className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-40" onClick={() => shift(t.key, step)}>
+                        Mover para a {side}
+                      </button>
+                    ))}
                     <button
                       type="button"
                       disabled={tabs.length < 2}
@@ -245,10 +310,13 @@ export default function CharacterTabs({ activeKey }) {
                     </button>
                   </PopoverContent>
                 </Popover>
+                </SortableTab>
               </motion.div>
             );
           })}
         </AnimatePresence>
+        </SortableContext>
+        </DndContext>
       </div>
       {hidden.length > 0 && (
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
@@ -256,7 +324,7 @@ export default function CharacterTabs({ activeKey }) {
             <button
               type="button"
               aria-label={`Mais ${hidden.length} abas`}
-              title="Outras abas abertas"
+              title="Ver todas as abas abertas"
               className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               style={{ width: MORE_W - 4 }}
             >
@@ -265,29 +333,25 @@ export default function CharacterTabs({ activeKey }) {
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="tw z-[1200] w-72 p-1">
-            <p className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Outras abas abertas</p>
-            <div className="max-h-80 overflow-y-auto">
-              {hidden.map((t) => (
-                <div key={t.key} className="group flex items-center gap-1 rounded-md hover:bg-muted">
-                  <Link
-                    to={tabPath(t)}
-                    onClick={() => setMoreOpen(false)}
-                    className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-sm"
-                  >
-                    <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
-                    <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">{KIND[t.type]?.one}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    aria-label={`Fechar ${t.name}`}
-                    onClick={() => close(t.key)}
-                    className="mr-1 grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-              ))}
+            <p className="m-0 px-2 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Abas abertas · {wide ? "arraste" : "segure e arraste"} para mudar a ordem</p>
+            <div className="max-h-80 overflow-y-auto overflow-x-hidden">
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={startDrag} onDragEnd={(e) => endDrag(all, e)} onDragCancel={() => endDrag(all)}>
+                <SortableContext items={all} strategy={verticalListSortingStrategy}>
+                  {tabs.map((t) => (
+                    <SortableTab key={t.key} id={t.key} axis="y" data-tab-row={t.key} onContextMenu={(e) => e.preventDefault()} className={cn("flex items-center gap-1 hover:bg-muted", t.key === activeKey && "bg-primary/10 font-semibold")}>
+                      <Link to={tabPath(t)} draggable={false} aria-current={t.key === activeKey ? "page" : undefined} onClick={() => setMoreOpen(false)} className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-1 pr-2 text-sm">
+                        <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground/60" />
+                        <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
+                        <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                        <span className="shrink-0 text-[10px] font-normal text-muted-foreground">{KIND[t.type]?.one}</span>
+                      </Link>
+                      <button type="button" aria-label={`Fechar ${t.name}`} onClick={() => close(t.key)} className="mr-1 grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
+                        <X className="size-3.5" />
+                      </button>
+                    </SortableTab>
+                  ))}
+                </SortableContext>
+              </DndContext>
             </div>
           </PopoverContent>
         </Popover>
