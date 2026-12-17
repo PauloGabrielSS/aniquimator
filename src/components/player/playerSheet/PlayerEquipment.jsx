@@ -218,8 +218,8 @@ export default function PlayerEquipment({
         accuracyCheck: customWeapon.secondSelectedAccuracyCheck || { att1: "dexterity", att2: "might" },
         type: customWeapon.secondSelectedType || "physical",
         customizations: customWeapon.secondCurrentCustomizations || [],
-        quality: customWeapon.secondQuality || "",
-        qualityCost: customWeapon.secondQualityCost || 0,
+        quality: customWeapon.quality || "",
+        qualityCost: customWeapon.qualityCost || 0,
         isSecondaryForm: true,
         melee: (customWeapon.secondSelectedRange || "weapon_range_melee") === "weapon_range_melee",
         ranged: (customWeapon.secondSelectedRange || "weapon_range_melee") === "weapon_range_ranged"

@@ -17,6 +17,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
+import { customDefense } from "../../../libs/customWeaponForm";
+import DragGallery from "./DragGallery";
 import { derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
@@ -238,6 +240,7 @@ function TypeChip({ type }) {
 function ItemStats({ kind, item, t }) {
   if (kind === "weapon" || kind === "custom") {
     const w = kind === "custom" ? normalizeCustom(item) : item;
+    const d = kind === "custom" ? customDefense(item) : null;
     return (
       <>
         <Stat label="Precisão">【{attrShort(w.att1)} + {attrShort(w.att2)}】{signed(Number(w.prec) || 0)}</Stat>
@@ -245,6 +248,8 @@ function ItemStats({ kind, item, t }) {
         <TypeChip type={w.type || "physical"} />
         <Stat label="">{w.hands === 2 || kind === "custom" ? "Duas mãos" : "Uma mão"}</Stat>
         <Stat label="">{w.melee ? "Corpo a corpo" : "À distância"}</Stat>
+        {d?.def ? <Stat label="DEF">{signed(d.def)}</Stat> : null}
+        {d?.mdef ? <Stat label="DEF M">{signed(d.mdef)}</Stat> : null}
       </>
     );
   }
@@ -449,6 +454,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <button
           type="button"
+          data-drag-ok=""
           onClick={() => quality && setOpen((v) => !v)}
           className={cn("flex min-w-0 flex-1 items-center gap-2.5 text-left", !quality && "cursor-default")}
           aria-expanded={quality ? open : undefined}
@@ -616,6 +622,14 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       (!onlyEquipped || e.item.isEquipped) &&
       (!qq || String(e.item.name || "").toLowerCase().includes(qq) || plain(e.item.quality).toLowerCase().includes(qq))
   );
+  /** Solta um item sobre outro: ele assume aquela posição na ordem completa. */
+  const moveItem = (from, to) => {
+    const keys = items.map((e) => e.key);
+    const target = keys.indexOf(to);
+    keys.splice(keys.indexOf(from), 1);
+    keys.splice(target, 0, from);
+    applyOrder(setPlayer, keys);
+  };
   const count = (f) => items.filter((e) => !f.kinds || f.kinds.includes(e.kind)).length;
   const zenit = player.info?.zenit ?? 0;
 
@@ -758,24 +772,28 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Nenhum item com esse filtro.</p>
       ) : (
-        <div className={view === "list" ? "flex flex-col gap-1.5" : "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2"}>
-          {shown.map((e) => {
+        <DragGallery
+          ids={shown.map((e) => e.key)}
+          view={view}
+          enabled={isEditMode && shown.length > 1}
+          onMove={moveItem}
+          renderItem={(key) => {
+            const e = shown.find((x) => x.key === key);
             const Comp = view === "list" ? ItemRow : ItemCard;
             return (
-            <Comp
-              key={`${e.kind}-${e.index}`}
-              entry={e}
-              t={t}
-              isEditMode={isEditMode}
-              onToggle={() => toggle(e)}
-              onEdit={() => edit(e.kind, e.index)}
-              onDelete={() => setConfirm(e)}
-              onQty={(n) => setQty(e.index, n)}
-              onGive={isEditMode && allies.length ? () => setGiving(e) : undefined}
-            />
+              <Comp
+                entry={e}
+                t={t}
+                isEditMode={isEditMode}
+                onToggle={() => toggle(e)}
+                onEdit={() => edit(e.kind, e.index)}
+                onDelete={() => setConfirm(e)}
+                onQty={(n) => setQty(e.index, n)}
+                onGive={isEditMode && allies.length ? () => setGiving(e) : undefined}
+              />
             );
-          })}
-        </div>
+          }}
+        />
       )}
 
       <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>

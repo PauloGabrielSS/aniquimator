@@ -3,6 +3,7 @@
 // de ataque. Mesmas regras do PlayerEquipment original.
 
 import { derivePlayer } from "./playerDerived";
+import { isSecondaryForm } from "./customWeaponForm";
 
 const sumSkill = (player, special) =>
   (player.classes || [])
@@ -48,7 +49,7 @@ function customStats(w, secondary) {
 
 export function normalizeCustom(w) {
   const transforming = (w.customizations || []).some((c) => c.name === "weapon_customization_transforming");
-  const secondary = transforming && w.activeForm === "secondary";
+  const secondary = isSecondaryForm(w);
   const s = customStats(w, secondary);
   const range = secondary ? w.secondSelectedRange || "weapon_range_melee" : w.range || "weapon_range_melee";
   const check = (secondary ? w.secondSelectedAccuracyCheck : w.accuracyCheck) || { att1: "dexterity", att2: "might" };
@@ -67,7 +68,7 @@ export function normalizeCustom(w) {
     prec: s.precision,
     damage: s.damage,
     type,
-    quality: secondary ? w.secondQuality || "" : w.quality || "",
+    quality: w.quality || "",
     isCustom: true,
     isTransforming: transforming,
     isSecondaryForm: secondary,

@@ -2,6 +2,7 @@
 // Iniciativa, PV/PM/PI máximos) com a decomposição de cada cálculo, para as
 // dicas que aparecem ao passar o mouse. Mesma lógica do PlayerCard original.
 
+import { customDefense } from "./customWeaponForm";
 export const ATTRS = [
   { key: "dexterity", short: "DES", name: "Destreza", up: "dexUp", down: ["slow", "enraged"] },
   { key: "insight", short: "AST", name: "Astúcia", up: "insUp", down: ["dazed", "enraged"] },
@@ -82,7 +83,7 @@ export function derivePlayer(player) {
   const armor = player?.armor?.find((x) => x.isEquipped) || null;
   const shields = player?.shields?.filter((x) => x.isEquipped) || [];
   const weapons = player?.weapons?.filter((x) => x.isEquipped) || [];
-  const customWeapons = player?.customWeapons?.filter((x) => x.isEquipped) || [];
+  const customDef = (player?.customWeapons || []).filter((x) => x.isEquipped).map(customDefense);
   const accessory = player?.accessories?.find((x) => x.isEquipped) || null;
   const mods = player?.modifiers || {};
 
@@ -95,7 +96,7 @@ export function derivePlayer(player) {
 
   const martial = armorModule ? !!armorModule.martial : !!armor?.martial;
   const dodge =
-    shields.length === 0 && !martial
+    shields.length === 0 && !customDef.some((d) => d.shield) && !martial
       ? sum(
           (player?.classes || []).flatMap((c) => c.skills || []).filter((s) => s.specialSkill === "Dodge"),
           (s) => s.currentLvl
@@ -124,7 +125,7 @@ export function derivePlayer(player) {
     ["Escudos", sum(shields, (s) => s.def) + sum(shields, (s) => s.defModifier)],
     ["Modificador da armadura", armorModule ? 0 : armor?.defModifier || 0],
     ["Acessório", accessory?.defModifier || 0],
-    ["Armas", sum(weapons, (w) => w.defModifier) + sum(customWeapons, (w) => parseInt(w.defModifier || 0, 10))],
+    ["Armas", sum(weapons, (w) => w.defModifier) + sum(customDef, (d) => d.def)],
     ["Modificadores", mods.def || 0],
     ["Esquiva (ladino)", dodge],
   ];
@@ -147,7 +148,7 @@ export function derivePlayer(player) {
     ["Escudos", sum(shields, (s) => s.mdef) + sum(shields, (s) => s.mDefModifier)],
     ["Modificador da armadura", armorModule ? 0 : armor?.mDefModifier || 0],
     ["Acessório", accessory?.mDefModifier || 0],
-    ["Armas", sum(weapons, (w) => w.mDefModifier) + sum(customWeapons, (w) => parseInt(w.mDefModifier || 0, 10))],
+    ["Armas", sum(weapons, (w) => w.mDefModifier) + sum(customDef, (d) => d.mdef)],
     ["Modificadores", mods.mdef || 0],
   ];
   mdef.value = mdef.base + sum(mdefBits, (b) => b[1]);

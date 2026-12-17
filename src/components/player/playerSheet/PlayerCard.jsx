@@ -1,3 +1,4 @@
+import { customDefense } from "../../../libs/customWeaponForm";
 import { physicalSummary } from "../../../libs/playerInfo";
 import { boostSteps } from "../../../libs/playerDerived";
 import React from "react";
@@ -213,6 +214,7 @@ export default function PlayerCard({
   const dodgeBonus =
     equippedShields &&
     equippedShields.length === 0 &&
+    !equippedCustomWeapons.some((weapon) => customDefense(weapon).shield) &&
     !isMartialArmor
       ? (player.classes || [])
           .map((cls) => cls.skills || [])
@@ -254,7 +256,7 @@ export default function PlayerCard({
       0
     ) +
     equippedCustomWeapons.reduce(
-      (total, weapon) => total + (parseInt(weapon.defModifier || 0, 10) || 0),
+      (total, weapon) => total + customDefense(weapon).def,
       0
     ) +
     dodgeBonus;
@@ -288,7 +290,7 @@ export default function PlayerCard({
       0
     ) +
     equippedCustomWeapons.reduce(
-      (total, weapon) => total + (parseInt(weapon.mDefModifier || 0, 10) || 0),
+      (total, weapon) => total + customDefense(weapon).mdef,
       0
     );
 

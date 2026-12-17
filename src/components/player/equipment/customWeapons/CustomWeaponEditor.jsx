@@ -12,21 +12,24 @@ import qualities from "../../../../routes/equip/weapons/qualities";
 import { accuracyChecks, categories, customizations, range } from "../../../../routes/equip/customWeapons/libs";
 import { DAMAGE_TYPES } from "../../../../libs/damageTypes";
 import { attrShort, normalizeCustom } from "../../../../libs/playerEquipment";
+import { customDefense } from "../../../../libs/customWeaponForm";
 import { Markdown } from "../../../shell/MarkdownField";
 import { Big, ModGrid, QualityField, Section, Segmented, Toggle } from "../GearEditor";
 
 const ELEMENTAL = "weapon_customization_elemental";
 const POWERFUL = "weapon_customization_powerful";
 const QUICK = "weapon_customization_quick";
+const DEF_BOOST = "weapon_customization_defenseboost";
+const MDEF_BOOST = "weapon_customization_magicdefenseboost";
 const TRANSFORMING = "weapon_customization_transforming";
 const MAX_POINTS = 3;
 const MOD_KEYS = ["precModifier", "damageModifier", "defModifier", "mDefModifier"];
 
 const HINTS = {
   weapon_customization_accurate: "+2 de precisão",
-  weapon_customization_defenseboost: "Some o bônus em Modificadores extras (DEF)",
+  weapon_customization_defenseboost: "+2 na DEF · conta como escudo para poderes",
   weapon_customization_elemental: "+2 de dano e libera o tipo de dano",
-  weapon_customization_magicdefenseboost: "Some o bônus em Modificadores extras (DEF M)",
+  weapon_customization_magicdefenseboost: "+2 na DEF M",
   weapon_customization_powerful: "+5 de dano (+7 em armas pesadas)",
   weapon_customization_quick: "Não combina com Poderosa",
   weapon_customization_transforming: "Tem uma segunda forma · +100 z",
@@ -120,10 +123,10 @@ function CustomizationPicker({ form, onToggle, second, t }) {
   );
 }
 
-function TypePills({ value, onChange }) {
+function TypePills({ value, onChange, noPhysical }) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {DAMAGE_TYPES.map((d) => (
+      {DAMAGE_TYPES.filter((d) => !noPhysical || d.key !== "physical").map((d) => (
         <button
           key={d.key}
           type="button"
@@ -144,7 +147,19 @@ function FormFields({ form, setForm, second, namePlaceholder, children, t }) {
   const [showMods, setShowMods] = useState(() => hasMods(form));
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
   const toggle = (c) =>
-    setForm((s) => ({ ...s, customizations: has(s.customizations, c.name) ? s.customizations.filter((x) => x.name !== c.name) : [...s.customizations, c] }));
+    setForm((s) => {
+      const on = has(s.customizations, c.name);
+      return {
+        ...s,
+        customizations: on ? s.customizations.filter((x) => x.name !== c.name) : [...s.customizations, c],
+        // Elemental nunca é físico: começa em fogo e a pessoa troca.
+        ...(!on && c.name === ELEMENTAL && s.type === "physical" ? { type: "fire" } : {}),
+      };
+    });
+  const doubled = [
+    has(form.customizations, DEF_BOOST) && num(form.defModifier) > 0 && "DEF",
+    has(form.customizations, MDEF_BOOST) && num(form.mDefModifier) > 0 && "DEF M",
+  ].filter(Boolean);
   const typeEnabled = form.overrideDamageType || has(form.customizations, ELEMENTAL);
   return (
     <div className="min-w-0 space-y-5">
@@ -173,12 +188,17 @@ function FormFields({ form, setForm, second, namePlaceholder, children, t }) {
         />
       </Section>
       <CustomizationPicker form={form} onToggle={toggle} second={second} t={t} />
-      <Section title="Tipo de dano" hint={typeEnabled ? null : "Físico. Escolha Elemental, ou substitua o tipo nos modificadores extras, para mudar."}>
+      <Section title="Tipo de dano" hint={typeEnabled ? (!form.overrideDamageType && form.type === "physical" ? "Elemental pede um tipo que não seja físico. Escolha um." : null) : "Físico. Escolha Elemental, ou substitua o tipo nos modificadores extras, para mudar."}>
         {typeEnabled && (
-          <TypePills value={form.overrideDamageType ? form.customDamageType : form.type} onChange={(v) => set(form.overrideDamageType ? "customDamageType" : "type", v)} />
+          <TypePills noPhysical={!form.overrideDamageType} value={form.overrideDamageType ? form.customDamageType : form.type} onChange={(v) => set(form.overrideDamageType ? "customDamageType" : "type", v)} />
         )}
       </Section>
       {children}
+      {doubled.length > 0 && (
+        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          A personalização já soma +2 em {doubled.join(" e ")}. Se você tinha colocado esse bônus à mão em Modificadores extras, tire-o de lá para não contar duas vezes.
+        </p>
+      )}
       <section className="rounded-xl border">
         <button type="button" aria-expanded={showMods} onClick={() => setShowMods((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
           <Wand2 className="size-4 text-primary" /> Modificadores extras
@@ -196,6 +216,7 @@ function FormFields({ form, setForm, second, namePlaceholder, children, t }) {
 }
 
 function FormPreview({ weapon, quality, label, t }) {
+  const d = customDefense(weapon.original);
   const type = DAMAGE_TYPES.find((d) => d.key === weapon.type);
   return (
     <div className="space-y-3 rounded-2xl border bg-gradient-to-b from-primary/10 to-transparent p-4">
@@ -217,6 +238,8 @@ function FormPreview({ weapon, quality, label, t }) {
         <Big label="Dano" value={`RA ${signed(weapon.damage)}`} sub={type?.label} color={type?.color} />
         <Big label="Mãos" value="Duas" />
         <Big label="Alcance" value={weapon.melee ? "Corpo a corpo" : "Distância"} />
+        {d.def !== 0 && <Big label="DEF" value={signed(d.def)} />}
+        {d.mdef !== 0 && <Big label="DEF M" value={signed(d.mdef)} />}
       </div>
       {quality && (
         <div className="flex gap-1.5 rounded-lg bg-muted/50 px-2 py-1.5 text-xs">
@@ -275,7 +298,7 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
           {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
           {current === "first" ? (
             <FormFields key="first" form={f.first} setForm={setForm("first")} namePlaceholder="Nome da arma" t={t}>
-              <Section title="Qualidade">
+              <Section title="Qualidade" hint={transforming ? "Vale para as duas formas." : null}>
                 <QualityField
                   list={qualities}
                   selected={f.selectedQuality}
@@ -294,7 +317,7 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
         <aside className="border-t bg-muted/20 p-5 md:border-l md:border-t-0">
           <div className="space-y-3 md:sticky md:top-0">
             <FormPreview weapon={normalizeCustom({ ...draft, activeForm: "primary" })} quality={f.quality} label={transforming ? "Forma principal" : null} t={t} />
-            {transforming && <FormPreview weapon={normalizeCustom({ ...draft, activeForm: "secondary" })} label="Segunda forma" t={t} />}
+            {transforming && <FormPreview weapon={normalizeCustom({ ...draft, activeForm: "secondary" })} quality={f.quality} label="Segunda forma" t={t} />}
             <div className="flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
               <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Custo</span>
               <span className="flex items-center gap-1 text-lg font-black tabular-nums text-amber-700 dark:text-amber-300">
