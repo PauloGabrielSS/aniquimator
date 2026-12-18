@@ -3,7 +3,7 @@ import { Dna } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
 import { useTranslate } from "../../../translation/translate";
-import { MutantPanel, formName } from "../spells/mutantParts";
+import { MutantPanel, formName, therioCost } from "../spells/mutantParts";
 
 /** Mutante na ficha de combate. */
 export default function PlayerTherioforms({ player, setPlayer, isEditMode }) {
@@ -26,8 +26,8 @@ export default function PlayerTherioforms({ player, setPlayer, isEditMode }) {
       <SectionCard
         icon={Dna}
         title="Terioformas"
-        subtitle={active.length ? `Ativas: ${active.map((f) => formName(f, t)).join(" + ")}` : "Teriomorfose: ação + 1/3 dos PV atuais"}
-        action={can && <SpendToggle kind="hp" checked={useHp} onChange={setUseHp} amount={Math.floor(hp / 3)} have={hp} />}
+        subtitle={active.length ? `Ativas: ${active.map((f) => formName(f, t)).join(" + ")}` : `Teriomorfose: ação + ${therioCost(player)} PV`}
+        action={can && <SpendToggle kind="hp" checked={useHp} onChange={setUseHp} amount={therioCost(player)} have={hp} />}
       >
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (

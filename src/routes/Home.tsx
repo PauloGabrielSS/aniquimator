@@ -188,7 +188,10 @@ export default function Home() {
               </a>
               .
             </p>
-            <p className="flex gap-3">
+            <p className="flex flex-wrap gap-x-3 gap-y-1">
+              <Link to="/books" className="underline underline-offset-2 hover:text-foreground">
+                Livros de referência
+              </Link>
               <a className="underline underline-offset-2 hover:text-foreground" href="/privacidade.html">
                 Política de Privacidade
               </a>

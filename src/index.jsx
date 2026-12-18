@@ -64,6 +64,7 @@ function CombatSimulatorKeyed() {
   const { id } = useParams();
   return <CombatSimulator key={id} />;
 }
+const BooksPage = React.lazy(() => import("./routes/books/BooksPage"));
 const GmTools = React.lazy(() => import("./routes/gm/gm"));
 const PlayerGallery = React.lazy(() =>
   import("./routes/player-gallery/player-gallery")
@@ -121,6 +122,14 @@ const App = () => {
                 element={
                   <Suspense fallback={<LoadingPage />}>
                     <DesktopLogin />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/books"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <BooksPage />
                   </Suspense>
                 }
               />

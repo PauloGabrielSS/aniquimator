@@ -10,6 +10,7 @@ import {
   Crosshair,
   Crown,
   Droplet,
+  FlaskConical,
   GraduationCap,
   Heart,
   Minus,
@@ -47,6 +48,9 @@ import EditSpellClassesModal from "./EditSpellClassesModal";
 import EditHeroicSkillModal from "./EditHeroicSkillModal";
 import SelectCompanionModal from "./SelectCompanionModal";
 import spellClasses from "../../../libs/spellClasses";
+import classList from "../../../libs/classes";
+import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Export from "../../Export";
 import { firestore } from "../../../firebase";
 import { query, orderBy, collection, where, getDocs } from "@local-db/firestore";
@@ -70,6 +74,7 @@ export default function PlayerClassCard({
   isEditMode,
   editClassName,
   editHeroic,
+  onUseBook,
   userId,
   isHomebrew
 }) {
@@ -396,6 +401,8 @@ export default function PlayerClassCard({
 
   const lvl = parseInt(classItem.lvl, 10) || 0;
   const book = classBook(classItem.name);
+  const bookClass = isHomebrew ? null : classList.find((c) => c.name === classItem.name);
+  const noSkills = !classItem.skills.length && bookClass?.skills.length > 0;
   const mastered = lvl >= 10;
   const skillSum = classItem.skills.reduce((acc, sk) => acc + (sk.currentLvl || 0), 0);
   const skillsOk = skillSum === lvl;
@@ -589,6 +596,12 @@ export default function PlayerClassCard({
               {skillSum < lvl ? `Ainda ${lvl - skillSum === 1 ? "falta 1 nível" : `faltam ${lvl - skillSum} níveis`} para distribuir nas habilidades.` : `Há ${skillSum - lvl} nível(is) a mais nas habilidades.`}
             </p>
           )}
+          {noSkills && isEditMode && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm">
+              <span className="min-w-0 flex-1">As habilidades desta classe já estão no site ({PLAYTEST_LABEL.toLowerCase()}).</span>
+              <Button type="button" size="sm" onClick={() => onUseBook(bookClass)}><Plus /> Trazer habilidades</Button>
+            </div>
+          )}
           <ul className="space-y-1.5">
             {classItem.skills.map((skill, index) => (
               <SkillItem
@@ -603,6 +616,9 @@ export default function PlayerClassCard({
                 onIncrease={() => onIncreaseSkillLevel(index)}
                 onDecrease={() => onDecreaseSkillLevel(index)}
                 onEdit={() => handleEditSkill(index)}
+                variants={bookClass ? variantsOf(skill, bookClass.skills) : []}
+                onVariant={(v) => onEditSkill(classItem.name, index, v.skillName, v.maxLvl, v.description, v.specialSkill || "")}
+                t={t}
               />
             ))}
           </ul>
@@ -815,7 +831,7 @@ export function SkillStars({ current, max, size = "size-4" }) {
 }
 
 /** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
-function SkillItem({ name, skillKey, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit }) {
+function SkillItem({ name, skillKey, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit, variants = [], onVariant, t }) {
   const [open, setOpen] = useState(false);
   const active = current > 0;
   return (
@@ -837,6 +853,24 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
         </span>
         {isEditMode && (
           <span className="flex shrink-0 items-center gap-0.5">
+            {variants.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label={`Variantes de ${name}`} title="Trocar por uma variante" className={cn("grid size-8 place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground sm:size-7", variants.some((v) => v.current && !v.book) ? "text-primary" : "text-muted-foreground")}>
+                    <FlaskConical className="size-3.5" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Variantes · {PLAYTEST_LABEL}</DropdownMenuLabel>
+                  {variants.map((v) => (
+                    <DropdownMenuItem key={v.description} onSelect={() => !v.current && onVariant(v)} className="items-start">
+                      <Check className={cn("mt-0.5", !v.current && "opacity-0")} />
+                      <span className="min-w-0"><b className="block font-semibold leading-tight">{v.label || t(v.skillName)}</b><span className="block text-xs text-muted-foreground">{v.hint} · até NH {v.maxLvl}{v.book ? "" : ` · p. ${v.page}`}</span></span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <button
               type="button"
               aria-label={`Diminuir ${name}`}

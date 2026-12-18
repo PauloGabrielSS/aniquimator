@@ -16,6 +16,12 @@ function load() {
   return loading;
 }
 
+// Habilidades do material de teste usam o desenho da que substituem ou da mais parecida.
+const SAME_ICON = {
+  "Brave Brawler": "Frenzy", "Meteor Slam": "Frenzy", "Agile Defender": "Bodyguard", "Second Slicer": "Stolen Time", "Spell Buffet": "Spell Mimic",
+  "Quick Summoning": "Emergency Arcanum", "Phantom Strength": "Arcane Circle",
+};
+
 export function useSkillIcons() {
   const [icons, setIcons] = useState(cache);
   useEffect(() => {
@@ -33,7 +39,7 @@ export function useSkillIcons() {
  */
 export function SkillIcon({ skillName, className }) {
   const icons = useSkillIcons();
-  const icon = icons?.[skillName];
+  const icon = icons?.[skillName] || icons?.[SAME_ICON[skillName]];
   if (!icon) {
     return <BookMarked aria-hidden className={cn("size-5 shrink-0 opacity-60", className)} />;
   }

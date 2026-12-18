@@ -72,7 +72,11 @@ export function applyMoment(p, kind, { before = Infinity, full = true } = {}) {
   if (!full) return out;
 
   out.classes = (p.classes || []).map((c) => ({ ...c, spells: (c.spells || []).map((s) => endSpell(s, kind)) }));
-  if (kind === "turn") return out;
+  if (kind === "turn") {
+    // Invocação Rápida: no início do próximo turno já dá para dispensar.
+    if (out.arcanum?.locked) out.arcanum = { ...out.arcanum, locked: false };
+    return out;
+  }
 
   const counters = { ...(p.counters || {}) };
   playerCounters(p).forEach((c) => c.resource?.resetOnScene && counters[c.key] && (counters[c.key] = 0));

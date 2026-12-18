@@ -7,15 +7,19 @@
 // personagem precisa dominar ao menos uma; vazio = qualquer personagem.
 // "requirement" traz requisitos extras (poderes, nível etc.).
 
+import { PLAYTEST_LABEL, baseClass, playtestHeroics } from "./playtest";
+
 export const heroicBooks = {
   core: "Livro Básico",
   high: "Atlas: Alta Fantasia",
   techno: "Atlas: Techno Fantasia",
   natural: "Atlas: Fantasia Natural",
   codex: "Codex Extra",
+  playtest: PLAYTEST_LABEL,
 };
 
 const heroicSkills = [
+  ...playtestHeroics,
   {
     name: "Ambidestria",
     book: "core",
@@ -1027,9 +1031,12 @@ export function heroicFullDescription(skill, classLabel) {
   return `${skill.description}\n\nRequisitos: ${heroicRequirementText(skill, classLabel)}.\nFonte: ${heroicBooks[skill.book]}, p. ${skill.page}.`;
 }
 
+/** O poder pede esta classe? O Arcanista revisado vale como Arcanista. */
+export const needsClass = (skill, classKey) => skill.classes.includes(classKey) || skill.classes.includes(baseClass(classKey));
+
 /** Poderes que esta classe libera (ou que não exigem classe). */
 export function isHeroicForClass(skill, classKey) {
-  return !skill.classes.length || skill.classes.includes(classKey);
+  return !skill.classes.length || needsClass(skill, classKey);
 }
 
 export default heroicSkills;

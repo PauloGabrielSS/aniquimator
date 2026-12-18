@@ -1,3 +1,4 @@
+import { THERIO_VARIANT } from "../../../libs/playtest";
 import React, { useState } from "react";
 import InlineMd from "../../shell/InlineMd";
 import ReactMarkdown from "react-markdown";
@@ -72,6 +73,12 @@ export function FormCard({ form, action, active, selected, onSelect }) {
   );
 }
 
+/** PV para manifestar: um terço dos atuais, ou 20 na variante do material de teste. */
+export function therioCost(player) {
+  const fixed = (player?.classes || []).some((c) => (c.skills || []).some((s) => s.description === THERIO_VARIANT && Number(s.currentLvl) > 0));
+  return fixed ? 20 : Math.floor((player?.stats?.hp?.current ?? 0) / 3);
+}
+
 /**
  * Painel do Mutante: escolher até 2 terioformas aprendidas e manifestar (ação + 1/3 dos PV atuais),
  * terioformas ativas (encerrar / estender para a próxima cena por 10 PM) e Ecdise.
@@ -84,7 +91,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
   const [ownSpend, setOwnSpend] = useState(true);
   const useHp = spend ? spend.useHp : ownSpend;
   const hp = player?.stats?.hp?.current ?? 0;
-  const cost = Math.floor(hp / 3);
+  const cost = therioCost(player);
   const theri = skillLevel(player, "Theriomorphosis");
   const acro = skillLevel(player, "Akromorphosis");
   const bio = skillLevel(player, "Biophagy");

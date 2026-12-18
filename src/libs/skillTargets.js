@@ -7,6 +7,8 @@ import { spellList } from "./classes";
 const SKILLS = {
   // Livro Básico
   "Arcane Circle": "s", "Arcane Regeneration": "s", "Bind and Summon": "s", "Emergency Arcanum": "s", "Ritual Arcanism": "s",
+  // Material de teste
+  "Phantom Strength": "s", "Quick Summoning": "s", "Brave Brawler": "s", "Meteor Slam": "i", "Agile Defender": "s", "Second Slicer": "sai", "Spell Buffet": "i",
   Consume: "s", "Feral Speech": "s", Pathogenesis: "i", "Ritual Chimerism": "s", "Spell Mimic": "s",
   Agony: "s", "Dark Blood": "s", "Heart of Darkness": "s", "Painful Lessons": "i", "Shadow Strike": "i",
   Cataclysm: "i", "Elemental Magic": "s", "Magic Artillery": "s", "Ritual Elementalism": "s", Spellblade: "s",
@@ -48,12 +50,12 @@ const SKILLS = {
 
 // Poderes heroicos agrupados por alvo; os que não estão aqui são pessoais.
 const HEROIC_GROUPS = {
-  i: "Cometa|Desalmado|Golpe Tempestuoso|Mira Perfeita|Pilhar|Previsível!|Retórica Desarmante|Sumir|Vulcão|Corte Triplo|Flecha Dupla|Floresta de Ferro|Golpe Pulverizador|Guarda Mágica|Mira Arcana|Momento Fugaz|Tabula Rasa|Teia de Aranha|Tiroteio|Descarga de Ondas Mentais|Magicanhão Quântico|Ou Vai ou Racha|Pisar no Calo|Soldado Arcano|Sonho Partido|Varredura Rápida|Caçador Silencioso|Golpe Valente|Manipular Magia|Tranquilidade Efêmera|Anatomista|Ceifeiro do Pesar|Instinto Assassino|Lido Como um Livro|Mestre de Duelos|Papinho Amigável|Preto e Branco|Voz da Bruxaria",
-  a: "Esperança|Levanta a Cabeça!|Palavras de Sabedoria",
-  sa: "Melhoria|Música Tema|Trilha Épica|Campo Psíquico|Isca Chamariz|Sincronização Dinâmica|Dosagem Precisa|Poder dos Cinco Mananciais|Multifunção|Sacrifício Arcano|Tática da Asa Quebrada",
-  si: "Sobrecarga Explosiva|Corte Infernal|Rito Proibido",
+  i: "Cometa|Desalmado|Golpe Tempestuoso|Mira Perfeita|Pilhar|Previsível!|Retórica Desarmante|Sumir|Vulcão|Corte Triplo|Flecha Dupla|Floresta de Ferro|Golpe Pulverizador|Guarda Mágica|Mira Arcana|Momento Fugaz|Tabula Rasa|Teia de Aranha|Tiroteio|Descarga de Ondas Mentais|Magicanhão Quântico|Ou Vai ou Racha|Pisar no Calo|Soldado Arcano|Sonho Partido|Varredura Rápida|Caçador Silencioso|Golpe Valente|Manipular Magia|Tranquilidade Efêmera|Anatomista|Ceifeiro do Pesar|Instinto Assassino|Lido Como um Livro|Mestre de Duelos|Papinho Amigável|Preto e Branco|Voz da Bruxaria|Espinhos Arcanos|Boca Suja|Arma Oculta|Sanduíche de Soco|Miasma|Pavonear|Feitiçaria Perfurante|Titã Estremecedor|Vejo Você no Inferno|Estoque Excedente|Análise Minuciosa|Mestre das Armadilhas",
+  a: "Esperança|Levanta a Cabeça!|Palavras de Sabedoria|Bênção Sombria|Sementes do Renascimento|Táticas Versáteis|Palavras de Luz",
+  sa: "Melhoria|Música Tema|Trilha Épica|Campo Psíquico|Isca Chamariz|Sincronização Dinâmica|Dosagem Precisa|Poder dos Cinco Mananciais|Multifunção|Sacrifício Arcano|Tática da Asa Quebrada|Pinceladas Largas|Dança em Grupo|Defensor Profético|Dispensa Crepuscular|Êxtase Vampírico|Presença Inspiradora",
+  si: "Sobrecarga Explosiva|Corte Infernal|Rito Proibido|Fūma Shuriken|Quebra-Armas|Invocação em Cascata|Ceifador Dimensional",
   ai: "Repetição|Luar Purificador|Dragão Empalador|Poder da Amizade",
-  sai: "Matemágica|Tela em Branco|Especialidade da Casa|Refração Auramante|Rodízio|Constelação da Cruz Austral|Fagomago|Fluxo de Yin e Yang|Maestria de Ofuda",
+  sai: "Matemágica|Tela em Branco|Especialidade da Casa|Refração Auramante|Rodízio|Constelação da Cruz Austral|Fagomago|Fluxo de Yin e Yang|Maestria de Ofuda|Repintura|Investigador de Batalha|Ascensão Psíquica|Roda da Lua e do Sol|Taumaturgo",
   n: "Nascimento da Crueldade",
 };
 const HEROICS = Object.fromEntries(Object.entries(HEROIC_GROUPS).flatMap(([code, names]) => names.split("|").map((n) => [n, code])));
@@ -79,6 +81,7 @@ export function skillTargets(skill, description) {
     if (code) return toTargets(code);
     return skill.known ? toTargets("s") : guess(description ?? skill.description);
   }
+  if (skill?.description === "ArcaneRegenerationRework_desc") return toTargets("sa");
   const code = !skill?.isHomebrew && SKILLS[skill?.skillName];
   return code ? toTargets(code) : guess(description ?? skill?.description);
 }

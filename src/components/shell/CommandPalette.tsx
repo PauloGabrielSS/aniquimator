@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CornerDownLeft, Search, SearchX, Skull, Swords, UserRound, UsersRound } from "lucide-react";
+import { BookOpenText, CornerDownLeft, Search, SearchX, Skull, Swords, UserRound, UsersRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { firestore } from "@/firebase";
@@ -84,6 +84,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       ...(encs || []).map((e: any): Item => ({ key: `combat:${e.id}`, section: "Combates", label: e.name || "Encontro sem nome", hint: e.live ? "Aberto para a mesa" : `Rodada ${e.round || 1}`, to: `/combat-sim/${e.id}`, icon: Swords })),
       ...groups.map((g): Item => ({ key: `group:${g.id}`, section: "Grupos", label: g.name, hint: g.isOwner ? "Você é o mestre" : "Jogador", to: `/groups/${g.id}`, icon: UsersRound, img: g.image })),
       ...NAV.map((n): Item => ({ key: n.to, section: "Páginas", label: n.label, to: n.to, icon: n.icon, extra: PAGE_WORDS[n.to] })),
+      { key: "/books", section: "Páginas", label: "Livros de referência", to: "/books", icon: BookOpenText, extra: "fontes creditos codex atlas basico playtest" } as Item,
     ];
   }, [pcs, npcs, encs, groups, t]);
 

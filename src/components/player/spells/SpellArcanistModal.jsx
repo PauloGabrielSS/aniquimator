@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -36,6 +36,13 @@ export default function SpellArcanistModal({
     setEditedSpell((prev) => ({ ...prev, [field]: value }));
   };
 
+  // Os Arcanos com pulso são do Arcanista revisado; para ele, vêm primeiro. Os outros pedem um pulso inventado.
+  const options = useMemo(() => {
+    const withPulse = arcanaCatalog.filter((a) => a.pulseDesc);
+    const others = arcanaCatalog.filter((a) => !a.pulseDesc);
+    return isRework ? [...withPulse, ...others] : others;
+  }, [isRework]);
+
   // Preenche os campos com um Arcano dos livros (resumo das regras).
   const loadFromBook = (arcanum) => {
     if (!arcanum) return;
@@ -47,6 +54,7 @@ export default function SpellArcanistModal({
       domainDesc: "",
       merge: arcanum.merge || "Fundir",
       mergeDesc: arcanum.mergeDesc,
+      ...(isRework && { pulse: arcanum.pulse || "Pulsar", pulseDesc: arcanum.pulseDesc || "" }),
       dismiss: arcanum.dismiss || "Dispensar",
       dismissDesc: arcanum.dismissDesc,
     }));
@@ -90,7 +98,7 @@ export default function SpellArcanistModal({
         <Grid container spacing={2}>
           <Grid item xs={12} sx={{ mt: 1 }}>
             <Autocomplete
-              options={arcanaCatalog}
+              options={options}
               groupBy={(option) => arcanaBooks[option.book]}
               getOptionLabel={(option) => `${option.name} — ${option.domain}`}
               onChange={(_e, value) => loadFromBook(value)}
@@ -98,7 +106,7 @@ export default function SpellArcanistModal({
                 <TextField
                   {...params}
                   label="Arcano dos livros"
-                  helperText="Escolha um Arcano para preencher os campos abaixo. Você ainda pode editar tudo."
+                  helperText={isRework ? "Os do material de teste já vêm com pulso. Ao usar um Arcano dos livros, crie um pulso para ele e tire 10 do dano de dispensar." : "Escolha um Arcano para preencher os campos abaixo. Você ainda pode editar tudo."}
                 />
               )}
             />
@@ -177,7 +185,7 @@ export default function SpellArcanistModal({
               </Grid>
               <Grid item xs={12} sm={12}>
                 <CustomTextarea
-                  label={t("Merge Description")}
+                  label={t("Pulse Benefit")}
                   fullWidth
                   value={editedSpell.pulseDesc || ""}
                   onChange={(e) => handleChange("pulseDesc", e.target.value)}

@@ -11337,7 +11337,7 @@
     "pl": "Rework",
     "fr": "Rework",
     "es": "Rediseño",
-    "pt-BR": "Rework",
+    "pt-BR": "Material de teste",
     "zh": "重置"
   },
   {
@@ -11524,7 +11524,7 @@
     "pl": "Mistyczka-Rework",
     "fr": "Arcaniste-Rework",
     "es": "Arcanista - Rediseño",
-    "pt-BR": "Arcanista-Rework",
+    "pt-BR": "Arcanista (revisado)",
     "zh": "奥灵使-重置"
   },
   {
@@ -13618,7 +13618,7 @@
     "pl": "After you **willingly dismiss** an Arcanum you are **merged** with, if you are in **Crisis**, you may have yourself and every ally present on the scene recover **【SL × 5】** Hit Points.",
     "fr": "Après avoir **volontairement renvoyé** un Arcanum avec lequel vous avez **fusionné**, si vous êtes en **Crise**, vous et chaque allié présent dans la scène pouvez regagnez **【NC × 5】** Points de Vie.",
     "es": "After you **willingly dismiss** an Arcanum you are **merged** with, if you are in **Crisis**, you may have yourself and every ally present on the scene recover **【SL × 5】** Hit Points.",
-    "pt-BR": "Após você **dispensar voluntariamente** um Arcano com o qual você foi **fundido**, se você estiver em **Crise**, você pode fazer com que você e todos os aliados presentes na cena recuperem **【NH × 5】** Pontos de Vida."
+    "pt-BR": "Depois de **dispensar por vontade própria** um Arcano a que estava fundido, se estiver em **crise**, você e cada aliado na cena recuperam 【NH × 5】 PV."
   },
   {
     "key": "Bind and Summon",
@@ -13648,7 +13648,7 @@
     "pl": "You may **bind** Arcana to your soul and **summon** them later. When you encounter a new Arcanum, the Game Master will reveal what you must do in order to bind them.\\nYou may use an action and spend 30 Mind Points to **summon** the power of one of the Arcana you have previously bound.\\nIf you take this Skill at character creation, you begin play with one Arcanum bound to you (you may **choose it** from the sample Arcana or **create it** with your group). Any further Arcana must be obtained through exploration and story progression.",
     "fr": "Vous pouvez **lier** les Arcana à votre âme et les **invoquer** plus tard. Le meneur de jeu vous expliquera les détails de chaque processus visant à lier un Arcanum chaque fois que vous le rencontrez pour la première fois. Vous pouvez utiliser une action et dépenser 30 Points de Magie pour **invoquer** un Arcanum que vous avez lié : les détails de l’opération figurent page suivante. Si vous prenez cette compétence à la création de personnage, vous commencez la partie avec un Arcanum de votre choix déjà lié, **à choisir** dans la liste des pages suivantes ou **à créer** avec votre groupe. En dehors de cela, vous ne pouvez obtenir de nouveaux Arcana que par l’exploration et le déroulement du récit.",
     "es": "You may **bind** Arcana to your soul and **summon** them later. When you encounter a new Arcanum, the Game Master will reveal what you must do in order to bind them.\\nYou may use an action and spend 30 Mind Points to **summon** the power of one of the Arcana you have previously bound.\\nIf you take this Skill at character creation, you begin play with one Arcanum bound to you (you may **choose it** from the sample Arcana or **create it** with your group). Any further Arcana must be obtained through exploration and story progression.",
-    "pt-BR": "Você pode **vincular** Arcanos à sua alma e **invocá-los** posteriormente. Ao encontrar um novo Arcano, o mestre revelará o que você deve fazer para vinculá-los. Você pode usar uma ação e gastar 30 Pontos de Mana para **invocar** o poder de um dos Arcanos que você vinculou anteriormente. Se você escolher este Poder na criação de personagem, começará o jogo com um Arcano vinculado a você (você pode **escolhê-lo** do Arcano de exemplo ou **criá-lo** com seu grupo). Quaisquer Arcanos adicionais devem ser obtidos por meio de exploração e progressão na história."
+    "pt-BR": "Você pode **vincular** Arcanos à sua alma; ao encontrar um, o mestre diz o que fazer para isso. Use uma ação e gaste **30 PM** para **invocar** um Arcano vinculado e se fundir a ele.\n\nFundido, você tem o efeito de **fundir** e pode usar a ação de Habilidade, só em conflito, para o **pulso** dele. Dispensar não gasta ação, mas em conflito só no seu turno. Só um Arcano por vez. Pulsos e dispensas que causam dano causam +5 no 20º nível e +10 no 40º.\n\nSe adquirir na criação do personagem, comece com um Arcano vinculado."
   },
   {
     "key": "Emergency Arcanum",
@@ -13708,7 +13708,7 @@
     "pl": "When you perform a **pulse**, before resolving its effects, you may choose to have all damage you deal ignore Affinities until the end of this turn. If you do, the next time you deal damage before the end of this turn, you deal **【SL + 4】** extra damage.",
     "fr": "Lorsque que vous effectuez une **pulsation**, avant de résoudre ses effets, vous pouvez faire en sorte que tous les dégâts que vous infligez ignorent les Affinités jusqu’à la fin de ce tour. Dans ce cas, la prochaine fois que vous infligez des dégâts avant la fin de ce tour, vous infligez **【NC + 4】** dégâts supplémentaires.",
     "es": "When you perform a **pulse**, before resolving its effects, you may choose to have all damage you deal ignore Affinities until the end of this turn. If you do, the next time you deal damage before the end of this turn, you deal **【SL + 4】** extra damage.",
-    "pt-BR": "Ao executar um **pulso**, antes de resolver seus efeitos, você pode optar por ignorar Afinidades em todo o dano causado até o final deste turno. Se fizer isso, na próxima vez que causar dano antes do final deste turno, você causará **【NH + 4】** dano extra."
+    "pt-BR": "Fundido a um Arcano, seus **ataques livres, pulsos e feitiços** causam 【NH】 de dano adicional. Com uma arma **arcana**, **adaga** ou **malho** equipada, o dano dos seus pulsos e dispensas pode ignorar Afinidades."
   },
   {
     "key": "Quick Summoning",
@@ -13728,7 +13728,7 @@
     "pl": "When you **summon** an Arcanum on your turn during a conflict, choose up to two options: reduce its MP cost by **【SL × 5】**; **and/or** after you summon the Arcanum, if you are **merged** with it, immediately perform its **pulse**. If you choose at least one option, you **cannot willingly dismiss** that Arcanum until the start of your next turn; if you choose both options, that Arcanum's **dismiss** effect will not be available for this summoning.",
     "fr": "Lorsque vous **invoquez** un Arcanum lors de votre tour pendant un conflit, choisissez jusqu’à deux options : réduisez son coût en PM de **【NC × 5】** ; **et/ou** après avoir invoqué l’Arcanum, si vous avez **fusionné** avec lui, effectuez immédiatement sa **pulsation**. Si vous avez choisis au moins une option, vous **ne pouvez pas renvoyer volontairement** cet Arcanum avant le début de votre prochain tour ; si vous avez choisi les deux options, l’effet de **renvoi** de cet Arcanum n’est pas disponible pour cette invocation.",
     "es": "When you **summon** an Arcanum on your turn during a conflict, choose up to two options: reduce its MP cost by **【SL × 5】**; **and/or** after you summon the Arcanum, if you are **merged** with it, immediately perform its **pulse**. If you choose at least one option, you **cannot willingly dismiss** that Arcanum until the start of your next turn; if you choose both options, that Arcanum's **dismiss** effect will not be available for this summoning.",
-    "pt-BR": "Ao **invocar** um Arcano no seu turno durante um conflito, escolha até duas opções: reduzir seu custo de PM em **【NH × 5】**; **e/ou** após invocar o Arcano, se você estiver **fundido** com ele, execute imediatamente seu **pulso**. Se escolher pelo menos uma opção, você **não poderá dispensar** voluntariamente aquele Arcano até o início do seu próximo turno; se escolher ambas as opções, o efeito de **dispensar** daquele Arcano não estará disponível para esta invocação."
+    "pt-BR": "Ao invocar um Arcano no seu turno, escolha até duas opções: gastar 【NH × 5】 PM a menos; e/ou fazer o **pulso** dele logo depois de se fundir.\n\nCom uma ou mais opções, você não pode dispensá-lo até o início do seu próximo turno. Com as duas, o efeito de **dispensar** também fica indisponível nesta invocação."
   },
   {
     "key": "Consume",
@@ -26613,5 +26613,65 @@
     "key": "nodmg",
     "en": "no damage",
     "pt-BR": "sem dano"
+  },
+  {
+    "key": "Brave Brawler",
+    "en": "Brave Brawler",
+    "pt-BR": "Brigão Valente"
+  },
+  {
+    "key": "Meteor Slam",
+    "en": "Meteor Slam",
+    "pt-BR": "Impacto de Meteoro"
+  },
+  {
+    "key": "Agile Defender",
+    "en": "Agile Defender",
+    "pt-BR": "Defensor Ágil"
+  },
+  {
+    "key": "Second Slicer",
+    "en": "Second Slicer",
+    "pt-BR": "Fatiador de Segundos"
+  },
+  {
+    "key": "Spell Buffet",
+    "en": "Spell Buffet",
+    "pt-BR": "Banquete Mágico"
+  },
+  {
+    "key": "BraveBrawler_desc",
+    "en": "Você tem 【NH】 de bônus em Precisão com armas de **adaga, arremesso, luta, malho e pesadas**. Seus ataques desarmados causam 【4 + NH × 2】 de dano adicional, sem somar o de Peculiaridades nem o de Acromorfose. A partir do 20º nível, eles causam mais 5 e ignoram Resistências.\n\n*Variante de Frenesi (material de teste).*",
+    "pt-BR": "Você tem 【NH】 de bônus em Precisão com armas de **adaga, arremesso, luta, malho e pesadas**. Seus ataques desarmados causam 【4 + NH × 2】 de dano adicional, sem somar o de Peculiaridades nem o de Acromorfose. A partir do 20º nível, eles causam mais 5 e ignoram Resistências.\n\n*Variante de Frenesi (material de teste).*"
+  },
+  {
+    "key": "MeteorSlam_desc",
+    "en": "Use uma ação e gaste **5 PM** para um **ataque livre** com uma arma equipada, com 【NH】 de bônus em Precisão. Com **adaga, arremesso, luta ou malho**, ele causa 【NH × 2】 de dano adicional. Quem perder PV fica sem ataques livres e sem Guarda até o fim do próximo turno dele.\n\n*Variante de Frenesi (material de teste).*",
+    "pt-BR": "Use uma ação e gaste **5 PM** para um **ataque livre** com uma arma equipada, com 【NH】 de bônus em Precisão. Com **adaga, arremesso, luta ou malho**, ele causa 【NH × 2】 de dano adicional. Quem perder PV fica sem ataques livres e sem Guarda até o fim do próximo turno dele.\n\n*Variante de Frenesi (material de teste).*"
+  },
+  {
+    "key": "AgileDefender_desc",
+    "en": "Em conflito, sem armadura marcial e sem escudo:\n- quando um ataque ou feitiço ofensivo errar você, se usou **Proteger** exatamente uma vez desde o fim do seu último turno, pode usá-la de novo;\n- ao usar Proteger, você tem 【NH + 1】 de bônus em Defesa e Defesa Mágica até o fim do turno.\n\n*Variante de Guarda-Costas (material de teste).*",
+    "pt-BR": "Em conflito, sem armadura marcial e sem escudo:\n- quando um ataque ou feitiço ofensivo errar você, se usou **Proteger** exatamente uma vez desde o fim do seu último turno, pode usá-la de novo;\n- ao usar Proteger, você tem 【NH + 1】 de bônus em Defesa e Defesa Mágica até o fim do turno.\n\n*Variante de Guarda-Costas (material de teste).*"
+  },
+  {
+    "key": "SecondSlicer_desc",
+    "en": "Use uma ação e gaste **10 PM** para um **ataque livre** contra um só inimigo, com 【NH】 de bônus em Precisão. Se acertar, ele fica **lento**. Se já estava lento ou se você usou uma **adaga**, escolha até duas opções: 【NH + 1】 de dano adicional; o alvo perde 【NH × 10】 PM; uma criatura visível se cura de lento; ou um aliado visível que ainda não jogou nesta rodada joga logo depois de você.\n\n*Variante de Tempo Roubado, e conta como ele para requisitos (material de teste).*",
+    "pt-BR": "Use uma ação e gaste **10 PM** para um **ataque livre** contra um só inimigo, com 【NH】 de bônus em Precisão. Se acertar, ele fica **lento**. Se já estava lento ou se você usou uma **adaga**, escolha até duas opções: 【NH + 1】 de dano adicional; o alvo perde 【NH × 10】 PM; uma criatura visível se cura de lento; ou um aliado visível que ainda não jogou nesta rodada joga logo depois de você.\n\n*Variante de Tempo Roubado, e conta como ele para requisitos (material de teste).*"
+  },
+  {
+    "key": "SpellBuffet_desc",
+    "en": "Você sempre sabe quais inimigos visíveis **não humanoides** têm PV iguais ou menores que 【20 + metade do seu nível】. Em conflito, use uma ação e escolha um deles: ele cai a 0 PV, o mestre revela os feitiços dele e você aprende quantos quiser como feitiços de quimerista (anote a espécie).\n\nAo adquirir, escolha 【AST + VON】 ou 【VIG + VON】 para seus feitiços ofensivos de quimerista. Você guarda até 【NH + 4】 feitiços; passando disso, troque um antigo.\n\n*Variante de Imitação Mágica, e conta como ela para requisitos. Não combina com Domínio Quimérico (material de teste).*",
+    "pt-BR": "Você sempre sabe quais inimigos visíveis **não humanoides** têm PV iguais ou menores que 【20 + metade do seu nível】. Em conflito, use uma ação e escolha um deles: ele cai a 0 PV, o mestre revela os feitiços dele e você aprende quantos quiser como feitiços de quimerista (anote a espécie).\n\nAo adquirir, escolha 【AST + VON】 ou 【VIG + VON】 para seus feitiços ofensivos de quimerista. Você guarda até 【NH + 4】 feitiços; passando disso, troque um antigo.\n\n*Variante de Imitação Mágica, e conta como ela para requisitos. Não combina com Domínio Quimérico (material de teste).*"
+  },
+  {
+    "key": "GadgetsBranching_desc",
+    "en": "Como Engenhocas, mas a tecnomagia vira dois tipos separados, cada um com benefícios básico, avançado e superior.\n\n**Magisferas.** Básico: escolha dois feitiços de elementalista, entropista ou espiritualista com alvo \"até três criaturas\"; ação de Inventário e 2 PI para lançar um deles (paga os PM; teste 【AST + VON】). Avançado: mais dois, da lista de feitiços de NPC, e +2 de Magia nos ofensivos. Superior: mais dois de qualquer dessas listas. Devastação nunca vale.\n\n**Armamento.** Básico: Inventário e 2 PI para criar uma arma de duas mãos (a anterior some); escolha categoria, corpo a corpo ou à distância e 【DES + AST】+1 ou 【AST + VIG】+1. Dano 【RA + 12】 físico, sem Qualidade. Avançado: com as mãos vazias, equipe-a na hora e faça um ataque livre; o dano pode ser de ar, fogo, gelo, raio ou terra. Superior: ação de Habilidade para **sublimar** uma arma da mochila; o armamento ganha a Qualidade dela e causa 【NH em Engenhocas】 a mais.\n\n*Variante (material de teste). Com armamento, não dá para ter Magicanhão Quântico.*",
+    "pt-BR": "Como Engenhocas, mas a tecnomagia vira dois tipos separados, cada um com benefícios básico, avançado e superior.\n\n**Magisferas.** Básico: escolha dois feitiços de elementalista, entropista ou espiritualista com alvo \"até três criaturas\"; ação de Inventário e 2 PI para lançar um deles (paga os PM; teste 【AST + VON】). Avançado: mais dois, da lista de feitiços de NPC, e +2 de Magia nos ofensivos. Superior: mais dois de qualquer dessas listas. Devastação nunca vale.\n\n**Armamento.** Básico: Inventário e 2 PI para criar uma arma de duas mãos (a anterior some); escolha categoria, corpo a corpo ou à distância e 【DES + AST】+1 ou 【AST + VIG】+1. Dano 【RA + 12】 físico, sem Qualidade. Avançado: com as mãos vazias, equipe-a na hora e faça um ataque livre; o dano pode ser de ar, fogo, gelo, raio ou terra. Superior: ação de Habilidade para **sublimar** uma arma da mochila; o armamento ganha a Qualidade dela e causa 【NH em Engenhocas】 a mais.\n\n*Variante (material de teste). Com armamento, não dá para ter Magicanhão Quântico.*"
+  },
+  {
+    "key": "TheriomorphosisVariant_desc",
+    "en": "Cada vez que adquire este Poder, você aprende uma terioforma. Use uma ação e gaste **20 PV** para manifestar até duas das que aprendeu. Depois, se não foi por Genoclepse, você pode fazer um **ataque livre** com Resultado Alto 0 no dano.\n\n*Variante (material de teste). Com ela, Teriomorfose Maior permite manifestar até três formas no seu turno em conflito, se não for por Genoclepse.*",
+    "pt-BR": "Cada vez que adquire este Poder, você aprende uma terioforma. Use uma ação e gaste **20 PV** para manifestar até duas das que aprendeu. Depois, se não foi por Genoclepse, você pode fazer um **ataque livre** com Resultado Alto 0 no dano.\n\n*Variante (material de teste). Com ela, Teriomorfose Maior permite manifestar até três formas no seu turno em conflito, se não for por Genoclepse.*"
   }
 ]

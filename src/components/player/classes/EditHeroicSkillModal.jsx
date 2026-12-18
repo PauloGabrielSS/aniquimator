@@ -22,6 +22,7 @@ import heroicSkills, {
   heroicFullDescription,
   heroicRequirementText,
   isHeroicForClass,
+  needsClass,
 } from "../../../libs/heroicSkills";
 
 /**
@@ -52,18 +53,18 @@ export default function EditHeroicSkillModal({
     const available = (s) => mastered.some((c) => isHeroicForClass(s, c)) || !s.classes.length;
     const list = onlyAvailable && mastered.length ? heroicSkills.filter(available) : heroicSkills;
     // Primeiro os desta classe, depois os gerais, depois o resto (por livro).
-    const rank = (s) => (s.classes.includes(classKey) ? 0 : !s.classes.length ? 1 : 2);
+    const rank = (s) => (needsClass(s, classKey) ? 0 : !s.classes.length ? 1 : 2);
     return [...list].sort(
       (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "pt-BR")
     );
   }, [onlyAvailable, mastered, classKey]);
 
   const group = (s) =>
-    s.classes.includes(classKey)
+    needsClass(s, classKey)
       ? `Desta classe (${t(classKey)})`
       : !s.classes.length
       ? "Para qualquer personagem"
-      : mastered.some((c) => s.classes.includes(c))
+      : mastered.some((c) => needsClass(s, c))
       ? "De outras classes que você domina"
       : heroicBooks[s.book];
 
@@ -97,7 +98,7 @@ export default function EditHeroicSkillModal({
       <DialogContent>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            {heroicSkills.length} poderes heroicos dos livros. Escolha um para preencher a ficha.
+            {heroicSkills.length} poderes heroicos dos livros e do material de teste. Escolha um para preencher a ficha.
           </Typography>
           <FormControlLabel
             control={<Switch size="small" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />}
@@ -136,7 +137,7 @@ export default function EditHeroicSkillModal({
           <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
             <Chip size="small" label={`${heroicBooks[selected.book]}, p. ${selected.page}`} />
             {selected.classes.length > 0 &&
-              !mastered.some((c) => selected.classes.includes(c)) && (
+              !mastered.some((c) => needsClass(selected, c)) && (
                 <Chip size="small" color="warning" label="Requisito de classe não cumprido" />
               )}
           </Box>
