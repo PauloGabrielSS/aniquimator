@@ -15,6 +15,7 @@ import { MomentBanner } from "../../components/battle/HitFx";
 import PageSkeleton from "../../components/shell/PageSkeleton";
 import BattleHeader from "../../components/combatSim/BattleHeader";
 import BattleSummaryDialog from "../../components/combatSim/BattleSummaryDialog";
+import CombatHelp from "../../components/combatSim/CombatHelp";
 import CombatLog from "../../components/combatSim/CombatLog";
 import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
@@ -626,6 +627,7 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
+              <CombatHelp />
             </>
           )
         }
