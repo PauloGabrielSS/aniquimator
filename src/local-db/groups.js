@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
-import { api } from "./session";
+import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
 
 export const GROUPS_AVAILABLE = CLOUD;
@@ -332,8 +332,40 @@ export async function removeCharacterFromGroup(groupId, charId) {
   return res;
 }
 
-/** Conversas de todos os meus grupos (para o sino de avisos). */
-export async function chatSummaryAll() {
-  const res = await api("GET", "/api/chat/summary", undefined, { timeoutMs: 20000 });
-  return res.threads || [];
+/* ---------- Sino e pop-ups: conversas e presentes, uma consulta só ---------- */
+
+let feed = { uid: null, threads: [], gifts: [], loaded: false };
+const feedListeners = new Set();
+let feedTimer = null;
+
+export function refreshFeed() {
+  const uid = getSession()?.user?.uid;
+  if (!CLOUD || !uid || document.visibilityState !== "visible") return Promise.resolve();
+  return api("GET", "/api/chat/summary", undefined, { timeoutMs: 20000 })
+    .then((res) => {
+      if (getSession()?.user?.uid !== uid) return;
+      // Nem toda tela consulta as mudanças: aqui a lista de grupos se renova em qualquer uma.
+      if (feed.uid === uid && feed.key !== res.groupsKey) refreshGroups().catch(() => {});
+      feed = { uid, key: res.groupsKey, threads: res.threads || [], gifts: res.gifts || [], loaded: true };
+      feedListeners.forEach((fn) => fn());
+    })
+    .catch(() => {});
 }
+
+const subscribeFeed = (fn) => {
+  feedListeners.add(fn);
+  if (feedListeners.size === 1 && CLOUD) {
+    refreshFeed();
+    feedTimer = window.setInterval(refreshFeed, 12000);
+    document.addEventListener("visibilitychange", refreshFeed);
+  }
+  return () => {
+    feedListeners.delete(fn);
+    if (feedListeners.size) return;
+    window.clearInterval(feedTimer);
+    document.removeEventListener("visibilitychange", refreshFeed);
+  };
+};
+
+/** { uid, threads, gifts, loaded }: conversas dos meus grupos e presentes que esperam nas minhas fichas. */
+export const useFeed = () => useSyncExternalStore(subscribeFeed, () => feed);

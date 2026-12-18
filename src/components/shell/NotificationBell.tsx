@@ -8,9 +8,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { auth } from "@/firebase";
 import { useAuthState } from "@local-db/hooks-auth";
-import { GROUPS_AVAILABLE, chatLastRead, chatSummaryAll, markChatRead, useGroups } from "@local-db/groups";
+import { GROUPS_AVAILABLE, chatLastRead, markChatRead, refreshFeed, useFeed, useGroups } from "@local-db/groups";
 import { openChatWindow, useChatDock } from "@local-db/chatDock";
 import { initials } from "./AccountMenu";
+import { setAlertsOn, useAlertsOn } from "./alertStore";
+import { Switch } from "@/components/ui/switch";
 
 type Thread = { groupId: string; peer: string | null; lastId: number; lastFrom: string; lastText: string; lastAt: number };
 
@@ -27,33 +29,15 @@ export default function NotificationBell() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const { groups } = useGroups();
   useChatDock(); // re-renderiza quando um mini chat abre (e marca como lido)
-  const [threads, setThreads] = React.useState<Thread[]>([]);
+  const threads = useFeed().threads as Thread[];
+  const popups = useAlertsOn();
   const [open, setOpen] = React.useState(false);
   const [, force] = React.useState(0);
   const reduce = useReducedMotion();
 
-  const refresh = React.useCallback(() => {
-    if (!user) return;
-    chatSummaryAll()
-      .then(setThreads)
-      .catch(() => {});
-  }, [user]);
-
   React.useEffect(() => {
-    if (!GROUPS_AVAILABLE || !user) return undefined;
-    refresh();
-    const t = window.setInterval(() => document.visibilityState === "visible" && refresh(), 30000);
-    const onVis = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [refresh, user]);
-
-  React.useEffect(() => {
-    if (open) refresh();
-  }, [open, refresh]);
+    if (open) refreshFeed();
+  }, [open]);
 
   if (!GROUPS_AVAILABLE || !user) return null;
 
@@ -148,6 +132,10 @@ export default function NotificationBell() {
             })
           )}
         </div>
+        <label className="flex cursor-pointer items-center justify-between gap-3 border-t px-3 py-2.5 text-sm">
+          <span>Avisos em pop-up<span className="block text-xs text-muted-foreground">Mensagens, combate, efeitos e presentes</span></span>
+          <Switch checked={popups} onCheckedChange={setAlertsOn} aria-label="Avisos em pop-up" />
+        </label>
       </PopoverContent>
     </Popover>
   );

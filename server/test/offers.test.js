@@ -82,3 +82,25 @@ test("recompensa do mestre: entrega sem personagem de origem; jogador não pode"
   assert.deepEqual([m2[0].fromChar, m2[0].fromName, m2[0].toUid, m2[0].amount], ["", "O mestre", "u1", 100]);
   assert.equal(made.length, 0);
 });
+
+test("presentes pendentes: só os da pessoa, em resumo, e a lista se renova", async () => {
+  const { createOffers } = await import("../src/offers.js");
+  let reads = 0;
+  let rows = [{ id: "7", group_id: "g1", from_char: "a", from_uid: "u1", from_name: "Ana", to_char: "b", to_uid: "u2", to_name: "Beto", kind: "item", item: { name: "Poção", quality: "x" }, amount: null, status: "pending", created_at: "1" }];
+  const pool = {
+    async query(text, params) {
+      if (text.startsWith("UPDATE")) return { rows: [{ ...rows[0], status: "accepted" }] };
+      reads++;
+      assert.match(text, /to_uid = \$1 AND status = 'pending'/);
+      return { rows: rows.filter((r) => r.to_uid === params[0]) };
+    },
+  };
+  const offers = createOffers(pool);
+  assert.deepEqual(await offers.forUser("u2"), [{ id: 7, groupId: "g1", fromName: "Ana", toChar: "b", toName: "Beto", kind: "item", name: "Poção", amount: null }]);
+  await offers.forUser("u2");
+  assert.equal(reads, 1, "a segunda consulta sai da memória");
+  assert.deepEqual(await offers.forUser("u1"), []);
+  await offers.transition(7, "u2", "pending", "accepted", "to");
+  rows = [];
+  assert.deepEqual(await offers.forUser("u2"), []);
+});

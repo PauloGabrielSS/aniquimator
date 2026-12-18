@@ -440,6 +440,10 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
 .aq-above-dock {
   bottom: 1rem;
 }
+/* Tempo que falta para o aviso em pop-up sumir. */
+.aq-alert-bar { animation: aq-alert-bar linear forwards; }
+@keyframes aq-alert-bar { to { transform: scaleX(0); } }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-alert-bar { display: none; }
 @media (max-width: 639px) {
   .aq-above-dock {
     bottom: calc(1rem + var(--aniq-dock-h, 0px));

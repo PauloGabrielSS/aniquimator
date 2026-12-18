@@ -28,6 +28,7 @@ import {
   useThemeContext,
 } from "./ThemeContext";
 import BattleInbox from "./components/battle/BattleInbox";
+import Alerts from "./components/shell/Alerts";
 import CommandPalette from "./components/shell/CommandPalette";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import ErrorBoundary from "./ErrorBoundary";
@@ -111,6 +112,7 @@ const App = () => {
           <LiveBattleNotice />
           <CommandPalette />
           <BattleInbox />
+          <Alerts />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />

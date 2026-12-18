@@ -1165,14 +1165,16 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
 
     // /api/chat/summary -> conversas de todos os meus grupos (sino de avisos)
     if (parts[1] === "chat" && parts[2] === "summary" && method === "GET" && chat) {
-      const { ids } = await groupsKeyOf(user.uid);
+      const { ids, key: groupsKey } = await groupsKeyOf(user.uid);
       await ensureChatLast(ids);
+      // Os avisos em pop-up também contam os presentes que esperam nas fichas.
+      const gifts = (await offers?.forUser?.(user.uid)) || [];
       const sig = `${groupsRev}|` + ids.map((g) => `${g}:${chatRev.get(g) || 0}`).join(",");
       const hit = summaryCache.get(user.uid);
-      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads }, cors);
+      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads, gifts, groupsKey }, cors);
       const threads = await visibleThreads(await chat.summaryAll(user.uid), user.uid);
       summaryCache.set(user.uid, { sig, threads });
-      return send(res, 200, { threads }, cors);
+      return send(res, 200, { threads, gifts, groupsKey }, cors);
     }
 
     // /api/offers?charId=  GET  ·  /api/offers/:id/(accept|decline|cancel|returned)  POST

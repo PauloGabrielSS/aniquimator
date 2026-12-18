@@ -49,6 +49,7 @@ export function createOffers(pool) {
   const drop = (o) => {
     cache.delete(o.fromChar);
     cache.delete(o.toChar);
+    cache.delete(`uid:${o.toUid}`);
   };
   return {
     async ensureSchema() {
@@ -81,6 +82,17 @@ export function createOffers(pool) {
       const list = rows.map(row);
       if (cache.size > 2000) cache.clear();
       cache.set(charId, list);
+      return list;
+    },
+
+    /** Presentes que esperam esta pessoa, em qualquer ficha dela (só o resumo, para os avisos). */
+    async forUser(uid) {
+      const key = `uid:${uid}`;
+      if (cache.has(key)) return cache.get(key);
+      const { rows } = await q(`SELECT * FROM item_offers WHERE to_uid = $1 AND status = 'pending' ORDER BY id DESC LIMIT 20`, [uid]);
+      const list = rows.map(row).map((o) => ({ id: o.id, groupId: o.groupId, fromName: o.fromName, toChar: o.toChar, toName: o.toName, kind: o.kind, name: o.item?.name || null, amount: o.amount }));
+      if (cache.size > 2000) cache.clear();
+      cache.set(key, list);
       return list;
     },
 
