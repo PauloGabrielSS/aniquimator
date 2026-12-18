@@ -632,12 +632,13 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
       {showDiscard && (
         <div className="rounded-xl border p-3">
           <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase text-muted-foreground">
-            Pilha de descarte ({state.discardPile.length}) — a última fica por cima
+            Pilha de descarte ({state.discardPile.length}) — da mais nova para a mais antiga
             <button type="button" onClick={() => setShowDiscard(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar"><X className="size-4" /></button>
           </div>
           {state.discardPile.length ? (
             <div className="flex flex-wrap gap-1">
-              {state.discardPile.map((c, i) => <PlayingCard key={i} card={c} deck={deck} size="sm" />)}
+              {/* A mais nova à esquerda; a chave é a posição na pilha, que não muda quando entra outra. */}
+              {state.discardPile.map((c, i) => <PlayingCard key={i} card={c} deck={deck} size="sm" />).reverse()}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">Vazia.</p>
