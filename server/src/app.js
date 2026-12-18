@@ -381,6 +381,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
         if (!a || (status === "cancelled" ? a.uid !== user.uid : !master)) return null;
         if (a.status !== "pending") return false;
         a.status = status;
+        if (status !== "cancelled" && body.note) a.note = cleanText(body.note, 120, "A resposta");
         // O jogador só fica sabendo se acertou; o dano final revelaria afinidades.
         if (status === "done") a.results = Object.fromEntries(a.targets.map((k) => [k, body.results?.[k] === "hit" ? "hit" : "miss"]));
         return a;

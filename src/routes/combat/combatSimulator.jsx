@@ -17,6 +17,7 @@ import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
 import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
+import InitiativeBar from "../../components/combatSim/InitiativeBar";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
 import NpcSelector from "../../components/combatSim/NpcSelector";
@@ -26,9 +27,10 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { npcLabel, turnCount, villainUltima } from "../../libs/combat";
+import { STUDY_GIVES, npcLabel, roundState, turnCount, villainUltima } from "../../libs/combat";
 import { battleSnapshot } from "../../libs/liveBattle";
-import { calcHP, calcMP } from "../../libs/npcs";
+import { calcHP, calcInit, calcMP } from "../../libs/npcs";
+import { useGroups } from "@local-db/groups";
 import { useCombatSettings } from "../../stores/combatSimSettingsStore";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
@@ -363,7 +365,13 @@ function CombatSim({ id, user, onDirty }) {
   const [liveBusy, setLiveBusy] = useState(false);
   const saveLive = (live) => saveNow({ live });
   const live = !readOnly && source ? enc?.live : null;
-  const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live)) : "";
+  const { battle: tableView } = useBattle(live?.groupId);
+  const { groups } = useGroups();
+  const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
+  const downPcs = Object.keys(states).filter((k) => states[k]?.v?.hp?.[0] === 0);
+  const names = Object.fromEntries(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c.name]));
+  const turns = enc ? roundState(enc, npcs, downPcs) : { side: null };
+  const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live, turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
   const push = useRef(null);
@@ -403,7 +411,7 @@ function CombatSim({ id, user, onDirty }) {
   const openLive = async (next) => {
     setLiveBusy(true);
     try {
-      const snap = battleSnapshot(enc, npcs, next);
+      const snap = battleSnapshot(enc, npcs, next, turns.side);
       await publishBattle(next.groupId, id, snap, true);
       sent.current = JSON.stringify(snap);
       saveLive(next);
@@ -431,26 +439,41 @@ function CombatSim({ id, user, onDirty }) {
     }
   };
   /* ---------- Pedidos dos jogadores ---------- */
-  const { battle: tableView } = useBattle(live?.groupId);
   const requests = live && tableView?.encounterId === id ? tableView.actions : [];
   const [hitTarget, setHitTarget] = useState(null); // { id?, preset? }
-  // Fim de turno não precisa de resposta: marca na hora e avisa o servidor
-  // depois de publicar, para o "já agiu" não piscar na tela dos jogadores.
-  const ended = useRef(new Set());
+  // Fim de turno, pedir a vez e Iniciativa não precisam de confirmação. A resposta
+  // sai depois de publicar, para o "já agiu" não piscar na tela dos jogadores.
+  const handled = useRef(new Set());
   useEffect(() => {
     requests
-      .filter((a) => a.kind === "turn" && !ended.current.has(a.id))
+      .filter((a) => ["turn", "claim", "init"].includes(a.kind) && !handled.current.has(a.id + a.at))
       .forEach((a) => {
-        ended.current.add(a.id);
-        updateParty((latest.current.party || []).map((m) => (m.id === a.charId ? { ...m, acted: true } : m)));
-        toast(`${a.name} encerrou o turno`);
-        setTimeout(() => answerAction(live.groupId, a.id, "done").catch(() => ended.current.delete(a.id)), 1500);
+        const tag = a.id + a.at;
+        handled.current.add(tag);
+        let status = "done";
+        let note = "";
+        if (a.kind === "turn") {
+          updateParty((latest.current.party || []).map((m) => (m.id === a.charId ? { ...m, acted: true } : m)));
+          toast(`${a.name} encerrou o turno`);
+        } else if (a.kind === "claim") {
+          if (latest.current.turn) status = "declined";
+          else {
+            saveNow({ turn: { pc: a.charId } });
+            toast(`${a.name} vai agir`);
+          }
+        } else {
+          const init = latest.current.init;
+          if (!init) status = "declined";
+          else saveNow({ init: { ...init, rolls: { ...init.rolls, [a.charId]: { total: a.total ?? 0, crit: !!a.crit, fumble: !!a.fumble, bond: a.bond || 0 } } } });
+          note = status === "done" ? `Resultado ${a.total}` : "";
+        }
+        setTimeout(() => answerAction(live.groupId, a.id, status, undefined, note).catch(() => handled.current.delete(tag)), 1500);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requests]);
-  const answer = async (a, status, results) => {
+  const answer = async (a, status, results, note) => {
     try {
-      await answerAction(live.groupId, a.id, status, results);
+      await answerAction(live.groupId, a.id, status, results, note);
       return true;
     } catch (e) {
       toast.error(e.message);
@@ -467,6 +490,30 @@ function CombatSim({ id, user, onDirty }) {
         if (r.dealt) changeStat({ npc: r.npc, stat: "HP", delta: -r.dealt, type });
       });
     });
+  };
+
+  // Cópias do mesmo NPC têm o mesmo perfil: o que se descobre vale para todas.
+  const setKnown = (npc, known) =>
+    act(`Estudo de ${npc.name}`, () => change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.id === npc.id ? { ...r, combatStats: { ...r.combatStats, known } } : r)) })));
+  const applyStudy = async (a, npc, level) => {
+    if (!(await answer(a, "done", {}, level ? `Descobriu: ${STUDY_GIVES[level].toLowerCase()}` : "Não descobriu nada de novo"))) return;
+    if (level > (npc.combatStats.known || 0)) setKnown(npc, level);
+    addLog(`${a.name} estudou ${npcLabel(npc)} (${a.total})`);
+  };
+  const applyObjective = async (a, i, n) => {
+    const text = n ? `${a.erase ? "Apagou" : "Preencheu"} ${n} ${n === 1 ? "seção" : "seções"}` : "O teste falhou";
+    if (!(await answer(a, "done", {}, text)) || !n) return;
+    const c = latest.current.clocks[i];
+    const filled = Math.max(0, Math.min(c.sections, (c.state || []).filter(Boolean).length + (a.erase ? -n : n)));
+    const state = Array.from({ length: c.sections }, (_, j) => j < filled);
+    act(`relógio ${c.name}`, () => {
+      setClock(i, state);
+      if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", c, state);
+    });
+  };
+  const setFirst = (first, total) => {
+    saveNow({ first, init: null, turn: null });
+    if (first) addLog(`Iniciativa${total != null ? ` ${total}` : ""}: ${first === "pc" ? "os jogadores" : "os adversários"} começam`);
   };
 
   const toggleHidden = (npc) => patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
@@ -524,9 +571,8 @@ function CombatSim({ id, user, onDirty }) {
   if (!source) return <Loading />;
 
   const party = enc.party || [];
-  const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
   const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
-  const offset = (isMobile ? 195 : 157) + (party.length ? (live ? 206 : 168) : readOnly ? 0 : 76);
+  const offset = (isMobile ? 195 : 157) + (party.length ? (live ? 206 : 168) + (isMobile ? 0 : 56) : readOnly ? 0 : 76);
   const edit = async () => {
     if (dirty) {
       if (s.autosaveEnabled) await save(enc);
@@ -573,7 +619,21 @@ function CombatSim({ id, user, onDirty }) {
         readOnly={readOnly}
         live={live ? { groupId: live.groupId, turn: enc.turn?.pc, hits: tableView?.hits || [], states, onTurn: (pc) => giveTurn({ pc }), onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
       />
-      {live && <ActionInbox actions={requests.filter((a) => a.kind !== "turn")} npcs={npcs} onApply={applyRequest} onDecline={(a) => answer(a, "declined")} />}
+      {party.length > 0 && npcs.some((n) => n.id) && !readOnly && (
+        <InitiativeBar
+          enc={enc}
+          npcs={npcs}
+          names={names}
+          round={turns}
+          highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
+          canAsk={livePcs.length > 0}
+          onFirst={setFirst}
+          onInit={(init) => saveNow({ init })}
+          onTurn={giveTurn}
+          onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+        />
+      )}
+      {live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} />}
       {isMobile && !readOnly && selector}
       <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
         {!isMobile && !readOnly && selector}
@@ -634,6 +694,7 @@ function CombatSim({ id, user, onDirty }) {
           openLogs={() => setLogOpen(true)}
           sheetRef={sheetRef}
           onDownload={downloadImage}
+          onKnown={live ? (level) => setKnown(selected, level) : null}
           onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
         />
       </div>

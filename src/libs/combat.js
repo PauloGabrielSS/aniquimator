@@ -82,3 +82,45 @@ export function rollNpc(npc, a1, a2, bonus = 0) {
   const d2 = die(npcDie(npc, a2));
   return { a1, a2, d1, d2, bonus, total: d1 + d2 + bonus, high: Math.max(d1, d2), crit: d1 === d2 && d1 >= 6, fumble: d1 === 1 && d2 === 1 };
 }
+
+/* ---------- Iniciativa e alternância (Livro Básico, p. 60-62) ---------- */
+
+/**
+ * De que lado é a vez. `first` é o lado que ganhou a iniciativa; os lados se
+ * alternam e, quando um acaba, o outro faz os turnos que restam.
+ * Devolve null se a iniciativa não foi decidida.
+ */
+export function roundState(enc, npcs, downPcs = []) {
+  const pcs = enc.party || [];
+  const pcLeft = pcs.filter((m) => !m.acted && !downPcs.includes(m.id)).map((m) => m.id);
+  const alive = npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0);
+  const npcLeft = alive.filter((n) => (n.combatStats.turns || []).some((x) => !x)).map((n) => n.combatId);
+  if (!enc.first) return { side: null, pcLeft, npcLeft };
+  const taken = { pc: pcs.filter((m) => m.acted).length, npc: npcs.reduce((t, n) => t + (n.combatStats?.turns || []).filter(Boolean).length, 0) };
+  const left = { pc: pcLeft.length, npc: npcLeft.length };
+  const other = enc.first === "pc" ? "npc" : "pc";
+  const want = taken[enc.first] <= taken[other] ? enc.first : other;
+  const side = left[want] ? want : left[want === "pc" ? "npc" : "pc"] ? (want === "pc" ? "npc" : "pc") : "end";
+  return { side, pcLeft, npcLeft };
+}
+
+/** Resultado do teste em grupo de Iniciativa: líder + 1 por apoio (ND 10) + o Laço mais forte. */
+export function initiativeResult(init) {
+  const lead = init?.rolls?.[init.leader];
+  const helpers = Object.entries(init?.rolls || {}).filter(([id, r]) => id !== init.leader && beats(r, 10)).map(([, r]) => r);
+  const bond = Math.max(0, ...helpers.map((r) => r.bond || 0));
+  if (!lead) return { helpers: helpers.length, bond, total: null, win: null };
+  const total = lead.total + helpers.length + bond;
+  return { helpers: helpers.length, bond, total, win: beats({ ...lead, total }, init.dl) };
+}
+
+/** Seções de um relógio: 1 no sucesso, 2 ao passar por 3 ou mais, 3 por 6 ou mais. */
+export function clockSections(roll, dl) {
+  if (!beats(roll, dl)) return 0;
+  const over = roll.total - dl;
+  return over >= 6 ? 3 : over >= 3 ? 2 : 1;
+}
+
+/** Nível de Estudo pelo resultado: 0 nada, 1 básico, 2 completo, 3 tudo. */
+export const studyLevel = (total, dls = [10, 13, 16]) => dls.filter((d) => total >= d).length;
+export const STUDY_GIVES = ["Nada de novo", "Patente, espécie, PV e PM máximos", "Também traços, atributos, defesas e afinidades", "Também ataques e feitiços"];

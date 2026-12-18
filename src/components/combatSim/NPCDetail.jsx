@@ -16,7 +16,7 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown }) {
   const [tab, setTab] = useState("sheet");
   const [study, setStudy] = useState(0);
   const [last, setLast] = useState(null);
@@ -100,6 +100,12 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
               </span>
               <Button size="icon-sm" variant="ghost" aria-label="Baixar a ficha como imagem" title="Baixar a ficha como imagem" onClick={onDownload}><Download /></Button>
             </div>
+            {onKnown && (
+              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                A mesa sabe
+                <Segmented value={npc.combatStats?.known || 0} onChange={onKnown} options={[[0, "Nada"], ...dls.map((d, i) => [i + 1, `${d}+`])]} />
+              </span>
+            )}
             {study > 0 && <p className="m-0 text-xs text-muted-foreground">Só o que os jogadores descobrem com {dls[study - 1]} ou mais no teste.</p>}
             <NpcSheet npc={npc} ref={sheetRef} study={study} />
           </div>

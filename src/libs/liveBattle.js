@@ -1,6 +1,7 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
-import { calcHP } from "./npcs";
+import { npcDefenses, npcDie } from "./combat";
+import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
 
 export const HEALTH = { ok: "Ileso", hurt: "Ferido", crisis: "Em crise", down: "Caído" };
 
@@ -10,11 +11,26 @@ export function healthOf(current, max) {
   return current < max ? "hurt" : "ok";
 }
 
+/** O que a ação Estudo revelou deste NPC (o servidor corta de novo pelo nível). */
+export function studyProfile(npc, level) {
+  if (!level) return undefined;
+  const p = { level, rank: npc.rank || "soldier", species: npc.species || "Beast", maxHp: calcHP(npc), maxMp: calcMP(npc) };
+  if (level >= 2) Object.assign(p, { traits: npc.traits || "", attrs: Object.fromEntries(["dexterity", "insight", "might", "will"].map((k) => [k, npcDie(npc, k)])), ...npcDefenses(npc), affinities: npc.affinities || {} });
+  if (level >= 3) {
+    const atk = (a, w) => ({ name: a.name || w?.name || "Ataque", far: (w || a).range === "distance", a1: w ? w.att1 : a.attr1, a2: w ? w.att2 : a.attr2, bonus: calcPrecision(a, npc), ...((a.type || w?.type) !== "nodmg" && { damage: calcDamage(a, npc), type: a.type || w?.type }), text: a.special?.join(" ") });
+    p.attacks = [...(npc.attacks || []).map((a) => atk(a)), ...(npc.weaponattacks || []).map((a) => atk(a, a.weapon || {}))];
+    p.spells = (npc.spells || []).map((s) => ({ name: s.name || "Feitiço", off: s.type === "offensive", a1: s.attr1, a2: s.attr2, bonus: calcMagic(npc), mp: Number(s.mp) || 0, target: s.target, duration: s.duration, text: s.effect }));
+  }
+  return p;
+}
+
 /** live = { groupId, title, showHp, showConds } */
-export function battleSnapshot(enc, npcs, live) {
+export function battleSnapshot(enc, npcs, live, side) {
   const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
   return {
     turn,
+    side: side || undefined,
+    init: enc.init ? { id: enc.init.id, leader: enc.init.leader, rolls: Object.entries(enc.init.rolls || {}).map(([id, r]) => ({ id, total: r.total })) } : undefined,
     title: live.title || "Combate",
     round: enc.round || 1,
     showHp: !!live.showHp,
@@ -32,6 +48,7 @@ export function battleSnapshot(enc, npcs, live) {
           ...(live.showHp && { hp: [hp, max] }),
           conds: live.showConds === false ? [] : (n.combatStats.statusEffects || []).map((s) => s.toLowerCase()),
           turns: n.combatStats.turns || [],
+          known: studyProfile(n, n.combatStats.known),
         };
       }),
     clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),

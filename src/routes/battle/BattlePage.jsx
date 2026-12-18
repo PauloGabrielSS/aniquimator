@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Backpack, Check, Droplet, FileText, Heart, HeartCrack, Loader2, Skull, Swords, WifiOff } from "lucide-react";
+import { Backpack, Check, Droplet, Eye, FileText, Heart, HeartCrack, Loader2, Skull, Swords, WifiOff } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
 import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
+import KnownProfile from "@/components/battle/KnownProfile";
 import MyActions from "@/components/battle/MyActions";
 import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
@@ -72,9 +73,11 @@ const onTurn = "border-emerald-500/60 ring-2 ring-emerald-500/40";
 
 function Enemy({ n, turn }) {
   const [bar, text, rough] = TONE[n.state] || TONE.ok;
+  const [openInfo, setOpenInfo] = useState(false);
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} className={cn("flex list-none gap-3 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60", turn && onTurn)}>
+    <motion.li {...anim} className={cn("flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60", turn && onTurn)}>
+      <div className="flex gap-3">
       <Portrait img={n.img} name={n.name} down={n.state === "down"} className="size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-2">
@@ -93,7 +96,14 @@ function Enemy({ n, turn }) {
           {n.hp && <span className="ml-auto tabular-nums text-foreground">{n.hp[0]}<span className="font-normal text-muted-foreground">/{n.hp[1]} PV</span></span>}
         </p>
         <Conds list={n.conds} />
+        {n.known && (
+          <button type="button" aria-expanded={openInfo} onClick={() => setOpenInfo(!openInfo)} className="inline-flex min-h-8 items-center gap-1 self-start text-xs font-semibold text-primary hover:underline">
+            <Eye className="size-3.5" /> {openInfo ? "Esconder" : "O que sabemos"}
+          </button>
+        )}
       </div>
+      </div>
+      {n.known && openInfo && <KnownProfile p={n.known} />}
     </motion.li>
   );
 }
@@ -157,7 +167,8 @@ export default function BattlePage() {
 
   const party = [...battle.party].filter((m) => chars.has(m.id)).sort((a, b) => Number(b.mine) - Number(a.mine));
   const t = battle.turn;
-  const whose = t?.pc ? (battle.party.find((m) => m.id === t.pc)?.mine ? "Sua vez!" : `É a vez de ${chars.get(t.pc)?.name || "um aliado"}`) : t?.npc ? `É a vez de ${battle.npcs.find((n) => n.key === t.npc)?.name || "um adversário"}` : "";
+  const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "";
+  const whose = battle.init ? "Teste de Iniciativa!" : t?.pc ? (battle.party.find((m) => m.id === t.pc)?.mine ? "Sua vez!" : `É a vez de ${chars.get(t.pc)?.name || "um aliado"}`) : t?.npc ? `É a vez de ${battle.npcs.find((n) => n.key === t.npc)?.name || "um adversário"}` : sideText;
   return (
     <Layout>
       <div className="tw flex flex-col gap-5 pb-8">
@@ -182,7 +193,7 @@ export default function BattlePage() {
         </header>
 
         {whose && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
-        {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} />)}
+        {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} leaderName={chars.get(battle.init?.leader)?.name} />)}
 
         {party.length > 0 && (
           <section>

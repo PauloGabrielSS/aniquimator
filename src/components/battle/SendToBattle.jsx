@@ -36,6 +36,7 @@ export function ActionStatus({ action, npcs }) {
   if (action.status === "pending") return <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300"><Clock className="size-3.5 shrink-0" /> Esperando o mestre</span>;
   if (action.status === "declined") return <span className="text-muted-foreground">O mestre não aplicou</span>;
   if (action.status === "cancelled") return <span className="text-muted-foreground">Cancelado</span>;
+  if (action.note) return <span className="text-emerald-700 dark:text-emerald-300">{action.note}</span>;
   const r = Object.entries(action.results || {});
   return <span className="text-emerald-700 dark:text-emerald-300">{r.length && action.kind !== "note" ? r.map(([k, v]) => `${RESULT[v]} ${name(k)}`).join(", ") : "Feito"}</span>;
 }

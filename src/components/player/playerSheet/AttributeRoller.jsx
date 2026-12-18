@@ -250,7 +250,7 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
 }
 
 /** Resultado: dados girando por um instante, depois total e rolagem alta. */
-export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds, onAddBond }) {
+export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds, onAddBond, extra }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([]);
@@ -405,6 +405,7 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds,
                       onReroll={() => onFabula(picked)}
                     />
                   )}
+                  {extra}
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={onClose}>
                       Fechar

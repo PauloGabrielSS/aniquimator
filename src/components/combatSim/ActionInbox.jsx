@@ -3,7 +3,9 @@ import { Check, Inbox, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { beats, damageAfterAffinity, npcDefenses, npcLabel } from "../../libs/combat";
+import { STUDY_GIVES, beats, clockSections, damageAfterAffinity, npcDefenses, npcLabel, studyLevel } from "../../libs/combat";
+import { Stepper } from "../npc/forms/NpcBasicsForm";
+import { Segmented } from "../player/equipment/GearEditor";
 import { DAMAGE_TYPES } from "../../libs/damageTypes";
 import { selectCls } from "../gm/MaterialGenerator";
 
@@ -72,14 +74,80 @@ function Request({ action: a, npcs, onApply, onDecline }) {
   );
 }
 
+function Head({ action: a, children }) {
+  return (
+    <p className="m-0 break-words text-sm leading-snug">
+      <b>{a.name}</b> {children} <span className="text-muted-foreground">· resultado</span> <b className="tabular-nums">{a.total}</b>
+      {a.crit && <b className="ml-1.5 text-emerald-700 dark:text-emerald-300">Crítico</b>}
+      {a.fumble && <b className="ml-1.5 text-rose-700 dark:text-rose-300">Falha crítica</b>}
+    </p>
+  );
+}
+
+function Buttons({ onYes, onNo, yes = "Aplicar", off }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (fn) => {
+    setBusy(true);
+    await fn();
+    setBusy(false);
+  };
+  return (
+    <div className="flex justify-end gap-2">
+      <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(onNo)}><X /> Recusar</Button>
+      <Button size="sm" disabled={busy || off} onClick={() => run(onYes)}><Check /> {yes}</Button>
+    </div>
+  );
+}
+
+/** Estudo: o resultado sugere quanto revelar e o mestre pode mudar. */
+function Study({ action: a, npcs, dls, onStudy, onDecline }) {
+  const npc = npcs.find((n) => n.combatId === a.targets[0] && n.id);
+  const [level, setLevel] = useState(a.fumble ? 0 : studyLevel(a.total, dls));
+  const known = npc?.combatStats.known || 0;
+  return (
+    <li className="flex list-none flex-col gap-2 rounded-xl border bg-background/70 p-3">
+      <Head action={a}>estuda {npc ? npcLabel(npc) : "um alvo que saiu"}</Head>
+      <Segmented value={level} onChange={setLevel} options={[[0, "Nada"], ...dls.map((d, i) => [i + 1, `${d}+`])]} />
+      <p className="m-0 text-xs text-muted-foreground">{STUDY_GIVES[level]}.{known ? ` A mesa já sabe o nível ${dls[known - 1]}+.` : ""}</p>
+      <Buttons yes="Revelar à mesa" off={!npc} onYes={() => onStudy(a, npc, level)} onNo={() => onDecline(a)} />
+    </li>
+  );
+}
+
+/** Objetivo: a dificuldade decide quantas seções, com o ajuste final do mestre. */
+function Objective({ action: a, clocks, onObjective, onDecline }) {
+  const at = clocks[a.clock?.i]?.name === a.clock?.name ? a.clock?.i : clocks.findIndex((c) => c.name === a.clock?.name);
+  const clock = clocks[at];
+  const [dl, setDl] = useState(10);
+  const [extra, setExtra] = useState(false);
+  const [own, setOwn] = useState(null);
+  const n = own ?? clockSections(a, dl) + (extra ? 2 : 0);
+  return (
+    <li className="flex list-none flex-col gap-2 rounded-xl border bg-background/70 p-3">
+      <Head action={a}>quer {a.erase ? "apagar" : "preencher"} {clock ? `${clock.name} (${(clock.state || []).filter(Boolean).length}/${clock.sections})` : "um relógio que saiu"}</Head>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+        <span className="flex items-center gap-1.5">ND <Segmented value={dl} onChange={(v) => { setDl(v); setOwn(null); }} options={[7, 10, 13, 16].map((x) => [x, String(x)])} /></span>
+        <span className="flex items-center gap-1.5">Seções <Stepper className="w-28" label="seções" value={n} min={0} max={12} onChange={setOwn} /></span>
+        {a.crit && <label className="flex items-center gap-1.5"><input type="checkbox" checked={extra} onChange={(e) => { setExtra(e.target.checked); setOwn(null); }} className="size-4 accent-[var(--primary)]" /> Oportunidade: mais 2 seções</label>}
+      </div>
+      <Buttons yes={n ? "Aplicar" : "Falhou"} off={!clock} onYes={() => onObjective(a, at, n)} onNo={() => onDecline(a)} />
+    </li>
+  );
+}
+
 /** Pedidos dos jogadores esperando o mestre, do mais antigo para o mais novo. */
-export default function ActionInbox({ actions, npcs, onApply, onDecline }) {
+export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline }) {
   if (!actions.length) return null;
   return (
     <section aria-label="Pedidos dos jogadores" className="rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-3">
       <h2 className="m-0 mb-2 flex items-center gap-2 text-sm font-semibold"><Inbox className="size-4 text-emerald-600 dark:text-emerald-400" /> Pedidos dos jogadores <span className="rounded-md bg-emerald-600 px-1.5 text-[11px] tabular-nums text-white">{actions.length}</span></h2>
       <ul className="m-0 grid grid-cols-1 items-start gap-2 p-0 md:grid-cols-2 xl:grid-cols-3">
-        {actions.map((a) => <Request key={`${a.id}:${a.at}`} action={a} npcs={npcs} onApply={onApply} onDecline={onDecline} />)}
+        {actions.map((a) => {
+          const key = `${a.id}:${a.at}`;
+          if (a.kind === "study") return <Study key={key} action={a} npcs={npcs} dls={dls} onStudy={onStudy} onDecline={onDecline} />;
+          if (a.kind === "objective") return <Objective key={key} action={a} clocks={clocks} onObjective={onObjective} onDecline={onDecline} />;
+          return <Request key={key} action={a} npcs={npcs} onApply={onApply} onDecline={onDecline} />;
+        })}
       </ul>
     </section>
   );

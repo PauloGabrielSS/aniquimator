@@ -133,3 +133,15 @@ test("pedidos dos jogadores e golpes do mestre: cada um só mexe no que é seu",
     server.close();
   }
 });
+
+test("Estudo: cada nível só entrega os campos dele", () => {
+  const full = { rank: "elite", species: "Beast", maxHp: 80, maxMp: 60, traits: "feroz", attrs: { dexterity: 10 }, def: 11, mdef: 9, affinities: { fire: "rs", ice: "zz" }, attacks: [{ name: "Mordida", a1: "dexterity", a2: "might", bonus: 2, damage: 10, type: "fire", segredo: 1 }], spells: [{ name: "Uivo", mp: 10 }], special: ["segredo"] };
+  const at = (level) => JSON.parse(JSON.stringify(cleanBattle({ npcs: [{ name: "x", known: { ...full, level } }] }).npcs[0].known ?? null));
+  assert.equal(at(0), null);
+  assert.deepEqual(Object.keys(at(1)), ["level", "rank", "species", "maxHp", "maxMp"]);
+  assert.deepEqual(at(2).affinities, { fire: "rs" });
+  assert.equal(at(2).attacks, undefined);
+  assert.deepEqual(at(3).attacks, [{ name: "Mordida", far: false, a1: "dexterity", a2: "might", bonus: 2, damage: 10, type: "fire" }]);
+  assert.equal(at(3).special, undefined);
+  assert.equal("dl" in cleanBattle({ init: { leader: "c1", dl: 12, rolls: [] } }).init, false, "a dificuldade da Iniciativa não vai para os jogadores");
+});

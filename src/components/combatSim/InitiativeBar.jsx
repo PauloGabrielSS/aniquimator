@@ -1,0 +1,71 @@
+import React from "react";
+import { Crown, Dices, Flag, Hand, RotateCcw, X, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { initiativeResult, npcLabel, beats } from "../../libs/combat";
+import { Stepper } from "../npc/forms/NpcBasicsForm";
+
+const SIDE = { pc: "Jogadores", npc: "Adversários" };
+const Chip = ({ on, onClick, children, title }) => (
+  <button type="button" aria-pressed={on} title={title} onClick={onClick} className={cn("inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "border-emerald-600 bg-emerald-600 text-white" : "bg-background hover:bg-muted")}>{children}</button>
+);
+
+/** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, onFirst, onInit, onTurn, onNewRound }) {
+  const init = enc.init;
+  const box = "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
+  if (init) {
+    const r = initiativeResult(init);
+    return (
+      <section aria-label="Teste de Iniciativa" className={cn(box, "border-amber-500/50")}>
+        <span className="flex items-center gap-1.5 font-semibold"><Zap className="size-4 text-amber-500" /> Teste de Iniciativa</span>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">ND <Stepper className="w-28" label="dificuldade da Iniciativa" value={init.dl} min={0} max={40} onChange={(dl) => onInit({ ...init, dl })} /></span>
+        <div className="flex basis-full flex-wrap gap-1.5">
+          {(enc.party || []).map((m) => {
+            const lead = m.id === init.leader;
+            const x = init.rolls?.[m.id];
+            return (
+              <button key={m.id} type="button" aria-pressed={lead} title={lead ? "Líder do teste" : "Tocar para ser o líder"} disabled={!!x && !lead} onClick={() => !lead && onInit({ ...init, id: String(Date.now()), leader: m.id, rolls: {} })} className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2 text-xs", lead ? "border-amber-500/60 bg-amber-500/10 font-semibold" : "bg-background")}>
+                {lead && <Crown className="size-3.5 text-amber-500" />} {names[m.id] || "Personagem"}
+                <span className={cn("tabular-nums", x ? (lead || beats(x, 10) ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground") : "text-muted-foreground")}>{x ? (lead ? x.total : beats(x, 10) ? `${x.total} ajuda` : `${x.total} não ajuda`) : "esperando"}</span>
+              </button>
+            );
+          })}
+        </div>
+        {r.total != null && (
+          <p className="m-0 min-w-0 flex-1 text-xs">
+            {init.rolls[init.leader].total}{r.helpers ? ` + ${r.helpers} de apoio` : ""}{r.bond ? ` + ${r.bond} de Laço` : ""} = <b className="text-sm tabular-nums">{r.total}</b> contra {init.dl}: <b>{r.win ? "os jogadores começam" : "os adversários começam"}</b>
+          </p>
+        )}
+        <div className="ml-auto flex gap-1.5">
+          <Button size="sm" variant="ghost" onClick={() => onInit(null)}><X /> Cancelar</Button>
+          <Button size="sm" disabled={r.total == null} onClick={() => onFirst(r.win ? "pc" : "npc", r.total)}>Usar resultado</Button>
+        </div>
+      </section>
+    );
+  }
+  if (!enc.first)
+    return (
+      <section aria-label="Iniciativa" className={box}>
+        <span className="flex items-center gap-1.5 font-semibold"><Zap className="size-4 text-amber-500" /> Quem começa?</span>
+        <div className="flex flex-wrap gap-1.5 sm:ml-auto">
+          {canAsk && <Button size="sm" onClick={() => onInit({ id: String(Date.now()), leader: enc.party[0].id, dl: highest, rolls: {} })}><Dices /> Pedir teste</Button>}
+          <Button size="sm" variant="outline" onClick={() => onFirst("pc")}>Jogadores</Button>
+          <Button size="sm" variant="outline" onClick={() => onFirst("npc")}>Adversários</Button>
+        </div>
+      </section>
+    );
+  const { side, pcLeft, npcLeft } = round;
+  return (
+    <section aria-label="De quem é a vez" className={cn(box, side === "pc" && "border-emerald-500/50", side === "npc" && "border-rose-500/40")}>
+      <span className="flex items-center gap-1.5 font-semibold">
+        {side === "end" ? <Flag className="size-4 text-primary" /> : <Hand className={cn("size-4", side === "pc" ? "text-emerald-600" : "text-rose-500")} />}
+        {side === "end" ? "Todos agiram" : `Vez dos ${SIDE[side].toLowerCase()}`}
+      </span>
+      {side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
+      {side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
+      {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
+      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline">{SIDE[enc.first]} começam a rodada</button>
+    </section>
+  );
+}

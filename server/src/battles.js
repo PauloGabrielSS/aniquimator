@@ -9,6 +9,35 @@ const str = (v, n) => String(v ?? "").trim().slice(0, n);
 const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
 const list = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
 
+const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
+const ATTR = ["dexterity", "insight", "might", "will"];
+const attr = (v) => (ATTR.includes(v) ? v : undefined);
+
+/**
+ * O que a mesa descobriu com Estudo. Cada nível só leva os campos dele, mesmo
+ * que o aparelho do mestre mande mais.
+ */
+function cleanProfile(p) {
+  if (!p || typeof p !== "object") return undefined;
+  const level = int(p.level, 0, 3);
+  if (!level) return undefined;
+  const out = { level, rank: str(p.rank, 30), species: str(p.species, 30), maxHp: int(p.maxHp, 0, 99999), maxMp: int(p.maxMp, 0, 99999) };
+  if (level >= 2)
+    Object.assign(out, {
+      traits: str(p.traits, 200),
+      attrs: Object.fromEntries(ATTR.map((k) => [k, int(p.attrs?.[k], 6, 12)])),
+      def: int(p.def, 0, 99),
+      mdef: int(p.mdef, 0, 99),
+      affinities: Object.fromEntries(TYPES.filter((t) => ["vu", "rs", "im", "ab"].includes(p.affinities?.[t])).map((t) => [t, p.affinities[t]])),
+    });
+  if (level >= 3)
+    Object.assign(out, {
+      attacks: list(p.attacks, 12).map((a) => ({ name: str(a.name, 80), far: !!a.far, a1: attr(a.a1), a2: attr(a.a2), bonus: int(a.bonus, -20, 40), damage: a.damage == null ? undefined : int(a.damage, -20, 200), type: TYPES.includes(a.type) ? a.type : undefined, text: str(a.text, 600) || undefined })),
+      spells: list(p.spells, 16).map((s) => ({ name: str(s.name, 80), off: !!s.off, a1: attr(s.a1), a2: attr(s.a2), bonus: int(s.bonus, -20, 40), mp: int(s.mp, 0, 999), target: str(s.target, 60) || undefined, duration: str(s.duration, 60) || undefined, text: str(s.text, 800) || undefined })),
+    });
+  return out;
+}
+
 export function cleanBattle(b = {}) {
   const showHp = b.showHp === true;
   return {
@@ -23,6 +52,7 @@ export function cleanBattle(b = {}) {
       hp: showHp && Array.isArray(n.hp) ? [int(n.hp[0], 0, 99999), int(n.hp[1], 1, 99999)] : undefined,
       conds: CONDITIONS.filter((c) => Array.isArray(n.conds) && n.conds.includes(c)),
       turns: (Array.isArray(n.turns) ? n.turns : []).slice(0, 6).map(Boolean),
+      known: cleanProfile(n.known),
     })),
     clocks: list(b.clocks, 9).map((c) => {
       const sections = int(c.sections, 2, 30);
@@ -31,15 +61,18 @@ export function cleanBattle(b = {}) {
     party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted })),
     // De quem é a vez: um personagem ou um NPC que os jogadores veem.
     turn: b.turn?.pc ? { pc: str(b.turn.pc, 100) } : b.turn?.npc ? { npc: str(b.turn.npc, 160) } : undefined,
+    // Lado que age agora, quando a iniciativa já foi decidida.
+    side: ["pc", "npc", "end"].includes(b.side) ? b.side : undefined,
+    // Teste de Iniciativa em andamento. A dificuldade não sai: entregaria a Iniciativa inimiga.
+    init: b.init?.leader ? { id: str(b.init.id, 40), leader: str(b.init.leader, 100), rolls: list(b.init.rolls, 40).map((r) => ({ id: str(r.id, 100), total: int(r.total, -99, 999) })) } : undefined,
   };
 }
 
-const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const opt = (v, min, max) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : int(v, min, max));
-export const ACTION_KINDS = ["attack", "spell", "note", "turn"];
+export const ACTION_KINDS = ["attack", "spell", "note", "turn", "claim", "study", "objective", "init"];
 const MAX_LOG = 60; // pedidos e golpes guardados por combate
 
-/** Pedido do jogador: ataque, feitiço, outra ação ou fim de turno. */
+/** Pedido do jogador: ataque, feitiço, teste, outra ação, pedir a vez ou fim de turno. */
 export function cleanAction(b = {}, npcKeys = []) {
   return {
     ref: str(b.ref, 60),
@@ -52,6 +85,10 @@ export function cleanAction(b = {}, npcKeys = []) {
     damage: opt(b.damage, 0, 9999),
     type: TYPES.includes(b.type) ? b.type : undefined,
     vs: b.vs === "mdef" ? "mdef" : "def",
+    // Objetivo: em qual relógio, e se é para preencher ou apagar.
+    clock: b.clock && typeof b.clock === "object" ? { i: int(b.clock.i, 0, 8), name: str(b.clock.name, 30) } : undefined,
+    erase: b.erase === true || undefined,
+    bond: opt(b.bond, 0, 6), // força do Laço com o líder, no teste de Iniciativa
     targets: [...new Set((Array.isArray(b.targets) ? b.targets : []).map(String))].filter((k) => npcKeys.includes(k)).slice(0, 30),
   };
 }

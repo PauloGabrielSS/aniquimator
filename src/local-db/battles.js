@@ -41,8 +41,8 @@ export async function closeBattle(groupId, encounterId) {
 }
 
 /** Resposta do mestre: status "done" (com results por alvo) ou "declined". */
-export async function answerAction(groupId, id, status, results) {
-  await api("POST", `${path(groupId)}/actions/${id}`, { status, results });
+export async function answerAction(groupId, id, status, results, note) {
+  await api("POST", `${path(groupId)}/actions/${id}`, { status, results, note });
   refreshBattle(groupId);
 }
 
