@@ -30,7 +30,7 @@ function deps() {
       return { id, ...o };
     },
   };
-  const auth = { readSession: (t) => ({ t1: { uid: "u1" }, t2: { uid: "u2" } })[t] || null };
+  const auth = { readSession: (t) => ({ t1: { uid: "u1" }, t2: { uid: "u2" }, tm: { uid: "m" } })[t] || null };
   return { handler: createApp({ store: { seqHint: () => null, maxSeq: async () => 1 }, groups, offers, auth, chat: null }), made };
 }
 
@@ -70,4 +70,15 @@ test("zênites: quantia precisa ser positiva", async () => {
   const ok = await call(handler, "POST", "/api/groups/g1/offers", "t1", { fromCharId: "a", toCharId: "b", kind: "zenit", amount: 50 });
   assert.equal(ok.status, 201);
   assert.equal(ok.body.offer.amount, 50);
+});
+
+test("recompensa do mestre: entrega sem personagem de origem; jogador não pode", async () => {
+  const { handler, made } = deps();
+  const gift = { toCharId: "a", kind: "zenit", amount: 100 };
+  assert.equal((await call(handler, "POST", "/api/groups/g1/offers", "t2", gift)).status, 400, "jogador precisa dizer de qual personagem sai");
+  const { handler: h2, made: m2 } = deps();
+  const asMaster = await call(h2, "POST", "/api/groups/g1/offers", "tm", gift);
+  assert.equal(asMaster.status, 201);
+  assert.deepEqual([m2[0].fromChar, m2[0].fromName, m2[0].toUid, m2[0].amount], ["", "O mestre", "u1", 100]);
+  assert.equal(made.length, 0);
 });

@@ -147,7 +147,8 @@ const CombatSimEncounters = ({ user }) => {
     if (full) return;
     const copy = { ...enc };
     delete copy.id;
-    for (const k of ["live", "init", "turn", "first"]) delete copy[k]; // a cópia começa do zero para a mesa
+    for (const k of ["live", "init", "turn", "first", "tally"]) delete copy[k]; // a cópia começa do zero para a mesa
+    copy.party = (copy.party || []).map(({ base: _b, ...m }) => ({ ...m, acted: false }));
     const now = new Date().toISOString();
     try {
       await addDoc(collection(firestore, "encounters"), {

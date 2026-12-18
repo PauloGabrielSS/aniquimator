@@ -701,10 +701,12 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     if (p[1] === "offers" && p.length === 2 && method === "POST" && offers) {
       const group = await loadGroup(id, user);
       const body = await readJson(req);
-      const fromId = checkName(String(body.fromCharId || ""), "Personagem");
+      // Sem personagem de origem: é o mestre entregando uma recompensa.
+      const gift = !body.fromCharId && group.owner_uid === user.uid;
+      const fromId = gift ? "" : checkName(String(body.fromCharId || ""), "Personagem");
       const toId = checkName(String(body.toCharId || ""), "Personagem");
       if (fromId === toId) throw httpError(400, "Escolha outro personagem.");
-      const from = await groups.charInGroup(fromId, id);
+      const from = gift ? { owner_uid: user.uid, name: "O mestre" } : await groups.charInGroup(fromId, id);
       const to = await groups.charInGroup(toId, id);
       if (!from || from.owner_uid !== user.uid) throw httpError(403, "Esse personagem não é seu ou não está no grupo.");
       if (!to) throw httpError(404, "O outro personagem não está no grupo.");

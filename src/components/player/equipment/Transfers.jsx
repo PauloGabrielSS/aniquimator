@@ -43,6 +43,9 @@ export function useAutoOffers(player, setPlayer, enabled) {
             toast.success(`${o.fromName || "Um aliado"} te deu ${o.amount} zênites`);
           })
           .catch(() => {});
+      } else if (o.toChar === player.id && o.status === "pending") {
+        done.current.add(o.id);
+        toast(`${o.fromName || "Um aliado"} quer te dar ${itemName(o)}. Aceite na aba Equipamento.`, "info", 8000);
       } else if (o.fromChar === player.id && o.status === "declined") {
         done.current.add(o.id);
         actOnOffer(o.id, "returned", player.id)

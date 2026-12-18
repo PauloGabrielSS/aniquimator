@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { GripVertical, Loader2, Lock, Radio, SearchX, Undo2 } from "lucide-react";
+import { Flag, GripVertical, Loader2, Lock, Radio, SearchX, Undo2 } from "lucide-react";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
@@ -12,6 +12,7 @@ import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
 import BattleHeader from "../../components/combatSim/BattleHeader";
+import BattleSummaryDialog from "../../components/combatSim/BattleSummaryDialog";
 import CombatLog from "../../components/combatSim/CombatLog";
 import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
@@ -292,13 +293,16 @@ function CombatSim({ id, user, onDirty }) {
     const on = latest.current.turn?.pc;
     saveNow({ party, ...(on && !party.some((m) => m.id === on && !m.acted) && { turn: null }) });
   };
+  const setBase = (pcId, base) => saveNow({ party: (latest.current.party || []).map((m) => (m.id === pcId ? { ...m, base } : m)) });
+  /** Recomeça a contagem do resumo a partir de agora. */
+  const resetTally = () => saveNow({ tally: {}, party: (latest.current.party || []).map(({ base: _b, ...m }) => m) });
   /** Avisa de quem é a vez; tocar de novo em quem já está tira o aviso. */
   const giveTurn = (turn) => saveNow({ turn: JSON.stringify(turn) === JSON.stringify(latest.current.turn) ? null : turn });
 
   /* ---------- PV, PM, condições e Ultima ---------- */
   const [stat, setStat] = useState(null);
   const openStat = (type, npc) => !readOnly && setStat({ npc, stat: type });
-  const applyStat = (hit) => act(`${hit.stat === "HP" ? "PV" : "PM"} de ${hit.npc.name}`, () => changeStat(hit));
+  const applyStat = (hits) => act(hits.length > 1 ? `${hits[0].stat === "HP" ? "PV" : "PM"} de ${hits.length} NPCs` : `${hits[0].stat === "HP" ? "PV" : "PM"} de ${hits[0].npc.name}`, () => hits.forEach(changeStat));
   const changeStat = ({ npc, stat: type, delta, type: damage }) => {
     const hp = type === "HP";
     const before = hp ? npc.combatStats.currentHp : npc.combatStats.currentMp;
@@ -362,6 +366,7 @@ function CombatSim({ id, user, onDirty }) {
 
   /* ---------- Aberto para a mesa ---------- */
   const [liveOpen, setLiveOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [liveBusy, setLiveBusy] = useState(false);
   const saveLive = (live) => saveNow({ live });
   const live = !readOnly && source ? enc?.live : null;
@@ -489,6 +494,9 @@ function CombatSim({ id, user, onDirty }) {
       rows.forEach((r) => {
         if (r.dealt) changeStat({ npc: r.npc, stat: "HP", delta: -r.dealt, type });
       });
+      // Conta o que realmente saiu do alvo, sem o excesso de um golpe que derruba.
+      const dealt = rows.reduce((t, r) => t + Math.max(0, Math.min(r.dealt, r.npc.combatStats.currentHp)), 0);
+      if (dealt) change((e) => ({ tally: { ...e.tally, [a.charId]: (e.tally?.[a.charId] || 0) + dealt } }));
     });
   };
 
@@ -571,6 +579,8 @@ function CombatSim({ id, user, onDirty }) {
   if (!source) return <Loading />;
 
   const party = enc.party || [];
+  const chars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
+  const pcLevels = party.map((m) => Number(chars.get(m.id)?.lvl) || 5);
   const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
   const offset = (isMobile ? 195 : 157) + (party.length ? (live ? 206 : 168) + (isMobile ? 0 : 56) : readOnly ? 0 : 76);
   const edit = async () => {
@@ -606,6 +616,9 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" size="icon" disabled={!undo.length} onClick={undoLast} aria-label="Desfazer" title={undo.length ? `Desfazer: ${undo.at(-1).label}` : "Nada para desfazer"}>
                 <Undo2 />
               </Button>
+              <Button variant="outline" size="icon" onClick={() => setSummaryOpen(true)} aria-label="Resumo e recompensas" title="Resumo e recompensas">
+                <Flag />
+              </Button>
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
@@ -616,6 +629,7 @@ function CombatSim({ id, user, onDirty }) {
       <PartyPanel
         party={party}
         onChange={updateParty}
+        onBase={setBase}
         readOnly={readOnly}
         live={live ? { groupId: live.groupId, turn: enc.turn?.pc, hits: tableView?.hits || [], states, onTurn: (pc) => giveTurn({ pc }), onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
       />
@@ -654,6 +668,7 @@ function CombatSim({ id, user, onDirty }) {
             live={!!enc.live}
             onToggleHidden={readOnly ? null : toggleHidden}
             turn={enc.turn?.npc}
+            pcs={pcLevels}
             onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
           />
           {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
@@ -699,7 +714,7 @@ function CombatSim({ id, user, onDirty }) {
         />
       </div>
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
-      <DamageHealDialog target={stat} onClose={() => setStat(null)} onApply={applyStat} />
+      <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       <CombatSimClocks
         open={clocksOpen}
         onClose={() => setClocksOpen(false)}
@@ -711,6 +726,17 @@ function CombatSim({ id, user, onDirty }) {
         onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])}
       />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={endLive} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
+      {!readOnly && (
+        <BattleSummaryDialog
+          open={summaryOpen}
+          onClose={() => setSummaryOpen(false)}
+          enc={enc}
+          npcs={npcs}
+          states={states}
+          onReset={resetTally}
+          onEndLive={live ? endLive : null}
+        />
+      )}
       <GeneralNotesDialog
         open={notesOpen}
         onClose={() => setNotesOpen(false)}

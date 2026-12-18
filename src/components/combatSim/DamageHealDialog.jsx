@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Droplet, Heart, HeartPulse, ShieldHalf, Swords } from "lucide-react";
+import { Check, Droplet, Heart, HeartPulse, ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,30 +14,76 @@ const AFF = { vu: "VU", rs: "RS", im: "IM", ab: "AB" };
 const AFF_CLS = { vu: "bg-rose-500 text-white", rs: "bg-sky-500 text-white", im: "bg-violet-500 text-white", ab: "bg-emerald-500 text-white" };
 const FRESH = { amount: "", type: "", guard: false, ignoreResistance: false, ignoreImmunity: false };
 
-/** Causar dano ou curar PV; gastar ou recuperar PM. target = { npc, stat: "HP" | "MP" }. */
-export default function DamageHealDialog({ target, onClose, onApply }) {
+/** Outros NPCs que recebem o mesmo golpe, cada um com a sua conta. */
+function Others({ npcs, picked, onToggle, guards, onGuard, results, canGuard }) {
+  const all = npcs.length > 0 && npcs.every((n) => picked.includes(n.combatId));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <p className="m-0 text-xs font-medium text-muted-foreground">Também em</p>
+        <button type="button" className="min-h-8 text-xs font-medium text-primary hover:underline" onClick={() => npcs.forEach((n) => picked.includes(n.combatId) === all && onToggle(n.combatId))}>{all ? "Nenhum" : "Todos"}</button>
+      </div>
+      <ul className="m-0 flex max-h-52 flex-col gap-1 overflow-y-auto p-0">
+        {npcs.map((n) => {
+          const on = picked.includes(n.combatId);
+          const r = results[n.combatId];
+          return (
+            <li key={n.combatId} className={cn("flex list-none items-center gap-1.5 rounded-lg border pr-1.5", on && "border-primary/50 bg-primary/5")}>
+              <button type="button" aria-pressed={on} onClick={() => onToggle(n.combatId)} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-2.5 text-left text-sm">
+                <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on && "border-primary bg-primary text-primary-foreground")}>{on && <Check className="size-3" />}</span>
+                <span className="min-w-0 flex-1 break-words leading-tight">{npcLabel(n)}</span>
+                {on && r && <span className="shrink-0 text-xs tabular-nums"><b className={cn(r.delta < 0 ? "text-rose-600 dark:text-rose-400" : r.delta > 0 && "text-emerald-600 dark:text-emerald-400")}>{r.delta > 0 ? "+" : r.delta < 0 ? "−" : ""}{Math.abs(r.delta)}</b> → {r.after}</span>}
+              </button>
+              {on && canGuard && (
+                <button type="button" aria-pressed={guards.includes(n.combatId)} title="Está guardando" aria-label={`${n.name} está guardando`} onClick={() => onGuard(n.combatId)} className={cn("grid size-8 shrink-0 place-items-center rounded-md", guards.includes(n.combatId) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}><ShieldHalf className="size-4" /></button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Causar dano ou curar PV; gastar ou recuperar PM. target = { npc, stat: "HP" | "MP", many? }.
+ * `npcs` são os outros do encontro, que podem receber o mesmo golpe.
+ */
+export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }) {
   const [f, setF] = useState(FRESH);
   const [heal, setHeal] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const [guards, setGuards] = useState([]);
   const [last, setLast] = useState(target); // mantém o conteúdo enquanto a janela fecha
   useEffect(() => {
     if (!target) return;
     setLast(target);
     setF(FRESH);
     setHeal(false);
+    setPicked([]);
+    setGuards([]);
   }, [target]);
   if (!last) return null;
   const { npc, stat } = last;
   const hp = stat === "HP";
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
-  const max = npc.id ? (hp ? calcHP(npc) : calcMP(npc)) : 0;
-  const now = (hp ? npc.combatStats?.currentHp : npc.combatStats?.currentMp) ?? max;
   const amount = parseInt(f.amount, 10) || 0;
-  const delta = heal ? amount : hp ? -damageAfterAffinity(npc, amount, f) : -amount;
-  const after = Math.max(0, Math.min(max, now + delta));
+  const outcome = (n, guard) => {
+    const top = n.id ? (hp ? calcHP(n) : calcMP(n)) : 0;
+    const from = (hp ? n.combatStats?.currentHp : n.combatStats?.currentMp) ?? top;
+    const d = heal ? amount : hp ? -damageAfterAffinity(n, amount, { ...f, guard }) : -amount;
+    return { max: top, now: from, delta: d, after: Math.max(0, Math.min(top, from + d)) };
+  };
+  const { max, now, delta, after } = outcome(npc, f.guard);
+  const others = npcs.filter((n) => n.id && n.combatId !== npc.combatId && (heal || !hp || picked.includes(n.combatId) || n.combatStats.currentHp > 0));
+  const chosen = others.filter((n) => picked.includes(n.combatId));
+  const results = Object.fromEntries(chosen.map((n) => [n.combatId, outcome(n, guards.includes(n.combatId))]));
+  const flip = (set) => (id) => set((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
   const aff = npc.affinities?.[f.type];
   const submit = (e) => {
     e.preventDefault();
-    if (amount) onApply({ npc, stat, delta, type: heal || !hp ? "" : f.type });
+    const type = heal || !hp ? "" : f.type;
+    if (amount) onApply([{ npc, stat, delta, type }, ...chosen.map((n) => ({ npc: n, stat, delta: results[n.combatId].delta, type }))]);
     onClose();
   };
   const why = !heal && hp && amount > 0 && -delta !== amount ? (delta > 0 ? "absorve o dano" : aff === "vu" && !f.guard ? "vulnerável, dobro do dano" : aff === "im" ? "imune" : "resistente, metade do dano") : "";
@@ -87,8 +133,9 @@ export default function DamageHealDialog({ target, onClose, onApply }) {
               </div>
             </>
           )}
+          {others.length > 0 && <Others npcs={others} picked={picked} onToggle={flip(setPicked)} guards={guards} onGuard={flip(setGuards)} results={results} canGuard={hp && !heal} />}
           <div role="status" className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 px-4 py-3">
-            <span className="text-sm text-muted-foreground">{why ? <span className="inline-block first-letter:uppercase">{why}</span> : "Vai ficar com"}</span>
+            <span className="text-sm text-muted-foreground">{why ? <span className="inline-block first-letter:uppercase">{why}</span> : chosen.length ? npcLabel(npc) : "Vai ficar com"}</span>
             <span className="text-xl font-bold tabular-nums">
               <span className={cn(delta < 0 ? "text-rose-600 dark:text-rose-400" : delta > 0 && "text-emerald-600 dark:text-emerald-400")}>{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}</span>
               <span className="px-1.5 text-sm font-normal text-muted-foreground">→</span>
@@ -98,7 +145,7 @@ export default function DamageHealDialog({ target, onClose, onApply }) {
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={!amount}>Aplicar</Button>
+            <Button type="submit" disabled={!amount}>{chosen.length ? `Aplicar em ${chosen.length + 1}` : "Aplicar"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

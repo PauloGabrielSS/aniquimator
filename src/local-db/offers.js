@@ -64,3 +64,6 @@ export async function actOnOffer(id, action, charId) {
   if (charId) refreshOffers(charId).catch(() => {});
   return offer;
 }
+
+/** Recompensa do mestre: não sai da ficha de ninguém. */
+export const giveReward = (groupId, toCharId, kind, rest) => createOffer(groupId, { toCharId, kind, ...rest });

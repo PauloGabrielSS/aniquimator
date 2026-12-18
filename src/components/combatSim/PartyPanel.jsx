@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Backpack, Check, Clock, Droplet, Hand, Heart, HeartCrack, Plus, Swords, Skull, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -34,8 +34,14 @@ function Bar({ icon: Icon, value, max, color, label }) {
 }
 
 /** Um personagem do grupo no encontro, com PV/PM/PI ao vivo da ficha. */
-function PartyMember({ member, onRemove, onToggleTurn, readOnly, live }) {
+function PartyMember({ member, onRemove, onToggleTurn, readOnly, live, onBase }) {
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
+  // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
+  const st = pc?.stats;
+  useEffect(() => {
+    if (!readOnly && !member.base && st?.hp) onBase?.(member.id, { hp: st.hp.current, mp: st.mp?.current ?? 0, ip: st.ip?.current ?? 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!st, !!member.base]);
   if (loading && !pc) return <div className="h-[104px] w-56 shrink-0 animate-pulse rounded-xl bg-muted" />;
   if (!pc)
     return (
@@ -153,7 +159,7 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly, live }) {
  * Personagens dos grupos em que você é mestre, dentro do encontro. Os números
  * vêm da ficha de cada jogador, ao vivo (quem altera é o jogador).
  */
-export default function PartyPanel({ party = [], onChange, readOnly, live = null }) {
+export default function PartyPanel({ party = [], onChange, readOnly, live = null, onBase }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
   const [open, setOpen] = useState(false);
@@ -236,6 +242,7 @@ export default function PartyPanel({ party = [], onChange, readOnly, live = null
               key={m.id}
               member={m}
               readOnly={readOnly}
+              onBase={onBase}
               live={live && m.groupId === live.groupId ? { state: live.states[m.id], turn: live.turn === m.id, hit: live.hits.filter((h) => h.charId === m.id && h.status !== "cancelled").at(-1), onTurn: () => live.onTurn(m.id), onHit: () => live.onHit(m.id), onCancel: live.onCancel } : null}
               onRemove={() => onChange(party.filter((x) => x.id !== m.id))}
               onToggleTurn={() => onChange(party.map((x) => (x.id === m.id ? { ...x, acted: !x.acted } : x)))}

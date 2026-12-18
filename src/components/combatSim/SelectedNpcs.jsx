@@ -6,7 +6,7 @@ import NpcListItem from "./selectedNpcs/NpcListItem";
 import SelectedNpcsHeader from "./selectedNpcs/SelectedNpcsHeader";
 
 /** NPCs do encontro, na ordem em que agem. */
-export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf }) {
+export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf, pcs }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 8 } }),
@@ -19,7 +19,7 @@ export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDro
   };
   return (
     <>
-      <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} />
+      <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} />
       <div className="tw min-h-0 flex-1 overflow-y-auto pt-2">
         {!npcs.length ? (
           <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 px-6 py-8 text-center">

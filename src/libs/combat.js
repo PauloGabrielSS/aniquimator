@@ -124,3 +124,29 @@ export function clockSections(roll, dl) {
 /** Nível de Estudo pelo resultado: 0 nada, 1 básico, 2 completo, 3 tudo. */
 export const studyLevel = (total, dls = [10, 13, 16]) => dls.filter((d) => total >= d).length;
 export const STUDY_GIVES = ["Nada de novo", "Patente, espécie, PV e PM máximos", "Também traços, atributos, defesas e afinidades", "Também ataques e feitiços"];
+
+/* ---------- Dificuldade do encontro (Livro Básico, p. 293-295) ---------- */
+
+/** Quantos soldados um NPC vale: elite 2, campeão o número que substitui. */
+export const soldiersOf = (rank) => turnCount(rank);
+
+const CHALLENGE = [
+  ["Muito fácil", "menos que uma batalha fácil"],
+  ["Fácil", "o grupo aguenta umas 3 assim antes de descansar"],
+  ["Normal", "o grupo aguenta umas 2 assim antes de descansar"],
+  ["Difícil", "o grupo aguenta 1 assim antes de descansar"],
+  ["Acima do difícil", "passa do que o livro recomenda"],
+];
+
+/** Compara os soldados equivalentes com o número de PJs, e o nível de cada NPC com o do grupo. */
+export function encounterDifficulty(npcs, pcs, partyLevel) {
+  const list = npcs.filter((n) => n.id);
+  const soldiers = list.reduce((t, n) => t + soldiersOf(n.rank), 0);
+  const step = soldiers ? Math.max(0, Math.min(4, soldiers - pcs + 2)) : 0;
+  const kinds = [...new Map(list.map((n) => [n.id, n])).values()].map((n) => {
+    const over = (Number(n.lvl) || 5) - partyLevel;
+    const [tone, text] = over < 0 ? ["low", "provavelmente fraco demais"] : over <= 5 ? ["ok", "na medida, luta fácil"] : over <= 10 ? ["high", "desafiador"] : ["max", "provavelmente forte demais"];
+    return { id: n.id, name: n.name, lvl: Number(n.lvl) || 5, count: list.filter((x) => x.id === n.id).length, soldiers: soldiersOf(n.rank), tone, text };
+  });
+  return { soldiers, step, label: CHALLENGE[step][0], hint: CHALLENGE[step][1], kinds };
+}

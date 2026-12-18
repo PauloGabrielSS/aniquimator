@@ -1,10 +1,11 @@
 import React from "react";
 import { Clock, NotebookPen, RotateCcw, Users, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
 
 /** Topo da lista de NPCs do encontro: contagem, maior iniciativa e atalhos. */
-export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns }) {
+export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs }) {
   const alive = selectedNPCs.filter((n) => n.id);
   const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
   const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
@@ -21,6 +22,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
           <Zap className="size-3 text-amber-500" /> Iniciativa {highestInit}
         </span>
       )}
+      {alive.length > 0 && <DifficultyMeter npcs={alive} pcs={pcs} />}
       <div className="ml-auto flex items-center gap-1">
         <Button size="sm" variant="ghost" onClick={onNotesClick} title="Anotações">
           <NotebookPen /> {!isMobile && "Anotações"}
