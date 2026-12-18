@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import {
   Paper,
@@ -172,15 +173,7 @@ export default function EditPlayerClasses({
     setNewClassName("");
   };
 
-  const handleRemoveClass = (index) => {
-    const updatedPlayer = {
-      ...player,
-      classes: player.classes.filter((_, i) => i !== index),
-    };
-
-    setPlayer(updatedPlayer);
-    updateMaxStats();
-  };
+  const handleRemoveClass = (index) => removeAt(setPlayer, ["classes"], index, t(player.classes[index]?.name || "classe"), updateMaxStats);
 
   const editClassName = (index, newClassName) => {
     const updatedPlayer = {
@@ -302,22 +295,8 @@ export default function EditPlayerClasses({
     updateMaxStats();
   };
 
-  const handleDeleteSkill = (classIndex, skillIndex) => {
-    const updatedPlayer = {
-      ...player,
-      classes: player.classes.map((cls, i) => {
-        if (i === classIndex) {
-          return {
-            ...cls,
-            skills: cls.skills.filter((_, index) => index !== skillIndex),
-          };
-        }
-        return cls;
-      }),
-    };
-    setPlayer(updatedPlayer);
-    updateMaxStats();
-  };
+  const handleDeleteSkill = (classIndex, skillIndex) =>
+    removeAt(setPlayer, ["classes", classIndex, "skills"], skillIndex, t(player.classes[classIndex]?.skills?.[skillIndex]?.skillName || "habilidade"), updateMaxStats);
 
   const handleIncreaseSkillLevel = (classIndex, skillIndex) => {
     const updatedPlayer = {

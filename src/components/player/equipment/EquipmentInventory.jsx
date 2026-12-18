@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { Reorder, useDragControls } from "motion/react";
 import {
   ArrowDown, ArrowUp, ArrowUpDown, Check, GripVertical, LayoutGrid, List, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
@@ -11,9 +12,6 @@ import MarkdownField, { Markdown } from "../../shell/MarkdownField";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useGroupAllies } from "../playerSheet/AllyPicker";
 import { GiveItemDialog, GiveZenitDialog, OffersPanel } from "./Transfers";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
@@ -548,7 +546,6 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const [onlyEquipped, setOnlyEquipped] = useState(false);
   const [q, setQ] = useState("");
   const [note, setNote] = useState(null);
-  const [confirm, setConfirm] = useState(null);
   const [itemDialog, setItemDialog] = useState(null); // { index? } para criar/editar item comum
   const [giving, setGiving] = useState(null);
   const [givingZenit, setGivingZenit] = useState(false);
@@ -576,7 +573,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const add = (kind) => (kind === "item" ? setItemDialog({}) : onAdd(kind));
   const edit = (kind, index) => (kind === "item" ? setItemDialog({ index }) : onEdit(kind, index));
   const remove = (kind, index) =>
-    kind === "item" ? setPlayer((p) => ({ ...p, items: (p.items || []).filter((_, j) => j !== index) })) : onDelete(kind, index);
+    kind === "item" ? removeAt(setPlayer, ["items"], index, player.items?.[index]?.name) : onDelete(kind, index);
 
   const items = useMemo(() => allItems(player), [player]);
   const derived = useMemo(() => derivePlayer(player), [player]);
@@ -803,7 +800,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 isEditMode={isEditMode}
                 onToggle={() => toggle(e)}
                 onEdit={() => edit(e.kind, e.index)}
-                onDelete={() => setConfirm(e)}
+                onDelete={() => remove(e.kind, e.index)}
                 onQty={(n) => setQty(e.index, n)}
                 onGive={isEditMode && itemAllies.length ? () => setGiving(e) : undefined}
               />
@@ -812,26 +809,6 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
         />
       )}
 
-      <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>
-        <AlertDialogContent className="tw">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remover {confirm?.item?.name ? t(confirm.item.name) : "item"}?</AlertDialogTitle>
-            <AlertDialogDescription>O item sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
-              onClick={() => {
-                remove(confirm.kind, confirm.index);
-                setConfirm(null);
-              }}
-            >
-              Remover
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <RareItemPicker open={rareOpen} onOpenChange={setRareOpen} player={player} setPlayer={setPlayer} />
       <GenericItemDialog

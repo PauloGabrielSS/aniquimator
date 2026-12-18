@@ -799,6 +799,19 @@ html.aq-hero::view-transition-new(root) { animation: aq-fade-in 0.3s ease-out bo
 /* Contorno de carregamento: só aparece se a espera passar de um instante. */
 .aq-late { animation: aq-fade-in 0.2s ease-out 0.12s both; }
 
+/* ---------- Janelas no celular: sobem de baixo (ui/dialog.tsx) ---------- */
+@keyframes aq-sheet-in { from { translate: 0 100%; } }
+@keyframes aq-sheet-out { to { translate: 0 100%; } }
+@media (max-width: 639px) {
+  [data-slot="dialog-content"][data-sheet] { padding-bottom: max(var(--sheet-pb, 1.5rem), env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  [data-slot="dialog-content"][data-sheet].p-0 { --sheet-pb: 0px; }
+  [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-sheet-out 0.2s ease-in forwards; }
+  [data-slot="dialog-content"][data-sheet] [data-slot="dialog-header"] { touch-action: none; }
+  html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-fade-in 0.16s ease-out; }
+  html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-fade-out 0.12s ease-in forwards; }
+}
+
 /* ---------- Aparência → Animações (lib/motionPref.ts) ----------
  * suaves: sem movimento nem efeitos em laço; cores e opacidade continuam.
  * desligadas: tudo na hora (menos os indicadores de espera). */

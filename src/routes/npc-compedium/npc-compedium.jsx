@@ -1,4 +1,5 @@
 import { appUrl, goTo } from "@/lib/appUrl";
+import { removeDocs } from "@/lib/undoRemove";
 import {
   query,
   orderBy,
@@ -7,7 +8,6 @@ import {
   where,
   doc,
   addDoc,
-  deleteDoc,
   startAfter,
 } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -205,7 +205,7 @@ function Personal({ user }) {
 
   const deleteNpc = function (npc) {
     return function () {
-      deleteDoc(doc(firestore, "npc-personal", npc.id));
+      removeDocs(doc(firestore, "npc-personal", npc.id), npc.name || "NPC");
     };
   };
 

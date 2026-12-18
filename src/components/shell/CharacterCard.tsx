@@ -223,7 +223,7 @@ export default function CharacterCard({
       )}
     {img && (
         <Dialog open={zoom} onOpenChange={setZoom}>
-          <DialogContent className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">
+          <DialogContent bottomSheet={false} className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">
             <TiltPortrait src={img} alt={`Retrato de ${c.name || "personagem"}`}>
               <div className="space-y-1.5 px-4 pb-4 pt-3">
                 <DialogTitle className="text-base">{c.name || "Sem nome"}</DialogTitle>

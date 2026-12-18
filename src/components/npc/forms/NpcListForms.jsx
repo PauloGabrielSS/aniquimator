@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { BookOpen, Plus, Sparkles, Sword, Swords, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ function useList(setNpc, key) {
       return { ...p, [key]: list };
     });
   const add = (item) => setNpc((p) => ({ ...p, [key]: [...(p[key] || []), item] }));
-  const remove = (i) => setNpc((p) => ({ ...p, [key]: (p[key] || []).filter((_, j) => j !== i) }));
+  const remove = (i, name) => removeAt(setNpc, [key], i, name);
   const move = (i, dir) =>
     setNpc((p) => {
       const list = [...(p[key] || [])];
@@ -171,7 +172,7 @@ export function NpcAttacksForm({ npc, setNpc }) {
           return (
             <ItemCard
               key={i}
-              onRemove={() => remove(i)}
+              onRemove={() => remove(i, list[i]?.name)}
               onUp={i > 0 ? () => move(i, -1) : null}
               onDown={i < list.length - 1 ? () => move(i, 1) : null}
               preview={
@@ -271,7 +272,7 @@ export function NpcWeaponAttacksForm({ npc, setNpc }) {
         return (
           <ItemCard
             key={i}
-            onRemove={() => remove(i)}
+            onRemove={() => remove(i, list[i]?.name)}
             onUp={i > 0 ? () => move(i, -1) : null}
             onDown={i < list.length - 1 ? () => move(i, 1) : null}
             preview={
@@ -367,7 +368,7 @@ export function NpcSpellsForm({ npc, setNpc }) {
             <ItemCard
               key={i}
               accent={off ? "border-red-500/40" : undefined}
-              onRemove={() => remove(i)}
+              onRemove={() => remove(i, list[i]?.name)}
               onUp={i > 0 ? () => move(i, -1) : null}
               onDown={i < list.length - 1 ? () => move(i, 1) : null}
               preview={
@@ -441,7 +442,7 @@ export function NpcTextListForm({ npc, setNpc, field, title, icon = Sparkles, ad
     <ListShell icon={icon} title={title} count={list.length} addLabel={addLabel} onAdd={() => add({ name: "", effect: "" })} empty={empty}>
       {hint && <p className="-mt-1 text-[11px] text-muted-foreground">{hint}</p>}
       {list.map((it, i) => (
-        <ItemCard key={i} onRemove={() => remove(i)} onUp={i > 0 ? () => move(i, -1) : null} onDown={i < list.length - 1 ? () => move(i, 1) : null}>
+        <ItemCard key={i} onRemove={() => remove(i, list[i]?.name)} onUp={i > 0 ? () => move(i, -1) : null} onDown={i < list.length - 1 ? () => move(i, 1) : null}>
           <div className="mr-20 space-y-2">
             <Input value={it.name || ""} onChange={(e) => update(i, { name: e.target.value })} placeholder={namePlaceholder} className="font-semibold" />
             <Textarea rows={2} value={it.effect || ""} onChange={(e) => update(i, { effect: e.target.value })} placeholder="Efeito / descrição" />

@@ -1,4 +1,5 @@
 import { closeCharTab } from "../../libs/charTabs";
+import { removeDocs } from "@/lib/undoRemove";
 import { appUrl, goTo } from "@/lib/appUrl";
 import {
   Link as RouterLink,
@@ -14,8 +15,7 @@ import {
   where,
   doc,
   addDoc,
-  deleteDoc,
-} from "@local-db/firestore";
+  } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 
 import { firestore } from "../../firebase";
@@ -318,9 +318,9 @@ function Personal({ user }) {
 
   const deleteNpc = function (npc) {
     return function () {
-      if (window.confirm("Are you sure you want to delete?")) {
+      if (window.confirm(`Excluir ${npc.name || "este NPC"}?`)) {
         closeCharTab(`npc:${npc.id}`);
-        deleteDoc(doc(firestore, "npc-personal", npc.id));
+        removeDocs(doc(firestore, "npc-personal", npc.id), npc.name || "NPC");
       }
     };
   };

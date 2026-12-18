@@ -535,7 +535,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
         <AlertDialogContent className="tw">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {f.name || meta.title}?</AlertDialogTitle>
-            <AlertDialogDescription>O item sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
+            <AlertDialogDescription>O item sai da ficha. Dá para desfazer logo em seguida.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

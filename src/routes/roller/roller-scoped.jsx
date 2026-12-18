@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { removeDocs } from "@/lib/undoRemove";
 import { useNavigate, useParams } from "react-router-dom";
-import { addDoc, collection, deleteDoc, doc, orderBy, query, updateDoc, where } from "@local-db/firestore";
+import { addDoc, collection, doc, orderBy, query, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { CLOUD } from "@local-db/config";
@@ -131,11 +132,11 @@ function Room({ user }) {
   };
   const remove = (r) => {
     if (r.secret) setHidden((h) => h.filter((x) => x.id !== r.id));
-    else deleteDoc(doc(firestore, "rolls", r.id)).catch(fail);
+    else removeDocs(doc(firestore, "rolls", r.id), "rolagem").catch(fail);
   };
   const clear = async () => {
     if (!(await globalConfirm(`Apagar suas ${mineCount} rolagens desta sala? As dos outros ficam.`))) return;
-    Promise.all(saved.filter((r) => r.uid === user.uid).map((r) => deleteDoc(doc(firestore, "rolls", r.id)))).catch(fail);
+    removeDocs(saved.filter((r) => r.uid === user.uid).map((r) => doc(firestore, "rolls", r.id)), "suas rolagens").catch(fail);
   };
   const share = () => navigator.clipboard?.writeText(appUrl(`/roller/${scope}`)).then(() => toast.success("Link da sala copiado"), () => toast.error("Não foi possível copiar"));
 
@@ -164,7 +165,7 @@ function Room({ user }) {
                 onRoll={roll}
                 onSave={(r) => addDoc(collection(firestore, "rolls-prepared"), { uid: user.uid, scope, ...r, timestamp: new Date() }).then(() => toast.success("Rolagem guardada"), fail)}
                 prepared={prepared || []}
-                onDelete={(id) => deleteDoc(doc(firestore, "rolls-prepared", id)).catch(fail)}
+                onDelete={(id) => removeDocs(doc(firestore, "rolls-prepared", id), "rolagem guardada").catch(fail)}
                 secret={secret}
                 onSecret={setSecret}
               />

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import { Paper, Grid, TextField, Button, Divider } from "@mui/material";
 import Autocomplete from "@mui/material/Autocomplete";
@@ -1146,24 +1147,9 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
   };
 
   const handleDeleteSpell = (spellIndex) => {
-    /*console.log(
-      "spellIndex",
-      spellIndex,
-      "editingSpellClass",
-      editingSpellClass
-    );*/
-    setPlayer((prev) => ({
-      ...prev,
-      classes: prev.classes.map((cls) => {
-        if (cls.name === editingSpellClass) {
-          return {
-            ...cls,
-            spells: cls.spells.filter((_, index) => index !== spellIndex),
-          };
-        }
-        return cls;
-      }),
-    }));
+    const ci = player.classes.findIndex((cls) => cls.name === editingSpellClass);
+    const spell = player.classes[ci]?.spells?.[spellIndex];
+    if (spell) removeAt(setPlayer, ["classes", ci, "spells"], spellIndex, t(spell.name || spell.spellName || "") || "feitiço");
     closeModals();
   };
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { dismissScope } from "@/components/shell/toast";
 import { goTo } from "@/lib/appUrl";
 import { useParams, useLocation } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
@@ -99,6 +100,8 @@ export default function NpcEdit() {
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
+  // Ao sair, o "Desfazer" desta ficha não vale mais.
+  useEffect(() => () => dismissScope("sheet"), []);
   // Cada NPC aberto vira uma aba no topo.
   useEffect(() => {
     if (npc?.id) openCharTab({ type: "npc", id: npc.id, name: npc.name, img: npc.imgurl || "" });

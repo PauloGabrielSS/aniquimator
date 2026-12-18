@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { removeDocs } from "@/lib/undoRemove";
 import { closeCharTab } from "../../libs/charTabs";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
@@ -28,7 +29,6 @@ import {
   query,
   where,
   addDoc,
-  deleteDoc,
   doc,
 } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
@@ -107,11 +107,12 @@ const CombatSimEncounters = ({ user }) => {
 
     const docRef = doc(firestore, "encounters", id);
     try {
-      const live = encounters.find((x) => x.id === id)?.live;
+      const enc = encounters.find((x) => x.id === id);
+      const live = enc?.live;
       if (live) closeBattle(live.groupId, id).catch(() => {});
-      await deleteDoc(docRef);
+      // Se voltar, volta fechado para a mesa.
+      await removeDocs(docRef, enc?.name || "encontro", { restore: ({ live: _l, init: _i, turn: _t, ...d }) => d });
       closeCharTab(`combat:${id}`);
-      toast.success(t("combat_sim_encounter_deleted"));
     } catch (e) {
       console.error("Error deleting encounter:", e);
       toast.error(t("combat_sim_error_deleting_encounter"));

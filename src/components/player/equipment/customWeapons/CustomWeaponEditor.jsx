@@ -365,7 +365,7 @@ export default function CustomWeaponEditor({ open, item, onClose, onSave, onDele
         <AlertDialogContent className="tw">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {item?.name || "arma personalizada"}?</AlertDialogTitle>
-            <AlertDialogDescription>O item sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
+            <AlertDialogDescription>O item sai da ficha. Dá para desfazer logo em seguida.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

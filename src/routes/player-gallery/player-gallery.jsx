@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { removeDocs, toastUndo } from "@/lib/undoRemove";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -61,7 +62,7 @@ import {
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
 import { firestore, auth } from "../../firebase";
-import { addDoc, collection, deleteDoc, doc, query, updateDoc, where } from "@local-db/firestore";
+import { addDoc, collection, doc, query, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
@@ -250,8 +251,12 @@ export default function PlayerGallery() {
       title: `Apagar a pasta “${name}”?`,
       text: "Os personagens não são apagados: voltam para “Sem pasta”.",
       action: async () => {
-        await Promise.all(characters.filter((c) => c.folder === name).map((c) => setFolderOf(c.id, "")));
-        await Promise.all(folderDocs.filter((f) => f.name === name).map((f) => deleteDoc(doc(firestore, "pc-folders", f.id))));
+        const inside = characters.filter((c) => c.folder === name).map((c) => c.id);
+        await Promise.all(inside.map((id) => setFolderOf(id, "")));
+        const putBack = () => Promise.all(inside.map((id) => setFolderOf(id, name)));
+        const docs = folderDocs.filter((f) => f.name === name).map((f) => doc(firestore, "pc-folders", f.id));
+        if (docs.length) await removeDocs(docs, `pasta ${name}`, { onUndo: putBack });
+        else toastUndo(`pasta ${name}`, putBack);
         if (view.type === "folder" && view.name === name) setView({ type: "all" });
       },
     });
@@ -283,9 +288,9 @@ export default function PlayerGallery() {
   const remove = (c) =>
     setConfirm({
       title: `Apagar ${c.name || "este personagem"}?`,
-      text: "A ficha será apagada de vez. Se quiser guardar, exporte o JSON antes.",
+      text: "Dá para desfazer por alguns segundos. Depois disso, só com um backup: exporte o JSON antes, se quiser guardar.",
       destructive: true,
-      action: () => (closeCharTab(`pc:${c.id}`), deleteDoc(doc(firestore, "player-personal", c.id))),
+      action: () => (closeCharTab(`pc:${c.id}`), removeDocs(doc(firestore, "player-personal", c.id), c.name || "personagem")),
     });
 
   const copyLink = async (c) => {

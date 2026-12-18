@@ -4,7 +4,13 @@ import { CircleCheck, CircleAlert, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Kind = "info" | "success" | "error";
-interface Toast {
+interface Options {
+  /** Botão dentro do aviso (ex.: Desfazer). */
+  action?: { label: string; run: () => void };
+  /** Tela dona do aviso: some com ela (veja dismissScope). */
+  scope?: string;
+}
+interface Toast extends Options {
   id: number;
   text: string;
   kind: Kind;
@@ -16,15 +22,26 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
 
 /** Mostra um aviso curto no canto da tela. */
-export function toast(text: string, kind: Kind = "info", ms = 3500) {
+export function toast(text: string, kind: Kind = "info", ms = 3500, options: Options = {}) {
   const id = nextId++;
-  items = [...items.slice(-2), { id, text, kind }];
+  items = [...items.slice(-2), { id, text, kind, ...options }];
   emit();
-  window.setTimeout(() => {
-    items = items.filter((t) => t.id !== id);
-    emit();
-  }, ms);
+  schedule(id, ms);
 }
+
+const timers = new Map<number, number>();
+function dismiss(id: number) {
+  window.clearTimeout(timers.get(id));
+  timers.delete(id);
+  items = items.filter((t) => t.id !== id);
+  emit();
+}
+function schedule(id: number, ms: number) {
+  window.clearTimeout(timers.get(id));
+  timers.set(id, window.setTimeout(() => dismiss(id), ms));
+}
+/** Tira os avisos de uma tela que fechou (o Desfazer deles não valeria mais). */
+export const dismissScope = (scope: string) => items.filter((t) => t.scope === scope).forEach((t) => dismiss(t.id));
 toast.success = (text: string) => toast(text, "success");
 toast.error = (text: string) => toast(text, "error", 6000);
 
@@ -56,6 +73,8 @@ export function Toaster() {
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 420, damping: 32 }}
               data-slot="toast"
+              onPointerEnter={t.action ? () => window.clearTimeout(timers.get(t.id)) : undefined}
+              onPointerLeave={t.action ? () => schedule(t.id, 3000) : undefined}
               className="pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-popover px-3.5 py-2.5 text-sm text-popover-foreground shadow-lg"
             >
               <Icon
@@ -66,7 +85,19 @@ export function Toaster() {
                   t.kind === "info" && "text-muted-foreground"
                 )}
               />
-              <span className="leading-snug">{t.text}</span>
+              <span className="min-w-0 flex-1 break-words leading-snug">{t.text}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismiss(t.id);
+                    t.action!.run();
+                  }}
+                  className="-my-1 -mr-1.5 min-h-8 shrink-0 rounded-md px-2 font-semibold text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t.action.label}
+                </button>
+              )}
             </motion.div>
           );
         })}

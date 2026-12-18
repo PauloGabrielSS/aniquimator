@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, query, updateDoc, where } from "@local-db/firestore";
+import { removeDocs } from "@/lib/undoRemove";
+import { addDoc, collection, doc, query, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { Copy, Download, FileJson, ImageDown, MoreHorizontal, PackagePlus, Pencil, Plus, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/shell/toast";
-import { globalConfirm } from "../../utility/globalConfirm";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import useUploadJSON from "../../hooks/useUploadJSON";
 import { useTranslate } from "../../translation/translate";
@@ -38,7 +38,7 @@ export function useCreations() {
     list: (docs || []).filter((d) => d.kind === "creation" && d.item).sort((a, b) => b.createdAt - a.createdAt),
     add: (what, item) => run(addDoc(collection(firestore, "gm-tools"), { uid: user.uid, createdAt: Date.now(), kind: "creation", what, item }), "Guardado nas suas criações"),
     update: (id, item) => run(updateDoc(doc(firestore, "gm-tools", id), { item }), "Alterações salvas"),
-    remove: (id) => run(deleteDoc(doc(firestore, "gm-tools", id))),
+    remove: (id, label) => run(removeDocs(doc(firestore, "gm-tools", id), label || "criação")),
   };
 }
 
@@ -193,7 +193,7 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
     else creations.add(edit.what, item);
     close();
   };
-  const del = async (c) => (await globalConfirm(`Excluir "${nameOf(c.what, c.item, t)}" das suas criações?`)) && creations.remove(c.id);
+  const del = (c) => creations.remove(c.id, nameOf(c.what, c.item, t));
   // Um editor por tipo de item: trocar o tipo com a janela montada misturaria o estado de um com o do outro.
   const arcanum = useMemo(() => edit?.entry?.item || (edit?.rework ? { ...NEW_ARCANUM, spellType: "arcanist-rework", pulse: "", pulseDesc: "" } : { ...NEW_ARCANUM, spellType: "arcanist" }), [edit]);
 

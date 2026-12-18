@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, query, updateDoc, where } from "@local-db/firestore";
+import { removeDocs } from "@/lib/undoRemove";
+import { addDoc, collection, doc, query, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { Castle, Coins, Copy, Dices, Footprints, Gem, Lightbulb, Plus, RefreshCw, Rocket, Save, Sparkles, Trash2, Undo2, Wand2 } from "lucide-react";
@@ -44,7 +45,7 @@ function useGmDocs() {
     loading,
     add: (data) => run(addDoc(collection(firestore, "gm-tools"), { uid: user.uid, createdAt: Date.now(), ...data })),
     update: (id, patch) => run(updateDoc(doc(firestore, "gm-tools", id), patch)),
-    remove: (id) => run(deleteDoc(doc(firestore, "gm-tools", id))),
+    remove: (id, label) => run(removeDocs(doc(firestore, "gm-tools", id), label || "registro")),
   };
 }
 
@@ -156,7 +157,7 @@ function Dungeons({ gm }) {
   const list = gm.docs.filter((x) => x.kind === "dungeon").sort((a, b) => b.createdAt - a.createdAt);
   const [openId, setOpenId] = useState(null);
   const addClock = (x, name, n) => gm.update(x.id, { clocks: [...(x.clocks || []), { name, sections: n, state: Array(n).fill(false) }] });
-  const del = async (x) => (await globalConfirm(`Excluir "${x.name}"?`)) && gm.remove(x.id);
+  const del = async (x) => (await globalConfirm(`Excluir "${x.name}"?`)) && gm.remove(x.id, x.name);
   return (
     <div className="space-y-4">
       <SectionCard icon={Castle} title="Gerador de masmorras" subtitle="Na linha do Livro Básico, p. 262" action={<Button size="sm" onClick={() => setD(randomDungeon())}><Dices /> Sortear tudo</Button>}>

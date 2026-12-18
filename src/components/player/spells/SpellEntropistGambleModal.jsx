@@ -239,7 +239,7 @@ export default function SpellEntropistGambleModal({ open, onClose, onSave, onDel
         <AlertDialogContent className="tw">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {g.spellName || "a Aposta"}?</AlertDialogTitle>
-            <AlertDialogDescription>O feitiço sai da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
+            <AlertDialogDescription>O feitiço sai da ficha. Dá para desfazer logo em seguida.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

@@ -28,6 +28,7 @@ import {
   useThemeContext,
 } from "./ThemeContext";
 import BattleInbox from "./components/battle/BattleInbox";
+import CommandPalette from "./components/shell/CommandPalette";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import ErrorBoundary from "./ErrorBoundary";
 import LoginGate from "./components/auth/LoginGate";
@@ -108,6 +109,7 @@ const App = () => {
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
           <LiveBattleNotice />
+          <CommandPalette />
           <BattleInbox />
           <ErrorBoundary>
             <Routes>

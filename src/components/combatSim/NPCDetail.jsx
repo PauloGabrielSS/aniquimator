@@ -121,7 +121,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
   if (isMobile)
     return (
       <Dialog open onOpenChange={(v) => !v && onClose()}>
-        <DialogContent showCloseButton={false} className="tw flex h-[100dvh] max-h-none w-screen max-w-none flex-col gap-3 rounded-none border-0 p-3 sm:max-w-none">
+        <DialogContent bottomSheet={false} showCloseButton={false} className="tw flex h-[100dvh] max-h-none w-screen max-w-none flex-col gap-3 rounded-none border-0 p-3 sm:max-w-none">
           <DialogTitle className="sr-only">{name}</DialogTitle>
           <DialogDescription className="sr-only">Ficha, estado, rolagens e notas do NPC</DialogDescription>
           {content}

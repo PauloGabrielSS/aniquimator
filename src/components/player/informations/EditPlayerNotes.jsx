@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { ArrowLeft, Clock3, Eye, NotebookPen, Pencil, Pin, PinOff, Plus, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -170,7 +171,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
     setMobileOpen(true);
   };
   const remove = (i) => {
-    setPlayer((p) => ({ ...p, notes: (p.notes || []).filter((_, j) => j !== i) }));
+    removeAt(setPlayer, ["notes"], i, notes[i]?.name || "nota");
     setSel((s) => (s === i ? null : s > i ? s - 1 : s));
     setMobileOpen(false);
   };
@@ -375,7 +376,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                           editable={isEditMode}
                           onChange={isEditMode ? (state) => setClocks(sel, (cl) => cl.map((x, j) => (j === ci ? { ...x, state } : x))) : undefined}
                           onReset={() => setClocks(sel, (cl) => cl.map((x, j) => (j === ci ? { ...x, state: Array(x.sections).fill(false) } : x)))}
-                          onRemove={() => setClocks(sel, (cl) => cl.filter((_, j) => j !== ci))}
+                          onRemove={() => removeAt(setPlayer, ["notes", sel, "clocks"], ci, c.name || "relógio")}
                         />
                       ))}
                     </div>
@@ -401,7 +402,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
         <AlertDialogContent className="tw">
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir “{notes[askDelete]?.name || "Sem título"}”?</AlertDialogTitle>
-            <AlertDialogDescription>A nota e os relógios dela somem da ficha. Isso não pode ser desfeito.</AlertDialogDescription>
+            <AlertDialogDescription>A nota e os relógios dela somem da ficha. Dá para desfazer logo em seguida.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

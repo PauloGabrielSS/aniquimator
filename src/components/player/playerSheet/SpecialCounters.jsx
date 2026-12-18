@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { toastUndo } from "@/lib/undoRemove";
 import { Info, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,8 +45,10 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
       counterKeys: Array.from(new Set([...(prev.counterKeys || []), key])),
     }));
 
-  const remove = (c) =>
+  const remove = (c) => {
+    let gone;
     setPlayer((prev) => {
+      gone = { value: prev.counters?.[c.key], key: (prev.counterKeys || []).includes(c.key), custom: (prev.customCounters || []).find((x) => x.id === c.key) };
       const values = { ...(prev.counters || {}) };
       delete values[c.key];
       return {
@@ -55,6 +58,18 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
         customCounters: (prev.customCounters || []).filter((x) => x.id !== c.key),
       };
     });
+    toastUndo(
+      c.label || c.name || gone?.custom?.name || "contador",
+      () =>
+        setPlayer((prev) => ({
+          ...prev,
+          counters: { ...(prev.counters || {}), ...(gone.value !== undefined && { [c.key]: gone.value }) },
+          counterKeys: gone.key ? [...(prev.counterKeys || []), c.key] : prev.counterKeys || [],
+          customCounters: gone.custom ? [...(prev.customCounters || []), gone.custom] : prev.customCounters || [],
+        })),
+      "sheet"
+    );
+  };
 
   const addCustom = (e) => {
     e?.preventDefault();

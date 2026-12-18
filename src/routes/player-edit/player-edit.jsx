@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { dismissScope } from "@/components/shell/toast";
 import { useParams } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -147,6 +148,8 @@ export default function PlayerEdit() {
   useEffect(() => {
     setCharTabSection(`pc:${params.playerId}`, openTab);
   }, [params.playerId, openTab]);
+  // Ao sair, o "Desfazer" desta ficha não vale mais.
+  useEffect(() => () => dismissScope("sheet"), []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
   // Ficha completa ou compacta: lembrada neste aparelho.

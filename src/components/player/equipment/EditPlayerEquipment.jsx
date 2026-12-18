@@ -1,4 +1,5 @@
 import RareErrataNotice from "./RareErrataNotice";
+import { removeAt } from "@/lib/undoRemove";
 import React, { useRef } from "react";
 import { useTheme } from "@mui/material/styles";
 import { useTranslate } from "../../../translation/translate";
@@ -169,32 +170,15 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   };
 
   // DELETE
-  const handleDeleteWeapon = (index) => {
-    const updatedWeapons = (player.weapons || []).filter((_, i) => i !== index);
-    setPlayer({ ...player, weapons: updatedWeapons });
-  };
+  const handleDeleteWeapon = (index) => removeAt(setPlayer, ["weapons"], index, t(player.weapons?.[index]?.name || "item"));
 
-  const handleDeleteCustomWeapon = (index) => {
-    const updatedCustomWeapons = (player.customWeapons || []).filter((_, i) => i !== index);
-    setPlayer({ ...player, customWeapons: updatedCustomWeapons });
-  };
+  const handleDeleteCustomWeapon = (index) => removeAt(setPlayer, ["customWeapons"], index, t(player.customWeapons?.[index]?.name || "item"));
 
-  const handleDeleteArmor = (index) => {
-    const updatedArmors = (player.armor || []).filter((_, i) => i !== index);
-    setPlayer({ ...player, armor: updatedArmors });
-  };
+  const handleDeleteArmor = (index) => removeAt(setPlayer, ["armor"], index, t(player.armor?.[index]?.name || "item"));
 
-  const handleDeleteShield = (index) => {
-    const updatedShields = (player.shields || []).filter((_, i) => i !== index);
-    setPlayer({ ...player, shields: updatedShields });
-  };
+  const handleDeleteShield = (index) => removeAt(setPlayer, ["shields"], index, t(player.shields?.[index]?.name || "item"));
 
-  const handleDeleteAccessory = (index) => {
-    const updatedAccessories = (player.accessories || []).filter(
-      (_, i) => i !== index
-    );
-    setPlayer({ ...player, accessories: updatedAccessories });
-  };
+  const handleDeleteAccessory = (index) => removeAt(setPlayer, ["accessories"], index, t(player.accessories?.[index]?.name || "item"));
 
   // EDIT
   const handleEditWeapon = (index) => {

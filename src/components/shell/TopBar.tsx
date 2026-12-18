@@ -11,6 +11,7 @@ import { Compass,
   Swords,
   Sparkles,
   Dices,
+  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,8 @@ import NotificationBell from "./NotificationBell";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { openSearch, SEARCH_KEYS } from "./CommandPalette";
 
 export interface NavItem {
   to: string;
@@ -121,6 +124,14 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
 
         <div className={cn("flex items-center gap-1", !extra && "ml-auto")}>
           <SaveStatus />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={openSearch} aria-label="Buscar" className={cn(extra && "hidden sm:inline-flex")}>
+                <Search className="size-[18px]" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Buscar <kbd className="ml-1 rounded border border-current/30 px-1 font-sans text-[10px]">{SEARCH_KEYS}</kbd></TooltipContent>
+          </Tooltip>
           <GuestBadge />
           <ThemePanel />
           <NotificationBell />
@@ -140,6 +151,16 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                 </SheetTitle>
               </SheetHeader>
               <nav className="flex flex-col gap-0.5 p-2" aria-label="Principal">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    openSearch();
+                  }}
+                  className="mb-1 flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <Search className="size-4" /> Buscar
+                </button>
                 {NAV.map((item) => {
                   const isActive = active === item.to;
                   return (

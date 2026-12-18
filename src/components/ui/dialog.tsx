@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { useBottomSheet } from "./sheet-drag"
 
 function Dialog({
   ...props
@@ -50,21 +51,45 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  bottomSheet = true,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** No celular, sobe de baixo da tela. false mantém a janela no formato próprio. */
+  bottomSheet?: boolean
 }) {
+  const { ref, closeRef, handlers } = useBottomSheet(bottomSheet)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={ref}
         data-slot="dialog-content"
+        data-sheet={bottomSheet || undefined}
+        onInteractOutside={(e) => {
+          // Clicar num aviso (ex.: Desfazer) não fecha a janela.
+          if ((e.target as HTMLElement | null)?.closest?.('[data-slot="toast"]')) e.preventDefault()
+          onInteractOutside?.(e)
+        }}
+        {...handlers}
         className={cn(
           "fixed top-[50%] left-[50%] z-[1200] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg will-change-[opacity,scale] data-[state=open]:animate-[aq-pop-in_180ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[aq-pop-out_120ms_ease-in] outline-none sm:max-w-lg",
-          className
+          className,
+          bottomSheet &&
+            "max-sm:top-auto max-sm:bottom-[var(--kb,0px)] max-sm:left-0 max-sm:max-h-[min(90dvh,calc(100dvh-var(--kb,0px)-1rem))] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0",
+          bottomSheet && !/overflow-hidden/.test(className || "") && "max-sm:overflow-y-auto"
         )}
         {...props}
       >
+        {bottomSheet && (
+          <>
+            <span data-slot="dialog-grab" aria-hidden="true" className="absolute inset-x-0 top-0 z-10 hidden h-5 touch-none justify-center pt-2 max-sm:flex">
+              <span className="h-1 w-10 rounded-full bg-muted-foreground/35" />
+            </span>
+            <DialogPrimitive.Close ref={closeRef} tabIndex={-1} aria-hidden="true" className="hidden" />
+          </>
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

@@ -1,4 +1,5 @@
 import React from "react";
+import { removeAt } from "@/lib/undoRemove";
 import { AnimatePresence, motion } from "motion/react";
 import { Link2, Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -118,7 +119,7 @@ export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
     });
 
   const removeBond = (index) =>
-    setPlayer((p) => ({ ...p, info: { ...p.info, bonds: (p.info.bonds || []).filter((_, i) => i !== index) } }));
+    removeAt(setPlayer, ["info", "bonds"], index, player.info?.bonds?.[index]?.name || "laço");
 
   return (
     <SectionCard
