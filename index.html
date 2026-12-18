@@ -32,14 +32,15 @@
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Google Fonts -->
+    <!-- Google Fonts: com media="print" elas não seguram a página; ao chegar, valem para a tela -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Antonio:wght@400;700&family=PT+Sans+Narrow:wght@400;700&family=Inter:wght@400;500;600;700&family=Cinzel:wght@500;600;700&family=Uncial+Antiqua&display=swap"
-      rel="stylesheet"
-    />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Antonio:wght@400;700&family=PT+Sans+Narrow:wght@400;700&family=Inter:wght@400;500;600;700&family=Cinzel:wght@500;600;700&family=Uncial+Antiqua&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" media="print" onload="this.media='all'" />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Antonio:wght@400;700&family=PT+Sans+Narrow:wght@400;700&family=Inter:wght@400;500;600;700&family=Cinzel:wght@500;600;700&family=Uncial+Antiqua&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" />
+    </noscript>
     <style>
       @font-face {
         font-family: 'Fantasy';
@@ -52,6 +53,132 @@
       >Ative o JavaScript para usar o Aniquimator.</noscript
     >
     <div id="root"></div>
+    <!--
+      Abertura: o cristal do logo se forma enquanto o site carrega e vai para o lugar dele no topo.
+      Fica aqui, e não no React, para começar antes de o site baixar. Só no Início, uma vez por dia;
+      nas outras visitas o logo só brilha. Para rever: /?intro=1
+    -->
+    <style>
+      #intro { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; overflow: hidden; cursor: pointer; contain: strict; }
+      #intro .bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #1d3a33 0, #0d1b18 55%, #081210 100%); }
+      #intro .halo { position: absolute; left: 50%; top: 50%; width: 60vmax; height: 60vmax; margin: -30vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255, 236, 180, .85) 0, rgba(232, 182, 76, .35) 30%, transparent 65%); opacity: 0; transform: scale(.1); }
+      #intro svg { position: relative; width: min(46vmin, 240px); height: min(46vmin, 240px); overflow: visible; will-change: transform; }
+      #intro .ln { fill: none; stroke: #e8b64c; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: in-draw .5s cubic-bezier(.5, 0, .2, 1) .12s forwards, in-out .25s linear .95s forwards; }
+      #intro .ln.b { animation-delay: .25s, .95s; }
+      #intro .hex { stroke-width: 14; animation: in-draw .5s cubic-bezier(.5, 0, .2, 1) .28s forwards; }
+      #intro .dot { transform-origin: 256px 256px; animation: in-dot .75s ease-out both; }
+      #intro .fill { opacity: 0; animation: in-in .3s ease-out .65s forwards; }
+      #intro .sh { opacity: 0; animation: in-shard .38s cubic-bezier(.2, .8, .2, 1) .62s forwards; }
+      #intro .gem { opacity: 0; animation: in-in .01s linear 1s forwards; }
+      #intro .flash { opacity: 0; transform-origin: 256px 256px; animation: in-flash .4s ease-out .96s both; }
+      #intro .wait { animation: in-wait 1.4s ease-in-out 1.5s infinite alternate; transform-origin: 256px 256px; }
+      #intro.soft * { animation: none !important; }
+      #intro.soft .ln:not(.hex), #intro.soft .dot, #intro.soft .flash, #intro.soft .sh { display: none; }
+      #intro.soft .hex { stroke-dashoffset: 0; }
+      #intro.soft .fill, #intro.soft .gem { opacity: 1; }
+      @keyframes in-draw { to { stroke-dashoffset: 0; } }
+      @keyframes in-out { to { opacity: 0; } }
+      @keyframes in-in { to { opacity: 1; } }
+      @keyframes in-dot { 0% { opacity: 0; transform: scale(0); } 35% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0; transform: scale(.6); } }
+      @keyframes in-shard { from { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } to { opacity: 1; transform: none; } }
+      @keyframes in-flash { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
+      @keyframes in-wait { to { opacity: .72; } }
+      @keyframes in-glint { 0%, 100% { filter: none; } 45% { filter: brightness(1.45) drop-shadow(0 0 7px #e8b64c); } }
+      html.intro-on #root img[src="/aniquimator-emblem.svg"] { opacity: 0; }
+      html.intro-glint #root img[src="/aniquimator-emblem.svg"] { animation: in-glint .6s ease-in-out .15s; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var again = /[?&]intro=1\b/.test(location.search);
+          // Só no Início: quem abre ficha, combate ou convite (ou volta do login) vai direto.
+          if (location.pathname !== "/" || !/^#?\/?$/.test(location.hash) || (location.search && !again) || document.hidden) return;
+          var level = "full", today = new Date().toDateString(), seen = null;
+          try {
+            level = localStorage.getItem("aniq:motion") || "full";
+            seen = localStorage.getItem("aniq.intro");
+            localStorage.setItem("aniq.intro", today);
+          } catch (e) {
+            seen = today; // sem armazenamento apareceria sempre
+          }
+          if (level === "off" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+          var html = document.documentElement, soft = level === "soft";
+          if (seen === today && !again) {
+            if (!soft) html.classList.add("intro-glint");
+            return;
+          }
+          var box = document.createElement("div");
+          box.id = "intro";
+          box.setAttribute("aria-hidden", "true");
+          if (soft) box.className = "soft";
+          var gem = '<path d="M256 110 330 220 256 402 182 220Z" fill="url(#in-gold)"/><path d="M256 110V402L182 220Z" fill="url(#in-facet)" opacity=".85"/><path d="M182 220H330" stroke="#8a5d17" stroke-width="5" opacity=".6"/><path d="M256 110V402" stroke="#8a5d17" stroke-width="3" opacity=".35"/>';
+          var shard = function (id, x, y, r) {
+            return '<g class="sh" style="--x:' + x + "px;--y:" + y + "px;--r:" + r + 'deg;transform-origin:256px 220px"><g clip-path="url(#in-' + id + ')">' + gem + "</g></g>";
+          };
+          box.innerHTML =
+            '<div class="bg"></div><div class="halo"></div><svg viewBox="0 0 512 512"><defs>' +
+            '<linearGradient id="in-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3f7a6a"/><stop offset="1" stop-color="#1b3530"/></linearGradient>' +
+            '<linearGradient id="in-gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe7a3"/><stop offset=".55" stop-color="#e8b64c"/><stop offset="1" stop-color="#b9822a"/></linearGradient>' +
+            '<linearGradient id="in-facet"><stop stop-color="#fff6d6"/><stop offset="1" stop-color="#f0c868"/></linearGradient>' +
+            '<radialGradient id="in-glow"><stop stop-color="#fffbe9"/><stop offset=".35" stop-color="#ffe7a3" stop-opacity=".8"/><stop offset="1" stop-color="#e8b64c" stop-opacity="0"/></radialGradient>' +
+            '<clipPath id="in-a"><path d="M0 0H256V220H0Z"/></clipPath><clipPath id="in-b"><path d="M256 0H512V220H256Z"/></clipPath><clipPath id="in-c"><path d="M0 220H256V512H0Z"/></clipPath><clipPath id="in-d"><path d="M256 220H512V512H256Z"/></clipPath></defs>' +
+            '<g class="wait"><circle class="ln" pathLength="1" cx="256" cy="256" r="300" stroke-width="4"/><circle class="ln b" pathLength="1" cx="256" cy="256" r="276" stroke-width="2"/>' +
+            '<g stroke-width="3"><path class="ln" pathLength="1" d="M256 256V22"/><path class="ln" pathLength="1" d="M256 256 459 139"/><path class="ln" pathLength="1" d="M256 256 459 373"/><path class="ln" pathLength="1" d="M256 256V490"/><path class="ln" pathLength="1" d="M256 256 53 373"/><path class="ln" pathLength="1" d="M256 256 53 139"/>' +
+            '<path class="ln b" pathLength="1" d="M256 22 459 373H53Z"/><path class="ln b" pathLength="1" d="M256 490 53 139H459Z"/></g>' +
+            '<path class="fill" d="M256 22 459 139V373L256 490 53 373V139Z" fill="url(#in-bg)"/><path class="ln hex" pathLength="1" d="M256 22 459 139V373L256 490 53 373V139Z"/>' +
+            '<path class="fill" d="M256 66 421 161V351L256 446 91 351V161Z" fill="none" stroke="#9fd3c3" stroke-opacity=".35" stroke-width="4"/>' +
+            shard("a", -150, -120, -50) + shard("b", 150, -120, 50) + shard("c", -130, 160, 40) + shard("d", 130, 160, -40) +
+            '<g class="gem">' + gem + '<path d="M352 132l8 22 22 8-22 8-8 22-8-22-22-8 22-8Z" fill="#fff4cf"/><path d="M150 300l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="#cfeee4"/><circle cx="370" cy="318" r="7" fill="#cfeee4"/></g>' +
+            '<circle class="dot" cx="256" cy="256" r="70" fill="url(#in-glow)"/><circle class="flash" cx="256" cy="256" r="300" fill="url(#in-glow)"/></g></svg>';
+          document.body.appendChild(box);
+          html.classList.add("intro-on");
+          var start = performance.now(), left = false;
+          var done = function () {
+            html.classList.remove("intro-on");
+            box.remove();
+            removeEventListener("keydown", skip, true);
+          };
+          var fade = function (ms) {
+            html.classList.remove("intro-on");
+            box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" });
+            setTimeout(done, ms);
+          };
+          var skip = function () {
+            if (left) return;
+            left = true;
+            fade(160);
+          };
+          /** O logo da abertura pousa no logo da página (topo do site ou tela de entrada). */
+          var land = function (logo) {
+            var svg = box.querySelector("svg"), a = svg.getBoundingClientRect(), b = logo.getBoundingClientRect();
+            var to = "translate(" + (b.left + b.width / 2 - a.left - a.width / 2) + "px," + (b.top + b.height / 2 - a.top - a.height / 2) + "px) scale(" + b.width / a.width + ")";
+            var keep = { duration: 480, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" };
+            svg.animate([{ transform: "none" }, { transform: to }], keep);
+            box.querySelector(".bg").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+            box.querySelector(".halo").animate([{ opacity: 0, transform: "scale(.1)" }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: "scale(2.2)" }], { duration: 480, easing: "ease-out" });
+            box.style.pointerEvents = "none";
+            setTimeout(done, 490);
+          };
+          var look = function () {
+            if (left) return;
+            var past = performance.now() - start, logo = document.querySelector('#root img[src="/aniquimator-emblem.svg"]');
+            if (past > (soft ? 450 : 1120) && logo && logo.complete && logo.getBoundingClientRect().width) {
+              left = true;
+              if (soft) fade(350);
+              else land(logo);
+            } else if (past > 5000) skip(); // conexão lenta: não prende ninguém aqui
+            else setTimeout(look, 40);
+          };
+          box.addEventListener("click", skip);
+          addEventListener("keydown", skip, true);
+          look();
+        } catch (e) {
+          document.documentElement.classList.remove("intro-on");
+          var el = document.getElementById("intro");
+          if (el) el.remove();
+        }
+      })();
+    </script>
     <script type="module" src="/src/index.jsx"></script>
     <!--
       This HTML file is a template.
