@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import RollVerdict from "@/components/shell/RollVerdict";
 import OpportunityButton from "./Opportunity";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
@@ -422,15 +423,9 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula }) {
                   className="space-y-3"
                 >
                   {tone && (
-                    <div
-                      className={cn(
-                        "rounded-xl px-3 py-2 text-center text-sm font-bold tracking-wide",
-                        tone === "success" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                      )}
-                    >
-                      {tone === "success" ? "SUCESSO CRÍTICO!" : "FALHA CRÍTICA!"}
-                    <OpportunityButton fail={tone === "fail"} />
-                    </div>
+                    <RollVerdict crit={tone === "success"} fumble={tone === "fail"}>
+                      <OpportunityButton fail={tone === "fail"} />
+                    </RollVerdict>
                   )}
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-xl border p-3">

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useMotionLevel } from "@/lib/motionPref";
 import Confetti from "react-confetti";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
@@ -210,10 +211,27 @@ function StatBox({ icon: Icon, label, tone, children, footer }) {
   );
 }
 
+/** O número antigo sai e o novo entra, com um anel dourado se abrindo. */
+function LevelBurst({ level }) {
+  const full = useMotionLevel() === "full";
+  return (
+    <div aria-hidden="true" className="relative mx-auto mt-2 grid size-28 place-items-center">
+      {full &&
+        [0, 0.18, 0.36].map((delay) => (
+          <motion.span key={delay} className="absolute inset-0 rounded-full border-2 border-amber-400" initial={{ scale: 0.6, opacity: 0.9 }} animate={{ scale: 1.7, opacity: 0 }} transition={{ duration: 1.1, delay: 0.45 + delay, ease: "easeOut" }} />
+        ))}
+      <span className="aq-crit absolute inset-2 rounded-full border-2 border-amber-500/70" />
+      <motion.span className="absolute text-4xl font-black tabular-nums text-muted-foreground" initial={{ opacity: full ? 1 : 0, y: 0 }} animate={{ opacity: 0, y: -26 }} transition={{ duration: 0.35, delay: 0.35 }}>{level - 1}</motion.span>
+      <motion.span className="absolute text-5xl font-black tabular-nums text-amber-700 dark:text-amber-200" initial={{ opacity: 0, y: 26, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 13, delay: full ? 0.5 : 0 }}>{level}</motion.span>
+    </div>
+  );
+}
+
 export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, isEditMode }) {
   const info = player.info || {};
   const [levelUpOpen, setLevelUpOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const motionNow = useMotionLevel();
 
   const setInfo = (key, value) => setPlayer((p) => ({ ...p, info: { ...p.info, [key]: value } }));
 
@@ -235,6 +253,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
     updateMaxStats?.();
     setLevelUpOpen(false);
     setCelebrate(true);
+    if (motionNow !== "off") navigator.vibrate?.([40, 60, 40, 60, 140]);
   };
   const newLevel = player.lvl;
 
@@ -369,9 +388,10 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
 
       <Dialog open={celebrate} onOpenChange={setCelebrate}>
         <DialogContent className="tw sm:max-w-lg">
+          <LevelBurst level={newLevel} />
           <DialogHeader>
-            <DialogTitle>Nível {newLevel} alcançado!</DialogTitle>
-            <DialogDescription>O que muda ao subir de nível:</DialogDescription>
+            <DialogTitle className="text-center text-xl">Nível {newLevel} alcançado!</DialogTitle>
+            <DialogDescription className="text-center">{player.name ? `${player.name} ficou mais forte. ` : ""}O que muda:</DialogDescription>
           </DialogHeader>
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
             <li>Você pode trocar a <b>Identidade</b> e/ou o <b>Tema</b>.</li>
@@ -392,7 +412,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {celebrate && <Confetti recycle={false} numberOfPieces={350} style={{ position: "fixed", inset: 0, zIndex: 1300, pointerEvents: "none" }} />}
+      {celebrate && motionNow === "full" && <Confetti recycle={false} numberOfPieces={350} style={{ position: "fixed", inset: 0, zIndex: 1300, pointerEvents: "none" }} />}
     </div>
   );
 }

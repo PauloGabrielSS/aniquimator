@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from "react";
+import RollVerdict from "@/components/shell/RollVerdict";
+import RitualDetailsDialog from "./RitualDetailsDialog";
+import { AREA_EXAMPLES, POWER_EXAMPLES } from "../../../libs/ritualDetails";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
+import { BookOpen, Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -118,6 +121,12 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const [alt, setAlt] = useState(false);
   const [useMp, setUseMp] = useState(true);
   const [roll, setRoll] = useState(null);
+  const [details, setDetails] = useState(null); // disciplina com a explicação aberta
+  // Domínios dos Arcanos vinculados: é o que o Arcanismo pode fazer.
+  const arcana = useMemo(
+    () => (player.classes || []).flatMap((c) => c.spells || []).filter((s) => /^arcanist/.test(s.spellType || "") && s.domain).map((s) => ({ name: s.name, domain: s.domain })),
+    [player.classes]
+  );
 
   if (!list.length) return null;
   const d = list.find((x) => x.key === disc) || list[0];
@@ -141,7 +150,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
     if (can && useMp) {
       setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - pm) } } }));
     }
-    setRoll({ d1, d2, s1, s2, bonus, total, crit, fumble, ok: !fumble && (crit || total >= nd), nd, pm: can && useMp ? pm : 0 });
+    setRoll({ at: Date.now(), d1, d2, s1, s2, bonus, total, crit, fumble, ok: !fumble && (crit || total >= nd), nd, pm: can && useMp ? pm : 0 });
   };
   const newClock = () => {
     setClockSections && setClockSections(clock);
@@ -159,13 +168,8 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               const on = x.key === d.key;
               const at = x.key === "chimerism" && alt ? DISCIPLINES.chimerism.alt : x.attrs;
               return (
-                <button
-                  key={x.key}
-                  type="button"
-                  onClick={() => setDisc(x.key)}
-                  className={cn("flex flex-col gap-1 rounded-xl border p-3 text-left transition-colors", on ? "border-2" : "hover:bg-muted/60")}
-                  style={on ? { borderColor: x.tone, background: x.tone + "14" } : undefined}
-                >
+                <div key={x.key} className={cn("flex flex-col rounded-xl border transition-colors", on ? "border-2" : "hover:bg-muted/60")} style={on ? { borderColor: x.tone, background: x.tone + "14" } : undefined}>
+                <button type="button" aria-pressed={on} onClick={() => setDisc(x.key)} className="flex flex-1 flex-col gap-1 rounded-xl p-3 pb-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="flex items-center gap-2">
                     <Sparkles className="size-4" style={{ color: x.tone }} />
                     <span className="font-bold">{x.label}</span>
@@ -181,9 +185,27 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                     ))}
                   </span>
                 </button>
+                <button type="button" onClick={() => setDetails(x.key)} className="flex min-h-9 items-center gap-1.5 self-start rounded-lg px-3 pb-1 text-xs font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  <BookOpen className="size-3.5" /> Detalhes e exemplos
+                </button>
+                </div>
               );
             })}
           </div>
+          <RitualDetailsDialog
+            disc={list.find((x) => x.key === details)}
+            attrs={details ? DISCIPLINES[details].attrs.map(short).join(" + ") + (details === "chimerism" ? "】 ou 【VIG + VON" : "") : ""}
+            arcana={arcana}
+            powers={RITUAL_POWERS}
+            areas={RITUAL_AREAS}
+            onClose={() => setDetails(null)}
+            onUse={(e) => {
+              setDisc(details);
+              setPower(e.power);
+              if (e.area) setArea(e.area);
+              setDetails(null);
+            }}
+          />
           {d.key === "chimerism" && (
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={alt} onChange={(e) => setAlt(e.target.checked)} /> Quimerismo com 【VIG + VON】 (escolha feita ao adquirir o poder)
@@ -204,7 +226,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 </>
               )}
             />
-            <p className="text-[11px] text-muted-foreground">Ex.: {P.ex}.</p>
+            <p className="m-0 text-xs text-muted-foreground">Ex.: {POWER_EXAMPLES[power].join(", ")}.</p>
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Área</span>
@@ -219,7 +241,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 </>
               )}
             />
-            <p className="text-[11px] text-muted-foreground">Ex.: {A.ex}.</p>
+            <p className="m-0 text-xs text-muted-foreground">Ex.: {AREA_EXAMPLES[area].join(", ")}.</p>
           </div>
 
           {/* Redutores */}
@@ -294,11 +316,11 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 </b>{" "}
                 {roll.ok ? "O ritual tem o efeito desejado." : "O mestre descreve como o efeito se distorce de forma catastrófica."}
                 {roll.pm ? <span className="ml-1 text-xs text-sky-600 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
-                {(roll.crit || roll.fumble) && <OpportunityButton fail={roll.fumble} />}
               </div>
               <button type="button" onClick={() => setRoll(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
                 <RotateCcw className="size-4" />
               </button>
+              <RollVerdict key={`${roll.d1}-${roll.d2}-${roll.at}`} crit={roll.crit} fumble={roll.fumble} className="w-full"><OpportunityButton fail={roll.fumble} /></RollVerdict>
             </div>
           )}
 

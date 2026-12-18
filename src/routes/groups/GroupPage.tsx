@@ -2,6 +2,7 @@ import * as React from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
 import {
+  ChevronDown,
   Check,
   Copy,
   Crown,
@@ -334,6 +335,11 @@ export default function GroupPage() {
   const [mine = []] = useCollectionData(mineQuery) as [Character[] | undefined, boolean];
 
   const [sharing, setSharing] = React.useState(false);
+  const [effectsOpen, setEffectsOpenState] = React.useState(() => localStorage.getItem("aniq.tableEffects") !== "0");
+  const setEffectsOpen = (v: boolean) => {
+    setEffectsOpenState(v);
+    localStorage.setItem("aniq.tableEffects", v ? "1" : "0");
+  };
   const [email, setEmail] = React.useState("");
   const [inviting, setInviting] = React.useState(false);
   const [fields, setFields] = React.useState<GroupFields | null>(null);
@@ -559,10 +565,14 @@ export default function GroupPage() {
           )}
           {effects.length > 0 && (
             <section className="mb-4 rounded-2xl border bg-card p-4">
-              <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                <Sparkles className="size-4 text-primary" /> Efeitos ativos na mesa
+              <h2 className="m-0 text-sm font-semibold">
+                <button type="button" aria-expanded={effectsOpen} onClick={() => setEffectsOpen(!effectsOpen)} className="flex min-h-8 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Sparkles className="size-4 text-primary" /> Efeitos ativos na mesa
+                  <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{effects.length}</span>
+                  <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", effectsOpen && "rotate-180")} />
+                </button>
               </h2>
-              <ul className="flex flex-col gap-1.5">
+              {effectsOpen && <ul className="mt-2 flex flex-col gap-1.5">
                 {effects.map((e) => {
                   const can = group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid;
                   return (
@@ -595,7 +605,7 @@ export default function GroupPage() {
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
             </section>
           )}
           {charsLoading && !allChars.length ? (

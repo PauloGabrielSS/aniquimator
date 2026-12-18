@@ -189,6 +189,7 @@ function Personal({ user }) {
       const data = Object.assign({}, npc);
       data.uid = user.uid;
       delete data.id;
+      delete data.folder; // pasta é de quem criou
       data.published = false;
 
       const ref = collection(firestore, "npc-personal");

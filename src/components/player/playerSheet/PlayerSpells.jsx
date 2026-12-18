@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
@@ -226,9 +227,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             <span className="text-[10px] font-bold uppercase text-muted-foreground">RA</span>
             <span className="text-2xl font-bold tabular-nums">{result.hr}</span>
           </div>
-          {result.crit && <span className="ml-auto rounded-full bg-amber-400 px-3 py-1 text-sm font-black uppercase text-black">Sucesso crítico!</span>}
-          {result.fumble && <span className="ml-auto rounded-full bg-red-600 px-3 py-1 text-sm font-black uppercase text-white">Falha crítica!</span>}
-          {(result.crit || result.fumble) && <OpportunityButton fail={result.fumble} className="w-full" />}
+          <RollVerdict key={result.total + "-" + result.d1} crit={result.crit} fumble={result.fumble} className="w-full">
+            <OpportunityButton fail={result.fumble} />
+          </RollVerdict>
         </div>
       )}
       {result?.kind === "cast" && (

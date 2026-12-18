@@ -1,14 +1,6 @@
 import React, { useMemo } from "react";
 import { motion } from "motion/react";
-import { Copy, Crown, FileJson, Globe, MoreHorizontal, Pencil, Share2, Skull, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Crown, Folder, Globe, Skull } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
@@ -39,7 +31,7 @@ const safe = (fn, npc) => {
 };
 
 /** Cartão compacto de NPC (lista da aba NPC's). */
-export default function NpcCard({ npc, index = 0, onOpen, onCopy, onDelete, onShare, onExport }) {
+export default function NpcCard({ npc, index = 0, onOpen, menu, folder }) {
   const { t } = useTranslate();
   const stats = useMemo(() => {
     const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
@@ -58,11 +50,10 @@ export default function NpcCard({ npc, index = 0, onOpen, onCopy, onDelete, onSh
 
   return (
     <motion.article
-      layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.02 }}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Editar ${npc.name}`} />
 
@@ -88,6 +79,11 @@ export default function NpcCard({ npc, index = 0, onOpen, onCopy, onDelete, onSh
             {t(npc.species || "Beast")} · {t(RANK_LABEL[npc.rank || "soldier"] || "Soldier")}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {folder && (
+              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md border px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                <Folder className="size-3 shrink-0" /> {folder}
+              </span>
+            )}
             {champion && (
               <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                 <Crown className="size-3" /> {npc.villain ? t(`${npc.villain}_villain`) : "Campeão"}
@@ -104,31 +100,7 @@ export default function NpcCard({ npc, index = 0, onOpen, onCopy, onDelete, onSh
           </div>
         </div>
         <div className="pointer-events-auto relative z-10 -mr-1 -mt-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Mais ações">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onSelect={onOpen}>
-                <Pencil /> Editar
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onCopy}>
-                <Copy /> Duplicar
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onShare}>
-                <Share2 /> Copiar link
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onExport}>
-                <FileJson /> Exportar JSON
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                <Trash2 /> Excluir
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {menu}
         </div>
       </div>
 

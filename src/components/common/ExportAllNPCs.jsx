@@ -1,90 +1,51 @@
-import { useState } from "react";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  CircularProgress,
-} from "@mui/material";
+import React, { useState } from "react";
 import JSZip from "jszip";
+import { FileArchive, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import useDownload from "../../hooks/useDownload";
-import { useTranslate } from "../../translation/translate";
-import { Download } from "@mui/icons-material";
 
-function ExportAllNPCs({ npcs }) {
+/** Baixa os NPCs da lista (com os filtros e a pasta atuais) num .zip, um JSON por NPC. */
+export default function ExportAllNPCs({ npcs = [] }) {
   const [open, setOpen] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [download] = useDownload();
-  const { t } = useTranslate();
+  const n = npcs.length;
 
-  const handleOpen = () => setOpen(true);
-  const handleClose = () => {
-    if (!isExporting) setOpen(false);
-  };
-
-  const handleExport = async () => {
-    setIsExporting(true);
-    const zip = new JSZip();
-    npcs.forEach((npc) => {
-      const jsonData = JSON.stringify(npc, null, 2);
-      zip.file(`${npc.name.replace(/\s/g, "_").toLowerCase()}.json`, jsonData);
-    });
-
-    const zipBlob = await zip.generateAsync({ type: "blob" });
-    const zipUrl = URL.createObjectURL(zipBlob);
-    download(zipUrl, "npcs.zip");
-    setIsExporting(false);
-    handleClose();
+  const run = async () => {
+    setBusy(true);
+    try {
+      const zip = new JSZip();
+      const used = {};
+      npcs.forEach((npc) => {
+        const base = (npc.name || "npc").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "_").toLowerCase() || "npc";
+        used[base] = (used[base] || 0) + 1; // dois NPCs com o mesmo nome não se sobrescrevem
+        zip.file(`${base}${used[base] > 1 ? `_${used[base]}` : ""}.json`, JSON.stringify(npc, null, 2));
+      });
+      download(URL.createObjectURL(await zip.generateAsync({ type: "blob" })), "npcs.zip");
+      setOpen(false);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <>
-      <Button
-        variant="outlined"
-        color="primary"
-        onClick={handleOpen}
-        fullWidth
-        disabled={!npcs || npcs.length === 0}
-        startIcon={<Download />}
-      >
-        {t("export_npcs_button")}
+      <Button variant="outline" disabled={!n} onClick={() => setOpen(true)}>
+        <FileArchive /> Exportar lista
       </Button>
-      <Dialog open={open} onClose={handleClose}>
-        <DialogTitle variant="h3">
-          {t("export_all_npcs_dialog_title")}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {t("export_all_npcs_dialog_text")}
-          </DialogContentText>
+      <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>
+        <DialogContent className="tw sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Exportar {n} {n === 1 ? "NPC" : "NPCs"}?</DialogTitle>
+            <DialogDescription>Baixa um arquivo .zip com um JSON para cada NPC que aparece na lista agora, com a pasta e os filtros escolhidos.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button disabled={busy} onClick={run}>{busy && <Loader2 className="animate-spin" />} Exportar</Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button
-            variant="contained"
-            onClick={handleClose}
-            color="secondary"
-            disabled={isExporting}
-          >
-            {t("Cancel")}
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleExport}
-            color="primary"
-            autoFocus
-            disabled={isExporting}
-            endIcon={
-              isExporting && <CircularProgress size={20} color="secondary" />
-            }
-          >
-            {isExporting ? t("exporting_loading_label") : t("Export")}
-          </Button>
-        </DialogActions>
       </Dialog>
     </>
   );
 }
-
-export default ExportAllNPCs;

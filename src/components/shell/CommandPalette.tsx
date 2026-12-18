@@ -79,7 +79,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       ...[...new Map(table.map((x) => [x.key, x])).values()],
       ...(npcs || []).map((n: any): Item => ({
         key: `npc:${n.id}`, section: "NPCs", label: n.name || "Sem nome", hint: [`Nível ${n.lvl ?? 5}`, t(n.species || "")].filter(Boolean).join(" · "), to: `/npc-gallery/${n.id}`, icon: Skull, img: n.imgurl,
-        extra: [t(n.rank || ""), n.traits, ...(n.tags || []).map((x: any) => x?.name)].join(" "),
+        extra: [t(n.rank || ""), n.traits, n.folder, ...(n.tags || []).map((x: any) => x?.name)].join(" "),
       })),
       ...(encs || []).map((e: any): Item => ({ key: `combat:${e.id}`, section: "Combates", label: e.name || "Encontro sem nome", hint: e.live ? "Aberto para a mesa" : `Rodada ${e.round || 1}`, to: `/combat-sim/${e.id}`, icon: Swords })),
       ...groups.map((g): Item => ({ key: `group:${g.id}`, section: "Grupos", label: g.name, hint: g.isOwner ? "Você é o mestre" : "Jogador", to: `/groups/${g.id}`, icon: UsersRound, img: g.image })),

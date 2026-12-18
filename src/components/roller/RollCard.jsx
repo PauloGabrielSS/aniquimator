@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import RollVerdict from "@/components/shell/RollVerdict";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { EyeOff, RotateCcw, Trash2 } from "lucide-react";
@@ -52,7 +53,7 @@ export default function RollCard({ roll, mine, big, now, onReroll, onRemove }) {
       layout={reduce ? false : "position"}
       initial={reduce ? false : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cn("rounded-2xl border bg-card p-3", big && "p-4", tone === "crit" && "border-emerald-500/60 bg-emerald-500/10", tone === "fumble" && "border-rose-500/60 bg-rose-500/10", roll.secret && "border-dashed")}
+      className={cn("rounded-2xl border bg-card p-3", big && "p-4", tone === "crit" && "border-amber-500/60 bg-amber-500/10", tone === "fumble" && "border-rose-500/60 bg-rose-500/10", roll.secret && "border-dashed")}
     >
       <div className="flex items-start gap-2">
         <p className="m-0 min-w-0 flex-1 break-words text-sm">
@@ -86,11 +87,11 @@ export default function RollCard({ roll, mine, big, now, onReroll, onRemove }) {
       </div>
       {!spinning && (r.crit || r.fumble || r.dl > 0) && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
-          {r.crit && <span className="text-emerald-700 dark:text-emerald-300">Sucesso crítico</span>}
-          {r.fumble && <span className="text-rose-700 dark:text-rose-300">Falha crítica</span>}
+          {big && <RollVerdict crit={r.crit} fumble={r.fumble} live={Date.now() - lastMs < 4000} feel={mine} className="w-full"><OpportunityButton fail={r.fumble} /></RollVerdict>}
+          {!big && r.crit && <span className="text-amber-700 dark:text-amber-300">Sucesso crítico</span>}
+          {!big && r.fumble && <span className="text-rose-700 dark:text-rose-300">Falha crítica</span>}
           {r.dl > 0 && !r.crit && !r.fumble && <span className={r.success ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}>{r.success ? "Passou" : "Não passou"} na ND {r.dl}</span>}
           {r.dl > 0 && (r.crit || r.fumble) && <span className="font-normal text-muted-foreground">ND {r.dl}</span>}
-          {big && (r.crit || r.fumble) && <OpportunityButton fail={r.fumble} className="w-full" />}
         </div>
       )}
       {mine && pick.length > 0 && (

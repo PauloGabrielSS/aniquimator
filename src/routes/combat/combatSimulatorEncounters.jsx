@@ -11,16 +11,10 @@ import { toast } from "@/components/shell/toast";
 import { Button as UIButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiquidButton } from "@/components/ui/liquid-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { CardContext, CardMenu } from "@/components/shell/CardMenu";
 import { cn } from "@/lib/utils";
-import { motion } from "motion/react";
-import { Clock3, Copy, MoreHorizontal, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Clock3, Copy, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2 } from "lucide-react";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
@@ -166,6 +160,15 @@ const CombatSimEncounters = ({ user }) => {
     }
   };
 
+  const menuOf = (enc) => (K) => (
+    <>
+      <K.Item onSelect={() => handleNavigateToEncounter(enc.id)}><Play /> Abrir</K.Item>
+      <K.Item disabled={full} onSelect={() => duplicate(enc)}><Copy /> Duplicar</K.Item>
+      <K.Sep />
+      <K.Item variant="destructive" onSelect={() => handleDeleteEncounter(enc.id)}><Trash2 /> Excluir</K.Item>
+    </>
+  );
+
   return (
     <div className="tw mx-auto max-w-6xl px-1 py-2">
       <PageHeader
@@ -251,18 +254,16 @@ const CombatSimEncounters = ({ user }) => {
       ) : !sorted.length ? (
         <p className="rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">Nenhum encontro com esse nome.</p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {sorted.map((enc, i) => (
-            <EncounterTile
-              key={enc.id}
-              enc={enc}
-              index={i}
-              npcsById={npcsById}
-              onOpen={() => handleNavigateToEncounter(enc.id)}
-              onDelete={() => handleDeleteEncounter(enc.id)}
-              onDuplicate={full ? null : () => duplicate(enc)}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence initial={false} mode="popLayout">
+            {sorted.map((enc, i) => (
+              <motion.div key={enc.id} layout exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 420, damping: 36 }}>
+                <CardContext items={menuOf(enc)}>
+                  <EncounterTile enc={enc} index={i} npcsById={npcsById} onOpen={() => handleNavigateToEncounter(enc.id)} menu={<CardMenu items={menuOf(enc)} />} />
+                </CardContext>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       )}
 
@@ -283,7 +284,7 @@ const ago = (iso) => {
 };
 
 /** Cartão de encontro: rodada, NPCs (vivos/derrotados), relógios, notas e ações. */
-function EncounterTile({ enc, index, npcsById, onOpen, onDelete, onDuplicate }) {
+function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
   const list = Array.isArray(enc.selectedNPCs) ? enc.selectedNPCs : [];
   const npcs = list.map((n) => ({ ...n, data: npcsById[n.id] }));
   const down = npcs.filter((n) => typeof n.combatStats?.currentHp === "number" && n.combatStats.currentHp <= 0).length;
@@ -294,7 +295,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, onDelete, onDuplicate }) 
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.03 }}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Abrir ${enc.name}`} />
       <header data-slot="encounter-head" className="pointer-events-none flex items-start gap-2 border-b bg-primary/10 px-3 py-2.5">
@@ -304,25 +305,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, onDelete, onDuplicate }) 
         </div>
         <span className="shrink-0 rounded-lg bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground tabular-nums">Rodada {enc.round || 1}</span>
         <div className="pointer-events-auto relative z-10 -mr-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <UIButton variant="ghost" size="icon-sm" aria-label="Mais ações">
-                <MoreHorizontal />
-              </UIButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem onSelect={onOpen}>
-                <Play /> Abrir
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onDuplicate?.()} disabled={!onDuplicate}>
-                <Copy /> Duplicar
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                <Trash2 /> Excluir
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {menu}
         </div>
       </header>
       <div className="pointer-events-none flex flex-1 flex-col gap-3 p-3">

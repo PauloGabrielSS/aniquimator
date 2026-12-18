@@ -30,6 +30,9 @@ import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
 import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
 import NpcSheet from "../../components/npc/NpcSheet";
 import PageHeader from "@/components/shell/PageHeader";
+import { AnimatePresence, motion } from "motion/react";
+import { CardContext, CardMenu } from "@/components/shell/CardMenu";
+import { FolderMenu, FolderRail, FolderStrip, FolderTitle, dragTypeOf, useFolders } from "@/components/shell/Folders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -91,10 +94,23 @@ export default function NpcGallery() {
   );
 }
 
+const NONE = [];
+
 function Personal({ user }) {
   const { t } = useTranslate();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const personalRef = collection(firestore, "npc-personal");
+  const personalQuery = query(
+    personalRef,
+    where("uid", "==", user.uid),
+    orderBy("lvl", "asc"),
+    orderBy("name", "asc")
+  );
+  const [personalList, loading, err] = useCollectionData(personalQuery, {
+    idField: "id",
+  });
 
   const [searchParams] = useSearchParams();
 
@@ -122,20 +138,10 @@ function Personal({ user }) {
       /* opcional */
     }
   };
+  const F = useFolders({ user, kind: "npc", items: personalList || NONE });
   const [filteredParams, setFilteredParams] = useState(location.search || "");
 
   const fileInputRef = useRef(null);
-
-  const personalRef = collection(firestore, "npc-personal");
-  const personalQuery = query(
-    personalRef,
-    where("uid", "==", user.uid),
-    orderBy("lvl", "asc"),
-    orderBy("name", "asc")
-  );
-  const [personalList, loading, err] = useCollectionData(personalQuery, {
-    idField: "id",
-  });
 
   const tagCounts = personalList
     ? personalList.reduce((accumulator, npc) => {
@@ -242,34 +248,8 @@ function Personal({ user }) {
   // Cria a partir do assistente e abre o editor do NPC novo.
   const createNpc = async (npcData) => {
     const ref = collection(firestore, "npc-personal");
-    const res = await addDoc(ref, { ...npcData, uid: user.uid });
+    const res = await addDoc(ref, { ...npcData, uid: user.uid, ...(F.current && { folder: F.current }) });
     if (res?.id) goTo(`/npc-gallery/${res.id}`);
-  };
-
-  const addNpc = async function () {
-    const data = {
-      name: "-",
-      species: "Beast",
-      lvl: 5,
-      imgurl: "",
-      uid: user.uid,
-      attributes: {
-        dexterity: 8,
-        might: 8,
-        will: 8,
-        insight: 8,
-      },
-      attacks: [],
-      affinities: {},
-    };
-    const ref = collection(firestore, "npc-personal");
-
-    try {
-      const res = await addDoc(ref, data);
-      console.debug(res);
-    } catch (e) {
-      console.debug(e);
-    }
   };
 
   const handleFileUpload = async (jsonData) => {
@@ -284,6 +264,7 @@ function Personal({ user }) {
       delete jsonData.id; // Remove the id field if present
       jsonData.uid = user.uid; // Assign the current user UID
       jsonData.published = false; // Set the published field to false
+      jsonData.folder = F.current || jsonData.folder || "";
 
       // Reference to the Firestore collection
       const ref = collection(firestore, "npc-personal");
@@ -304,7 +285,7 @@ function Personal({ user }) {
       data.published = false;
 
       const ref = collection(firestore, "npc-personal");
-      if (window.confirm("Are you sure you want to copy?")) {
+      if (window.confirm(`Duplicar ${npc.name || "este NPC"}?`)) {
         addDoc(ref, data)
           .then(function (docRef) {
             goTo(`/npc-gallery/${docRef.id}`);
@@ -368,6 +349,8 @@ function Personal({ user }) {
             )
           )
             return false;
+
+          if (!F.filter(item)) return false;
 
           if (species && item.species !== species) return false;
 
@@ -433,6 +416,18 @@ function Personal({ user }) {
 
   const hasFilters = !!(name || rank || species || tagSort || sort !== "name" || direction !== "ascending");
   const total = personalList?.length || 0;
+  const menuOf = (npc) => (K) => (
+    <>
+      <K.Item onSelect={() => navigate(editUrl(npc.id))}><Pencil /> Editar</K.Item>
+      <K.Item onSelect={() => copyNpc(npc)()}><CopyIcon /> Duplicar</K.Item>
+      <FolderMenu K={K} F={F} item={npc} />
+      <K.Sep />
+      <K.Item onSelect={() => shareNpc(npc.id)}><Share2 /> Copiar link</K.Item>
+      <K.Item onSelect={() => exportJson(npc)}><DownloadIcon /> Exportar JSON</K.Item>
+      <K.Sep />
+      <K.Item variant="destructive" onSelect={() => deleteNpc(npc)()}><Trash2 /> Excluir</K.Item>
+    </>
+  );
 
   return (
     <div>
@@ -479,6 +474,17 @@ function Personal({ user }) {
         style={{ display: "none" }}
       />
       <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
+
+      {F.dialogs}
+      <div className="tw grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
+      <FolderStrip F={F} className="lg:hidden" />
+      <aside className="hidden lg:block">
+        <div className="sticky top-20">
+          <FolderRail F={F} empty="Crie pastas para separar campanhas, vilões ou criaturas de cada região." tip="Dica: arraste um NPC para uma pasta, ou use o botão direito nele." />
+        </div>
+      </aside>
+      <section className="min-w-0">
+      {F.view.type !== "all" && <div className="mb-3 flex"><FolderTitle F={F} title="Sem pasta" count={filteredList.length} /></div>}
 
       {/* Filtros */}
       <div className="tw mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-2">
@@ -578,28 +584,33 @@ function Personal({ user }) {
         </div>
       ) : !filteredList.length ? (
         <div className="tw rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
-          Nenhum NPC com esses filtros.{" "}
-          <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={clearSearchFilters}>
-            Limpar filtros
-          </button>
+          {hasFilters ? "Nenhum NPC com esses filtros. " : F.view.type === "folder" ? "Pasta vazia. Arraste NPCs para ela ou use “Mover para pasta” no menu do cartão." : "Todos os NPCs estão em pastas."}
+          {hasFilters && (
+            <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={clearSearchFilters}>
+              Limpar filtros
+            </button>
+          )}
         </div>
       ) : view === "cards" ? (
-        <div className="tw grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredList.map((npc, i) => (
-            <NpcCard
-              key={npc.id}
-              npc={npc}
-              index={i}
-              onOpen={() => navigate(editUrl(npc.id))}
-              onCopy={() => copyNpc(npc)()}
-              onDelete={() => deleteNpc(npc)()}
-              onShare={() => shareNpc(npc.id)}
-              onExport={() => exportJson(npc)}
-            />
-          ))}
+        <div className="tw grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <AnimatePresence initial={false} mode="popLayout">
+            {filteredList.map((npc, i) => (
+              <motion.div key={npc.id} layout={filteredList.length <= 80} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 420, damping: 36 }}>
+                <CardContext items={menuOf(npc)} drag={{ type: dragTypeOf("npc"), id: npc.id }}>
+                  <NpcCard
+                    npc={npc}
+                    index={i}
+                    folder={F.view.type !== "folder" ? npc.folder : ""}
+                    onOpen={() => navigate(editUrl(npc.id))}
+                    menu={<CardMenu label={`Opções de ${npc.name}`} items={menuOf(npc)} />}
+                  />
+                </CardContext>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
           {filteredList.map((npc) => (
             <Npc
               key={npc.id}
@@ -613,6 +624,8 @@ function Personal({ user }) {
           ))}
         </div>
       )}
+      </section>
+      </div>
 
       <Snackbar
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}

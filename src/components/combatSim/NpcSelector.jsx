@@ -28,7 +28,7 @@ function NpcPickList({ npcList, onPick, loading }) {
     return npcList
       .filter((n) => {
         if (!term) return true;
-        const hay = [n.name, t(n.species || ""), t(RANK[n.rank] || ""), ...(n.tags || []).map((tg) => tg.name), `nv ${n.lvl}`]
+        const hay = [n.name, n.folder, t(n.species || ""), t(RANK[n.rank] || ""), ...(n.tags || []).map((tg) => tg.name), `nv ${n.lvl}`]
           .join(" ")
           .toLowerCase();
         return hay.includes(term);
@@ -40,7 +40,7 @@ function NpcPickList({ npcList, onPick, loading }) {
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, espécie, patente, tag…" className="pl-8" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, pasta, espécie, tag…" className="pl-8" />
       </div>
       <div className="flex items-center gap-1 text-[11px]">
         <span className="text-muted-foreground">Ordenar:</span>
