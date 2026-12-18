@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import InlineMd from "../../shell/InlineMd";
 import { ChevronDown, EyeOff, Infinity as InfinityIcon, Pencil, Sparkles, Waves, Zap } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -77,12 +78,12 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode, acti
               </Tooltip>
             )}
           </div>
-          {description && <p className="mt-0.5 text-sm italic text-muted-foreground">{description}</p>}
+          {description && <p className="mt-0.5 text-sm italic text-muted-foreground"><InlineMd>{description}</InlineMd></p>}
           {domains.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {domains.map((d) => (
                 <span key={d} className="rounded-full border border-primary/25 bg-primary/10 px-2 py-px text-[11px] font-medium text-primary">
-                  {d}
+                  <InlineMd>{d}</InlineMd>
                 </span>
               ))}
             </div>

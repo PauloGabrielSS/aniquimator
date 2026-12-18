@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -289,7 +290,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                       d{r.size}
                       {chosen && <span className="rounded-full bg-primary px-1.5 text-primary-foreground">Escolhido</span>}
                     </span>
-                    <span className="block leading-snug">{t(r.effect)}</span>
+                    <InlineMd className="block leading-snug">{t(r.effect)}</InlineMd>
                     {r.second != null && (
                       <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                         <span className="grid size-5 place-items-center rounded bg-muted text-[11px] font-bold tabular-nums text-foreground">{r.second}</span>

@@ -1,6 +1,7 @@
 import React from "react";
 import { Dices, EyeOff, Pencil, Settings2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import InlineMd from "../../shell/InlineMd";
 import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
 import { useTranslate } from "../../../translation/translate";
@@ -83,7 +84,7 @@ export function GambleTable({ gamble, highlight = [], secondHighlight = {}, size
                         className={cn("flex items-center gap-1.5 rounded-md border bg-background/70 px-1.5 py-0.5 text-xs", sec === e.dieValue && "border-primary bg-primary/15 font-semibold text-foreground")}
                       >
                         <span className="grid size-4 shrink-0 place-items-center rounded bg-muted text-[10px] font-bold tabular-nums">{e.dieValue}</span>
-                        <span className="min-w-0 break-words">{t(e.effect)}</span>
+                        <InlineMd className="min-w-0 break-words">{t(e.effect)}</InlineMd>
                       </span>
                     ))}
                   <span className="col-span-full text-[10px] text-muted-foreground">Rola-se 1d6 para o efeito extra.</span>

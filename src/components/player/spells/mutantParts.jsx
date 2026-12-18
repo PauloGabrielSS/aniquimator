@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import InlineMd from "../../shell/InlineMd";
 import ReactMarkdown from "react-markdown";
 import { Dna, Heart, Shield, Square, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export function FormCard({ form, action, active, selected, onSelect }) {
         <FormBadge name={form.name} active={active || selected} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{formName(form, t)}</h4>
-          {geno && <p className="mt-0.5 text-[11px] italic text-muted-foreground"><Dna className="mr-1 inline size-3" />{geno}</p>}
+          {geno && <p className="mt-0.5 text-[11px] italic text-muted-foreground"><Dna className="mr-1 inline size-3" /><InlineMd>{geno}</InlineMd></p>}
         </div>
         {action}
       </div>

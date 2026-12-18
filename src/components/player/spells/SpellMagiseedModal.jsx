@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import InlineMd from "../../shell/InlineMd";
 import {
   Dialog,
   DialogTitle,
@@ -130,7 +131,7 @@ export default function SpellMagiseedModal({
               rows={3}
             />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              {t("magiseed_garden_description_help")}
+              <InlineMd>{t("magiseed_garden_description_help")}</InlineMd>
             </Typography>
           </Grid>
 

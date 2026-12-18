@@ -1,4 +1,5 @@
 import React from "react";
+import InlineMd from "../../shell/InlineMd";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import ReactMarkdown from "react-markdown";
@@ -98,7 +99,7 @@ export function SeedCard({ seed, action, active, compact }) {
         <SeedBadge name={seed.name} active={active} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{seedName(seed, t)}</h4>
-          <p className="text-xs italic text-muted-foreground">{seedDesc(seed, t)}</p>
+          <p className="text-xs italic text-muted-foreground"><InlineMd>{seedDesc(seed, t)}</InlineMd></p>
           {keys.length > 0 && (
             <div className="mt-1 flex gap-1">
               {keys.map((k) => (
@@ -197,7 +198,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
                 <SeedBadge name={seed.name} active />
                 <div className="min-w-0">
                   <div className="text-lg font-black leading-tight">{seedName(seed, t)}</div>
-                  <div className="text-xs italic text-muted-foreground">{seedDesc(seed, t)}</div>
+                  <div className="text-xs italic text-muted-foreground"><InlineMd>{seedDesc(seed, t)}</InlineMd></div>
                 </div>
               </div>
               <EffectLadder seed={seed} current={T} t={t} />

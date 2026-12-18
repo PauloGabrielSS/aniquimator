@@ -4,6 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import InlineMd from "../../shell/InlineMd";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
@@ -148,7 +149,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
                     anyIdx === i ? "border-solid border-emerald-500 bg-emerald-500/15 font-semibold" : "hover:bg-muted"
                   )}
                 >
-                  {currentText(e.effect, t)}
+                  <InlineMd>{currentText(e.effect, t)}</InlineMd>
                   <DamageChips text={currentText(e.effect, t)} />
                 </button>
               ))}
@@ -157,7 +158,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
           {(tRow || eRow) && (
             <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
               <Sparkles className="mr-1 inline size-4 text-primary" />
-              <b>{tRow ? currentText(tRow.effect, t) : "…"}</b> {eRow ? currentText(eRow.effect, t) : "…"}
+              <b>{tRow ? <InlineMd>{currentText(tRow.effect, t)}</InlineMd> : "…"}</b> {eRow ? <InlineMd>{currentText(eRow.effect, t)}</InlineMd> : "…"}
               {eRow && <DamageChips text={currentText(eRow.effect, t)} className="mt-1.5" />}
             </div>
           )}
@@ -228,7 +229,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
                 <span className="w-14 shrink-0 rounded-md bg-sky-500/15 py-1 text-center text-xs font-bold tabular-nums text-sky-600 dark:text-sky-300">
                   {r.rangeFrom}–{r.rangeTo}
                 </span>
-                <span>{currentText(r.effect, t)}</span>
+                <InlineMd>{currentText(r.effect, t)}</InlineMd>
               </li>
             );
           })}
@@ -248,7 +249,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             {anyEffects.map((e, i) => (
               <span key={i} className={cn("flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs", e === eRow && "border-solid border-emerald-500 bg-emerald-500/10")}>
                 <span className="rounded bg-foreground px-1.5 py-px text-[10px] font-bold uppercase text-background">{t("Any")}</span>
-                {currentText(e.effect, t)}
+                <InlineMd>{currentText(e.effect, t)}</InlineMd>
                 <DamageChips text={currentText(e.effect, t)} />
               </span>
             ))}
@@ -269,7 +270,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
                     {e.dieValue}
                   </span>
                   <span className="flex flex-col gap-1">
-                    {text}
+                    <InlineMd>{text}</InlineMd>
                     <DamageChips text={text} />
                   </span>
                 </li>
