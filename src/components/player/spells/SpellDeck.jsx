@@ -150,6 +150,16 @@ export function SuitIcon({ suit, className }) {
     </svg>
   );
 }
+/** Mesa da pilha de descarte: feltro vinho com os quatro naipes ao fundo, igual nos temas claro e escuro. */
+const DISCARD_FELT = (() => {
+  const spots = [["Fire", 0, 0], ["Ice", 44, 0], ["Earth", 0, 44], ["Air", 44, 44]];
+  const art = spots.map(([k, x, y]) => `<path transform="translate(${x + 9} ${y + 9}) scale(.52)" d="${SUIT_PATHS[k]}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88"><g fill="#fff" fill-opacity=".055">${art}</g></svg>`;
+  return {
+    backgroundColor: "#4a1524",
+    backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}"), radial-gradient(ellipse at 50% 0%, #74233a 0%, #4a1524 55%, #2c0b15 100%)`,
+  };
+})();
 const faceValue = (v) => (v === 1 ? "A" : v);
 
 /* Ícone do elemento em traço fino, na cor da carta. */
@@ -630,10 +640,10 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
 
       {/* Pilha de descarte */}
       {showDiscard && (
-        <div className="rounded-xl border p-3">
-          <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase text-muted-foreground">
+        <div className="rounded-xl border border-[#8c3a50] p-3 text-[#f7e6ea] shadow-[inset_0_2px_14px_rgb(0_0_0/0.45)]" style={DISCARD_FELT}>
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold uppercase text-[#f3d3db]">
             Pilha de descarte ({state.discardPile.length}) — da mais nova para a mais antiga
-            <button type="button" onClick={() => setShowDiscard(false)} className="rounded p-1 hover:bg-muted" aria-label="Fechar"><X className="size-4" /></button>
+            <button type="button" onClick={() => setShowDiscard(false)} className="shrink-0 rounded p-1 hover:bg-white/15" aria-label="Fechar"><X className="size-4" /></button>
           </div>
           {state.discardPile.length ? (
             <div className="flex flex-wrap gap-1">
@@ -641,7 +651,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
               {state.discardPile.map((c, i) => <PlayingCard key={i} card={c} deck={deck} size="sm" />).reverse()}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Vazia.</p>
+            <p className="m-0 text-sm text-[#f3d3db]">Vazia.</p>
           )}
         </div>
       )}
