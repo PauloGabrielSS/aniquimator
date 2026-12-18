@@ -1,6 +1,6 @@
 // Login (Neon Auth) e sessão própria do Aniquimator.
 //
-// 1. A pessoa entra no site com Google ou com e-mail e senha. Quem cuida
+// 1. A pessoa entra no site com Google, Discord ou com e-mail e senha. Quem cuida
 //    disso é o Neon Auth, que devolve um token assinado (JWT, EdDSA).
 // 2. A API confere a assinatura com as chaves públicas do Neon Auth, se o
 //    e-mail foi confirmado e se está na lista ALLOWED_EMAILS ("*" = qualquer um).
@@ -92,7 +92,7 @@ export function createAuth({ neonAuthUrl, sessionSecret, allowedEmails, fetchImp
 
     const email = String(claims.email || "").toLowerCase();
     if (claims.emailVerified !== true) {
-      throw httpError(403, "Confirme o seu e-mail com o código enviado antes de entrar.");
+      throw httpError(403, "Confirme o seu e-mail antes de entrar: com o código enviado ou, se usou o Discord, nas configurações da conta do Discord.");
     }
     if (!isAllowed(email)) {
       throw httpError(403, `O e-mail ${email} não está liberado. Peça para adicionarem em ALLOWED_EMAILS.`);

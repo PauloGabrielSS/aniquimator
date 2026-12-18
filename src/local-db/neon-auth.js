@@ -1,4 +1,4 @@
-// Cliente do Neon Auth (login com Google ou e-mail e senha).
+// Cliente do Neon Auth (login com Google, Discord ou e-mail e senha).
 import { createAuthClient } from "@neon/neon-js/auth";
 import { NEON_AUTH_URL } from "./config";
 
@@ -14,6 +14,25 @@ export function getNeonAuth() {
 export async function getNeonToken() {
   const res = await getNeonAuth().getSession();
   return res?.data?.session?.token || null;
+}
+
+const SOCIAL_ERRORS = {
+  account_not_linked: "Já existe uma conta com esse e-mail, e o Discord não o informou como confirmado. Confirme o e-mail no Discord ou entre do jeito que você já usava.",
+  unable_to_link_account: "Não foi possível juntar com a conta que já usa esse e-mail. Entre do jeito que você já usava.",
+  email_not_found: "Essa conta não tem um e-mail. Adicione um e-mail a ela e tente de novo.",
+  email_not_verified: "Confirme o e-mail dessa conta e tente de novo.",
+  access_denied: "O login foi cancelado.",
+};
+
+// Erro na volta do Google ou do Discord (?error=...). Tira do endereço para não repetir.
+export function takeSocialError() {
+  const url = new URL(window.location.href);
+  const code = url.searchParams.get("error");
+  if (!code) return null;
+  url.searchParams.delete("error");
+  url.searchParams.delete("error_description");
+  window.history.replaceState(window.history.state, "", url);
+  return SOCIAL_ERRORS[code] || "Não foi possível entrar. Tente de novo.";
 }
 
 // Mensagens em português para os erros mais comuns.

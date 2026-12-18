@@ -37,6 +37,8 @@ function readGuest() {
 }
 
 export const API_URL = normalizeUrl(import.meta.env.VITE_API_URL);
+// Ligado só depois de cadastrar o Discord no Neon Auth (Settings > Auth).
+export const DISCORD_LOGIN = import.meta.env.VITE_DISCORD_LOGIN === "1";
 export const NEON_AUTH_URL = String(import.meta.env.VITE_NEON_AUTH_URL || "").trim().replace(/\/+$/, "");
 
 /** O site tem servidor (dá para entrar com conta). */

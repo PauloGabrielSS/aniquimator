@@ -1,5 +1,5 @@
 // Tela de entrada (modo nuvem). Cada pessoa entra com a própria conta:
-// Google ou e-mail e senha (Neon Auth).
+// Google, Discord ou e-mail e senha (Neon Auth).
 // No modo local, mostra o app direto.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -15,11 +15,11 @@ import {
   Link,
   Stack,
 } from "@mui/material";
-import { Google } from "@mui/icons-material";
-import { API_URL, CLOUD, setGuestMode } from "@local-db/config";
+import { Forum, Google } from "@mui/icons-material";
+import { API_URL, CLOUD, DISCORD_LOGIN, setGuestMode } from "@local-db/config";
 import { getSession, onSessionChange, loginWithDesktopCode, loginWithNeonToken } from "@local-db/session";
 import { desktop } from "@/lib/desktop";
-import { getNeonAuth, getNeonToken, authErrorMessage } from "@local-db/neon-auth";
+import { getNeonAuth, getNeonToken, authErrorMessage, takeSocialError } from "@local-db/neon-auth";
 
 function LoginScreen() {
   const [mode, setMode] = useState("signin"); // signin | signup | verify
@@ -82,8 +82,10 @@ function LoginScreen() {
     }
   }, []);
 
-  // Ao abrir (inclusive na volta do Google): se já houver login no Neon, entra.
+  // Ao abrir (inclusive na volta do Google ou do Discord): se já houver login no Neon, entra.
   useEffect(() => {
+    const failed = takeSocialError();
+    if (failed) setError(failed);
     enterApp()
       .catch((e) => mounted.current && setError(e.message))
       .finally(() => mounted.current && setBusy(false));
@@ -116,15 +118,15 @@ function LoginScreen() {
     []
   );
 
-  const signInWithGoogle = () =>
+  const signInWith = (provider) =>
     run(async () => {
       if (desktop) {
         await desktop.login();
         setInfo("Abrimos o seu navegador. Entre por lá e confirme para voltar ao aplicativo.");
         return;
       }
-      // O navegador vai para o Google e volta para esta mesma página.
-      await getNeonAuth().signIn.social({ provider: "google", callbackURL: window.location.href });
+      // O navegador vai para o Google ou o Discord e volta para esta mesma página.
+      await getNeonAuth().signIn.social({ provider, callbackURL: window.location.href, errorCallbackURL: window.location.href });
     });
 
   const signInWithEmail = (e) => {
@@ -228,9 +230,14 @@ function LoginScreen() {
 
         {!busy && mode !== "verify" && (
           <>
-            <Button fullWidth variant="outlined" size="large" startIcon={<Google />} onClick={signInWithGoogle}>
-              {desktop ? "Entrar com Google pelo navegador" : "Entrar com Google"}
+            <Button fullWidth variant="outlined" size="large" startIcon={<Google />} onClick={() => signInWith("google")}>
+              {!desktop ? "Entrar com Google" : DISCORD_LOGIN ? "Entrar com Google ou Discord pelo navegador" : "Entrar com Google pelo navegador"}
             </Button>
+            {DISCORD_LOGIN && !desktop && (
+              <Button fullWidth variant="outlined" size="large" startIcon={<Forum />} onClick={() => signInWith("discord")} sx={{ mt: 1 }}>
+                Entrar com Discord
+              </Button>
+            )}
             <Divider sx={{ my: 2 }}>ou</Divider>
           </>
         )}

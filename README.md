@@ -4,7 +4,7 @@ Ferramenta para jogar Fabula Ultima em grupo: fichas de personagem, adversários
 
 | Modo | Quando | Onde ficam as fichas | Login |
 |---|---|---|---|
-| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no [Neon](https://neon.com), compartilhado pelo grupo | Cada pessoa com a própria conta: Google ou e-mail e senha (só e-mails liberados) |
+| **Nuvem** | site publicado com `VITE_API_URL` | Postgres no [Neon](https://neon.com), compartilhado pelo grupo | Cada pessoa com a própria conta: Google, Discord ou e-mail e senha (só e-mails liberados) |
 | **Local** | sem `VITE_API_URL` | SQLite no navegador de cada pessoa | Sem login |
 
 O auto-save funciona assim:
@@ -31,7 +31,9 @@ O login é feito pelo **Neon Auth**, no mesmo projeto do banco:
 - **Entrar com Google**: usa as credenciais compartilhadas do Neon, então ninguém precisa configurar nada no Google Cloud. A tela do Google mostra "Neon" como nome do app. Para mostrar "Aniquimator", crie credenciais próprias e cadastre no Neon (*Settings → Auth → OAuth providers*).
 - **E-mail e senha**: a pessoa cria a conta e confirma o e-mail com um código, enviado por `auth@mail.myneon.app`.
 
-A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Com `ALLOWED_EMAILS=*` (configuração atual), qualquer pessoa com e-mail confirmado pode criar conta. Quem entra pelo Google com o mesmo e-mail cai na mesma conta.
+- **Entrar com Discord**: precisa do Client ID e do Client Secret de um app do Discord, cadastrados no Neon (*Settings → Auth → OAuth providers*), e de `VITE_DISCORD_LOGIN=1` no site. No app do Discord, o redirect é o endereço do Neon Auth + `/callback/discord`.
+
+A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Com `ALLOWED_EMAILS=*` (configuração atual), qualquer pessoa com e-mail confirmado pode criar conta. Quem entra pelo Google ou pelo Discord (com e-mail confirmado lá) com o mesmo e-mail cai na mesma conta.
 
 ## Deploy
 
@@ -94,7 +96,7 @@ VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=https://...neonauth.../ne
 | `src/local-db/engine-cloud.js` | Modo nuvem: cópia em memória, fila de envio persistente, sincronização a cada 5 s |
 | `src/local-db/engine-local.js` | Modo local: SQLite (sql.js) no IndexedDB |
 | `src/local-db/backup.js` | Exportar e importar `.sqlite` |
-| `src/components/auth/LoginGate.jsx` | Tela de entrada: Google ou e-mail e senha |
+| `src/components/auth/LoginGate.jsx` | Tela de entrada: Google, Discord ou e-mail e senha |
 | `src/hooks/useAutoSave.js` | Auto-save das fichas de personagem e NPC |
 
 Regras da API:
