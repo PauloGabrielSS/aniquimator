@@ -39,7 +39,7 @@ A API só aceita e-mails confirmados que estejam em `ALLOWED_EMAILS`. Com `ALLOW
 |---|---|---|
 | Banco + login | Neon, projeto `aniquimator` (AWS us-east-1) | Free |
 | API (`server/`) | Render Web Service `aniquimator-api` (virginia) | Free |
-| Site | Render Static Site `aniquimator-teste` (https://aniquimator-teste.onrender.com) | Free |
+| Site | Render Static Site `aniquimator` (https://aniquimator.onrender.com) | Free |
 
 A **API** é criada pelo Blueprint (`render.yaml`): no Render, vá em **New → Blueprint** e escolha este repositório. Preencha:
 - `DATABASE_URL`: *connection string* do Neon (painel do projeto → **Connect**);
@@ -55,7 +55,7 @@ O **site** é um Static Site criado à parte (New → Static Site), com:
 - Redirects/Rewrites: `/*` → `/index.html` (Rewrite)
 - Sem regras em *Headers*
 
-Depois do primeiro deploy, adicione o endereço do site (ex.: `https://aniquimator-teste.onrender.com`) em **Trusted domains** do Neon Auth (*Settings → Auth*). Sem isso, a volta do login do Google é bloqueada.
+Depois do primeiro deploy, adicione o endereço do site (ex.: `https://aniquimator.onrender.com`) em **Trusted domains** do Neon Auth (*Settings → Auth*). Sem isso, a volta do login do Google é bloqueada.
 
 Para liberar alguém novo, edite `ALLOWED_EMAILS` na API. Para tirar alguém, apague o e-mail da lista: a sessão da pessoa cai na hora.
 
