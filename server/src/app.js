@@ -46,7 +46,7 @@ import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
-import { LIMITS, PALETTES, imgPath, isEmail, normalizeEmail } from "./groups.js";
+import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
@@ -465,7 +465,16 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
           description: body.description ?? group.description,
           theme: "theme" in body ? body.theme : group.theme,
         });
+        let links = null;
+        if ("links" in body) {
+          try {
+            links = cleanLinks(body.links);
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+        }
         await groups.update(id, fields);
+        if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));
         if ("discordWebhook" in body) await groups.setWebhook(id, cleanWebhook(body.discordWebhook));

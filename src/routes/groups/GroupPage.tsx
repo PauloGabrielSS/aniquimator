@@ -85,6 +85,7 @@ import { useLiveBattles } from "@local-db/battles";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
+import GroupLinks from "./GroupLinks";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
 import { openChatWindow } from "@local-db/chatDock";
@@ -507,6 +508,8 @@ export default function GroupPage() {
           <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId ? "Voltar ao combate" : "Entrar"}</span>
         </button>
       )}
+
+      <GroupLinks group={group as any} />
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
         <TabsList>

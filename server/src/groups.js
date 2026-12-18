@@ -25,7 +25,37 @@ export const LIMITS = {
   ownedGroups: 30,
   members: 40,
   invites: 40,
+  links: 30,
+  linkUrl: 2000,
+  linkTitle: 80,
+  linkNote: 160,
 };
+
+/**
+ * Links úteis que o mestre deixa para a mesa. Só http e https: um "javascript:"
+ * rodaria no navegador de quem clicasse. Lança Error com a mensagem para a tela.
+ */
+export function cleanLinks(list) {
+  if (!Array.isArray(list)) throw new Error("Lista de links inválida.");
+  if (list.length > LIMITS.links) throw new Error(`Dá para guardar até ${LIMITS.links} links.`);
+  const text = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const used = new Set();
+  return list.map((l) => {
+    let url;
+    try {
+      url = new URL(String(l?.url || "").trim());
+    } catch {
+      throw new Error("Endereço inválido. Ele deve começar com https://");
+    }
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error("Só dá para usar links que começam com https:// ou http://");
+    if (url.username || url.password) throw new Error("Não use links com usuário e senha no endereço.");
+    if (url.href.length > LIMITS.linkUrl) throw new Error("Endereço longo demais.");
+    let id = /^[\w-]{4,24}$/.test(l.id || "") ? l.id : "";
+    if (!id || used.has(id)) id = randomBytes(6).toString("base64url");
+    used.add(id);
+    return { id, title: text(l.title, LIMITS.linkTitle) || url.hostname.replace(/^www\./, ""), url: url.href, note: text(l.note, LIMITS.linkNote) };
+  });
+}
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O, 1/I
 
@@ -52,7 +82,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -96,6 +126,7 @@ const SQL = {
   get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features FROM groups WHERE id = $1`,
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   hideStatuses: `SELECT owner_uid, hide_statuses, features FROM groups WHERE id = $1`,
   setFeatures: `UPDATE groups SET features = features || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -239,6 +270,7 @@ export function createGroupStore(pool, docsSql) {
           features: fullFeatures(g.features),
           // Última vez que o mestre marcou fim da cena, descanso e fim da sessão.
           moments: g.moments || {},
+          links: Array.isArray(g.links) ? g.links : [],
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -401,6 +433,10 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.clearInvites, [e]);
       for (const r of rows) await touch(r.group_id);
       return rows.map((r) => r.group_id);
+    },
+
+    async setLinks(groupId, links) {
+      await q(SQL.setLinks, [groupId, JSON.stringify(links), now()]);
     },
 
     async setHideStatuses(groupId, hide) {

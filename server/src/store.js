@@ -91,6 +91,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_token_hash TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
+-- Links úteis da mesa: [{ id, title, url, note }], só o mestre edita.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'::jsonb;
 -- Combate que o mestre abriu para a mesa (só o que os jogadores podem ver).
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS battle JSONB;
 `;

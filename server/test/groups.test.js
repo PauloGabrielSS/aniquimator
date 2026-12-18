@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newInviteCode, newGroupId, normalizeCode, normalizeEmail, isEmail } from "../src/groups.js";
+import { LIMITS, cleanLinks, newInviteCode, newGroupId, normalizeCode, normalizeEmail, isEmail } from "../src/groups.js";
 import { visibleSql } from "../src/store.js";
 
 test("código de convite: 8 caracteres sem 0/O/1/I", () => {
@@ -23,4 +23,19 @@ test("regra de visibilidade cobre fichas e NPCs publicados", () => {
   assert.match(sql, /owner_uid = \$2/);
   assert.match(sql, /published/);
   assert.match(sql, /player-personal/);
+});
+
+test("links úteis: só http(s), com limites e nome automático", () => {
+  const [a, b] = cleanLinks([
+    { id: "abcd", title: "  Mapa   do reino ", url: " https://exemplo.com/mapa ", note: "x".repeat(500), extra: 1 },
+    { id: "abcd", url: "http://www.site.com.br" },
+  ]);
+  assert.deepEqual([a.id, a.title, a.url, a.note.length, "extra" in a], ["abcd", "Mapa do reino", "https://exemplo.com/mapa", LIMITS.linkNote, false]);
+  assert.equal(b.title, "site.com.br");
+  assert.notEqual(b.id, "abcd");
+  for (const url of ["javascript:alert(1)", "data:text/html,oi", "file:///etc/passwd", "exemplo.com", "", "https://ana:senha@exemplo.com", "https://e.com/" + "a".repeat(3000)]) {
+    assert.throws(() => cleanLinks([{ url }]), undefined, url);
+  }
+  assert.throws(() => cleanLinks("oi"));
+  assert.throws(() => cleanLinks(Array(LIMITS.links + 1).fill({ url: "https://e.com" })));
 });
