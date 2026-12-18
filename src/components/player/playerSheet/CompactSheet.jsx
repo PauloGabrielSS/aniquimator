@@ -228,13 +228,13 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
             {info.imgurl ? (
-              <img src={info.imgurl} alt={`Retrato de ${player.name}`} className="h-20 w-16 shrink-0 rounded-xl bg-muted object-cover" style={{ objectPosition: "50% 20%" }} />
+              <img data-hero={player.id} src={info.imgurl} alt={`Retrato de ${player.name}`} className="h-20 w-16 shrink-0 rounded-xl bg-muted object-cover" style={{ objectPosition: "50% 20%" }} />
             ) : (
-              <span className="grid h-20 w-16 shrink-0 place-items-center rounded-xl bg-muted text-lg font-bold text-muted-foreground">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
+              <span data-hero={player.id} className="grid h-20 w-16 shrink-0 place-items-center rounded-xl bg-muted text-lg font-bold text-muted-foreground">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
             )}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h2 className="min-w-0 break-words text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>
+                <h2 data-hero-name={player.id} className="min-w-0 break-words text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>
                 <span className="shrink-0 rounded-md bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">Nível {player.lvl}</span>
                 {!hideStats && d.crisis && (
                   <span className="flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, Info, NotebookPen, ScrollText, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 

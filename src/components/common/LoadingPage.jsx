@@ -1,25 +1,12 @@
-// src/components/Loading.js
 import React from "react";
-import CircularProgress from "@mui/material/CircularProgress";
-import Box from "@mui/material/Box";
 import Layout from "../Layout";
+import PageSkeleton from "../shell/PageSkeleton";
 
-const LoadingPage = () => {
+/** Espera de uma página inteira, com o contorno do que vai abrir. */
+export default function LoadingPage({ kind }) {
   return (
     <Layout loading={true}>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "100vh",
-          flexDirection: "column",
-        }}
-      >
-        <CircularProgress />
-      </Box>
+      <PageSkeleton kind={kind} />
     </Layout>
   );
-};
-
-export default LoadingPage;
+}

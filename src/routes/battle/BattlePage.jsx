@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Backpack, Check, Droplet, Eye, FileText, Heart, HeartCrack, Loader2, Skull, Swords, WifiOff } from "lucide-react";
+import { Backpack, Check, Droplet, Eye, FileText, Heart, HeartCrack, Skull, Swords, WifiOff } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { HitSpot, MomentBanner, TrailFill } from "@/components/battle/HitFx";
+import PageSkeleton from "@/components/shell/PageSkeleton";
 import { useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
@@ -40,18 +42,20 @@ function Conds({ list }) {
   );
 }
 
-function Portrait({ img, name, down, className }) {
+function Portrait({ img, name, down, className, hp, worse }) {
   return (
-    <span className={cn("relative shrink-0 overflow-hidden rounded-xl bg-muted", className)}>
+    <HitSpot value={hp} worse={worse} className={className}>
+    <span className="relative block size-full overflow-hidden rounded-xl bg-muted">
       {img ? (
-        <span className={cn("absolute inset-0 bg-cover bg-center", down && "grayscale")} style={{ backgroundImage: `url("${img}")` }} />
+        <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${img}")` }} />
       ) : (
         <span className="grid size-full place-items-center text-sm font-bold text-muted-foreground">{(name || "?").slice(0, 2).toUpperCase()}</span>
       )}
       {down && (
-        <span className="absolute inset-0 grid place-items-center bg-black/45 text-white"><Skull className="size-5" /></span>
+        <span className="aq-fall absolute inset-0 grid place-items-center bg-black/45 text-white"><Skull className="size-5" /></span>
       )}
     </span>
+    </HitSpot>
   );
 }
 
@@ -69,6 +73,7 @@ function Turns({ turns }) {
 
 const anim = { layout: true, initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.97 }, transition: { duration: 0.25 } };
 
+const WORSE = { ok: 0, hurt: 1, crisis: 2, down: 3 };
 const onTurn = "border-emerald-500/60 ring-2 ring-emerald-500/40";
 
 function Enemy({ n, turn }) {
@@ -76,9 +81,9 @@ function Enemy({ n, turn }) {
   const [openInfo, setOpenInfo] = useState(false);
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} className={cn("flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", n.state === "down" && "opacity-60", turn && onTurn)}>
+    <motion.li {...anim} animate={{ opacity: n.state === "down" ? 0.6 : 1, scale: 1 }} className={cn("flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", turn && onTurn)}>
       <div className="flex gap-3">
-      <Portrait img={n.img} name={n.name} down={n.state === "down"} className="size-16" />
+      <Portrait img={n.img} name={n.name} down={n.state === "down"} hp={n.hp ? n.hp[0] : null} worse={n.hp ? null : WORSE[n.state] ?? null} className="size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-2">
           <p className="m-0 min-w-0 flex-1 break-words text-sm font-semibold leading-tight">
@@ -88,7 +93,7 @@ function Enemy({ n, turn }) {
           {n.state !== "down" && <Turns turns={n.turns} />}
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className={cn("h-full rounded-full transition-[width] duration-700", bar)} style={{ width: `${pct}%` }} />
+          <TrailFill pct={pct} className={cn(bar, "transition-[width,background-color]")} />
         </div>
         <p className={cn("m-0 flex items-center gap-1 text-xs font-semibold", text)}>
           {n.state === "crisis" && <HeartCrack className="size-3.5" />}
@@ -116,7 +121,7 @@ function Ally({ m, c, onOpen, turn }) {
   return (
     <motion.li {...anim} className={cn("flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
       <div className="flex items-center gap-2.5">
-        <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} className="size-11" />
+        <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} hp={v?.hp ? v.hp[0] : null} className="size-11" />
         <div className="min-w-0 flex-1">
           <p className="m-0 break-words text-sm font-semibold leading-tight">{c?.name || "Personagem"}</p>
           {m.mine && <p className="m-0 text-[11px] font-medium text-primary">Seu personagem</p>}
@@ -130,7 +135,7 @@ function Ally({ m, c, onOpen, turn }) {
             <div key={k} className="flex items-center gap-1.5 text-xs" title={label}>
               <Icon className="size-3.5 shrink-0" style={{ color }} />
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.min(100, (v[k][0] / v[k][1]) * 100)}%`, background: color }} />
+                <TrailFill pct={(v[k][0] / v[k][1]) * 100} color={color} />
               </span>
               <span className="w-14 shrink-0 text-right font-semibold tabular-nums">{v[k][0]}<span className="font-normal text-muted-foreground">/{v[k][1]}</span></span>
             </div>
@@ -161,7 +166,7 @@ export default function BattlePage() {
   if (!GROUPS_AVAILABLE || (groupLoaded && !group))
     return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está neste grupo" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
   if (!loaded)
-    return <Layout><div className="tw grid place-items-center py-20 text-muted-foreground" role="status" aria-label="Carregando"><Loader2 className="size-7 animate-spin" /></div></Layout>;
+    return <Layout><PageSkeleton kind="battle" /></Layout>;
   if (!battle)
     return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Nenhum combate agora" description="Quando o mestre abrir um combate para a mesa, ele aparece aqui sozinho." action={back} /></div></Layout>;
 
@@ -171,6 +176,7 @@ export default function BattlePage() {
   const whose = battle.init ? "Teste de Iniciativa!" : t?.pc ? (battle.party.find((m) => m.id === t.pc)?.mine ? "Sua vez!" : `É a vez de ${chars.get(t.pc)?.name || "um aliado"}`) : t?.npc ? `É a vez de ${battle.npcs.find((n) => n.key === t.npc)?.name || "um adversário"}` : sideText;
   return (
     <Layout>
+      <MomentBanner round={battle.round} mine={whose === "Sua vez!"} init={!!battle.init} />
       <div className="tw flex flex-col gap-5 pb-8">
         <header className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3">
           <div className="min-w-0 flex-1">

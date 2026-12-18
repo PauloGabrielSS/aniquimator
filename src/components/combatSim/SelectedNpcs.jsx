@@ -6,7 +6,7 @@ import NpcListItem from "./selectedNpcs/NpcListItem";
 import SelectedNpcsHeader from "./selectedNpcs/SelectedNpcsHeader";
 
 /** NPCs do encontro, na ordem em que agem. */
-export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf, pcs }) {
+export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf, pcs, hitTypes }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 8 } }),
@@ -50,6 +50,7 @@ export default function SelectedNpcs({ npcs, selectedId, isMobile, useDragAndDro
                     onToggleHidden={onToggleHidden}
                     onTheClock={turn === npc.combatId}
                     onTurnOf={onTurnOf}
+                    hitTypes={hitTypes}
                   />
                 ))}
               </ul>

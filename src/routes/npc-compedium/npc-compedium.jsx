@@ -17,7 +17,6 @@ import { auth } from "../../firebase";
 
 import {
   IconButton,
-  Skeleton,
   Tooltip,
   Typography,
   Grid,
@@ -31,8 +30,8 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  CircularProgress,
 } from "@mui/material";
+import PageSkeleton from "@/components/shell/PageSkeleton";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
@@ -69,7 +68,7 @@ export default function NpcCompedium() {
 
   return (
     <Layout>
-      {loading && <Skeleton />}
+      {loading && <PageSkeleton kind="gallery" />}
 
       {!loading && !user && (
         <>
@@ -599,7 +598,7 @@ function Personal({ user }) {
             )}
           </>
         ) : (
-          <CircularProgress />
+          <PageSkeleton kind="gallery" />
         )}
       </div>
 

@@ -5,7 +5,8 @@ import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
 import SendToBattle from "../../battle/SendToBattle";
 import { Feather } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/motionPref";
 import {
   ArrowLeftRight,
   Crosshair,

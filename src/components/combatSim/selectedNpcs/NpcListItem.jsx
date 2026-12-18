@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { HitSpot, TrailFill } from "../../battle/HitFx";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
 import { statusName, turnCount as turnsOf } from "../../../libs/combat";
@@ -30,7 +31,7 @@ function MiniBar({ icon: Icon, value, max, color, onClick, label, alert }) {
     >
       <Icon className="size-3.5 shrink-0" style={{ color }} />
       <span className="h-2 min-w-10 flex-1 overflow-hidden rounded-full bg-muted group-hover:bg-background">
-        <span className="block h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+        <TrailFill pct={pct} color={color} />
       </span>
       <span className={cn("shrink-0 text-xs font-semibold tabular-nums", alert)}>
         {value}
@@ -58,6 +59,7 @@ export default function NpcListItem({
   onToggleHidden,
   onTheClock,
   onTurnOf,
+  hitTypes,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
@@ -99,9 +101,10 @@ export default function NpcListItem({
         </span>
       )}
 
-      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
+      <HitSpot value={npc.id ? hp : null} typeOf={() => hitTypes?.current[npc.combatId]} className="size-12">
+      <div className="relative size-12 overflow-hidden rounded-lg bg-muted">
         {npc.imgurl ? (
-          <span className={cn("absolute inset-0 bg-cover bg-center", down && "grayscale")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
+          <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
         ) : (
           <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(npc.name || "?").slice(0, 2).toUpperCase()}</span>
         )}
@@ -109,11 +112,12 @@ export default function NpcListItem({
           {index + 1}
         </span>
         {down && (
-          <span className="absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200">
+          <span className="aq-fall absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200">
             <Skull className="size-5" />
           </span>
         )}
       </div>
+      </HitSpot>
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">

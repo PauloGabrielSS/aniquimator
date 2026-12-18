@@ -1,13 +1,14 @@
 import { flushSync } from "react-dom";
+import { motionLevel } from "@/lib/motionPref";
 
 /**
  * Troca o tema com o efeito do Theme Toggler do Animate UI: o tema novo se
  * espalha num círculo a partir do botão clicado (View Transitions API). Sem
- * suporte ou com animações reduzidas, troca direto.
+ * suporte ou com animações suaves ou desligadas, troca direto.
  */
 export function revealTheme(origin: HTMLElement, apply: () => void) {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
-  if (!doc.startViewTransition || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  if (!doc.startViewTransition || motionLevel() !== "full") {
     apply();
     return;
   }

@@ -5,6 +5,8 @@ import { upgradeLegacyUrl } from "./lib/appUrl";
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/build";
+import { MotionConfig } from "motion/react";
+import { useReducedMotion } from "./lib/motionPref";
 import "./styles/tailwind.css";
 import { startAutoBackup } from "./lib/googleDrive";
 
@@ -93,8 +95,11 @@ const App = () => {
     [activePalette, isDarkMode, isBlack, customColor, customBg]
   );
 
+  const calm = useReducedMotion();
+
   return (
     <React.StrictMode>
+      <MotionConfig reducedMotion={calm ? "always" : "never"}>
       <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <TooltipProvider delayDuration={300}>
@@ -126,7 +131,7 @@ const App = () => {
               <Route
                 path="/groups"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="gallery" />}>
                     <Groups />
                   </Suspense>
                 }
@@ -142,7 +147,7 @@ const App = () => {
               <Route
                 path="/battle/:groupId"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="battle" />}>
                     <BattlePage />
                   </Suspense>
                 }
@@ -158,7 +163,7 @@ const App = () => {
               <Route
                 path="/pc-gallery/:playerId"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="sheet" />}>
                     <PlayerEditKeyed />
                   </Suspense>
                 }
@@ -166,7 +171,7 @@ const App = () => {
               <Route
                 path="/pc-gallery"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="gallery" />}>
                     <PlayerGallery />
                   </Suspense>
                 }
@@ -182,7 +187,7 @@ const App = () => {
               <Route
                 path="/npc-gallery"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="gallery" />}>
                     <NpcGallery />
                   </Suspense>
                 }
@@ -230,7 +235,7 @@ const App = () => {
               <Route
                 path="/combat-sim"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="gallery" />}>
                     <CombatSimulatorEncounters />
                   </Suspense>
                 }
@@ -238,7 +243,7 @@ const App = () => {
               <Route
                 path="/combat-sim/:id"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="sim" />}>
                     <CombatSimulatorKeyed />
                   </Suspense>
                 }
@@ -246,7 +251,7 @@ const App = () => {
               <Route
                 path="/character-sheet/:playerId"
                 element={
-                  <Suspense fallback={<LoadingPage />}>
+                  <Suspense fallback={<LoadingPage kind="sheet" />}>
                     <CharacterSheet />
                   </Suspense>
                 }
@@ -258,6 +263,7 @@ const App = () => {
         <Toaster />
         </TooltipProvider>
       </ThemeProvider>
+      </MotionConfig>
     </React.StrictMode>
   );
 };

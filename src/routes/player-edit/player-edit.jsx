@@ -26,6 +26,8 @@ import { TabsList as BaseTabsList } from "@mui/base/TabsList";
 import { TabPanel as BaseTabPanel } from "@mui/base/TabPanel";
 import { Tab as BaseTab, tabClasses } from "@mui/base/Tab";
 import Layout from "../../components/Layout";
+import PageSkeleton from "../../components/shell/PageSkeleton";
+import { EmptyState } from "../../components/shell/PageHeader";
 import PlayerCard from "../../components/player/playerSheet/PlayerCard";
 import EditPlayerBasics from "../../components/player/informations/EditPlayerBasics";
 import EditPlayerTraits from "../../components/player/informations/EditPlayerTraits";
@@ -101,7 +103,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, SearchX } from "lucide-react";
 import { optionalMax } from "../../libs/quirks";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
@@ -132,7 +134,7 @@ export default function PlayerEdit() {
   }
   */
 
-  const [player] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
+  const [player, loadingPlayer] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
@@ -379,7 +381,17 @@ export default function PlayerEdit() {
 
 
   if (!playerTemp) {
-    return null;
+    return (
+      <Layout loading>
+        {player || loadingPlayer ? (
+          <PageSkeleton kind="sheet" />
+        ) : (
+          <div className="tw py-8">
+            <EmptyState icon={SearchX} title="Ficha não encontrada" description="Ela pode ter sido excluída, ou você não tem acesso a ela." />
+          </div>
+        )}
+      </Layout>
+    );
   }
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).

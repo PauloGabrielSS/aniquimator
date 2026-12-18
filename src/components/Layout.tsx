@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import CharacterTabs from "./shell/CharacterTabs";
 import { tabFromPath } from "@/libs/charTabs";
 import TopBar from "./shell/TopBar";
+import { heroNavigate } from "@/lib/heroNav";
 import ChatDock from "./shell/ChatDock";
 import NpcBarExtras from "./shell/NpcBarExtras";
 import { globalConfirm } from "../utility/globalConfirm";
@@ -91,10 +92,11 @@ const Layout: React.FC<LayoutProps> = ({
       // We're in /pc-gallery/:playerId or /character-sheet/:playerId
       if (navState?.from) {
         // If we have a stored "from" path, navigate there
-        navigate(navState.from);
+        const from = navState.from;
+        heroNavigate(playerIdMatch[1], () => navigate(from));
       } else {
         // Default to pc-gallery
-        navigate("/pc-gallery");
+        heroNavigate(playerIdMatch[1], () => navigate("/pc-gallery"));
       }
     } else if (currentPath === "/npc-gallery") {
       // From NPC Gallery, always go home

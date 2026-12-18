@@ -92,7 +92,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
           crisis && "border-red-500/30"
         )}
       >
-        <span className="relative size-7 shrink-0 overflow-hidden rounded-lg bg-muted">
+        <span data-hero={player.id} className="relative size-7 shrink-0 overflow-hidden rounded-lg bg-muted">
           {player.info?.imgurl ? (
             <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${player.info.imgurl}")` }} />
           ) : (

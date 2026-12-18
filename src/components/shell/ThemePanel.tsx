@@ -12,6 +12,7 @@ import { useThemeContext, type ThemeMode, type ThemeStyle } from "@/ThemeContext
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { revealTheme } from "./revealTheme";
+import { setMotionPref, systemReduces, useMotionPref, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "light", label: "Claro", hint: "Fundo claro", icon: Sun },
@@ -411,6 +412,42 @@ function AdvancedAppearance() {
   );
 }
 
+const MOTIONS: { id: MotionLevel; label: string; hint: string }[] = [
+  { id: "full", label: "Completas", hint: "Todos os efeitos e transições." },
+  { id: "soft", label: "Suaves", hint: "Só cores e opacidade, sem movimento. Bom para aparelhos mais lentos." },
+  { id: "off", label: "Desligadas", hint: "Tudo muda na hora." },
+];
+
+function MotionPicker() {
+  const pref = useMotionPref();
+  const forced = systemReduces();
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <p className="m-0 text-sm font-medium">Animações</p>
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Animações">
+        {MOTIONS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            disabled={forced}
+            aria-pressed={!forced && pref === m.id}
+            onClick={() => setMotionPref(m.id)}
+            className={cn(
+              "min-h-8 rounded-md px-1 text-xs font-medium transition-colors disabled:opacity-50",
+              !forced && pref === m.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <p className="m-0 text-xs text-muted-foreground">
+        {forced ? "Seu aparelho pede menos movimento, então elas ficam desligadas. Para mudar, use as configurações de acessibilidade dele." : MOTIONS.find((m) => m.id === pref)?.hint}
+      </p>
+    </div>
+  );
+}
+
 export default function ThemePanel() {
   const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes } =
     useThemeContext();
@@ -467,6 +504,8 @@ export default function ThemePanel() {
             </span>
             <Switch checked={followGroupThemes} onCheckedChange={setFollowGroupThemes} />
           </label>
+
+          <MotionPicker />
 
           <AdvancedAppearance />
         </div>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, Loader2, Lock, Radio, SearchX, Undo2 } from "lucide-react";
+import { Flag, GripVertical, Lock, Radio, SearchX, Undo2 } from "lucide-react";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
@@ -11,6 +11,8 @@ import { answerAction, cancelHit, closeBattle, publishBattle, useBattle } from "
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
+import { MomentBanner } from "../../components/battle/HitFx";
+import PageSkeleton from "../../components/shell/PageSkeleton";
 import BattleHeader from "../../components/combatSim/BattleHeader";
 import BattleSummaryDialog from "../../components/combatSim/BattleSummaryDialog";
 import CombatLog from "../../components/combatSim/CombatLog";
@@ -52,9 +54,7 @@ export default function CombatSimulator() {
 }
 
 const Loading = () => (
-  <div className="tw grid place-items-center py-20 text-muted-foreground" role="status" aria-label="Carregando">
-    <Loader2 className="size-7 animate-spin" />
-  </div>
+  <PageSkeleton kind="sim" />
 );
 
 /** Junta o NPC da galeria com o estado dele neste combate. */
@@ -303,8 +303,11 @@ function CombatSim({ id, user, onDirty }) {
   const [stat, setStat] = useState(null);
   const openStat = (type, npc) => !readOnly && setStat({ npc, stat: type });
   const applyStat = (hits) => act(hits.length > 1 ? `${hits[0].stat === "HP" ? "PV" : "PM"} de ${hits.length} NPCs` : `${hits[0].stat === "HP" ? "PV" : "PM"} de ${hits[0].npc.name}`, () => hits.forEach(changeStat));
+  // Tipo do último dano de cada NPC, só para a cor do número que sobe.
+  const hitTypes = useRef({});
   const changeStat = ({ npc, stat: type, delta, type: damage }) => {
     const hp = type === "HP";
+    if (hp) hitTypes.current[npc.combatId] = damage || "";
     const before = hp ? npc.combatStats.currentHp : npc.combatStats.currentMp;
     const after = Math.max(0, Math.min(hp ? calcHP(npc) : calcMP(npc), before + delta));
     patchNpc(npc.combatId, hp ? { currentHp: after } : { currentMp: after });
@@ -594,6 +597,7 @@ function CombatSim({ id, user, onDirty }) {
 
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
+      <MomentBanner round={enc.round || 1} />
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -669,6 +673,7 @@ function CombatSim({ id, user, onDirty }) {
             onToggleHidden={readOnly ? null : toggleHidden}
             turn={enc.turn?.npc}
             pcs={pcLevels}
+            hitTypes={hitTypes}
             onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
           />
           {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}

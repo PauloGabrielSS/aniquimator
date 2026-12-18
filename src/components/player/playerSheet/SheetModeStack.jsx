@@ -1,5 +1,6 @@
 import React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/lib/motionPref";
 
 const container = {
   hidden: {},

@@ -3,6 +3,7 @@ import { Backpack, Check, Clock, Droplet, Hand, Heart, HeartCrack, Plus, Swords,
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { HitSpot, TrailFill } from "../battle/HitFx";
 import { firestore } from "../../firebase";
 import { doc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -23,7 +24,7 @@ function Bar({ icon: Icon, value, max, color, label }) {
     <div className="flex items-center gap-1.5" title={`${label}: ${value}/${max}`}>
       <Icon className="size-3 shrink-0" style={{ color }} />
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, background: color }} />
+        <TrailFill pct={pct} color={color} />
       </div>
       <span className="w-12 shrink-0 text-right text-[10px] font-semibold tabular-nums">
         {value}
@@ -65,7 +66,7 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly, live, onBase })
   return (
     <div
       className={cn(
-        "relative flex w-56 shrink-0 flex-col gap-1.5 rounded-xl border bg-card p-2 transition-colors",
+        "relative flex w-56 shrink-0 flex-col gap-1.5 rounded-xl border bg-card p-2 transition-[background-color,border-color,opacity,filter] duration-700",
         crisis && "border-rose-500/50 bg-rose-500/5",
         down && "opacity-60 grayscale",
         member.acted && "ring-1 ring-primary/40",
@@ -73,13 +74,15 @@ function PartyMember({ member, onRemove, onToggleTurn, readOnly, live, onBase })
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="relative size-9 shrink-0 overflow-hidden rounded-lg bg-muted">
+        <HitSpot key={live?.state ? "live" : "ficha"} value={hp.max > 0 ? hp.current : null} className="size-9">
+        <span className="relative block size-9 overflow-hidden rounded-lg bg-muted">
           {pc.info?.imgurl ? (
             <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pc.info.imgurl}")` }} />
           ) : (
             <span className="grid size-full place-items-center text-xs font-bold">{(pc.name || "?").slice(0, 2).toUpperCase()}</span>
           )}
         </span>
+        </HitSpot>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold leading-tight">{pc.name || "Sem nome"}</p>
           <p className="flex items-center gap-1 text-[10px] text-muted-foreground">

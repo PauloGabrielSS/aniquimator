@@ -5,6 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { heroNavigate } from "@/lib/heroNav";
+import { useReducedMotion } from "@/lib/motionPref";
 import { useTranslate } from "@/translation/translate";
 import { initials } from "./AccountMenu";
 import { physicalParts } from "@/libs/playerInfo";
@@ -46,6 +48,9 @@ function Meter({ label, stat, className }: { label: string; stat: Stat; classNam
     </div>
   );
 }
+
+// Adianta o código da ficha enquanto o ponteiro está no cartão.
+const preloadSheet = () => void import("@/routes/player-edit/player-edit").catch(() => {});
 
 /** Cartão minimalista de personagem (usado nos grupos). */
 export default function CharacterCard({
@@ -112,7 +117,8 @@ export default function CharacterCard({
     >
       <button
         type="button"
-        onClick={onOpen}
+        onClick={onOpen && (() => heroNavigate(c.id, onOpen))}
+        onPointerEnter={preloadSheet}
         title={locked ? "Só o dono e o mestre podem abrir esta ficha" : undefined}
         className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Abrir ${c.name || "personagem"}`}
@@ -131,7 +137,7 @@ export default function CharacterCard({
             aria-label={img ? `Ver retrato de ${c.name || "personagem"}` : undefined}
             tabIndex={img ? 0 : -1}
           >
-            <Avatar className="size-12 rounded-xl">
+            <Avatar className="size-12 rounded-xl" data-hero={c.id}>
               {img && <AvatarImage src={img} alt="" className="object-cover" />}
               <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
                 {initials(c.name)}
@@ -147,7 +153,7 @@ export default function CharacterCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="min-w-0 break-words text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
+            <h3 data-hero-name={c.id} className="min-w-0 break-words text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
             {hidden && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
@@ -258,7 +264,7 @@ function TiltPortrait({ src, alt, children }: { src: string; alt: string; childr
     [glareX, glareY] as any,
     ([gx, gy]: any) => `radial-gradient(circle at ${gx} ${gy}, rgb(255 255 255 / 0.55), transparent 55%)`
   );
-  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduce = useReducedMotion();
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return;
     const r = e.currentTarget.getBoundingClientRect();

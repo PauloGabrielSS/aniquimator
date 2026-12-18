@@ -21,7 +21,8 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
 
-import { Skeleton, Typography, Snackbar, Paper } from "@mui/material";
+import { Typography, Snackbar, Paper } from "@mui/material";
+import PageSkeleton from "@/components/shell/PageSkeleton";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
@@ -74,7 +75,7 @@ export default function NpcGallery() {
 
   return (
     <Layout>
-      {loading && <Skeleton />}
+      {loading && <PageSkeleton kind="gallery" />}
 
       {!loading && !user && (
         <>
