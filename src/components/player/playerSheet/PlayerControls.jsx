@@ -121,7 +121,7 @@ export default function PlayerControls({ player, setPlayer }) {
                     className="h-full rounded-full"
                     style={{ background: s.color }}
                     animate={{ width: `${pct}%` }}
-                    transition={{ type: "spring", stiffness: 170, damping: 24 }}
+                    transition={{ type: "spring", stiffness: 340, damping: 34 }}
                   />
                 </div>
               </div>

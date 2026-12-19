@@ -36,7 +36,7 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
       onClick={() => navigate(`/groups/${group.id}`)}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.04 }}
+      transition={{ duration: 0.154, delay: Math.min(index, 8) * 0.028 }}
       whileHover={{ y: -2 }}
       className="group relative flex w-full flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground outline-none transition-shadow hover:shadow-[0_8px_30px_-14px_rgb(0_0_0/0.3)] focus-visible:ring-2 focus-visible:ring-ring"
     >

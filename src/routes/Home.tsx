@@ -95,7 +95,7 @@ export default function Home() {
         <motion.header
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          transition={{ duration: 0.21, ease: "easeOut" }}
           className="space-y-2 pt-2"
         >
           <p className="text-sm text-muted-foreground">
@@ -117,7 +117,7 @@ export default function Home() {
                 key={item.to}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, delay: 0.05 + i * 0.035 }}
+                transition={{ duration: 0.154, delay: 0.035 + i * 0.025 }}
               >
                 <Link
                   to={item.to}

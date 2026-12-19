@@ -83,6 +83,15 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 
 [`libs/charTabs.js`](../src/libs/charTabs.js) guarda, como abas de navegador, até 12 personagens, NPCs e combates abertos (`localStorage` `aniq.charTabs`), com a seção em que cada ficha estava. [`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx) desenha a barra, com arrastar para reordenar e a lista "+N" para as abas que não cabem.
 
+## Animações
+
+O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo={0.7}` em `src/index.jsx` cuida das abas, menus, popovers e afins. As transições próprias (`motion`) já são escritas curtas: entradas de 0,14 a 0,21 s e molas rígidas. A intensidade escolhida pela pessoa (completa, suave ou nenhuma) fica em [`lib/motionPref.ts`](../src/lib/motionPref.ts).
+
+Para as animações não se sobreporem:
+
+- Um card reposiciona com **um só** `layout`: o do `motion.div` da lista. `CharacterCard` e `NpcCard` não têm o seu.
+- Conteúdo de aba que o Animate UI já anima não repete a entrada dos cards: use `<AnimatePresence initial={false}>` (como na aba Personagens do grupo).
+
 ## Tema
 
 | Arquivo | Papel |

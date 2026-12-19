@@ -113,7 +113,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                   <motion.span
                     layoutId="nav-active"
                     className="absolute inset-0 rounded-md bg-muted"
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                    transition={{ type: "spring", stiffness: 1000, damping: 57 }}
                   />
                 )}
                 <span className="relative">{item.label}</span>

@@ -196,7 +196,7 @@ function ExpPill({ exp, level }) {
             className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
             initial={false}
             animate={{ width: `${pct}%` }}
-            transition={{ type: "spring", stiffness: 160, damping: 24 }}
+            transition={{ type: "spring", stiffness: 320, damping: 34 }}
           />
         </span>
         <b className="tabular-nums">
@@ -240,7 +240,7 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can }) {
               className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
               initial={false}
               animate={{ width: `${pct}%` }}
-              transition={{ type: "spring", stiffness: 160, damping: 24 }}
+              transition={{ type: "spring", stiffness: 320, damping: 34 }}
             />
           </span>
         </div>
@@ -853,7 +853,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                 >
                   <motion.span
                     animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
-                    transition={{ duration: 0.35 }}
+                    transition={{ duration: 0.245 }}
                     className="flex"
                   >
                     {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}

@@ -42,7 +42,7 @@ function Meter({ label, stat, className }: { label: string; stat: Stat; classNam
           className={cn("h-full rounded-full", className)}
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
-          transition={{ type: "spring", stiffness: 120, damping: 20 }}
+          transition={{ type: "spring", stiffness: 240, damping: 29 }}
         />
       </div>
     </div>
@@ -107,11 +107,10 @@ export default function CharacterCard({
 
   return (
     <motion.article
-      layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.03 }}
+      transition={{ duration: 0.154, delay: Math.min(index, 8) * 0.021 }}
       data-slot="character-card"
       className="group relative flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
     >

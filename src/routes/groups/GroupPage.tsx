@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
   Check,
@@ -57,6 +57,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/lib/motionPref";
 import { firestore, auth } from "@/firebase";
 import { collection, doc, query, updateDoc, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
@@ -330,6 +331,7 @@ export default function GroupPage() {
     setTab("chat");
   };
   const { copied, copy } = useCopy();
+  const calm = useReducedMotion();
 
   const groupQuery = React.useMemo(
     () => query(collection(firestore, "player-personal"), where("groups", "array-contains", groupId)),
@@ -593,7 +595,16 @@ export default function GroupPage() {
                   <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", effectsOpen && "rotate-180")} />
                 </button>
               </h2>
-              {effectsOpen && <ul className="mt-2 flex flex-col gap-1.5">
+              <AnimatePresence initial={false}>
+              {effectsOpen && (
+              <motion.div
+                className="overflow-hidden"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: calm ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}
+              >
+              <ul className="mt-2 flex flex-col gap-1.5">
                 {effects.map((e) => {
                   const can = group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid;
                   return (
@@ -626,7 +637,10 @@ export default function GroupPage() {
                     </li>
                   );
                 })}
-              </ul>}
+              </ul>
+              </motion.div>
+              )}
+              </AnimatePresence>
             </section>
           )}
           {charsLoading && !allChars.length ? (
@@ -648,7 +662,8 @@ export default function GroupPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence>
+              {/* A aba já anima o painel: os cards não repetem a entrada ao voltar para ela. */}
+              <AnimatePresence initial={false}>
                 {sorted.map((c, i) => (
                   <CharacterCard
                     key={c.id}

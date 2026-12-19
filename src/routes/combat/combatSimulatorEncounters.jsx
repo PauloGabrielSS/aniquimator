@@ -257,7 +257,7 @@ const CombatSimEncounters = ({ user }) => {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence initial={false} mode="popLayout">
             {sorted.map((enc, i) => (
-              <motion.div key={enc.id} layout exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 420, damping: 36 }}>
+              <motion.div key={enc.id} layout exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
                 <CardContext items={menuOf(enc)}>
                   <EncounterTile enc={enc} index={i} npcsById={npcsById} onOpen={() => handleNavigateToEncounter(enc.id)} menu={<CardMenu items={menuOf(enc)} />} />
                 </CardContext>
@@ -294,7 +294,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
     <motion.article
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.03 }}
+      transition={{ duration: 0.14, delay: Math.min(index, 10) * 0.021 }}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Abrir ${enc.name}`} />

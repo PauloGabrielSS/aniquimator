@@ -53,7 +53,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
     <motion.article
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.02 }}
+      transition={{ duration: 0.14, delay: Math.min(index, 10) * 0.014 }}
       className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
       {champion && <VillainAura npc={npc} still />}

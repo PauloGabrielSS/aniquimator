@@ -54,7 +54,7 @@ export function SheetTabs({ value, onChange, below, badge }) {
             <motion.span
               layoutId="sheet-tab-main"
               className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/20"
-              transition={{ type: "spring", stiffness: 450, damping: 36 }}
+              transition={{ type: "spring", stiffness: 900, damping: 51 }}
             />
           )}
           <SheetIcon className="relative size-[18px]" />
@@ -87,7 +87,7 @@ export function SheetTabs({ value, onChange, below, badge }) {
                   <motion.span
                     layoutId="sheet-tab-config"
                     className="absolute inset-0 rounded-lg border bg-background shadow-sm"
-                    transition={{ type: "spring", stiffness: 450, damping: 36 }}
+                    transition={{ type: "spring", stiffness: 900, damping: 51 }}
                   />
                 )}
                 <Icon className={cn("relative size-3.5 shrink-0", active && "text-primary")} />
@@ -115,7 +115,8 @@ export function SheetTabPanels({ value, children }) {
 
   const variants = {
     enter: (d) => ({ opacity: 0, x: reduce ? 0 : d * 28, filter: reduce ? "none" : "blur(3px)" }),
-    center: { opacity: 1, x: 0, filter: "blur(0px)" },
+    // Sem o filtro no fim, o painel não fica num contexto de empilhamento próprio.
+    center: { opacity: 1, x: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } },
     exit: (d) => ({ opacity: 0, x: reduce ? 0 : d * -20, filter: reduce ? "none" : "blur(2px)" }),
   };
 
@@ -129,7 +130,7 @@ export function SheetTabPanels({ value, children }) {
         initial="enter"
         animate="center"
         exit="exit"
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.154, ease: [0.22, 1, 0.36, 1] }}
         onAnimationComplete={(def) => {
           if (def === "center") window.dispatchEvent(new Event("resize"));
         }}

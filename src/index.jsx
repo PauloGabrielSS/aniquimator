@@ -6,6 +6,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/build";
 import { MotionConfig } from "motion/react";
+import { AnimateUIProvider } from "@animate-ui/react/provider";
 import { useReducedMotion } from "./lib/motionPref";
 import "./styles/tailwind.css";
 import { startAutoBackup } from "./lib/googleDrive";
@@ -104,6 +105,8 @@ const App = () => {
   return (
     <React.StrictMode>
       <MotionConfig reducedMotion={calm ? "always" : "never"}>
+      {/* Ritmo dos componentes Animate UI: 30% mais curtos que o padrão. */}
+      <AnimateUIProvider tempo={0.7}>
       <ThemeProvider theme={currentTheme}>
         <CssBaseline />
         <TooltipProvider delayDuration={300}>
@@ -278,6 +281,7 @@ const App = () => {
         <Toaster />
         </TooltipProvider>
       </ThemeProvider>
+      </AnimateUIProvider>
       </MotionConfig>
     </React.StrictMode>
   );

@@ -4,8 +4,8 @@ import { useReducedMotion } from "@/lib/motionPref";
 
 const container = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.045, delayChildren: 0.02 } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: "easeIn" } },
+  show: { transition: { staggerChildren: 0.032, delayChildren: 0.014 } },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.098, ease: "easeIn" } },
 };
 
 const item = {
@@ -15,7 +15,7 @@ const item = {
     y: 0,
     scale: 1,
     filter: "blur(0px)",
-    transition: { type: "spring", stiffness: 380, damping: 32, mass: 0.7 },
+    transition: { type: "spring", stiffness: 760, damping: 46, mass: 0.7 },
   },
 };
 

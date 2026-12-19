@@ -19,7 +19,7 @@ export default function PageHeader({
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
+      transition={{ duration: 0.175, ease: "easeOut" }}
       className={cn("tw mb-6 flex flex-wrap items-end justify-between gap-4", className)}
     >
       <div className="min-w-0 space-y-1">

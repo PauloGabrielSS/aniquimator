@@ -71,7 +71,7 @@ export function Toaster() {
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+              transition={{ type: "spring", stiffness: 840, damping: 46 }}
               data-slot="toast"
               onPointerEnter={t.action ? () => window.clearTimeout(timers.get(t.id)) : undefined}
               onPointerLeave={t.action ? () => schedule(t.id, 3000) : undefined}

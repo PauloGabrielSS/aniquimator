@@ -68,7 +68,7 @@ export default function JoinGroup() {
           <motion.div
             initial={{ opacity: 0, y: 10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            transition={{ type: "spring", stiffness: 520, damping: 37 }}
             className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-[0_12px_40px_-20px_rgb(0_0_0/0.35)]"
           >
             <div

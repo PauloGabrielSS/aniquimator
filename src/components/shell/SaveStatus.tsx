@@ -48,7 +48,7 @@ export default function SaveStatus() {
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.126 }}
         >
           <Tooltip>
             <TooltipTrigger asChild>

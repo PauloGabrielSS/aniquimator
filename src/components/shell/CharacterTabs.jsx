@@ -236,7 +236,7 @@ export default function CharacterTabs({ activeKey }) {
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
-                transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                transition={{ type: "spring", stiffness: 1000, damping: 57 }}
                 className="shrink-0"
               >
                 <SortableTab

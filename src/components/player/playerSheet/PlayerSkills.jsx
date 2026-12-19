@@ -263,7 +263,7 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="border-t px-3 py-2.5">
               <SkillDetail skill={skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
