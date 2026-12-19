@@ -1060,19 +1060,35 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-flask-liquid { transition
 .aq-plant { overflow: visible; }
 .aq-plant-sway { transform-origin: 60px 112px; animation: aq-plant-sway 5s ease-in-out infinite alternate; }
 @keyframes aq-plant-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
-.aq-plant-stem { fill: none; stroke: #3f9142; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.aq-plant-stem, .aq-plant-twig { fill: none; stroke: var(--stem); stroke-linecap: round; }
+.aq-plant-stem { stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
 .aq-plant-part, .aq-plant-petal { transition: transform 0.9s cubic-bezier(0.25, 0.9, 0.3, 1.15); }
-.aq-plant-leaf { fill: #4fae53; stroke: #2f7a35; stroke-width: 0.8; }
-.aq-plant-vein { fill: none; stroke: #2f7a35; stroke-width: 0.8; opacity: 0.7; }
+.aq-plant-leaf { fill: var(--leaf); stroke: color-mix(in oklab, var(--leaf) 65%, #0b2a12); stroke-width: 0.8; }
+.aq-plant-vein { fill: none; stroke: color-mix(in oklab, var(--leaf) 65%, #0b2a12); stroke-width: 0.8; opacity: 0.7; }
 .aq-plant-petal path { fill: var(--petal); stroke: color-mix(in oklab, var(--petal) 65%, #3b0a2a); stroke-width: 0.8; }
-.aq-plant-core { fill: var(--core); transition: r 0.6s ease-out 0.3s; }
-.aq-plant-cup { fill: #3f9142; transition: opacity 0.4s; }
-.aq-plant-soil { fill: #7a5236; }
-.aq-plant-pebble { fill: none; stroke: #a87c5a; stroke-width: 2; stroke-linecap: round; }
-.aq-plant-glow { fill: var(--petal); opacity: 0.2; transform-box: fill-box; transform-origin: center; filter: blur(6px); animation: aq-plant-glow 3s ease-in-out infinite alternate; }
+.aq-plant-petal path.aq-plant-mark { fill: none; stroke-width: 1; stroke-linecap: round; opacity: 0.75; }
+.aq-plant-seedhead path { fill: none; stroke: color-mix(in oklab, var(--petal) 72%, #475569); stroke-width: 1; stroke-linecap: round; }
+.aq-plant-berry { transition: fill 0.8s; }
+.aq-plant-lava { fill: none; stroke: #fb923c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: aq-plant-lava 2.4s ease-in-out infinite alternate; }
+@keyframes aq-plant-lava { from { stroke: #dc2626; } to { stroke: #fde047; } }
+.aq-plant-ripple { animation: aq-plant-ripple 3.6s ease-in-out infinite alternate; }
+@keyframes aq-plant-ripple { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+.aq-plant-moon { fill: #fef3c7; opacity: 0.9; stroke: #d6c58a; stroke-width: 0.8; filter: drop-shadow(0 0 5px #fde68a); }
+.aq-plant-sprout { transform-origin: 60px 112px; animation: aq-plant-sprout 0.9s cubic-bezier(0.25, 0.9, 0.3, 1.2) both; }
+@keyframes aq-plant-sprout { from { transform: scale(0.3, 0); } }
+.aq-plant-cup { fill: var(--leaf); transition: opacity 0.4s; }
+.aq-plant-pebble { fill: none; stroke-width: 2; stroke-linecap: round; }
+.aq-plant-glow { fill: var(--glow); opacity: 0.2; transform-box: fill-box; transform-origin: center; filter: blur(6px); animation: aq-plant-glow 3s ease-in-out infinite alternate; }
 @keyframes aq-plant-glow { from { transform: scale(0.85); opacity: 0.12; } to { transform: scale(1.1); opacity: 0.34; } }
-.aq-plant-pollen { fill: var(--core); opacity: 0; animation: aq-plant-pollen 3.4s ease-out infinite; }
-@keyframes aq-plant-pollen { 15% { opacity: 0.9; } 100% { transform: translateY(-46px); opacity: 0; } }
+.aq-plant-air { opacity: 0; stroke-width: 1.1; stroke-linecap: round; }
+.aq-plant-up { animation: aq-plant-up 3.6s ease-out infinite; }
+@keyframes aq-plant-up { 18% { opacity: 0.9; } 100% { transform: translateY(-46px); opacity: 0; } }
+.aq-plant-fall { animation: aq-plant-fall 4.8s linear infinite; }
+@keyframes aq-plant-fall { 0% { transform: translate(0, -8px); } 15%, 80% { opacity: 0.95; } 50% { transform: translate(7px, 26px) rotate(110deg); } 100% { transform: translate(-3px, 62px) rotate(220deg); opacity: 0; } }
+.aq-plant-drift { animation: aq-plant-drift 5s ease-in infinite; }
+@keyframes aq-plant-drift { 0% { transform: translate(-6px, 10px); } 20%, 70% { opacity: 0.95; } 100% { transform: translate(38px, -18px) rotate(40deg); opacity: 0; } }
+.aq-plant-twinkle { animation: aq-plant-twinkle 2.8s ease-in-out infinite; }
+@keyframes aq-plant-twinkle { 0%, 100% { transform: scale(0.2); opacity: 0; } 50% { transform: scale(1.15); opacity: 1; } }
 /* 4ª seção: as pétalas se soltam e a planta se recolhe. */
 .aq-plant-leaving .aq-plant-petal path { animation: aq-plant-fly 1.3s ease-in both; animation-delay: calc(var(--i) * 25ms); }
 @keyframes aq-plant-fly { 20% { transform: scale(1.15); opacity: 1; } 100% { transform: translate(6px, -64px) rotate(80deg) scale(0.6); opacity: 0; } }
@@ -1080,7 +1096,7 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-flask-liquid { transition
 @keyframes aq-plant-bow { 0%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scaleY(0.3); } }
 html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-plant *, .aq-pop) { animation: none !important; }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-plant :is(.aq-plant-part, .aq-plant-petal, .aq-plant-stem) { transition: none; }
-html:is([data-motion="soft"], [data-motion="off"]) .aq-plant-pollen { display: none; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-plant-air { display: none; }
 
 /* Clarão ao lançar um feitiço, fundir ou dispensar um Arcano (CastFlash). */
 .aq-cast { margin: 0 !important; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; background: color-mix(in oklab, var(--aura) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 75%, transparent); animation: aq-cast 1.7s ease-out both; }
