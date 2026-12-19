@@ -36,6 +36,7 @@ const HELP = [
   ["Iniciativa e vez", [
     [Dices, "Pedir teste", "Um personagem lidera e os outros ajudam, cada um rolando no próprio aparelho. A dificuldade já vem com a maior Iniciativa dos NPCs e pode ser mudada."],
     [Zap, "Jogadores ou Adversários", "Escolhe quem começa sem rolar."],
+    [Zap, "Regras opcionais", "Rodada surpresa, Superioridade, Blitz e inimigos por Iniciativa aparecem aqui quando você liga em Grupo, Ajustes."],
     [Hand, "Vez dos…", "O painel alterna os lados e lista quem ainda não agiu. Toque em um nome para dar a vez a ele."],
     [ArrowLeftRight, "Voltar e Avançar", "Avançar encerra o turno de quem está na vez e chama o próximo; no fim, vira a rodada. Voltar devolve a vez a quem agiu por último, até na rodada anterior. Para chamar outra pessoa, toque no nome dela."],
     [SkipForward, "Pular", "Quem está na vez abre mão de agir. O jogador também tem esse botão na tela dele."],

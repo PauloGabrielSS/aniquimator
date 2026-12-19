@@ -1,6 +1,6 @@
 // Regras e contas do combate, usadas pela tela e pelas janelas.
 import { detectDamageTypes } from "./damageTypes";
-import { calcDef, calcMDef } from "./npcs";
+import { calcDef, calcInit, calcMDef } from "./npcs";
 
 /** Nome no registro: inclui o apelido do combate, se houver. */
 export const npcLabel = (npc) => `${npc.name || "NPC"}${npc.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
@@ -96,11 +96,16 @@ export function rerollNpc(npc, old, which) {
  * De que lado é a vez. `first` é o lado que ganhou a iniciativa; os lados se
  * alternam e, quando um acaba, o outro faz os turnos que restam.
  * Devolve null se a iniciativa não foi decidida.
+ * Regras opcionais: `enc.surprise` deixa só um lado agir na rodada; `enc.byInit`
+ * põe os NPCs em ordem de Iniciativa (quem tem mais de um turno volta ao fim da fila).
  */
 export function roundState(enc, npcs, downPcs = []) {
   const pcs = enc.party || [];
-  const pcLeft = pcs.filter((m) => !m.acted && !downPcs.includes(m.id)).map((m) => m.id);
-  const alive = npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0);
+  const only = enc.surprise;
+  const pcLeft = only === "npc" ? [] : pcs.filter((m) => !m.acted && !downPcs.includes(m.id)).map((m) => m.id);
+  const took = (n) => (n.combatStats.turns || []).filter(Boolean).length;
+  const alive = only === "pc" ? [] : npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0);
+  if (enc.byInit) alive.sort((a, b) => took(a) - took(b) || calcInit(b) - calcInit(a));
   const npcLeft = alive.filter((n) => (n.combatStats.turns || []).some((x) => !x)).map((n) => n.combatId);
   const taken = { pc: pcs.filter((m) => m.acted).length, npc: npcs.reduce((t, n) => t + (n.combatStats?.turns || []).filter(Boolean).length, 0) };
   // Turnos que ainda faltam: um elite ou campeão tem mais de um por rodada.
@@ -195,12 +200,23 @@ export function advanceTurn(enc, npcs, downPcs, { skip = false } = {}) {
   return { ...patch, turn: nextTurn({ ...enc, ...patch }, npcs, downPcs) };
 }
 
+/** Pontos de Superioridade num número só, de -5 (adversários) a 5 (jogadores): ganhar com o rival na frente tira dele. */
+export const superiorityGain = (now, side, n = 1) => Math.max(-5, Math.min(5, (now || 0) + (side === "pc" ? n : -n)));
+
+/** Quanto o marcador anda com o ataque de um jogador: crítico, falha crítica, Vulnerabilidade, Imunidade e Absorção. */
+export function superiorityOf({ crit, fumble, type, targets = [] }) {
+  const hit = targets.filter((r) => r.hit);
+  const has = (...list) => !!type && hit.some((r) => list.includes(r.npc.affinities?.[type]));
+  return Number(!!crit) - Number(!!fumble) + Number(has("vu")) - Number(has("im", "ab"));
+}
+
 /** Guardado ao virar a rodada, para dar para voltar ao último turno dela. */
 export const roundMemory = (enc) => ({
   round: enc.round || 1,
   acted: (enc.party || []).filter((m) => m.acted).map((m) => m.id),
   turns: Object.fromEntries((enc.selectedNPCs || []).map((r) => [r.combatId, r.combatStats?.turns || []])),
   log: enc.turnLog || [],
+  ...(enc.surprise && { surprise: enc.surprise, first: enc.first }),
 });
 
 /** Volta ao turno anterior: quem agiu por último deixa de ter agido e fica com a vez. null = não há para onde. */
@@ -224,6 +240,7 @@ export function backTurn(enc, npcs) {
     selectedNPCs: (enc.selectedNPCs || []).map((r) => (was.turns[r.combatId]?.length ? { ...r, combatStats: { ...r.combatStats, turns: was.turns[r.combatId] } } : r)),
     turnLog: was.log.filter(here),
     lastRound: null,
+    ...(was.surprise && { surprise: was.surprise, first: was.first }),
   };
   return step({ ...enc, ...back }, back) || { ...back, turn: null };
 }

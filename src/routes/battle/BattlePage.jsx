@@ -16,6 +16,7 @@ import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
 import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
 import KnownProfile from "@/components/battle/KnownProfile";
+import SuperiorityBar from "@/components/battle/SuperiorityBar";
 import MyActions from "@/components/battle/MyActions";
 import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
@@ -217,6 +218,8 @@ export default function BattlePage() {
         </header>
 
         {whose && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
+        {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
+        {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
         {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} leaderName={chars.get(battle.init?.leader)?.name} />)}
 
         {party.length > 0 && (

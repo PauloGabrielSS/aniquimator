@@ -30,7 +30,9 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, villainUltima } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, villainUltima } from "../../libs/combat";
+import { ruleOn } from "../../libs/tableRules";
+import SuperiorityBar from "../../components/battle/SuperiorityBar";
 import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { useGroups } from "@local-db/groups";
@@ -281,6 +283,7 @@ function CombatSim({ id, user, onDirty }) {
       ...(e.turn && { turn: null }),
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
       ...(by === 1 && { lastRound: roundMemory(e) }),
+      ...(by === 1 && e.surprise && { surprise: null, first: null }),
       ...(freshTurns && { turnLog: [], selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
@@ -318,15 +321,16 @@ function CombatSim({ id, user, onDirty }) {
       // Todos agiram: vira a rodada e já chama o primeiro.
       act("nova rodada", () => {
         goToRound(1, s.logNewRound && "combat_sim_log_new_round", true);
-        const { turn } = advanceTurn(latest.current, npcs.map((n) => ({ ...n, combatStats: { ...n.combatStats, turns: (n.combatStats?.turns || []).map(() => false) } })), downPcs);
-        change(() => ({ turn }));
+        const { turn } = advanceTurn(ruled(latest.current), npcs.map((n) => ({ ...n, combatStats: { ...n.combatStats, turns: (n.combatStats?.turns || []).map(() => false) } })), downPcs);
+        // Depois de uma rodada surpresa, a Iniciativa ainda vai ser decidida.
+        change(() => ({ turn: e.surprise ? null : turn }));
         const { round, party, selectedNPCs, turnLog, lastRound, logs } = latest.current;
-        updateDoc(ref, { round, turn, turnLog, lastRound, logs: logs || [], ...(party && { party }), ...(selectedNPCs && { selectedNPCs }) }).catch((err) => console.error(err));
+        updateDoc(ref, { round, turn: latest.current.turn, ...(e.surprise && { surprise: null, first: null }), turnLog, lastRound, logs: logs || [], ...(party && { party }), ...(selectedNPCs && { selectedNPCs }) }).catch((err) => console.error(err));
       });
       return;
     }
     const name = whoIs(e.turn);
-    applyTurn(skip ? `${name} pulou o turno` : "avançar o turno", advanceTurn(e, npcs, downPcs, { skip }), skip ? `${name} pulou o turno` : null);
+    applyTurn(skip ? `${name} pulou o turno` : "avançar o turno", advanceTurn(ruled(e), npcs, downPcs, { skip }), skip ? `${name} pulou o turno` : null);
   };
   const back = enc && !readOnly ? backTurn(enc, npcs) : null;
   const goBack = () => back && applyTurn("voltar o turno", back);
@@ -412,8 +416,13 @@ function CombatSim({ id, user, onDirty }) {
   const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
   const downPcs = Object.keys(states).filter((k) => states[k]?.v?.hp?.[0] === 0);
   const names = Object.fromEntries(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c.name]));
-  const turns = enc ? roundState(enc, npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 } };
-  const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live, turns.side)) : "";
+  // Regras opcionais: as do grupo na mesa ou, sem mesa aberta, as do grupo dos personagens.
+  const ruleGroup = groups.find((g) => g.id === (live?.groupId || enc?.party?.[0]?.groupId));
+  const rule = (key) => ruleOn(ruleGroup, key);
+  const ruled = (e) => ({ ...e, byInit: rule("enemyInit") });
+  const onTable = (l) => ({ ...l, superiority: rule("superiority") });
+  const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 } };
+  const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, onTable(live), turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
   const push = useRef(null);
@@ -453,7 +462,7 @@ function CombatSim({ id, user, onDirty }) {
   const openLive = async (next) => {
     setLiveBusy(true);
     try {
-      const snap = battleSnapshot(enc, npcs, next, turns.side);
+      const snap = battleSnapshot(enc, npcs, onTable(next), turns.side);
       await publishBattle(next.groupId, id, snap, true);
       sent.current = JSON.stringify(snap);
       saveLive(next);
@@ -528,6 +537,7 @@ function CombatSim({ id, user, onDirty }) {
       return false;
     }
   };
+  const gainSuperiority = (n) => n && rule("superiority") && change((e) => ({ superiority: superiorityGain(e.superiority, "pc", n) }));
   // Primeiro o servidor: se o pedido já foi respondido em outro aparelho, nada muda aqui.
   const applyRequest = async (a, rows, type) => {
     const ok = await answer(a, "done", Object.fromEntries(rows.map((r) => [r.npc.combatId, r.hit ? "hit" : "miss"])));
@@ -539,6 +549,7 @@ function CombatSim({ id, user, onDirty }) {
       });
       // Conta o que realmente saiu do alvo, sem o excesso de um golpe que derruba.
       const dealt = rows.reduce((t, r) => t + Math.max(0, Math.min(r.dealt, r.npc.combatStats.currentHp)), 0);
+      gainSuperiority(superiorityOf({ ...a, type, targets: rows }));
       if (dealt) change((e) => ({ tally: { ...e.tally, [a.charId]: (e.tally?.[a.charId] || 0) + dealt } }));
     });
   };
@@ -549,22 +560,26 @@ function CombatSim({ id, user, onDirty }) {
   const applyStudy = async (a, npc, level) => {
     if (!(await answer(a, "done", {}, level ? `Descobriu: ${STUDY_GIVES[level].toLowerCase()}` : "Não descobriu nada de novo"))) return;
     if (level > (npc.combatStats.known || 0)) setKnown(npc, level);
+    gainSuperiority(superiorityOf(a));
     addLog(`${a.name} estudou ${npcLabel(npc)} (${a.total})`);
   };
   const applyObjective = async (a, i, n) => {
     const text = n ? `${a.erase ? "Apagou" : "Preencheu"} ${n} ${n === 1 ? "seção" : "seções"}` : "O teste falhou";
-    if (!(await answer(a, "done", {}, text)) || !n) return;
+    if (!(await answer(a, "done", {}, text))) return;
+    if (!n) return gainSuperiority(superiorityOf(a));
     const c = latest.current.clocks[i];
     const filled = Math.max(0, Math.min(c.sections, (c.state || []).filter(Boolean).length + (a.erase ? -n : n)));
     const state = Array.from({ length: c.sections }, (_, j) => j < filled);
     act(`relógio ${c.name}`, () => {
       setClock(i, state);
+      gainSuperiority(superiorityOf(a));
       if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", c, state);
     });
   };
-  const setFirst = (first, total) => {
-    saveNow({ first, init: null, turn: null });
-    if (first) addLog(`Iniciativa${total != null ? ` ${total}` : ""}: ${first === "pc" ? "os jogadores" : "os adversários"} começam`);
+  const setFirst = (first, total, surprise = false) => {
+    saveNow({ first, init: null, turn: null, surprise: surprise ? first : null });
+    if (surprise) addLog(`Rodada surpresa: só ${first === "pc" ? "os jogadores agem" : "os adversários agem"}`);
+    else if (first) addLog(`Iniciativa${total != null ? ` ${total}` : ""}: ${first === "pc" ? "os jogadores" : "os adversários"} começam`);
   };
 
   const toggleHidden = (npc) => patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
@@ -625,7 +640,7 @@ function CombatSim({ id, user, onDirty }) {
   const chars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
   const pcLevels = party.map((m) => Number(chars.get(m.id)?.lvl) || 5);
   const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
-  const offset = (isMobile ? 195 : 157) + (!readOnly && npcs.some((n) => n.id) ? (party.length && enc.first ? 92 : 60) : 0);
+  const offset = (isMobile ? 195 : 157) + (!readOnly && npcs.some((n) => n.id) ? (party.length && enc.first ? 92 : 60) : 0) + (!readOnly && rule("superiority") ? 52 : 0);
   const edit = async () => {
     if (dirty) {
       if (s.autosaveEnabled) await save(enc);
@@ -680,6 +695,7 @@ function CombatSim({ id, user, onDirty }) {
           highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
           canAsk={livePcs.length > 0}
           onFirst={setFirst}
+          canSurprise={rule("surprise")}
           onInit={(init) => saveNow({ init })}
           onTurn={giveTurn}
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
@@ -689,6 +705,7 @@ function CombatSim({ id, user, onDirty }) {
           current={whoIs(enc.turn)}
         />
       )}
+      {rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} />}
       {live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} />}
       {isMobile && !readOnly && selector}
       <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
@@ -793,6 +810,13 @@ function CombatSim({ id, user, onDirty }) {
           npcs={npcs}
           states={states}
           onReset={resetTally}
+          blitz={rule("blitz")}
+          onBlitz={(n) => {
+            const ids = (latest.current.party || []).map((m) => m.id);
+            // Concluir a mesma luta duas vezes em seguida não soma de novo.
+            const old = (latest.current.blitzLog || []).filter((x) => Date.now() - x.at > 10 * 60 * 1000);
+            saveNow({ blitzLog: [...old, { at: Date.now(), n, ids }].slice(-20) });
+          }}
           onEndLive={live ? endLive : null}
         />
       )}

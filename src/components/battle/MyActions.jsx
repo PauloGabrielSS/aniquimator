@@ -15,6 +15,7 @@ import { useTranslate } from "../../translation/translate";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
 import { CastPanel } from "../player/playerSheet/PlayerSpells";
 import { TypeIcon } from "../player/stats/types";
+import { useTableRules } from "../../libs/tableRules";
 import { SKIP_TITLE } from "../../libs/liveBattle";
 import CheckForm from "./CheckForm";
 import CompanionPanel from "./CompanionPanel";
@@ -62,15 +63,19 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
   useEffect(() => {
     if (myTurn) setOpen(true);
   }, [myTurn]);
+  const rules = useTableRules([groupId]);
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
   const attack = useAttackRoll(player || {}, setPlayer, true, eq);
   if (!player) return null;
   const spells = spellOwners(player).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
   const actions = (battle.actions || []).filter((a) => a.charId === member.id && !["turn", "claim"].includes(a.kind)).slice(-4).reverse();
-  const tell = async (kind, title) => {
+  // Regra opcional: quem está fora da luta ainda ajuda, uma vez por rodada.
+  const rally = `rally-${battle.openedAt}-${member.id}-${battle.round}`;
+  const rallied = (battle.actions || []).some((a) => a.ref === rally && a.status !== "cancelled");
+  const tell = async (kind, title, own) => {
     setBusy(true);
     try {
-      await sendAction(groupId, { ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.round}` : undefined, charId: member.id, name: player.name, kind, title });
+      await sendAction(groupId, { ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.round}` : own, charId: member.id, name: player.name, kind, title });
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -110,6 +115,12 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
               <CheckForm key={battle.init.id} kind="init" player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} leader={leader} leaderName={leaderName} />
             </>
           )}
+        </div>
+      )}
+      {rules.on("outsiders") && (player.stats?.hp?.current ?? 1) <= 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t bg-sky-500/5 p-3 text-xs">
+          <span className="min-w-40 flex-1"><b className="block text-sm">Lutando em espírito</b>Uma vez por rodada, mande rolar de novo um dado do teste de qualquer um e conte como {player.name} ajuda.</span>
+          <Button size="sm" variant="outline" disabled={busy || rallied} onClick={() => tell("note", "Manda rolar de novo um dado do último teste", rally)}><Dices /> {rallied ? "Usado nesta rodada" : "Rolar de novo um dado"}</Button>
         </div>
       )}
       {open && (

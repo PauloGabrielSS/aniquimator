@@ -57,6 +57,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import SuccessCost from "./SuccessCost";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice, addBondToRoll, bondsText } from "./AttributeRoller";
 import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
@@ -593,6 +594,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
         onAddBond={addBond}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}
+        extra={isEditMode && <SuccessCost player={player} roll={roll} />}
       />
     </>
   );

@@ -63,6 +63,9 @@ export function cleanBattle(b = {}) {
     turn: b.turn?.pc ? { pc: str(b.turn.pc, 100) } : b.turn?.npc ? { npc: str(b.turn.npc, 160) } : undefined,
     // Lado que age agora, quando a iniciativa já foi decidida.
     side: ["pc", "npc", "end"].includes(b.side) ? b.side : undefined,
+    // Regras opcionais: rodada surpresa e Pontos de Superioridade (positivo = jogadores).
+    surprise: ["pc", "npc"].includes(b.surprise) ? b.surprise : undefined,
+    superiority: b.superiority == null ? undefined : int(b.superiority, -5, 5),
     // Teste de Iniciativa em andamento. A dificuldade não sai: entregaria a Iniciativa inimiga.
     init: b.init?.leader ? { id: str(b.init.id, 40), leader: str(b.init.leader, 100), rolls: list(b.init.rolls, 40).map((r) => ({ id: str(r.id, 100), total: int(r.total, -99, 999) })) } : undefined,
   };

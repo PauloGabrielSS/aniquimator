@@ -50,6 +50,7 @@ import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
 import { SHAREABLE } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
+import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { CHAT_LIMITS } from "./chat.js";
@@ -505,6 +506,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
           hideCache.delete(id);
           bumpChat(id, 0);
         }
+        if (body.rules) await groups.setRules(id, cleanRules(body.rules));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
       if (method === "DELETE") {

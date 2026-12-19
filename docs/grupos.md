@@ -31,7 +31,7 @@ Uma ficha entra no grupo quando o dono põe o id do grupo no campo `groups` da f
 
 | Dado | Dono da ficha | Mestre | Outros jogadores |
 |---|---|---|---|
-| Ficha completa | Sim | Sim (abre e acompanha, mas não edita) | Não |
+| Ficha completa | Sim | Sim (abre em leitura e pode editar) | Não |
 | Resumo no grupo (nome, retrato) | Sim | Sim | Sim, se a ficha não estiver oculta |
 | Nível, classes, perfil físico | Sim | Sim | Conforme `showLevels`, `showClasses`, `showProfile` |
 | Nível de cada classe | Sim | Sim | Não |
@@ -65,6 +65,15 @@ O filtro dos jogadores é `limitForPlayer` em [`features.js`](../server/src/feat
 | `journalWrite` | ligado | Jogadores escrevem no diário e mudam o que é deles |
 
 O grupo guarda só as chaves alteradas. Para criar uma função nova: acrescente a chave em `FEATURE_DEFAULTS`, aplique a regra na rota ou em `limitForPlayer` e inclua a opção em `GroupFeatures.tsx`. No site, `groupAllows(group, key)` verifica uma função.
+
+## Regras opcionais da mesa
+
+O mestre liga em Ajustes as regras opcionais dos livros. O servidor só guarda a escolha (`groups.rules`, chaves e padrões em [`server/src/rules.js`](../server/src/rules.js)); quem aplica cada uma é o site. O catálogo, com resumo, página e efeito no site, é [`src/libs/tableRules.js`](../src/libs/tableRules.js), e as telas são [`GroupRules.tsx`](../src/routes/groups/GroupRules.tsx). Toda a mesa vê a lista na página do grupo.
+
+- Tudo começa desligado, menos os sistemas da ficha (`quirks`, `zeroPower`, `camp`, `technospheres`). Desligar um deles não apaga nada: [`RuleGate`](../src/components/player/RuleGate.jsx) esconde de quem não usa e avisa quem usa.
+- Na ficha vale a soma dos grupos dela: ligada em um, vale (`useTableRules`). No combate, vale o grupo da mesa aberta ou o dos personagens do encontro.
+- `rules.last` guarda quem ganhou a última Personificação e o último Destaque, para não ganhar duas vezes seguidas.
+- Combate: `encounters.surprise` (lado que age sozinho na rodada), `encounters.superiority` (-5 a 5, positivo para os jogadores) e `encounters.blitzLog` (`{ at, n, ids }`, somado no Fim da sessão). Os dois primeiros saem no retrato da mesa.
 
 ## Efeitos entre personagens
 

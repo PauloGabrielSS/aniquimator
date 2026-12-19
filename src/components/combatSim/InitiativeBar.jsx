@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Crown, Dices, Flag, Hand, RotateCcw, SkipForward, X, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Dices, EyeOff, Flag, Hand, RotateCcw, SkipForward, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initiativeResult, npcLabel, beats, turnTrack } from "../../libs/combat";
@@ -22,7 +22,7 @@ function TurnButtons({ onBack, onSkip, onNext, current }) {
 }
 
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current }) {
   const init = enc.init;
   const box = "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
   const buttons = <TurnButtons onBack={onBack} onSkip={onSkip} onNext={onNext} current={current} />;
@@ -72,6 +72,13 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
           {canAsk && <Button size="sm" onClick={() => onInit({ id: String(Date.now()), leader: enc.party[0].id, dl: highest, rolls: {} })}><Dices /> Pedir teste</Button>}
           <Button size="sm" variant="outline" onClick={() => onFirst("pc")}>Jogadores</Button>
           <Button size="sm" variant="outline" onClick={() => onFirst("npc")}>Adversários</Button>
+          {canSurprise && (
+            <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rodada surpresa">
+              <span className="text-xs text-muted-foreground">Surpresa:</span>
+              <Button size="sm" variant="outline" title="Só os jogadores agem nesta rodada" onClick={() => onFirst("pc", undefined, true)}><EyeOff /> dos jogadores</Button>
+              <Button size="sm" variant="outline" title="Só os adversários agem nesta rodada" onClick={() => onFirst("npc", undefined, true)}><EyeOff /> dos adversários</Button>
+            </span>
+          )}
         </div>
       </section>
     );
@@ -86,7 +93,7 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
       {side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
       {side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
       {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
-      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{SIDE[enc.first]} começam a rodada</button>
+      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{enc.surprise ? `Rodada surpresa: só os ${SIDE[enc.surprise].toLowerCase()} agem` : `${SIDE[enc.first]} começam a rodada`}</button>
       {buttons}
       {track.done.length + track.next.length > 0 && (
         <div className="flex basis-full flex-wrap items-center gap-1" role="img" aria-label={`Turnos da rodada: ${track.done.length} feitos, ${track.next.length} por fazer`}>

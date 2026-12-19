@@ -95,6 +95,7 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'::jsonb;
 -- Convite do servidor do Discord: { code, name, icon, expiresAt }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- Combate que o mestre abriu para a mesa (só o que os jogadores podem ver).
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS battle JSONB;
 `;

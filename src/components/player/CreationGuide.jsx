@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { useTableRules } from "../../libs/tableRules";
 import { PROFILES, guideSteps, profileOf, rememberGuide } from "../../libs/creationGuide";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 
@@ -36,7 +37,8 @@ function Money({ open, onClose, onDone }) {
  */
 export default function CreationGuide({ player, setPlayer, tab, onGo }) {
   const g = player.guide;
-  const steps = g ? guideSteps(player) : [];
+  const rules = useTableRules(player.groups);
+  const steps = g ? guideSteps(player, { bonds: rules.on("startBonds") }) : [];
   const next = steps.find((s) => !s.done);
   const [pick, setPick] = useState(null);
   const [money, setMoney] = useState(false);

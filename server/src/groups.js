@@ -4,6 +4,7 @@
 
 import { randomBytes, randomInt } from "node:crypto";
 import { fullFeatures, limitForPlayer } from "./features.js";
+import { fullRules } from "./rules.js";
 
 export const PALETTES = [
   "esmeralda",
@@ -82,7 +83,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -127,6 +128,7 @@ const SQL = {
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setRules: `UPDATE groups SET rules = rules || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setDiscordServer: `UPDATE groups SET discord_server = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   hideStatuses: `SELECT owner_uid, hide_statuses, features FROM groups WHERE id = $1`,
@@ -269,6 +271,7 @@ export function createGroupStore(pool, docsSql) {
           // Ícones de status dos personagens visíveis a todos, salvo se o mestre esconder.
           hideStatuses: !!g.hide_statuses,
           features: fullFeatures(g.features),
+          rules: fullRules(g.rules),
           // Última vez que o mestre marcou fim da cena, descanso e fim da sessão.
           moments: g.moments || {},
           links: Array.isArray(g.links) ? g.links : [],
@@ -457,6 +460,9 @@ export function createGroupStore(pool, docsSql) {
     },
     async setFeatures(groupId, features) {
       await q(SQL.setFeatures, [groupId, JSON.stringify(features), now()]);
+    },
+    async setRules(groupId, rules) {
+      await q(SQL.setRules, [groupId, JSON.stringify(rules), now()]);
     },
     async charStates(groupId) {
       const { rows } = await q(SQL.charStates, [groupId]);

@@ -88,6 +88,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
 import GroupLinks from "./GroupLinks";
+import GroupRules, { TableRulesCard } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
 import EndSession from "./EndSession";
@@ -523,6 +524,7 @@ export default function GroupPage() {
 
       <DiscordServerCard group={group} />
       <GroupLinks group={group as any} />
+      <TableRulesCard group={group} />
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
         <TabsList>
@@ -915,6 +917,8 @@ export default function GroupPage() {
               </div>
               <Separator />
               <GroupFeatures group={group as any} />
+              <Separator />
+              <GroupRules group={group} />
               <Separator />
               <DiscordServerForm group={group} />
               <Separator />

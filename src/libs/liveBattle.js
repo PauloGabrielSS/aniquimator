@@ -33,6 +33,8 @@ export function battleSnapshot(enc, npcs, live, side) {
   return {
     turn,
     side: side || undefined,
+    surprise: enc.surprise || undefined,
+    superiority: live.superiority ? enc.superiority || 0 : undefined,
     init: enc.init ? { id: enc.init.id, leader: enc.init.leader, rolls: Object.entries(enc.init.rolls || {}).map(([id, r]) => ({ id, total: r.total })) } : undefined,
     title: live.title || "Combate",
     round: enc.round || 1,

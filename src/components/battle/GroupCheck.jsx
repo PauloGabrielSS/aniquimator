@@ -18,6 +18,7 @@ import { beats, groupCheckResult } from "../../libs/combat";
 import { derivePlayer } from "../../libs/playerDerived";
 import { fabulaPoints, spendFabula } from "../../libs/fabula";
 import { NativeSelect, Stepper } from "../npc/forms/NpcBasicsForm";
+import { ruleOn } from "../../libs/tableRules";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { bondsOf } from "./CheckForm";
 
@@ -63,6 +64,7 @@ function Start({ group, mine, charId }) {
         <label className="flex cursor-pointer items-center gap-2.5 text-sm"><Switch checked={hasDl} onCheckedChange={setHasDl} aria-label="Mostrar a dificuldade" /> {hasDl ? "Dificuldade à vista" : "Sem dificuldade à vista"}</label>
         {hasDl && <Stepper className="w-28" label="dificuldade" value={dl} min={1} max={40} onChange={setDl} />}
       </div>
+      {ruleOn(group, "sharedAttr") && <p className="m-0 text-xs"><b>Regra da mesa:</b> quem lidera escolhe um atributo e o mestre, o outro.</p>}
       <p className="m-0 text-xs text-muted-foreground">Quem apoia rola os mesmos atributos contra 10. Cada sucesso dá +1, e o Laço mais forte com o líder, entre quem passou, também soma.</p>
       <Button type="submit" className="w-full" disabled={busy || !leader}><Handshake /> {busy ? "Chamando…" : "Chamar a mesa"}</Button>
     </form>

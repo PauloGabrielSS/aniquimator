@@ -41,19 +41,23 @@ function Hero({ member, state, dealt }) {
 }
 
 /** Fim da luta: o que aconteceu, recompensas para entregar e encerramento. */
-export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, onReset, onEndLive }) {
+export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, onReset, onEndLive, blitz, onBlitz }) {
   const { groups } = useGroups();
   const party = enc.party || [];
   // Só dá para entregar a quem está em um grupo em que você é mestre.
   const heroes = party.map((m) => ({ ...m, group: groups.find((g) => g.id === m.groupId && g.isOwner) })).map((m) => ({ ...m, pc: m.group?.characters?.find((c) => c.id === m.id) })).filter((m) => m.pc);
   const level = Math.max(5, ...heroes.map((m) => Number(m.pc.lvl) || 5));
   const r = reward(level, Math.max(2, heroes.length));
+  const fallen = npcs.filter((n) => n.id && n.combatStats.currentHp <= 0);
+  const standing = npcs.filter((n) => n.id && n.combatStats.currentHp > 0);
+  const bonus = 5 - (enc.round || 1); // regra opcional Blitz
   const [budget, setBudget] = useState("");
   const [items, setItems] = useState([]); // { it, to }
   const [zenit, setZenit] = useState("");
   const paid = useRef(new Set()); // quem já recebeu os zênites desta leva, se a entrega cair no meio
   const [scene, setScene] = useState(true);
   const [end, setEnd] = useState(true);
+  const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -63,6 +67,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
     paid.current.clear();
     setScene(true);
     setEnd(true);
+    setFast(blitz && bonus > 0 && !standing.length && fallen.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const suggest = () => {
@@ -112,6 +117,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
     setBusy(true);
     try {
       if (scene) for (const gid of groupIds) await markMoment(gid, "scene");
+      if (blitz && fast && bonus > 0) onBlitz(bonus);
       if (end && onEndLive) await onEndLive();
       if (scene && groupIds.length) toast.success("Fim da cena marcado para a mesa");
       onClose();
@@ -121,8 +127,6 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
       setBusy(false);
     }
   };
-  const fallen = npcs.filter((n) => n.id && n.combatStats.currentHp <= 0);
-  const standing = npcs.filter((n) => n.id && n.combatStats.currentHp > 0);
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw flex max-h-[92vh] flex-col gap-4 overflow-y-auto sm:max-w-xl">
@@ -187,8 +191,9 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
         {heroes.length > 0 && (
           <div className="flex flex-col gap-2 border-t pt-3">
             <Toggle checked={scene} onChange={setScene} label="Marcar fim da cena nas fichas do grupo" />
+            {blitz && bonus > 0 && <Toggle checked={fast} onChange={setFast} label={`Blitz: todos os inimigos caíram ou fugiram (+${bonus} EXP para cada um no fim da sessão)`} />}
             {onEndLive && <Toggle checked={end} onChange={setEnd} label="Encerrar o combate para a mesa" />}
-            <Button className="self-end" disabled={busy || (!scene && !(end && onEndLive))} onClick={finish}>Concluir luta</Button>
+            <Button className="self-end" disabled={busy || (!scene && !(end && onEndLive) && !(blitz && fast && bonus > 0))} onClick={finish}>Concluir luta</Button>
           </div>
         )}
       </DialogContent>

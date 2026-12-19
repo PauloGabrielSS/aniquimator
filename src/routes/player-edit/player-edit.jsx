@@ -35,6 +35,7 @@ import EditPlayerBasics from "../../components/player/informations/EditPlayerBas
 import EditPlayerTraits from "../../components/player/informations/EditPlayerTraits";
 import EditPlayerNotes from "../../components/player/informations/EditPlayerNotes";
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
+import RuleGate from "../../components/player/RuleGate";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
 import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
 import EditPlayerSettings from "../../components/player/informations/EditPlayerSettings";
@@ -616,14 +617,14 @@ export default function PlayerEdit() {
             isEditMode={canEdit}
           />
           <div style={{ height: 12 }} />
-          <EditPlayerQuirk
+          <RuleGate rule="quirks" player={playerTemp} inUse={!!(playerTemp.quirk?.name || playerTemp.quirk?.description || playerTemp.quirk?.effect)}><EditPlayerQuirk
             player={playerTemp}
             setPlayer={setPlayerTemp}
             isEditMode={canEdit}
-          />
+          /></RuleGate>
           <div style={{ height: 12 }} />
-          <EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          <EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          <RuleGate rule="zeroPower" player={playerTemp} inUse={!!playerTemp.zeroPower}><EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+          <RuleGate rule="camp" player={playerTemp} inUse={!!playerTemp.camp?.picks}><EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
           <EditPlayerAppearance
             player={playerTemp}
             setPlayer={setPlayerTemp}
@@ -669,7 +670,7 @@ export default function PlayerEdit() {
             isEditMode={canEdit}
           />
           <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          <RuleGate rule="technospheres" player={playerTemp} inUse={!!playerTemp.tech?.on}><Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
         </>
         )}
         {openTab === 6 && (

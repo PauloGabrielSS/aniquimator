@@ -16,7 +16,8 @@ export function profileOf(player) {
 
 const skillSum = (c) => (c.skills || []).reduce((n, s) => n + (Number(s.currentLvl) || 0), 0);
 
-export function guideSteps(player) {
+/** `bonds`: a mesa usa a regra opcional dos Laços iniciais. */
+export function guideSteps(player, { bonds = false } = {}) {
   const info = player.info || {};
   const classes = player.classes || [];
   const levels = classes.reduce((n, c) => n + (Number(c.lvl) || 0), 0);
@@ -63,6 +64,12 @@ export function guideSteps(player) {
       tip: "Três detalhes bastam: um traço do rosto, uma peça de roupa e um hábito.",
       status: info.imgurl || info.description ? "Com rosto" : "Sem retrato nem descrição",
     },
+    ...(bonds ? [{
+      key: "bond", tab: 1, title: "Laço inicial", page: 220, done: (info.bonds || []).some((b) => String(b.name || "").trim()),
+      text: "Regra da mesa: comece com um Laço, de um sentimento só, com uma pessoa, lugar ou grupo.",
+      tip: "Um Laço com outro personagem da mesa já dá assunto para a primeira cena.",
+      status: (info.bonds || []).some((b) => String(b.name || "").trim()) ? "Laço pronto" : "Nenhum Laço ainda",
+    }] : []),
   ];
 }
 

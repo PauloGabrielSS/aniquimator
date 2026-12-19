@@ -8,8 +8,10 @@ import { cn } from "@/lib/utils";
 import { chatAllowed, sendChat, useGroups } from "@local-db/groups";
 import { useTranslate } from "../../../translation/translate";
 import { GAIN, SPEND, fabulaPoints, gainFabula, setSpent, spendFabula, storyIdeas } from "../../../libs/fabula";
+import { useTableRules } from "../../../libs/tableRules";
 import CastFlash from "../spells/CastFlash";
 
+const FAIL_USE = "rule:invokeFail"; // fim da cena libera de novo
 const ICONS = { story: BookOpenText, trait: RotateCcw, bond: Link2, power: Sparkles };
 
 /** Contar à mesa a mudança na história, com ideias prontas. */
@@ -65,6 +67,9 @@ export default function FabulaCard({ player, setPlayer, can, className, children
   const [flash, setFlash] = useState(0);
   const fp = fabulaPoints(player);
   const spent = (player.fabulaLog || []).length;
+  const { tables, on } = useTableRules(player.groups);
+  const canFail = tables.length > 0 && on("invokeFail");
+  const failed = canFail && !!player.uses?.[FAIL_USE];
   const spend = () => {
     if (fp < 1) return;
     setPlayer((p) => spendFabula(p));
@@ -121,10 +126,10 @@ export default function FabulaCard({ player, setPlayer, can, className, children
           <section>
             <h3 className="m-0 mb-1.5 text-sm font-semibold">Como ganhar</h3>
             <ul className="m-0 divide-y rounded-xl border p-0">
-              {GAIN.map((g) => (
+              {GAIN.filter((g) => !g.opt || !tables.length || canFail).map((g) => (
                 <li key={g.key} className="flex min-h-10 list-none items-center justify-between gap-2 px-3 py-1 text-sm">
-                  <span className="min-w-0">{g.title}{g.opt && <span className="text-xs text-muted-foreground"> (regra opcional)</span>}</span>
-                  {can ? <Button size="sm" variant="ghost" className="shrink-0 text-emerald-700 dark:text-emerald-300" aria-label={`Ganhar ${g.n}: ${g.title}`} onClick={() => setPlayer((p) => gainFabula(p, g.n))}>+{g.n}</Button> : <b className="text-emerald-700 dark:text-emerald-300">+{g.n}</b>}
+                  <span className="min-w-0">{g.title}{g.opt && <span className="text-xs text-muted-foreground"> {canFail ? "(uma vez por cena, no lugar de rolar)" : "(regra opcional)"}</span>}</span>
+                  {can ? <Button size="sm" variant="ghost" disabled={g.opt && failed} className="shrink-0 text-emerald-700 dark:text-emerald-300" aria-label={`Ganhar ${g.n}: ${g.title}`} onClick={() => setPlayer((p) => (g.opt && canFail ? { ...gainFabula(p, g.n), uses: { ...(p.uses || {}), [FAIL_USE]: { k: "scene", at: Date.now() } } } : gainFabula(p, g.n)))}>{g.opt && failed ? "Usada nesta cena" : `+${g.n}`}</Button> : <b className="text-emerald-700 dark:text-emerald-300">+{g.n}</b>}
                 </li>
               ))}
             </ul>

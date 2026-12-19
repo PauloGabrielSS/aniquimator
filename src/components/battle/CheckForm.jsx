@@ -9,6 +9,8 @@ import { bondStrength } from "../player/informations/EditPlayerBonds";
 import { derivePlayer } from "../../libs/playerDerived";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
+import { useTableRules } from "../../libs/tableRules";
+import SuccessCost from "../player/playerSheet/SuccessCost";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { TargetPicker } from "./SendToBattle";
 import { spendFabula } from "../../libs/fabula";
@@ -40,6 +42,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
   const [erase, setErase] = useState(false);
   const [roll, setRoll] = useState(null);
   const [busy, setBusy] = useState(false);
+  const shared = useTableRules([groupId]).on("sharedAttr");
   const bonds = as ? [] : bondsOf(player);
   const fp = as && !as.reroll ? undefined : player.info?.fabulapoints ?? 0;
   const ready = init || (kind === "study" ? targets.length === 1 : clock !== null && battle.clocks[clock]);
@@ -110,7 +113,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Bônus <Stepper className="w-28" label="bônus" value={mod} min={-20} max={20} onChange={setMod} /></label>
         {(!init || leader) && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />}
       </div>
-      {kind === "study" && <p className="m-0 text-xs text-muted-foreground">O mestre pode pedir outros atributos, conforme a sua abordagem.</p>}
+      {!init && shared ? <p className="m-0 text-xs text-muted-foreground"><b className="text-foreground">Regra da mesa:</b> você escolhe um atributo e o mestre, o outro.</p> : kind === "study" && <p className="m-0 text-xs text-muted-foreground">O mestre pode pedir outros atributos, conforme a sua abordagem.</p>}
       <div className="flex justify-end gap-2">
         {onDone && !init && <Button size="sm" variant="ghost" onClick={() => onDone()}>Cancelar</Button>}
         <Button size="sm" disabled={!ready} onClick={doRoll}><Dices /> {init ? "Rolar Iniciativa" : "Rolar"}</Button>
@@ -123,7 +126,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
         onFabula={as && !as.reroll ? undefined : fabula}
         bonds={!init || leader ? bonds : []}
         onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))}
-        extra={<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>}
+        extra={<>{!init && !as && <SuccessCost player={player} roll={roll} />}<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button></>}
       />
     </div>
   );

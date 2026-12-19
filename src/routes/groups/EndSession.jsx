@@ -11,7 +11,8 @@ import { auth, firestore } from "@/firebase";
 import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useAuthState } from "@local-db/hooks-auth";
-import { listJournal, markMoment, saveEntry } from "@local-db/groups";
+import { listJournal, markMoment, saveEntry, updateGroup } from "@local-db/groups";
+import { ruleOn } from "../../libs/tableRules";
 import { sessionExp, spentSince } from "../../libs/fabula";
 import { Stepper } from "../../components/npc/forms/NpcBasicsForm";
 
@@ -22,6 +23,22 @@ const Line = ({ label, hint, children }) => (
   </div>
 );
 
+/** Votação da mesa (Personificação ou Destaque): quem ganhou na última não pode ganhar agora. */
+function Vote({ title, list, value, last, other, onChange }) {
+  return (
+    <div className="px-3 py-2">
+      <p className="m-0 text-sm">{title} <span className="text-xs text-muted-foreground">+2 EXP, por votação</span></p>
+      <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label={title}>
+        {list.map((c) => {
+          const on = value.includes(c.id);
+          const why = last.includes(c.id) ? "ganhou na última" : other.includes(c.id) ? "já tem o outro bônus" : "";
+          return <button key={c.id} type="button" aria-pressed={on} disabled={!!why && !on} onClick={() => onChange(on ? value.filter((x) => x !== c.id) : [...value, c.id])} className={cn("min-h-9 rounded-lg border px-2.5 text-xs font-medium disabled:opacity-50", on ? "border-primary bg-primary/12" : "hover:bg-muted")}>{c.name || "Sem nome"}{why && !on && <span className="font-normal text-muted-foreground"> · {why}</span>}</button>;
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Fim da sessão para a mesa: soma os pontos gastos, entrega a EXP e guarda o resumo. */
 export default function EndSession({ open, onClose, group, characters }) {
   const [user] = useAuthState(auth);
@@ -30,7 +47,8 @@ export default function EndSession({ open, onClose, group, characters }) {
   const list = useMemo(() => [...characters].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR")), [characters]);
   // Só os encontros com personagens deste grupo: o mestre pode ter outras mesas.
   const ids = new Set(list.map((c) => c.id));
-  const ultimaFound = (encounters || []).filter((e) => !e.party?.length || e.party.some((m) => ids.has(m.id))).reduce((n, e) => n + spentSince(e.ultimaLog, since), 0);
+  const fights = (encounters || []).filter((e) => !e.party?.length || e.party.some((m) => ids.has(m.id)));
+  const ultimaFound = fights.reduce((n, e) => n + spentSince(e.ultimaLog, since), 0);
   const [f, setF] = useState(null); // o que o mestre mudou à mão
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -38,7 +56,7 @@ export default function EndSession({ open, onClose, group, characters }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setF({ away: [], bonus: {}, base: 5, ultima: null, fabula: null });
+    setF({ embodiment: [], mvp: [], away: [], bonus: {}, base: 5, ultima: null, fabula: null });
     setNotes("");
     setKeep(true);
     setTitle("Sessão");
@@ -51,7 +69,16 @@ export default function EndSession({ open, onClose, group, characters }) {
   const ultima = f.ultima ?? ultimaFound;
   const each = sessionExp({ base: f.base, ultima, fabula, players: here.length });
   const set = (patch) => setF((v) => ({ ...v, ...patch }));
-  const expOf = (c) => Math.max(0, each + (f.bonus[c.id] || 0));
+  // Regras opcionais de avanço que a mesa usa, com o motivo de cada ponto.
+  const rule = (key) => ruleOn(group, key);
+  const lucky = (c) => fights.flatMap((e) => e.blitzLog || []).filter((x) => x.at > since && x.ids?.includes(c.id)).reduce((n, x) => n + (Number(x.n) || 0), 0);
+  const extrasOf = (c) => [
+    ["Blitz", rule("blitz") ? lucky(c) : 0],
+    ["nível por sessão", rule("booster") && (c.lvl || 0) < 50 ? 10 : 0],
+    ["Personificação", rule("embodiment") && f.embodiment.includes(c.id) ? 2 : 0],
+    ["Destaque", rule("mvp") && f.mvp.includes(c.id) ? 2 : 0],
+  ].filter(([, n]) => n);
+  const expOf = (c) => Math.max(0, each + (f.bonus[c.id] || 0) + extrasOf(c).reduce((n, [, v]) => n + v, 0));
   const submit = async () => {
     setBusy(true);
     try {
@@ -61,6 +88,9 @@ export default function EndSession({ open, onClose, group, characters }) {
       setBusy(false);
       return;
     }
+    // Quem ganhou agora fica de fora da próxima votação. Se isto falhar, a EXP já foi.
+    const last = Object.fromEntries(["embodiment", "mvp"].filter(rule).map((k) => [k, f[k].filter((id) => here.some((c) => c.id === id))]));
+    if (Object.keys(last).length) await updateGroup(group.id, { rules: { last: { ...group.rules?.last, ...last } } }).catch(() => {});
     let text = here.length ? `Sessão encerrada: ${each} EXP para ${here.length === 1 ? "1 personagem" : `${here.length} personagens`}` : "Sessão encerrada";
     if (keep && title.trim()) {
       try {
@@ -84,9 +114,11 @@ export default function EndSession({ open, onClose, group, characters }) {
           <DialogDescription>Encerra a cena, libera as habilidades de uma vez por sessão e entrega a EXP nas fichas.</DialogDescription>
         </DialogHeader>
         <section className="divide-y rounded-xl border">
-          <Line label="EXP da sessão" hint="O livro dá 5; com regras opcionais, combine com a mesa"><Stepper className="w-28 shrink-0" label="EXP da sessão" value={f.base} min={0} max={20} onChange={(base) => set({ base })} /></Line>
+          <Line label="EXP da sessão" hint="O livro dá 5"><Stepper className="w-28 shrink-0" label="EXP da sessão" value={f.base} min={0} max={20} onChange={(base) => set({ base })} /></Line>
           <Line label="Pontos de Ultima gastos" hint={`Contei ${ultimaFound} nos seus combates`}><Stepper className="w-28 shrink-0" label="Pontos de Ultima gastos" value={ultima} min={0} max={99} onChange={(v) => set({ ultima: v })} /></Line>
           <Line label="Pontos de Fabula gastos" hint="Pela mesa toda, contados nas fichas"><Stepper className="w-28 shrink-0" label="Pontos de Fabula gastos" value={fabula} min={0} max={200} onChange={(v) => set({ fabula: v })} /></Line>
+          {rule("embodiment") && <Vote title="Personificação" list={here} value={f.embodiment} last={group.rules?.last?.embodiment || []} other={f.mvp} onChange={(embodiment) => set({ embodiment })} />}
+          {rule("mvp") && <Vote title="Destaque" list={here} value={f.mvp} last={group.rules?.last?.mvp || []} other={f.embodiment} onChange={(mvp) => set({ mvp })} />}
           <div className="flex flex-wrap items-center justify-between gap-2 bg-primary/10 px-3 py-2.5">
             <span className="text-xs tabular-nums text-muted-foreground">{f.base} + {ultima} + {fabula} ÷ {here.length || 1}</span>
             <span className="text-sm font-semibold">Cada um recebe <b className="text-xl tabular-nums text-primary">{here.length ? each : 0}</b> EXP</span>
@@ -108,10 +140,11 @@ export default function EndSession({ open, onClose, group, characters }) {
                         <span className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-muted-foreground">
                           {on ? `${Number(c.info?.exp) || 0} → ${total} EXP` : "Não recebe EXP"}
                           {on && total >= 10 && (c.lvl || 0) < 50 && <span className="inline-flex items-center font-semibold text-amber-600 dark:text-amber-400"><ChevronUp className="size-3" /> sobe de nível</span>}
+                          {on && extrasOf(c).map(([k, n]) => <span key={k}>+{n} {k}</span>)}
                         </span>
                       </span>
                     </label>
-                    {on && <span className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Personificação, destaque ou outro bônus">Bônus <Stepper className="w-24" label={`bônus de ${c.name || "personagem"}`} value={f.bonus[c.id] || 0} min={0} max={20} onChange={(v) => set({ bonus: { ...f.bonus, [c.id]: v } })} /></span>}
+                    {on && <span className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Outro bônus combinado com a mesa">Bônus <Stepper className="w-24" label={`bônus de ${c.name || "personagem"}`} value={f.bonus[c.id] || 0} min={0} max={20} onChange={(v) => set({ bonus: { ...f.bonus, [c.id]: v } })} /></span>}
                   </li>
                 );
               })}
