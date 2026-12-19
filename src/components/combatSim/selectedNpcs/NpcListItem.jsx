@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
+import { DefeatCracks, TurnGlow, useJustFell } from "../../battle/CardFx";
 import MiniBar from "../order/MiniBar";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
@@ -45,6 +46,7 @@ export default function NpcListItem({
   const hp = npc.combatStats?.currentHp ?? maxHp;
   const mp = npc.combatStats?.currentMp ?? maxMp;
   const down = npc.id && hp <= 0;
+  const fell = useJustFell(!!down);
   const crisis = !down && hp <= Math.floor(maxHp / 2);
   const done = turns.length > 0 && turns.every(Boolean);
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
@@ -60,12 +62,15 @@ export default function NpcListItem({
         "tw group relative flex items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
         npc.id ? "cursor-pointer hover:border-primary/40" : "opacity-60",
         selected && "border-primary ring-2 ring-primary/25",
-        down && "border-rose-500/40 bg-rose-500/5",
+        down && "aq-defeated bg-muted/50",
+        fell && "aq-defeated-live",
         done && !down && "opacity-70",
         onTheClock && "border-emerald-500/60 ring-2 ring-emerald-500/40",
         isDragging && "shadow-lg"
       )}
     >
+      {onTheClock && !down && <TurnGlow />}
+      {down && <DefeatCracks live={fell} />}
       {useDragAndDrop && (
         <span
           {...attributes}

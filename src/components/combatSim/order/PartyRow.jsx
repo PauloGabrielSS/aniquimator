@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
+import { TurnGlow } from "../../battle/CardFx";
 import { firestore } from "../../../firebase";
 import { doc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -52,6 +53,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         isDragging && "shadow-lg"
       )}
     >
+      {onTheClock && <TurnGlow />}
       {drag && !readOnly && (
         <span {...attributes} {...listeners} className="grid w-5 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground hover:text-foreground active:cursor-grabbing" aria-label="Arrastar para reordenar">
           <GripVertical className="size-4" />

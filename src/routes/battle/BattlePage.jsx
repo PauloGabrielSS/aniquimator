@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { HitSpot, MomentBanner, TrailFill } from "@/components/battle/HitFx";
+import { DefeatCracks, TurnGlow, useJustFell } from "@/components/battle/CardFx";
 import PageSkeleton from "@/components/shell/PageSkeleton";
 import { useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
@@ -79,9 +80,13 @@ const onTurn = "border-emerald-500/60 ring-2 ring-emerald-500/40";
 function Enemy({ n, turn }) {
   const [bar, text, rough] = TONE[n.state] || TONE.ok;
   const [openInfo, setOpenInfo] = useState(false);
+  const down = n.state === "down";
+  const fell = useJustFell(down);
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} animate={{ opacity: n.state === "down" ? 0.6 : 1, scale: 1 }} className={cn("flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", turn && onTurn)}>
+    <motion.li {...anim} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>
+      {turn && !down && <TurnGlow />}
+      {down && <DefeatCracks live={fell} />}
       <div className="flex gap-3">
       <Portrait img={n.img} name={n.name} down={n.state === "down"} hp={n.hp ? n.hp[0] : null} worse={n.hp ? null : WORSE[n.state] ?? null} className="size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -119,7 +124,8 @@ function Ally({ m, c, onOpen, turn }) {
   const v = m.state?.v;
   const health = v?.hp ? healthOf(v.hp[0], v.hp[1]) : null;
   return (
-    <motion.li {...anim} className={cn("flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
+    <motion.li {...anim} className={cn("relative flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
+      {turn && <TurnGlow />}
       <div className="flex items-center gap-2.5">
         <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} hp={v?.hp ? v.hp[0] : null} className="size-11" />
         <div className="min-w-0 flex-1">

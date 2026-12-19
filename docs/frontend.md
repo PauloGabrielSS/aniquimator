@@ -178,6 +178,8 @@ Veja [App para Windows](desktop.md).
 
 **Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
 
+**Efeitos nos cards do combate:** `components/battle/CardFx.jsx`, usado pelo painel do mestre e pela tela dos jogadores: `TurnGlow` (luz na borda de quem está com a vez) e `DefeatCracks` (adversário com 0 PV racha e perde a cor; a animação só toca para quem caiu com a tela aberta, por `useJustFell`).
+
 **Ficha de informações e de combate:** o seletor é `BattleModeToggle`. Quando ele sai da tela, `SheetModePill` aparece sob a barra rápida, diz qual ficha está aberta e troca para a outra; cada ficha volta na altura em que parou.
 
 **Tipo de dano nos cards:** `DamageAura.jsx` desenha o fundo discreto da arma equipada (chamas, rachaduras, geada…). O card precisa de `relative isolate`; a animação fica em `tailwind.css` (`.aq-aura`) e para com as animações em Suaves ou Desligadas. O mesmo desenho serve para o Arcano fundido, com a cor e o elemento de [`libs/arcanaLook.js`](../src/libs/arcanaLook.js), e para o clarão ao lançar feitiços (`spells/CastFlash.jsx`, `.aq-cast`), disparado pelo `CastPanel` sobre o card que o contém. Também usam esses desenhos a dança em efeito (`danceColor`) e os mananciais da cena do Invocador (`.aq-scene`). A planta do Floralista é `spells/GardenPlant.jsx`: cresce conforme o relógio de germinação, com cor e pétalas de [`libs/plantLook.js`](../src/libs/plantLook.js).
