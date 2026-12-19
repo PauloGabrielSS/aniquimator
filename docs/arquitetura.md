@@ -107,7 +107,7 @@ Boa parte do desenho existe para que o Neon possa desligar quando ninguém está
 
 Resumo das regras (detalhes em [API](api.md#visibilidade-dos-documentos) e [Grupos](grupos.md#quem-vê-o-quê)):
 
-- Cada documento tem **dono** (`owner_uid`). Só o dono grava e apaga.
+- Cada documento tem **dono** (`owner_uid`). Só o dono grava e apaga, menos nas fichas de personagem: o mestre de um grupo da ficha também pode gravar.
 - Fichas (`player-personal`) e NPCs (`npc-personal`) só aparecem para o dono, com duas exceções:
   - NPCs publicados aparecem para todos.
   - Uma ficha colocada num grupo é aberta também pelo **mestre** daquele grupo. Os outros membros recebem só o resumo (nome, retrato, nível, classes, conforme as funções do grupo) pela rota de grupos.

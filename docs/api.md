@@ -64,7 +64,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 |---|---|---|
 | GET | `/api/docs/:coleção` | `{ seq, docs: [{ id, data, seq, owner }] }`, só o que a pessoa pode ver |
 | GET | `/api/docs/:coleção/:id` | `{ doc }` ou `{ doc: null }` |
-| PUT | `/api/docs/:coleção/:id` | `{ data }` → `{ seq }`. 403 se o documento é de outra pessoa. Filtra `data.groups` para grupos de que o dono participa. Em `player-personal`, guarda a versão anterior no histórico e atualiza o resumo em memória |
+| PUT | `/api/docs/:coleção/:id` | `{ data, base? }` → `{ seq }`. 403 se o documento é de outra pessoa (em `player-personal`, o mestre de um grupo da ficha também grava). 409 com `{ doc }` se a ficha mudou depois de `base`. Filtra `data.groups` para grupos de que o dono participa. Em `player-personal`, guarda a versão anterior no histórico e atualiza o resumo em memória |
 | DELETE | `/api/docs/:coleção/:id` | Exclusão lógica → `{ seq }` |
 | GET | `/api/changes?since=N` | `{ seq, changes: [{ collection, id, data, deleted, owner, seq }], more, groupsKey }`, lotes de 500. Documentos que a pessoa deixou de poder ver chegam como `deleted: true`. Sem novidade, responde da memória |
 | POST | `/api/import` | `{ docs: [{ collection, id, data }] }` → `{ imported, skipped }`. Reescreve `data.uid` para quem importa |

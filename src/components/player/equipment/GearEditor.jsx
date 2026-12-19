@@ -187,6 +187,9 @@ export function ModGrid({ mods, set, keys }) {
     magicModifier: "Magia",
     damageMeleeModifier: "Dano corpo a corpo",
     damageRangedModifier: "Dano à distância",
+    hpModifier: "PV máximos",
+    mpModifier: "PM máximos",
+    ipModifier: "PI máximos",
   };
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2">
@@ -229,12 +232,15 @@ function weaponCalc(f) {
 }
 
 const MOD_KEYS = ["defModifier", "mDefModifier", "initModifier", "magicModifier", "precModifier", "damageMeleeModifier", "damageRangedModifier"];
+/** Só em acessórios: valem enquanto ele está equipado. */
+const MAX_KEYS = ["hpModifier", "mpModifier", "ipModifier"];
+const ACCESSORY_KEYS = [...MAX_KEYS, ...MOD_KEYS];
 
 function initialState(kind, item, t) {
   const bases = META[kind].bases;
   const base = item?.base || bases?.[0] || null;
   const mods = {};
-  [...MOD_KEYS, "damageModifier"].forEach((k) => (mods[k] = num(item?.[k])));
+  [...ACCESSORY_KEYS, "damageModifier"].forEach((k) => (mods[k] = num(item?.[k])));
   return {
     base,
     name: item?.name ?? (base ? t(base.name) : ""),
@@ -273,7 +279,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
     if (!open) return;
     const s = { ...initialState(kind, item, t), ...(item ? {} : preset) };
     setF(s);
-    setShowMods([...MOD_KEYS, "damageModifier"].some((k) => num(s[k]) !== 0));
+    setShowMods([...ACCESSORY_KEYS, "damageModifier"].some((k) => num(s[k]) !== 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kind, item]);
 
@@ -339,6 +345,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
         isEquipped: item && f.martial !== item.martial ? false : f.isEquipped,
       };
     } else {
+      MAX_KEYS.forEach((k) => (mods[k] = num(f[k])));
       out = { ...common, ...mods, isEquipped: f.isEquipped };
     }
     onSave(out);
@@ -382,7 +389,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
           </>
         )}
         {kind === "accessory" &&
-          MOD_KEYS.filter((k) => num(f[k])).map((k) => <Big key={k} label={{ defModifier: "DEF", mDefModifier: "DEF M", initModifier: "Inic.", magicModifier: "Magia", precModifier: "Precisão", damageMeleeModifier: "Dano C/C", damageRangedModifier: "Dano dist." }[k]} value={signed(num(f[k]))} />)}
+          ACCESSORY_KEYS.filter((k) => num(f[k])).map((k) => <Big key={k} label={{ hpModifier: "PV", mpModifier: "PM", ipModifier: "PI", defModifier: "DEF", mDefModifier: "DEF M", initModifier: "Inic.", magicModifier: "Magia", precModifier: "Precisão", damageMeleeModifier: "Dano C/C", damageRangedModifier: "Dano dist." }[k]} value={signed(num(f[k]))} />)}
       </div>
       {f.quality && (
         <div className="flex gap-1.5 rounded-lg bg-muted/50 px-2 py-1.5 text-xs">
@@ -505,7 +512,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
                 </button>
                 {showMods && (
                   <div className="border-t p-3">
-                    <ModGrid mods={f} set={set} keys={kind === "weapon" ? ["precModifier", "damageModifier", "defModifier", "mDefModifier"] : MOD_KEYS} />
+                    <ModGrid mods={f} set={set} keys={kind === "weapon" ? ["precModifier", "damageModifier", "defModifier", "mDefModifier"] : kind === "accessory" ? ACCESSORY_KEYS : MOD_KEYS} />
                   </div>
                 )}
               </section>

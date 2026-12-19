@@ -283,6 +283,11 @@ export function ItemStats({ kind, item, t }) {
       </>
     );
   }
+  if (kind === "accessory") {
+    return [["PV", item.hpModifier], ["PM", item.mpModifier], ["PI", item.ipModifier]].map(([label, v]) =>
+      Number(v) ? <Stat key={label} label={label}>{signed(Number(v))}</Stat> : null
+    );
+  }
   if (kind === "item") {
     return (
       <>

@@ -108,6 +108,7 @@ import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
 import { Maximize2, Minimize2, SearchX } from "lucide-react";
 import { optionalMax } from "../../libs/quirks";
+import { accessoryMax } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
 import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
@@ -338,6 +339,11 @@ export default function PlayerEdit() {
         mpBonus += extra.quirk.mp + extra.tech.mp;
         ipBonus += extra.quirk.ip;
 
+        const gear = accessoryMax(prevPlayer);
+        hpBonus += gear.hp;
+        mpBonus += gear.mp;
+        ipBonus += gear.ip;
+
         const maxHP = baseMaxHP + hpBonus;
         const maxMP = baseMaxMP + mpBonus;
         const maxIP = 6 + ipBonus;
@@ -365,6 +371,17 @@ export default function PlayerEdit() {
       });
     }
   };
+
+  // Equipar, trocar ou editar um acessório que dá PV, PM ou PI muda os máximos na hora.
+  const gearMax = playerTemp ? Object.values(accessoryMax(playerTemp)).join() : null;
+  const lastGearMax = useRef(null);
+  useEffect(() => {
+    if (gearMax === null) return;
+    const changed = lastGearMax.current !== null && lastGearMax.current !== gearMax;
+    lastGearMax.current = gearMax;
+    if (changed && canEdit) updateMaxStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gearMax, canEdit]);
 
   const checkEquipment = () => {
     if (playerTemp) {

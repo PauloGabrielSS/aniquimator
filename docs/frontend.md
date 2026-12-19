@@ -100,7 +100,7 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 
 [`player-edit.jsx`](../src/routes/player-edit/player-edit.jsx) é a tela mais complexa do app:
 
-- Lê a ficha com `useDocumentData`, edita uma cópia (`playerTemp`) e grava com `useAutoSave`. Só o dono grava. O mestre de um grupo da ficha abre em leitura e vê os PV, PM e PI.
+- Lê a ficha com `useDocumentData`, edita uma cópia (`playerTemp`) e grava com `useAutoSave`. Grava o dono ou o mestre de um grupo da ficha. O mestre abre em leitura e liga a edição na faixa do topo (`MasterMode.jsx`).
 - **Seções** ([`SheetTabs.jsx`](../src/components/player/playerSheet/SheetTabs.jsx)): ficha, informações, atributos/estatísticas, classes, feitiços, equipamento e anotações. A seção atual fica guardada por aba.
 - **Ficha completa ou compacta** ([`playerSheet/compact/`](../src/components/player/playerSheet/compact)), lembrada no aparelho (`aniq.compactSheet`). Há também o modo de combate (`BattleModeToggle`).
 - **Hooks de grupo ligados à ficha:**

@@ -55,6 +55,12 @@ const CONDITION_NAME = Object.fromEntries(CONDITIONS.map((c) => [c.key, c.name])
 const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
 const sum = (list, f) => list.reduce((t, x) => t + (Number(f(x)) || 0), 0);
 
+/** PV, PM e PI máximos dados pelo acessório equipado. */
+export function accessoryMax(player) {
+  const a = player?.accessories?.find((x) => x.isEquipped);
+  return { hp: Number(a?.hpModifier) || 0, mp: Number(a?.mpModifier) || 0, ip: Number(a?.ipModifier) || 0 };
+}
+
 export function derivePlayer(player) {
   const statuses = player?.statuses || {};
   const attributes = player?.attributes || {};
@@ -90,6 +96,7 @@ export function derivePlayer(player) {
   const mods = player?.modifiers || {};
   const tech = techTotals(player);
   const extra = optionalMax(player);
+  const gear = accessoryMax(player);
 
   const vehicle = (player?.classes || [])
     .flatMap((c) => c.spells || [])
@@ -185,9 +192,9 @@ export function derivePlayer(player) {
   const von = Number(attributes.willpower) || 8;
   const explain = (lines) => lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v > 0 ? "+" : ""}${v}`);
   const maxes = {
-    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Peculiaridade", extra.quirk.hp], ["Regra de tecnosferas", extra.tech.hp], ["Modificadores", mods.hp || 0]])],
-    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Peculiaridade", extra.quirk.mp], ["Regra de tecnosferas", extra.tech.mp], ["Modificadores", mods.mp || 0]])],
-    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Peculiaridade", extra.quirk.ip], ["Modificadores", mods.ip || 0]])],
+    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Peculiaridade", extra.quirk.hp], ["Regra de tecnosferas", extra.tech.hp], ["Acessório", gear.hp], ["Modificadores", mods.hp || 0]])],
+    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Peculiaridade", extra.quirk.mp], ["Regra de tecnosferas", extra.tech.mp], ["Acessório", gear.mp], ["Modificadores", mods.mp || 0]])],
+    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Peculiaridade", extra.quirk.ip], ["Acessório", gear.ip], ["Modificadores", mods.ip || 0]])],
   };
 
   const hp = player?.stats?.hp || { current: 0, max: 0 };

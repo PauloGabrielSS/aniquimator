@@ -75,7 +75,7 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
   - Os outros membros recebem só o resumo (roster) pela API de grupos, filtrado pelas funções do grupo (`features.js`).
   - NPCs com `published: true` são visíveis para todos.
   - **Uma coleção fora das duas listas (exemplo: `rolls`) é legível por qualquer pessoa logada**: coleções pessoais novas vão em `OWNER_ONLY`.
-  - Só o dono grava e apaga.
+  - Só o dono grava e apaga. Exceção: em `player-personal`, o mestre de um grupo da ficha também grava (`putAsMaster`), sem mudar dono nem grupos. As gravações levam `base` (seq de origem); se a ficha mudou, a API devolve 409 e o site junta as edições (`src/local-db/merge.js`).
 - `auth.js`: confere o JWT EdDSA do Neon Auth, exige e-mail confirmado e presente em `ALLOWED_EMAILS` (`*` = qualquer um) e emite uma sessão própria (HMAC, 30 dias). A lista é conferida a cada requisição, então tirar um e-mail derruba a sessão na hora.
 - Outros módulos: `groups`, `battles` (combate aberto para a mesa), `chat`, `offers`, `history`, `charstate`, `presence`, `views`, `moments`, `features`, `bot` (DRolling), `desktop-login`. As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o que permite testar com pools falsos.
 - **Plano gratuito:** muito do desenho existe para o Neon poder desligar. Consultas periódicas (`/api/changes`, resumo do chat, presença, combate da mesa) respondem da memória quando nada mudou (`seqHint`, `groupsRev`, caches). O estado efêmero (presença, quem está na ficha, resumo dos personagens, fila do bot) vive só em memória. Não acrescente idas ao banco em rotas chamadas periodicamente.
