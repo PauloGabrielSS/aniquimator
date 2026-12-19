@@ -103,6 +103,8 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/characters/:ficha/remove` | dono da ficha ou mestre | Tira a ficha do grupo e os efeitos sobre ela |
 | POST | `/api/groups/:id/offers` | dono da ficha de origem | `{ fromCharId, toCharId, kind, item?, amount? }`. Sem `fromCharId`, o **mestre** entrega uma recompensa (remetente "O mestre") |
 | POST | `/api/groups/:id/roll` | membro | Envia uma rolagem ao Discord (webhook e/ou fila do bot). Intervalo mínimo de 800 ms por pessoa |
+| GET · POST · DELETE | `/api/groups/:id/check` | membro | Teste em grupo aberto (memória). POST `/support` e `/lead` mandam as rolagens |
+| GET · POST | `/api/groups/:id/journal` | membro | Diário da campanha; `PUT`/`DELETE /:entrada` para o autor ou o mestre |
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |
 | GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden }`, sem ir ao banco |

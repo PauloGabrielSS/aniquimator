@@ -51,7 +51,7 @@ export default function HitPlayersDialog({ target, onClose, party, groupId, stat
     if (!target) return;
     setLast(target);
     const p = target.preset;
-    setF({ ...FRESH, amount: p?.damage != null ? String(p.damage) : "", type: p?.type || "", ids: target.id ? [target.id] : party.length === 1 ? [party[0].id] : [] });
+    setF({ ...FRESH, amount: p?.damage != null ? String(p.damage) : "", type: p?.type || "", ids: target.id ? [target.id] : p?.ids?.length ? party.filter((m) => p.ids.includes(m.id)).map((m) => m.id) : party.length === 1 ? [party[0].id] : [] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
   const set = (patch) => setF((s) => ({ ...s, ...patch }));

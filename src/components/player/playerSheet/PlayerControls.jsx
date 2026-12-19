@@ -1,13 +1,15 @@
 import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Backpack, BedDouble, Coins, Droplet, Feather, Heart, Minus, Plus, Swords } from "lucide-react";
+import { Backpack, BedDouble, Coins, Droplet, Feather, Heart, Info, Minus, Plus, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import NumberField from "./NumberField";
 import SpecialCounters from "./SpecialCounters";
 import PotionShop from "./PotionShop";
+import FabulaCard from "./FabulaCard";
+import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
 import { applyMoment } from "../../../libs/moments";
 
 const STATS = [
@@ -62,8 +64,6 @@ export default function PlayerControls({ player, setPlayer }) {
 
   const rest = () => setPlayer((p) => applyMoment(p, "rest"));
 
-  const setFabula = (v) =>
-    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, Math.min(9999, v)) } }));
 
   const changeZenit = (sign) => {
     const amount = parseInt(zenit, 10);
@@ -168,11 +168,12 @@ export default function PlayerControls({ player, setPlayer }) {
 
         <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
           <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <Feather className="size-4 text-muted-foreground" /> Pontos de Fabula
-            </span>
+            <FabulaCard player={player} setPlayer={setPlayer} can className="flex min-h-9 items-center gap-2 text-sm font-semibold">
+              <Feather className="size-4 text-sky-500" /> Pontos de Fabula
+              <Info className="size-3.5 text-muted-foreground" />
+            </FabulaCard>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" aria-label="Tirar 1 Ponto de Fabula" onClick={() => setFabula((player.info.fabulapoints || 0) - 1)}>
+              <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" disabled={!fabulaPoints(player)} onClick={() => setPlayer((p) => spendFabula(p))}>
                 <Minus />
               </Button>
               <NumberField
@@ -180,9 +181,9 @@ export default function PlayerControls({ player, setPlayer }) {
                 max={9999}
                 ariaLabel="Pontos de Fabula"
                 className="h-8 w-12"
-                onCommit={setFabula}
+                onCommit={(v) => setPlayer((p) => withFabula(p, v))}
               />
-              <Button variant="outline" size="icon-sm" aria-label="Somar 1 Ponto de Fabula" onClick={() => setFabula((player.info.fabulapoints || 0) + 1)}>
+              <Button variant="outline" size="icon-sm" aria-label="Somar 1 Ponto de Fabula" onClick={() => setPlayer((p) => gainFabula(p))}>
                 <Plus />
               </Button>
             </div>

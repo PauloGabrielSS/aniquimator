@@ -15,6 +15,9 @@ export const FEATURE_DEFAULTS = {
   giveItems: true,
   giveZenit: true,
   discordRolls: true,
+  groupChecks: true, // chamar teste em grupo
+  journal: true, // ver o diário da campanha
+  journalWrite: true, // escrever no diário
 };
 
 /** Todas as funções com o valor em vigor (as ausentes usam o padrão). */

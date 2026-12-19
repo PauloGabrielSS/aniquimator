@@ -59,7 +59,7 @@ function SpellTargets({ spell, mp, free, onCast, onCancel }) {
 }
 
 /** Ataques e feitiços do NPC, cada um com o seu botão de rolar. */
-export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell }) {
+export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell, picked, onWeight }) {
   const [asking, setAsking] = useState(null);
   const mp = npc.combatStats?.currentMp ?? 0;
   const items = [
@@ -68,6 +68,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
     ...(npc.spells || []).map((a, i) => ({ id: `s${i}`, a, name: a.name || "Feitiço", spell: true, text: a.effect })),
   ];
   const magic = calcMagic(npc);
+  const weights = npc.combatStats?.routine || {};
   const cast = (x, n) => {
     setAsking(null);
     onSpell(x.a, n);
@@ -81,7 +82,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
         const one = (Number(x.a.maxTargets) || 1) === 1;
         const Icon = x.spell ? (off ? Zap : Sparkles) : x.far ? Crosshair : Sword;
         return (
-          <li key={x.id} className="rounded-xl border bg-background/60 p-3">
+          <li key={x.id} aria-current={picked === x.id || undefined} className={cn("rounded-xl border bg-background/60 p-3", picked === x.id && "border-primary ring-2 ring-primary/40")}>
             <div className="flex items-start gap-2.5">
               <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", off ? "bg-rose-500/15 text-rose-600 dark:text-rose-400" : "bg-primary/15 text-primary")} title={x.spell ? (off ? "Feitiço ofensivo" : "Feitiço") : x.far ? "À distância" : "Corpo a corpo"}><Icon className="size-4" /></span>
               <div className="min-w-0 flex-1">
@@ -93,6 +94,11 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
                   {x.spell && <Chip><b>{Number(x.a.mp) || 0} PM</b>{one ? "" : ` por alvo, até ${x.a.maxTargets}`}</Chip>}
                   {x.spell && x.a.target && <Chip>{x.a.target}</Chip>}
                   {x.spell && x.a.duration && <Chip>{x.a.duration}</Chip>}
+                  {onWeight && (
+                    <button type="button" title="Chance na sugestão: toque para mudar (0 a 3)" aria-label={`Peso de ${x.name}: ${weights[x.id] ?? 1}`} onClick={() => onWeight({ ...weights, [x.id]: ((weights[x.id] ?? 1) + 1) % 4 })} className={cn("rounded-md border border-dashed px-1.5 py-0.5 text-xs font-medium", (weights[x.id] ?? 1) ? "text-primary" : "text-muted-foreground line-through")}>
+                      peso {weights[x.id] ?? 1}
+                    </button>
+                  )}
                 </div>
               </div>
               <Button size="sm" disabled={short} title={short ? "PM insuficientes" : undefined} aria-label={`${x.spell ? "Lançar" : "Rolar"} ${x.name}`} onClick={() => (!x.spell ? onAttack(x.a, x) : one && (autoOneTarget || !off) ? cast(x, 1) : setAsking(asking === x.id ? null : x.id))}>

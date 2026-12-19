@@ -86,6 +86,7 @@ export function applyMoment(p, kind, { before = Infinity, full = true } = {}) {
   if (p.zeroPower?.clock) out.zeroPower = { ...p.zeroPower, clock: 0 };
   delete out.arcanum;
   delete out.alchemyLog; // o histórico de misturas é só da cena
+  if (kind === "session") delete out.fabulaLog; // os gastos já viraram EXP
   if (p.companionCombat) out.companionCombat = companionMoment(p, kind);
   let done = p.magicFormActive ? leaveForm(out) : out;
   if (kind === "rest" && p.stats) {
@@ -124,7 +125,7 @@ export function momentSummary(a, b) {
 }
 
 // Só o que um momento pode mudar: é o que o "Desfazer" devolve.
-const UNDO = ["uses", "selfEffects", "classes", "counters", "zeroPower", "arcanum", "magicFormActive", "weapons", "customWeapons", "armor", "shields", "stats", "statuses", "companionCombat", "alchemyLog"];
+const UNDO = ["uses", "selfEffects", "classes", "counters", "zeroPower", "arcanum", "magicFormActive", "weapons", "customWeapons", "armor", "shields", "stats", "statuses", "companionCombat", "alchemyLog", "fabulaLog"];
 export function undoMoment(p, before) {
   const out = { ...p };
   UNDO.forEach((k) => (before[k] === undefined ? delete out[k] : (out[k] = before[k])));
@@ -137,17 +138,21 @@ const ORDER = ["scene", "rest", "session"];
 
 /**
  * Momentos do grupo que esta ficha ainda não acompanhou.
- * Devolve null se não há nada a fazer, ou { next, kinds } com a ficha pronta.
+ * Devolve null se não há nada a fazer, ou { next, kinds, exp } com a ficha pronta.
+ * A EXP vem de `moments.awards`: cada entrega vale uma vez por ficha, mesmo que o
+ * dono só abra depois de mais de uma sessão.
  */
 export function followGroups(p, groups, now = Date.now()) {
   const done = p.momentsDone || {};
   const mine = (groups || []).filter((g) => g.moments && (p.groups || []).includes(g.id));
   let next = p;
   const kinds = [];
+  let exp = 0;
   mine.forEach((g) => {
     const known = done[g.id];
     const fresh = ORDER.filter((k) => g.moments[k] > (known?.[k] || 0)).sort((x, y) => g.moments[x] - g.moments[y]);
-    if (known && !fresh.length) return;
+    const awards = (g.moments.awards || []).filter((a) => a.at > (known?.award || 0));
+    if (known && !fresh.length && !awards.length) return;
     fresh.forEach((k) => {
       const at = g.moments[k];
       // Recém-marcado: ignora a pequena diferença entre o relógio do aparelho e o do servidor.
@@ -155,7 +160,12 @@ export function followGroups(p, groups, now = Date.now()) {
       next = applyMoment(next, k, { before: known ? before : at, full: !!known });
       if (known) kinds.push(k);
     });
-    next = { ...next, momentsDone: { ...(next.momentsDone || {}), [g.id]: { ...g.moments } } };
+    const won = awards.reduce((n, a) => n + (Number(a.exp?.[p.id]) || 0), 0);
+    if (won) next = { ...next, info: { ...next.info, exp: (Number(next.info?.exp) || 0) + won } };
+    exp += won;
+    const { awards: _all, ...times } = g.moments;
+    const award = awards.at(-1)?.at || known?.award;
+    next = { ...next, momentsDone: { ...(next.momentsDone || {}), [g.id]: { ...times, ...(award && { award }) } } };
   });
-  return next === p ? null : { next, kinds };
+  return next === p ? null : { next, kinds, exp };
 }

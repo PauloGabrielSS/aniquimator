@@ -90,6 +90,7 @@ import CompanionPanel from "../../components/battle/CompanionPanel";
 import PlayerCockpit from "../../components/player/playerSheet/PlayerCockpit";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
+import CreationGuide from "../../components/player/CreationGuide";
 import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
 import SheetHistory from "../../components/player/playerSheet/SheetHistory";
 import MasterMode from "../../components/player/playerSheet/MasterMode";
@@ -474,6 +475,7 @@ export default function PlayerEdit() {
             owner={myGroups.flatMap((g) => g.members || []).find((m) => m.uid === player.uid)?.name}
           />
         )}
+        {canEdit && playerTemp.guide && <CreationGuide player={playerTemp} setPlayer={setPlayerTemp} tab={openTab} onGo={(v) => handleTabChange(null, v)} />}
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (
         <>

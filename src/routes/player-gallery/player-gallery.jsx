@@ -58,7 +58,9 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { validateCharacter } from "../../utility/validateJson";
+import { Switch } from "@/components/ui/switch";
 import { newPlayer } from "../../libs/newPlayer";
+import { guideWanted, rememberGuide } from "../../libs/creationGuide";
 import { closeCharTab } from "../../libs/charTabs";
 import { getPalette } from "../../theme/palettes";
 
@@ -106,6 +108,7 @@ export default function PlayerGallery() {
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [guide, setGuide] = useState(guideWanted);
   const [confirm, setConfirm] = useState(null);
   const fileRef = useRef(null);
 
@@ -124,7 +127,8 @@ export default function PlayerGallery() {
     if (!newName.trim() || creating || !user) return;
     setCreating(true);
     try {
-      const ref = await addDoc(collection(firestore, "player-personal"), newPlayer({ uid: user.uid, name: newName, folder: F.current }));
+      const ref = await addDoc(collection(firestore, "player-personal"), newPlayer({ uid: user.uid, name: newName, folder: F.current, guide }));
+      rememberGuide(guide);
       setCreateOpen(false);
       setNewName("");
       navigate(`/pc-gallery/${ref.id}`, { state: { from: "/pc-gallery" } });
@@ -388,6 +392,10 @@ export default function PlayerGallery() {
               </DialogDescription>
             </DialogHeader>
             <Input autoFocus value={newName} maxLength={50} placeholder="Nome do personagem" onChange={(e) => setNewName(e.target.value)} />
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
+              <span><b className="font-medium">Guia de criação</b><span className="block text-xs text-muted-foreground">Passo a passo com dicas no alto da ficha. Dá para fechar quando quiser.</span></span>
+              <Switch checked={guide} onCheckedChange={setGuide} aria-label="Guia de criação" />
+            </label>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
                 Cancelar

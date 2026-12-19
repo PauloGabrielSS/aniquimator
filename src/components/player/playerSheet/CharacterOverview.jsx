@@ -61,6 +61,8 @@ import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice, addBondToRol
 import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
+import FabulaCard from "./FabulaCard";
+import { spendFabula } from "../../../libs/fabula";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
 export function BoneBroken({ className, ...props }) {
@@ -205,20 +207,18 @@ function ExpPill({ exp, level }) {
 }
 
 /** Fabula, EXP e zênites empilhados embaixo da foto, com a mesma largura dela. */
-function ResourceStack({ info, level, wide = false }) {
+function ResourceStack({ info, level, wide = false, player, setPlayer, can }) {
   const exp = info.exp ?? 0;
   const ready = exp >= 10 && (level ?? 0) < 50;
   const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
   const row = cn("flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs", wide && "flex-wrap content-start gap-y-0.5 text-xs [&>b]:w-full [&>b]:text-sm");
   return (
     <div className={cn("grid gap-1", wide && "grid-cols-3 gap-2")}>
-      <Hint title="Pontos de Fabula" lines={["Gaste para evocar Traços e Laços, ou alterar a história."]}>
-        <div tabIndex={0} className={row}>
-          <Feather className="size-3.5 shrink-0 text-violet-500" />
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">Fabula</span>
+      <FabulaCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer hover:border-sky-500/60 hover:no-underline")}>
+          <Feather className="size-3.5 shrink-0 text-sky-500" />
+          <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">Fabula</span>
           <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
-        </div>
-      </Hint>
+      </FabulaCard>
       <Hint
         title="Experiência"
         lines={[
@@ -529,7 +529,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
     if (!roll || !indices.length || fp < 1) return;
     const r = rerollDice(roll, indices);
     setRoll(r);
-    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
+    setPlayer((p) => spendFabula(p));
     shareRoll(player, {
       title: `Teste de ${r.selection.join(" + ")} (re-rolado com Ponto de Fabula)`,
       text: rollText(r),
@@ -680,7 +680,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             )}
           </AnimatePresence>
         </div>
-        <div className="hidden sm:block"><ResourceStack info={info} level={player.lvl} /></div>
+        <div className="hidden sm:block"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} /></div>
         </div>
 
         {/* ---------- Identidade, atributos e defesas ---------- */}
@@ -722,7 +722,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
 
         {/* No celular, recursos, atributos e defesas ocupam a largura toda */}
-        <div className="col-span-2 sm:hidden"><ResourceStack info={info} level={player.lvl} wide /></div>
+        <div className="col-span-2 sm:hidden"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} wide /></div>
         <div className="col-span-2 grid grid-cols-4 gap-2 sm:hidden">
           <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
         </div>

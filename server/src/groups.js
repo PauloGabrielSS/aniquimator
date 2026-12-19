@@ -123,7 +123,7 @@ const SQL = {
     WHERE g.owner_uid = $1
     ORDER BY i.created_at`,
 
-  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features FROM groups WHERE id = $1`,
+  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features, moments FROM groups WHERE id = $1`,
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -321,6 +321,9 @@ export function createGroupStore(pool, docsSql) {
       const { rows } = await q(SQL.get, [groupId]);
       return rows[0] || null;
     },
+
+    /** Avisa os aparelhos dos membros de que algo do grupo mudou. */
+    touch,
 
     async role(groupId, uid) {
       const { rows } = await q(SQL.role, [groupId, uid]);

@@ -8,7 +8,9 @@ import {
   Crown,
   EyeOff,
   BedDouble,
+  BookMarked,
   CalendarCheck,
+  Handshake,
   Clapperboard,
   Eye,
   Sparkles,
@@ -86,6 +88,9 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
 import GroupLinks from "./GroupLinks";
+import Journal from "./Journal";
+import EndSession from "./EndSession";
+import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
 import { openChatWindow } from "@local-db/chatDock";
@@ -336,6 +341,7 @@ export default function GroupPage() {
   const [mine = []] = useCollectionData(mineQuery) as [Character[] | undefined, boolean];
 
   const [sharing, setSharing] = React.useState(false);
+  const [ending, setEnding] = React.useState(false);
   const [effectsOpen, setEffectsOpenState] = React.useState(() => localStorage.getItem("aniq.tableEffects") !== "0");
   const setEffectsOpen = (v: boolean) => {
     setEffectsOpenState(v);
@@ -488,9 +494,12 @@ export default function GroupPage() {
           </span>
         }
         actions={
+          <>
+          {allChars.length > 1 && groupAllows(group, "groupChecks") && (group.isOwner || myCount > 0) && <Button variant="outline" onClick={() => openGroupCheck({ groupId: group.id })}><Handshake /> Teste em grupo</Button>}
           <Button onClick={() => setSharing(true)}>
             <Plus /> {myCount ? `Meus personagens (${myCount})` : "Adicionar personagem"}
           </Button>
+          </>
         }
       />
 
@@ -508,6 +517,8 @@ export default function GroupPage() {
           <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId ? "Voltar ao combate" : "Entrar"}</span>
         </button>
       )}
+
+      {group.isOwner && <EndSession open={ending} onClose={() => setEnding(false)} group={group} characters={characters} />}
 
       <GroupLinks group={group as any} />
 
@@ -527,6 +538,7 @@ export default function GroupPage() {
               </span>
             )}
           </TabsTrigger>
+          {groupAllows(group, "journal") && <TabsTrigger value="journal" className="gap-1.5"><BookMarked className="size-3.5" /> Diário</TabsTrigger>}
           {group.isOwner && <TabsTrigger value="settings">Ajustes</TabsTrigger>}
         </TabsList>
 
@@ -535,6 +547,8 @@ export default function GroupPage() {
             <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={showPresence ? statusOf : () => ""} />
           )}
         </TabsContent>
+
+        <TabsContent value="journal" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
         <TabsContent value="characters" className="pt-4">
           {group.isOwner && allChars.length > 0 && (
@@ -555,7 +569,7 @@ export default function GroupPage() {
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    ask(`${label} para toda a mesa?`, `${text} Cada jogador vê um aviso na ficha.`, async () => {
+                    kind === "session" ? setEnding(true) : ask(`${label} para toda a mesa?`, `${text} Cada jogador vê um aviso na ficha.`, async () => {
                       await markMoment(group.id, kind);
                       toast.success(`${label}: marcado para a mesa`);
                     })

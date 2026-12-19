@@ -27,6 +27,8 @@ import CondIcon from "./CondIcon";
 import { AttrTiles, BoostControls, CONDITION_ICON, DefenseTiles, Hint, StatusStrip, affinityStatusItems, counterIcon, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
+import FabulaCard from "./FabulaCard";
+import { gainFabula, spendFabula } from "../../../libs/fabula";
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
 const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -177,7 +179,6 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
 
   const setStat = (key, v) =>
     setPlayer((p) => ({ ...p, stats: { ...p.stats, [key]: { ...p.stats[key], current: Math.max(0, Math.min(v, p.stats[key].max)) } } }));
-  const setFabula = (v) => setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, Math.min(9999, v)) } }));
   const toggleCondition = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
   const setClock = (note, clock, state) =>
     setPlayer((p) => ({
@@ -268,15 +269,17 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
             )}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5">
-                <Feather className="size-3.5 text-violet-500" /> Fabula
+                <FabulaCard player={player} setPlayer={setPlayer} can={isEditMode} className="inline-flex min-h-6 items-center gap-1">
+                  <Feather className="size-3.5 text-sky-500" /> Fabula
+                </FabulaCard>
                 {isEditMode && (
-                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted disabled:opacity-30" disabled={(info.fabulapoints ?? 0) <= 0} onClick={() => setFabula((info.fabulapoints ?? 0) - 1)} aria-label="Gastar 1 Ponto de Fabula">
+                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted disabled:opacity-30" disabled={(info.fabulapoints ?? 0) <= 0} onClick={() => setPlayer((p) => spendFabula(p))} aria-label="Gastar 1 Ponto de Fabula">
                     <Minus className="size-3" />
                   </button>
                 )}
                 <b className="min-w-4 text-center tabular-nums">{info.fabulapoints ?? 0}</b>
                 {isEditMode && (
-                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted" onClick={() => setFabula((info.fabulapoints ?? 0) + 1)} aria-label="Ganhar 1 Ponto de Fabula">
+                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted" onClick={() => setPlayer((p) => gainFabula(p))} aria-label="Ganhar 1 Ponto de Fabula">
                     <Plus className="size-3" />
                   </button>
                 )}

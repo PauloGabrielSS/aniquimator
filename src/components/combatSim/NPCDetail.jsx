@@ -8,6 +8,7 @@ import { calcDamage, calcMagic, calcPrecision } from "../../libs/npcs";
 import NpcSheet from "../npc/NpcSheet";
 import { Segmented } from "../player/equipment/GearEditor";
 import AttributeBar from "./npcDetail/AttributeBar";
+import EnemyTurn from "./npcDetail/EnemyTurn";
 import NotesTab from "./npcDetail/NotesTab";
 import RollsTab, { RollResult } from "./npcDetail/RollsTab";
 import StatsTab from "./npcDetail/StatsTab";
@@ -16,13 +17,17 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting }) {
   const [tab, setTab] = useState("sheet");
   const [study, setStudy] = useState(0);
   const [last, setLast] = useState(null);
+  const [picked, setPicked] = useState(null); // ação sugerida
+  const [aimed, setAimed] = useState([]); // alvos sorteados
   useEffect(() => {
     setStudy(0);
     setLast(null);
+    setPicked(null);
+    setAimed([]);
   }, [npc?.combatId]);
   if (!npc) return null;
 
@@ -89,7 +94,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </button>
         ))}
       </div>
-      <RollResult roll={last} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs }))} />
+      <RollResult roll={last} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed }))} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "sheet" && (
           <div className="space-y-2">
@@ -111,7 +116,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </div>
         )}
         {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} />}
-        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} />}
+        {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} />}
+        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}
       </div>
       <AttributeBar key={npc.combatId} npc={npc} onRoll={standard} />

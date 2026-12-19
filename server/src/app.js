@@ -29,7 +29,10 @@
 //   GET    /api/photo/:ficha                  -> { url } endereço público da foto (para o Discord), se você pode ver a ficha
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
-//   POST   /api/groups/:id/moment              -> { kind: scene|rest|session } o mestre encerra para a mesa
+//   POST   /api/groups/:id/moment              -> { kind: scene|rest|session, exp?: { ficha: n } } o mestre encerra para a mesa
+//   GET    /api/groups/:id/check               -> teste em grupo aberto (memória)
+//   POST   /api/groups/:id/check[/support|/lead] -> chamar, apoiar, resolver; DELETE encerra
+//   GET    /api/groups/:id/journal             -> diário da campanha; POST cria, PUT/DELETE /:entrada
 //   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
 //   PUT    /api/groups/:id/battle              -> { encounterId, open?, battle } (mestre)
 //   DELETE /api/groups/:id/battle?encounter=   -> encerra (mestre)
@@ -54,7 +57,9 @@ import { OFFER_LIMITS } from "./offers.js";
 import { cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
-import { MOMENT_KINDS, endsAt } from "./moments.js";
+import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
+import { cleanEntry } from "./journal.js";
+import { createChecks } from "./checks.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
@@ -207,13 +212,14 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, journal, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
   const views = createViews();
   const charStates = createCharStates();
   const battles = createBattles(groups);
+  const checks = createChecks();
   const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
   const hideCache = new Map(); // groupId -> { owner, hide, at }
   async function groupHide(gid) {
@@ -579,11 +585,55 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     // da sessão. Cada ficha se ajusta no aparelho do dono; aqui saem os efeitos do grupo.
     if (p[1] === "moment" && p.length === 2 && method === "POST") {
       const group = await loadGroup(id, user, { owner: true });
-      const { kind } = await readJson(req);
+      const { kind, exp } = await readJson(req);
       if (!MOMENT_KINDS.includes(kind)) throw httpError(400, "Momento desconhecido.");
       const list = Array.isArray(group.effects) ? group.effects : [];
-      await groups.setMoment(id, { [kind]: Date.now() }, list.filter((e) => !endsAt(e.duration, kind)));
+      const at = Date.now();
+      const awards = kind === "session" ? addAward(group.moments, exp, at) : null;
+      await groups.setMoment(id, { [kind]: at, ...(awards && { awards }) }, list.filter((e) => !endsAt(e.duration, kind)));
       return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+    }
+
+    // /api/groups/:id/journal[/:entrada]  -> diário da campanha. O mestre escreve tudo;
+    // os jogadores criam e mudam as próprias anotações, se o mestre deixar.
+    if (p[1] === "journal" && p.length <= 3 && journal) {
+      const group = await loadGroup(id, user);
+      const master = group.owner_uid === user.uid;
+      const f = fullFeatures(group.features);
+      if (!master && !f.journal) throw httpError(403, "O mestre desligou o diário para os jogadores.");
+      if (p.length === 2 && method === "GET") return send(res, 200, { entries: await journal.list(id, master) }, cors);
+      if (!master && !f.journalWrite) throw httpError(403, "Só o mestre escreve neste diário.");
+      const read = async () => {
+        const body = await readJson(req);
+        try {
+          return [cleanEntry(body, master), body.base];
+        } catch (e) {
+          throw httpError(400, e.message);
+        }
+      };
+      if (p.length === 2 && method === "POST") {
+        const [entry] = await read();
+        const made = await journal.create(id, user.uid, entry);
+        if (!made) throw httpError(400, "O diário está cheio. Exclua alguma anotação antiga.");
+        await groups.touch(id);
+        return send(res, 201, { entry: made }, cors);
+      }
+      if (p.length === 3 && (method === "PUT" || method === "DELETE")) {
+        const old = await journal.get(id, checkName(p[2], "Anotação"));
+        // Para o jogador, segredo é como se não existisse.
+        if (!old || (old.secret && !master)) throw httpError(404, "Anotação não encontrada.");
+        if (!master && old.uid !== user.uid) throw httpError(403, "Só quem escreveu ou o mestre podem mudar esta anotação.");
+        if (method === "DELETE") {
+          await journal.remove(id, p[2]);
+          await groups.touch(id);
+          return send(res, 200, { ok: true }, cors);
+        }
+        const [entry, base] = await read();
+        const saved = await journal.update(id, p[2], entry, base);
+        if (!saved) throw httpError(409, "Outra pessoa mudou esta anotação. Copie o seu texto e abra de novo.");
+        await groups.touch(id);
+        return send(res, 200, { entry: saved }, cors);
+      }
     }
 
     // /api/groups/:id/roll  -> manda a rolagem para o canal do Discord do grupo
@@ -1025,6 +1075,48 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
       if (method === "DELETE") return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
     }
 
+    // /api/groups/:id/check  -> teste em grupo. Só memória, e fora de groupRoutes pelo
+    // mesmo motivo do combate.
+    if (parts[1] === "groups" && parts[3] === "check" && parts.length <= 5) {
+      const gid = checkName(parts[2], "Grupo");
+      if (!(await membersOf(gid)).includes(user.uid)) {
+        memberCache.delete(gid);
+        throw httpError(404, "Grupo não encontrado.");
+      }
+      const c = checks.get(gid);
+      if (parts.length === 4 && method === "GET") return send(res, 200, { check: c }, cors);
+      const { owner, features } = await groupHide(gid);
+      const master = owner === user.uid;
+      if (parts.length === 4 && method === "DELETE") {
+        if (c && !master && ![c.by, c.leader.uid].includes(user.uid)) throw httpError(403, "Só quem chamou, o líder ou o mestre encerram o teste.");
+        checks.close(gid);
+        return send(res, 200, { check: null }, cors);
+      }
+      if (method === "POST") {
+        const body = await readJson(req);
+        const charId = checkName(String(body.charId || ""), "Personagem");
+        const char = await groups.charInGroup(charId, gid);
+        if (!char) throw httpError(404, "Esse personagem não está no grupo.");
+        if (parts.length === 4) {
+          if (!master && features?.groupChecks === false) throw httpError(403, "O mestre desligou os testes em grupo.");
+          if (!master && char.owner_uid !== user.uid) throw httpError(403, "Chame o teste com um personagem seu.");
+          let made;
+          try {
+            made = checks.start(gid, { uid: user.uid, leader: { uid: char.owner_uid, charId, name: char.name }, attrs: body.attrs, dl: body.dl, text: body.text, force: master });
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+          if (!made) throw httpError(409, "Já há um teste em grupo esperando o líder.");
+          return send(res, 201, { check: made }, cors);
+        }
+        if (char.owner_uid !== user.uid) throw httpError(403, "Só dá para rolar com um personagem seu.");
+        const step = parts[4] === "support" ? checks.support(gid, body.id, { uid: user.uid, charId, name: char.name }, body) : parts[4] === "lead" ? checks.lead(gid, body.id, user.uid, body) : undefined;
+        if (step === undefined) throw httpError(404, "Rota não encontrada.");
+        if (!step) throw httpError(409, "Este teste em grupo já terminou ou você já rolou.");
+        return send(res, 200, { check: step }, cors);
+      }
+    }
+
     // /api/groups/:id/presence  GET -> { uid: online|away|offline } (sem banco, com cache)
     if (parts[1] === "groups" && parts[3] === "presence" && parts.length === 4 && method === "GET") {
       const uids = await membersOf(parts[2]);
@@ -1160,15 +1252,15 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
       const hint = store.seqHint ? store.seqHint() : null;
       const cachedKey = keyCache.get(user.uid);
       if (hint !== null && since >= hint && cachedKey && cachedKey.rev === groupsRev) {
-        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key }, cors);
+        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key, checks: checks.brief(cachedKey.ids || []) }, cors);
       }
       const snapshot = hint ?? (await store.maxSeq());
       const changes = await store.changesSince(since, user.uid, limit);
       const more = changes.length === limit;
       const lastSeqSeen = changes.length ? changes[changes.length - 1].seq : since;
       const seq = more ? lastSeqSeen : Math.max(lastSeqSeen, Math.min(snapshot, (store.seqHint ? store.seqHint() : null) ?? snapshot), since);
-      const { key } = await groupsKeyOf(user.uid);
-      return send(res, 200, { seq, changes, more, groupsKey: key }, cors);
+      const { key, ids } = await groupsKeyOf(user.uid);
+      return send(res, 200, { seq, changes, more, groupsKey: key, checks: checks.brief(ids || []) }, cors);
     }
 
     if (parts[1] === "import" && method === "POST") {
@@ -1199,10 +1291,10 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
       const gifts = (await offers?.forUser?.(user.uid)) || [];
       const sig = `${groupsRev}|` + ids.map((g) => `${g}:${chatRev.get(g) || 0}`).join(",");
       const hit = summaryCache.get(user.uid);
-      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads, gifts, groupsKey }, cors);
+      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads, gifts, groupsKey, checks: checks.brief(ids) }, cors);
       const threads = await visibleThreads(await chat.summaryAll(user.uid), user.uid);
       summaryCache.set(user.uid, { sig, threads });
-      return send(res, 200, { threads, gifts, groupsKey }, cors);
+      return send(res, 200, { threads, gifts, groupsKey, checks: checks.brief(ids) }, cors);
     }
 
     // /api/offers?charId=  GET  ·  /api/offers/:id/(accept|decline|cancel|returned)  POST

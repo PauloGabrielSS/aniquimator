@@ -1,4 +1,13 @@
 export const SETTINGS_CONFIG = {
+  // Ajuda do turno dos inimigos: opcional, começa desligada.
+  enemyTarget: {
+    key: "combatSimEnemyTarget",
+    defaultValue: false,
+  },
+  enemyRoutine: {
+    key: "combatSimEnemyRoutine",
+    defaultValue: false,
+  },
   autoUseMP: {
     key: "combatSimAutoUseMP",
     defaultValue: true,

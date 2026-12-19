@@ -18,6 +18,7 @@ import { poolConfig } from "./db-config.js";
 import { createChat } from "./chat.js";
 import { createOffers } from "./offers.js";
 import { createHistory } from "./history.js";
+import { createJournal } from "./journal.js";
 
 const {
   DATABASE_URL,
@@ -48,6 +49,8 @@ const offers = createOffers(pool);
 await offers.ensureSchema();
 const history = createHistory(pool);
 await history.ensureSchema();
+const journal = createJournal(pool);
+await journal.ensureSchema();
 const groups = createGroupStore(pool, DOCS_SQL);
 
 const auth = createAuth({
@@ -56,7 +59,7 @@ const auth = createAuth({
   allowedEmails,
 });
 
-const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, auth, allowedOrigin: ALLOWED_ORIGIN }));
+const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, journal, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
   const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);

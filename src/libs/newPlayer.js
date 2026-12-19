@@ -1,6 +1,7 @@
 // Ficha em branco de um personagem novo (mesmo modelo de sempre do app).
-export function newPlayer({ uid, name, folder = "" }) {
+export function newPlayer({ uid, name, folder = "", guide = false }) {
   return {
+    ...(guide && { guide: { open: true } }), // guia de criação (CreationGuide)
     folder,
     uid,
     name: (name || "").trim().slice(0, 50) || "-",

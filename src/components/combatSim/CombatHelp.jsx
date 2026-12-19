@@ -60,6 +60,7 @@ const HELP = [
     [ScrollText, "Ficha", "Toque em um NPC para abrir. Estudo mostra só o que os jogadores descobririam com aquele resultado; A mesa sabe define o que eles já veem."],
     [HeartPulse, "Estado", "PV, PM, condições e, para vilões, Pontos Ultima."],
     [Dices, "Rolagens", "Rola ataques e feitiços com precisão e dano prontos. Depois, com a mesa aberta, use Aplicar em jogadores."],
+    [Dices, "Sortear alvo e sugerir ação", "Opcionais, no alto de Rolagens. Um escolhe ao acaso quem o NPC ataca, sem contar quem caiu; toque num nome para tirá-lo do sorteio. O outro sugere um ataque ou feitiço pelo peso que você der."],
     [NotebookPen, "Notas", "Apelido para separar NPCs iguais (a mesa vê) e anotações só suas."],
     [Dices, "Teste de atributo", "Na barra de baixo, toque em dois atributos, ou duas vezes no mesmo, e role."],
     [Download, "Baixar a ficha", "Salva a ficha como imagem. Com um nível de Estudo escolhido, sai só aquela parte."],

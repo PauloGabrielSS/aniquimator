@@ -28,6 +28,9 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
       ["giveItems", "Dar itens", "Oferecer equipamentos e itens a outro personagem."],
       ["giveZenit", "Transferir zênites", "Mandar dinheiro para outro personagem."],
       ["discordRolls", "Rolagens no Discord", "As rolagens das fichas vão para o canal ligado ao grupo."],
+      ["groupChecks", "Chamar teste em grupo", "Um jogador lidera e os outros apoiam, cada um no próprio aparelho."],
+      ["journal", "Ver o diário da campanha", "Mundo, lugares, personagens e sessões. O que você marcar como segredo nunca aparece."],
+      ["journalWrite", "Escrever no diário", "Cada um muda só as próprias anotações; você pode mudar todas."],
     ],
   },
 ];

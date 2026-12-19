@@ -45,6 +45,7 @@ window.addEventListener("vite:preloadError", (event) => {
   if (reloadForNewBuild()) event.preventDefault();
 });
 
+const GroupCheck = React.lazy(() => import("./components/battle/GroupCheck"));
 const NpcGallery = React.lazy(() => import("./routes/npc-gallery/npc-gallery"));
 const NpcEdit = React.lazy(() => import("./routes/npc-edit/npc-edit"));
 const NpcCompedium = React.lazy(() =>
@@ -111,6 +112,7 @@ const App = () => {
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
           <LiveBattleNotice />
+          <Suspense fallback={null}><GroupCheck /></Suspense>
           <CommandPalette />
           <BattleInbox />
           <Alerts />

@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
 import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
+import { noteChecks } from "./checks";
 
 export const GROUPS_AVAILABLE = CLOUD;
 
@@ -204,9 +205,10 @@ export function effectsOn(groups, charId) {
   return out.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** O mestre marca fim da cena ("scene"), descanso ("rest") ou fim da sessão ("session"). */
-export async function markMoment(groupId, kind) {
-  const res = await api("POST", `/api/groups/${enc(groupId)}/moment`, { kind });
+/** O mestre marca fim da cena ("scene"), descanso ("rest") ou fim da sessão ("session").
+ *  `exp` ({ idDaFicha: quantidade }) só vale no fim da sessão. */
+export async function markMoment(groupId, kind, exp) {
+  const res = await api("POST", `/api/groups/${enc(groupId)}/moment`, { kind, exp });
   upsertLocal(res.group);
   return res.group;
 }
@@ -256,6 +258,18 @@ export async function unlinkDiscordBot(id) {
   upsertLocal(res.group);
   return res.group;
 }
+
+/* ---------- Diário da campanha ---------- */
+
+export const listJournal = async (groupId) => (await api("GET", `/api/groups/${enc(groupId)}/journal`)).entries || [];
+/** Cria (sem id) ou salva. `base` é a versão aberta: se outra pessoa gravou antes, a API recusa. */
+export async function saveEntry(groupId, entry) {
+  const path = `/api/groups/${enc(groupId)}/journal`;
+  const body = { kind: entry.kind, title: entry.title, body: entry.body, secret: entry.secret, data: entry.data, base: entry.updatedAt };
+  const res = await (entry.id ? api("PUT", `${path}/${enc(entry.id)}`, body) : api("POST", path, body));
+  return res.entry;
+}
+export const removeEntry = (groupId, id) => api("DELETE", `/api/groups/${enc(groupId)}/journal/${enc(id)}`);
 
 /* ---------- Chat do grupo ---------- */
 
@@ -346,6 +360,7 @@ export function refreshFeed() {
       if (getSession()?.user?.uid !== uid) return;
       // Nem toda tela consulta as mudanças: aqui a lista de grupos se renova em qualquer uma.
       if (feed.uid === uid && feed.key !== res.groupsKey) refreshGroups().catch(() => {});
+      noteChecks(res.checks);
       feed = { uid, key: res.groupsKey, threads: res.threads || [], gifts: res.gifts || [], loaded: true };
       feedListeners.forEach((fn) => fn());
     })

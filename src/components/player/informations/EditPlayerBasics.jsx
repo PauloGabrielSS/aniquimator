@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
 import LevelInfo from "./LevelInfo";
+import FabulaCard from "../playerSheet/FabulaCard";
 
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
@@ -296,7 +297,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
             </StatBox>
             <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-600 dark:text-sky-400">
               <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
-              <p className="text-[11px] text-muted-foreground">Para evocar Traços e Laços.</p>
+              <FabulaCard player={player} setPlayer={setPlayer} can={isEditMode} className="text-[11px] font-medium text-primary">Como gastar e ganhar</FabulaCard>
             </StatBox>
           </div>
         </div>

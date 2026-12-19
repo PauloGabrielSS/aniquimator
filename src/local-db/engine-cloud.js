@@ -11,6 +11,7 @@
 //
 // Sincronização: a cada poucos segundos, busca o que o resto do grupo mudou.
 
+import { noteChecks } from "./checks";
 import { api, getSession, onSessionChange } from "./session";
 import { serialize, deserialize } from "./serialize";
 import { merge3, same } from "./merge";
@@ -386,6 +387,7 @@ async function poll() {
       lastSeq = Math.max(lastSeq, res.seq);
       more = res.more;
       checkGroupsKey(res.groupsKey);
+      noteChecks(res.checks);
     }
     touched.forEach(notify);
   } catch (e) {

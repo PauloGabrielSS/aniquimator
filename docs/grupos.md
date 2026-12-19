@@ -60,6 +60,9 @@ O filtro dos jogadores é `limitForPlayer` em [`features.js`](../server/src/feat
 | `applyEffects` | ligado | Aplicar efeitos em personagens dos outros |
 | `giveItems` / `giveZenit` | ligado | Ofertas de itens / zênites |
 | `discordRolls` | ligado | Mandar rolagens para o Discord do grupo |
+| `groupChecks` | ligado | Jogadores chamam teste em grupo |
+| `journal` | ligado | Jogadores veem o diário (sem os segredos) |
+| `journalWrite` | ligado | Jogadores escrevem no diário e mudam o que é deles |
 
 O grupo guarda só as chaves alteradas. Para criar uma função nova: acrescente a chave em `FEATURE_DEFAULTS`, aplique a regra na rota ou em `limitForPlayer` e inclua a opção em `GroupFeatures.tsx`. No site, `groupAllows(group, key)` verifica uma função.
 
@@ -77,6 +80,16 @@ O mestre marca **fim da cena**, **descanso** ou **fim da sessão** (`POST /api/g
 2. Cada ficha se ajusta **no aparelho do dono**. `useGroupMoments` ([`MomentBar.jsx`](../src/components/player/playerSheet/MomentBar.jsx)) compara `groups.moments` com `ficha.momentsDone[grupo]` e aplica o que é novo com `applyMoment` ([`src/libs/moments.js`](../src/libs/moments.js)): libera usos limitados (`uses`), encerra danças, formas e outros estados de cena, e limpa efeitos em si que acabaram. O dono recebe um aviso.
 
 A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs/moments.js`). Mudou uma, mude a outra. A versão do site também trata o "novo turno", que é só local.
+
+**EXP do fim da sessão:** o mestre encerra por [`EndSession.jsx`](../src/routes/groups/EndSession.jsx), que soma 5 + Pontos de Ultima gastos + Fabula da mesa ÷ personagens (`sessionExp` em [`libs/fabula.js`](../src/libs/fabula.js)). Os gastos vêm das horas guardadas em `ficha.fabulaLog` e `encounters.ultimaLog`, contando só as posteriores à última sessão. A entrega vai para `groups.moments.awards` (as 8 mais recentes, `{ at, exp: { ficha: n } }`), e cada ficha soma as dela uma vez só, pela marca `momentsDone[grupo].award`.
+
+## Teste em grupo
+
+Um líder e quem apoia, cada um no próprio aparelho ([`GroupCheck.jsx`](../src/components/battle/GroupCheck.jsx), [`local-db/checks.js`](../src/local-db/checks.js)). Na API, [`checks.js`](../server/src/checks.js) guarda só em memória: um teste por grupo, 30 min aberto ou 5 min depois do resultado. `/api/changes` e `/api/chat/summary` levam o resumo (`checks`), e só com um teste aberto o site pergunta o andamento a cada 3 s. A conta final (`groupCheckResult` em `libs/combat.js`) é a mesma da Iniciativa.
+
+## Diário da campanha
+
+Tabela `group_journal` ([`journal.js`](../server/src/journal.js)), tela [`Journal.jsx`](../src/routes/groups/Journal.jsx). Tipos: mundo, lugar, personagem, vilão, mistério e sessão. O que tem `secret` nunca sai da API para jogadores, e só o mestre marca. Cada gravação leva `base` (a versão aberta): se outra pessoa gravou antes, 409. Gravar toca o grupo, e é por isso que os outros aparelhos recarregam a lista.
 
 ## Chat
 

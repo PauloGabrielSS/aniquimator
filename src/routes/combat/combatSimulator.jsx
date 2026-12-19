@@ -34,7 +34,7 @@ import { STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, 
 import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { useGroups } from "@local-db/groups";
-import { useCombatSettings } from "../../stores/combatSimSettingsStore";
+import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 
@@ -362,6 +362,8 @@ function CombatSim({ id, user, onDirty }) {
   });
   const changeUltima = (by) => act("Pontos Ultima", () => {
     patchNpc(selected.combatId, { ultima: Math.max(0, Math.min(30, (selected.combatStats.ultima || 0) + by)) });
+    // Hora de cada ponto gasto: o fim da sessão soma na EXP da mesa.
+    change((e) => ({ ultimaLog: by < 0 ? [...(e.ultimaLog || []), Date.now()].slice(-80) : (e.ultimaLog || []).slice(0, -1) }));
     if (by < 0 && s.logUsedUltimaPoint) addLog("combat_sim_log_used_ultima_point", npcLabel(selected));
   });
 
@@ -754,6 +756,9 @@ function CombatSim({ id, user, onDirty }) {
           onStat={openStat}
           onStatus={toggleStatus}
           onUltima={changeUltima}
+          targets={party.filter((m) => !downPcs.includes(m.id)).map((m) => ({ id: m.id, name: names[m.id] || "Personagem" }))}
+          partySize={party.length}
+          onSetting={useCombatSimSettingsStore.getState().updateSetting}
           onEdit={edit}
           onTurn={markTurn}
           addLog={addLog}

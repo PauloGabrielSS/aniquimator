@@ -20,6 +20,10 @@ const GROUPS = [
     ["autoOpenLogs", "Abrir o registro ao rolar"],
     ["autoRemoveNPCFaint", "Tirar do encontro quem chegar a 0 PV"],
   ]],
+  ["Turno dos inimigos", [
+    ["enemyTarget", "Sortear o alvo", "Na aba Rolagens do NPC, escolhe ao acaso quem ele ataca."],
+    ["enemyRoutine", "Sugerir a ação", "Sorteia um ataque ou feitiço, com o peso que você der a cada um."],
+  ]],
   ["Antes de remover", [
     ["askBeforeRemoveNpc", "Confirmar ao tirar um NPC"],
     ["askBeforeRemoveClock", "Confirmar ao excluir um relógio"],

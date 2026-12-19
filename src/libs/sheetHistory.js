@@ -9,7 +9,7 @@ export const IMG_MARK = "__img__"; // imagens não vão para o histórico
 // Cada seção lista os campos da ficha que são dela ("info.zenit" = dentro de info).
 export const SECTIONS = [
   { key: "vitals", label: "PV, PM, PI e condições", paths: ["stats", "statuses", "selfEffects", "uses"] },
-  { key: "resources", label: "Fabula, zênites, EXP e contadores", paths: ["info.fabulapoints", "info.zenit", "info.exp", "counters", "counterKeys", "customCounters", "zeroPower"] },
+  { key: "resources", label: "Fabula, zênites, EXP e contadores", paths: ["info.fabulapoints", "info.zenit", "info.exp", "counters", "counterKeys", "customCounters", "zeroPower", "fabulaLog"] },
   { key: "profile", label: "Informações", paths: ["name", "info", "quirk"] },
   { key: "attributes", label: "Nível e atributos", paths: ["lvl", "attributes", "modifiers", "affinities", "immunities"] },
   { key: "classes", label: "Classes e feitiços", paths: ["classes", "spellCategories", "magicForms", "magicFormActive", "arcanum"] },

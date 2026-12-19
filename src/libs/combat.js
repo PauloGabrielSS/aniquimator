@@ -231,6 +231,12 @@ export function initiativeResult(init) {
   return { helpers: helpers.length, bond, total, win: beats({ ...lead, total }, init.dl) };
 }
 
+/** Resultado do teste em grupo da mesa (local-db/checks.js): a mesma conta da Iniciativa. */
+export function groupCheckResult(check) {
+  const r = initiativeResult({ leader: "líder", rolls: { ...check.supports, ...(check.lead && { "líder": check.lead }) }, dl: check.dl ?? 0 });
+  return check.dl == null ? { ...r, win: null } : r;
+}
+
 /** Seções de um relógio: 1 no sucesso, 2 ao passar por 3 ou mais, 3 por 6 ou mais. */
 export function clockSections(roll, dl) {
   if (!beats(roll, dl)) return 0;

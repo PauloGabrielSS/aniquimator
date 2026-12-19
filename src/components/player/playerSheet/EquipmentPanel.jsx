@@ -30,6 +30,7 @@ import { useTranslate } from "../../../translation/translate";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, rollAttack } from "../../../libs/playerEquipment";
+import { spendFabula } from "../../../libs/fabula";
 
 const plain = (text) =>
   String(text || "")
@@ -91,7 +92,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
       critSuccess: a === b && a >= 6,
     };
     setRoll({ ...roll, result, id: Date.now(), spin: indices });
-    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
+    setPlayer((p) => spendFabula(p));
     shareRoll(player, {
       title: `Ataque: ${roll.weapon.name || "Arma"} (re-rolado com Ponto de Fabula)`,
       dice: result.dice,

@@ -11,6 +11,7 @@ import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { TargetPicker } from "./SendToBattle";
+import { spendFabula } from "../../libs/fabula";
 
 const ATTRS = ["DES", "AST", "VIG", "VON"];
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -44,7 +45,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
   const fabula = (indices) => {
     if (!roll || !indices.length || fp < 1) return;
     setRoll(rerollDice(roll, indices));
-    setPlayer((p) => ({ ...p, info: { ...p.info, fabulapoints: Math.max(0, (p.info?.fabulapoints ?? 0) - 1) } }));
+    setPlayer((p) => spendFabula(p));
   };
   const npc = battle.npcs.find((n) => n.key === targets[0]);
   const c = battle.clocks[clock];
