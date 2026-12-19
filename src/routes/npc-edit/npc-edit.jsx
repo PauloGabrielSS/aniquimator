@@ -323,8 +323,8 @@ export default function NpcEdit() {
 
                 <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="Outras ações, regras especiais, equipamento raro e notas">
                   <div className="grid gap-6 lg:grid-cols-2">
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} cost field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
+                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} cost field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
                     <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="raregear" title="Equipamento raro" addLabel="Item" namePlaceholder="Ex.: Lâmina rúnica" empty="Nenhum equipamento raro." />
                     <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="notes" title="Notas" addLabel="Nota" namePlaceholder="Ex.: Táticas" empty="Nenhuma nota." />
                   </div>

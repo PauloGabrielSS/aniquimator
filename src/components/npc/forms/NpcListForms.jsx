@@ -435,16 +435,39 @@ export function NpcSpellsForm({ npc, setNpc }) {
 
 /* ---------- Listas de nome + efeito (ações, regras, equipamento raro, notas) ---------- */
 
-export function NpcTextListForm({ npc, setNpc, field, title, icon = Sparkles, addLabel, empty, hint, namePlaceholder }) {
+/** Custo em pontos de habilidade (PH). Sem valor salvo, vale 1. */
+function SpCost({ value, onChange, name }) {
+  return (
+    <label className="flex h-9 shrink-0 items-center gap-1.5 rounded-md border bg-background pl-2.5 text-xs font-semibold text-muted-foreground" title="Custo em pontos de habilidade (aceita meio ponto: 0,5)">
+      Custo
+      <input
+        type="number"
+        step="0.5"
+        inputMode="decimal"
+        value={value ?? 1}
+        onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
+        onBlur={(e) => e.target.value === "" && onChange(1)}
+        aria-label={`Custo em PH${name ? ` de ${name}` : ""}`}
+        className="h-full w-12 bg-transparent text-center text-sm tabular-nums text-foreground outline-none"
+      />
+      <span className="pr-2.5">PH</span>
+    </label>
+  );
+}
+
+export function NpcTextListForm({ npc, setNpc, cost, field, title, icon = Sparkles, addLabel, empty, hint, namePlaceholder }) {
   const { update, add, remove, move } = useList(setNpc, field);
   const list = npc[field] || [];
   return (
-    <ListShell icon={icon} title={title} count={list.length} addLabel={addLabel} onAdd={() => add({ name: "", effect: "" })} empty={empty}>
+    <ListShell icon={icon} title={title} count={list.length} addLabel={addLabel} onAdd={() => add({ name: "", effect: "", ...(cost && { spCost: 1 }) })} empty={empty}>
       {hint && <p className="-mt-1 text-[11px] text-muted-foreground">{hint}</p>}
       {list.map((it, i) => (
         <ItemCard key={i} onRemove={() => remove(i, list[i]?.name)} onUp={i > 0 ? () => move(i, -1) : null} onDown={i < list.length - 1 ? () => move(i, 1) : null}>
           <div className="mr-20 space-y-2">
-            <Input value={it.name || ""} onChange={(e) => update(i, { name: e.target.value })} placeholder={namePlaceholder} className="font-semibold" />
+            <div className="flex flex-wrap gap-2">
+              <Input value={it.name || ""} onChange={(e) => update(i, { name: e.target.value })} placeholder={namePlaceholder} className="min-w-36 flex-1 basis-36 font-semibold" />
+              {cost && <SpCost value={it.spCost} name={it.name} onChange={(v) => update(i, { spCost: v })} />}
+            </div>
             <Textarea rows={2} value={it.effect || ""} onChange={(e) => update(i, { effect: e.target.value })} placeholder="Efeito / descrição" />
           </div>
         </ItemCard>

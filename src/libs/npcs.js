@@ -391,8 +391,7 @@ export function calcUsedSkillsFromOtherActions(npc) {
   let sum = 0;
 
   npc.actions?.forEach((actionItem) => {
-    const spCost = actionItem.spCost ?? 1;
-    sum += parseFloat(spCost);
+    sum += parseFloat(actionItem.spCost ?? 1) || 0;
   });
 
   return sum;
@@ -552,8 +551,7 @@ export function calcUsedSkillsFromSpecial(npc) {
   let sum = 0;
 
   npc.special?.forEach((specialItem) => {
-    const spCost = specialItem.spCost ?? 1;
-    sum += parseFloat(spCost);
+    sum += parseFloat(specialItem.spCost ?? 1) || 0;
   });
 
   return sum;
