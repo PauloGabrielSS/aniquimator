@@ -119,7 +119,7 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 | `informations/` | Básico, aparência, traços, laços, peculiaridade, anotações |
 | `stats/` | Atributos, PV/PM/PI, condições, afinidades, imunidades, ajustes manuais |
 | `classes/` | Escolha de classe, habilidades, poderes heroicos, benefícios, classes de feitiço, companheiro |
-| `spells/` | Um componente e um modal por tipo de magia de classe: arcanista, cantor, dançarino, baralho, entropista, floralista, gourmet, invocador, mutante, piloto, simbolista, alquimia/infusão/magitec do Inventor, presentes, sementes |
+| `spells/` | Um componente e um modal por tipo de magia de classe: arcanista, cantor, dançarino, baralho, entropista, floralista, gourmet, invocador, mutante, piloto, simbolista, alquimia/infusão/magitec do Inventor, presentes, sementes. Desenhos animados: `AlchemyFlask`, `GardenPlant` e `FormScene` (terioforma ativa) |
 | `equipment/` | Inventário, armas (normais e personalizadas), armaduras, escudos, acessórios, itens raros, projetos, tecnosferas, transferências entre personagens |
 | `playerSheet/` | Partes da ficha em modo de leitura e jogo: cartão do personagem, barras animadas de PV/PM/PI, rolagens de atributo, momentos, oportunidades, acampamento, poder zero, formas mágicas, constelações, efeitos recebidos, sobreposição de crise |
 

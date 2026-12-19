@@ -2,6 +2,7 @@ import { THERIO_VARIANT } from "../../../libs/playtest";
 import React, { useState } from "react";
 import DamageAura from "../equipment/DamageAura";
 import CastFlash from "./CastFlash";
+import FormScene from "./FormScene";
 import InlineMd from "../../shell/InlineMd";
 import ReactMarkdown from "react-markdown";
 import { Dna, Heart, Shield, Square, Sparkles, X } from "lucide-react";
@@ -47,7 +48,7 @@ export function FormBadge({ name, active, size = "md" }) {
 }
 
 /** Card de uma terioforma. */
-export function FormCard({ form, action, active, selected, onSelect }) {
+export function FormCard({ form, action, active, selected, onSelect, scene }) {
   const { t } = useTranslate();
   const geno = formGeno(form, t);
   return (
@@ -66,6 +67,7 @@ export function FormCard({ form, action, active, selected, onSelect }) {
           <h4 className="font-bold leading-tight">{formName(form, t)}</h4>
           {geno && <p className="mt-0.5 text-[11px] italic text-muted-foreground"><Dna className="mr-1 inline size-3" /><InlineMd>{geno}</InlineMd></p>}
         </div>
+        {scene && <FormScene name={form.name} />}
         {action}
       </div>
       <div className="text-sm text-foreground/85 [&_p]:m-0 [&_strong]:text-foreground">
@@ -136,7 +138,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
             )}
           </div>
           <div className="grid items-start gap-2 md:grid-cols-2">
-            {active.map((f, i) => <FormCard key={i} form={f} active />)}
+            {active.map((f, i) => <FormCard key={i} form={f} active scene />)}
           </div>
           <p className="text-[11px] text-muted-foreground">Termina se você morrer, ficar inconsciente, usar a ação Guarda ou usar Teriomorfose de novo.</p>
         </div>
