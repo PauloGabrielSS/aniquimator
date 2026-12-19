@@ -432,6 +432,45 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
   text-shadow: 0 1px 0 color-mix(in oklab, var(--sigil, var(--primary)) 25%, transparent);
   color: color-mix(in oklab, var(--sigil, var(--primary)) 72%, var(--foreground));
 }
+/* Símbolo ativo na lista: cor da esquerda para a direita, faixa de luz e círculo que respira. */
+.aq-sigil-row {
+  border: 1px solid color-mix(in oklab, var(--sigil) 40%, var(--border));
+  border-left: 3px solid var(--sigil);
+  background: linear-gradient(to right, color-mix(in oklab, var(--sigil) 30%, var(--card)), color-mix(in oklab, var(--sigil) 9%, var(--card)) 45%, var(--card) 85%);
+}
+.aq-sigil-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 40%, color-mix(in oklab, var(--sigil) 34%, transparent) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: aq-sigil-sweep 5s ease-in-out calc(var(--i, 0) * 0.35s) infinite;
+  pointer-events: none;
+}
+.aq-sigil-glow {
+  position: relative;
+  background: color-mix(in oklab, var(--sigil) 12%, var(--card));
+  color: var(--foreground);
+  box-shadow: 0 0 10px -2px var(--sigil);
+}
+.aq-sigil-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 18px 2px var(--sigil);
+  opacity: 0.15;
+  animation: aq-sigil-breathe 3s ease-in-out calc(var(--i, 0) * 0.35s) infinite;
+  pointer-events: none;
+}
+@keyframes aq-sigil-sweep {
+  0% { transform: translateX(-100%); }
+  45%, 100% { transform: translateX(100%); }
+}
+@keyframes aq-sigil-breathe { 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) {
+  .aq-sigil-live::after, .aq-sigil-glow::before { animation: none; }
+}
 
 
 /* Avisos centralizados no rodapé (crise, toasts): no computador os mini chats
@@ -830,7 +869,8 @@ html.aq-hero::view-transition-new(root) { animation: aq-fade-in 0.3s ease-out bo
  * desligadas: tudo na hora (menos os indicadores de espera). */
 html[data-motion="soft"] :is(.aq-holo, .aq-holo-dark, .aq-low-hp, .aq-low-hp-icon, .aq-low-mp-icon, .aq-low-ip-icon, .aq-level-ready-stroke, .aq-shake),
 html[data-motion="soft"] .aq-low-mp > div:last-of-type,
-html[data-motion="soft"] .aq-sheen::after { animation: none; }
+html[data-motion="soft"] :is(.aq-sheen, .aq-sigil-live)::after,
+html[data-motion="soft"] .aq-sigil-glow::before { animation: none; }
 html[data-motion="soft"] .aq-crisis-vignette { animation: none; opacity: 0.8; }
 html[data-motion="soft"] .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 html[data-motion="soft"] .aq-liquid::before { animation: none; transition: none; }

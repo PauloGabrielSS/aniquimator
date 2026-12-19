@@ -29,6 +29,21 @@ const HOW = [
   { id: "enemy", label: "Inimigos (ataque livre)" },
 ];
 
+/** Aliado do grupo que carrega o símbolo (pelo personagem escolhido ou, nos antigos, pelo nome). */
+function bearerOf(symbol, allies) {
+  if (symbol.how !== "ally") return null;
+  const name = (symbol.target || "").trim().toLowerCase();
+  return allies.find((a) => a.id === symbol.targetId) || (name && allies.find((a) => a.name.trim().toLowerCase() === name)) || null;
+}
+
+function BearerFace({ ally }) {
+  return ally.img ? (
+    <img src={ally.img} alt="" title={ally.name} className="size-7 shrink-0 rounded-full border object-cover" />
+  ) : (
+    <span title={ally.name} aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border bg-muted text-[11px] font-bold">{ally.name.slice(0, 1).toUpperCase()}</span>
+  );
+}
+
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay }) {
@@ -58,6 +73,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
       ...base,
       id: uid(),
       how,
+      ...(picked[i] && { targetId: picked[i].id }),
       target: how === "self" ? "Eu" : names[i] || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"),
     }));
     if (picked.length) {
@@ -205,6 +221,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
 export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend }) {
   const [ownUseIp, setOwnUseIp] = useState(true);
   const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip } : null;
+  const everyone = useGroupAllies(selfId, null); // só para a foto: não depende das funções do grupo
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
   const limit = level > 0 ? level + 1 : 0;
@@ -263,30 +280,34 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
             const meta = symbolMeta(a);
             const choice = symbolChoiceLabel(a);
             const expanded = open === a.id;
+            const bearer = bearerOf(a, everyone);
             return (
-              <li key={a.id || i} className="rounded-xl border bg-card" style={{ borderLeft: `3px solid ${meta.color}` }}>
-                <div className="flex items-center gap-2 p-1.5 pr-2">
-                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="aq-sigil-well shrink-0 rounded-lg" style={{ "--sigil": meta.color }} title="Ver efeito">
+              <li key={a.id || i} className="aq-sigil-row overflow-hidden rounded-xl" style={{ "--sigil": meta.color, "--i": i }}>
+                <div className="aq-sigil-live relative flex items-center gap-2.5 p-1.5 pr-2">
+                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="aq-sigil-glow shrink-0 rounded-full" title="Ver efeito">
                     <SymbolSigil meta={meta} choice={a.choice ?? null} size={52} />
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="text-left">
                       <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{meta.prefix} </span>
-                      <span className="font-serif text-sm font-semibold uppercase tracking-wide" style={{ color: meta.color }}>{meta.title}</span>
+                      <span className="aq-sigil-title break-words text-base leading-tight tracking-[0.03em]">{meta.title}</span>
                     </button>
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       {choice && <span className="rounded-full px-2 py-px font-semibold text-[#0b1020]" style={{ background: meta.color }}>{choice}</span>}
                       <span className="text-muted-foreground">em</span>
-                      {editable ? (
-                        <input
-                          value={a.target || ""}
-                          onChange={(e) => set(active.map((x) => (x.id === a.id ? { ...x, target: e.target.value } : x)))}
-                          className="h-6 w-32 min-w-0 rounded border bg-background px-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
-                          aria-label="Portador"
-                        />
-                      ) : (
-                        <span className="font-medium">{a.target}</span>
-                      )}
+                      <span className="inline-flex min-w-0 items-center gap-1.5">
+                        {bearer && <BearerFace ally={bearer} />}
+                        {editable ? (
+                          <input
+                            value={a.target || ""}
+                            onChange={(e) => set(active.map((x) => (x.id === a.id ? { ...x, target: e.target.value, targetId: undefined } : x)))}
+                            className="h-6 w-28 min-w-0 sm:w-32 rounded border bg-background px-1.5 text-xs outline-none focus:ring-1 focus:ring-primary"
+                            aria-label="Portador"
+                          />
+                        ) : (
+                          <span className="font-medium">{a.target}</span>
+                        )}
+                      </span>
                       <span className="text-muted-foreground">· {HOW.find((h) => h.id === a.how)?.label || ""}</span>
                     </div>
                   </div>
