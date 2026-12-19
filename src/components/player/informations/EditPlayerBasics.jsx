@@ -354,6 +354,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
 
           <MarkdownField
             label="Descrição"
+            brackets
             value={info.description || ""}
             onChange={(v) => setInfo("description", v)}
             readOnly={!isEditMode}

@@ -65,7 +65,7 @@ import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
 import { useCharacterTheme } from "../../ThemeContext";
 import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/charTabs";
-import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
+import { InfoBondsCard, InfoClassesCard, InfoNotesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import SheetModePill from "../../components/player/playerSheet/SheetModePill";
@@ -74,7 +74,6 @@ import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
 import PlayerSkills from "../../components/player/playerSheet/PlayerSkills";
-import PlayerNotes from "../../components/player/playerSheet/PlayerNotes";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
 import { useTranslate } from "../../translation/translate";
 import { styled } from "@mui/system";
@@ -584,11 +583,7 @@ export default function PlayerEdit() {
                   />
                   <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
                   <PlayerCompanion player={playerTemp} isEditMode={canEdit} />
-                  <PlayerNotes
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={canEdit}
-                  />
+                  <InfoNotesCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />
                 </>
               )}
               {canEdit && battleMode ? (

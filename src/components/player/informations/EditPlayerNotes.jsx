@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { removeAt } from "@/lib/undoRemove";
-import { ArrowLeft, Clock3, Eye, NotebookPen, Pencil, Pin, PinOff, Plus, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
+import { ArrowLeft, Clock3, NotebookPen, Pin, PinOff, Plus, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -12,6 +11,7 @@ import CastFlash from "../spells/CastFlash";
 import useTurnedOn from "../../../hooks/useTurnedOn";
 import { cn } from "@/lib/utils";
 import NotesMarkdown from "../../common/NotesMarkdown";
+import MarkdownField from "../../shell/MarkdownField";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
 
 const COLORS = {
@@ -155,14 +155,13 @@ function ClockDialog({ open, onOpenChange, onAdd }) {
 }
 
 /**
- * Aba Notas: lista com busca, fixar e cores, e um editor com prévia em
- * markdown e relógios de progresso.
+ * Aba Notas: lista com busca, fixar e cores, e um editor com formatação e
+ * prévia em markdown e relógios de progresso.
  */
 export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
   const notes = player.notes || [];
   const [sel, setSel] = useState(notes.length ? 0 : null);
   const [q, setQ] = useState("");
-  const [mode, setMode] = useState("edit"); // edit | preview
   const [clockFor, setClockFor] = useState(null);
   const [askDelete, setAskDelete] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -170,16 +169,12 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
   useEffect(() => {
     if (sel != null && sel >= notes.length) setSel(notes.length ? notes.length - 1 : null);
   }, [notes.length, sel]);
-  useEffect(() => {
-    if (!isEditMode) setMode("preview");
-  }, [isEditMode]);
 
   const patch = (i, data) =>
     setPlayer((p) => ({ ...p, notes: (p.notes || []).map((n, j) => (j === i ? { ...n, ...data, updatedAt: Date.now() } : n)) }));
   const add = () => {
     setPlayer((p) => ({ ...p, notes: [...(p.notes || []), { name: "", description: "", clocks: [], updatedAt: Date.now() }] }));
     setSel(notes.length);
-    setMode("edit");
     setMobileOpen(true);
   };
   const remove = (i) => {
@@ -198,7 +193,6 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
   }, [notes, q]);
 
   const note = sel != null ? notes[sel] : null;
-  const words = note ? plain(note.description).split(" ").filter(Boolean).length : 0;
 
   return (
     <section className="tw overflow-hidden rounded-2xl border bg-card">
@@ -306,23 +300,6 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                   )}
                   <div className="ml-auto flex items-center gap-1">
                     {isEditMode && (
-                      <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
-                        {[
-                          ["edit", Pencil, "Editar"],
-                          ["preview", Eye, "Ler"],
-                        ].map(([m, I, label]) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => setMode(m)}
-                            className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold", mode === m ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}
-                          >
-                            <I className="size-3.5" /> {label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {isEditMode && (
                       <>
                         <Button variant="ghost" size="icon" className="size-8" title={note.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => patch(sel, { pinned: !note.pinned })}>
                           {note.pinned ? <PinOff /> : <Pin />}
@@ -335,7 +312,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                   </div>
                 </div>
 
-                {isEditMode && mode === "edit" ? (
+                {isEditMode ? (
                   <>
                     <input
                       value={note.name || ""}
@@ -344,22 +321,21 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                       placeholder="Título da nota"
                       className="w-full border-0 bg-transparent text-xl font-bold outline-none placeholder:text-muted-foreground/60"
                     />
-                    <Textarea
+                    <MarkdownField
+                      key={sel}
                       value={note.description || ""}
-                      maxLength={5000}
-                      onChange={(e) => patch(sel, { description: e.target.value })}
-                      placeholder={"Escreva aqui… Aceita markdown: **negrito**, *itálico*, - listas, # títulos"}
-                      className="min-h-64 flex-1 resize-y text-sm leading-relaxed [field-sizing:fixed]"
+                      onChange={(description) => patch(sel, { description })}
+                      placeholder="Escreva aqui…"
+                      minRows={10}
+                      brackets
+                      className="flex-1"
                     />
-                    <p className="-mt-1 text-right text-[11px] tabular-nums text-muted-foreground">
-                      {words} palavra{words === 1 ? "" : "s"} · {(note.description || "").length}/5000
-                    </p>
                   </>
                 ) : (
                   <article className="min-h-40 flex-1">
                     <h3 className="mb-2 text-xl font-bold">{note.name || "Sem título"}</h3>
                     {note.description ? (
-                      <div className="text-sm leading-relaxed [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
+                      <div className="text-sm leading-relaxed [&_p]:whitespace-pre-line [&_hr]:my-3 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-solid [&_hr]:border-primary/40 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
                         <NotesMarkdown>{note.description}</NotesMarkdown>
                       </div>
                     ) : (

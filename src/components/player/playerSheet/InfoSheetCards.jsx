@@ -1,10 +1,11 @@
 import React from "react";
-import { Crown, Fingerprint, GraduationCap, Link2, Pencil, Sparkle } from "lucide-react";
+import { Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
+import { ProgressClock } from "../informations/EditPlayerNotes";
 import { Markdown } from "../../shell/MarkdownField";
 import { physicalParts } from "../../../libs/playerInfo";
 import { ClassBadge } from "../../../libs/classIcons";
@@ -179,6 +180,45 @@ export function InfoQuirkCard({ player, isEditMode, onEdit }) {
           </div>
         ))}
       </div>
+    </SectionCard>
+  );
+}
+
+const NOTE_DOTS = { amber: "bg-amber-500", rose: "bg-rose-500", sky: "bg-sky-500", emerald: "bg-emerald-500", violet: "bg-violet-500" };
+
+/** Notas com os relógios (só aparece se houver alguma); as fixadas vêm primeiro. */
+export function InfoNotesCard({ player, setPlayer, isEditMode, onEdit }) {
+  // O índice original é o que vale para gravar os relógios, mesmo com a ordem trocada.
+  const notes = (player.notes || []).map((n, i) => ({ n, i })).sort((a, b) => (b.n.pinned ? 1 : 0) - (a.n.pinned ? 1 : 0) || a.i - b.i);
+  if (!notes.length) return null;
+  const setClock = (i, ci, state) =>
+    setPlayer((p) => ({
+      ...p,
+      notes: p.notes.map((n, j) => (j === i ? { ...n, clocks: n.clocks.map((c, k) => (k === ci ? { ...c, state } : c)) } : n)),
+    }));
+  return (
+    <SectionCard icon={NotebookPen} title="Notas" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
+      <ul className="grid gap-2">
+        {notes.map(({ n, i }) => (
+          <li key={i} className="min-w-0 rounded-xl border bg-background/40 px-3 py-2.5">
+            <div className="flex items-center gap-2">
+              {NOTE_DOTS[n.color] && <span className={cn("size-2 shrink-0 rounded-full", NOTE_DOTS[n.color])} />}
+              <h4 className={cn("min-w-0 break-words text-sm font-semibold", !n.name && "text-muted-foreground")}>{n.name || "Sem título"}</h4>
+              {n.pinned && <Pin className="size-3 shrink-0 text-primary" />}
+            </div>
+            {n.description?.trim() && (
+              <Markdown className="mt-1.5 text-foreground/90">{n.description}</Markdown>
+            )}
+            {n.clocks?.length > 0 && (
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                {n.clocks.map((c, ci) => (
+                  <ProgressClock key={ci} clock={c} onChange={setPlayer && isEditMode !== false ? (state) => setClock(i, ci, state) : undefined} />
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }

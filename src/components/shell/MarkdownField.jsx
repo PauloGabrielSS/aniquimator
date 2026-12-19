@@ -1,14 +1,18 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Bold, Brackets, Eye, Italic, List, PenLine, Quote } from "lucide-react";
+import { Bold, Brackets, Eye, Heading1, Heading2, Heading3, Italic, List, Minus, PenLine, Quote } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 const TOOLS = [
   { id: "bold", icon: Bold, label: "Negrito", wrap: ["**", "**"], placeholder: "texto" },
   { id: "italic", icon: Italic, label: "Itálico", wrap: ["*", "*"], placeholder: "texto" },
+  { id: "h1", icon: Heading1, label: "Título", prefix: "# ", replaces: /^#{1,6} / },
+  { id: "h2", icon: Heading2, label: "Subtítulo", prefix: "## ", replaces: /^#{1,6} / },
+  { id: "h3", icon: Heading3, label: "Título menor", prefix: "### ", replaces: /^#{1,6} / },
   { id: "list", icon: List, label: "Lista", prefix: "- " },
   { id: "quote", icon: Quote, label: "Citação", prefix: "> " },
+  { id: "divider", icon: Minus, label: "Divisor", divider: true },
 ];
 const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】", wrap: ["【", "】"], placeholder: "AST + VON" };
 
@@ -16,7 +20,7 @@ export function Markdown({ children, className }) {
   return (
     <div
       className={cn(
-        "text-sm leading-relaxed [&_blockquote]:border-l-2 [&_blockquote]:border-primary/50 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5",
+        "text-sm leading-relaxed [&_h1,&_h2,&_h3,&_h4]:mt-3 [&_h1]:text-xl [&_h2]:text-lg [&_h3,&_h4]:text-base [&_hr]:my-3 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-solid [&_hr]:border-primary/40 [&_h1,&_h2,&_h3,&_h4]:font-semibold [&_blockquote]:border-l-2 [&_blockquote]:border-primary/50 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:whitespace-pre-line [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5",
         className
       )}
     >
@@ -25,9 +29,51 @@ export function Markdown({ children, className }) {
   );
 }
 
+const UNDO_LIMIT = 200;
+const UNDO_PAUSE = 600; // ms sem digitar que separam um passo do desfazer do outro
+
+/**
+ * Desfazer e refazer do campo. O do navegador se perde quando o texto muda por
+ * um botão da barra, então o histórico é guardado aqui. Se o texto mudar por
+ * fora (sincronização, por exemplo), o histórico zera para não apagar a mudança.
+ */
+function useUndo(text, onChange) {
+  const history = useRef({ past: [], future: [], last: text, at: 0 });
+  const current = () => {
+    const h = history.current;
+    if (h.last !== text) Object.assign(h, { past: [], future: [], last: text, at: 0 });
+    return h;
+  };
+  const set = (next, typing = false, newWord = false) => {
+    const h = current();
+    const now = Date.now();
+    if (!typing || newWord || !h.past.length || now - h.at > UNDO_PAUSE) h.past = [...h.past.slice(1 - UNDO_LIMIT), text];
+    Object.assign(h, { future: [], last: next, at: typing ? now : 0 });
+    onChange(next);
+  };
+  const step = (from, to) => {
+    const h = current();
+    if (!h[from].length) return null;
+    const next = h[from].pop();
+    h[to].push(text);
+    Object.assign(h, { last: next, at: 0 });
+    onChange(next);
+    return next;
+  };
+  return { set, undo: () => step("past", "future"), redo: () => step("future", "past") };
+}
+
+/** Onde fica o cursor depois de desfazer: no fim do trecho que mudou. */
+function changeEnd(before, after) {
+  let same = 0;
+  while (same < before.length && same < after.length && before[before.length - 1 - same] === after[after.length - 1 - same]) same++;
+  return after.length - same;
+}
+
 /**
  * Caixa de texto longo: cresce com o conteúdo, tem atalhos de formatação
- * (negrito, itálico, lista, citação), contador e pré-visualização.
+ * (negrito, itálico, títulos, lista, citação, divisor), desfazer (Ctrl+Z), contador e
+ * pré-visualização.
  * Fora do modo de edição mostra o texto já formatado.
  */
 export default function MarkdownField({
@@ -46,6 +92,7 @@ export default function MarkdownField({
   const ref = useRef(null);
   const [preview, setPreview] = useState(false);
   const text = value || "";
+  const history = useUndo(text, onChange);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -68,21 +115,38 @@ export default function MarkdownField({
       selB = selA + inner.length;
     } else {
       const lineStart = text.lastIndexOf("\n", a - 1) + 1;
-      const block = text.slice(lineStart, b);
-      const prefixed = block
-        .split("\n")
-        .map((l) => (l.startsWith(tool.prefix) ? l.slice(tool.prefix.length) : tool.prefix + l))
-        .join("\n");
-      next = text.slice(0, lineStart) + prefixed + text.slice(b);
-      selA = lineStart;
-      selB = lineStart + prefixed.length;
+      const found = text.indexOf("\n", b);
+      const lineEnd = found < 0 ? text.length : found;
+      if (tool.divider) {
+        // Precisa de uma linha em branco antes: colado ao texto, "---" vira título.
+        const before = text.slice(0, lineEnd).replace(/\n+$/, "");
+        const head = `${before}${before ? "\n\n" : ""}---\n\n`;
+        next = head + text.slice(lineEnd).replace(/^\n+/, "");
+        selA = selB = head.length;
+      } else {
+        const prefixed = text
+          .slice(lineStart, lineEnd)
+          .split("\n")
+          .map((l) => (l.startsWith(tool.prefix) ? l.slice(tool.prefix.length) : tool.prefix + (tool.replaces ? l.replace(tool.replaces, "") : l)))
+          .join("\n");
+        next = text.slice(0, lineStart) + prefixed + text.slice(lineEnd);
+        selB = lineStart + prefixed.length;
+        selA = a === b ? selB : lineStart;
+      }
     }
     if (next.length > maxLength) return;
-    onChange(next);
+    history.set(next);
     requestAnimationFrame(() => {
       el.focus();
       el.setSelectionRange(selA, selB);
     });
+  };
+
+  const travel = (redo) => {
+    const next = redo ? history.redo() : history.undo();
+    if (next === null) return;
+    const at = changeEnd(text, next);
+    requestAnimationFrame(() => ref.current?.setSelectionRange(at, at));
   };
 
   if (readOnly) {
@@ -100,7 +164,7 @@ export default function MarkdownField({
     <div className={cn("space-y-1.5", className)}>
       {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
       <div className="overflow-hidden rounded-xl border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
-        <div className="flex items-center gap-0.5 border-b bg-muted/40 px-1.5 py-1">
+        <div className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 px-1.5 py-1">
           {tools.map((tool) => (
             <Tooltip key={tool.id}>
               <TooltipTrigger asChild>
@@ -151,11 +215,17 @@ export default function MarkdownField({
             maxLength={maxLength}
             placeholder={placeholder}
             aria-label={label}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              const { value: next, selectionStart } = e.target;
+              history.set(next, true, /\s/.test(next[selectionStart - 1] || ""));
+            }}
             onKeyDown={(e) => {
               if (!(e.ctrlKey || e.metaKey)) return;
               const k = e.key.toLowerCase();
-              if (k === "b" || k === "i") {
+              if (k === "z" || k === "y") {
+                e.preventDefault();
+                travel(k === "y" || e.shiftKey);
+              } else if (k === "b" || k === "i") {
                 e.preventDefault();
                 apply(TOOLS.find((t) => t.id === (k === "b" ? "bold" : "italic")));
               }
@@ -164,7 +234,7 @@ export default function MarkdownField({
           />
         )}
         <div className="flex items-center justify-between border-t px-3 py-1 text-[11px] text-muted-foreground">
-          <span>Aceita **negrito**, *itálico* e listas · Ctrl+B / Ctrl+I</span>
+          <span>Aceita markdown · Ctrl+B / Ctrl+I / Ctrl+Z</span>
           <span className={cn("tabular-nums", text.length > maxLength * 0.9 && "text-amber-600 dark:text-amber-400")}>
             {text.length}/{maxLength}
           </span>

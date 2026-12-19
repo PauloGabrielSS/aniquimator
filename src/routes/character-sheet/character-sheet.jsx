@@ -10,7 +10,7 @@ import PlayerCard from "../../components/player/playerSheet/PlayerCard";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
-import PlayerNotes from "../../components/player/playerSheet/PlayerNotes";
+import { InfoNotesCard } from "../../components/player/playerSheet/InfoSheetCards";
 import PlayerQuirk from "../../components/player/playerSheet/PlayerQuirk";
 import PlayerClasses from "../../components/player/playerSheet/PlayerClasses";
 import PlayerEquipment from "../../components/player/playerSheet/PlayerEquipment";
@@ -218,7 +218,7 @@ export default function CharacterSheet() {
                   isEditMode={true}
                   isCharacterSheet={true}
                 />
-                <PlayerNotes player={player} setPlayer={setPlayer} isCharacterSheet={true} />
+                <InfoNotesCard player={player} setPlayer={setPlayer} />
               </Stack>
             </Grid>
           </Grid>
