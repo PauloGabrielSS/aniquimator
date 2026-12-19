@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import SpendToggle from "../../shell/SpendToggle";
+import ClassHelp from "./ClassHelp";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SymbolSeals from "../spells/SymbolSeals";
 import ActiveSymbols, { symbolismLevel } from "../spells/ActiveSymbols";
@@ -10,6 +12,10 @@ import { useTranslate } from "../../../translation/translate";
 export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [showLearned, setShowLearned] = useState(false);
+  const [useIp, setUseIp] = useState(true);
+  const can = !!isEditMode && !!setPlayer;
+  const ip = player.stats?.ip?.current ?? 0;
+  const spendIp = (n) => setPlayer((p) => ({ ...p, stats: { ...p.stats, ip: { ...p.stats.ip, current: Math.max(0, p.stats.ip.current - n) } } }));
   const entries = [];
   (player.classes || []).forEach((c) =>
     (c.spells || []).forEach((s, idx) => {
@@ -30,7 +36,17 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw mt-3">
-      <SectionCard icon={Sparkles} title="Símbolos" subtitle={`${totalActive} ativo${totalActive === 1 ? "" : "s"}`}>
+      <SectionCard
+        icon={Sparkles}
+        title="Símbolos"
+        subtitle={`${totalActive} ativo${totalActive === 1 ? "" : "s"}`}
+        action={
+          <div className="flex shrink-0 items-center gap-1">
+            {can && <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} have={ip} />}
+            <ClassHelp kind="symbolist" player={player} />
+          </div>
+        }
+      >
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`} className="flex flex-col gap-3">
@@ -43,7 +59,10 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
                 level={level}
                 selfId={player.id}
                 fromName={player.name}
-                editable={!!isEditMode && !!setPlayer}
+                editable={can}
+                ip={ip}
+                onSpendIp={can ? spendIp : undefined}
+                spend={{ useIp }}
                 onChange={(active) => update(cls, idx, active)}
               />
               {(spell.symbols || []).length > 0 && (

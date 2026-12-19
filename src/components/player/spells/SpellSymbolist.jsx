@@ -7,7 +7,7 @@ import { useTranslate } from "../../../translation/translate";
 import SymbolSeals from "./SymbolSeals";
 import ActiveSymbols, { symbolismLevel } from "./ActiveSymbols";
 
-export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit, player, onChangeActive }) {
+export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEdit, player, onChangeActive, onSpendIp }) {
   const { t } = useTranslate();
   const [rules, setRules] = useState(false);
   const show = symbol.showInPlayerSheet || symbol.showInPlayerSheet === undefined;
@@ -57,6 +57,8 @@ export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEd
             fromName={player.name}
             onChange={onChangeActive}
             editable={!!onChangeActive}
+            ip={player.stats?.ip?.current ?? 0}
+            onSpendIp={onSpendIp}
           />
         </div>
       )}

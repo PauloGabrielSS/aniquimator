@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
+import SpendToggle from "../../shell/SpendToggle";
 import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
 import { useTranslate } from "../../../translation/translate";
 
@@ -19,6 +20,9 @@ export function symbolismLevel(player) {
   return lvl;
 }
 
+/** Criar um símbolo (mesmo com várias cópias no mesmo ataque) custa 2 PI. */
+const COST = 2;
+
 const HOW = [
   { id: "self", label: "Em mim" },
   { id: "ally", label: "Aliado" },
@@ -27,7 +31,7 @@ const HOW = [
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
+function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay }) {
   const { t } = useTranslate();
   const allies = useGroupAllies(selfId);
   const [allyIds, setAllyIds] = useState([]);
@@ -42,7 +46,8 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
   const needsChoice = !!meta.options;
   const count = how === "enemy" ? copies : 1;
   const over = count > free;
-  const ok = sym && (!needsChoice || choice != null) && !over;
+  const short = !!pay?.on && pay.have < COST;
+  const ok = sym && (!needsChoice || choice != null) && !over && !short;
 
   const create = () => {
     const picked = how === "ally" ? allies.filter((a) => allyIds.includes(a.id)) : [];
@@ -173,10 +178,16 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
                 Limite atingido: destrua {count - free} símbolo{count - free > 1 ? "s" : ""} ativo{count - free > 1 ? "s" : ""} antes.
               </span>
             )}
-            <div className="flex justify-end gap-2">
+            {short && (
+              <span className="text-xs font-medium text-red-500">
+                PI insuficientes: você tem {pay.have}. Para criar sem gastar, desligue “Gastar PI”.
+              </span>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {pay?.set && <SpendToggle kind="ip" amount={COST} checked={pay.on} onChange={pay.set} have={pay.have} className="mr-auto" />}
               <Button size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>
               <Button size="sm" disabled={!ok} onClick={create}>
-                <Sparkles className="size-4" /> Criar {count > 1 ? `${count} cópias` : ""}
+                <Sparkles className="size-4" /> Criar{count > 1 ? ` ${count} cópias` : ""}{pay?.on ? ` · ${COST} PI` : ""}
               </Button>
             </div>
           </div>
@@ -189,8 +200,11 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName }) {
 /**
  * Símbolos ativos (criados em jogo): quantos estão ativos, o limite (NP + 1)
  * e a configuração de cada um (opção escolhida e em quem está).
+ * `onSpendIp` desconta os PI ao criar; `spend` = { useIp } quando o interruptor fica fora daqui.
  */
-export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName }) {
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend }) {
+  const [ownUseIp, setOwnUseIp] = useState(true);
+  const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip } : null;
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
   const limit = level > 0 ? level + 1 : 0;
@@ -201,6 +215,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
     // Uma criatura só carrega um símbolo: o novo substitui o anterior.
     const names = new Set(list.map((s) => s.target.toLowerCase()));
     set([...active.filter((a) => !names.has((a.target || "").toLowerCase())), ...list]);
+    if (pay?.on) onSpendIp(COST);
     setCreating(false);
   };
 
@@ -238,7 +253,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
         )}
       </div>
 
-      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} fromName={fromName} />}
+      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} fromName={fromName} pay={pay} />}
 
       {active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>

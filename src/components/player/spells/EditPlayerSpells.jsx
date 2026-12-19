@@ -1726,6 +1726,12 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onChangeActive={(active) =>
                                 handleDeckUpdate(cls.name, index, { active })
                               }
+                              onSpendIp={(n) =>
+                                setPlayer((p) => ({
+                                  ...p,
+                                  stats: { ...p.stats, ip: { ...p.stats.ip, current: Math.max(0, p.stats.ip.current - n) } },
+                                }))
+                              }
                             />
                           )}
                           {spell.spellType === "dance" && (
