@@ -62,6 +62,7 @@ import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 import FabulaCard from "./FabulaCard";
+import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
 
 /** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
@@ -739,25 +740,15 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             </div>
           ) : (
           <>
-          <Hint
-            side="left"
-            title={`PV máximos: ${hp.max}`}
-            lines={[...d.maxes.hp, `Crise: ${d.crisisValue} PV ou menos.`]}
-          >
-            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
-            </div>
-          </Hint>
-          <Hint side="left" title={`PM máximos: ${mp.max}`} lines={d.maxes.mp}>
-            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
-            </div>
-          </Hint>
-          <Hint side="left" title={`PI máximos: ${ip.max}`} lines={[...d.maxes.ip, "Gastos para usar itens (poções, elixires…)."]}>
-            <div tabIndex={0} className="cursor-help rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <AnimatedStatBar kind="ip" label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
-            </div>
-          </Hint>
+          <ResourceCard kind="hp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
+            <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
+          </ResourceCard>
+          <ResourceCard kind="mp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
+            <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
+          </ResourceCard>
+          <ResourceCard kind="ip" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
+            <AnimatedStatBar kind="ip" label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
+          </ResourceCard>
           {counters.map((c) => {
             const CIcon = counterIcon(player, c.key);
             const picker = isEditMode ? (

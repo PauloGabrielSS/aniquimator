@@ -9,6 +9,7 @@ import NumberField from "./NumberField";
 import SpecialCounters from "./SpecialCounters";
 import PotionShop from "./PotionShop";
 import FabulaCard from "./FabulaCard";
+import ResourceCard from "./ResourceCard";
 import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
 import { applyMoment } from "../../../libs/moments";
 
@@ -104,10 +105,10 @@ export default function PlayerControls({ player, setPlayer }) {
           return (
             <div key={s.key} className="grid gap-3 px-4 py-3 sm:px-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-center">
               <div className="flex items-center gap-3">
-                <span className="flex w-12 items-center gap-1.5 text-sm font-semibold">
+                <ResourceCard kind={s.key} player={player} setPlayer={setPlayer} can className="flex min-h-8 w-14 items-center gap-1.5 px-0.5 text-sm font-semibold decoration-dotted underline-offset-4 hover:underline">
                   <s.icon className="size-4" style={{ color: s.color }} />
                   {s.label}
-                </span>
+                </ResourceCard>
                 <NumberField
                   value={st.current}
                   max={st.max}

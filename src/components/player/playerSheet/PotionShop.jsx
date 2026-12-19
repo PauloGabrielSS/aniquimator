@@ -57,7 +57,7 @@ function PotionButton({ potion, disabled, onClick }) {
 }
 
 /** Botões das três poções, com confirmação antes de gastar os PI. */
-export default function PotionShop({ player, setPlayer }) {
+export default function PotionShop({ player, setPlayer, only }) {
   const [open, setOpen] = useState(null);
   const [cond, setCond] = useState(null);
   const ip = player.stats?.ip?.current || 0;
@@ -101,7 +101,7 @@ export default function PotionShop({ player, setPlayer }) {
   return (
     <>
       <div className="flex items-center gap-2">
-        {POTIONS.map((p) => (
+        {POTIONS.filter((p) => !only || only.includes(p.id)).map((p) => (
           <PotionButton key={p.id} potion={p} disabled={ip < p.cost} onClick={() => show(p.id)} />
         ))}
       </div>

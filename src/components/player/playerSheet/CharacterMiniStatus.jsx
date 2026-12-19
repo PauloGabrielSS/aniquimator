@@ -1,3 +1,4 @@
+import ResourceCard from "./ResourceCard";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
@@ -11,11 +12,11 @@ import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 
 const KEY = "aniq.miniStatus";
 
-function Mini({ icon: Icon, value, max, color, label }) {
+function Mini({ icon: Icon, value, max, color }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   const low = max > 0 && value / max <= 0.25;
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap" title={`${label}: ${value}/${max}`}>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap">
       <Icon className={cn("size-3 shrink-0", low && "animate-pulse")} style={{ color }} />
       <span className="order-last h-1 w-full overflow-hidden sm:order-none sm:h-1.5 sm:w-auto sm:min-w-8 sm:flex-1 rounded-full bg-muted">
         <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
@@ -101,9 +102,9 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         </span>
         <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <Mini icon={Heart} label="PV" value={hp.current} max={hp.max} color="#e11d48" />
-          <Mini icon={Droplet} label="PM" value={mp.current} max={mp.max} color="#0284c7" />
-          <Mini icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#059669" />
+          <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Heart} value={hp.current} max={hp.max} color="#e11d48" /></ResourceCard>
+          <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" /></ResourceCard>
+          <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Backpack} value={ip.current} max={ip.max} color="#059669" /></ResourceCard>
         </div>
         {icons.length > 0 && (
           <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">

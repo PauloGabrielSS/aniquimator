@@ -7,6 +7,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import SpinButtons from "../../shell/SpinButtons";
 import NumberField from "../playerSheet/NumberField";
 import AnimatedStatBar from "../playerSheet/AnimatedStatBar";
+import ResourceCard from "../playerSheet/ResourceCard";
 import CondIcon from "../playerSheet/CondIcon";
 import { AFFINITY, CONDITION_ICON } from "../playerSheet/CharacterOverview";
 import { ATTRS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
@@ -227,7 +228,9 @@ function ResourcesCard({ player, setPlayer, isEditMode, d }) {
                   </TooltipContent>
                 </Tooltip>
               </div>
-              <AnimatedStatBar label={r.short} icon={r.icon} value={s.current} max={s.max} color={r.color} trail={r.trail} />
+              <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={isEditMode} className="w-full hover:bg-muted/50">
+                <AnimatedStatBar label={r.short} icon={r.icon} value={s.current} max={s.max} color={r.color} trail={r.trail} />
+              </ResourceCard>
               {isEditMode && (
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">Atual</span>

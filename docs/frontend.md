@@ -140,6 +140,8 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 - **Guia de criação** ([`CreationGuide.jsx`](../src/components/player/CreationGuide.jsx)): opcional, fica em `player.guide` e descobre o que já está pronto olhando a ficha ([`libs/creationGuide.js`](../src/libs/creationGuide.js)). A preferência para fichas novas fica no aparelho (`aniq.creationGuide`).
 - **Pontos de Fabula** ([`FabulaCard.jsx`](../src/components/player/playerSheet/FabulaCard.jsx)): use `spendFabula` para gastar. Ela registra a hora em `fabulaLog`, que vira EXP no fim da sessão. Corrigir o número à mão não conta como gasto.
 
+- **PV, PM e PI** ([`ResourceCard.jsx`](../src/components/player/playerSheet/ResourceCard.jsx)): a barra ou o rótulo vira um botão que explica o recurso e permite recuperá-lo (poções, descanso, barraca, PI por zênites).
+
 ## Simulador de combate
 
 A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npcDetail/EnemyTurn.jsx), [`libs/enemyTurn.js`](../src/libs/enemyTurn.js)) é opcional e começa desligada: sorteia alvos e sugere a ação pelos pesos em `combatStats.routine`.

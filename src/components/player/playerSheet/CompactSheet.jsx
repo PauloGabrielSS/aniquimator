@@ -28,6 +28,7 @@ import { AttrTiles, BoostControls, CONDITION_ICON, DefenseTiles, Hint, StatusStr
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
 import FabulaCard from "./FabulaCard";
+import ResourceCard from "./ResourceCard";
 import { gainFabula, spendFabula } from "../../../libs/fabula";
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
@@ -40,21 +41,19 @@ const RESOURCES = [
 ];
 
 /** PV, PM ou PI: valor editável, − e + e uma barra fina. */
-function Resource({ r, stat, can, onSet, lines }) {
+function Resource({ r, stat, can, onSet, player, setPlayer }) {
   const cur = stat?.current ?? 0;
   const max = stat?.max ?? 0;
   const pct = max > 0 ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0;
   const step = "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30";
   return (
     <div className="min-w-0 rounded-xl border bg-background/60 p-1.5">
-      <Hint title={`${r.label} máximos: ${max}`} lines={lines}>
-        <div tabIndex={0} className="flex cursor-help items-center justify-between whitespace-nowrap rounded px-0.5 text-[11px] font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={can} className="flex min-h-6 w-full items-center justify-between whitespace-nowrap rounded px-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
           <span className="flex items-center gap-1">
             <r.icon className={cn("size-3.5", max > 0 && pct <= 25 && "animate-pulse")} style={{ color: r.color }} /> {r.label}
           </span>
           <span className="tabular-nums"><span className="hidden sm:inline">máx. </span><span className="sm:hidden">/</span>{max}</span>
-        </div>
-      </Hint>
+      </ResourceCard>
       <div className="flex items-center justify-center gap-0.5">
         {can && (
           <button type="button" className={step} disabled={cur <= 0} onClick={() => onSet(cur - 1)} aria-label={`Tirar 1 ${r.label}`}>
@@ -263,7 +262,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
             ) : (
               <div className="grid grid-cols-3 gap-1.5">
                 {RESOURCES.map((r) => (
-                  <Resource key={r.key} r={r} stat={player.stats?.[r.key]} can={isEditMode} onSet={(v) => setStat(r.key, v)} lines={d.maxes[r.key]} />
+                  <Resource key={r.key} r={r} stat={player.stats?.[r.key]} can={isEditMode} onSet={(v) => setStat(r.key, v)} player={player} setPlayer={setPlayer} />
                 ))}
               </div>
             )}
