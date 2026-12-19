@@ -64,6 +64,8 @@ import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/ch
 import { InfoBondsCard, InfoClassesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
+import SheetModePill from "../../components/player/playerSheet/SheetModePill";
+import useScrolledPast from "../../hooks/useScrolledPast";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
@@ -175,19 +177,26 @@ export default function PlayerEdit() {
   // Na aba Ficha, a barra rápida (PV/PM/PI/status) aparece depois que o
   // primeiro card sai da tela. Um marcador logo abaixo dele avisa quando.
   const [firstCardEnd, setFirstCardEnd] = useState(null); // ref por callback: o painel monta depois da animação
-  const [pastFirstCard, setPastFirstCard] = useState(false);
-  useEffect(() => {
-    const el = firstCardEnd;
-    setPastFirstCard(false);
-    if (openTab !== 0 || !el || typeof IntersectionObserver === "undefined") return;
-    const TOP = 140; // altura do topo + barra de seções
-    const io = new IntersectionObserver(
-      ([e]) => setPastFirstCard(!e.isIntersecting && e.boundingClientRect.top < TOP),
-      { rootMargin: `-${TOP}px 0px 0px 0px` }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [openTab, firstCardEnd]);
+  const pastFirstCard = useScrolledPast(firstCardEnd, 140); // altura do topo + barra de seções
+  // O mesmo para o seletor Informações/Combate: abaixo dele, um aviso discreto
+  // diz qual ficha está aberta e troca para a outra, cada uma na altura em que parou.
+  const [modeToggleEnd, setModeToggleEnd] = useState(null);
+  const pastModeToggle = useScrolledPast(modeToggleEnd, window.innerWidth < 640 ? 235 : 200); // até a base do aviso
+  const modeScroll = useRef({});
+  const scrollAfterSwap = useRef(null);
+  const switchMode = (e) => {
+    const pillEnd = e.currentTarget.getBoundingClientRect().bottom;
+    modeScroll.current[battleMode] = window.scrollY;
+    const top = modeToggleEnd ? modeToggleEnd.getBoundingClientRect().top + window.scrollY - (pillEnd + 2) : 0;
+    scrollAfterSwap.current = modeScroll.current[!battleMode] ?? top;
+    setBattleMode(!battleMode);
+  };
+  const onModeSwapped = () => {
+    const y = scrollAfterSwap.current;
+    scrollAfterSwap.current = null;
+    // Dois quadros: a ficha nova precisa estar na página para ter altura.
+    if (y != null) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" })));
+  };
 
   const [ritualClockSections, setRitualClockSections] = useState(4);
   const [ritualClockState, setRitualClockState] = useState(
@@ -440,13 +449,15 @@ export default function PlayerEdit() {
         onChange={handleTabChange}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
-          hideStats ? null : openTab !== 0 ? (
+          openTab !== 0 ? (
+            hideStats ? null :
             <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
-          ) : pastFirstCard ? (
+          ) : pastFirstCard || pastModeToggle ? (
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
               <div className="absolute inset-x-0 top-0">
-                <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
+                {!hideStats && <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
+                {pastModeToggle && <SheetModePill battleMode={battleMode} onSwitch={switchMode} />}
               </div>
             </div>
           ) : null
@@ -515,7 +526,8 @@ export default function PlayerEdit() {
                   setBattleMode={setBattleMode}
                 />
               </div>
-              <SheetModeStack mode={battleMode ? "battle" : "info"}>
+              <div ref={setModeToggleEnd} aria-hidden="true" style={{ height: 1 }} />
+              <SheetModeStack mode={battleMode ? "battle" : "info"} onSwapped={onModeSwapped}>
               {!battleMode && (
                 <>
                   <InfoProfileCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />

@@ -29,12 +29,13 @@ function flatten(children) {
 /**
  * Troca suave entre a ficha de informações e a de combate:
  * os cards antigos somem juntos e os novos entram um após o outro.
+ * `onSwapped` avisa quando a ficha antiga já saiu da página.
  */
-export default function SheetModeStack({ mode, children }) {
+export default function SheetModeStack({ mode, children, onSwapped }) {
   const reduce = useReducedMotion();
   const cards = flatten(children);
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="wait" initial={false} onExitComplete={onSwapped}>
       <motion.div key={mode} variants={container} initial="hidden" animate="show" exit="exit" className="legacy-cards flex flex-col gap-3">
         {cards.map((child, i) => (
           <motion.div key={child.key ?? i} variants={reduce ? undefined : item} style={{ transformOrigin: "50% 0%" }} className="empty:hidden">

@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { ScrollText, Swords } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const OPTIONS = [
+export const SHEET_MODES = [
   { value: false, label: "Ficha de informações", short: "Informações", hint: "Traços, laços, rituais e notas", icon: ScrollText },
   { value: true, label: "Ficha de combate", short: "Combate", hint: "Controles, equipamento, habilidades e magias", icon: Swords },
 ];
@@ -16,7 +16,7 @@ export default function BattleModeToggle({ battleMode, setBattleMode }) {
       aria-label="Tipo de ficha"
       className="tw relative my-2.5 grid grid-cols-2 gap-1 rounded-2xl border bg-muted/60 p-1"
     >
-      {OPTIONS.map((o) => {
+      {SHEET_MODES.map((o) => {
         const active = !!battleMode === o.value;
         const Icon = o.icon;
         return (
