@@ -237,12 +237,18 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
   const battles = createBattles(groups);
   const checks = createChecks();
   const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
-  const hideCache = new Map(); // groupId -> { owner, hide, at }
+  // Memórias que valem enquanto nenhum grupo muda (groupsRev). A versão é lida
+  // antes da consulta: se algo mudar no meio dela, a resposta já nasce vencida.
+  // O prazo de 6 h é só uma garantia contra mudança feita por fora da API.
+  const GROUP_CACHE_MS = 6 * 60 * 60 * 1000;
+  const fresh = (hit) => hit && hit.rev === groupsRev && Date.now() - hit.at < GROUP_CACHE_MS;
+  const hideCache = new Map(); // groupId -> { owner, hide, features, rev, at }
   async function groupHide(gid) {
     const hit = hideCache.get(gid);
-    if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit;
+    if (fresh(hit)) return hit;
+    const rev = groupsRev;
     const r = (await groups.hideStatuses(gid)) || { owner: null, hide: false, features: FEATURE_DEFAULTS };
-    const entry = { ...r, at: Date.now() };
+    const entry = { ...r, rev, at: Date.now() };
     hideCache.set(gid, entry);
     return entry;
   }
@@ -300,17 +306,19 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
   async function groupsKeyOf(uid) {
     const hit = keyCache.get(uid);
     if (hit && hit.rev === groupsRev) return hit;
+    const rev = groupsRev;
     const { key, ids } = await groups.key(uid);
-    const entry = { rev: groupsRev, key, ids };
+    const entry = { rev, key, ids };
     keyCache.set(uid, entry);
     return entry;
   }
-  const memberCache = new Map(); // groupId -> { uids, at } (evita ir ao banco a cada consulta)
+  const memberCache = new Map(); // groupId -> { uids, rev, at } (evita ir ao banco a cada consulta)
   async function membersOf(groupId) {
     const hit = memberCache.get(groupId);
-    if (hit && Date.now() - hit.at < 60 * 1000) return hit.uids;
+    if (fresh(hit)) return hit.uids;
+    const rev = groupsRev;
     const uids = await groups.memberUids(groupId);
-    memberCache.set(groupId, { uids, at: Date.now() });
+    memberCache.set(groupId, { uids, rev, at: Date.now() });
     return uids;
   }
   const cors = {
@@ -867,7 +875,8 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       await store.upsertUser(user);
       const profile = await store.getProfile(user.uid);
       // O Neon Auth só entrega e-mails confirmados, então dá para aceitar os convites.
-      await groups.acceptInvites(user.uid, user.email);
+      const joined = await groups.acceptInvites(user.uid, user.email);
+      if (joined?.length) groupsRev++;
       return send(
         res,
         200,
@@ -1143,7 +1152,8 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       }
     }
 
-    // /api/groups/:id/presence  GET -> { uid: online|away|offline } (sem banco, com cache)
+    // /api/groups/:id/presence  GET -> { presence, last, states, v } (sem banco, com cache)
+    // `v` muda quando a lista de grupos mudou (grupo editado, resumo de ficha, nome ou foto de alguém).
     if (parts[1] === "groups" && parts[3] === "presence" && parts.length === 4 && method === "GET") {
       const uids = await membersOf(parts[2]);
       if (!uids.includes(user.uid)) {
@@ -1151,6 +1161,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
         throw httpError(404, "Grupo não encontrado.");
       }
       const { states, hidden, seesPresence } = await statesOf(parts[2], user.uid);
+      const { key } = await groupsKeyOf(user.uid);
       const shown = seesPresence ? uids : [user.uid];
       return send(
         res,
@@ -1160,6 +1171,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
           last: Object.fromEntries(shown.map((u) => [u, presence.lastAt(u)]).filter(([, v]) => v)),
           states,
           statesHidden: hidden,
+          v: `${key}|${charStates.rosterRev(parts[2])}`,
         },
         cors
       );
@@ -1181,6 +1193,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
         const picture = "picture" in body && !keep ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
         if (picture && picture.length > 120 * 1024) throw httpError(400, "Foto grande demais.");
         await store.setProfile(user.uid, { name, picture });
+        charStates.bumpRoster((await groupsKeyOf(user.uid)).ids || []);
         return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
       }
     }
@@ -1242,7 +1255,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
             if (history) await history.keep(id, owner).catch((e) => console.warn("Histórico:", e.message));
             const result = await store.putAsMaster(id, user.uid, data, base);
             if (!result.ok) return refuse();
-            charStates.put(id, result.owner, { ...data, groups: result.groups });
+            charStates.saved(id, result.owner, { ...data, groups: result.groups });
             return send(res, 200, { seq: result.seq }, cors);
           }
         }
@@ -1252,7 +1265,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
         const result = await store.putDoc(collection, id, user.uid, data, base);
         if (!result.ok) return refuse();
         if (collection === "player-personal") {
-          charStates.put(id, user.uid, data);
+          charStates.saved(id, user.uid, data);
           if (views.access(id, user.uid) && String(views.access(id, user.uid).groups) !== String(data.groups || [])) views.forget(id);
         }
         return send(res, 200, { seq: result.seq }, cors);
@@ -1301,6 +1314,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
           // Fichas importadas passam a ser de quem importou.
           if ("uid" in data) data.uid = user.uid;
           const r = await store.putDoc(collection, checkName(String(d.id), "Id"), user.uid, data);
+          if (r.ok && collection === "player-personal") charStates.saved(String(d.id), user.uid, data);
           r.ok ? imported++ : skipped++;
         } catch {
           skipped++;
@@ -1351,13 +1365,16 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
     }
 
     if (parts[1] === "groups") {
-      const out = await groupRoutes(req, res, parts.slice(2), method, user);
-      if (method !== "GET") {
-        groupsRev++;
-        // Sair/excluir grupo mexe em fichas por fora do store: atualiza o seq conhecido.
-        await store.maxSeq().catch(() => {});
+      try {
+        return await groupRoutes(req, res, parts.slice(2), method, user);
+      } finally {
+        // Também quando dá erro: parte da alteração pode ter sido gravada.
+        if (method !== "GET") {
+          groupsRev++;
+          // Sair/excluir grupo mexe em fichas por fora do store: atualiza o seq conhecido.
+          await store.maxSeq().catch(() => {});
+        }
       }
-      return out;
     }
 
     if (parts[1] === "export" && method === "GET") {

@@ -74,7 +74,6 @@ import {
   updateGroup,
   useGroup,
   transferMaster,
-  useGroupsPolling,
   removeGroupEffect,
   markMoment,
   useGroupPresence,
@@ -320,7 +319,6 @@ export default function GroupPage() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const { group, loaded, error, reload } = useGroup(groupId);
   useGroupTheme(group?.theme);
-  useGroupsPolling(60000);
   const [tab, setTab] = React.useState("characters");
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, user?.uid);

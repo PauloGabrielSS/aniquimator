@@ -2,6 +2,8 @@
 // condições ativas e efeitos que ele aplicou em si mesmo (feitiços,
 // habilidades, danças, terioformas e símbolos). Fica em memória para não acordar o banco.
 
+import crypto from "node:crypto";
+
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned", "dexUp", "insUp", "migUp", "wlpUp"];
 const str = (v, n) => String(v ?? "").slice(0, n);
 
@@ -52,19 +54,45 @@ export function summarize(data) {
   return out;
 }
 
+// Assinatura do que a lista de grupos mostra da ficha (rosterOfMyGroups em groups.js).
+const rosterSig = (data) => {
+  const i = data?.info || {};
+  const classes = (Array.isArray(data?.classes) ? data.classes : []).map((c) => [c?.name, c?.lvl]);
+  const shown = [data?.name, data?.lvl, i.imgurl, i.identity, i.age, i.height, i.weight, classes];
+  return crypto.createHash("md5").update(JSON.stringify(shown)).digest("hex");
+};
+
 export function createCharStates() {
   const chars = new Map(); // charId -> { owner, groups:Set, hidden, state }
   const loaded = new Set(); // grupos já lidos do banco desde que a API subiu
+  const boot = Date.now().toString(36); // a contagem recomeça quando a API reinicia
+  const revs = new Map(); // groupId -> quantas vezes a lista de personagens mudou
+  const bump = (gids) => gids.forEach((g) => revs.set(g, (revs.get(g) || 0) + 1));
   return {
+    /** Versão da lista de personagens e pessoas do grupo: muda quando o resumo muda. */
+    rosterRev: (gid) => `${boot}.${revs.get(gid) || 0}`,
+    bumpRoster: bump,
+    /** Ficha gravada: guarda o estado e avisa os grupos se o resumo dela mudou. */
+    saved(id, owner, data) {
+      const before = chars.get(id);
+      this.put(id, owner, data);
+      const after = chars.get(id);
+      const sig = rosterSig(data);
+      if (after) after.sig = sig;
+      const was = [...(before?.groups || [])];
+      const is = [...(after?.groups || [])];
+      if (before?.sig !== sig || before.hidden !== after?.hidden || String(was.sort()) !== String(is.sort())) bump(new Set([...was, ...is]));
+    },
     put(id, owner, data) {
       const groups = Array.isArray(data?.groups) ? data.groups.map(String) : [];
       if (!groups.length) {
         chars.delete(id);
         return;
       }
-      chars.set(id, { owner, groups: new Set(groups), hidden: !!data?.groupHidden, state: summarize(data) });
+      chars.set(id, { owner, groups: new Set(groups), hidden: !!data?.groupHidden, state: summarize(data), sig: chars.get(id)?.sig });
     },
     drop(id) {
+      bump(chars.get(id)?.groups || []);
       chars.delete(id);
     },
     isLoaded: (gid) => loaded.has(gid),

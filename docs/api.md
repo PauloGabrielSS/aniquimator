@@ -107,7 +107,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | GET · POST | `/api/groups/:id/journal` | membro | Diário da campanha; `PUT`/`DELETE /:entrada` para o autor ou o mestre |
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |
-| GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden }`, sem ir ao banco |
+| GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden, v }`, sem ir ao banco. `v` muda quando a lista de grupos precisa ser buscada de novo |
 
 ### Chat
 
@@ -175,7 +175,8 @@ O que vive só no processo da API e é perdido ao reiniciar (o que é aceitável
 | `seqHint` | `store.js` | Maior `seq` conhecido: `/api/changes` responde "nada novo" sem consultar o banco |
 | `groupsRev` + `keyCache` | `app.js` | `groupsKey` de cada pessoa sem consultar o banco |
 | `chatLast`, `chatRev`, `summaryCache` | `app.js` | "Há mensagem nova?" e resumos do chat sem consultar o banco |
-| `memberCache` (60 s), `hideCache` (5 min) | `app.js` | Membros e funções de cada grupo |
+| `memberCache`, `hideCache` (até `groupsRev` mudar) | `app.js` | Membros e funções de cada grupo |
+| `rosterRev` | `charstate.js` | Versão da lista de personagens e pessoas de cada grupo: muda quando o resumo de uma ficha, um nome ou uma foto muda |
 | `imageCache` (300 itens) | `app.js` | Imagens decodificadas de `/api/img` |
 | `seen` | `seen.js` | "Visto por último" ainda não gravado |
 | `presence` (100 s sem sinal = offline; 5 min se ausente) | `presence.js` | Online/ausente/offline |

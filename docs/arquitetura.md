@@ -129,7 +129,7 @@ Não há WebSocket. Tudo é consulta periódica, com intervalos escolhidos para 
 | Conversa aberta no chat | 3 s | `routes/groups/GroupChat.tsx` |
 | Resumo do chat e sino de avisos | 30 s | `GroupChat.tsx`, `NotificationBell.tsx` |
 | Ofertas da ficha | 30 s | `local-db/offers.js` |
-| Lista de grupos | 60 s (quando a tela pede) | `useGroupsPolling` |
+| Lista de grupos | só quando muda (`groupsKey`, ou `v` na resposta da presença do grupo) | `local-db/groups.js` |
 | Bot DRolling | long polling de até 25 s | `server/src/bot.js` |
 
 Os combates abertos nos grupos da pessoa chegam de carona na resposta da batida de presença. Assim, qualquer tela pode avisar que o mestre abriu um combate sem uma consulta extra.

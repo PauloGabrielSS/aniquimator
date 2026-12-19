@@ -176,17 +176,6 @@ export async function transferMaster(id, uid) {
 /** Online = apareceu nos últimos 3 minutos. */
 export const isOnline = (member) => !!member?.lastSeen && Date.now() - member.lastSeen < 3 * 60 * 1000;
 
-/** Recarrega a lista de grupos de tempos em tempos (presença online). */
-export function useGroupsPolling(ms = 60000) {
-  useEffect(() => {
-    if (!CLOUD) return undefined;
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") refreshGroups().catch(() => {});
-    }, ms);
-    return () => clearInterval(t);
-  }, [ms]);
-}
-
 /** Aplica um efeito (feitiço, dança, símbolo…) num personagem do grupo. */
 export async function addGroupEffect(groupId, effect) {
   blockInSimulation();
@@ -318,7 +307,15 @@ export async function chatSummary(groupId) {
 }
 
 
-/** Presença dos membros do grupo, atualizada a cada ~8 s com a página visível. */
+// Versão da lista de grupos que a API mandou junto da presença. A lista só é
+// buscada de novo quando ela muda: buscar sempre manteria o banco acordado.
+const listVersion = new Map(); // groupId -> v já refletida na lista
+function checkListVersion(groupId, v) {
+  if (!v || listVersion.get(groupId) === v || inflight) return;
+  refreshGroups().then(() => listVersion.set(groupId, v), () => {});
+}
+
+/** Presença dos membros do grupo, atualizada a cada 12 s com a página visível. */
 export function useGroupPresence(groupId, ms = 12000) {
   const [map, setMap] = useState(null);
   useEffect(() => {
@@ -327,8 +324,15 @@ export function useGroupPresence(groupId, ms = 12000) {
     const load = () =>
       document.visibilityState === "visible" &&
       api("GET", `/api/groups/${enc(groupId)}/presence`, undefined, { timeoutMs: 15000 })
-        .then((r) => alive && setMap({ presence: r.presence || {}, last: r.last || {}, states: r.states || {}, statesHidden: !!r.statesHidden }))
-        .catch(() => {});
+        .then((r) => {
+          if (!alive) return;
+          setMap({ presence: r.presence || {}, last: r.last || {}, states: r.states || {}, statesHidden: !!r.statesHidden });
+          checkListVersion(groupId, r.v);
+        })
+        .catch((e) => {
+          // Saiu do grupo ou ele foi excluído: a lista se acerta (uma vez).
+          if (alive && e.status === 404 && (state.groups || []).some((g) => g.id === groupId)) refreshGroups().catch(() => {});
+        });
     load();
     const t = window.setInterval(load, ms);
     const onVis = () => document.visibilityState === "visible" && load();
