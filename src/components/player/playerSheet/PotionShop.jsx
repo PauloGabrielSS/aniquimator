@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { playSfx, warmSfx } from "@/lib/sfx";
 import { CONDITIONS } from "../../../libs/playerDerived";
 
 /** Poções do Livro Básico (p. 109): compradas na hora com PI. */
@@ -66,6 +67,7 @@ export default function PotionShop({ player, setPlayer }) {
   const show = (id) => {
     setOpen(id);
     setCond(null);
+    warmSfx(id);
   };
 
   const stat = potion?.stat ? player.stats?.[potion.stat] : null;
@@ -87,6 +89,7 @@ export default function PotionShop({ player, setPlayer }) {
       if (potion.id === "tonic" && cond) next.statuses = { ...(p.statuses || {}), [cond]: false };
       return next;
     });
+    playSfx(potion.id);
     const what =
       potion.id === "tonic"
         ? `${CONDITIONS.find((c) => c.key === cond)?.name} removido`

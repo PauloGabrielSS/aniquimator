@@ -12,6 +12,7 @@ import { useThemeContext, type ThemeMode, type ThemeStyle } from "@/ThemeContext
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { revealTheme } from "./revealTheme";
+import { playSfx, setSfxOn, useSfxOn } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
@@ -448,6 +449,25 @@ function MotionPicker() {
   );
 }
 
+function SoundSwitch() {
+  const on = useSfxOn();
+  return (
+    <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
+      <span className="space-y-0.5">
+        <span className="block text-sm font-medium">Efeitos sonoros</span>
+        <span className="block text-xs text-muted-foreground">Som de rolha ao usar poções e misturas.</span>
+      </span>
+      <Switch
+        checked={on}
+        onCheckedChange={(v) => {
+          setSfxOn(v);
+          if (v) playSfx("remedy");
+        }}
+      />
+    </label>
+  );
+}
+
 export default function ThemePanel() {
   const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes } =
     useThemeContext();
@@ -506,6 +526,8 @@ export default function ThemePanel() {
           </label>
 
           <MotionPicker />
+
+          <SoundSwitch />
 
           <AdvancedAppearance />
         </div>

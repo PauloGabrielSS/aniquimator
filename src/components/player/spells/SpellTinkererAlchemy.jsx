@@ -6,6 +6,7 @@ import { Crosshair, Dices, FlaskConical, Pencil, RotateCcw, Sparkles, Users } fr
 import { Button } from "@/components/ui/button";
 import InlineMd from "../../shell/InlineMd";
 import { cn } from "@/lib/utils";
+import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
@@ -72,8 +73,19 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
   const eRow = anyIdx != null ? anyEffects[anyIdx] : eVal != null ? effects.find((r) => r.dieValue === eVal) : null;
   React.useEffect(() => { onResult && onResult(tRow || null, eRow || null); }, [tRow, eRow]); // eslint-disable-line
 
+  // A rolha estoura quando a mistura fica pronta (alvo e efeito escolhidos), uma vez por rolagem.
+  const popped = React.useRef(true);
+  const ready = !!tRow && !!eRow;
+  React.useEffect(() => {
+    if (!ready || popped.current) return;
+    popped.current = true;
+    playSfx("alchemy");
+  }, [ready]);
+
   const roll = () => {
     if (short) return;
+    popped.current = false;
+    warmSfx("alchemy");
     if (spend && (useIp || !showToggle)) spend(cost);
     setDice(Array.from({ length: DICE[mix - 1] || 2 }, d20));
     setTIdx(null);
