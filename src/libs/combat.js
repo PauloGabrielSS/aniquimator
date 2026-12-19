@@ -83,6 +83,13 @@ export function rollNpc(npc, a1, a2, bonus = 0) {
   return { a1, a2, d1, d2, bonus, total: d1 + d2 + bonus, high: Math.max(d1, d2), crit: d1 === d2 && d1 >= 6, fumble: d1 === 1 && d2 === 1 };
 }
 
+/** Rola de novo só os dados escolhidos (índices 0 e 1). */
+export function rerollNpc(npc, old, which) {
+  const d1 = which.includes(0) ? die(npcDie(npc, old.a1)) : old.d1;
+  const d2 = which.includes(1) ? die(npcDie(npc, old.a2)) : old.d2;
+  return { ...old, d1, d2, total: d1 + d2 + old.bonus, high: Math.max(d1, d2), crit: d1 === d2 && d1 >= 6, fumble: d1 === 1 && d2 === 1 };
+}
+
 /* ---------- Iniciativa e alternância (Livro Básico, p. 60-62) ---------- */
 
 /**

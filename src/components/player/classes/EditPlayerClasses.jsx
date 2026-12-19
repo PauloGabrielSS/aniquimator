@@ -481,6 +481,7 @@ export default function EditPlayerClasses({
         player.classes.map((cls, index) => (
           <React.Fragment key={index}>
             <PlayerClassCard
+              player={player}
               allClasses={player.classes}
               classItem={{ ...cls, name: cls.name }}
               onRemove={() => handleRemoveClass(index)}
@@ -513,7 +514,6 @@ export default function EditPlayerClasses({
                   classes: p.classes.map((c, i) => (i === index ? { ...c, skills: book.skills.map((s) => ({ ...s })), benefits: chosen ? { ...b, custom: book.benefits.custom, ...(b.mpplus === 5 && { hpmpChoice: "mp" }) } : b } : c)),
                 }));
               }}
-              userId={player.uid}
               isHomebrew={cls.isHomebrew === undefined ? true : cls.isHomebrew}
             />
           </React.Fragment>

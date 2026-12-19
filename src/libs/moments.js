@@ -76,6 +76,7 @@ export function applyMoment(p, kind, { before = Infinity, full = true } = {}) {
   if (kind === "turn") {
     // Invocação Rápida: no início do próximo turno já dá para dispensar.
     if (out.arcanum?.locked) out.arcanum = { ...out.arcanum, locked: false };
+    if (p.companionCombat) out.companionCombat = companionMoment(p, kind);
     return out;
   }
 

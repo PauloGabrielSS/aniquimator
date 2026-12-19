@@ -756,7 +756,10 @@ function CombatSim({ id, user, onDirty }) {
           onStat={openStat}
           onStatus={toggleStatus}
           onUltima={changeUltima}
-          targets={party.filter((m) => !downPcs.includes(m.id)).map((m) => ({ id: m.id, name: names[m.id] || "Personagem" }))}
+          targets={party.flatMap((m) => {
+            const pet = states[m.id]?.p; // companheiro do Andarilho na luta, com a mesa aberta
+            return [...(downPcs.includes(m.id) ? [] : [{ id: m.id, name: names[m.id] || "Personagem" }]), ...(pet && pet.hp?.[0] !== 0 ? [{ id: `${m.id}:pet`, name: pet.n }] : [])];
+          })}
           partySize={party.length}
           onSetting={useCombatSimSettingsStore.getState().updateSetting}
           onEdit={edit}

@@ -87,6 +87,7 @@ import PlayerMagichant from "../../components/player/playerSheet/PlayerMagichant
 import PlayerGift from "../../components/player/playerSheet/PlayerGift";
 import PlayerTherioforms from "../../components/player/playerSheet/PlayerTherioforms";
 import CompanionPanel from "../../components/battle/CompanionPanel";
+import useCompanionSync from "../../hooks/useCompanionSync";
 import PlayerCockpit from "../../components/player/playerSheet/PlayerCockpit";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
@@ -264,6 +265,7 @@ export default function PlayerEdit() {
     setMasterEdit(on);
   };
   // Zênites recebidos e itens recusados voltam sozinhos para a ficha.
+  useCompanionSync(playerTemp, setPlayerTemp, isOwner && !!playerTemp);
   useGroupMoments(playerTemp, setPlayerTemp, isOwner && !!playerTemp, myGroups);
   useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !!playerTemp);
 

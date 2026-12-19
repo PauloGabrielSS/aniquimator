@@ -46,7 +46,7 @@ import AddSkillModal from "./AddSkillModal";
 import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
 import EditSpellClassesModal from "./EditSpellClassesModal";
 import EditHeroicSkillModal from "./EditHeroicSkillModal";
-import SelectCompanionModal from "./SelectCompanionModal";
+import SelectCompanionModal, { CompanionIssues } from "./SelectCompanionModal";
 import CastFlash from "../spells/CastFlash";
 import useTurnedOn from "../../../hooks/useTurnedOn";
 import spellClasses from "../../../libs/spellClasses";
@@ -54,8 +54,6 @@ import classList from "../../../libs/classes";
 import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Export from "../../Export";
-import { firestore } from "../../../firebase";
-import { query, orderBy, collection, where, getDocs } from "@local-db/firestore";
 
 const CHOICE_BONUS = 5;
 const isHpMpChoice = (text) =>
@@ -77,7 +75,7 @@ export default function PlayerClassCard({
   editClassName,
   editHeroic,
   onUseBook,
-  userId,
+  player,
   isHomebrew,
   playtest = false,
 }) {
@@ -113,13 +111,7 @@ export default function PlayerClassCard({
 
   const [className, setClassName] = useState(classItem.name);
 
-  const [selectedCompanion, setSelectedCompanion] = useState(
-    classItem.companion ? classItem.companion : null
-  );
 
-  const [companionList, setCompanionList] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState(null);
 
   useEffect(() => {
     setWarnings([]);
@@ -343,11 +335,6 @@ export default function PlayerClassCard({
     setOpenEditHeroicSkillModal(false);
   };
 
-  const handleSaveCompanion = () => {
-    editCompanion(selectedCompanion);
-    setOpenSelectCompanionModal(false);
-  };
-
   // Filter out all "Faithful Companion" skills across all classes
   const faithfulCompanionSkills = allClasses
     .flatMap((cls) => cls.skills)
@@ -364,43 +351,6 @@ export default function PlayerClassCard({
 
   const hasSingleFaithfulCompanionSkill =
     faithfulCompanionSkillsInClassItem.length === 1;
-
-  // Only query Firestore when the necessary conditions are met
-  useEffect(() => {
-    if (
-      !hasMultipleFaithfulCompanionSkills &&
-      hasSingleFaithfulCompanionSkill
-    ) {
-      console.log("Fetching companions...");
-      setLoading(true);
-      setErr(null);
-      const companionsQuery = query(
-        collection(firestore, `npc-personal`),
-        where("uid", "==", userId),
-        where("rank", "==", "companion"),
-        orderBy("lvl", "asc"),
-        orderBy("name", "asc")
-      );
-
-      const fetchCompanions = async () => {
-        try {
-          const querySnapshot = await getDocs(companionsQuery);
-          const companions = querySnapshot.docs.map((doc) => doc.data());
-          setCompanionList(companions);
-        } catch (error) {
-          setErr(error.message);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      fetchCompanions();
-    }
-  }, [
-    hasMultipleFaithfulCompanionSkills,
-    hasSingleFaithfulCompanionSkill,
-    userId,
-  ]);
 
   const lvl = parseInt(classItem.lvl, 10) || 0;
   const book = classBook(classItem.name);
@@ -664,8 +614,8 @@ export default function PlayerClassCard({
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Companheiro Fiel</h4>
                 {isEditMode && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setOpenSelectCompanionModal(true)}>
-                    Escolher
+                  <Button type="button" variant="ghost" size="sm" className="h-7" aria-label="Escolher companheiro" onClick={() => setOpenSelectCompanionModal(true)}>
+                    {classItem.companion ? "Trocar" : "Escolher"}
                   </Button>
                 )}
               </div>
@@ -678,8 +628,7 @@ export default function PlayerClassCard({
                   <span className="text-muted-foreground">Nenhum companheiro escolhido.</span>
                 )}
               </p>
-              {loading && <p className="text-xs text-muted-foreground">Carregando…</p>}
-              {err && <p className="text-xs text-destructive">Erro ao carregar companheiros: {err}</p>}
+              {classItem.companion && <CompanionIssues npc={classItem.companion} player={player} />}
             </div>
           )
         )}
@@ -801,9 +750,9 @@ export default function PlayerClassCard({
       <SelectCompanionModal
         open={openSelectCompanionModal}
         onClose={() => setOpenSelectCompanionModal(false)}
-        onSave={handleSaveCompanion}
-        companionList={companionList}
-        setSelectedCompanion={setSelectedCompanion}
+        player={player}
+        current={classItem.companion}
+        onPick={editCompanion}
       />
     </section>
   );

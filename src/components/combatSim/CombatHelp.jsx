@@ -30,7 +30,7 @@ const HELP = [
     [Heart, "PV, PM e PI", "Vêm da ficha de cada jogador, ao vivo. Quem muda os números é o jogador."],
     [Check, "Já agiu", "O quadradinho com 1, à direita. Toque quando o personagem agir."],
     [Hand, "É a vez", "O botão da mão destaca de quem é a vez e, com o combate aberto, avisa a mesa."],
-    [PawPrint, "Companheiro", "O companheiro do Andarilho entra por Mais ações, ou pelo próprio jogador. Ele age com uma ação do dono, então não conta na fila de turnos."],
+    [PawPrint, "Companheiro", "O companheiro do Andarilho entra por Mais ações, ou pelo próprio jogador. Ele age com uma ação do dono, então não conta na fila de turnos. O dano nele pode vir da linha dele ou junto com o dos jogadores, e entra na hora, sem esperar o dono."],
     [Swords, "Dano", "Manda dano, cura, PM ou condição. O jogador aceita na tela dele, e a ficha já conta as afinidades. Aparece com o combate aberto."],
   ]],
   ["Iniciativa e vez", [

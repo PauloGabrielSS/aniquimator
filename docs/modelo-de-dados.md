@@ -115,7 +115,7 @@ Campos principais:
 | `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
 | `selfEffects` | Efeitos que o personagem aplicou em si (viram ícones no grupo) |
 | `groups` | Ids dos grupos em que a ficha está. A API remove ids de grupos dos quais o dono não participa |
-| `companionCombat` | Companheiro Fiel na luta: `on`, `hp`, `mp`, `conds`, e `name`/`maxHp` para o resumo do grupo. O NPC em si fica em `classes[].companion`. Jogador e mestre gravam no mesmo campo ([`libs/companion.js`](../src/libs/companion.js)) |
+| `companionCombat` | Companheiro Fiel na luta: `on`, `hp`, `mp`, `conds`, `acted` e `guard` (rodada em que agiu ou guardou), `offer` e `next` (Lado a Lado), `loss` (última perda de PV) e `name`/`maxHp` para o resumo do grupo. `companionBoost` é o Atributo escolhido no Companheiro Heroico. O NPC em si fica em `classes[].companion`. Jogador e mestre gravam no mesmo campo ([`libs/companion.js`](../src/libs/companion.js)) |
 | `alchemyLog` | Misturas do Inventor criadas na cena (até 12); some no fim da cena |
 | `groupHidden` | A ficha está no grupo mas oculta para os outros jogadores (o mestre vê) |
 

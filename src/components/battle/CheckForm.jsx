@@ -26,20 +26,22 @@ export const bondsOf = (player) =>
  * Teste feito dentro do combate e mandado ao mestre.
  * kind: "study" (escolhe um adversário), "objective" (escolhe um relógio) ou
  * "init" (Iniciativa: DES + AST, como líder ou apoio).
+ * `as` ({ name, dice, reroll, bonus }) rola com os dados do companheiro no lugar do personagem.
  */
-export default function CheckForm({ kind, player, setPlayer, battle, groupId, leader, leaderName, onDone }) {
-  const derived = useMemo(() => derivePlayer(player), [player]);
+export default function CheckForm({ kind, player, setPlayer, battle, groupId, leader, leaderName, onDone, as }) {
+  const own = useMemo(() => derivePlayer(player), [player]);
+  const derived = as ? { attrs: as.dice, init: { value: 0 } } : own;
   const init = kind === "init";
   const [attrs, setAttrs] = useState(init ? ["DES", "AST"] : ["AST", "AST"]);
-  const [mod, setMod] = useState(init ? derived.init.value : 0);
+  const [mod, setMod] = useState(init ? derived.init.value : as?.bonus || 0);
   const [bondSel, setBondSel] = useState([]);
   const [targets, setTargets] = useState(battle.npcs.length === 1 ? [battle.npcs[0].key] : []);
   const [clock, setClock] = useState(battle.clocks.length === 1 ? 0 : null);
   const [erase, setErase] = useState(false);
   const [roll, setRoll] = useState(null);
   const [busy, setBusy] = useState(false);
-  const bonds = bondsOf(player);
-  const fp = player.info?.fabulapoints ?? 0;
+  const bonds = as ? [] : bondsOf(player);
+  const fp = as && !as.reroll ? undefined : player.info?.fabulapoints ?? 0;
   const ready = init || (kind === "study" ? targets.length === 1 : clock !== null && battle.clocks[clock]);
   const doRoll = () => setRoll(rollDice(attrs.map((a) => ({ attr: a, size: derived.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
   const fabula = (indices) => {
@@ -49,7 +51,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
   };
   const npc = battle.npcs.find((n) => n.key === targets[0]);
   const c = battle.clocks[clock];
-  const title = init ? (leader ? "Iniciativa (líder)" : "Iniciativa (apoio)") : kind === "study" ? `Estudo: ${npc?.name || ""}` : `Objetivo: ${c?.name || ""}`;
+  const title = (as ? `${as.name}: ` : "") + (init ? (leader ? "Iniciativa (líder)" : "Iniciativa (apoio)") : kind === "study" ? `Estudo: ${npc?.name || ""}` : `Objetivo: ${c?.name || ""}`);
   const send = async () => {
     setBusy(true);
     try {
@@ -69,7 +71,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
       });
       shareRoll(player, { title, dice: roll.dice, total: roll.total, totalLabel: "Resultado", critSuccess: roll.critSuccess, critFail: roll.critFail });
       setRoll(null);
-      onDone?.();
+      onDone?.(true);
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -110,7 +112,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
       </div>
       {kind === "study" && <p className="m-0 text-xs text-muted-foreground">O mestre pode pedir outros atributos, conforme a sua abordagem.</p>}
       <div className="flex justify-end gap-2">
-        {onDone && !init && <Button size="sm" variant="ghost" onClick={onDone}>Cancelar</Button>}
+        {onDone && !init && <Button size="sm" variant="ghost" onClick={() => onDone()}>Cancelar</Button>}
         <Button size="sm" disabled={!ready} onClick={doRoll}><Dices /> {init ? "Rolar Iniciativa" : "Rolar"}</Button>
       </div>
       <RollResultDialog
@@ -118,7 +120,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
         onClose={() => setRoll(null)}
         onReroll={doRoll}
         fp={fp}
-        onFabula={fabula}
+        onFabula={as && !as.reroll ? undefined : fabula}
         bonds={!init || leader ? bonds : []}
         onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))}
         extra={<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>}

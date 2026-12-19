@@ -142,9 +142,7 @@ export default function PlayerCompanion({
                   </Grid>
                   <Grid item xs={12} sm={8}>
                     <Typography variant="body2" sx={{ marginTop: 2 }}>
-                      {t(
-                        "If you edit the Companion, remember to select it again in the corrisponding class page."
-                      )}
+                      O que você mudar nele em NPC's chega aqui sozinho.
                     </Typography>
                   </Grid>
                 </>

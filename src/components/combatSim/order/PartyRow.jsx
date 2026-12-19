@@ -10,8 +10,8 @@ import { TurnGlow } from "../../battle/CardFx";
 import { firestore } from "../../../firebase";
 import { doc, updateDoc } from "@local-db/firestore";
 import { toast } from "@/components/shell/toast";
-import { companionOf, companionState } from "../../../libs/companion";
-import { HpStepper } from "../../battle/CompanionPanel";
+import { companionHit, companionOf, companionState } from "../../../libs/companion";
+import CompanionHit from "../../battle/CompanionHit";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { statusName } from "../../../libs/combat";
 import MiniBar from "./MiniBar";
@@ -101,7 +101,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
             <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[10px] text-rose-600 dark:text-rose-400">Fugiu</span>}</span>
             <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={pet.hp <= pet.crisisHp ? "#e11d48" : "#16a34a"} />
-            {!readOnly && <HpStepper name={pet.npc.name} onChange={(d) => savePet({ hp: pet.hp + d })} />}
+            {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
           </div>
         )}
         {hit && (

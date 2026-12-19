@@ -83,4 +83,6 @@ Como os catálogos são copiados para as fichas, as correções precisam reconhe
 
 **Uma correção num item que já foi copiado para fichas:** acrescente a entrada na errata correspondente, com o valor antigo exato.
 
+**Companheiro do Andarilho:** [`libs/companion.js`](../src/libs/companion.js) calcula PV, ataques e estado a partir da cópia em `classes[].companion`. Companheiro Heroico, Lado a Lado, Está Vivo! e Raízes Simbióticas entram na conta sozinhos quando estão em `classes[].heroic` (`companionPerks`), na versão em inglês: sem +5 de dano no Companheiro Heroico. `companionIssues` avisa quando o NPC foge das regras, sem impedir a escolha. A cópia acompanha o NPC original por [`hooks/useCompanionSync.js`](../src/hooks/useCompanionSync.js), só com a ficha aberta pelo dono.
+
 **Germinação do Floralista:** [`libs/germination.js`](../src/libs/germination.js) guarda a regra do relógio. Ele para em 0–3; ao preencher a 4ª seção, a magissemente sai do jardim e o relógio zera. Telas que avançam o relógio usam `advanceGermination`.

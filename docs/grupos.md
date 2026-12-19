@@ -174,6 +174,8 @@ sequenceDiagram
 - **Vez e fim de turno:** o mestre marca de quem é a vez. O jogador recebe aviso quando chega a vez de um personagem seu, e "fim de turno" marca o personagem como já agiu. Pular é um fim de turno com o título `SKIP_TITLE`.
 - **Avançar e voltar:** `encounters.turnLog` guarda quem agiu na rodada, em ordem, e `lastRound` guarda a rodada anterior. Ambos são mantidos por `trackTurns`, `advanceTurn` e `backTurn` ([`libs/combat.js`](../src/libs/combat.js)), qualquer que seja o botão usado.
 - **Companheiro do Andarilho:** não tem turno próprio, então não entra na conta da rodada. Os ataques dele chegam ao mestre como ações do dono. Os outros jogadores veem o nome e, com `showVitals`, os PV (`state.p` em `charstate.js`).
+  - Ele age uma vez por rodada: `companionCombat.acted` guarda `abertura:rodada`. A guarda dura até começar a vez do dono.
+  - O golpe do mestre nele não passa por `sendHit`: o `HitPlayersDialog` grava direto em `companionCombat`, com afinidades, guarda e imunidades já na conta (`companionHit`). O alvo tem o id `<ficha>:pet`, também usado no sorteio de alvo.
 - **Persistência:** o combate fica em memória e em `groups.battle`, para sobreviver a um reinício da API. Fica guardado o histórico das 60 ações e 60 golpes mais recentes, sem nunca descartar pendentes. Some sozinho depois de 12 h sem uso.
 - **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador.
 
