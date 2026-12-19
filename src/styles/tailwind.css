@@ -1313,12 +1313,15 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-sim-sweep { display: none
 @keyframes aq-th-flame { from { transform: scale(0.94, 0.85); } to { transform: scale(1.03, 1.1); } }
 .aq-th-gust { animation: aq-th-gust 0.8s linear infinite; }
 @keyframes aq-th-gust { to { transform: translateX(-160px); } }
-.aq-th-hip, .aq-th-hip2 { animation: aq-th-hip 0.52s ease-in-out infinite alternate; }
-.aq-th-hip2 { animation-direction: alternate-reverse; }
-@keyframes aq-th-hip { from { transform: rotate(24deg); } to { transform: rotate(-20deg); } }
-.aq-th-knee, .aq-th-knee2 { animation: aq-th-knee 0.52s ease-in-out infinite alternate; }
-.aq-th-knee2 { animation-direction: alternate-reverse; }
-@keyframes aq-th-knee { from { transform: rotate(-14deg); } to { transform: rotate(-58deg); } }
+/* Passada do guepardo: alcança, apoia, empurra e recolhe. As três juntas seguem o mesmo relógio. */
+.aq-th-hip { animation: aq-th-hip 0.68s linear infinite; }
+@keyframes aq-th-hip { 0%, 100% { transform: rotate(30deg); } 18% { transform: rotate(20deg); } 36% { transform: rotate(-4deg); } 54% { transform: rotate(-24deg); } 66% { transform: rotate(-18deg); } 84% { transform: rotate(16deg); } }
+.aq-th-shin { animation: aq-th-shin 0.68s linear infinite; }
+@keyframes aq-th-shin { 0%, 100% { transform: rotate(8deg); } 18% { transform: rotate(10deg); } 36% { transform: rotate(6deg); } 54% { transform: rotate(24deg); } 66% { transform: rotate(-14deg); } 84% { transform: rotate(-34deg); } }
+.aq-th-hock { animation: aq-th-hock 0.68s linear infinite; }
+@keyframes aq-th-hock { 0%, 100% { transform: rotate(-6deg); } 18% { transform: rotate(-16deg); } 36% { transform: rotate(0deg); } 54% { transform: rotate(-40deg); } 66% { transform: rotate(-20deg); } 84% { transform: rotate(22deg); } }
+.aq-th-dust { animation: aq-th-dust 0.68s ease-out infinite both; }
+@keyframes aq-th-dust { 0%, 45% { opacity: 0; transform: none; } 56% { opacity: 0.8; } 100% { opacity: 0; transform: translate(26px, -9px); } }
 .aq-th-bite { animation: aq-th-bite 3s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
 @keyframes aq-th-bite { 0%, 55%, 100% { transform: translateY(-5px); } 66%, 78% { transform: translateY(3px); } }
 .aq-th-helix { animation: aq-th-helix 2s ease-in-out infinite alternate; }

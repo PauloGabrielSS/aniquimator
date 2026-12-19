@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
    Área de desenho: 120 × 72. O lado direito e o de cima encostam na borda do card. */
 
 const INK = "#14300a";
+const FUR_INK = "#3b1d04";
 const LIGHT = "#d9f99d";
 const d = (s, extra) => ({ "--d": `${s}s`, ...extra });
 /** Peça que gira em torno de um ponto (x, y) do desenho. */
 const at = (x, y, s = 0, extra) => d(s, { transformBox: "view-box", transformOrigin: `${x}px ${y}px`, ...extra });
 
 /** Corpo mole feito de anéis: cada um se mexe um pouco depois do anterior. pts: [x, y, raio]. */
-function Chain({ from, to, bend = 0, r0, r1, n = 14, amp = 5, delay = 0, pace = 2.4, skin, dots, dotSide = 0.45 }) {
+function Chain({ from, to, bend = 0, r0, r1, n = 14, amp = 5, delay = 0, pace = 2.4, skin, tint, ink = INK, dots, dotSide = 0.45 }) {
   const rings = Array.from({ length: n }, (_, i) => {
     const k = i / (n - 1);
     const mid = 4 * k * (1 - k) * bend;
@@ -22,8 +23,8 @@ function Chain({ from, to, bend = 0, r0, r1, n = 14, amp = 5, delay = 0, pace = 
   const move = (k) => ({ "--a": `${(amp * k).toFixed(1)}px`, "--d": `${(delay - k * pace * 0.55).toFixed(2)}s`, "--pace": `${pace}s` });
   return (
     <>
-      {rings.map((p, i) => <circle key={`o${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r + 1.1} fill={INK} opacity=".75" />)}
-      {rings.map((p, i) => <circle key={`s${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r} fill={skin} />)}
+      {rings.map((p, i) => <circle key={`o${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r + 1.1} fill={ink} opacity=".75" />)}
+      {rings.map((p, i) => <circle key={`s${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r} fill={tint ? tint(i, p.k) : skin} />)}
       {dots && rings.map((p, i) => i % 2 === 0 && <circle key={`d${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y + p.r * dotSide} r={Math.max(0.8, p.r * 0.27)} fill={dots} />)}
     </>
   );
@@ -145,20 +146,37 @@ const PARTS = {
       <circle cx="92" cy="28" r="4" fill={INK} opacity=".6" /><path d="M72 54l3-5M82 52l1-5M91 47l-1-4" stroke={INK} strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
     </>
   ),
-  // Patas de guepardo na corrida.
-  tachytheria: (skin) => (
+  // Guepardo que já passou: garupa, cauda anelada e as pernas na passada, entrando na borda do card.
+  // A perna é desenhada virada para a esquerda e espelhada; coxa, canela e pata dobram em tempos próprios.
+  tachytheria: (_skin, id) => (
     <>
-      {[[14, 0, 24], [28, 0.25, 16], [44, 0.45, 26], [60, 0.1, 18]].map(([y, s, w]) => <path key={y} className="aq-th-gust" style={d(-s)} d={`M124 ${y}h${w}`} stroke="#84cc16" strokeWidth="2" strokeLinecap="round" opacity=".7" />)}
-      {[["aq-th-hip2", "aq-th-knee2", 0.62], ["aq-th-hip", "aq-th-knee", 1]].map(([hip, knee, o]) => (
-        <g key={hip} className={hip} style={at(114, 4, 0, { filter: o < 1 ? "brightness(.62)" : undefined })}>
-          <g className={knee} style={at(82, 28)}>
-            <path d="M82 28 54 50" stroke={INK} strokeWidth="13" strokeLinecap="round" opacity=".75" /><path d="M82 28 54 50" stroke={skin} strokeWidth="10.6" strokeLinecap="round" />
-            <path d="M58 42Q46 44 38 52 35 60 44 61 56 62 63 52Z" fill={skin} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
-            <path d="M38 54l-6 4 8 2ZM44 57l-5 6 8-2Z" fill="#fefce8" stroke={INK} strokeWidth=".8" strokeLinejoin="round" />
+      <linearGradient id={`${id}f`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64"><stop stopColor="#fbbf24" /><stop offset="1" stopColor="#d97706" /></linearGradient>
+      {[[30, 0, 24], [42, 0.3, 14], [55, 0.5, 20], [5, 0.15, 18]].map(([y, s, w]) => <path key={y} className="aq-th-gust" style={d(-s)} d={`M124 ${y}h${w}`} stroke="#84cc16" strokeWidth="1.8" strokeLinecap="round" opacity=".6" />)}
+      {[[62, 3.4, 0], [54, 2.6, 0.05], [47, 3.8, 0.1]].map(([x, r, s]) => <circle key={x} className="aq-th-dust" style={d(s)} cx={x} cy="66" r={r} fill="#a8a29e" />)}
+      <Chain from={[86, 17]} to={[10, 20]} bend={-9} r0={4.4} r1={3.5} n={27} amp={9} pace={1.36} ink={FUR_INK} tint={(i, k) => (k > 0.86 || (k > 0.5 && i % 4 < 2) ? "#292524" : "#f59e0b")} />
+      {[[-0.3, true], [0, false]].map(([s, far]) => (
+        <React.Fragment key={s}>
+          <g transform="translate(92 19) scale(-.68 .68) translate(-95 -4)" style={{ filter: far ? "brightness(.62)" : undefined }} stroke={FUR_INK} strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round">
+            <g className="aq-th-hip" style={at(95, 4, s)}>
+              <g className="aq-th-shin" style={at(75, 29, s)}>
+                <g className="aq-th-hock" style={at(91, 47, s)}>
+                  <path d="M88 44Q94 42 96 47 96 51 91 55L81 63Q80 68 74 68H61Q56 66 59 62 64 58 72 59 80 53 88 44Z" fill={`url(#${id}f)`} />
+                  <path d="M64 67q-1-4 2-6M69 68q-1-4 2-7" fill="none" strokeWidth="1.3" opacity=".7" />
+                </g>
+                <path d="M68 26Q66 35 75 40 83 43 87 50 91 53 94 49 96 45 90 39L84 26Z" fill={`url(#${id}f)`} />
+                <path d="M77 35l1 .6M83 41l.8.8M72 31l.4.6" strokeWidth="3" opacity=".85" />
+              </g>
+              <path d="M82-6Q72 5 66 20 63 34 75 36 92 37 105 20 110 8 104-4 93-12 82-6Z" fill={`url(#${id}f)`} stroke="none" /><path d="M76 1Q69 11 66 20 63 34 75 36 92 37 105 20 108 13 107 6" fill="none" />
+              {[[74, 22], [82, 28], [80, 13], [89, 19], [97, 13], [88, 5], [97, 0], [93, 27]].map(([x, y], i) => <path key={x + y} transform={`translate(${x} ${y}) rotate(${i * 47})`} d="M-2.8 1Q-3-2.2 0-2.6 3-2 2.8.8 1 2.8-2.8 1Z" fill={FUR_INK} stroke="none" opacity=".9" />)}
+            </g>
           </g>
-          <path d="M122-4 82 28" stroke={INK} strokeWidth="25" strokeLinecap="round" opacity=".75" /><path d="M122-4 82 28" stroke={skin} strokeWidth="22.6" strokeLinecap="round" />
-          {[[84, 24], [92, 30], [94, 16], [103, 20], [106, 8]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.3" fill={INK} opacity=".6" />)}
-        </g>
+          {far && (
+            <g>
+              <path d="M126 6Q104 3 90 10 78 18 83 32 92 41 126 38Z" fill={`url(#${id}f)`} stroke={FUR_INK} strokeWidth="1.5" /><path d="M98 38.5Q112 40.5 126 38V32Q110 36 98 33Z" fill="#fef3c7" opacity=".85" />
+              {[[94, 12], [103, 9], [112, 12], [119, 9], [116, 19], [119, 27]].map(([x, y], i) => <circle key={x + y} cx={x} cy={y} r={1.8 + (i % 2) * 0.4} fill={FUR_INK} opacity=".9" />)}
+            </g>
+          )}
+        </React.Fragment>
       ))}
     </>
   ),
