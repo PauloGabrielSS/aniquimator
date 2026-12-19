@@ -1,5 +1,7 @@
 import { THERIO_VARIANT } from "../../../libs/playtest";
 import React, { useState } from "react";
+import DamageAura from "../equipment/DamageAura";
+import CastFlash from "./CastFlash";
 import InlineMd from "../../shell/InlineMd";
 import ReactMarkdown from "react-markdown";
 import { Dna, Heart, Shield, Square, Sparkles, X } from "lucide-react";
@@ -88,6 +90,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
   const forms = data.therioforms || [];
   const active = data.activeForms || [];
   const [pick, setPick] = useState([]);
+  const [burst, setBurst] = useState(null); // clarão ao manifestar nesta tela
   const [ownSpend, setOwnSpend] = useState(true);
   const useHp = spend ? spend.useHp : ownSpend;
   const hp = player?.stats?.hp?.current ?? 0;
@@ -109,13 +112,16 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
     if (useHp) stat("hp", -cost);
     onUpdate({ activeForms: pick.map((f) => ({ name: f.name, customName: f.customName || "", description: f.description, genoclepsis: f.genoclepsis })) });
     setPick([]);
+    setBurst(crypto.randomUUID());
   };
 
   return (
     <div className="flex flex-col gap-3">
       {/* Terioformas ativas */}
       {active.length > 0 ? (
-        <div className="flex flex-col gap-2 rounded-2xl border-2 border-lime-500 bg-gradient-to-br from-lime-500/15 via-emerald-500/5 to-transparent p-3">
+        <div key={burst || "ativas"} className={cn("aq-merged relative isolate flex flex-col gap-2 overflow-hidden rounded-2xl border-2 p-3", burst && "aq-merged-in")} style={{ "--aura": "#84cc16" }}>
+          <DamageAura type="bio" color="#84cc16" />
+          {burst && <CastFlash kind="bio" color="#84cc16" strong />}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">Teriomorfose ativa · até o fim da cena</span>
             {can && (

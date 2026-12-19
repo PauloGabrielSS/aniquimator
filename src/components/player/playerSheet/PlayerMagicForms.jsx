@@ -10,6 +10,8 @@ import SpendToggle from "../../shell/SpendToggle";
 import { useTranslate } from "../../../translation/translate";
 import { damageType } from "../../../libs/damageTypes";
 import { AURAS, FOCUSES, MOTIVATIONS, auraText, enterForm, focus, formArmors, formCost, formWeapons, knightLevel, leaveForm } from "../../../libs/magicForms";
+import DamageAura from "../equipment/DamageAura";
+import CastFlash from "../spells/CastFlash";
 import AllyPicker, { applyToAllies, useGroupAllies } from "./AllyPicker";
 
 const selectCls = "h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm outline-none focus:border-primary";
@@ -115,6 +117,7 @@ export default function PlayerMagicForms({ player, setPlayer, isEditMode }) {
   const [editing, setEditing] = useState(null);
   const [useMp, setUseMp] = useState(true);
   const [targets, setTargets] = useState([]);
+  const [flash, setFlash] = useState(null); // clarão ao transformar nesta tela
   const allies = useGroupAllies(player.id);
   const np = knightLevel(player, "Magitransformation");
   const forms = player.magicForms || [];
@@ -133,6 +136,7 @@ export default function PlayerMagicForms({ player, setPlayer, isEditMode }) {
     setEditing(null);
   };
   const transform = (f) => {
+    setFlash({ id: crypto.randomUUID(), form: f.id });
     setPlayer((p) => enterForm(p, f, { cost: useMp ? cost : 0, t }));
     if (f.motivation === "affection" && targets.length)
       applyToAllies(allies, targets, { title: `Aura de ${AURAS.find((a) => a.key === f.aura)?.name}`, text: `Imune à condição ${AURAS.find((a) => a.key === f.aura)?.cond}.`, duration: "Cena", fromName: player.name });
@@ -150,8 +154,12 @@ export default function PlayerMagicForms({ player, setPlayer, isEditMode }) {
           {can && !active && forms.some((f) => f.motivation === "affection") && allies.length > 0 && <AllyPicker allies={allies} selected={targets} onChange={setTargets} label="Aura de afeto em" />}
           {forms.map((f) => {
             const on = active?.id === f.id;
+            const color = damageType(f.type)?.color || "var(--primary)";
+            const fresh = on && flash?.form === f.id;
             return (
-              <div key={f.id} className={cn("rounded-xl border p-3", on && "border-2 border-primary bg-primary/10")}>
+              <div key={f.id} className={cn("relative isolate rounded-xl border p-3", on && "aq-merged overflow-hidden border-2", fresh && "aq-merged-in")} style={{ "--aura": color }}>
+                {on && <><DamageAura type={f.type} /><DamageAura type="arcane" color={color} /></>}
+                {fresh && <CastFlash key={flash.id} kind={f.type || "arcane"} color={color} strong />}
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-40 flex-1">
                     <p className="font-semibold">{f.name}</p>

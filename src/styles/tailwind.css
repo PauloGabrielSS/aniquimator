@@ -975,6 +975,44 @@ html:not(.dark) .aq-aura[data-aura="dark"] { opacity: 0.3; }
 @keyframes aq-aura-wave { to { transform: translateX(-50%); } }
 .aq-cast .aq-aura-wave { height: 75%; animation-duration: 2.5s; }
 
+.aq-aura-echo { left: 34px; top: 34px; width: 60px; height: 60px; margin: -30px; border-radius: 50%; border: 2px solid var(--aura); opacity: 0; animation: aq-aura-echo 4s linear infinite; }
+@keyframes aq-aura-echo { 0% { transform: scale(0.6); opacity: 0.95; } 100% { transform: scale(11); opacity: 0; } }
+.aq-aura-voice { left: 0; bottom: 0; width: 200%; max-width: none; height: 46%; animation: aq-aura-wave 5s linear infinite; }
+.aq-aura-voice path { fill: none; stroke: var(--aura); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0.7; }
+/* Volume do verso: quanto mais forte, mais rápidas e altas as ondas. */
+[data-volume="low"] .aq-aura-voice { height: 24%; animation-duration: 8s; }
+[data-volume="high"] .aq-aura-voice { height: 72%; animation-duration: 2.8s; }
+[data-volume="high"] .aq-aura-echo { border-width: 3px; }
+.aq-aura-cell { margin: -20px; border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; border: 1.5px solid var(--aura); background: radial-gradient(circle at 40% 42%, color-mix(in oklab, var(--aura) 85%, transparent) 0 16%, color-mix(in oklab, var(--aura) 22%, transparent) 20%, color-mix(in oklab, var(--aura) 8%, transparent)); opacity: 0.75; animation: aq-aura-cell 1.9s ease-in-out infinite; }
+/* Duas batidas e uma pausa, como um coração. */
+@keyframes aq-aura-cell { 0%, 55%, 100% { transform: scale(0.9) rotate(0deg); } 12% { transform: scale(1.12) rotate(5deg); } 24% { transform: scale(0.96) rotate(2deg); } 36% { transform: scale(1.06) rotate(-4deg); } }
+.aq-cast .aq-aura-cell { animation-duration: 0.8s; }
+
+/* Painel do veículo (PlayerCockpit): data-on acende as luzes em sequência. */
+.aq-dash { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem 0.75rem 1.5rem 5.5rem; background: linear-gradient(160deg, #111a2b, #0a101c 70%); transition: box-shadow 0.8s; }
+.aq-dash[data-on] { box-shadow: inset 0 -26px 40px -22px rgb(56 189 248 / 0.45); }
+.aq-dash-grid { position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(0deg, rgb(125 211 252 / 0.09) 0 1px, transparent 1px 14px), repeating-linear-gradient(90deg, rgb(125 211 252 / 0.09) 0 1px, transparent 1px 14px); opacity: 0; transition: opacity 0.9s 0.3s; }
+.aq-dash[data-on] .aq-dash-grid { opacity: 1; }
+.aq-dash-radar { position: absolute; left: 0.75rem; top: 50%; width: 4rem; height: 4rem; translate: 0 -55%; fill: none; stroke: #7dd3fc; stroke-width: 1.4; opacity: 0.22; transition: opacity 0.6s 0.2s; }
+.aq-dash[data-on] .aq-dash-radar { opacity: 0.95; }
+.aq-dash-sweep { fill: rgb(56 189 248 / 0.5); stroke: none; opacity: 0; transform-origin: 50px 50px; transition: opacity 0.5s 0.5s; }
+.aq-dash[data-on] .aq-dash-sweep { opacity: 1; animation: aq-aura-rays 3.2s linear infinite; }
+.aq-dash-leds { position: absolute; left: 5.5rem; bottom: 0.55rem; display: flex; gap: 0.45rem; }
+.aq-dash-leds i { width: 1.15rem; height: 4px; border-radius: 99px; background: #334155; transition: background-color 0.18s, box-shadow 0.3s; transition-delay: calc((7 - var(--i)) * 45ms); }
+.aq-dash[data-on] .aq-dash-leds i { background: var(--led); box-shadow: 0 0 9px 1px var(--led); transition-delay: calc(var(--i) * 95ms); }
+
+/* Constelações do Astrólogo (StarMap). */
+.aq-stars { border-radius: 0.75rem; background: radial-gradient(circle at 70% 20%, #24325f, #0d1330 75%); }
+.aq-stars-dust { fill: #dbeafe; opacity: 0.5; }
+.aq-stars path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.aq-stars-guide { stroke: #94a3b8; stroke-width: 0.6; stroke-dasharray: 1.5 2.5; opacity: 0.45; }
+.aq-stars-line { stroke: var(--star); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 2px var(--star)); opacity: 0; transition: stroke-dashoffset 1.1s ease-in-out, opacity 0.2s; }
+.aq-stars[data-lit] .aq-stars-line { stroke-dashoffset: 0; opacity: 1; }
+.aq-stars-star { fill: #e2e8f0; opacity: 0.75; transition: fill 0.5s; }
+.aq-stars[data-lit] .aq-stars-star { fill: color-mix(in oklab, var(--star) 45%, white); filter: drop-shadow(0 0 2.5px var(--star)); animation: aq-star 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.37s); }
+@keyframes aq-star { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-dash-sweep, .aq-stars-star) { animation: none !important; }
+
 /* Mananciais da cena (Invocador): uma faixa do fundo para cada um, com as bordas se misturando. */
 .aq-scene { position: absolute; inset: 0; z-index: -1; display: flex; }
 .aq-scene > span { position: relative; flex: 1; min-width: 0; isolation: isolate; background: linear-gradient(to top, color-mix(in oklab, var(--scene) 26%, transparent), color-mix(in oklab, var(--scene) 7%, transparent)); animation: aq-scene-in 0.7s ease-out both; }

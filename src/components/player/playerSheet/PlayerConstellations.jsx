@@ -6,14 +6,16 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
 import { currentDice } from "../../../libs/playerEquipment";
 import { clampCounter, skillLevel } from "../../../libs/classResources";
+import CastFlash from "../spells/CastFlash";
+import StarMap from "./StarMap";
 import AllyPicker, { applyToTargets, useGroupAllies } from "./AllyPicker";
 import { cn } from "@/lib/utils";
 
 const CHARGES = {
-  chargeSolar: { name: "Solar", color: "#f79010" },
-  chargeStellar: { name: "Estelar", color: "#5b8def" },
-  chargeMeteor: { name: "Meteórica", color: "#c2553a" },
-  chargeCelestial: { name: "Celeste", color: "#2ba6a0" },
+  chargeSolar: { name: "Solar", many: "solares", color: "#f79010" },
+  chargeStellar: { name: "Estelar", many: "estelares", color: "#5b8def" },
+  chargeMeteor: { name: "Meteórica", many: "meteóricas", color: "#c2553a" },
+  chargeCelestial: { name: "Celeste", many: "celestes", color: "#2ba6a0" },
 };
 // Cada constelação gera um tipo de carga e consome outro. Codex Extra, p. 41.
 const STARS = [
@@ -53,7 +55,7 @@ export default function PlayerConstellations({ player, setPlayer, isEditMode }) 
       const b = die(d.will);
       roll = { text: `AST ${a} + VON ${b}`, total: a + b, crit: a === b && a >= 6, fail: a === 1 && b === 1 };
     }
-    setLast({ name: s.name, text: s.text(s.np), extra: spent ? s.extra : "", roll, gained: `+${s.np} carga${s.np > 1 ? "s" : ""} ${CHARGES[s.gives].name.toLowerCase()}${s.np > 1 ? "s" : ""}` });
+    setLast({ id: crypto.randomUUID(), skill: s.skill, name: s.name, text: s.text(s.np), extra: spent ? s.extra : "", roll, gained: `+${s.np} carga${s.np > 1 ? "s" : ""} ${s.np > 1 ? CHARGES[s.gives].many : CHARGES[s.gives].name.toLowerCase()}` });
     const fx = s.effect?.(s.np, spent);
     if (fx && ids.length) applyToTargets({ allies, ids, setPlayer, kind: "skill", effect: { title: `Constelação do ${s.name}`, ...fx, fromName: player.name } });
     setEat((e) => ({ ...e, [s.skill]: false }));
@@ -69,7 +71,7 @@ export default function PlayerConstellations({ player, setPlayer, isEditMode }) 
                 <span className="text-xs font-semibold">{c.name}</span>
                 <span className="flex items-center gap-1">
                   {can && <Button variant="ghost" size="icon-sm" aria-label={`Tirar carga ${c.name}`} onClick={() => setCharges((g) => ({ [k]: Math.max(0, g(k) - 1) }))}><Minus /></Button>}
-                  <span className="min-w-6 text-center text-lg font-black tabular-nums">{charge(k)}</span>
+                  <span key={charge(k)} className="aq-pop min-w-6 text-center text-lg font-black tabular-nums">{charge(k)}</span>
                   {can && <Button variant="ghost" size="icon-sm" aria-label={`Somar carga ${c.name}`} onClick={() => setCharges((g) => ({ [k]: g(k) + 1 }))}><Plus /></Button>}
                 </span>
               </div>
@@ -86,7 +88,9 @@ export default function PlayerConstellations({ player, setPlayer, isEditMode }) 
           {known.map((s) => {
             const has = charge(s.eats) > 0;
             return (
-              <div key={s.skill} className="flex flex-wrap items-start gap-3 rounded-xl border p-3">
+              <div key={s.skill} className="relative isolate flex flex-wrap items-start gap-3 rounded-xl border p-3">
+                {last?.skill === s.skill && <CastFlash key={last.id} kind="arcane" color={CHARGES[s.gives].color} strong={last.roll?.crit} />}
+                <StarMap skill={s.skill} color={CHARGES[s.gives].color} lit={last?.skill === s.skill} className="h-24 w-full shrink-0 sm:h-20 sm:w-28" />
                 <div className="min-w-56 flex-1 text-sm">
                   <p className="font-semibold">Constelação do {s.name} <span className="text-xs font-normal text-muted-foreground">NP {s.np} · {s.mp} PM · gera {s.np} {CHARGES[s.gives].name.toLowerCase()}</span></p>
                   <p>{s.text(s.np)}</p>

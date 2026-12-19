@@ -107,6 +107,15 @@ const DRAW = {
       {BUBBLES.slice(0, 5).map(([x, s, d]) => <i key={x} className="aq-aura-bubble" style={pos(x * 1.5, { width: s * 0.7, height: s * 0.7, ...delay(d) })} />)}
     </>
   ),
+  // Ondas do verso do Virtuoso: partem do ícone, à esquerda.
+  sound: () => (
+    <>
+      {[0, 1, 2, 3].map((i) => <i key={i} className="aq-aura-echo" style={delay(i)} />)}
+      <svg viewBox="0 0 800 60" preserveAspectRatio="none" className="aq-aura-voice"><path d="M0 30Q25 2 50 30T100 30 150 30 200 30 250 30 300 30 350 30 400 30 450 30 500 30 550 30 600 30 650 30 700 30 750 30 800 30" /></svg>
+    </>
+  ),
+  // Células pulsando da Teriomorfose.
+  bio: () => [[4, 10, 70, 0], [24, 58, 46, 0.5], [44, 18, 58, 1.1], [63, 55, 78, 0.3], [82, 12, 52, 0.8], [93, 62, 40, 1.4]].map(([x, y, s, d]) => <i key={x} className="aq-aura-cell" style={pos(x, { top: `${y}%`, width: s, height: s, ...delay(d) })} />),
   // Fitas da dança em efeito.
   dance: () => (
     <>

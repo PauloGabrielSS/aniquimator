@@ -20,12 +20,12 @@ export function castKind(spell, t = (x) => x) {
   return type || named || (!spell.isOffensive && HEAL.test(description) ? "heal" : "arcane");
 }
 
-/** `kind`: tipo de dano, "water", "dance", "heal", "arcane", "merge" ou "dismiss". Some sozinho; mude a `key` para repetir. */
+/** `kind`: tipo de dano, "water", "dance", "bio", "heal", "arcane", "merge" ou "dismiss". Some sozinho; mude a `key` para repetir. */
 export default function CastFlash({ kind, color, strong }) {
   const [on, setOn] = useState(true);
   if (!on) return null;
   const type = damageType(kind);
-  const drawn = type || kind === "water" || kind === "dance";
+  const drawn = type || ["water", "dance", "bio"].includes(kind);
   return (
     <span
       aria-hidden="true"

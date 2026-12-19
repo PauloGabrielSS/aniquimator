@@ -86,7 +86,7 @@ import PlayerGadgets from "../../components/player/playerSheet/PlayerGadgets";
 import PlayerMagichant from "../../components/player/playerSheet/PlayerMagichant";
 import PlayerGift from "../../components/player/playerSheet/PlayerGift";
 import PlayerTherioforms from "../../components/player/playerSheet/PlayerTherioforms";
-import PlayerVehicle from "../../components/player/playerSheet/PlayerVehicle";
+import PlayerCockpit from "../../components/player/playerSheet/PlayerCockpit";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
 import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
@@ -494,7 +494,7 @@ export default function PlayerEdit() {
               uid={user?.uid}
             >
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-              <PlayerVehicle player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+              <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
               {classPanels}
               <PlayerRituals
                 player={playerTemp}
@@ -564,7 +564,7 @@ export default function PlayerEdit() {
                       isEditMode={canEdit}
                     />
                   </div>
-                  <PlayerVehicle
+                  <PlayerCockpit
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
                     isEditMode={canEdit}

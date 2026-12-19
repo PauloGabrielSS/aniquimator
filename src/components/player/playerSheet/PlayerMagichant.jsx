@@ -1,343 +1,149 @@
 import React, { useState } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  IconButton,
-  Button,
-  Tooltip,
-  Divider,
-  Dialog,
-  DialogContent,
-  DialogActions,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { Music2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LiquidButton } from "@/components/ui/liquid-button";
+import { cn } from "@/lib/utils";
+import { SectionCard } from "../informations/EditPlayerBasics";
+import SpendToggle from "../../shell/SpendToggle";
 import { useTranslate } from "../../../translation/translate";
-import { Info } from "@mui/icons-material";
-import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { currentDice } from "../../../libs/playerEquipment";
+import { damageType } from "../../../libs/damageTypes";
+import { TypeIcon } from "../stats/types";
+import DamageAura from "../equipment/DamageAura";
+import CastFlash from "../spells/CastFlash";
+import { Md } from "../spells/TinkererParts";
+import AllyPicker, { applyToTargets, useGroupAllies } from "./AllyPicker";
 
+const CUSTOM = "magichant_custom_name";
+const VOLUMES = [["low", 10], ["medium", 20], ["high", 30]];
+
+/** Escala com os textos prontos e a cor do tipo de dano. */
+function readKey(k, t) {
+  const own = k.name === CUSTOM;
+  const field = (f) => (own ? k[f] || "" : t(k[f] || ""));
+  const type = String(k.type || "").toLowerCase();
+  return { name: own ? k.customName || "Escala própria" : t(k.name), type: damageType(type) ? type : null, color: damageType(type)?.color || "#a78bfa", typeText: damageType(type)?.label.toLowerCase() || field("type"), status: field("status"), attribute: field("attribute"), recovery: field("recovery") };
+}
+
+/** Efeito do tom com os valores da escala e os números do personagem. */
+function verseText(tone, key, player, t) {
+  if (tone.name === CUSTOM) return tone.effect || "";
+  const will = currentDice(player).will || 6;
+  const bonus = player.lvl >= 40 ? 20 : player.lvl >= 20 ? 10 : 0;
+  if (tone.name === "magichant_tone_calm") return `Cada alvo recupera **${10 + will * 2 + bonus} ${key.recovery}**.${/PM|MP/.test(key.recovery) ? " Não tem efeito em você." : ""}`;
+  if (tone.name === "magichant_tone_frantic") return `Cada alvo sofre **${will * 2 + bonus}** de dano de **${key.typeText}**.`;
+  const values = [[/tipo da escala/i, key.typeText], [/condição da escala/i, String(key.status).toLowerCase()], [/atributo da escala/i, key.attribute], [/pv ou pm/i, key.recovery]];
+  return String(t(tone.effect || "")).replace(/\s*【\*\*(.+?)\*\*】\s*/g, (_m, x) => ` **${values.find(([re]) => re.test(x))?.[1] || x}** `).replace(/\s+([.,;)])/g, "$1").replace(/\bda (?=\*\*)/g, "de ").trim();
+}
+
+function Picks({ label, children }) {
+  return (
+    <div>
+      <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>{children}</div>
+    </div>
+  );
+}
+
+function Pick({ on, onClick, color, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 py-1 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/12" : "bg-background/40 text-muted-foreground hover:border-primary/50 hover:text-foreground")}
+      style={on && color ? { borderColor: color, background: `color-mix(in oklab, ${color} 18%, transparent)`, color: "var(--foreground)" } : undefined}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Magicanto do Virtuoso na ficha de combate: volume + escala + tom = verso. Atlas: Alta Fantasia. */
 export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const custom = useCustomTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
+  const allies = useGroupAllies(player.id);
+  const [useMp, setUseMp] = useState(true);
+  const [vol, setVol] = useState(0);
+  const [keyAt, setKeyAt] = useState(0);
+  const [toneAt, setToneAt] = useState(0);
+  const [ids, setIds] = useState([]);
+  const [verse, setVerse] = useState(null); // verso cantado, até dispensar ou cantar outro
 
-  const [selectedTone, setSelectedTone] = useState(null);
-  const [selectedMagichantSpell, setSelectedMagichantSpell] = useState(null);
-  const [openModal, setOpenModal] = useState(false);
+  const spells = (player.classes || []).flatMap((c) => c.spells || []).filter((s) => s?.spellType === "magichant" && s.showInPlayerSheet !== false);
+  if (!spells.length) return null;
+  const keys = spells.flatMap((s) => s.keys || []).map((k) => readKey(k, t));
+  const tones = spells.flatMap((s) => s.tones || []);
+  const can = isEditMode && !!setPlayer;
+  const key = keys[keyAt] || keys[0];
+  const tone = tones[toneAt] || tones[0];
+  const toneName = (x) => (x.name === CUSTOM ? x.customName || "Tom próprio" : t(x.name));
+  const [volKey, cost] = VOLUMES[vol];
+  const mp = player.stats?.mp?.current ?? 0;
+  const text = key && tone ? verseText(tone, key, player, t) : "";
 
-  const handleOpenModal = (magichantSpell, tone) => {
-    setSelectedTone(tone);
-    setSelectedMagichantSpell(magichantSpell);
-    setOpenModal(true);
-  };
-
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    setSelectedTone(null);
-    setSelectedMagichantSpell(null);
-  };
-
-  /* All magichant spells from all classes */
-  const magichantSpells = player.classes
-    .flatMap((c) => c.spells.map((spell) => ({ ...spell, className: c.name })))
-    .filter(
-      (spell) =>
-        spell !== undefined &&
-        spell.spellType === "magichant" &&
-        (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-    )
-    .sort((a, b) => a.className.localeCompare(b.className));
-
-  const volumes = [
-    {
-      name: "magichant_volume_low",
-      mp: 10,
-      target: "magichant_volume_low_target",
-    },
-    {
-      name: "magichant_volume_medium",
-      mp: 20,
-      target: "magichant_volume_medium_target",
-    },
-    {
-      name: "magichant_volume_high",
-      mp: 30,
-      target: "magichant_volume_high_target",
-    },
-  ];
-
-  const inlineStyles = {
-    margin: 0,
-    padding: 0,
-  };
-
-  const components = {
-    p: ({ node, ...props }) => <p style={inlineStyles} {...props} />,
+  const sing = () => {
+    if (useMp) setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - cost) } } }));
+    const title = `${toneName(tone)} em ${key.name}`;
+    setVerse({ id: crypto.randomUUID(), title, text, volume: volKey, cost: useMp ? cost : 0, color: key.color });
+    const targets = volKey === "high" ? [] : ids;
+    if (targets.length) applyToTargets({ allies, ids: targets, setPlayer, kind: "spell", effect: { title, text: text.replace(/\*\*/g, "").slice(0, 780), duration: "Até o início do próximo turno de quem cantou", fromName: player.name || "Virtuoso" } });
+    setIds([]);
   };
 
   return (
-    <>
-      {magichantSpells.length > 0 && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: custom.white,
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("Magichant")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {magichantSpells.map((magichantSpell, msIndex) => (
-                <React.Fragment key={msIndex}>
-                  {/* VOLUMES GRID */}
-                  <Grid item xs={12} sx={{ mb: 2 }}>
-                    <div
-                      style={{
-                        backgroundColor: primary,
-                        fontFamily: "Antonio",
-                        fontWeight: "normal",
-                        fontSize: "1.1em",
-                        padding: "2px 17px",
-                        color: custom.white,
-                        textTransform: "uppercase",
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <Grid container style={{ flexGrow: 1 }}>
-                        <Grid item xs={3} style={{ display: "flex", alignItems: "center", justifyContent: "left", minHeight: "40px" }}>
-                          <Typography variant="h3" style={{ flexGrow: 1, marginRight: "5px" }} sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_volume")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("MP")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={7} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("Target")}
-                          </Typography>
-                        </Grid>
-                      </Grid>
-                    </div>
-                    {volumes.map((volume, i) => (
-                      <Grid container justifyContent="flex-start" sx={{ background: "transparent", padding: "3px 17px", borderBottom: `1px solid ${secondary}` }} key={i}>
-                        <Grid container style={{ flexGrow: 1 }}>
-                          <Grid item xs={3} style={{ display: "flex", alignItems: "center", justifyContent: "left" }}>
-                            <Typography fontWeight="bold" style={{ flexGrow: 1, marginRight: "5px" }} sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                              {t(volume.name)}
-                            </Typography>
-                          </Grid>
-                          <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <ReactMarkdown components={components}>{volume.mp + ""}</ReactMarkdown>
-                          </Grid>
-                          <Grid item xs={7} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <ReactMarkdown components={components}>{t(volume.target)}</ReactMarkdown>
-                          </Grid>
-                        </Grid>
-                      </Grid>
-                    ))}
-                  </Grid>
-
-                  {/* KEYS GRID */}
-                  <Grid item xs={12} sx={{ mb: 2 }}>
-                    <div
-                      style={{
-                        backgroundColor: primary,
-                        fontFamily: "Antonio",
-                        fontWeight: "normal",
-                        fontSize: "1.1em",
-                        padding: "2px 17px",
-                        color: custom.white,
-                        textTransform: "uppercase",
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <Grid container style={{ flexGrow: 1 }}>
-                        <Grid item xs={3} style={{ display: "flex", alignItems: "center", justifyContent: "left", minHeight: "40px" }}>
-                          <Typography variant="h3" style={{ flexGrow: 1, marginRight: "5px" }} sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_key")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={2} sm={3} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_type")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_status_effect")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={3} sm={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_attribute")}
-                          </Typography>
-                        </Grid>
-                        <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Typography variant="h3" sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                            {t("magichant_recovery")}
-                          </Typography>
-                        </Grid>
-                      </Grid>
-                    </div>
-                    {magichantSpell.keys && magichantSpell.keys.length === 0 ? (
-                      <Typography sx={{ padding: "3px 17px", textAlign: "center", color: primary, borderBottom: `1px solid ${secondary}`, fontStyle: "italic" }}>
-                        {t("magichant_empty_keys")}
-                      </Typography>
-                    ) : (
-                      magichantSpell.keys.map((chantKey, i) => (
-                        <Grid container justifyContent="flex-start" sx={{ background: "transparent", padding: "3px 17px", borderBottom: `1px solid ${secondary}` }} key={i}>
-                          <Grid container style={{ flexGrow: 1 }}>
-                            <Grid item xs={3} style={{ display: "flex", alignItems: "center", justifyContent: "left" }}>
-                              <Typography fontWeight="bold" style={{ flexGrow: 1, marginRight: "5px" }} sx={{ fontSize: { xs: "0.8rem", sm: "0.9rem", md: "1rem" } }}>
-                                {chantKey.name === "magichant_custom_name" ? chantKey.customName : t(chantKey.name)}
-                              </Typography>
-                            </Grid>
-                            <Grid item xs={2} sm={3} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <ReactMarkdown components={components}>{chantKey.name === "magichant_custom_name" ? chantKey.type : t(chantKey.type)}</ReactMarkdown>
-                            </Grid>
-                            <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <ReactMarkdown components={components}>{chantKey.name === "magichant_custom_name" ? chantKey.status : t(chantKey.status)}</ReactMarkdown>
-                            </Grid>
-                            <Grid item xs={3} sm={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <ReactMarkdown components={components}>{chantKey.name === "magichant_custom_name" ? chantKey.attribute : t(chantKey.attribute)}</ReactMarkdown>
-                            </Grid>
-                            <Grid item xs={2} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <ReactMarkdown components={components}>{chantKey.name === "magichant_custom_name" ? chantKey.recovery : t(chantKey.recovery)}</ReactMarkdown>
-                            </Grid>
-                          </Grid>
-                        </Grid>
-                      ))
-                    )}
-                  </Grid>
-
-                  {/* TONES AS CARDS */}
-                  <Grid item container spacing={1} xs={12}>
-                    {magichantSpell.tones && magichantSpell.tones.map((tone, tIndex) => (
-                      <Grid
-                        item
-                        container
-                        xs={12}
-                        md={6}
-                        key={`${msIndex}-${tIndex}`}
-                        sx={{ display: "flex", alignItems: "stretch" }}
-                      >
-                        <Grid item xs={10} sx={{ display: "flex" }}>
-                          <Typography
-                            id="spell-left-name"
-                            variant="h2"
-                            sx={{
-                              fontWeight: "bold",
-                              textTransform: "uppercase",
-                              backgroundColor: primary,
-                              padding: "5px",
-                              paddingLeft: "10px",
-                              color: "#fff",
-                              borderRadius: "8px 0 0 8px",
-                              display: "flex",
-                              alignItems: "center",
-                              width: "100%",
-                            }}
-                          >
-                            {tone.name === "magichant_custom_name" ? tone.customName : t(tone.name)}
-                          </Typography>
-                        </Grid>
-                        <Grid
-                          item
-                          xs={2}
-                          sx={{ display: "flex", alignItems: "stretch" }}
-                        >
-                          <div
-                            id="spell-right-controls"
-                            style={{
-                              padding: "10px",
-                              backgroundColor: ternary,
-                              borderRadius: "0 8px 8px 0",
-                              marginRight: "15px",
-                              display: "flex",
-                              alignItems: "center",
-                              flexDirection: "row",
-                            }}
-                            className="spell-right-controls"
-                          >
-                            <Tooltip title={t("Info")}>
-                              <IconButton
-                                sx={{ padding: "0px" }}
-                                onClick={() => handleOpenModal(magichantSpell, tone)}
-                              >
-                                <Info />
-                              </IconButton>
-                            </Tooltip>
-                          </div>
-                        </Grid>
-                      </Grid>
-                    ))}
-                  </Grid>
-                </React.Fragment>
+    <div className="tw mt-3">
+      <SectionCard
+        icon={Music2}
+        title="Magicanto"
+        subtitle={verse ? `Cantando: ${verse.title}` : `${keys.length} escala${keys.length === 1 ? "" : "s"} e ${tones.length} ${tones.length === 1 ? "tom" : "tons"}`}
+        action={can && <SpendToggle checked={useMp} onChange={setUseMp} amount={cost} have={mp} />}
+      >
+        {!key || !tone ? (
+          <p className="m-0 rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Aprenda ao menos uma escala e um tom na aba Feitiços para cantar um verso.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {verse && (
+              <div key={verse.id} role="status" data-volume={verse.volume} className="aq-merged aq-merged-in relative isolate flex items-start gap-3 overflow-hidden rounded-2xl border-2 p-3" style={{ "--aura": verse.color }}>
+                <DamageAura type="sound" color={verse.color} />
+                <CastFlash kind="arcane" color={verse.color} />
+                <span className="grid size-11 shrink-0 place-items-center rounded-full text-white shadow" style={{ background: `linear-gradient(145deg, ${verse.color}, color-mix(in oklab, ${verse.color} 55%, black))` }}><Music2 className="size-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-[11px] font-semibold text-foreground/75">Verso cantado{verse.cost ? ` · −${verse.cost} PM` : ""} · volume {t(`magichant_volume_${verse.volume}`).toLowerCase()}</p>
+                  <p className="m-0 text-lg font-bold leading-tight">{verse.title}</p>
+                  <Md className="mt-0.5">{verse.text}</Md>
+                </div>
+                <Button size="icon-sm" variant="ghost" aria-label="Encerrar o verso" title="Encerrar o verso" onClick={() => setVerse(null)}><X /></Button>
+              </div>
+            )}
+            <Picks label={t("magichant_volume")}>
+              {VOLUMES.map(([k, n], i) => (
+                <Pick key={k} on={i === vol} onClick={() => setVol(i)}>{t(`magichant_volume_${k}`)} <span className="text-xs font-bold text-sky-700 dark:text-sky-300">{n} PM</span></Pick>
               ))}
-            </Grid>
-            <Dialog
-              open={openModal}
-              onClose={handleCloseModal}
-              PaperProps={{ sx: { width: { xs: "90%", md: "80%" } } }}
-            >
-              <DialogContent>
-                {selectedTone && (
-                  <>
-                    <Typography variant="h4" sx={{ fontWeight: "bold", textTransform: "uppercase", mb: 1 }}>
-                      {selectedTone.name === "magichant_custom_name" ? selectedTone.customName : t(selectedTone.name)}
-                      {" - "}
-                      {selectedMagichantSpell && t(selectedMagichantSpell.className)}
-                    </Typography>
-                    
-                    <Divider sx={{ my: 2 }} />
-
-                    <ReactMarkdown>
-                      {selectedTone.name === "magichant_custom_name" ? selectedTone.effect : t(selectedTone.effect)}
-                    </ReactMarkdown>
-                  </>
-                )}
-              </DialogContent>
-              <DialogActions>
-                <Button variant="contained" color="primary" onClick={handleCloseModal}>
-                  OK
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Paper>
-        </>
-      )}
-    </>
+            </Picks>
+            <p className="m-0 -mt-1.5 text-xs text-muted-foreground">{t(`magichant_volume_${volKey}_target`)}</p>
+            <Picks label={t("magichant_key")}>
+              {keys.map((k, i) => (
+                <Pick key={i} on={k === key} color={k.color} onClick={() => setKeyAt(i)}>{k.type && <TypeIcon type={k.type} />} {k.name}</Pick>
+              ))}
+            </Picks>
+            <p className="m-0 -mt-1.5 text-xs text-muted-foreground">{[["Tipo", key.typeText], ["Condição", String(key.status).toLowerCase()], ["Atributo", key.attribute], ["Recuperação", key.recovery]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
+            <Picks label={t("magichant_tone")}>
+              {tones.map((x, i) => <Pick key={i} on={x === tone} onClick={() => setToneAt(i)}>{toneName(x)}</Pick>)}
+            </Picks>
+            <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3">
+              <p className="m-0 text-sm font-semibold">{toneName(tone)} em {key.name}</p>
+              <Md>{text}</Md>
+              {can && volKey !== "high" && <AllyPicker allies={allies} selected={ids} onChange={setIds} max={volKey === "low" ? 1 : undefined} self={{ img: player.info?.imgurl }} label="Aplicar em" />}
+              {can && (
+                <LiquidButton size="sm" className="self-end" disabled={useMp && mp < cost} title={useMp && mp < cost ? "PM insuficientes" : undefined} onClick={sing}>
+                  <Music2 className="size-4" /> Cantar verso · {cost} PM
+                </LiquidButton>
+              )}
+            </div>
+          </div>
+        )}
+      </SectionCard>
+    </div>
   );
 }
