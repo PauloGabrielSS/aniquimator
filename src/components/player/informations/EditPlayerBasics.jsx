@@ -17,9 +17,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
+import LevelInfo from "./LevelInfo";
 
-const MIN_LVL = 5;
-const MAX_LVL = 50;
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
 export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
@@ -126,7 +126,7 @@ function UnitInput({ value, onChange, unit, decimal, readOnly, placeholder, maxL
 }
 
 /** Nível em destaque: número grande dentro de um anel que enche com a EXP. */
-function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) {
+function LevelHero({ player, level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) {
   const R = 52;
   const C = 2 * Math.PI * R;
   const pct = level >= MAX_LVL ? 1 : Math.min(1, exp / 10);
@@ -134,6 +134,7 @@ function LevelHero({ level, exp, isEditMode, onChange, canLevelUp, onLevelUp }) 
     "grid size-10 place-items-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-30";
   return (
     <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-primary/50 bg-gradient-to-br from-primary/30 via-primary/10 to-primary/5 px-4 py-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
+      <LevelInfo player={player} className="absolute right-1.5 top-1.5" />
       <div className="flex items-center gap-4 sm:gap-6">
         {isEditMode && (
           <button type="button" aria-label="Diminuir nível" disabled={level <= MIN_LVL} onClick={() => onChange(-1)} className={step}>
@@ -263,6 +264,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
       <SectionCard icon={Trophy} title="Progresso e recursos" subtitle="Nível, experiência, zênites e pontos de Fabula">
         <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <LevelHero
+            player={player}
             level={player.lvl}
             exp={exp}
             isEditMode={isEditMode}

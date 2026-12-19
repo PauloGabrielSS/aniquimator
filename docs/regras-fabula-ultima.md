@@ -30,6 +30,7 @@
 | Arquivo | O que calcula |
 |---|---|
 | [`playerDerived.js`](../src/libs/playerDerived.js) | `derivePlayer(ficha)`: atributos atuais (cada condição tira um passo, ou seja 2 no dado; aumentos de -3 a +3 passos; limitado a d6–d12), Defesa, Def. Mágica, Iniciativa e PV/PM/PI máximos. Considera armadura, escudos, armas personalizadas, acessório, tecnosferas, peculiaridade, módulo de armadura do veículo, Esquiva e `modifiers`. O acessório equipado também soma aos máximos (`hpModifier`, `mpModifier`, `ipModifier`; `accessoryMax`), e `player-edit.jsx` recalcula `stats.*.max` quando isso muda. Devolve também a **decomposição** de cada valor, usada nas dicas ao passar o mouse |
+| [`levelGains.js`](../src/libs/levelGains.js) | O que cada nível dá (janela do "i" no cartão de nível, `LevelInfo.jsx`): opções de cada classe e o que melhora nos níveis 20, 30 e 40. Lê os textos dos poderes e feitiços da ficha; os bônus que só existem em código ficam em `BUILT_IN`, então atualize-o ao mudar uma dessas contas |
 | [`playerEquipment.js`](../src/libs/playerEquipment.js) | Equipamento em uso (inclusive Escudos Gêmeos e armas personalizadas), bônus de precisão e dano, `rollAttack` |
 | [`customWeaponForm.js`](../src/libs/customWeaponForm.js) | Forma ativa e bônus de defesa das armas personalizadas |
 | [`combat.js`](../src/libs/combat.js) | Combate contra NPCs: `damageAfterAffinity` (resistência, imunidade, absorção, guarda), `npcDefenses`, `beats` (acerto com crítico e falha crítica), dano de feitiço, número de turnos por posto, Pontos Ultima de vilão, rolagens de NPC |
