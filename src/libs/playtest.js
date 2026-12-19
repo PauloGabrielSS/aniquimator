@@ -71,11 +71,33 @@ export const SKILL_VARIANTS = [
   { of: "Theriomorphosis", skillName: "Theriomorphosis", maxLvl: 6, description: "TheriomorphosisVariant_desc", page: 40, label: "Teriomorfose de custo fixo", hint: "20 PV e um ataque livre junto da transformação" },
 ];
 
-/** Opções para uma habilidade da ficha: a do livro e as variantes dela. Vazio quando não há escolha. */
-export function variantsOf(skill, bookSkills) {
+/** O que a ficha já usa do material de teste (continua valendo mesmo com `player.playtest` desligado). */
+export function playtestInUse(player, t = (x) => x) {
+  const out = new Set();
+  const heroics = new Set(playtestHeroics.map((x) => x.name));
+  (player?.classes || []).forEach((c) => {
+    if (c.name === "Arcanist-Rework") out.add(t(c.name));
+    (c.skills || []).forEach((s) => {
+      const v = SKILL_VARIANTS.find((x) => x.description === s.description);
+      if (v) out.add(v.label || t(v.skillName));
+    });
+    if (heroics.has(c.heroic?.name)) out.add(c.heroic.name);
+  });
+  if (["weapons", "armor", "shields"].some((k) => (player?.[k] || []).some((x) => x?.rework || isReworkBase(x?.base)))) out.add("equipamento com regras revisadas");
+  return [...out];
+}
+
+/** Base de equipamento que só existe nas regras revisadas (exemplo: a túnica de combate). */
+export const isReworkBase = (base) => /\(rework\)/i.test(base?.name || "");
+
+/**
+ * Opções para uma habilidade da ficha: a do livro e as variantes dela. Vazio quando não há escolha.
+ * Com o playtest desligado, só quem já usa uma variante vê as opções: a dele e a volta para o livro.
+ */
+export function variantsOf(skill, bookSkills, playtest = true) {
   const now = SKILL_VARIANTS.find((v) => v.description === skill?.description);
   const of = now?.of || skill?.skillName;
-  const list = SKILL_VARIANTS.filter((v) => v.of === of);
+  const list = SKILL_VARIANTS.filter((v) => v.of === of && (playtest || v === now));
   const book = bookSkills?.find((s) => s.skillName === of);
   if (!list.length || !book) return [];
   return [{ ...book, book: true, hint: "Como está no livro" }, ...list].map((v) => ({ ...v, current: v.description === skill.description }));

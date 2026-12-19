@@ -367,6 +367,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
       />
       {/* Modals */}
       <GearEditor
+        playtest={!!player.playtest}
         kind="weapon"
         open={openNewWeapon}
         item={weapon}
@@ -382,6 +383,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onDelete={editCustomWeaponIndex !== null ? () => handleDeleteCustomWeapon(editCustomWeaponIndex) : undefined}
       />
       <GearEditor
+        playtest={!!player.playtest}
         kind="armor"
         open={openNewArmor}
         item={armor}
@@ -390,6 +392,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onDelete={editArmorIndex !== null ? () => handleDeleteArmor(editArmorIndex) : undefined}
       />
       <GearEditor
+        playtest={!!player.playtest}
         kind="shield"
         open={openNewShields}
         item={shields}
@@ -398,6 +401,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         onDelete={editShieldIndex !== null ? () => handleDeleteShield(editShieldIndex) : undefined}
       />
       <GearEditor
+        playtest={!!player.playtest}
         kind="accessory"
         open={openNewAccessory}
         item={accessory}

@@ -462,6 +462,7 @@ export default function EditPlayerClasses({
 
       <ClassPicker
         open={pickerOpen}
+        playtest={!!player.playtest}
         onOpenChange={setPickerOpen}
         owned={classes.map((c) => c.name.toLowerCase())}
         t={t}
@@ -497,6 +498,7 @@ export default function EditPlayerClasses({
                 handleDecreaseSkillLevel(index, skillIndex)
               }
               isEditMode={isEditMode}
+              playtest={!!player.playtest}
               editCompanion={(companion) => editCompanion(index, companion)}
               editClassName={(newClassName) =>
                 editClassName(index, newClassName)

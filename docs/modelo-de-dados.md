@@ -98,6 +98,7 @@ Campos principais:
 |---|---|
 | `uid`, `name`, `lvl`, `folder` | Dono, nome, nível (começa em 5) e pasta da galeria |
 | `palette` | Paleta da ficha (muda as cores enquanto ela está aberta) |
+| `playtest` | `true` libera o material de teste nos seletores da ficha (ausente = desligado) |
 | `info` | Identidade, tema, origem, descrição, idade/altura/peso, `bonds` (laços), `fabulapoints`, `exp`, `zenit`, `imgurl` |
 | `attributes` | `dexterity`, `insight`, `might`, `willpower` (dados 6/8/10/12) |
 | `stats` | `hp`, `mp`, `ip`, cada um `{ max, current }` |

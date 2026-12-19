@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import weapons from "../../../libs/weapons";
 import armorList from "../../../libs/armor";
+import { isReworkBase } from "../../../libs/playtest";
 import shieldList from "../../../libs/shields";
 import weaponCategories from "../../../libs/weaponCategories";
 import weaponQualities from "../../../routes/equip/weapons/qualities";
@@ -267,7 +268,9 @@ function initialState(kind, item, t) {
  * Janela única para criar/editar armas, armaduras, escudos e acessórios.
  * Mantém os mesmos campos salvos pelas janelas antigas.
  */
-export default function GearEditor({ kind, open, item, preset, onClose, onSave, onDelete }) {
+export default function GearEditor({ kind, open, item, preset, onClose, onSave, onDelete, playtest = false }) {
+  // Quem já tem a peça com as regras revisadas continua podendo desligá-las.
+  const showRework = playtest || !!item?.rework;
   const { t } = useTranslate();
   const meta = META[kind] || META.weapon;
   const [f, setF] = useState(() => initialState(kind, item, t));
@@ -422,7 +425,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
             <div className="min-w-0 space-y-5 p-5">
               {meta.bases && (
                 <Section title="Base" hint={kind === "weapon" ? "Ao trocar a base, tipo, mãos e atributos voltam ao padrão dela." : null}>
-                  <BasePicker kind={kind} bases={meta.bases} value={f.base} onPick={pickBase} t={t} />
+                  <BasePicker kind={kind} bases={meta.bases.filter((b) => playtest || !isReworkBase(b) || b.name === item?.base?.name)} value={f.base} onPick={pickBase} t={t} />
                 </Section>
               )}
 
@@ -479,7 +482,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
                         <Toggle checked={f.damageReworkBonus} onChange={(v) => set("damageReworkBonus", v)} label={`+${w.totalBonus} de dano`} hint="+2 a cada 1000 z de custo" />
                       )}
                       <Toggle checked={f.martial} onChange={(v) => set("martial", v)} label="Marcial" hint="Exige a habilidade para usar sem penalidade." />
-                      <Toggle checked={f.rework} onChange={(v) => set("rework", v)} label="Regras revisadas" hint="Usa as regras de rework para os bônus." />
+                      {showRework && <Toggle checked={f.rework} onChange={(v) => set("rework", v)} label="Regras revisadas" hint="Playtest: muda os bônus de precisão e dano." />}
                     </div>
                   </Section>
                 </>
@@ -488,7 +491,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
               {(kind === "armor" || kind === "shield") && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Toggle checked={f.martial} onChange={(v) => set("martial", v)} label="Marcial" hint="Normalmente vem da base." />
-                  <Toggle checked={f.rework} onChange={(v) => set("rework", v)} label="Regras revisadas" />
+                  {showRework && <Toggle checked={f.rework} onChange={(v) => set("rework", v)} label="Regras revisadas" hint="Playtest" />}
                 </div>
               )}
 

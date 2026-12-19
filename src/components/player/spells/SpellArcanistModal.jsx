@@ -24,6 +24,7 @@ export default function SpellArcanistModal({
   onDelete,
   spell,
   isRework,
+  playtest = false,
 }) {
   const { t } = useTranslate();
   const [editedSpell, setEditedSpell] = useState(spell || {});
@@ -39,9 +40,9 @@ export default function SpellArcanistModal({
   // Os Arcanos com pulso são do Arcanista revisado; para ele, vêm primeiro. Os outros pedem um pulso inventado.
   const options = useMemo(() => {
     const withPulse = arcanaCatalog.filter((a) => a.pulseDesc);
-    const others = arcanaCatalog.filter((a) => !a.pulseDesc);
+    const others = arcanaCatalog.filter((a) => !a.pulseDesc && (playtest || isRework || a.book !== "playtest"));
     return isRework ? [...withPulse, ...others] : others;
-  }, [isRework]);
+  }, [isRework, playtest]);
 
   // Preenche os campos com um Arcano dos livros (resumo das regras).
   const loadFromBook = (arcanum) => {

@@ -24,6 +24,7 @@ import { Stepper } from "../../components/npc/forms/NpcBasicsForm";
 import MaterialGenerator, { selectCls } from "../../components/gm/MaterialGenerator";
 import { Markdown } from "../../components/shell/MarkdownField";
 import { OPTIONAL_RULES, PLAYTEST_LABEL } from "../../libs/playtest";
+import PlaytestSwitch, { usePlaytestTools } from "@/components/shell/PlaytestSwitch";
 import rareItems, { RARE_KINDS, rareSource } from "../../libs/rareItems";
 import {
   DAMAGE_TIERS, DANGERS, DANGER_CLOCKS, DISCOVERIES, DUNGEON, ENEMY_POWERS, QUALITY_ORIGINS, THREATS, TRANSPORTS, TRICK_THEN, TRICK_WHEN,
@@ -315,11 +316,13 @@ function Ideas() {
 
 /** Regras opcionais do material de teste: a mesa decide quais usar. */
 function OptionalRules() {
+  const [on, setOn] = usePlaytestTools();
   const groups = [...new Set(OPTIONAL_RULES.map((r) => r[1]))];
   return (
     <div className="flex flex-col gap-4">
       <p className="m-0 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm"><b>{PLAYTEST_LABEL}.</b> Regras ainda em teste. Use só as que a mesa inteira aceitar. O site não muda nenhuma conta por causa delas.</p>
-      {groups.map((g) => (
+      <PlaytestSwitch on={on} onChange={setOn} />
+      {on && groups.map((g) => (
         <section key={g}>
           <h2 className="m-0 mb-2 text-sm font-semibold">{g}</h2>
           <ul className="m-0 grid grid-cols-1 items-start gap-2 p-0 md:grid-cols-2">

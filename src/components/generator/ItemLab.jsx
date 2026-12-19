@@ -21,6 +21,7 @@ import CustomWeaponEditor from "../player/equipment/customWeapons/CustomWeaponEd
 import SpellArcanist from "../player/spells/SpellArcanist";
 import SpellArcanistModal from "../player/spells/SpellArcanistModal";
 import { Markdown } from "../shell/MarkdownField";
+import PlaytestSwitch, { usePlaytestTools } from "../shell/PlaytestSwitch";
 
 const GEAR = ["weapon", "custom", "armor", "shield", "accessory"];
 const NEW_ARCANUM = { name: "Novo Arcano", domain: "", description: "", domainDesc: "", merge: "", mergeDesc: "", dismiss: "", dismissDesc: "", showInPlayerSheet: true };
@@ -195,6 +196,7 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
   };
   const del = (c) => creations.remove(c.id, nameOf(c.what, c.item, t));
   // Um editor por tipo de item: trocar o tipo com a janela montada misturaria o estado de um com o do outro.
+  const [playtest, setPlaytest] = usePlaytestTools();
   const arcanum = useMemo(() => edit?.entry?.item || (edit?.rework ? { ...NEW_ARCANUM, spellType: "arcanist-rework", pulse: "", pulseDesc: "" } : { ...NEW_ARCANUM, spellType: "arcanist" }), [edit]);
 
   return (
@@ -213,7 +215,7 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
         {arcana ? (
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setEdit({ what: "arcanum" })}><Plus /> Novo Arcano</Button>
-            <Button variant="outline" onClick={() => setEdit({ what: "arcanum", rework: true })}><Plus /> Novo Arcano com Pulso</Button>
+            {playtest && <Button variant="outline" onClick={() => setEdit({ what: "arcanum", rework: true })}><Plus /> Novo Arcano com Pulso</Button>}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -228,6 +230,7 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
             })}
           </div>
         )}
+        <PlaytestSwitch className="mt-3" on={playtest} onChange={setPlaytest} />
       </SectionCard>
 
       <SectionCard icon={Download} title="Suas criações" subtitle={creations.loading ? "Carregando…" : all.length ? `${all.length} guardada${all.length === 1 ? "" : "s"} · só você vê` : "O que você criar fica guardado aqui"}>
@@ -249,11 +252,11 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
       </SectionCard>
 
       {!arcana && GEAR.filter((k) => k !== "custom").map((k) => (
-        <GearEditor key={k} kind={k} open={edit?.what === k} item={(edit?.what === k && edit.entry?.item) || null} preset={edit?.preset} onClose={close} onSave={save} />
+        <GearEditor key={k} playtest={playtest} kind={k} open={edit?.what === k} item={(edit?.what === k && edit.entry?.item) || null} preset={edit?.preset} onClose={close} onSave={save} />
       ))}
       <CustomWeaponEditor open={edit?.what === "custom"} item={edit?.entry?.item || null} onClose={close} onSave={save} />
       {edit?.what === "arcanum" && (
-        <SpellArcanistModal open onClose={close} spell={arcanum} isRework={arcanum.spellType === "arcanist-rework"} onSave={(_i, item) => save(item)} onDelete={() => { if (edit.entry) del(edit.entry); close(); }} />
+        <SpellArcanistModal open playtest={playtest} onClose={close} spell={arcanum} isRework={arcanum.spellType === "arcanist-rework"} onSave={(_i, item) => save(item)} onDelete={() => { if (edit.entry) del(edit.entry); close(); }} />
       )}
       <SendDialog target={send} onClose={() => setSend(null)} user={creations.user} />
     </div>

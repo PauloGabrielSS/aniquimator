@@ -1921,6 +1921,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={handleDeleteSpell}
         spell={{ ...spellBeingEdited, index: editingSpellIndex }}
         isRework={spellBeingEdited?.spellType === "arcanist-rework"}
+        playtest={!!player.playtest}
       />
       <SpellTinkererAlchemyRankModal
         open={openAlchemyRankModal}

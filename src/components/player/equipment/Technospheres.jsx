@@ -28,13 +28,13 @@ const hosts = (player) => [
   ...(player.armor || []).map((x, i) => ({ x, i, list: "armor", kind: "armor" })),
 ];
 
-function MnemoEditor({ sphere, onClose, onSave, t }) {
+function MnemoEditor({ sphere, onClose, onSave, playtest, t }) {
   const [m, setM] = useState(sphere);
   const lvl = mnemoLevel(m);
   const skills = sphereSkills(m.className);
   const lv = (s) => m.skills.find((x) => x.skillName === s)?.lvl || 0;
   const setLv = (s, n) => setM((o) => ({ ...o, skills: [...o.skills.filter((x) => x.skillName !== s), ...(n > 0 ? [{ skillName: s, lvl: n }] : [])] }));
-  const heroics = heroicSkills.filter((h) => !h.classes?.length || h.classes.includes(m.className));
+  const heroics = heroicSkills.filter((h) => (playtest || h.book !== "playtest" || h.name === m.heroic) && (!h.classes?.length || h.classes.includes(m.className)));
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw flex max-h-[90vh] flex-col gap-4 sm:max-w-lg">
@@ -254,7 +254,7 @@ export default function Technospheres({ player, setPlayer, isEditMode }) {
         )}
       </SectionCard>
       <HoploPicker open={picking} onOpenChange={setPicking} onAdd={(key) => set((o) => ({ hoplo: [...(o.hoplo || []), { id: uid(), key, at: null }] }))} />
-      {editing && <MnemoEditor key={editing.id} sphere={editing} t={t} onClose={() => setEditing(null)} onSave={(m) => { set((o) => ({ mnemo: (o.mnemo || []).some((x) => x.id === m.id) ? o.mnemo.map((x) => (x.id === m.id ? { ...m, at: x.at } : x)) : [...(o.mnemo || []), m] })); setEditing(null); }} />}
+      {editing && <MnemoEditor playtest={!!player.playtest} key={editing.id} sphere={editing} t={t} onClose={() => setEditing(null)} onSave={(m) => { set((o) => ({ mnemo: (o.mnemo || []).some((x) => x.id === m.id) ? o.mnemo.map((x) => (x.id === m.id ? { ...m, at: x.at } : x)) : [...(o.mnemo || []), m] })); setEditing(null); }} />}
     </div>
   );
 }

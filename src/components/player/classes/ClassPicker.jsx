@@ -20,18 +20,19 @@ function quickBenefits(b = {}) {
 }
 
 /** Janela para escolher uma classe: busca, filtro por livro e um resumo dos benefícios de cada uma. */
-export default function ClassPicker({ open, onOpenChange, owned, onPick, t }) {
+export default function ClassPicker({ open, onOpenChange, owned, onPick, playtest = false, t }) {
   const [query, setQuery] = useState("");
   const [book, setBook] = useState("all");
 
+  const all = useMemo(() => classList.filter((c) => playtest || c.book !== "rework"), [playtest]);
   const books = useMemo(() => {
-    const set = [...new Set(classList.map((c) => c.book))];
+    const set = [...new Set(all.map((c) => c.book))];
     return set.sort((a, b) => BOOK_ORDER.indexOf(a) - BOOK_ORDER.indexOf(b));
-  }, []);
+  }, [all]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return classList
+    return all
       .filter((c) => book === "all" || c.book === book)
       .filter((c) => !q || (t(c.name) || c.name).toLowerCase().includes(q))
       .sort((a, b) => {
@@ -39,7 +40,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, t }) {
         if (b.name === "Blank Class") return -1;
         return (t(a.name) || "").localeCompare(t(b.name) || "", "pt-BR");
       });
-  }, [query, book, t]);
+  }, [all, query, book, t]);
 
   return (
     <Dialog

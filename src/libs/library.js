@@ -137,11 +137,14 @@ export function buildLibrary(t) {
   return out.sort((a, b) => a.nameKey.replace(/^\W+/, "").localeCompare(b.nameKey.replace(/^\W+/, ""), "pt-BR"));
 }
 
+/** Só existe no material de teste: aparece apenas com esse livro escolhido. */
+const onlyPlaytest = (e) => e.at.every((a) => a.book === "playtest");
+
 /** Busca por todas as palavras; nome que começa com o termo vem primeiro. */
 export function searchLibrary(list, { q = "", kind = "all", book = "all" }) {
   const words = norm(q).split(/\s+/).filter(Boolean);
   const whole = words.join(" ");
-  const hits = list.filter((e) => (kind === "all" || e.kind === kind) && (book === "all" || e.at.some((a) => a.book === book)) && words.every((w) => e.search.includes(w)));
+  const hits = list.filter((e) => (kind === "all" || e.kind === kind) && (book === "all" ? !onlyPlaytest(e) : e.at.some((a) => a.book === book)) && words.every((w) => e.search.includes(w)));
   if (!words.length) return hits;
   const rank = (e) => (e.nameKey === whole ? 0 : e.nameKey.startsWith(whole) ? 1 : e.nameKey.includes(whole) ? 2 : words.every((w) => e.nameKey.includes(w)) ? 3 : 4);
   return hits.map((e) => [rank(e), e]).sort((a, b) => a[0] - b[0]).map(([, e]) => e);

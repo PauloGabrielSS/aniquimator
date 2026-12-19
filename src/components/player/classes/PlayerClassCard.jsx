@@ -76,7 +76,8 @@ export default function PlayerClassCard({
   editHeroic,
   onUseBook,
   userId,
-  isHomebrew
+  isHomebrew,
+  playtest = false,
 }) {
   const { t } = useTranslate();
   const theme = useTheme();
@@ -616,7 +617,7 @@ export default function PlayerClassCard({
                 onIncrease={() => onIncreaseSkillLevel(index)}
                 onDecrease={() => onDecreaseSkillLevel(index)}
                 onEdit={() => handleEditSkill(index)}
-                variants={bookClass ? variantsOf(skill, bookClass.skills) : []}
+                variants={bookClass ? variantsOf(skill, bookClass.skills, playtest) : []}
                 onVariant={(v) => onEditSkill(classItem.name, index, v.skillName, v.maxLvl, v.description, v.specialSkill || "")}
                 t={t}
               />
@@ -776,7 +777,7 @@ export default function PlayerClassCard({
         }}
         onSave={handleSaveSpellClasses}
         onSpellClassChange={handleSpellClassChange}
-        spellClassesList={spellClasses}
+        spellClassesList={spellClasses.filter((x) => playtest || x !== "arcanist-rework" || (benefits.spellClasses || []).includes(x))}
         selectedSpellClasses={benefits.spellClasses}
       />
       {/* Edit Heroic Skill Modal */}
@@ -787,6 +788,7 @@ export default function PlayerClassCard({
         heroic={heroic}
         setHeroic={setHeroic}
         classKey={classItem.name}
+        playtest={playtest}
         masteredClasses={(allClasses || [])
           .filter((c) => c.lvl >= 10)
           .map((c) => c.name)}

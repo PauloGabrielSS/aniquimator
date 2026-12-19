@@ -37,6 +37,7 @@ import EditPlayerNotes from "../../components/player/informations/EditPlayerNote
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
 import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
+import EditPlayerSettings from "../../components/player/informations/EditPlayerSettings";
 import EditPlayerAffinities from "../../components/player/stats/EditPlayerAffinities";
 import EditPlayerAttributes from "../../components/player/stats/EditPlayerAttributes";
 import EditPlayerStats from "../../components/player/stats/EditPlayerStats";
@@ -608,6 +609,8 @@ export default function PlayerEdit() {
             setPlayer={setPlayerTemp}
             isEditMode={canEdit}
           />
+          <div style={{ height: 12 }} />
+          <EditPlayerSettings player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         </>
         )}
         {openTab === 2 && (

@@ -40,6 +40,7 @@ export default function EditHeroicSkillModal({
   setHeroic,
   classKey,
   masteredClasses = [],
+  playtest = false,
 }) {
   const { t } = useTranslate();
   const [onlyAvailable, setOnlyAvailable] = useState(true);
@@ -49,15 +50,18 @@ export default function EditHeroicSkillModal({
     [classKey, masteredClasses]
   );
 
+  // Playtest desligado: some da lista, menos o que a ficha já tem.
+  const catalog = useMemo(() => heroicSkills.filter((s) => playtest || s.book !== "playtest" || s.name === heroic.name), [playtest, heroic.name]);
+
   const options = useMemo(() => {
     const available = (s) => mastered.some((c) => isHeroicForClass(s, c)) || !s.classes.length;
-    const list = onlyAvailable && mastered.length ? heroicSkills.filter(available) : heroicSkills;
+    const list = onlyAvailable && mastered.length ? catalog.filter(available) : catalog;
     // Primeiro os desta classe, depois os gerais, depois o resto (por livro).
     const rank = (s) => (needsClass(s, classKey) ? 0 : !s.classes.length ? 1 : 2);
     return [...list].sort(
       (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "pt-BR")
     );
-  }, [onlyAvailable, mastered, classKey]);
+  }, [catalog, onlyAvailable, mastered, classKey]);
 
   const group = (s) =>
     needsClass(s, classKey)
@@ -98,7 +102,7 @@ export default function EditHeroicSkillModal({
       <DialogContent>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            {heroicSkills.length} poderes heroicos dos livros e do material de teste. Escolha um para preencher a ficha.
+            {catalog.length} poderes heroicos dos livros{playtest ? " e do material de teste" : ""}. Escolha um para preencher a ficha.
           </Typography>
           <FormControlLabel
             control={<Switch size="small" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />}
