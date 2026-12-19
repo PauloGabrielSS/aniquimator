@@ -1,0 +1,167 @@
+# Grupos (mesas)
+
+Grupos só existem no modo nuvem. O servidor está em [`server/src/groups.js`](../server/src/groups.js) e nas rotas `/api/groups` de [`app.js`](../server/src/app.js). No site, as chamadas ficam em [`src/local-db/groups.js`](../src/local-db/groups.js) e as telas em [`src/routes/groups/`](../src/routes/groups).
+
+## Papéis
+
+- Quem cria o grupo é o **mestre** (`groups.owner_uid` e `group_members.role = 'master'`). Os outros são **jogadores** (`player`).
+- O mestre pode passar o posto a outro membro (`/transfer`). Ele não pode sair do próprio grupo: para encerrar, exclui o grupo.
+- O mestre nunca é limitado pelas funções do grupo. Cada pessoa sempre vê os próprios personagens por inteiro.
+
+## Entrar no grupo
+
+| Forma | Como funciona |
+|---|---|
+| Código / link | `invite_code` de 8 caracteres (mostrado como `ABCD-EF23`). O link é `/#/join/<código>`. O mestre pode gerar um código novo, o que invalida o antigo |
+| E-mail | Se já existe conta com o e-mail, a pessoa entra direto. Senão, fica um convite em `group_invites`, aceito automaticamente no primeiro login com aquele e-mail |
+
+Limites: 30 grupos criados por pessoa, 40 membros e 40 convites pendentes por grupo.
+
+## Colocar personagens no grupo
+
+Uma ficha entra no grupo quando o dono põe o id do grupo no campo `groups` da ficha (diálogo em [`GroupPage.tsx`](../src/routes/groups/GroupPage.tsx)). A API:
+
+- aceita só grupos de que o dono participa (`withValidGroups`);
+- tira o grupo das fichas quando a pessoa sai ou o grupo é excluído (`unshareGroup`);
+- deixa o dono ou o mestre tirarem uma ficha (`/characters/:id/remove`), o que também apaga os efeitos sobre ela.
+
+`groupHidden: true` mantém a ficha no grupo, mas escondida dos outros jogadores. O dono e o mestre continuam vendo.
+
+## Quem vê o quê
+
+| Dado | Dono da ficha | Mestre | Outros jogadores |
+|---|---|---|---|
+| Ficha completa | Sim | Sim (abre e acompanha, mas não edita) | Não |
+| Resumo no grupo (nome, retrato) | Sim | Sim | Sim, se a ficha não estiver oculta |
+| Nível, classes, perfil físico | Sim | Sim | Conforme `showLevels`, `showClasses`, `showProfile` |
+| Nível de cada classe | Sim | Sim | Não |
+| Ícones de condição e efeitos em si | Sim | Sim | Sim, salvo se `hideStatuses` |
+| PV, PM e PI | Sim | Sim | Só com `showVitals` |
+| Efeitos aplicados no grupo | Sim | Sim | Todos com `showEffects`; senão, só os que envolvem a pessoa |
+| Presença e "visto por último" | — | Sim | Com `showPresence` |
+| Código de convite, e-mails, webhook | — | Sim | Não |
+
+O filtro dos jogadores é `limitForPlayer` em [`features.js`](../server/src/features.js). O resumo de estado (ícones e PV/PM/PI) sai de `statesOf` em `app.js`, a partir de `charstate.js`.
+
+## Funções que o mestre liga e desliga
+
+`FEATURE_DEFAULTS` em [`server/src/features.js`](../server/src/features.js). A tela é [`GroupFeatures.tsx`](../src/routes/groups/GroupFeatures.tsx), que usa as mesmas chaves.
+
+| Chave | Padrão | Efeito |
+|---|---|---|
+| `showLevels` | ligado | Nível dos personagens dos outros |
+| `showClasses` | ligado | Classes dos outros |
+| `showProfile` | ligado | Identidade, idade, altura e peso |
+| `showVitals` | **desligado** | PV, PM e PI dos outros |
+| `showEffects` | ligado | Lista "Efeitos ativos na mesa" |
+| `showPresence` | ligado | Quem está online, e quem está com uma ficha aberta |
+| `tableChat` | ligado | Chat da mesa |
+| `privateChat` | ligado | Conversas particulares entre jogadores (com o mestre sempre pode) |
+| `applyEffects` | ligado | Aplicar efeitos em personagens dos outros |
+| `giveItems` / `giveZenit` | ligado | Ofertas de itens / zênites |
+| `discordRolls` | ligado | Mandar rolagens para o Discord do grupo |
+
+O grupo guarda só as chaves alteradas. Para criar uma função nova: acrescente a chave em `FEATURE_DEFAULTS`, aplique a regra na rota ou em `limitForPlayer` e inclua a opção em `GroupFeatures.tsx`. No site, `groupAllows(group, key)` verifica uma função.
+
+## Efeitos entre personagens
+
+Um membro aplica um efeito (título, texto, duração) num personagem do grupo. Os efeitos ficam na lista `groups.effects` (até 60) e aparecem na ficha do alvo ([`ReceivedEffects`](../src/components/player/playerSheet/ReceivedEffects.jsx)) e no cartão do grupo. Podem remover: quem aplicou, o dono do alvo ou o mestre.
+
+Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na própria ficha (`selfEffects`, e símbolos e danças ativos em `classes[].spells`) e viram ícones pelo `charstate`.
+
+## Momentos
+
+O mestre marca **fim da cena**, **descanso** ou **fim da sessão** (`POST /api/groups/:id/moment`):
+
+1. A API grava a hora em `groups.moments[kind]` e tira da lista do grupo os efeitos cuja duração acaba nesse momento (`endsAt` em [`server/src/moments.js`](../server/src/moments.js)).
+2. Cada ficha se ajusta **no aparelho do dono**. `useGroupMoments` ([`MomentBar.jsx`](../src/components/player/playerSheet/MomentBar.jsx)) compara `groups.moments` com `ficha.momentsDone[grupo]` e aplica o que é novo com `applyMoment` ([`src/libs/moments.js`](../src/libs/moments.js)): libera usos limitados (`uses`), encerra danças, formas e outros estados de cena, e limpa efeitos em si que acabaram. O dono recebe um aviso.
+
+A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs/moments.js`). Mudou uma, mude a outra. A versão do site também trata o "novo turno", que é só local.
+
+## Chat
+
+- Conversa da mesa (`to_uid` NULL) e conversas particulares entre dois membros.
+- A tela cheia fica em [`GroupChat.tsx`](../src/routes/groups/GroupChat.tsx). Os mini chats no rodapé ([`ChatDock.tsx`](../src/components/shell/ChatDock.tsx)) aparecem em qualquer página, e o sino ([`NotificationBell.tsx`](../src/components/shell/NotificationBell.tsx)) mostra as não lidas de todos os grupos.
+- **Avisos em pop-up:** [`Alerts.tsx`](../src/components/shell/Alerts.tsx) e [`alertStore.ts`](../src/components/shell/alertStore.ts) mostram até 3 avisos temporários (mensagens, pedidos, efeitos, presentes, links, membros novos). Tocar abre o assunto.
+- "Lido até" fica só no aparelho (`chatLastRead`/`markChatRead`).
+- Com o chat desligado pelo mestre, a API devolve listas vazias e recusa envios. O mestre e as conversas com o mestre nunca são bloqueados.
+
+## Ofertas de itens e zênites
+
+```mermaid
+sequenceDiagram
+  participant A as Ficha de quem dá
+  participant API
+  participant B as Ficha de quem recebe
+
+  A->>A: tira o item (ou os zênites) da ficha
+  A->>API: POST /api/groups/:id/offers
+  Note over API: item_offers.status = pending
+  B->>API: GET /api/offers?charId= (a cada 30 s)
+  alt zênites
+    B->>API: accept (automático)
+    B->>B: soma os zênites
+  else item aceito
+    B->>API: accept
+    B->>B: põe o item na ficha
+  else item recusado
+    B->>API: decline
+    A->>API: GET /api/offers (vê "declined")
+    A->>API: returned
+    A->>A: o item volta para a ficha
+  end
+```
+
+O mestre também pode entregar uma **recompensa** (oferta sem personagem de origem), por exemplo pelo resumo do combate. Presentes pendentes viram aviso em pop-up.
+
+A API só guarda o registro e o estado da oferta. **As fichas são alteradas pelos donos, no próprio aparelho**, porque só o dono grava a própria ficha. A transição de estado é atômica (`UPDATE … WHERE status = <esperado>`), então uma oferta não é aceita duas vezes. Código no site: [`Transfers.jsx`](../src/components/player/equipment/Transfers.jsx) (`useAutoOffers`, `OffersPanel`) e [`local-db/offers.js`](../src/local-db/offers.js).
+
+## Rolagens no Discord
+
+`shareRoll` no site manda a rolagem para `POST /api/groups/:id/roll`. A API:
+
+- se o grupo tem o bot vinculado, põe a rolagem na fila do bot (`bot.enqueue`), que a entrega no próximo `/api/bot/poll`;
+- se tem webhook, publica direto no Discord como embed (crítico em âmbar, falha crítica em vermelho).
+
+A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vinculada, o `discordId`.
+
+## Combate da mesa
+
+O mestre abre um encontro do simulador para os jogadores de um grupo acompanharem ao vivo e mandarem ações.
+
+```mermaid
+sequenceDiagram
+  participant M as Mestre (combatSimulator)
+  participant API
+  participant J as Jogador (BattlePage / BattleInbox)
+
+  M->>API: PUT /battle { encounterId, battle, open: true }
+  Note over M,API: battleSnapshot: só NPCs visíveis, relógios públicos,<br/>PV só com showHp, sem PM/notas/Pontos Ultima
+  loop a cada 3 s
+    J->>API: GET /battle?v=<versão>
+    API-->>J: { battle, v } ou { same: true }
+  end
+  J->>API: POST /battle/actions { kind: attack, targets, total, damage, type, vs }
+  M->>API: POST /battle/actions/:id { status: done, results }
+  API-->>J: só "acertou"/"errou" por alvo
+  M->>API: POST /battle/hits { charIds, mode: damage, amount, type, conds }
+  J->>API: POST /battle/hits/:id { status: accepted, taken }
+  J->>J: aplica na ficha (só o dono grava)
+  M->>API: DELETE /battle?encounter=<id>
+```
+
+- **O que os jogadores veem** é montado no aparelho do mestre por `battleSnapshot` ([`src/libs/liveBattle.js`](../src/libs/liveBattle.js)) e conferido campo a campo pela API (`cleanBattle` em [`server/src/battles.js`](../server/src/battles.js)). NPC escondido não sai do aparelho do mestre. O estado de saúde aparece como Ileso, Ferido, Em crise ou Caído. PV exatos só com `showHp`.
+- **Um combate por grupo.** Abrir outro encontro com `open: true` toma o lugar. Um `PUT` sem `open` de um encontro que não é o atual é recusado (409), o que impede dois aparelhos do mestre de brigarem.
+- **Ações dos jogadores** (`attack`, `spell`, `note`, `turn`): até 8 pendentes por pessoa. Um `ref` igual substitui o pedido anterior que ainda espera (re-rolagem). O jogador só fica sabendo se acertou: o dano final revelaria as afinidades do NPC.
+- **Golpes do mestre** (`damage`, `heal`, `mploss`, `mpgain`, mais condições): cada dono aceita ou recusa no próprio aparelho. Ao aceitar, a ficha muda ali ([`BattleInbox.jsx`](../src/components/battle/BattleInbox.jsx)).
+- **Vez e fim de turno:** o mestre marca de quem é a vez. O jogador recebe aviso quando chega a vez de um personagem seu, e "fim de turno" marca o personagem como já agiu.
+- **Persistência:** o combate fica em memória e em `groups.battle`, para sobreviver a um reinício da API. Fica guardado o histórico das 60 ações e 60 golpes mais recentes, sem nunca descartar pendentes. Some sozinho depois de 12 h sem uso.
+- **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador.
+
+Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/BattlePage.jsx`](../src/routes/battle/BattlePage.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
+
+## Presença e quem está na ficha
+
+- O aparelho bate em `/api/presence` a cada 25 s com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s, a API considera offline.
+- `GET /api/groups/:id/presence` (a cada 12 s na página do grupo) devolve presença, "visto por último" e o estado dos personagens.
+- Com uma ficha que está em grupo aberta, o aparelho bate em `/api/views/:ficha` a cada 10 s. A resposta lista quem mais está vendo, só entre pessoas de um grupo em comum e respeitando `showPresence`.

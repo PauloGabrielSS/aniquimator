@@ -1,6 +1,9 @@
 # Aniquimator
 
-Ferramenta para jogar Fabula Ultima em grupo: fichas de personagem, adversários, combates, itens e dados, com **auto-save a cada alteração** e dois modos de armazenamento:
+Ferramenta para jogar Fabula Ultima em grupo: fichas de personagem, adversários (NPCs), combates, itens e dados, com **auto-save a cada alteração** e dois modos de armazenamento.
+
+No modo nuvem, a pessoa também pode formar **grupos (mesas)**: o mestre vê as fichas colocadas no grupo, liga e desliga funções, marca momentos (fim da cena, descanso, fim da sessão), abre o **combate para a mesa** e todos usam o chat e enviam itens e zênites uns aos outros. No modo local, só ficam as fichas, NPCs, encontros e dados.
+
 
 | Modo | Quando | Onde ficam as fichas | Login |
 |---|---|---|---|
@@ -21,7 +24,7 @@ O menu ☰ tem:
 
 ## App para Windows
 
-Fica na pasta [`desktop/`](desktop/README.md) e é baixado pela página *Baixar para Windows* do site.
+Fica na pasta [`desktop/`](desktop/README.md) e é baixado pela página *Baixar para Windows* do site. Abre o site publicado numa janela própria, atualiza sozinho, mostra o Discord Rich Presence e faz o login pelo navegador. Detalhes em [docs/desktop.md](docs/desktop.md).
 
 ---
 
@@ -81,27 +84,33 @@ cd server
 npm install
 DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require NEON_AUTH_URL=https://...neonauth.../neondb/auth ALLOWED_EMAILS=eu@gmail.com \
 SESSION_SECRET=um-segredo-com-mais-de-16-letras npm start
-npm test
+npm test                     # testes da API (não precisam de banco)
 
 # Site usando a API local
 VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=https://...neonauth.../neondb/auth npm start
 ```
 
+A documentação técnica completa está em [`docs/`](docs/README.md): arquitetura, dados e sincronização, API, autenticação, grupos, frontend, regras de Fabula Ultima, app para Windows e deploy.
+
 ### Organização do código
 
 | Arquivo | Função |
 |---|---|
-| `server/src/` | API: confere o login do Neon Auth, sessão, fichas (com dono), sincronização, importação e exportação |
+| `server/src/` | API: login do Neon Auth, sessão, fichas (com dono), sincronização, grupos, chat, ofertas, combate da mesa, importação e exportação |
 | `src/local-db/firestore.js` | A mesma API do Firebase que as telas já usavam, sobre o motor escolhido |
 | `src/local-db/engine-cloud.js` | Modo nuvem: cópia em memória, fila de envio persistente, sincronização a cada 5 s |
 | `src/local-db/engine-local.js` | Modo local: SQLite (sql.js) no IndexedDB |
 | `src/local-db/backup.js` | Exportar e importar `.sqlite` |
 | `src/components/auth/LoginGate.jsx` | Tela de entrada: Google, Discord ou e-mail e senha |
 | `src/hooks/useAutoSave.js` | Auto-save das fichas de personagem e NPC |
+| `src/libs/` | Catálogos e contas de Fabula Ultima (classes, feitiços, equipamento) |
+| `desktop/` | App Electron para Windows |
 
-Regras da API:
-- Todos do grupo **leem** tudo: fichas compartilhadas, compêndio e rolagens.
+Regras de acesso da API (detalhes em [docs/api.md](docs/api.md)):
 - Cada pessoa só **altera e apaga** o que é seu.
+- Fichas e NPCs são vistos pelo dono e pelo mestre dos grupos em que foram colocados. Os outros membros do grupo veem só um resumo, conforme as funções ligadas pelo mestre.
+- NPCs publicados (compêndio) são vistos por todos.
+- Encontros, rolagens preparadas, pastas e ferramentas do mestre são só do dono.
 
 ---
 

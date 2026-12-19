@@ -1,0 +1,95 @@
+# App para Windows (`desktop/`)
+
+App Electron que abre o site publicado numa janela própria. **O conteúdo é sempre o do site:** o app não empacota o frontend. Uma mudança no site chega ao app sem nova versão. Só mudanças na janela, na atualização, no Discord ou no login exigem lançar o app de novo.
+
+## Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| [`src/main.cjs`](../desktop/src/main.cjs) | Processo principal: janela, preferências, atualização, Discord, link `aniquimator://`, IPC com o site, modo `--smoke-test` |
+| [`src/preload.cjs`](../desktop/src/preload.cjs) | Ponte mínima exposta ao site como `window.aniqDesktop` |
+| [`src/login.cjs`](../desktop/src/login.cjs) | Login pelo navegador (segredo + desafio, link de volta) |
+| [`src/discord.cjs`](../desktop/src/discord.cjs) | Discord Rich Presence pelo canal local do Discord (named pipe), sem dependências |
+| [`src/offline.html`](../desktop/src/offline.html) | Página mostrada quando o site não carrega; tenta de novo a cada 15 s |
+| [`test/desktop.test.cjs`](../desktop/test/desktop.test.cjs) | Testes com `node --test` (decodificação do Discord, limites da atividade, login, links) |
+| `build/icon.png` | Ícone do instalador |
+
+## Segurança da janela
+
+- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`: o site não tem acesso ao Node.
+- Só a origem do site (`SITE`) navega dentro da janela. Outros links abrem no navegador padrão (somente `http`, `https` e `mailto`). Janelas novas e `<webview>` são bloqueadas.
+- O IPC só aceita mensagens do quadro principal com a origem do site (`trusted`).
+- Permissões liberadas para o site: área de transferência, notificações e tela cheia.
+- Fusíveis do Electron no build: sem `runAsNode`, sem `NODE_OPTIONS`, sem `--inspect`, com integridade do ASAR e cookies criptografados.
+
+## Ponte com o site
+
+`window.aniqDesktop` ([`preload.cjs`](../desktop/src/preload.cjs)):
+
+| Membro | Uso |
+|---|---|
+| `version` | Versão do app |
+| `login()` / `onLogin(fn)` | Abre o login no navegador / recebe `{ code, verifier }` quando o link volta |
+| `getState()` / `onState(fn)` | `{ version, settings, discord, update }` ao vivo |
+| `setSettings(patch)` | `discord` e `discordName` (mostrar ou não nomes no Discord) |
+| `setActivity(a)` | Atividade do Discord: `{ details, state, image, imageText }` |
+| `checkUpdate()` / `installUpdate()` | Procura atualização / instala a já baixada (fecha e reabre) |
+
+No site, `src/lib/desktop.ts` tipa essa ponte e `src/lib/useDesktopState.ts` a transforma em hook.
+
+## Preferências
+
+`preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, tamanho e posição da janela, `maximized` e `readyVersion` (versão já baixada à espera de instalação).
+
+## Atualização automática
+
+`electron-updater` com o provedor GitHub (`PauloGabrielSS/aniquimator`, Releases):
+
+- Procura ao abrir e a cada 4 horas. Baixa sozinho e instala ao fechar o app (`autoInstallOnAppQuit`).
+- Se uma versão já baixada não foi instalada (o PC foi desligado com o app aberto, por exemplo), o app instala ao abrir. Isso acontece uma vez só, para não entrar em repetição.
+- Os estados (`dev`, `idle`, `checking`, `latest`, `downloading`, `ready`, `error`) aparecem no site, em Configurações do app.
+
+## Discord Rich Presence
+
+- O Application ID **não fica no app**: vem de [`public/desktop.json`](../public/desktop.json) do site (`discordClientId`). Trocar o ID não exige versão nova.
+- Fala direto com o Discord pelo pipe `discord-ipc-N`, com o protocolo de quadros (operação + tamanho + JSON). Se o Discord estiver fechado, tenta de novo a cada 20 s. Respeita um intervalo mínimo de 4 s entre atualizações.
+- O site decide o texto ([`src/libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a imagem: a foto do personagem aberto, se a pessoa mostra nomes; nunca a de um NPC.
+
+## Login
+
+Veja [Autenticação](autenticacao.md#login-do-app-para-windows). O app registra o protocolo `aniquimator://` (`setAsDefaultProtocolClient`) e trava numa instância só: abrir um link `aniquimator://` com o app aberto chega como `second-instance`.
+
+## Rodar e testar
+
+```bash
+cd desktop
+npm install
+npm start                                   # abre o site publicado
+ANIQ_SITE=http://localhost:3000 npm start   # abre o site local (só fora do build empacotado)
+npm test
+npm run dist                                # instalador NSIS em desktop/dist (Windows)
+```
+
+`--smoke-test` abre a janela escondida, espera o site carregar e sai com código 0 (ok) ou 1 (falha ou 90 s sem carregar). O workflow usa isso para conferir o instalador.
+
+## Lançar uma versão
+
+1. Aumente `version` em [`desktop/package.json`](../desktop/package.json).
+2. Faça push para `aniquimator-sqlite-autosave`. O workflow só roda quando muda algo em `desktop/**` ou no próprio workflow. Também dá para disparar à mão (`workflow_dispatch`).
+
+O workflow [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml), num `windows-latest`:
+
+1. Verifica se a versão já tem Release (`v<versão>`) e qual era a anterior.
+2. `npm ci`, `npm test`, `npm run dist`.
+3. Instala silenciosamente, abre com `--smoke-test` e confere se `aniquimator://` ficou registrado.
+4. Passa o Microsoft Defender no instalador. Se ele acusar ameaça, o job falha.
+5. Se a versão é nova, cria o Release com `Aniquimator-Setup.exe`, `.blockmap` e `latest.yml` (com o SHA-256 nas notas).
+6. Testa a atualização como no PC de quem já tem o app: desinstala, instala a versão anterior, abre, espera a nova ser baixada (`readyVersion` em `preferencias.json`), fecha e confere se atualizou sozinho.
+
+O instalador não é assinado: o SmartScreen avisa que o editor é desconhecido.
+
+A página `/download` do site busca o último Release na API do GitHub e oferece o link direto `releases/latest/download/Aniquimator-Setup.exe`.
+
+## Endereço do site
+
+O app abre `https://aniquimator.onrender.com`, o mesmo endereço de `homepage` e das páginas de termos e privacidade. O README da raiz cita o Static Site `aniquimator-teste.onrender.com`. Antes de mudar o endereço do site, confira qual dos dois está em uso e atualize `SITE` em `main.cjs`.

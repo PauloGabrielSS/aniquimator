@@ -1,0 +1,156 @@
+# Modelo de dados
+
+## Postgres (modo nuvem)
+
+O esquema é criado quando a API sobe, com `CREATE … IF NOT EXISTS` e `ALTER TABLE … ADD COLUMN IF NOT EXISTS`. Não há pasta de migrações: para mudar o esquema, acrescente comandos idempotentes ao SQL do módulo responsável.
+
+| Onde está o SQL | Tabelas |
+|---|---|
+| `SCHEMA_SQL` em [`server/src/store.js`](../server/src/store.js) | `users`, `docs`, `groups`, `group_members`, `group_messages`, `group_invites` |
+| `OFFERS_SCHEMA` em [`server/src/offers.js`](../server/src/offers.js) | `item_offers` |
+| `HISTORY_SCHEMA` em [`server/src/history.js`](../server/src/history.js) | `sheet_versions` |
+
+As datas da aplicação são `BIGINT` em milissegundos (`Date.now()`). Só `users.created_at` e `users.last_login` são `TIMESTAMPTZ`.
+
+### `docs`: a tabela genérica
+
+Todos os dados de jogo (fichas, NPCs, encontros, rolagens…) ficam aqui, como no Firestore.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| `collection` | TEXT | Nome da coleção (PK junto com `id`) |
+| `id` | TEXT | Id do documento. Valores aceitos pela API: `[A-Za-z0-9_.-]{1,100}` |
+| `owner_uid` | TEXT | Dono. Só ele grava e apaga |
+| `data` | JSONB | O documento, sem o campo `id` |
+| `deleted` | BOOLEAN | Exclusão lógica: o `data` vira `{}` e a linha continua, para a exclusão chegar aos outros aparelhos pelo `seq` |
+| `created_at`, `updated_at` | BIGINT | ms |
+| `seq` | BIGINT | `nextval('docs_seq')` a cada gravação, inclusive exclusão e mudanças feitas pela API (tirar ficha de grupo) |
+
+Índices: `docs_seq_idx (seq)` e `docs_owner_idx (owner_uid)`.
+
+Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesmo dono ou se estiver excluída. Se for de outra pessoa, nenhuma linha volta e a API responde 403.
+
+### `users`
+
+| Coluna | Observação |
+|---|---|
+| `uid` | `neon:<sub do JWT>` |
+| `email`, `name`, `picture` | Vêm do Neon Auth a cada login |
+| `display_name`, `avatar` | Nome e foto escolhidos no Aniquimator (têm prioridade) |
+| `last_seen` | Última presença gravada (no máximo a cada 10 min) |
+| `discord_id`, `discord_name` | Conta do Discord vinculada |
+| `discord_code`, `discord_code_expires` | Código temporário para o vínculo |
+
+### Grupos
+
+**`groups`**
+
+| Coluna | Observação |
+|---|---|
+| `id` | `g` + 12 caracteres base64url |
+| `owner_uid` | Mestre atual |
+| `name`, `description`, `theme` | `theme` é uma das paletas (`esmeralda`, `safira`, `neon`, `musgo`, `carmesim`, `obscura`, `ambar`, `grafite`) |
+| `invite_code` | 8 caracteres sem 0/O/1/I, único |
+| `image` | Data URL (até ~600 KB) ou URL https |
+| `effects` | JSONB: lista de efeitos entre personagens |
+| `features` | JSONB: funções que o mestre liga e desliga (só as alteradas; o resto usa o padrão) |
+| `moments` | JSONB: `{ scene, rest, session }` com a hora da última marcação |
+| `links` | JSONB: links úteis da mesa, `[{ id, title, url, note }]`, editados só pelo mestre |
+| `hide_statuses` | Esconde os ícones de status dos personagens dos outros (ajuste antigo) |
+| `discord_webhook` | Webhook do canal (segredo, só o mestre vê) |
+| `discord_code`, `discord_code_expires`, `discord_token_hash`, `discord_channel` | Vínculo com o bot DRolling |
+| `battle` | JSONB: combate aberto para a mesa (veja [Grupos](grupos.md#combate-da-mesa)) |
+| `created_at`, `updated_at` | `updated_at` entra na `groupsKey` que dispara a ressincronização |
+
+**`group_members`**: `(group_id, uid)` PK, `role` (`master` ou `player`), `joined_at`. Com `ON DELETE CASCADE`.
+
+**`group_invites`**: `(group_id, email)` PK, `invited_by`, `created_at`. Convites para quem ainda não tem conta; viram participação no primeiro login com aquele e-mail.
+
+**`group_messages`**: `id` BIGSERIAL, `group_id`, `from_uid`, `to_uid` (NULL = conversa da mesa), `text`, `created_at`.
+
+**`item_offers`**: `id`, `group_id`, `from_char`/`from_uid`/`from_name`, `to_char`/`to_uid`/`to_name`, `kind` (`weapon`, `custom`, `armor`, `shield`, `accessory`, `item`, `zenit`), `item` JSONB, `amount`, `status` (`pending`, `accepted`, `declined`, `cancelled`, `returned`).
+
+**`sheet_versions`**: `id`, `char_id`, `owner_uid`, `data` (imagens embutidas trocadas por `"__img__"`), `at` (o `updated_at` da versão), `saved_at`.
+
+## Coleções
+
+| Coleção | Conteúdo | Quem vê | Criada em |
+|---|---|---|---|
+| `player-personal` | Fichas de personagem | Dono e mestre dos grupos da ficha | Galeria de personagens |
+| `npc-personal` | NPCs | Dono; todos se `published: true` | Galeria de NPCs |
+| `encounters` | Encontros do simulador de combate | Só o dono | `/combat-sim` |
+| `rolls` | Rolagens das salas | Qualquer pessoa logada | `/roller/:scope` |
+| `rolls-prepared` | Rolagens guardadas para repetir | Só o dono | Sala de rolagens |
+| `pc-folders` | Pastas da galeria de personagens e de NPCs (`{ uid, name, image, kind }`; sem `kind` é de personagens) | Só o dono | Galeria de personagens |
+| `gm-tools` | Jornadas, masmorras e criações do mestre | Só o dono | `/gm`, `/generate` |
+
+As listas `SHAREABLE` e `OWNER_ONLY` em [`store.js`](../server/src/store.js) definem as regras. Uma coleção nova que não entrar em nenhuma delas fica **visível para qualquer pessoa logada**. Para dados pessoais, acrescente o nome em `OWNER_ONLY`, e também em `LOCAL_COLLECTIONS` de [`backup.js`](../src/local-db/backup.js) se ela deve ir junto no envio das fichas locais.
+
+O campo `uid` dentro do documento é o dono do ponto de vista das telas (filtros como `where("uid", "==", user.uid)`). Quem garante o acesso na API é a coluna `owner_uid`.
+
+## Ficha de personagem (`player-personal`)
+
+O modelo de uma ficha nova está em [`src/libs/newPlayer.js`](../src/libs/newPlayer.js). A descrição campo a campo, herdada do projeto original, está em [`character_model.md`](../character_model.md).
+
+Campos principais:
+
+| Campo | Conteúdo |
+|---|---|
+| `uid`, `name`, `lvl`, `folder` | Dono, nome, nível (começa em 5) e pasta da galeria |
+| `palette` | Paleta da ficha (muda as cores enquanto ela está aberta) |
+| `info` | Identidade, tema, origem, descrição, idade/altura/peso, `bonds` (laços), `fabulapoints`, `exp`, `zenit`, `imgurl` |
+| `attributes` | `dexterity`, `insight`, `might`, `willpower` (dados 6/8/10/12) |
+| `stats` | `hp`, `mp`, `ip`, cada um `{ max, current }` |
+| `statuses` | Condições (`slow`, `dazed`, `weak`, `shaken`, `enraged`, `poisoned`) e aumentos `dexUp`/`insUp`/`migUp`/`wlpUp`, que podem ser `true` (antigo, vale +1) ou um número de -3 a 3 |
+| `immunities`, `affinities` | Imunidades a condições e afinidades por tipo de dano |
+| `classes` | Classes com nível, benefícios, habilidades (`skills`), feitiços (`spells`) e poderes heroicos |
+| `weapons`, `customWeapons`, `armor`, `shields`, `accessories`, `items` | Equipamento (`isEquipped` marca o que está em uso) |
+| `modifiers` | Ajustes manuais de PV, PM, PI, Defesa, Def. Mágica, Iniciativa e precisões |
+| `notes` | Anotações |
+| `quirk`, `zeroPower`, `camp`, `tech`, `magicForms`, `arcanum`, `projects`, `counters`, `locks` | Regras opcionais dos Atlas e do Codex (peculiaridade, poder zero, acampamento, tecnosferas, formas mágicas, arcanos, projetos, contadores de classe) |
+| `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
+| `selfEffects` | Efeitos que o personagem aplicou em si (viram ícones no grupo) |
+| `groups` | Ids dos grupos em que a ficha está. A API remove ids de grupos dos quais o dono não participa |
+| `groupHidden` | A ficha está no grupo mas oculta para os outros jogadores (o mestre vê) |
+
+Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
+
+## NPC (`npc-personal`)
+
+Campos mais usados pelas telas e por [`src/libs/npcs.js`](../src/libs/npcs.js):
+
+| Campo | Conteúdo |
+|---|---|
+| `uid`, `name`, `lvl`, `imgurl`, `description`, `traits`, `tags`, `language` | Identificação |
+| `species`, `rank` (`soldier`, `elite`, `champion1`…`champion6`, `companion`, `groupvehicle`), `villain`, `phases`, `multipart`, `sizes` | Tipo e escala |
+| `attributes` | `dexterity`, `insight`, `might`, `will` |
+| `affinities`, `immunities` | Afinidades por tipo de dano e imunidades |
+| `attacks`, `weaponattacks`, `spells`, `actions`, `special`, `raregear`, `notes` | Habilidades |
+| `armor`, `shield`, `extra` | Defesas e bônus (`extra.hp`, `extra.def`, `extra.init`, sobrescritas de Defesa…) |
+| `companionlvl`, `companionpclvl` | NPCs companheiros |
+| `published`, `createdBy` | Publicado no compêndio |
+
+`calcHP(npc)` e as funções vizinhas em `npcs.js` calculam PV, PM, Defesa e Iniciativa a partir desses campos.
+
+## Encontro (`encounters`)
+
+Gravado por [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx):
+
+- `uid`, `name`, `round`, `private`, `updatedAt`, `lastAutoSaved`
+- `selectedNPCs`: NPCs no combate, cada um com `combatId` (único no encontro), o `id` do NPC da galeria e `combatStats` (`currentHp`, `currentMp`, `statusEffects`, `turns`, `combatNotes`, `hidden`, `ultima`). Até 30 NPCs.
+- `clocks`: relógios (`name`, `sections`, `state`, `public`)
+- `logs`: registro (até 50 entradas)
+- `notes`: anotações gerais do encontro
+- `party`: personagens de grupos no combate (`{ id, groupId, acted }`)
+- `turn`: de quem é a vez (`{ pc }` ou `{ npc }`)
+- `live`: o combate está aberto para um grupo (`{ groupId, title, showHp, showConds }`)
+
+Limite de 50 encontros por pessoa, controlado pela tela.
+
+## Banco local (modo sem conta)
+
+O SQLite do navegador usa a mesma ideia, mais simples: uma tabela `docs (collection, id, data TEXT, created_at, updated_at)`, sem dono, sem `seq` e sem exclusão lógica. O arquivo de backup tem o mesmo formato, o que permite levar um backup de um modo para o outro.
+
+## Tipos TypeScript
+
+[`src/types/`](../src/types) tem interfaces herdadas do projeto original (`Players.ts`, `Npcs.ts`, `Equipment.ts`, `Misc.ts`). Elas estão **desatualizadas** em alguns pontos (por exemplo, `PlayerAttributes.will` contra o `willpower` usado nas fichas). Use `newPlayer.js`, os catálogos de `src/libs` e o próprio código das telas como referência do formato real.

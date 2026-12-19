@@ -1,0 +1,83 @@
+# Regras de Fabula Ultima (`src/libs`)
+
+`src/libs` guarda os catálogos dos livros e as contas da ficha, em JavaScript puro, sem React. As exceções são `classIcons.jsx`, `skillIcons.jsx` e `spellIcons.jsx`, que desenham ícones.
+
+## Princípios
+
+- **Textos próprios.** Descrições de classes, habilidades, poderes heroicos, itens raros, peculiaridades e afins são **resumos escritos para o Aniquimator**, não cópia dos livros. Cada item indica `book` e `page`. Mantenha isso em textos novos.
+- **Edição brasileira**, com uma exceção: quando as edições divergem, o site segue a regra do livro em inglês. As erratas ficam listadas (`spellErrata.js`, `rareErrata.js`).
+- **Livros** (`book`): `core` (Livro Básico), `high` (Atlas: Alta Fantasia), `techno` (Atlas: Techno Fantasia), `natural` (Atlas: Fantasia Natural), `codex` (Codex Extra), além de `rework` e `homebrew`.
+- **Cópia para a ficha.** Ao escolher uma classe, um feitiço ou um item, o catálogo é **copiado** para a ficha. Mudar o catálogo depois não altera fichas existentes. Por isso existem os módulos de errata, que reconhecem cópias antigas e oferecem a troca.
+
+## Catálogos
+
+| Arquivo | Conteúdo |
+|---|---|
+| [`classes.js`](../src/libs/classes.js) | 74 classes: benefícios (PV/PM/PI extras, proficiências marciais, ritualismo, `spellClasses`) e habilidades (`skillName`, `maxLvl`, `description` como chave de tradução, `specialSkill` para as que mexem em contas). Também traz os dados de alquimia, infusão e magitec do Inventor |
+| [`heroicSkills.js`](../src/libs/heroicSkills.js) | Poderes heroicos com livro, página, classes exigidas e requisito |
+| [`spellClasses.js`](../src/libs/spellClasses.js) | Tipos de magia de classe (`default`, `arcanist`, `tinkerer-*`, `gamble`, `magichant`, `symbol`, `dance`, `gift`, `therioform`, `pilot-vehicle`, `magiseed`, `cooking`, `invocation`, `deck`). Cada um tem componente e modal próprios em `components/player/spells/` |
+| [`equip.js`](../src/libs/equip.js), [`weapons.js`](../src/libs/weapons.js), [`armor.js`](../src/libs/armor.js), [`shields.js`](../src/libs/shields.js), [`weaponCategories.js`](../src/libs/weaponCategories.js) | Armas, armaduras e escudos base, inclusive armas improvisadas |
+| [`rareItems.js`](../src/libs/rareItems.js), [`qualityIdeas.js`](../src/libs/qualityIdeas.js) | Itens raros prontos e o sorteio de ideias de qualidade |
+| [`arcana.js`](../src/libs/arcana.js), [`quirks.js`](../src/libs/quirks.js), [`zeroPowers.js`](../src/libs/zeroPowers.js), [`campActivities.js`](../src/libs/campActivities.js), [`technospheres.js`](../src/libs/technospheres.js), [`magicForms.js`](../src/libs/magicForms.js), [`projects.js`](../src/libs/projects.js), [`opportunities.js`](../src/libs/opportunities.js) | Regras dos Atlas e do Codex: arcanos, peculiaridades, poderes zero, acampamento, tecnosferas, formas mágicas, projetos e oportunidades |
+| [`symbolSigils.js`](../src/libs/symbolSigils.js), [`floralistMagiseedData.js`](../src/libs/floralistMagiseedData.js), [`gourmetCookingData.js`](../src/libs/gourmetCookingData.js), [`pilotVehicleData.js`](../src/libs/pilotVehicleData.js) | Dados das magias de classe especiais |
+| [`classResources.js`](../src/libs/classResources.js) | Contadores além de PV/PM/PI (ex.: Pontos de Comércio do mercador) e o nível de uma habilidade na ficha |
+| [`npcs.js`](../src/libs/npcs.js), [`npcAttacks.js`](../src/libs/npcAttacks.js), [`npcSpells.js`](../src/libs/npcSpells.js) | Contas dos NPCs (PV, PM, Iniciativa, Defesa, Def. Mágica, dano, precisão, magia) e pontos de habilidade disponíveis e usados por espécie, nível, posto e vulnerabilidades |
+| [`gmTables.js`](../src/libs/gmTables.js), [`materials.js`](../src/libs/materials.js) | Tabelas do mestre (jornadas, masmorras) e gerador de materiais |
+| [`damageTypes.js`](../src/libs/damageTypes.js), [`types.js`](../src/libs/types.js), [`attributes.js`](../src/libs/attributes.js) | Tipos de dano (com cores e palavras-chave para reconhecer no texto) e atributos |
+
+## Contas da ficha
+
+| Arquivo | O que calcula |
+|---|---|
+| [`playerDerived.js`](../src/libs/playerDerived.js) | `derivePlayer(ficha)`: atributos atuais (cada condição tira um passo, ou seja 2 no dado; aumentos de -3 a +3 passos; limitado a d6–d12), Defesa, Def. Mágica, Iniciativa e PV/PM/PI máximos. Considera armadura, escudos, armas personalizadas, acessório, tecnosferas, peculiaridade, módulo de armadura do veículo, Esquiva e `modifiers`. Devolve também a **decomposição** de cada valor, usada nas dicas ao passar o mouse |
+| [`playerEquipment.js`](../src/libs/playerEquipment.js) | Equipamento em uso (inclusive Escudos Gêmeos e armas personalizadas), bônus de precisão e dano, `rollAttack` |
+| [`customWeaponForm.js`](../src/libs/customWeaponForm.js) | Forma ativa e bônus de defesa das armas personalizadas |
+| [`combat.js`](../src/libs/combat.js) | Combate contra NPCs: `damageAfterAffinity` (resistência, imunidade, absorção, guarda), `npcDefenses`, `beats` (acerto com crítico e falha crítica), dano de feitiço, número de turnos por posto, Pontos Ultima de vilão, rolagens de NPC |
+| [`liveBattle.js`](../src/libs/liveBattle.js) | O que sai para os jogadores no combate da mesa (veja [Grupos](grupos.md#combate-da-mesa)) |
+| [`rolls.js`](../src/libs/rolls.js) | Dados, rolagens das salas, nome da sala (`roomSlug`) |
+
+`ATTRS`, `CONDITIONS` e `BOOSTS` em `playerDerived.js` são a referência de nomes e siglas em português (DES, AST, VIG, VON).
+
+## Usos, momentos e efeitos
+
+| Arquivo | Papel |
+|---|---|
+| [`skillLimits.js`](../src/libs/skillLimits.js) | Com que frequência uma habilidade pode ser usada (turno, rodada, conflito, cena, descanso, sessão, alvo). Lê o texto ("uma vez por cena") e tem exceções em `SKILLS` e `HEROICS` |
+| [`moments.js`](../src/libs/moments.js) | Novo turno, fim da cena, descanso e fim da sessão: liberam usos (`ficha.uses`), encerram danças, formas, jardins, baralhos e efeitos em si, e recarregam cargas. `followGroups` aplica os momentos marcados pelo mestre |
+| [`selfEffects.js`](../src/libs/selfEffects.js) | Efeitos em si mesmo (`ficha.selfEffects`) e lista de ícones de status |
+| [`playtest.js`](../src/libs/playtest.js) | Material de teste oficial (out/2026): poderes heroicos e variantes ainda em teste, com `book: "playtest"`. Inclui a classe `Arcanist-Rework`, que conta como Arcanista nos requisitos (`baseClass`) |
+| [`skillTargets.js`](../src/libs/skillTargets.js) | Em quem cada habilidade age (si, aliados, inimigos, outro NPC) |
+| [`statusInfo.js`](../src/libs/statusInfo.js), [`groupStatusIcons.js`](../src/libs/groupStatusIcons.js) | Explicação de cada ícone de status e ícones a partir da ficha completa ou do resumo do grupo |
+| [`ritualDisciplines.js`](../src/libs/ritualDisciplines.js) | Disciplinas de ritual disponíveis e de onde vem cada uma |
+
+A regra de "quais efeitos acabam em cada momento" (`endsAt`) existe aqui e também em [`server/src/moments.js`](../server/src/moments.js). Mantenha as duas iguais.
+
+## Erratas e textos antigos
+
+Como os catálogos são copiados para as fichas, as correções precisam reconhecer as cópias antigas:
+
+- [`spellErrata.js`](../src/libs/spellErrata.js): feitiços prontos copiados com uma versão anterior. `oldHash` identifica o texto antigo; se a pessoa editou o texto, ele não é tocado.
+- [`rareErrata.js`](../src/libs/rareErrata.js): itens raros com valores da edição brasileira depois corrigidos pelo livro em inglês. Só troca o que ainda estiver exatamente igual ao antigo.
+- [`savedTexts.js`](../src/libs/savedTexts.js): textos de alquimia, infusões e iguarias gravados na ficha, apontando para a chave atual.
+- [`sheetHistory.js`](../src/libs/sheetHistory.js): compara duas versões da ficha por seção e restaura a ficha inteira ou uma seção (usado com o histórico da API).
+
+## Ícones
+
+- Classes, habilidades, feitiços e arcanos usam desenhos de game-icons.net (CC BY 3.0), com os autores citados no cabeçalho de cada arquivo de dados.
+- Os arquivos grandes (`skillIconData.js` ≈ 250 KB, `spellIconData.js` ≈ 100 KB) são carregados sob demanda por `useSkillIcons` e `useSpellIcons`. O ícone de um feitiço é escolhido por palavras-chave em português no nome e no efeito.
+
+## Como adicionar conteúdo
+
+**Uma classe:**
+
+1. Acrescente o objeto em `classList` de [`classes.js`](../src/libs/classes.js), antes da "Blank Class", com `book`, `benefits` e `skills`. Use chaves de tradução para nomes e descrições.
+2. Acrescente as traduções (`pt-BR`, e `en` para a chave) em [`translation/data.json`](../src/translation/data.json).
+3. Se uma habilidade mexe nas contas, dê a ela um `specialSkill` e trate o caso em `playerDerived.js` ou em `skills.js`.
+4. Se a classe tem um tipo de magia novo, acrescente-o em `spellClasses.js` e crie o componente e o modal em `components/player/spells/`.
+5. Ícone: `classIcons.jsx` / `classIconPaths.js`.
+
+**Classes do Codex Extra:** são geradas por [`scripts/codex_classes.py`](../scripts/codex_classes.py). O script substitui o bloco entre `// >>> Codex Extra` e `// <<< Codex Extra` em `classes.js` e regrava as traduções correspondentes em `data.json`. Edite os dados no script e rode `python3 scripts/codex_classes.py`. Não edite esse bloco à mão.
+
+**Um poder heroico, item raro ou peculiaridade:** acrescente ao catálogo com `book`, `page` e um resumo próprio.
+
+**Uma correção num item que já foi copiado para fichas:** acrescente a entrada na errata correspondente, com o valor antigo exato.

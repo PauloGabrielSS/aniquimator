@@ -1,0 +1,170 @@
+# Frontend (`src/`)
+
+Vite 6 + React 19. A entrada é [`src/index.jsx`](../src/index.jsx).
+
+## Inicialização
+
+```
+<AppThemeProvider>                 ThemeContext: paleta, modo escuro, tema visual
+  <ThemeProvider theme={muiTheme}> MUI, gerado da paleta
+    <TooltipProvider>              Radix (shadcn)
+      <LoginGate>                  tela de entrada no modo nuvem
+        <HashRouter>
+          LocalUploadPrompt        oferece enviar fichas locais para a conta
+          DesktopActivity          (só no app) Discord e aviso de atualização
+          LiveBattleNotice         aviso de combate aberto pelo mestre
+          CommandPalette           busca rápida (Ctrl+K)
+          Alerts                   avisos temporários em pop-up
+          BattleInbox              golpes do mestre esperando aceite
+          <ErrorBoundary><Routes/></ErrorBoundary>
+      <Toaster/>
+```
+
+Antes de renderizar, `upgradeLegacyUrl()` converte endereços antigos sem `#`, e `startAutoBackup()` liga o backup no Google Drive. Um `vite:preloadError` (aba de um deploy anterior pedindo um arquivo que já não existe) recarrega a página uma vez ([`pwa/staleBuild.js`](../src/pwa/staleBuild.js)).
+
+## Rotas
+
+O app usa `HashRouter` (endereços como `/#/groups`): recarregar qualquer página funciona em qualquer hospedagem. As páginas, menos a Home, são carregadas sob demanda (`React.lazy`).
+
+| Rota | Página | Assunto |
+|---|---|---|
+| `/` | [`Home.tsx`](../src/routes/Home.tsx) | Atalhos, download do app, créditos |
+| `/pc-gallery` | [`player-gallery`](../src/routes/player-gallery/player-gallery.jsx) | Personagens, com pastas (`pc-folders`), filtro por grupo e arrastar para organizar |
+| `/pc-gallery/:playerId` | [`player-edit`](../src/routes/player-edit/player-edit.jsx) | Ficha do personagem (edição e jogo) |
+| `/character-sheet/:playerId` | [`character-sheet`](../src/routes/character-sheet/character-sheet.jsx) | Ficha para imprimir ou exportar como imagem (html2canvas) |
+| `/npc-gallery` | [`npc-gallery`](../src/routes/npc-gallery/npc-gallery.jsx) | NPCs da pessoa |
+| `/npc-gallery/:npcId` | [`npc-edit`](../src/routes/npc-edit/npc-edit.jsx) | Editor de NPC |
+| `/npc-compedium` | [`npc-compedium`](../src/routes/npc-compedium/npc-compedium.jsx) | NPCs publicados por todos |
+| `/combat-sim` | [`combatSimulatorEncounters`](../src/routes/combat/combatSimulatorEncounters.jsx) | Lista de encontros (até 50) |
+| `/combat-sim/:id` | [`combatSimulator`](../src/routes/combat/combatSimulator.jsx) | Simulador de combate |
+| `/battle/:groupId` | [`BattlePage`](../src/routes/battle/BattlePage.jsx) | Combate da mesa visto pelo jogador |
+| `/groups` | [`Groups.tsx`](../src/routes/groups/Groups.tsx) | Seus grupos, criar e entrar por código |
+| `/groups/:groupId` | [`GroupPage.tsx`](../src/routes/groups/GroupPage.tsx) | Página do grupo: membros, personagens, efeitos, chat, links úteis ([`GroupLinks.tsx`](../src/routes/groups/GroupLinks.tsx)), funções, Discord |
+| `/join/:code` | [`JoinGroup.tsx`](../src/routes/groups/JoinGroup.tsx) | Entrar por link de convite |
+| `/gm` | [`gm.jsx`](../src/routes/gm/gm.jsx) | Ferramentas do mestre: jornada, masmorras, tabelas, materiais (guardado em `gm-tools`) |
+| `/generate` | [`generator.jsx`](../src/routes/generator/generator.jsx) | Gerador e laboratório de itens ([`ItemLab.jsx`](../src/components/generator/ItemLab.jsx)) |
+| `/roller` | [`roller.jsx`](../src/routes/roller/roller.jsx) | Volta para a última sala de rolagens ou abre uma nova |
+| `/roller/:scope` | [`roller-scoped.jsx`](../src/routes/roller/roller-scoped.jsx) | Sala de rolagens compartilhada (`rolls`, filtrada por `scope`) e rolagens guardadas (`rolls-prepared`) |
+| `/books` | [`BooksPage.jsx`](../src/routes/books/BooksPage.jsx) | Livros de referência e material de teste |
+| `/download` | [`Download.tsx`](../src/routes/desktop/Download.tsx) | Baixar o app para Windows (consulta os Releases do GitHub) |
+| `/desktop-login` | [`DesktopLogin.tsx`](../src/routes/desktop/DesktopLogin.tsx) | Confirma no navegador o login do app (veja [Autenticação](autenticacao.md#login-do-app-para-windows)) |
+
+Duas pastas em `routes/` não são rotas:
+
+- `routes/equip/` tem os editores de armas, armaduras, escudos e acessórios, usados pelos modais de equipamento da ficha.
+- `routes/probs/probs.jsx` (calculadora de probabilidades) não está ligada a nenhuma rota.
+
+As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed` e afins): trocar de aba remonta a página inteira, então nada do item anterior vaza para o novo.
+
+## Dois sistemas visuais
+
+O app está em transição:
+
+| | Antigo | Novo |
+|---|---|---|
+| Biblioteca | MUI 5 (`@mui/material`, `@mui/base`) + Emotion | Tailwind 4 + componentes shadcn/ui e Animate UI (Radix, `class-variance-authority`, `motion`) |
+| Onde | Boa parte das telas de ficha, NPC e equipamento | [`components/ui/`](../src/components/ui) (primitivos), [`components/shell/`](../src/components/shell) (barra, menus, diálogos, chat), Home, grupos, gerador, mestre, combate |
+| Ícones | `@mui/icons-material`, `react-icons`, Font Awesome | `lucide-react` e ícones desenhados (game-icons.net) |
+
+Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/utils.ts)) junta classes do Tailwind. O alias `@` aponta para `src` (exemplo: `@/components/ui/button`).
+
+### Shell
+
+- [`Layout.tsx`](../src/components/Layout.tsx) envolve as páginas: a barra do topo, as abas abertas ([`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx)) e os mini chats ([`ChatDock.tsx`](../src/components/shell/ChatDock.tsx)).
+- [`TopBar.tsx`](../src/components/shell/TopBar.tsx) tem o menu de navegação (`NAV`), o indicador de salvamento, o painel de tema, o sino de avisos e o menu da conta.
+- [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: perfil, exportar/importar backup, Google Drive, configurações do app de computador e sair.
+- [`CommandPalette.tsx`](../src/components/shell/CommandPalette.tsx): busca rápida (`Ctrl+K`) por páginas, fichas e NPCs.
+- [`Folders.jsx`](../src/components/shell/Folders.jsx): pastas das galerias de personagens e de NPCs (coleção `pc-folders`, campo `kind`).
+- [`lib/undoRemove.js`](../src/lib/undoRemove.js): excluir com "Desfazer" por alguns segundos.
+- [`lib/motionPref.ts`](../src/lib/motionPref.ts): preferência de movimento reduzido; o `MotionConfig` da raiz respeita.
+- [`toast.tsx`](../src/components/shell/toast.tsx) mostra avisos curtos. `globalConfirm` ([`utility/globalConfirm.js`](../src/utility/globalConfirm.js)) pede confirmação.
+
+### Abas abertas
+
+[`libs/charTabs.js`](../src/libs/charTabs.js) guarda, como abas de navegador, até 12 personagens, NPCs e combates abertos (`localStorage` `aniq.charTabs`), com a seção em que cada ficha estava. [`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx) desenha a barra, com arrastar para reordenar e a lista "+N" para as abas que não cabem.
+
+## Tema
+
+| Arquivo | Papel |
+|---|---|
+| [`theme/palettes.ts`](../src/theme/palettes.ts) | 8 paletas, cada uma a partir de uma cor-base com contraste ≥ 5,5:1 com texto branco. Mais a paleta `custom` (cor escolhida pela pessoa) |
+| [`theme/build.ts`](../src/theme/build.ts) | A partir da cor-base, calcula os tons, o modo escuro e o modo "preto". Gera `cssVars()` (variáveis CSS do Tailwind, como `--primary`) e `muiTheme()` |
+| [`theme/safeBackground.ts`](../src/theme/safeBackground.ts) | Limita o fundo personalizado para manter o contraste |
+| [`ThemeContext.tsx`](../src/ThemeContext.tsx) | Estado do tema (paleta, escuro, preto, cor e fundo personalizados, tema visual) salvo no aparelho |
+
+- **Tema visual** (`THEME_STYLES`: `arcano`, `masmorra`, `celeste`…) só acrescenta detalhes como texturas e títulos. As cores não mudam.
+- **Cores por contexto:** `useCharacterTheme(ficha.palette)` aplica a paleta da ficha enquanto ela está aberta, e `useGroupTheme(grupo.theme)` faz o mesmo com a do grupo. As paletas dos grupos são as mesmas de `PALETTES` em `server/src/groups.js`.
+- A escolha de tema fica em [`ThemePanel.tsx`](../src/components/shell/ThemePanel.tsx).
+
+## Ficha do personagem
+
+[`player-edit.jsx`](../src/routes/player-edit/player-edit.jsx) é a tela mais complexa do app:
+
+- Lê a ficha com `useDocumentData`, edita uma cópia (`playerTemp`) e grava com `useAutoSave`. Só o dono grava. O mestre de um grupo da ficha abre em leitura e vê os PV, PM e PI.
+- **Seções** ([`SheetTabs.jsx`](../src/components/player/playerSheet/SheetTabs.jsx)): ficha, informações, atributos/estatísticas, classes, feitiços, equipamento e anotações. A seção atual fica guardada por aba.
+- **Ficha completa ou compacta** ([`playerSheet/compact/`](../src/components/player/playerSheet/compact)), lembrada no aparelho (`aniq.compactSheet`). Há também o modo de combate (`BattleModeToggle`).
+- **Hooks de grupo ligados à ficha:**
+  - `useGroupMoments`: aplica os momentos marcados pelo mestre;
+  - `useAutoOffers`: aceita zênites recebidos e recupera itens recusados;
+  - `useSheetViewers`: mostra quem mais está com a ficha aberta;
+  - `effectsOn`: lista os efeitos recebidos no grupo.
+- **Avisos ao sair:** `beforeunload` e `usePrompt` avisam se há alterações ainda não gravadas.
+- **Exportar imagem:** `html2canvas-pro`, com a correção de texto vertical de [`utility/screenshotFix.js`](../src/utility/screenshotFix.js).
+
+Componentes em [`components/player/`](../src/components/player) (cerca de 200 arquivos):
+
+| Pasta | Conteúdo |
+|---|---|
+| `informations/` | Básico, aparência, traços, laços, peculiaridade, anotações |
+| `stats/` | Atributos, PV/PM/PI, condições, afinidades, imunidades, ajustes manuais |
+| `classes/` | Escolha de classe, habilidades, poderes heroicos, benefícios, classes de feitiço, companheiro |
+| `spells/` | Um componente e um modal por tipo de magia de classe: arcanista, cantor, dançarino, baralho, entropista, floralista, gourmet, invocador, mutante, piloto, simbolista, alquimia/infusão/magitec do Inventor, presentes, sementes |
+| `equipment/` | Inventário, armas (normais e personalizadas), armaduras, escudos, acessórios, itens raros, projetos, tecnosferas, transferências entre personagens |
+| `playerSheet/` | Partes da ficha em modo de leitura e jogo: cartão do personagem, barras animadas de PV/PM/PI, rolagens de atributo, momentos, oportunidades, acampamento, poder zero, formas mágicas, constelações, efeitos recebidos, sobreposição de crise |
+
+## NPCs
+
+- O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
+- [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
+- Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
+
+## Simulador de combate
+
+[`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx) controla um encontro: NPCs (até 30), rodada, turnos de cada NPC, PV/PM, condições, relógios, registro (até 50 entradas) e anotações.
+
+- Auto-save próprio (pode ser desligado nas configurações, `autosaveEnabled`) e **desfazer** com até 30 passos (`Ctrl+Z`).
+- Junta cada NPC da galeria com o estado dele no encontro (`combatStats`). Quem abre o encontro de outra pessoa busca os NPCs do dono.
+- Danos e curas usam [`libs/combat.js`](../src/libs/combat.js) e [`DamageHealDialog.jsx`](../src/components/combatSim/DamageHealDialog.jsx). As regras de cálculo estão anotadas em [`DamageCalculation.md`](../src/components/combatSim/DamageCalculation.md).
+- As preferências do simulador ficam num store Zustand ([`stores/combatSimSettingsStore.js`](../src/stores/combatSimSettingsStore.js)).
+- Medidor de dificuldade ([`DifficultyMeter.jsx`](../src/components/combatSim/DifficultyMeter.jsx)), dano em vários NPCs de uma vez, resumo do fim do combate com recompensas ([`BattleSummaryDialog.jsx`](../src/components/combatSim/BattleSummaryDialog.jsx)) e botão de ajuda ([`CombatHelp.jsx`](../src/components/combatSim/CombatHelp.jsx)).
+- Pode ser aberto para a mesa (veja [Grupos](grupos.md#combate-da-mesa)).
+
+## Tradução
+
+[`translation/translate.jsx`](../src/translation/translate.jsx):
+
+- `data.json` é uma lista de ~2.600 entradas `{ key, en, it, es, de, pl, fr, "pt-BR", zh }`. A chave costuma ser o texto em inglês ou um identificador como `ArcaneCircle_desc`.
+- `t(key, params)` e o hook `useTranslate()` procuram a chave e devolvem o texto em `APP_LANGUAGE`, **fixo em `pt-BR`**. Sem tradução, devolvem a própria chave. `{0}`, `{1}`… são trocados por `params`.
+- Os catálogos de `src/libs` guardam nomes e chaves em inglês e chamam `t()` na exibição. Textos novos da interface geralmente são escritos direto em português, sem passar por `data.json`.
+
+## App de computador dentro do site
+
+[`lib/desktop.ts`](../src/lib/desktop.ts) expõe `desktop` (a ponte `window.aniqDesktop`, ou `undefined` fora do app). Quando a ponte existe:
+
+- [`DesktopActivity.tsx`](../src/components/shell/DesktopActivity.tsx) manda ao Discord a página atual (texto em [`libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a foto do personagem (`/api/photo/:ficha`). Fotos de NPC nunca vão, para não estragar surpresas do mestre;
+- [`DesktopSettings.tsx`](../src/components/shell/DesktopSettings.tsx) mostra as configurações do app e o estado da atualização;
+- o login com Google é feito pelo navegador.
+
+Veja [App para Windows](desktop.md).
+
+## Utilidades
+
+| Arquivo | Uso |
+|---|---|
+| [`lib/compressImage.js`](../src/lib/compressImage.js) | Recorta, redimensiona e comprime imagens (WebP ou JPEG) até caberem no limite. Retrato do personagem: 1000 × 1220 |
+| [`lib/appUrl.js`](../src/lib/appUrl.js) | Endereço completo de uma página com `#`, para copiar e compartilhar |
+| [`lib/useHoldRepeat.js`](../src/lib/useHoldRepeat.js) | Botão que repete enquanto está pressionado, acelerando de 1 para 10 e 100 |
+| [`hooks/usePrompt.js`](../src/hooks/usePrompt.js) | Confirmação ao sair da rota com alterações |
+| [`hooks/useDownload*.tsx`](../src/hooks) / [`useUploadJSON.tsx`](../src/hooks/useUploadJSON.tsx) | Baixar arquivo, imagem ou JSON, e enviar JSON |
+| [`utility/validateJson.js`](../src/utility/validateJson.js) | Confere a forma de uma ficha importada de JSON |
+| [`utility/remarkCustomCallouts.js`](../src/utility/remarkCustomCallouts.js) | Blocos de destaque no Markdown das anotações |
