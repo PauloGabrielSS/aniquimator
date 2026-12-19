@@ -25,7 +25,6 @@ import InitiativeBar from "../../components/combatSim/InitiativeBar";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
 import NpcSelector from "../../components/combatSim/NpcSelector";
-import PartyPanel from "../../components/combatSim/PartyPanel";
 import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
 import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
@@ -379,7 +378,7 @@ function CombatSim({ id, user, onDirty }) {
   const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
   const downPcs = Object.keys(states).filter((k) => states[k]?.v?.hp?.[0] === 0);
   const names = Object.fromEntries(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c.name]));
-  const turns = enc ? roundState(enc, npcs, downPcs) : { side: null };
+  const turns = enc ? roundState(enc, npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 } };
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, live, turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
@@ -586,7 +585,7 @@ function CombatSim({ id, user, onDirty }) {
   const chars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
   const pcLevels = party.map((m) => Number(chars.get(m.id)?.lvl) || 5);
   const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
-  const offset = (isMobile ? 195 : 157) + (party.length ? (live ? 206 : 168) + (isMobile ? 0 : 56) : readOnly ? 0 : 76);
+  const offset = (isMobile ? 195 : 157) + (party.length && !readOnly ? (enc.first ? 86 : 60) : 0);
   const edit = async () => {
     if (dirty) {
       if (s.autosaveEnabled) await save(enc);
@@ -632,13 +631,6 @@ function CombatSim({ id, user, onDirty }) {
           )
         }
       />
-      <PartyPanel
-        party={party}
-        onChange={updateParty}
-        onBase={setBase}
-        readOnly={readOnly}
-        live={live ? { groupId: live.groupId, turn: enc.turn?.pc, hits: tableView?.hits || [], states, onTurn: (pc) => giveTurn({ pc }), onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
-      />
       {party.length > 0 && npcs.some((n) => n.id) && !readOnly && (
         <InitiativeBar
           enc={enc}
@@ -657,7 +649,7 @@ function CombatSim({ id, user, onDirty }) {
       {isMobile && !readOnly && selector}
       <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
         {!isMobile && !readOnly && selector}
-        <section aria-label="NPCs no encontro" className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
+        <section aria-label="Ordem do combate" className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
           <SelectedNpcs
             npcs={npcs}
             selectedId={selectedId}
@@ -673,7 +665,16 @@ function CombatSim({ id, user, onDirty }) {
             onNotes={() => setNotesOpen(true)}
             live={!!enc.live}
             onToggleHidden={readOnly ? null : toggleHidden}
-            turn={enc.turn?.npc}
+            turn={enc.turn}
+            party={party}
+            first={enc.first}
+            round={turns}
+            readOnly={readOnly}
+            pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
+            onParty={updateParty}
+            onBase={setBase}
+            onPcTurn={(pc) => giveTurn({ pc })}
+            onOpenSheet={(pc) => navigate(`/pc-gallery/${pc}`, { state: { from: `/combat-sim/${id}` } })}
             pcs={pcLevels}
             hitTypes={hitTypes}
             onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}

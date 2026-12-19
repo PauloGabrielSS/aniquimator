@@ -11,35 +11,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { HitSpot, TrailFill } from "../../battle/HitFx";
+import { HitSpot } from "../../battle/HitFx";
+import MiniBar from "../order/MiniBar";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
 import { statusName, turnCount as turnsOf } from "../../../libs/combat";
 
-
-function MiniBar({ icon: Icon, value, max, color, onClick, label, alert }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick?.();
-      }}
-      className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left hover:bg-muted"
-      title={`${label}: ${value}/${max} · clique para causar dano ou curar`}
-    >
-      <Icon className="size-3.5 shrink-0" style={{ color }} />
-      <span className="h-2 min-w-10 flex-1 overflow-hidden rounded-full bg-muted group-hover:bg-background">
-        <TrailFill pct={pct} color={color} />
-      </span>
-      <span className={cn("shrink-0 text-xs font-semibold tabular-nums", alert)}>
-        {value}
-        <span className="font-normal text-muted-foreground">/{max}</span>
-      </span>
-    </button>
-  );
-}
 
 /** Linha de um NPC no encontro: ordem, retrato, PV/PM clicáveis, turnos e ações. */
 export default function NpcListItem({
@@ -173,7 +150,7 @@ export default function NpcListItem({
                 <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
                   <ArrowDown /> Descer na ordem
                 </DropdownMenuItem>
-                {live && onTurnOf && (
+                {onTurnOf && (
                   <DropdownMenuItem onSelect={() => onTurnOf(npc.combatId)}>
                     <Hand /> {onTheClock ? "Não é mais a vez" : "É a vez deste"}
                   </DropdownMenuItem>

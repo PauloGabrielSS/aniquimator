@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, Search, Settings, Swords, Undo2, UserPlus, Zap } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, ListOrdered, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, Search, Settings, Swords, Undo2, UserPlus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // Cada função com o mesmo ícone e o mesmo nome que ela tem no painel.
 const HELP = [
   ["Por onde começar", [
-    [UserPlus, "1. Traga os personagens", "Em Jogadores, use Adicionar do grupo. Só aparecem grupos em que você é o mestre."],
+    [UserPlus, "1. Traga os personagens", "Na Ordem do combate, em Jogadores, use Adicionar do grupo. Só aparecem grupos em que você é o mestre."],
     [Search, "2. Coloque os NPCs", "Toque em um NPC da sua lista para ele entrar. Toque de novo para pôr mais um igual."],
     [Radio, "3. Abra para a mesa", "Opcional. Os jogadores acompanham a luta e mandam ações do aparelho deles."],
     [Zap, "4. Decida quem começa", "Peça o teste de Iniciativa ou escolha o lado direto."],
@@ -21,10 +21,15 @@ const HELP = [
     [Radio, "Abrir para a mesa", "Mostra o combate aos jogadores do grupo. Aqui você escolhe se eles veem os números de PV, as condições, cada NPC e cada relógio. Com a mesa aberta, o botão vira Na mesa."],
     [Save, "Salvar", "O combate se salva sozinho. O botão serve para quem desligou isso nas configurações."],
   ]],
+  ["Ordem do combate", [
+    [ListOrdered, "Os dois lados", "Jogadores e adversários na mesma lista, com os turnos feitos na rodada. O lado da vez fica destacado, e quem começa a rodada vem primeiro."],
+    [GripVertical, "Posição", "Arraste pela alça para organizar cada lado. No Fabula os lados alternam, e a mesa decide quem age: a posição é só para ajudar."],
+    [ArrowLeftRight, "Linha de turnos", "Em cima da lista, J é turno dos jogadores e A, dos adversários. Os feitos ganham um ✓ e o atual fica contornado."],
+  ]],
   ["Jogadores", [
     [Heart, "PV, PM e PI", "Vêm da ficha de cada jogador, ao vivo. Quem muda os números é o jogador."],
-    [Check, "Já agiu", "Marca que o personagem agiu nesta rodada."],
-    [Hand, "É a vez", "Avisa a mesa de quem é a vez. Aparece com o combate aberto."],
+    [Check, "Já agiu", "O quadradinho com 1, à direita. Toque quando o personagem agir."],
+    [Hand, "É a vez", "O botão da mão destaca de quem é a vez e, com o combate aberto, avisa a mesa."],
     [Swords, "Dano", "Manda dano, cura, PM ou condição. O jogador aceita na tela dele, e a ficha já conta as afinidades. Aparece com o combate aberto."],
   ]],
   ["Iniciativa e vez", [
@@ -38,10 +43,10 @@ const HELP = [
     [Search, "Estudo", "O resultado sugere quanto revelar. Você decide o nível antes de Revelar à mesa."],
     [Clock, "Objetivo", "Escolha a dificuldade, e o painel calcula quantas seções do relógio preencher ou apagar."],
   ]],
-  ["NPCs no encontro", [
+  ["Adversários", [
     [Heart, "Barras de PV e PM", "Toque na barra para causar dano, curar, gastar ou recuperar. Afinidades e guarda entram na conta, e em Também em o mesmo golpe vale para outros NPCs."],
     [Check, "Turnos", "Os números à direita são os turnos do NPC na rodada. Toque quando ele agir."],
-    [GripVertical, "Ordem", "Arraste pela alça para mudar a posição na lista."],
+    [GripVertical, "Ordem", "Arraste pela alça para mudar a posição entre os adversários."],
     [MoreHorizontal, "Mais ações", "Subir, descer, dar a vez, esconder dos jogadores ou tirar do encontro."],
     [EyeOff, "Escondido", "Os jogadores não veem esse NPC. Com a mesa aberta, quem você adiciona já entra assim. Toque no aviso para mostrar, ou use Mais ações para esconder de novo."],
     [Gauge, "Dificuldade do encontro", "Compara os NPCs com o número e o nível dos personagens. Toque para ver a conta."],

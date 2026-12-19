@@ -95,13 +95,29 @@ export function roundState(enc, npcs, downPcs = []) {
   const pcLeft = pcs.filter((m) => !m.acted && !downPcs.includes(m.id)).map((m) => m.id);
   const alive = npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0);
   const npcLeft = alive.filter((n) => (n.combatStats.turns || []).some((x) => !x)).map((n) => n.combatId);
-  if (!enc.first) return { side: null, pcLeft, npcLeft };
   const taken = { pc: pcs.filter((m) => m.acted).length, npc: npcs.reduce((t, n) => t + (n.combatStats?.turns || []).filter(Boolean).length, 0) };
-  const left = { pc: pcLeft.length, npc: npcLeft.length };
+  // Turnos que ainda faltam: um elite ou campeão tem mais de um por rodada.
+  const left = { pc: pcLeft.length, npc: alive.reduce((t, n) => t + (n.combatStats.turns || []).filter((x) => !x).length, 0) };
+  if (!enc.first) return { side: null, pcLeft, npcLeft, taken, left };
   const other = enc.first === "pc" ? "npc" : "pc";
   const want = taken[enc.first] <= taken[other] ? enc.first : other;
   const side = left[want] ? want : left[want === "pc" ? "npc" : "pc"] ? (want === "pc" ? "npc" : "pc") : "end";
-  return { side, pcLeft, npcLeft };
+  return { side, pcLeft, npcLeft, taken, left };
+}
+
+/** A rodada em linha: de que lado é cada turno, os feitos e os que faltam, alternando. */
+export function turnTrack(first, { side, taken, left }) {
+  const alternate = (from, n) => {
+    const rest = { ...n };
+    const out = [];
+    for (let at = from; rest.pc + rest.npc > 0; at = at === "pc" ? "npc" : "pc") {
+      if (!rest[at]) continue;
+      rest[at]--;
+      out.push(at);
+    }
+    return out;
+  };
+  return { done: alternate(first, taken), next: side === "end" || !side ? [] : alternate(side, left) };
 }
 
 /** Resultado do teste em grupo de Iniciativa: líder + 1 por apoio (ND 10) + o Laço mais forte. */

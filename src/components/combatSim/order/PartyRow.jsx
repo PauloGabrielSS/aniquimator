@@ -1,0 +1,132 @@
+import React, { useEffect } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowDown, ArrowUp, Backpack, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, Skull, Swords, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { HitSpot } from "../../battle/HitFx";
+import { firestore } from "../../../firebase";
+import { doc } from "@local-db/firestore";
+import { useDocumentData } from "@local-db/hooks-firestore";
+import { statusName } from "../../../libs/combat";
+import MiniBar from "./MiniBar";
+
+const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
+
+/**
+ * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
+ * jogador, ao vivo: quem altera é ele.
+ */
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id });
+  const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
+  // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
+  const st = pc?.stats;
+  useEffect(() => {
+    if (!readOnly && !member.base && st?.hp) onBase?.(member.id, { hp: st.hp.current, mp: st.mp?.current ?? 0, ip: st.ip?.current ?? 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!st, !!member.base]);
+
+  // Com o combate aberto, os números vêm junto dele e chegam antes da ficha.
+  const now = (k) => (live?.state?.v?.[k] ? { current: live.state.v[k][0], max: live.state.v[k][1] } : pc?.stats?.[k] || { current: 0, max: 0 });
+  const hp = now("hp");
+  const mp = now("mp");
+  const ip = now("ip");
+  const down = !!pc && hp.max > 0 && hp.current <= 0;
+  const crisis = !!pc && !down && hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
+  const conds = CONDITIONS.filter((k) => (live?.state ? live.state.c?.includes(k) : pc?.statuses?.[k]));
+  const name = pc?.name || (loading ? "Carregando…" : "Ficha indisponível");
+  const hit = live?.hit;
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
+      className={cn(
+        "relative flex list-none items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        crisis && "border-rose-500/50 bg-rose-500/5",
+        down && "border-rose-500/40 opacity-60",
+        member.acted && !down && "opacity-70",
+        onTheClock && "border-emerald-500/60 opacity-100 ring-2 ring-emerald-500/40",
+        isDragging && "shadow-lg"
+      )}
+    >
+      {drag && !readOnly && (
+        <span {...attributes} {...listeners} className="grid w-5 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground hover:text-foreground active:cursor-grabbing" aria-label="Arrastar para reordenar">
+          <GripVertical className="size-4" />
+        </span>
+      )}
+      <HitSpot key={live?.state ? "live" : "ficha"} value={hp.max > 0 ? hp.current : null} className="size-12">
+        <div className="relative size-12 overflow-hidden rounded-lg bg-muted">
+          {pc?.info?.imgurl ? (
+            <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${pc.info.imgurl}")` }} />
+          ) : (
+            <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(pc?.name || "?").slice(0, 2).toUpperCase()}</span>
+          )}
+          <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[10px] font-bold tabular-nums">{index + 1}</span>
+          {down && <span className="aq-fall absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200"><Skull className="size-5" /></span>}
+        </div>
+      </HitSpot>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
+          <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
+          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          {down && <span className="shrink-0 text-[10px] font-semibold text-rose-600 dark:text-rose-400">Caído</span>}
+        </div>
+        {pc && (
+          <>
+            <p className="m-0 break-words text-[11px] text-muted-foreground sm:truncate">
+              Nv {pc.lvl ?? 5} · Jogador
+              {conds.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
+            </p>
+            <div className="mt-1 flex flex-wrap gap-x-1">
+              <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={crisis || down ? "#e11d48" : "#16a34a"} alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""} />
+              <MiniBar className="min-w-[5.75rem]" icon={Droplet} label="PM" value={mp.current} max={mp.max} color="#0284c7" />
+              <MiniBar className="min-w-[5.75rem]" icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#b7791f" />
+            </div>
+          </>
+        )}
+        {hit && (
+          <p className="m-0 mt-0.5 flex items-center gap-1 px-1 text-[11px]">
+            {hit.status === "pending" ? (
+              <>
+                <Clock className="size-3 shrink-0 text-amber-600" /> <span className="min-w-0 flex-1">Esperando aceitar{hit.amount ? ` (${hit.amount})` : ""}</span>
+                <button type="button" className="text-muted-foreground hover:text-foreground hover:underline" onClick={() => live.onCancel(hit.id)}>Cancelar</button>
+              </>
+            ) : hit.status === "accepted" ? (
+              <span className="text-muted-foreground">Aceitou: <b className="text-foreground">{hit.taken || "feito"}</b></span>
+            ) : (
+              <span className="text-muted-foreground">Recusou o último</span>
+            )}
+          </p>
+        )}
+      </div>
+
+      {!readOnly && (
+        <div className="flex shrink-0 flex-col items-end justify-between gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={`Mais ações de ${name}`}><MoreHorizontal /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp /> Subir na ordem</DropdownMenuItem>
+              <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>
+              {pc && <DropdownMenuItem onSelect={onOpenSheet}><FileText /> Abrir a ficha</DropdownMenuItem>}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={onRemove}><Trash2 /> Tirar do encontro</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <div className="flex items-center gap-1">
+            {live && (
+              <button type="button" onClick={live.onHit} aria-label={`Dano em ${name}`} title="Dano, cura ou condição" className="grid size-6 place-items-center rounded-md border text-muted-foreground hover:border-primary/50 hover:text-foreground"><Swords className="size-3.5" /></button>
+            )}
+            <button type="button" aria-pressed={!!onTheClock} onClick={onTurn} aria-label={`É a vez de ${name}`} title={onTheClock ? "Não é mais a vez" : "É a vez deste"} className={cn("grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Hand className="size-3.5" /></button>
+            <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("grid size-6 place-items-center rounded-md border text-[10px] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}

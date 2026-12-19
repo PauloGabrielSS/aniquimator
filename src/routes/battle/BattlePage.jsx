@@ -148,9 +148,14 @@ function Ally({ m, c, onOpen, turn }) {
   );
 }
 
-const Title = ({ children, count }) => (
+/** Turnos feitos na rodada por um lado, sem contar quem caiu antes de agir. */
+const sumTurns = (list) => ({ done: list.flat().filter(Boolean).length, total: list.flat().length });
+
+const Title = ({ children, count, turns, on }) => (
   <h2 className="m-0 mb-2 flex items-center gap-1.5 text-sm font-semibold">
     {children} <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{count}</span>
+    {turns?.total > 0 && <span className="text-[11px] font-medium tabular-nums text-muted-foreground">Turnos {turns.done}/{turns.total}</span>}
+    {on && <span className="rounded-md bg-emerald-600 px-1.5 text-[11px] font-bold text-white">É a vez deles</span>}
   </h2>
 );
 
@@ -203,7 +208,7 @@ export default function BattlePage() {
 
         {party.length > 0 && (
           <section>
-            <Title count={party.length}>Aliados</Title>
+            <Title count={party.length} turns={sumTurns(party.filter((m) => m.acted || m.state?.v?.hp?.[0] !== 0).map((m) => [m.acted]))} on={battle.side === "pc"}>Aliados</Title>
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false}>
                 {party.map((m) => <Ally key={m.id} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
@@ -213,7 +218,7 @@ export default function BattlePage() {
         )}
 
         <section>
-          <Title count={battle.npcs.length}>Adversários</Title>
+          <Title count={battle.npcs.length} turns={sumTurns(battle.npcs.map((n) => (n.state === "down" ? (n.turns || []).filter(Boolean) : n.turns || [])))} on={battle.side === "npc"}>Adversários</Title>
           {battle.npcs.length ? (
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false}>{battle.npcs.map((n) => <Enemy key={n.key} n={n} turn={t?.npc === n.key} />)}</AnimatePresence>

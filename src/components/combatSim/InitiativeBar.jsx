@@ -2,7 +2,7 @@ import React from "react";
 import { Crown, Dices, Flag, Hand, RotateCcw, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { initiativeResult, npcLabel, beats } from "../../libs/combat";
+import { initiativeResult, npcLabel, beats, turnTrack } from "../../libs/combat";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 
 const SIDE = { pc: "Jogadores", npc: "Adversários" };
@@ -56,6 +56,7 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
       </section>
     );
   const { side, pcLeft, npcLeft } = round;
+  const track = turnTrack(enc.first, round);
   return (
     <section aria-label="De quem é a vez" className={cn(box, side === "pc" && "border-emerald-500/50", side === "npc" && "border-rose-500/40")}>
       <span className="flex items-center gap-1.5 font-semibold">
@@ -66,6 +67,19 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
       {side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
       {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
       <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline">{SIDE[enc.first]} começam a rodada</button>
+      {track.done.length + track.next.length > 0 && (
+        <div className="flex basis-full flex-wrap items-center gap-1" role="img" aria-label={`Turnos da rodada: ${track.done.length} feitos, ${track.next.length} por fazer`}>
+          {[...track.done, ...track.next].map((who, i) => {
+            const past = i < track.done.length;
+            const current = i === track.done.length;
+            return (
+              <span key={i} title={`Turno ${i + 1}: ${SIDE[who].toLowerCase()}${past ? " (feito)" : current ? " (agora)" : ""}`} className={cn("grid h-5 min-w-5 place-items-center rounded-md px-1 text-[10px] font-bold", who === "pc" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white", past && "opacity-35", !past && !current && "opacity-75", current && (who === "pc" ? "ring-2 ring-emerald-500/50 ring-offset-1 ring-offset-card" : "ring-2 ring-rose-500/50 ring-offset-1 ring-offset-card"))}>
+                {past ? "✓" : who === "pc" ? "J" : "A"}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

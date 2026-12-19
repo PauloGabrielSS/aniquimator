@@ -1,20 +1,20 @@
 import React from "react";
-import { Clock, NotebookPen, RotateCcw, Users, Zap } from "lucide-react";
+import { Clock, ListOrdered, NotebookPen, RotateCcw, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
 
-/** Topo da lista de NPCs do encontro: contagem, maior iniciativa e atalhos. */
+/** Topo da ordem do combate: contagem, maior iniciativa e atalhos. */
 export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs }) {
   const alive = selectedNPCs.filter((n) => n.id);
   const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
   const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
   return (
     <div className="tw flex flex-wrap items-center gap-2 border-b pb-2.5">
-      <Users className="size-4 text-primary" />
-      <p className="text-sm font-semibold">NPCs no encontro</p>
+      <ListOrdered className="size-4 text-primary" />
+      <p className="text-sm font-semibold">Ordem do combate</p>
       <span className="rounded-md bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-        {alive.length}
+        {alive.length + (pcs?.length || 0)}
         {down ? ` · ${down} caído${down > 1 ? "s" : ""}` : ""}
       </span>
       {alive.length > 0 && (
@@ -30,7 +30,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
         <Button size="sm" variant="ghost" onClick={onClockClick} title="Relógios de progresso">
           <Clock /> {!isMobile && "Relógios"}
         </Button>
-        <Button size="sm" variant="outline" onClick={handleResetTurns} title="Limpa os turnos de todos os NPCs">
+        <Button size="sm" variant="outline" onClick={handleResetTurns} title="Avança a rodada e limpa os turnos de todos">
           <RotateCcw /> {!isMobile && "Nova rodada"}
         </Button>
       </div>
