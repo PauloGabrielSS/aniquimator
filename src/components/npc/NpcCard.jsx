@@ -31,7 +31,7 @@ const safe = (fn, npc) => {
 };
 
 /** Cartão compacto de NPC (lista da aba NPC's). */
-export default function NpcCard({ npc, index = 0, onOpen, menu, folder }) {
+export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder }) {
   const { t } = useTranslate();
   const stats = useMemo(() => {
     const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
@@ -55,7 +55,7 @@ export default function NpcCard({ npc, index = 0, onOpen, menu, folder }) {
       transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.02 }}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
-      <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Editar ${npc.name}`} />
+      <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={label || `Editar ${npc.name}`} />
 
       <div className="pointer-events-none flex gap-3 p-3">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">

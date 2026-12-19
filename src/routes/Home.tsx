@@ -16,7 +16,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/pc-gallery": "Fichas dos personagens jogadores",
   "/groups": "Mesas com os personagens de todos",
   "/npc-gallery": "Inimigos, chefes e companheiros",
-  "/npc-compedium": "NPC's publicados",
+  "/npc-compedium": "Regras dos livros e NPC's publicados",
   "/combat-sim": "PV, PM, turnos e relógios",
   "/gm": "Viagem, masmorras, recompensas e ideias",
   "/generate": "Itens raros, rituais e projetos",

@@ -128,6 +128,13 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 - [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
+## Compêndio
+
+`/npc-compedium` ([`routes/npc-compedium/`](../src/routes/npc-compedium)) tem duas abas:
+
+- **Biblioteca** (`Library.jsx`): busca em classes, poderes, feitiços, itens raros, Arcanos, peculiaridades, condições e oportunidades. O índice é montado por [`libs/library.js`](../src/libs/library.js) a partir dos catálogos; um catálogo novo entra em `buildLibrary`. Filtros (`q`, `tipo`, `livro`) e a entrada aberta (`ver`) ficam no endereço.
+- **NPCs da comunidade** (`PublishedNpcs.jsx`, `?aba=npcs`): NPCs com `published: true`, com filtros em memória e cópia para os próprios NPCs.
+
 ## Simulador de combate
 
 [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx) controla um encontro: NPCs (até 30), rodada, turnos de cada NPC, PV/PM, condições, relógios, registro (até 50 entradas) e anotações.

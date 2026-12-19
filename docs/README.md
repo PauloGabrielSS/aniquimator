@@ -65,7 +65,7 @@ Dentro de `src/`:
 |---|---|
 | Ficha / personagem / PC | Documento da coleção `player-personal` |
 | NPC / adversário | Documento da coleção `npc-personal`. Pode ser **publicado** (`published: true`), e aí todos veem |
-| Compêndio | Página `/npc-compedium`, com os NPCs publicados por todos |
+| Compêndio | Página `/npc-compedium`: a Biblioteca (consulta dos catálogos) e os NPCs publicados por todos |
 | Encontro | Documento de `encounters`: um combate preparado no simulador, com NPCs, rodadas, relógios e registro |
 | Grupo / mesa | Grupo de jogo na API (tabela `groups`). Quem cria é o **mestre** (`role = 'master'`); os outros são jogadores (`player`) |
 | Colocar a ficha no grupo | Pôr o id do grupo no campo `groups` da ficha. O mestre passa a abrir a ficha e os outros membros veem um resumo |

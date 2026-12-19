@@ -191,7 +191,7 @@ const PAGE_WORDS: Record<string, string> = {
   "/generate": "itens raros rituais projetos criar",
   "/roller": "rolar rolagem sala",
   "/combat-sim": "encontros iniciativa luta",
-  "/npc-compedium": "publicados comunidade",
+  "/npc-compedium": "publicados comunidade biblioteca regras livros classes poderes heroicos feiticos itens raros arcanos peculiaridades condicoes oportunidades",
   "/npc-gallery": "inimigos viloes bestiario",
   "/pc-gallery": "fichas pastas",
   "/groups": "mesa campanha convite",
