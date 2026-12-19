@@ -1,6 +1,6 @@
 // Resumo leve do estado de um personagem para os ícones do grupo:
 // condições ativas e efeitos que ele aplicou em si mesmo (feitiços,
-// habilidades, danças e símbolos). Fica em memória para não acordar o banco.
+// habilidades, danças, terioformas e símbolos). Fica em memória para não acordar o banco.
 
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned", "dexUp", "insUp", "migUp", "wlpUp"];
 const str = (v, n) => String(v ?? "").slice(0, n);
@@ -28,6 +28,12 @@ export function summarize(data) {
           .slice(0, 6)
           .forEach((a) => out.s.push({ k: "symbol", t: str(a.customName || a.name, 80), n: str(a.name, 60), ch: a.choice ?? undefined, x: a.customName ? str(a.effect, 780) || undefined : undefined }));
       }
+      // Terioformas do Mutante: até duas ao mesmo tempo. O texto só vai nas criadas pela pessoa.
+      (Array.isArray(sp.activeForms) ? sp.activeForms : []).slice(0, 4).forEach((f) => {
+        if (!f?.name) return;
+        const own = f.name === "mutant_therioform_custom_name";
+        out.s.push({ k: "therio", t: str((own && f.customName) || f.name, 80), n: str(f.name, 60), x: own ? str(f.description, 780) || undefined : undefined });
+      });
       if (sp.activeDance && sp.activeDance.name) {
         out.s.push({ k: "dance", t: str(sp.activeDance.customName || sp.activeDance.name, 80), n: str(sp.activeDance.name, 60), x: sp.activeDance.name === "dance_custom_name" ? str(sp.activeDance.effect, 780) || undefined : undefined });
       }

@@ -355,7 +355,7 @@ export function selfStatusItems(list) {
     const k = SELF_KIND[e.kind] || SELF_KIND.other;
     return {
       key: e.key,
-      icon: k.icon,
+      icon: e.icon || k.icon,
       label: e.title,
       hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
       cls: k.cls,

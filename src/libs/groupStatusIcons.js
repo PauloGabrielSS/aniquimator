@@ -20,7 +20,7 @@ function fromParts(conds, boosts, selfList, groupEffects) {
       key: e.key,
       label: e.title,
       hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
-      icon: k.icon,
+      icon: e.icon || k.icon,
       cls: k.cls,
       raw: { type: "self", data: e },
       style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,

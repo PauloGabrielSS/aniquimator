@@ -36,3 +36,11 @@ test("companheiro na luta: nome e PV, só quando está nela", () => {
   assert.deepEqual(summarize({ companionCombat: pet }).p, { n: "Lobo", hp: [12, 30] });
   assert.equal(summarize({ companionCombat: { ...pet, on: false } }).p, undefined);
 });
+
+test("terioformas ativas viram status", () => {
+  const s = summarize({ classes: [{ spells: [{ spellType: "therioform", activeForms: [{ name: "mutant_therioform_amphibia", description: "x" }, { name: "mutant_therioform_custom_name", customName: "Garra", description: "Corta" }] }] }] });
+  assert.deepEqual(JSON.parse(JSON.stringify(s.s)), [
+    { k: "therio", t: "mutant_therioform_amphibia", n: "mutant_therioform_amphibia" },
+    { k: "therio", t: "Garra", n: "mutant_therioform_custom_name", x: "Corta" },
+  ]);
+});

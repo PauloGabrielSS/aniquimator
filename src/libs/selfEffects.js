@@ -1,6 +1,8 @@
 // Efeitos que o personagem aplicou em si mesmo (feitiços, habilidades,
 // danças, símbolos). Viram ícones de status na ficha e no grupo.
-import { Tent, Music, Sparkles, Wand2, Zap, Flame } from "lucide-react";
+import { createElement } from "react";
+import { Dna, Tent, Music, Sparkles, Wand2, Zap, Flame } from "lucide-react";
+import { SkillIcon } from "./skillIcons";
 import { SYMBOLS, symbolMeta } from "./symbolSigils";
 
 const MAX = 20;
@@ -11,6 +13,7 @@ export const SELF_KIND = {
   skill: { icon: Zap, label: "Habilidade", cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" },
   dance: { icon: Music, label: "Dança", cls: "bg-pink-500/12 text-pink-700 dark:text-pink-300 border-pink-500/40" },
   symbol: { icon: Flame, label: "Símbolo", cls: "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/40" },
+  therio: { icon: Dna, label: "Terioforma", cls: "bg-lime-500/12 text-lime-700 dark:text-lime-300 border-lime-500/40" },
   camp: { icon: Tent, label: "Acampamento", cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
   other: { icon: Sparkles, label: "Efeito", cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" },
 };
@@ -56,6 +59,33 @@ export function endSelfDance(setPlayer, clsName, idx) {
   }));
 }
 
+/** Encerra uma terioforma ativa; a outra, se houver, continua. */
+export function endTherioform(setPlayer, clsName, idx, at) {
+  setPlayer((p) => ({
+    ...p,
+    classes: (p.classes || []).map((c) =>
+      c.name === clsName ? { ...c, spells: (c.spells || []).map((s, j) => (j === idx ? { ...s, activeForms: (s.activeForms || []).filter((_, i) => i !== at) } : s)) } : c
+    ),
+  }));
+}
+
+const CUSTOM_FORM = "mutant_therioform_custom_name";
+const formIcons = new Map(); // o mesmo componente a cada render, para o ícone não remontar
+/** Cada terioforma do livro tem o seu ícone; a criada pela pessoa usa o do tipo. */
+function formIcon(name) {
+  if (name === CUSTOM_FORM) return undefined;
+  if (!formIcons.has(name)) formIcons.set(name, (props) => createElement(SkillIcon, { skillName: name, ...props }));
+  return formIcons.get(name);
+}
+/** Terioforma ativa como status. f: { name, customName, description } */
+const formStatus = (f, t) => ({
+  kind: "therio",
+  title: f.name === CUSTOM_FORM ? f.customName || "Terioforma própria" : t(f.name),
+  text: String(f.name === CUSTOM_FORM ? f.description || "" : t(`${f.name}_desc`)).replace(/\*\*/g, ""),
+  duration: "Até o fim da cena",
+  icon: formIcon(f.name),
+});
+
 /** Texto da dança: o escrito pela pessoa, ou o do site. */
 function danceText(d, t) {
   if (d.name === "dance_custom_name") return d.effect || "";
@@ -93,6 +123,7 @@ export function selfStatusList(player, t = (x) => x) {
             });
           });
       }
+      (s.activeForms || []).forEach((f, at) => f?.name && out.push({ key: `therio-${c.name}-${idx}-${f.name}-${f.customName || ""}`, ...formStatus(f, t), remove: { type: "therio", cls: c.name, idx, at } }));
       if (s.activeDance && s.activeDance.name) {
         const d = s.activeDance;
         out.push({
@@ -116,6 +147,7 @@ export function selfStatusFromSummary(s, t = (x) => x) {
       const m = symbolMeta({ name: e.n, customName: e.t });
       return { key: `g${i}`, kind: "symbol", title: `${m.prefix || "Símbolo"} ${m.title}${m.options && e.ch != null ? ` (${m.options[e.ch]})` : ""}`, color: m.color, text: e.x || (SYMBOLS[e.n] ? t(`${e.n}_desc`) : ""), duration: "Até ser destruído" };
     }
+    if (e.k === "therio") return { key: `g${i}`, ...formStatus({ name: e.n, customName: e.t, description: e.x }, t) };
     return {
       key: `g${i}`,
       kind: SELF_KIND[e.k] ? e.k : "other",
@@ -131,5 +163,6 @@ export function removeSelfStatus(setPlayer, item) {
   if (!r) return;
   if (r.type === "effect") removeSelfEffect(setPlayer, r.id);
   else if (r.type === "symbol") removeSelfSymbol(setPlayer, r.id);
+  else if (r.type === "therio") endTherioform(setPlayer, r.cls, r.idx, r.at);
   else if (r.type === "dance") endSelfDance(setPlayer, r.cls, r.idx);
 }

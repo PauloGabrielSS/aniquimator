@@ -70,7 +70,7 @@ Dentro de `src/`:
 | Grupo / mesa | Grupo de jogo na API (tabela `groups`). Quem cria é o **mestre** (`role = 'master'`); os outros são jogadores (`player`) |
 | Colocar a ficha no grupo | Pôr o id do grupo no campo `groups` da ficha. O mestre passa a abrir a ficha e os outros membros veem um resumo |
 | Efeito | Algo que um personagem aplicou em outro dentro do grupo (`groups.effects`) |
-| Efeito em si mesmo | Feitiço, habilidade, dança ou símbolo que o personagem ativou em si (`selfEffects` na ficha) |
+| Efeito em si mesmo | Feitiço, habilidade, dança, terioforma ou símbolo que o personagem ativou em si (`selfEffects` na ficha) |
 | Momento | Fim da cena, descanso ou fim da sessão. O mestre marca para a mesa, e as fichas liberam usos e encerram efeitos |
 | Combate da mesa | Encontro que o mestre abriu para os jogadores acompanharem e mandarem ações (`groups.battle`) |
 | Oferta | Item ou zênites que um personagem manda para outro do mesmo grupo (tabela `item_offers`) |

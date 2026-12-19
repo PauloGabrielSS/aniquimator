@@ -79,7 +79,7 @@ O mestre liga em Ajustes as regras opcionais dos livros. O servidor só guarda a
 
 Um membro aplica um efeito (título, texto, duração) num personagem do grupo. Os efeitos ficam na lista `groups.effects` (até 60) e aparecem na ficha do alvo ([`ReceivedEffects`](../src/components/player/playerSheet/ReceivedEffects.jsx)) e no cartão do grupo. Podem remover: quem aplicou, o dono do alvo ou o mestre.
 
-Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na própria ficha (`selfEffects`, e símbolos e danças ativos em `classes[].spells`) e viram ícones pelo `charstate`.
+Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na própria ficha (`selfEffects`, e símbolos, danças e terioformas ativos em `classes[].spells`) e viram ícones pelo `charstate`.
 
 ## Momentos
 
