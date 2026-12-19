@@ -18,6 +18,7 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
 import { customDefense } from "../../../libs/customWeaponForm";
+import DamageAura from "./DamageAura";
 import DragGallery from "./DragGallery";
 import RareItemPicker from "./RareItemPicker";
 import { derivePlayer } from "../../../libs/playerDerived";
@@ -245,6 +246,12 @@ function TypeChip({ type }) {
   );
 }
 
+/** Tipo de dano da arma equipada, para o efeito de fundo do card. */
+const auraOf = (kind, item) => {
+  if (!item.isEquipped || (kind !== "weapon" && kind !== "custom")) return null;
+  return (kind === "custom" ? normalizeCustom(item) : item).type || "physical";
+};
+
 export function ItemStats({ kind, item, t }) {
   if (kind === "weapon" || kind === "custom") {
     const w = kind === "custom" ? normalizeCustom(item) : item;
@@ -383,10 +390,11 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
   return (
     <article
       className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors",
+        "relative isolate flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors",
         on ? "border-primary/60 bg-primary/5 shadow-[0_0_0_1px_var(--color-primary)]/10" : "hover:border-foreground/20"
       )}
     >
+      <DamageAura type={auraOf(kind, item)} />
       <div className="flex items-start gap-3">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
           <Icon className="size-5" />
@@ -466,7 +474,8 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
   const on = !!item.isEquipped;
 
   return (
-    <div className={cn("rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
+    <div className={cn("relative isolate rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
+      <DamageAura type={auraOf(kind, item)} />
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <button
           type="button"

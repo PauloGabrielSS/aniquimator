@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import { ChevronRight, Droplet, Flag, Minus, Plus, Shovel, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { magiseeds as CATALOG } from "../../../libs/floralistMagiseedData";
@@ -143,16 +144,21 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const useMp = spend ? spend.useMp : ownUseMp;
   const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
   const can = editable && !!onUpdate;
+  React.useEffect(() => {
+    if (can) warmSfx("plant");
+  }, [can]);
 
   const plant = (s) => {
     const paid = useMp && onSpendMp;
     if (paid) onSpendMp(20);
     onUpdate({ currentMagiseed: s });
+    playSfx("plant");
     const cost = paid ? " (−20 PM)" : "";
     setNote(martialLvl ? `Plantou ${seedName(s, t)}${cost}. Jardinagem Marcial: faça um ataque livre ou um feitiço de até ${5 + martialLvl * 5} PM sem usar ação (RA conta como 0).` : `Plantou ${seedName(s, t)}${cost}.`);
   };
   const graft = (s) => {
     onUpdate({ currentMagiseed: s });
+    playSfx("plant");
     setNote(`Enxerto: ${seedName(s, t)} no lugar (ação; o relógio continua em ${T}).`);
   };
   const remove = () => {

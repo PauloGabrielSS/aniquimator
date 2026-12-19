@@ -1,16 +1,18 @@
-// Efeitos sonoros curtos: quatro rolhas do mesmo áudio, uma para cada poção, e a carta do Carteador.
+// Efeitos sonoros curtos: quatro rolhas do mesmo áudio, uma para cada poção, a carta do Carteador e
+// as folhas do Floralista.
 import { useSyncExternalStore } from "react";
 import alchemy from "@/assets/sfx/alchemy.mp3"; // a mais longa e cheia
 import card from "@/assets/sfx/card.mp3";
 import elixir from "@/assets/sfx/elixir.mp3"; // a mais grave
+import plant from "@/assets/sfx/plant.mp3";
 import remedy from "@/assets/sfx/remedy.mp3"; // a clássica, de tom médio
 import tonic from "@/assets/sfx/tonic.mp3"; // a mais curta e aguda
 
-const FILES = { alchemy, card, elixir, remedy, tonic };
+const FILES = { alchemy, card, elixir, plant, remedy, tonic };
 export type Sfx = keyof typeof FILES;
 
 const KEY = "aniq:sfx";
-const VOLUME = 0.6;
+const VOLUME = 0.4;
 const players = new Map<Sfx, HTMLAudioElement>();
 const listeners = new Set<() => void>();
 let on = true;

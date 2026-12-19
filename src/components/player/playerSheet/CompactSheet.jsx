@@ -16,6 +16,7 @@ import { skillLimit } from "../../../libs/skillLimits";
 import TargetBadges from "../TargetBadges";
 import { isUsed } from "../../../libs/moments";
 import { UseToggle } from "./PlayerSkills";
+import DamageAura from "../equipment/DamageAura";
 import { TypeIcon } from "../stats/types";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
 import { GambleTable } from "../spells/SpellEntropistGamble";
@@ -89,12 +90,13 @@ function Block({ icon: Icon, title, aside, children }) {
 }
 
 /** Linha única: nome, resumo e ação; o resto abre ao clicar. */
-function Row({ icon, title, tags, meta, action, children, forceOpen, dim }) {
+function Row({ aura, icon, title, tags, meta, action, children, forceOpen, dim }) {
   const [open, setOpen] = useState(false);
   const shown = forceOpen || open;
   const has = !!children;
   return (
-    <div className={cn(shown && "bg-muted/25")}>
+    <div className={cn("relative isolate", shown && "bg-muted/25")}>
+      <DamageAura type={aura} />
       <div className="flex items-center gap-1.5 pr-2">
         <button
           type="button"
@@ -373,6 +375,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                 return (
                   <Row
                     key={w.key}
+                    aura={w.type || "physical"}
                     icon={w.melee ? <Sword className="size-4" /> : <Crosshair className="size-4" />}
                     title={t(w.name)}
                     tags={w.isSecondaryForm && <Tag>Forma 2</Tag>}

@@ -169,4 +169,6 @@ Veja [App para Windows](desktop.md).
 | [`utility/validateJson.js`](../src/utility/validateJson.js) | Confere a forma de uma ficha importada de JSON |
 | [`utility/remarkCustomCallouts.js`](../src/utility/remarkCustomCallouts.js) | Blocos de destaque no Markdown das anotações |
 
-**Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
+**Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
+
+**Tipo de dano nos cards:** `DamageAura.jsx` desenha o fundo discreto da arma equipada (chamas, rachaduras, geada…). O card precisa de `relative isolate`; a animação fica em `tailwind.css` (`.aq-aura`) e para com as animações em Suaves ou Desligadas.

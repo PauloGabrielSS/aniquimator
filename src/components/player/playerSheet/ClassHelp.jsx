@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Backpack, Ban, CircleHelp, Clock, Droplet, Flag, Layers, Repeat2, Shovel, Sparkles, Sprout, Swords, TrendingUp, UserRound } from "lucide-react";
+import { Backpack, Ban, CircleDashed, CircleHelp, Clock, Droplet, Flag, Flower2, Layers, Repeat2, Shovel, Sparkles, Sprout, Swords, TrendingUp, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -34,9 +34,11 @@ const HELP = {
     intro: "Você planta uma magissemente no jardim e ela cresce a cada turno seu. O efeito muda conforme o relógio enche.",
     steps: [
       [Droplet, "Plantar custa 20 PM", "Em conflito e com o jardim vazio, use uma ação e gaste 20 PM. Com “Gastar PM” ligado, a ficha desconta sozinha."],
-      [Sprout, "Uma por vez", "O jardim só comporta uma magissemente."],
+      [Flower2, "Uma por vez", "O jardim só comporta uma magissemente."],
       [Clock, "Fim do seu turno", "Primeiro o relógio de germinação enche 1 seção. Depois vale o efeito de fim de turno, se houver. O botão “Fim do turno” avança o relógio e diz qual efeito vale."],
-      [Sparkles, "T1, T2, T3…", "T é o número de seções cheias. Só vale o efeito do T atual: os de antes e os de depois não contam."],
+      [Sparkles, "O que é o T", "T é o número de seções cheias do relógio. Só vale o efeito do T atual: os de antes e os de depois não contam."],
+      [CircleDashed, "T0: relógio vazio", "Vale assim que você planta, sem esperar o fim do turno. Quando a 1ª seção enche, o T0 acaba e começa o T1. Por isso ele costuma durar só o turno em que você plantou. Nem toda magissemente tem T0."],
+      [Sprout, "T1, T2 e T3", "Cada um começa no fim de um turno seu, quando o relógio avança, e vale até o relógio avançar de novo. Se o texto disser “no fim do seu turno”, o efeito acontece nesse momento."],
       [Flag, "Na 4ª seção", "A magissemente sai do jardim e o relógio volta a zero. Aí você pode plantar de novo."],
       [Shovel, "Fim da cena", "O jardim é esvaziado, e o relógio começa zerado na cena seguinte."],
       [TrendingUp, "Nível 30 ou mais", "Efeitos de dano ganham +5. Os que fazem perder ou recuperar PV e PM ganham +10."],

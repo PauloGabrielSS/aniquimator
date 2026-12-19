@@ -455,7 +455,7 @@ function SoundSwitch() {
     <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
       <span className="space-y-0.5">
         <span className="block text-sm font-medium">Efeitos sonoros</span>
-        <span className="block text-xs text-muted-foreground">Rolha ao usar poções e cartas do Carteador.</span>
+        <span className="block text-xs text-muted-foreground">Poções, cartas do Carteador e plantas do Floralista.</span>
       </span>
       <Switch
         checked={on}

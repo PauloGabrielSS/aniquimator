@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
+import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, rollAttack } from "../../../libs/playerEquipment";
 
@@ -200,13 +201,14 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                   <motion.div
                     key={w.key}
                     layout
-                    className="rounded-xl border p-3 transition-colors hover:bg-muted/40"
+                    className="relative isolate rounded-xl border p-3 transition-colors hover:bg-muted/40"
                   >
+                    <DamageAura type={w.type || "physical"} />
                     <div className="flex flex-wrap items-start gap-3">
                       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                         <Icon className="size-4" />
                       </span>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-40">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold">{t(w.name)}</span>
                           {w.martial && <Badge variant="outline" className="text-[10px]">Marcial</Badge>}
