@@ -1,6 +1,7 @@
 // Compara duas versões de uma ficha e descreve o que mudou, por seção; e
 // devolve a ficha (inteira ou só uma seção) a uma versão anterior.
 import { CONDITIONS, BOOSTS } from "./playerDerived";
+import { spellOwners } from "./spellCategories";
 import { classResources } from "./classResources";
 
 export const IMG_MARK = "__img__"; // imagens não vão para o histórico
@@ -11,7 +12,7 @@ export const SECTIONS = [
   { key: "resources", label: "Fabula, zênites, EXP e contadores", paths: ["info.fabulapoints", "info.zenit", "info.exp", "counters", "counterKeys", "customCounters", "zeroPower"] },
   { key: "profile", label: "Informações", paths: ["name", "info", "quirk"] },
   { key: "attributes", label: "Nível e atributos", paths: ["lvl", "attributes", "modifiers", "affinities", "immunities"] },
-  { key: "classes", label: "Classes e feitiços", paths: ["classes", "magicForms", "magicFormActive", "arcanum"] },
+  { key: "classes", label: "Classes e feitiços", paths: ["classes", "spellCategories", "magicForms", "magicFormActive", "arcanum"] },
   { key: "gear", label: "Equipamento", paths: ["weapons", "customWeapons", "armor", "shields", "accessories", "items"] },
   { key: "notes", label: "Notas", paths: ["notes"] },
 ];
@@ -118,7 +119,7 @@ const DIFF = {
   classes(a, b, t) {
     const skillName = (s) => t(s.skillName || "Habilidade");
     const spellName = (s) => t(s.spellName || s.name || "") || "recursos da classe";
-    const out = listDiff(a.classes, b.classes, (c) => t(c.name || "Classe"), (x, y) => {
+    const out = listDiff(spellOwners(a), spellOwners(b), (c) => t(c.name || "Classe"), (x, y) => {
       const name = t(y.name || "Classe");
       const parts = [];
       if (x.lvl !== y.lvl) parts.push(`nível ${num(x.lvl)} → ${num(y.lvl)}`);

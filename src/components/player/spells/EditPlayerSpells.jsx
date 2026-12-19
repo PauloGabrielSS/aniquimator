@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import { Paper, Grid, TextField, Button, Divider } from "@mui/material";
@@ -7,8 +7,11 @@ import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
-import { BookOpen, Plus, WandSparkles } from "lucide-react";
+import { BookOpen, Pencil, Plus, Trash2, WandSparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CardMenu } from "@/components/shell/CardMenu";
+import { categoryNameError, categorySetter, foldCategories, newCategory } from "../../../libs/spellCategories";
+import CategoryDialog from "./CategoryDialog";
 import SpellErrataNotice from "./SpellErrataNotice";
 import SpellBookPicker, { bookSpellsFor, isMagisphereClass } from "./SpellBookPicker";
 
@@ -82,7 +85,11 @@ import SpellDeckModal from "./SpellDeckModal";
 import GambleExplain from "./GambleExplain";
 import { VEHICLE_ACTIONS, vehicleReducer } from "./vehicleReducer";
 
-export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
+export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, isEditMode }) {
+  // Aqui as categorias próprias entram na lista como se fossem classes.
+  const player = useMemo(() => foldCategories(sheet), [sheet]);
+  const setPlayer = useMemo(() => categorySetter(setSheet), [setSheet]);
+  const [categoryDialog, setCategoryDialog] = useState(null); // null | "new" | categoria
   const { t } = useTranslate();
   const theme = useTheme();
   const secondary = theme.palette.secondary.main;
@@ -132,7 +139,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         ? player.classes.find((cls) => t(cls.name) === newValue)?.name
         : null
     );
-    setSelectedSpell(null); // Reset selected spell when class changes
+    // Categoria própria só tem um tipo: já entra escolhido.
+    setSelectedSpell(player.classes.find((cls) => t(cls.name) === newValue)?._category ? "default" : null);
   };
 
   const handleSpellChange = (event, newValue) => {
@@ -144,11 +152,11 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         .spellClasses || []
     : [];
 
-  const addNewSpell = (spell) => {
+  const addNewSpell = (spell, className = selectedClass) => {
     setPlayer((prev) => ({
       ...prev,
       classes: prev.classes.map((cls) => {
-        if (cls.name === selectedClass) {
+        if (cls.name === className) {
           if (spell === "default") {
             return {
               ...cls,
@@ -610,6 +618,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
       }),
     }));
 
+    // Numa categoria própria (ou pelo "+" de outro cartão) a seleção continua.
+    if (className !== selectedClass || isCategory(className)) return;
     setSelectedClass(null);
     setSelectedSpell(null);
   };
@@ -1189,6 +1199,50 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
   const casterClasses = player.classes.filter((cls) => cls.benefits?.spellClasses?.length > 0);
   const totalSpells = player.classes.reduce((n, c) => n + (c.spells?.length || 0), 0);
   const typeLabel = (k) => SPELL_TYPE_LABELS[k] || k;
+  const isCategory = (name) => !!player.classes.find((c) => c.name === name)?._category;
+  const saveCategory = (name) => {
+    if (categoryDialog === "new") {
+      setSheet((p) => ({ ...p, spellCategories: [...(p.spellCategories || []), newCategory(name)] }));
+      setSelectedClass(name);
+      setSelectedSpell("default");
+    } else {
+      if (selectedClass === categoryDialog.name) setSelectedClass(name);
+      setSheet((p) => ({ ...p, spellCategories: p.spellCategories.map((c) => (c.id === categoryDialog.id ? { ...c, name } : c)) }));
+    }
+  };
+  const removeCategory = (cat) => {
+    const i = (sheet.spellCategories || []).findIndex((c) => c.id === cat.id);
+    if (i < 0) return;
+    if (selectedClass === cat.name) handleClassChange(null, null);
+    removeAt(setSheet, ["spellCategories"], i, cat.name);
+  };
+  /** Tipo que o "+" do cartão cria direto (os demais passam pelo catálogo). */
+  const quickType = (cls) => ["default", "arcanist", "arcanist-rework"].find((k) => cls.benefits?.spellClasses?.includes(k));
+  const cardActions = (cls) => {
+    if (!isEditMode) return null;
+    const type = quickType(cls);
+    return (
+      <div className="flex shrink-0 items-center gap-1">
+        {type && (
+          <UIButton size="sm" variant="outline" aria-label={`Novo ${type === "default" ? "feitiço" : "Arcano"} em ${t(cls.name)}`} onClick={() => addNewSpell(type, cls.name)}>
+            <Plus /> <span className="hidden sm:inline">{type === "default" ? "Feitiço" : "Arcano"}</span>
+          </UIButton>
+        )}
+        {cls._category && (
+          <CardMenu
+            label={`Mais ações de ${cls.name}`}
+            items={({ Item, Sep }) => (
+              <>
+                <Item onSelect={() => setCategoryDialog(cls)}><Pencil /> Renomear</Item>
+                <Sep />
+                <Item variant="destructive" onSelect={() => removeCategory(cls)}><Trash2 /> Excluir categoria</Item>
+              </>
+            )}
+          />
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="tw flex flex-col gap-3">
@@ -1197,16 +1251,16 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         <SectionCard
           icon={WandSparkles}
           title="Feitiços"
-          subtitle={totalSpells ? `${totalSpells} no total · escolha a classe e o tipo para adicionar` : "Escolha a classe e o tipo para adicionar"}
+          subtitle={totalSpells ? `${totalSpells} no total · escolha onde adicionar` : "Escolha onde adicionar"}
         >
-          {casterClasses.length === 0 ? (
-            <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-              Nenhuma classe do personagem conjura feitiços. Defina os <b>tipos de feitiço</b> de uma classe na aba Classes.
-            </p>
-          ) : (
             <div className="space-y-3">
+              {casterClasses.length === 0 && (
+                <p className="m-0 rounded-xl border border-dashed px-4 py-4 text-center text-sm text-muted-foreground">
+                  Nenhuma classe do personagem conjura feitiços. Defina os <b>tipos de feitiço</b> de uma classe na aba Classes ou crie uma categoria sua no “+”.
+                </p>
+              )}
               <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">1. Classe</p>
+                <p className="text-xs font-medium text-muted-foreground">1. Classe ou categoria</p>
                 <div className="flex flex-wrap gap-1.5">
                   {casterClasses.map((cls) => {
                     const on = selectedClass === cls.name;
@@ -1224,9 +1278,16 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={() => setCategoryDialog("new")}
+                    className="flex items-center gap-1 rounded-lg border border-dashed px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <Plus className="size-4" /> Nova categoria
+                  </button>
                 </div>
               </div>
-              {selectedClass && (
+              {selectedClass && !isCategory(selectedClass) && (
                 <div className="space-y-1.5">
                   <p className="text-xs font-medium text-muted-foreground">2. Tipo</p>
                   <div className="flex flex-wrap gap-1.5">
@@ -1253,7 +1314,8 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                 const catalog = CATALOGS[selectedSpell];
                 const isArcana = String(selectedSpell).startsWith("arcanist");
                 const existing = (player.classes.find((c) => c.name === selectedClass)?.spells || []).some((sp) => sp.spellType === selectedSpell);
-                const bookCount = selectedSpell === "default" ? bookSpellsFor(selectedClass).length : 0;
+                const own = isCategory(selectedClass);
+                const bookCount = selectedSpell === "default" ? bookSpellsFor(selectedClass, own).length : 0;
                 const magis = isMagisphereClass(selectedClass);
                 const Option = ({ icon: Icon, title, desc, onClick, disabled, primary }) => (
                   <button
@@ -1273,7 +1335,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                 );
                 return (
                   <div className="space-y-1.5 border-t pt-3">
-                    <p className="text-xs font-medium text-muted-foreground">3. Como adicionar</p>
+                    <p className="text-xs font-medium text-muted-foreground">{own ? "2" : "3"}. Como adicionar</p>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {catalog ? (
                         <Option
@@ -1299,9 +1361,11 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                           {selectedSpell === "default" && (
                             <Option
                               icon={BookOpen}
-                              title={magis ? "Criar magisferas" : "Escolher da classe"}
+                              title={own ? "Escolher dos livros" : magis ? "Criar magisferas" : "Escolher da classe"}
                               desc={
-                                bookCount
+                                own
+                                  ? `${bookCount} feitiços prontos, de todas as listas. Adicione vários de uma vez e edite depois.`
+                                  : bookCount
                                   ? magis
                                     ? `${bookCount} feitiços das listas de Elementalista, Entropista e Espiritualista para guardar em magisferas.`
                                     : `${bookCount} feitiços prontos de ${t(selectedClass)} no livro, com ícone e prévia. Adicione vários de uma vez.`
@@ -1321,21 +1385,20 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
               })()}
               {(!selectedClass || !selectedSpell) && (
                 <p className="border-t pt-3 text-xs text-muted-foreground">
-                  {!selectedClass ? "Escolha uma classe acima." : "Escolha o tipo acima."}
+                  {!selectedClass ? "Escolha uma classe ou categoria acima, ou crie uma nova." : "Escolha o tipo acima."}
                 </p>
               )}
             </div>
-          )}
         </SectionCard>
       )}
-      {totalSpells === 0 && (
+      {totalSpells === 0 && !sheet.spellCategories?.length && (
         <div className="rounded-2xl border border-dashed bg-card/50 px-4 py-10 text-center">
           <WandSparkles className="mx-auto mb-2 size-8 text-muted-foreground/60" />
           <p className="text-sm font-medium">Nenhum feitiço ainda</p>
         </div>
       )}
       {player.classes
-        .filter((cls) => cls.spells && cls.spells.length > 0)
+        .filter((cls) => cls._category || (cls.spells && cls.spells.length > 0))
         .filter(
           (cls) =>
             cls.benefits.spellClasses && cls.benefits.spellClasses.length > 0
@@ -1366,10 +1429,16 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
               <SectionCard
                 icon={WandSparkles}
                 title={t(cls.name)}
-                subtitle={`${cls.spells.length} ${cls.spells.length === 1 ? "item" : "itens"} de magia`}
+                subtitle={`${cls._category ? "Categoria própria · " : ""}${cls.spells.length} ${cls.spells.length === 1 ? "item" : "itens"} de magia`}
+                action={cardActions(cls)}
                 className="spells-class-card"
               >
                 <div>
+                    {cls.spells.length === 0 && (
+                      <p className="m-0 py-2 text-center text-sm text-muted-foreground">
+                        {isEditMode ? "Nenhum feitiço aqui ainda. Use o “+” para criar o primeiro." : "Nenhum feitiço aqui ainda."}
+                      </p>
+                    )}
                     {cls.spells
                       .sort((a, b) => a.spellType.localeCompare(b.spellType))
                       .map((spell, index) => (
@@ -1386,6 +1455,7 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
                             }}
                           >
                             {spell.spellType === "default" &&
+                              !cls._category &&
                               !spellTypeHeaders.default && (
                                 <>
                                   <CustomHeader2
@@ -2156,14 +2226,22 @@ export default function EditPlayerSpells({ player, setPlayer, isEditMode }) {
         open={bookPickerOpen}
         onOpenChange={(v) => {
           setBookPickerOpen(v);
-          if (!v) {
+          if (!v && !isCategory(selectedClass)) {
             setSelectedClass(null);
             setSelectedSpell(null);
           }
         }}
         className={selectedClass}
+        anyList={isCategory(selectedClass)}
         owned={(player.classes.find((c) => c.name === selectedClass)?.spells || []).map((sp) => sp.name)}
         onAdd={(spell) => addSpellFromCompendium(spell)}
+      />
+      <CategoryDialog
+        open={!!categoryDialog}
+        onOpenChange={(v) => !v && setCategoryDialog(null)}
+        value={categoryDialog?.name || ""}
+        check={(name) => categoryNameError(sheet, name, t, categoryDialog?.id)}
+        onSave={saveCategory}
       />
       <SpellCompendiumModal
         open={openCompendiumModal}

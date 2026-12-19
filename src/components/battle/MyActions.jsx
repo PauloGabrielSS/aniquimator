@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { spellOwners } from "../../libs/spellCategories";
 import { ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, Target, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +63,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
   const attack = useAttackRoll(player || {}, setPlayer, true, eq);
   if (!player) return null;
-  const spells = (player.classes || []).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
+  const spells = spellOwners(player).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
   const actions = (battle.actions || []).filter((a) => a.charId === member.id && !["turn", "claim"].includes(a.kind)).slice(-4).reverse();
   const tell = async (kind, title) => {
     setBusy(true);

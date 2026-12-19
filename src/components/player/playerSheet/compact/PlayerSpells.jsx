@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { spellOwners } from "../../../../libs/spellCategories";
 import { Paper, Typography, Box, Table, TableBody, TableCell, TableContainer, TableRow, Collapse, IconButton, Tooltip } from "@mui/material";
 import { KeyboardArrowDown, KeyboardArrowUp, MoreVert } from "@mui/icons-material";
 import { styled } from "@mui/system";
@@ -95,11 +96,12 @@ export default function PlayerSpellsFull({ player, setPlayer, isCharacterSheet, 
     }
   };
 
-  if (!player.classes?.length) return null;
+  const owners = spellOwners(player);
+  if (!owners.length) return null;
 
   return (
     <TableContainer component={Paper}>
-      {player.classes.some((c) =>
+      {owners.some((c) =>
         c.spells.some(
           (spell) =>
             (spell.spellType === "default" || 
@@ -122,7 +124,7 @@ export default function PlayerSpellsFull({ player, setPlayer, isCharacterSheet, 
       ) && (
         <Table size="small">
           <TableBody>
-            {player.classes
+            {owners
               .map((c, classIndex) => {
                 const spellsInClass = c.spells
                   .map(s => ({ ...s, className: c.name }))

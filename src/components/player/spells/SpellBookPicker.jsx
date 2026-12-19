@@ -15,15 +15,16 @@ import { oldSpellName } from "../../../libs/spellErrata";
  * Espiritualista (Livro Básico, p. 211).
  */
 const MAGISPHERE_SOURCES = ["Elementalist", "Entropist", "Spiritist"];
-export function spellSourcesFor(className) {
+export function spellSourcesFor(className, anyList) {
+  if (anyList) return [...new Set(spellList.map((s) => s.class))];
   if (className === "Tinkerer") return MAGISPHERE_SOURCES;
   return spellList.some((s) => s.class === className) ? [className] : [];
 }
 export const isMagisphereClass = (className) => className === "Tinkerer";
 
-/** Feitiços dos livros disponíveis para uma classe. */
-export function bookSpellsFor(className) {
-  const sources = spellSourcesFor(className);
+/** Feitiços dos livros disponíveis para uma classe (`anyList`: de todas, para categorias próprias). */
+export function bookSpellsFor(className, anyList) {
+  const sources = spellSourcesFor(className, anyList);
   return spellList.filter((s) => sources.includes(s.class));
 }
 
@@ -31,13 +32,13 @@ export function bookSpellsFor(className) {
  * Janela para escolher feitiços prontos da classe (dos livros), com a mesma
  * prévia do card da ficha: ícone, custo, alvo, duração, tipo de dano.
  */
-export default function SpellBookPicker({ open, onOpenChange, className, owned = [], onAdd }) {
+export default function SpellBookPicker({ open, onOpenChange, className, anyList, owned = [], onAdd }) {
   const { t } = useTranslate();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all"); // all | offensive | support
   const [magisphere, setMagisphere] = useState(isMagisphereClass(className));
   const [source, setSource] = useState("all");
-  const sources = spellSourcesFor(className);
+  const sources = spellSourcesFor(className, anyList);
   React.useEffect(() => {
     if (open) {
       setMagisphere(isMagisphereClass(className));
@@ -48,13 +49,13 @@ export default function SpellBookPicker({ open, onOpenChange, className, owned =
 
   const list = useMemo(() => {
     const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-    return bookSpellsFor(className)
+    return bookSpellsFor(className, anyList)
       .map((s) => ({ ...s, tName: t(s.name), tDesc: t(s.description), tTarget: t(s.targetDesc), tDuration: t(s.duration) }))
       .filter((s) => source === "all" || s.class === source)
       .filter((s) => (filter === "all" ? true : filter === "offensive" ? s.isOffensive : !s.isOffensive))
       .filter((s) => !q || norm(s.tName).includes(norm(q)) || norm(s.tDesc).includes(norm(q)))
       .sort((a, b) => a.tName.localeCompare(b.tName, "pt-BR"));
-  }, [className, q, filter, source, t]);
+  }, [className, anyList, q, filter, source, t]);
 
   const ownedSet = new Set([...owned, ...added].map((n) => String(n).toLowerCase()));
 

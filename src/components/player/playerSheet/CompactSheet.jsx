@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { spellOwners } from "../../../libs/spellCategories";
 import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -199,7 +200,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
     ...(player.items || []).map((x) => ({ x: { ...x, quality: x.description }, kind: `Item ×${Number(x.quantity) || 1}` })),
   ].filter(({ x }) => !x.isEquipped && hit(t(x.name || ""), x.quality));
 
-  const spells = (player.classes || [])
+  const spells = spellOwners(player)
     .flatMap((c) => (c.spells || []).map((s, i) => ({ ...s, _key: `${c.name}-${i}`, _cls: c.name })))
     .filter((s) => (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false)
     .filter((s) => hit(s.name, s.spellName, t(s.description || "")));
