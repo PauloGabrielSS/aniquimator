@@ -30,6 +30,12 @@ const WINDS = [
   ["M-20 92C60 78 150 104 240 88S410 72 500 92 600 88 640 84", 3],
 ];
 
+const RIBBONS = [
+  ["M-40 92C60 10 150 128 260 62S420 4 500 66 600 110 660 40", 11, 0],
+  ["M-40 40C70 112 160 2 270 72S430 120 520 44 610 20 660 78", 7, 2.4],
+  ["M-40 70C80 40 170 96 280 40S440 60 520 92 610 70 660 18", 3, 4.2],
+];
+
 const pos = (left, extra) => ({ left: `${left}%`, ...extra });
 const delay = (s) => ({ animationDelay: `-${s}s` });
 
@@ -88,6 +94,26 @@ const DRAW = {
     <>
       <i className="aq-aura-slash" style={{ right: "12%" }} />
       <i className="aq-aura-slash" style={{ right: "30%", ...delay(3.4) }} />
+    </>
+  ),
+  // Manancial de água do Invocador.
+  water: () => (
+    <>
+      {[0, 1].map((i) => (
+        <svg key={i} viewBox="0 0 800 60" preserveAspectRatio="none" className={`aq-aura-wave aq-aura-wave${i}`}>
+          <path d="M0 24C50 4 100 4 150 20S250 40 300 24 350 8 400 24 500 4 550 20 650 40 700 24 750 8 800 24V60H0Z" />
+        </svg>
+      ))}
+      {BUBBLES.slice(0, 5).map(([x, s, d]) => <i key={x} className="aq-aura-bubble" style={pos(x * 1.5, { width: s * 0.7, height: s * 0.7, ...delay(d) })} />)}
+    </>
+  ),
+  // Fitas da dança em efeito.
+  dance: () => (
+    <>
+      <svg viewBox="0 0 600 120" preserveAspectRatio="xMaxYMid slice" className="aq-aura-fill aq-aura-ribbons">
+        {RIBBONS.map(([d, w, s]) => <path key={d} d={d} pathLength="1" strokeWidth={w} style={delay(s)} />)}
+      </svg>
+      {MOTES.map(([x, y, d]) => <i key={x} className="aq-aura-mote" style={pos(x, { top: `${y}%`, ...delay(d) })} />)}
     </>
   ),
   // Magia sem elemento: círculo de runas e centelhas (Arcanos de domínios como tempo ou conhecimento).

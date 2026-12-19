@@ -6,6 +6,8 @@ import { Droplet, Droplets, Flame, Mountain, Sparkles, Users, Wind, Zap, Skull, 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../stats/types";
+import DamageAura from "../equipment/DamageAura";
+import CastFlash from "./CastFlash";
 import { damageType } from "../../../libs/damageTypes";
 import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
 
@@ -15,8 +17,9 @@ export const WELLSPRINGS = {
   Earth: { label: "Terra", icon: Mountain, color: "#c08a3e", dmg: "earth" },
   Fire: { label: "Fogo", icon: Flame, color: "#f26b2a", dmg: "fire" },
   Lightning: { label: "Raio", icon: Zap, color: "#e6c200", dmg: "bolt" },
-  Water: { label: "Água", icon: Droplets, color: "#3f8fd2", dmg: "ice" },
+  Water: { label: "Água", icon: Droplets, color: "#3f8fd2", dmg: "ice", aura: "water" },
 };
+const auraOf = (k) => WELLSPRINGS[k].aura || WELLSPRINGS[k].dmg;
 const WS_KEYS = Object.keys(WELLSPRINGS);
 
 // type: blast (Explosão, NP 1), hex (Praga, NP 2), utility (NP 3)
@@ -139,7 +142,13 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   return (
     <div className="flex flex-col gap-3">
       {/* Mananciais */}
-      <div className="flex flex-col gap-1.5">
+      <div className="relative isolate flex flex-col gap-1.5 overflow-hidden rounded-2xl border p-3">
+        {/* A paisagem da cena: cada manancial presente ocupa uma faixa do fundo. */}
+        <span aria-hidden="true" className="aq-scene">
+          {WS_KEYS.filter((k) => available.has(k)).map((k) => (
+            <span key={k} style={{ "--scene": WELLSPRINGS[k].color }}><DamageAura type={auraOf(k)} color={WELLSPRINGS[k].color} /></span>
+          ))}
+        </span>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold uppercase tracking-wide text-muted-foreground">Mananciais da cena</span>
           <span className={cn("rounded-full px-2 py-0.5 font-bold", active.length === 2 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
@@ -163,7 +172,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
                 type="button"
                 onClick={() => toggleWs(k)}
                 disabled={!onUpdate}
-                className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-semibold transition-all", on ? "text-white shadow-md" : "opacity-60 hover:opacity-100", k === inner && "ring-2 ring-emerald-400 ring-offset-1 ring-offset-background")}
+                className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-semibold transition-all", on ? "aq-pop text-white shadow-md" : "bg-card/80 opacity-60 hover:opacity-100", k === inner && "ring-2 ring-emerald-400 ring-offset-1 ring-offset-background")}
                 style={on ? { background: w.color, borderColor: w.color } : { borderColor: w.color + "80", color: w.color }}
                 title={k === inner ? "Manancial Interior (sempre disponível)" : on ? "Clique para remover" : "Clique para marcar como presente na cena"}
               >
@@ -235,13 +244,14 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
             const Icon = w.icon;
             const TIcon = inv.type === "hex" ? Skull : inv.fx.heal ? HeartPulse : null;
             return (
-              <article key={inv.key} className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3", !usable && "opacity-50")}>
-                <div className="flex items-start gap-3">
+              <article key={inv.key} className={cn("relative isolate flex flex-col gap-2 rounded-xl border bg-background/40 p-3", !usable && "opacity-50")}>
+                {last?.inv.key === inv.key && <CastFlash key={last.at} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={w.color} />}
+                <div className="flex flex-wrap items-start gap-3">
                   <span className="relative grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: `linear-gradient(135deg, ${w.color}, ${w.color}aa)` }}>
                     <Icon className="size-5" />
                     {TIcon && <TIcon className="absolute -bottom-1 -right-1 size-4 rounded-full bg-background p-0.5 text-foreground" />}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-28 flex-1">
                     <h4 className="font-bold leading-tight">{inv.name}</h4>
                     <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
                       <span className={cn("rounded px-1.5 py-px font-semibold", T.cls)}>{T.label}</span>
@@ -249,7 +259,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
                     </div>
                   </div>
                   {editable && usable && (
-                    <LiquidButton size="sm" onClick={() => cast(inv)} disabled={lack} className="shrink-0" title={lack ? "PM insuficientes" : `Invocar (${cost} PM)`}>
+                    <LiquidButton size="sm" onClick={() => cast(inv)} disabled={lack} className="ml-auto shrink-0" title={lack ? "PM insuficientes" : `Invocar (${cost} PM)`}>
                       <Sparkles className="size-3.5" /> Invocar · {cost} PM
                     </LiquidButton>
                   )}

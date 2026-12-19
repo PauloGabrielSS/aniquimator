@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
+import GardenPlant from "./GardenPlant";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { magiseeds as CATALOG } from "../../../libs/floralistMagiseedData";
 
@@ -140,6 +141,12 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const treeLvl = skillLevel(player, "TreeOfLife");
   const martialLvl = skillLevel(player, "BattleGardening");
   const [note, setNote] = React.useState(null);
+  const [bloom, setBloom] = React.useState(null); // a que acabou de sair pela 4ª seção, enquanto solta as pétalas
+  React.useEffect(() => {
+    if (!bloom) return undefined;
+    const id = setTimeout(() => setBloom(null), 1700);
+    return () => clearTimeout(id);
+  }, [bloom]);
   const [ownUseMp, setOwnUseMp] = React.useState(true);
   const useMp = spend ? spend.useMp : ownUseMp;
   const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
@@ -151,6 +158,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const plant = (s) => {
     const paid = useMp && onSpendMp;
     if (paid) onSpendMp(20);
+    setBloom(null);
     onUpdate({ currentMagiseed: s });
     playSfx("plant");
     const cost = paid ? " (−20 PM)" : "";
@@ -169,6 +177,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
     if (!seed) return;
     const next = T + 1;
     if (next >= 4) {
+      setBloom(seed);
       onUpdate({ growthClock: 0, currentMagiseed: null });
       setNote(`A 4ª seção foi preenchida: ${seedName(seed, t)} saiu do jardim e o relógio zerou.${seedEffects(seed)[4] ? " Aplique o efeito T4." : ""}`);
     } else {
@@ -182,7 +191,9 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
     <div className="flex flex-col gap-3">
       {/* Jardim */}
       <div className="flex flex-col gap-4 rounded-2xl border bg-gradient-to-br from-emerald-900/25 via-emerald-950/10 to-transparent p-4 sm:flex-row">
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex items-center justify-center gap-4 sm:flex-col sm:gap-2">
+          <GardenPlant seed={seed || bloom} stage={seed ? T : 3} leaving={!seed && !!bloom} className="size-32 shrink-0 sm:size-36" />
+          <div className="flex flex-col items-center gap-2">
           <GrowthClock value={T} />
           <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Germinação</span>
           {can && (
@@ -195,6 +206,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
               </Button>
             </div>
           )}
+          </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Jardim</span>

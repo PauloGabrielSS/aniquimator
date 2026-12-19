@@ -13,6 +13,13 @@ export const DANCE_KEYS = [
   ["dance_peacock", "instant"], ["dance_phoenix", "next"], ["dance_satyr", "instant"], ["dance_unicorn", "instant"],
   ["dance_yeti", "next"],
 ];
+// Cor de cada dança: a do elemento, nas que têm um; as outras seguem a criatura.
+const DANCE_COLOR = {
+  dance_angel: "#e0c84a", dance_bat: "#ed153e", dance_golem: "#e6c800", dance_griffin: "#9fc214", dance_myrmidon: "#cc8d2e", dance_phoenix: "#f79010", dance_yeti: "#5bc0eb",
+  dance_hydra: "#14b8a6", dance_banshee: "#94a3b8", dance_kraken: "#0ea5e9", dance_lion: "#f59e0b", dance_maenad: "#a21caf", dance_nightmare: "#7c3aed", dance_ouroboros: "#10b981",
+  dance_peacock: "#0891b2", dance_satyr: "#b45309", dance_unicorn: "#ec4899",
+};
+export const danceColor = (dan) => DANCE_COLOR[dan?.name] || "#d946ef";
 export const durationKey = (k) => (k === "next" ? "dance_duration_next_turn" : "dance_duration_instant");
 export const isLasting = (dan) => /next_turn|próximo turno/i.test(dan?.duration || "");
 
@@ -52,10 +59,11 @@ export function DurationChip({ dan, t }) {
 }
 
 /** Card de uma dança (mesmo visual dos feitiços). */
-export function DanceCard({ dan, action, active, className }) {
+export function DanceCard({ dan, action, active, className, children }) {
   const { t } = useTranslate();
   return (
-    <article className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3 transition-colors", active && "border-fuchsia-500 bg-fuchsia-500/5", className)}>
+    <article className={cn("relative isolate flex flex-col gap-2 rounded-xl border bg-background/40 p-3 transition-colors", active && "border-fuchsia-500 bg-fuchsia-500/5", className)}>
+      {children}
       <div className="flex items-start gap-3">
         <DanceBadge name={dan.name} active={active} />
         <div className="min-w-0 flex-1">

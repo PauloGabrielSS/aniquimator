@@ -965,6 +965,53 @@ html:not(.dark) .aq-aura[data-aura="dark"] { opacity: 0.3; }
 }
 .aq-aura-rune { right: -34px; top: 50%; width: 230px; height: 230px; margin-top: -115px; fill: none; stroke: var(--aura); stroke-width: 1.6; opacity: 0.6; animation: aq-aura-rays 70s linear infinite; }
 
+.aq-aura-ribbons path { fill: none; stroke: var(--aura); stroke-linecap: round; stroke-dasharray: 0.5 0.5; opacity: 0.5; animation: aq-aura-ribbon 7s linear infinite; }
+.aq-aura-ribbons path:nth-child(2) { opacity: 0.7; animation-duration: 9s; }
+.aq-aura-ribbons path:nth-child(3) { opacity: 1; animation-duration: 5.5s; }
+@keyframes aq-aura-ribbon { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.aq-cast .aq-aura-ribbons path { animation-duration: 1.5s; }
+.aq-aura-wave { left: 0; bottom: 0; width: 200%; max-width: none; height: 46%; fill: var(--aura); opacity: 0.4; animation: aq-aura-wave 9s linear infinite; }
+.aq-aura-wave1 { height: 32%; opacity: 0.6; animation-duration: 6s; animation-direction: reverse; }
+@keyframes aq-aura-wave { to { transform: translateX(-50%); } }
+.aq-cast .aq-aura-wave { height: 75%; animation-duration: 2.5s; }
+
+/* Mananciais da cena (Invocador): uma faixa do fundo para cada um, com as bordas se misturando. */
+.aq-scene { position: absolute; inset: 0; z-index: -1; display: flex; }
+.aq-scene > span { position: relative; flex: 1; min-width: 0; isolation: isolate; background: linear-gradient(to top, color-mix(in oklab, var(--scene) 26%, transparent), color-mix(in oklab, var(--scene) 7%, transparent)); animation: aq-scene-in 0.7s ease-out both; }
+.aq-scene > span { --fade-l: 0px; --fade-r: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+.aq-scene > span:not(:first-child) { --fade-l: 64px; margin-left: -64px; }
+.aq-scene > span:not(:last-child) { --fade-r: 64px; }
+.aq-scene .aq-aura, .dark .aq-scene .aq-aura { opacity: 0.75; -webkit-mask-image: none; mask-image: none; }
+@keyframes aq-scene-in { from { opacity: 0; } }
+.aq-pop { animation: aq-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+@keyframes aq-pop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } }
+
+/* Planta do jardim (GardenPlant). */
+.aq-plant { overflow: visible; }
+.aq-plant-sway { transform-origin: 60px 112px; animation: aq-plant-sway 5s ease-in-out infinite alternate; }
+@keyframes aq-plant-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.aq-plant-stem { fill: none; stroke: #3f9142; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.aq-plant-part, .aq-plant-petal { transition: transform 0.9s cubic-bezier(0.25, 0.9, 0.3, 1.15); }
+.aq-plant-leaf { fill: #4fae53; stroke: #2f7a35; stroke-width: 0.8; }
+.aq-plant-vein { fill: none; stroke: #2f7a35; stroke-width: 0.8; opacity: 0.7; }
+.aq-plant-petal path { fill: var(--petal); stroke: color-mix(in oklab, var(--petal) 65%, #3b0a2a); stroke-width: 0.8; }
+.aq-plant-core { fill: var(--core); transition: r 0.6s ease-out 0.3s; }
+.aq-plant-cup { fill: #3f9142; transition: opacity 0.4s; }
+.aq-plant-soil { fill: #7a5236; }
+.aq-plant-pebble { fill: none; stroke: #a87c5a; stroke-width: 2; stroke-linecap: round; }
+.aq-plant-glow { fill: var(--petal); opacity: 0.2; transform-box: fill-box; transform-origin: center; filter: blur(6px); animation: aq-plant-glow 3s ease-in-out infinite alternate; }
+@keyframes aq-plant-glow { from { transform: scale(0.85); opacity: 0.12; } to { transform: scale(1.1); opacity: 0.34; } }
+.aq-plant-pollen { fill: var(--core); opacity: 0; animation: aq-plant-pollen 3.4s ease-out infinite; }
+@keyframes aq-plant-pollen { 15% { opacity: 0.9; } 100% { transform: translateY(-46px); opacity: 0; } }
+/* 4ª seção: as pétalas se soltam e a planta se recolhe. */
+.aq-plant-leaving .aq-plant-petal path { animation: aq-plant-fly 1.3s ease-in both; animation-delay: calc(var(--i) * 25ms); }
+@keyframes aq-plant-fly { 20% { transform: scale(1.15); opacity: 1; } 100% { transform: translate(6px, -64px) rotate(80deg) scale(0.6); opacity: 0; } }
+.aq-plant-leaving .aq-plant-sway { animation: aq-plant-bow 1.6s ease-in both; }
+@keyframes aq-plant-bow { 0%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scaleY(0.3); } }
+html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-plant *, .aq-pop) { animation: none !important; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-plant :is(.aq-plant-part, .aq-plant-petal, .aq-plant-stem) { transition: none; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-plant-pollen { display: none; }
+
 /* Clarão ao lançar um feitiço, fundir ou dispensar um Arcano (CastFlash). */
 .aq-cast { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; background: color-mix(in oklab, var(--aura) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 75%, transparent); animation: aq-cast 1.7s ease-out both; }
 .aq-cast-strong { animation-duration: 2.2s; background: color-mix(in oklab, var(--aura) 36%, transparent); }

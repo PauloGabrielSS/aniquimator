@@ -20,11 +20,12 @@ export function castKind(spell, t = (x) => x) {
   return type || named || (!spell.isOffensive && HEAL.test(description) ? "heal" : "arcane");
 }
 
-/** `kind`: tipo de dano, "heal", "arcane", "merge" ou "dismiss". Some sozinho; mude a `key` para repetir. */
+/** `kind`: tipo de dano, "water", "dance", "heal", "arcane", "merge" ou "dismiss". Some sozinho; mude a `key` para repetir. */
 export default function CastFlash({ kind, color, strong }) {
   const [on, setOn] = useState(true);
   if (!on) return null;
   const type = damageType(kind);
+  const drawn = type || kind === "water" || kind === "dance";
   return (
     <span
       aria-hidden="true"
@@ -35,7 +36,7 @@ export default function CastFlash({ kind, color, strong }) {
     >
       <i className="aq-cast-ring" />
       {strong && <i className="aq-cast-ring aq-cast-ring2" />}
-      {type ? <DamageAura type={kind} /> : SPARKS.map(([x, d, s]) => <i key={x} className="aq-cast-spark" style={{ left: `${x}%`, width: s, height: s, animationDelay: `${d}s` }} />)}
+      {drawn ? <DamageAura type={kind} color={color} /> : SPARKS.map(([x, d, s]) => <i key={x} className="aq-cast-spark" style={{ left: `${x}%`, width: s, height: s, animationDelay: `${d}s` }} />)}
     </span>
   );
 }

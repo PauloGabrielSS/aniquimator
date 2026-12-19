@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
-import { DanceBadge, DanceCard, danceName, isLasting, danceEffect } from "../spells/danceParts";
+import CastFlash from "../spells/CastFlash";
+import DamageAura from "../equipment/DamageAura";
+import { DanceBadge, DanceCard, danceColor, danceName, isLasting, danceEffect } from "../spells/danceParts";
 import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
 
 function skillLevel(player, name) {
@@ -23,6 +25,7 @@ function skillLevel(player, name) {
 export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [useMp, setUseMp] = useState(true);
+  const [flash, setFlash] = useState(null); // clarão no card da dança apresentada
   const [follow, setFollow] = useState(false);
   const [ally, setAlly] = useState("");
   const [cheaper, setCheaper] = useState(null); // null = automático
@@ -71,10 +74,11 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
               <div key={`${cls}-${idx}`} className="flex flex-col gap-3">
                 {/* Dança em efeito */}
                 {active && (
-                  <div className="relative flex flex-wrap items-center gap-3 overflow-hidden rounded-2xl border-2 border-fuchsia-500 bg-gradient-to-r from-fuchsia-500/15 via-violet-500/10 to-transparent p-3">
+                  <div key={`${active.name}-${active.customName || ""}`} className={cn("aq-merged relative isolate flex flex-wrap items-center gap-3 overflow-hidden rounded-2xl border-2 p-3", flash && "aq-merged-in")} style={{ "--aura": danceColor(active) }}>
+                    <DamageAura type="dance" color={danceColor(active)} />
                     <DanceBadge name={active.name} active />
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-fuchsia-600 dark:text-fuchsia-300">Em efeito · até o início do seu próximo turno</span>
+                    <div className="min-w-52 flex-1">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/75">Em efeito · até o início do seu próximo turno</span>
                       <div className="text-lg font-black leading-tight">{danceName(active, t)}</div>
                       <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                         {active.ally && <span className="flex items-center gap-1"><Users className="size-3" /> Também em {active.ally}</span>}
@@ -83,7 +87,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                       </div>
                     </div>
                     {can && (
-                      <Button size="sm" variant="outline" onClick={() => update(cls, idx, { activeDance: null })}>
+                      <Button size="sm" variant="outline" className="ml-auto" onClick={() => update(cls, idx, { activeDance: null })}>
                         <Square className="size-3.5" /> Encerrar
                       </Button>
                     )}
@@ -120,6 +124,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                     const cost = (auto ? 5 : 10) + (follow && followLvl > 0 && lasting ? 10 : 0);
                     const lack = useMp && mp < cost;
                     const perform = () => {
+                      setFlash({ id: crypto.randomUUID(), at: `${cls}-${idx}-${i}` });
                       setPlayer((p) => {
                         const next = useMp ? { ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - cost) } } } : p;
                         return {
@@ -166,7 +171,9 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                             </Button>
                           )
                         }
-                      />
+                      >
+                        {flash?.at === `${cls}-${idx}-${i}` && <CastFlash key={flash.id} kind="dance" color={danceColor(d)} />}
+                      </DanceCard>
                     );
                   })}
                   {(spell.dances || []).length === 0 && <p className="text-sm text-muted-foreground">Nenhuma dança aprendida.</p>}
