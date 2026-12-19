@@ -62,12 +62,12 @@ export default function SpellDefault({
   return (
     <article
       className={cn(
-        "tw mb-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left",
+        "tw relative isolate mb-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left",
         isOffensive && "border-l-[3px] border-l-red-600",
         !showInPlayerSheet && "opacity-75"
       )}
     >
-      <div className="flex items-start gap-2.5">
+      <div className={cn("flex items-start gap-2.5", action && "flex-wrap sm:flex-nowrap")}>
         <span
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-xl shadow-sm ring-1 ring-inset ring-white/15",
@@ -78,7 +78,8 @@ export default function SpellDefault({
         >
           <SpellIcon spell={iconSpell} className="size-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" />
         </span>
-        <div className="min-w-0 flex-1">
+        {/* No celular, custo e botões descem para uma linha própria. */}
+        <div className={cn("min-w-0 flex-1", action && "basis-[calc(100%-3.5rem)] sm:basis-0")}>
           <div className="flex flex-wrap items-center gap-1.5">
             {isOffensive && (
               <Tooltip>
@@ -145,7 +146,7 @@ export default function SpellDefault({
           <TooltipTrigger asChild>
             <span
               tabIndex={0}
-              className="flex shrink-0 cursor-help flex-col items-center justify-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300"
+              className="ml-auto flex shrink-0 cursor-help flex-col items-center justify-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300"
             >
               <span className="flex items-baseline gap-0.5 text-lg font-bold leading-none tabular-nums">
                 {mp ?? 0}

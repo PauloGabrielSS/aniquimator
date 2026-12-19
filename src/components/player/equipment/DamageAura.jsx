@@ -90,14 +90,26 @@ const DRAW = {
       <i className="aq-aura-slash" style={{ right: "30%", ...delay(3.4) }} />
     </>
   ),
+  // Magia sem elemento: círculo de runas e centelhas (Arcanos de domínios como tempo ou conhecimento).
+  arcane: () => (
+    <>
+      <svg viewBox="0 0 200 200" className="aq-aura-rune">
+        <circle cx="100" cy="100" r="94" />
+        <circle cx="100" cy="100" r="78" strokeDasharray="3 9" />
+        <path d="M100 22 167.5 139H32.5ZM100 178 32.5 61H167.5Z" />
+        <circle cx="100" cy="100" r="30" />
+      </svg>
+      {MOTES.map(([x, y, d]) => <i key={x} className="aq-aura-mote" style={pos(x, { top: `${y}%`, ...delay(d) })} />)}
+    </>
+  ),
 };
 
-/** Fundo animado do tipo de dano. Sem tipo conhecido, não desenha nada. */
-export default function DamageAura({ type, className }) {
+/** Fundo animado do tipo de dano (ou "arcane"). Sem tipo conhecido, não desenha nada. `color` troca a cor padrão do tipo. */
+export default function DamageAura({ type, color, className }) {
   const dt = damageType(type);
-  if (!dt || !DRAW[type]) return null;
+  if (!DRAW[type]) return null;
   return (
-    <span aria-hidden="true" data-aura={type} className={cn("aq-aura", className)} style={{ "--aura": dt.color }}>
+    <span aria-hidden="true" data-aura={type} className={cn("aq-aura", className)} style={{ "--aura": color || dt?.color || "var(--primary)" }}>
       {DRAW[type]()}
     </span>
   );

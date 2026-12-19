@@ -20,6 +20,7 @@ import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
 import SendToBattle from "../../battle/SendToBattle";
 import { spellDamage } from "../../../libs/combat";
+import CastFlash, { castKind } from "../spells/CastFlash";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -67,6 +68,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
   const [result, setResult] = useState(null);
+  const [flash, setFlash] = useState(null); // clarão no card: um por lançamento
   const allies = useGroupAllies(player.id);
   const [allyIds, setAllyIds] = useState([]);
   const aims = spellTargets(spell, t);
@@ -88,6 +90,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const cast = () => {
     if (lackMp || lackIp) return;
     pay();
+    const burst = (strong = false) => setFlash({ id: crypto.randomUUID(), kind: castKind(spell, t), strong });
     if (allyIds.length && !spell.isOffensive && !gamble) {
       applyToTargets({
         allies,
@@ -104,6 +107,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       setAllyIds([]);
     }
     if (gamble) {
+      burst();
       const size = attrs[spell.attr] || 6;
       const rolls = Array.from({ length: targets }, () => {
         const first = rollDie(size);
@@ -122,6 +126,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       const s2 = attrs[spell.attr2] || 6;
       const d1 = rollDie(s1);
       const d2 = rollDie(s2);
+      burst(d1 === d2 && d1 >= 6);
       shareRoll(player, {
         title: spell.name || "Feitiço",
         dice: [
@@ -144,6 +149,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         fumble: d1 === 1 && d2 === 1,
       });
     } else {
+      burst();
       setResult({ kind: "cast", ref: crypto.randomUUID() });
     }
   };
@@ -178,6 +184,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
 
   return (
     <div className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+      {flash && <CastFlash key={flash.id} kind={flash.kind} color={gamble ? "#a855f7" : undefined} strong={flash.strong} />}
       <div className="flex flex-wrap items-center gap-3">
         {multi && (
           <div className="flex items-center gap-1.5 text-xs">
@@ -320,7 +327,7 @@ function GambleCard({ spell, action, footer, size }) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
   return (
-    <article className="tw mb-2 rounded-xl border border-l-[3px] border-l-purple-500 bg-background/40 px-3 py-2.5">
+    <article className="tw relative isolate mb-2 rounded-xl border border-l-[3px] border-l-purple-500 bg-background/40 px-3 py-2.5">
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-300">
           <Dices className="size-5" />

@@ -963,9 +963,52 @@ html:not(.dark) .aq-aura[data-aura="dark"] { opacity: 0.3; }
   10% { transform: none; opacity: 1; }
   45%, 100% { transform: none; opacity: 0.08; }
 }
+.aq-aura-rune { right: -34px; top: 50%; width: 230px; height: 230px; margin-top: -115px; fill: none; stroke: var(--aura); stroke-width: 1.6; opacity: 0.6; animation: aq-aura-rays 70s linear infinite; }
+
+/* Clarão ao lançar um feitiço, fundir ou dispensar um Arcano (CastFlash). */
+.aq-cast { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; background: color-mix(in oklab, var(--aura) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 75%, transparent); animation: aq-cast 1.7s ease-out both; }
+.aq-cast-strong { animation-duration: 2.2s; background: color-mix(in oklab, var(--aura) 36%, transparent); }
+/* Ao dispensar, a luz fica no topo da seção, onde o Arcano estava, por mais longa que seja a lista. */
+.aq-cast[data-cast="dismiss"] { inset: -8px -8px auto; height: min(100% + 16px, 320px); z-index: 5; border-radius: 1rem; box-shadow: none; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+@keyframes aq-cast { 0% { opacity: 0; } 12%, 45% { opacity: 1; } 100% { opacity: 0; } }
+.aq-cast > * { position: absolute; }
+.aq-cast-ring { left: 50%; top: 50%; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, transparent 45%, color-mix(in oklab, var(--aura) 80%, transparent) 88%, transparent); translate: -50% -50%; opacity: 0; animation: aq-cast-ring 0.95s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
+.aq-cast-ring2 { animation-delay: 0.22s; }
+@keyframes aq-cast-ring { 0% { transform: scale(0.05); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+.aq-cast-spark { bottom: -6px; border-radius: 99px; background: var(--aura); box-shadow: 0 0 8px 1px var(--aura); opacity: 0; animation: aq-cast-spark 1.15s ease-out both; }
+@keyframes aq-cast-spark { 20% { opacity: 1; } 100% { transform: translateY(-110px) scale(0.4); opacity: 0; } }
+.aq-cast .aq-aura, .dark .aq-cast .aq-aura, html:not(.dark) .aq-cast .aq-aura[data-aura] { opacity: 1; inset: 0; -webkit-mask-image: none; mask-image: none; }
+/* Dentro do clarão cada elemento age uma vez, depressa. */
+.aq-cast .aq-aura-flame { animation: aq-cast-flame 1.3s ease-out both !important; }
+@keyframes aq-cast-flame { 0% { transform: scale(0.9, 0); } 30% { transform: scale(1.15, 1.7) skewX(-4deg); opacity: 0.8; } 60% { transform: scale(1, 1.35) skewX(5deg); } 100% { transform: scale(0.7, 0.5); opacity: 0; } }
+.aq-cast .aq-aura-cracks path { animation-duration: 3.5s; animation-delay: 0s !important; }
+.aq-cast .aq-aura-frost path { animation: aq-cast-draw 0.8s ease-out both !important; }
+@keyframes aq-cast-draw { from { stroke-dashoffset: 1; opacity: 0.4; } to { stroke-dashoffset: 0; opacity: 1; } }
+.aq-cast .aq-aura-glint { animation-duration: 1.5s; }
+.aq-cast .aq-aura-bolt { opacity: 0; animation: aq-cast-bolt 0.7s linear both !important; }
+.aq-cast .aq-aura-bolt:nth-child(2) { animation-delay: 0.18s !important; }
+.aq-cast .aq-aura-bolt:nth-child(3) { animation-delay: 0.36s !important; }
+@keyframes aq-cast-bolt { 0% { opacity: 0; } 8% { opacity: 1; } 24% { opacity: 0.3; } 34% { opacity: 1; } 100% { opacity: 0; } }
+.aq-cast .aq-aura-wind path { stroke-width: 2.4; animation-duration: 0.9s; }
+.aq-cast .aq-aura-mist { animation-duration: 1.8s; animation-delay: 0s !important; opacity: 0.8; }
+.aq-cast .aq-aura-rays { animation-duration: 12s; }
+.aq-cast .aq-aura-mote { animation-duration: 1.2s; }
+.aq-cast .aq-aura-bubble { animation-duration: 1.3s; }
+.aq-cast .aq-aura-slash { width: 3px; animation: aq-cast-slash 0.8s ease-out both !important; }
+.aq-cast .aq-aura-slash:nth-child(2) { animation-delay: 0.2s !important; }
+@keyframes aq-cast-slash { 0% { transform: translateY(-100%); opacity: 0; } 30% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+
+/* Arcano fundido: borda e brilho na cor do Arcano. */
+.aq-merged { border-color: color-mix(in oklab, var(--aura) 75%, var(--border)); background: linear-gradient(135deg, color-mix(in oklab, var(--aura) 24%, transparent), color-mix(in oklab, var(--aura) 6%, transparent) 60%, transparent); animation: aq-merged 4s ease-in-out infinite; }
+.aq-merged > .aq-aura { opacity: 0.6; }
+@keyframes aq-merged { 0%, 100% { box-shadow: 0 0 10px -2px color-mix(in oklab, var(--aura) 35%, transparent); } 50% { box-shadow: 0 0 24px 0 color-mix(in oklab, var(--aura) 60%, transparent); } }
+.aq-merged-in { animation: aq-merged-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, aq-merged 4s ease-in-out 0.6s infinite; }
+@keyframes aq-merged-in { from { transform: scale(0.94); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .aq-aura *, .aq-aura { animation: none; }
 }
+html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-cast-ring, .aq-cast-spark, .aq-cast .aq-aura > *) { display: none; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-merged { animation: none; }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-aura * { animation: none !important; }
 
 /* ---------- Aparência → Animações (lib/motionPref.ts) ----------

@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
+import DamageAura from "../equipment/DamageAura";
+import CastFlash from "../spells/CastFlash";
+import { arcanaLook } from "../../../libs/arcanaLook";
 import SpellArcanist, { ArcanaBadge } from "../spells/SpellArcanist";
 
 const REWORK = "arcanist-rework";
@@ -44,6 +47,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const [useMp, setUseMp] = useState(true);
   const [dismissing, setDismissing] = useState(false);
   const [lastDismiss, setLastDismiss] = useState(null);
+  const [flash, setFlash] = useState(null); // clarão ao fundir ou dispensar nesta tela
   const [quick, setQuick] = useState(null); // { a, cheap, pulse }: opções de Invocação Rápida
 
   const arcana = [];
@@ -58,6 +62,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
 
   const can = isEditMode && !!setPlayer;
   const merged = player.arcanum ? arcana.find((a) => a._key === player.arcanum.key) : null;
+  const look = merged && arcanaLook(merged);
   const pts = pointsOf(merged);
   const points = Number(player.arcanum?.points ?? pts?.start) || 0;
   const setPoints = (n) => setPlayer((p) => (p.arcanum ? { ...p, arcanum: { ...p.arcanum, points: Math.max(0, n) } } : p));
@@ -84,6 +89,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
     const heal = a.spellType === REWORK ? 0 : regen;
     setLastDismiss(null);
     setQuick(null);
+    setFlash({ id: crypto.randomUUID(), kind: "merge", color: arcanaLook(a).color });
     setPlayer((p) => {
       const st = { ...p.stats };
       if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - price) };
@@ -95,6 +101,8 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
     const heal = voluntary && isRework && crisis ? regenOut : 0;
     if (voluntary && merged) setLastDismiss({ ...merged, _points: points, _none: noDismiss, _heal: heal });
     setDismissing(false);
+    // O clarão forte é do efeito de dispensar; sem efeito, só uma luz que se apaga.
+    if (merged) setFlash({ id: crypto.randomUUID(), kind: "dismiss", color: look.color, strong: voluntary && !noDismiss });
     setPlayer((p) => {
       const { arcanum, ...rest } = p;
       if (heal && rest.stats?.hp) rest.stats = { ...rest.stats, hp: { ...rest.stats.hp, current: Math.min(rest.stats.hp.max, rest.stats.hp.current + heal) } };
@@ -114,11 +122,16 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
           )
         }
       >
-        <div className="flex flex-col gap-3">
+        <div className="relative isolate flex flex-col gap-3">
+          {flash?.kind === "dismiss" && <CastFlash key={flash.id} {...flash} />}
           {/* Arcano fundido */}
           {merged && (
-            <div className="relative overflow-hidden rounded-2xl border-2 border-primary bg-gradient-to-br from-primary/20 via-primary/5 to-transparent p-4">
-              <div className="pointer-events-none absolute -right-10 -top-10 size-40 animate-pulse rounded-full bg-primary/20 blur-3xl" />
+            <div
+              className={cn("aq-merged relative isolate overflow-hidden rounded-2xl border-2 p-4", flash?.kind === "merge" && "aq-merged-in")}
+              style={{ "--aura": look.color }}
+            >
+              <DamageAura type={look.type} color={look.color} />
+              {flash?.kind === "merge" && <CastFlash key={flash.id} {...flash} strong />}
               <div className="relative flex flex-wrap items-center gap-3">
                 <ArcanaBadge arcana={merged} />
                 <div className="min-w-0 flex-1">

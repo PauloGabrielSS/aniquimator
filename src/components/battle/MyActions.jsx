@@ -127,7 +127,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
             <div className="flex flex-col gap-1.5">
               <p className="m-0 text-xs font-medium text-muted-foreground">Feitiços</p>
               {spells.map((s) => (
-                <div key={s._key}>
+                <div key={s._key} className="relative isolate rounded-xl">
                   <div className={row}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold">{t(s.name)}</span>
