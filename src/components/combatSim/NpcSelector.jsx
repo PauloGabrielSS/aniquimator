@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { cn } from "@/lib/utils";
 import { t } from "../../translation/translate";
 import { calcHP } from "../../libs/npcs";
+import { useNpcDrag } from "./NpcDrag";
 
 const RANK = {
   soldier: "Soldier",
@@ -19,6 +20,45 @@ const RANK = {
   companion: "Companion",
   groupvehicle: "Group Vehicle",
 };
+
+/** NPC da lista: clicar põe no fim; arrastar escolhe a posição. */
+function PickItem({ npc: n, onPick }) {
+  const { ref, dragging, handlers } = useNpcDrag(n);
+  return (
+    <li>
+      <button
+        type="button"
+        ref={ref}
+        {...handlers}
+        onClick={() => onPick(n.id)}
+        className={cn("group flex w-full items-center gap-2 rounded-xl border bg-card p-1.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/50 touch-manipulation select-none", dragging && "opacity-40")}
+        title={`Clique para adicionar ${n.name}, ou arraste até a posição`}
+      >
+        <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+          {n.imgurl ? (
+            <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${n.imgurl}")` }} />
+          ) : (
+            <span className="grid size-full place-items-center text-muted-foreground/60">
+              <Skull className="size-4" />
+            </span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1">
+            <span className="truncate text-sm font-semibold">{n.name || "Sem nome"}</span>
+            {String(n.rank || "").startsWith("champion") && <Crown className="size-3 shrink-0 text-amber-500" />}
+          </span>
+          <span className="block truncate text-[11px] text-muted-foreground">
+            Nv {n.lvl} · {t(n.species || "")} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
+          </span>
+        </span>
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+          <Plus className="size-4" />
+        </span>
+      </button>
+    </li>
+  );
+}
 
 function NpcPickList({ npcList, onPick, loading }) {
   const [q, setQ] = useState("");
@@ -63,36 +103,7 @@ function NpcPickList({ npcList, onPick, loading }) {
         {loading && !npcList.length
           ? [0, 1, 2, 3].map((i) => <li key={i} className="h-14 animate-pulse rounded-xl bg-muted" />)
           : list.map((n) => (
-              <li key={n.id}>
-                <button
-                  type="button"
-                  onClick={() => onPick(n.id)}
-                  className="group flex w-full items-center gap-2 rounded-xl border bg-card p-1.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/50"
-                  title={`Adicionar ${n.name} ao encontro`}
-                >
-                  <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
-                    {n.imgurl ? (
-                      <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${n.imgurl}")` }} />
-                    ) : (
-                      <span className="grid size-full place-items-center text-muted-foreground/60">
-                        <Skull className="size-4" />
-                      </span>
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1">
-                      <span className="truncate text-sm font-semibold">{n.name || "Sem nome"}</span>
-                      {String(n.rank || "").startsWith("champion") && <Crown className="size-3 shrink-0 text-amber-500" />}
-                    </span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
-                      Nv {n.lvl} · {t(n.species || "")} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
-                    </span>
-                  </span>
-                  <span className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Plus className="size-4" />
-                  </span>
-                </button>
-              </li>
+              <PickItem key={n.id} npc={n} onPick={onPick} />
             ))}
         {!loading && !list.length && (
           <li className="rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
@@ -154,7 +165,7 @@ export default function NpcSelector({ isMobile, npcList = [], handleSelectNPC, n
           <ChevronLeft />
         </Button>
       </div>
-      <p className="-mt-1 text-[11px] text-muted-foreground">Clique num NPC para colocá-lo no encontro (pode repetir).</p>
+      <p className="-mt-1 text-[11px] text-muted-foreground">Clique num NPC ou arraste para a luta (pode repetir).</p>
       <NpcPickList npcList={npcList} loading={loading} onPick={(id) => handleSelectNPC(id)} />
     </aside>
   );

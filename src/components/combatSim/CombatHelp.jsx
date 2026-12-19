@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const HELP = [
   ["Por onde começar", [
     [UserPlus, "1. Traga os personagens", "Na Ordem do combate, em Jogadores, use Adicionar do grupo. Só aparecem grupos em que você é o mestre."],
-    [Search, "2. Coloque os NPCs", "Toque em um NPC da sua lista para ele entrar. Toque de novo para pôr mais um igual."],
+    [Search, "2. Coloque os NPCs", "Toque em um NPC da sua lista para ele entrar, ou arraste até a posição que quiser. Toque de novo para pôr mais um igual."],
     [Radio, "3. Abra para a mesa", "Opcional. Os jogadores acompanham a luta e mandam ações do aparelho deles."],
     [Zap, "4. Decida quem começa", "Peça o teste de Iniciativa ou escolha o lado direto."],
   ]],

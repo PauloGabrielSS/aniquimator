@@ -36,7 +36,7 @@ function Side({ side, round, extra, children }) {
   const total = round.taken[side] + round.left[side];
   const active = round.side === side;
   return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
+    <section aria-label={title} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <h3 className={cn("m-0 flex items-center gap-1.5 text-sm font-semibold", text)}><Icon className="size-4" /> {title}</h3>
         {total > 0 && <span className="rounded-md bg-background px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
@@ -126,7 +126,7 @@ export default function SelectedNpcs({
       ) : (
         <div className="flex flex-col items-center justify-center gap-1 px-6 py-8 text-center">
           <p className="m-0 text-sm font-semibold">Nenhum NPC no encontro</p>
-          <p className="m-0 max-w-xs text-sm text-muted-foreground">{isMobile ? "Toque em Adicionar NPCs para escolher quem entra na luta." : "Escolha na lista ao lado quem entra na luta."}</p>
+          <p className="m-0 max-w-xs text-sm text-muted-foreground">{isMobile ? "Toque em Adicionar NPCs para escolher quem entra na luta." : "Clique ou arraste da lista ao lado quem entra na luta."}</p>
         </div>
       )}
     </Side>
@@ -134,7 +134,7 @@ export default function SelectedNpcs({
   return (
     <>
       <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} />
-      <div className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
+      <div data-npc-scroll className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
         {/* Quem começa a rodada vem primeiro. Com espaço e jogadores na luta, os lados ficam frente a frente. */}
         <div className={cn("grid grid-cols-1 items-start gap-2", party.length > 0 && "@3xl:grid-cols-2")}>{first === "npc" ? [enemies, players] : [players, enemies]}</div>
       </div>

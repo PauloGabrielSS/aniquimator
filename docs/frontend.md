@@ -152,6 +152,7 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 - Auto-save próprio (pode ser desligado nas configurações, `autosaveEnabled`) e **desfazer** com até 30 passos (`Ctrl+Z`).
 - Junta cada NPC da galeria com o estado dele no encontro (`combatStats`). Quem abre o encontro de outra pessoa busca os NPCs do dono.
 - Danos e curas usam [`libs/combat.js`](../src/libs/combat.js) e [`DamageHealDialog.jsx`](../src/components/combatSim/DamageHealDialog.jsx). As regras de cálculo estão anotadas em [`DamageCalculation.md`](../src/components/combatSim/DamageCalculation.md).
+- Arrastar um NPC da lista para a luta: [`NpcDrag.jsx`](../src/components/combatSim/NpcDrag.jsx) calcula a posição pelo ponteiro, dentro de `data-npc-drop`. Clicar continua pondo no fim. No celular a lista é uma gaveta, então só há o clique.
 - As preferências do simulador ficam num store Zustand ([`stores/combatSimSettingsStore.js`](../src/stores/combatSimSettingsStore.js)).
 - Medidor de dificuldade ([`DifficultyMeter.jsx`](../src/components/combatSim/DifficultyMeter.jsx)), dano em vários NPCs de uma vez, resumo do fim do combate com recompensas ([`BattleSummaryDialog.jsx`](../src/components/combatSim/BattleSummaryDialog.jsx)) e botão de ajuda ([`CombatHelp.jsx`](../src/components/combatSim/CombatHelp.jsx)).
 - Pode ser aberto para a mesa (veja [Grupos](grupos.md#combate-da-mesa)).

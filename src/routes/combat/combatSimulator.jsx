@@ -32,6 +32,7 @@ import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, villainUltima } from "../../libs/combat";
 import { ruleOn } from "../../libs/tableRules";
+import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
 import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
@@ -227,7 +228,7 @@ function CombatSim({ id, user, onDirty }) {
   const patchNpc = (combatId, patch) =>
     change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.combatId === combatId ? { ...r, combatStats: { ...r.combatStats, ...patch } } : r)) }));
 
-  const addNpc = (npcId) => {
+  const addNpc = (npcId, at) => {
     const npc = (myNpcs || []).find((n) => n.id === npcId);
     if (!npc) return;
     if (npcs.length >= MAX_NPCS) {
@@ -238,7 +239,11 @@ function CombatSim({ id, user, onDirty }) {
     // Com a mesa olhando, o NPC entra escondido: o mestre mostra quando quiser.
     const combatStats = { notes: "", currentHp: calcHP(npc), currentMp: calcMP(npc), turns: Array(turnCount(npc.rank)).fill(false), statusEffects: [], ...(ultima !== null && { ultima }), ...(enc.live && { hidden: true }) };
     act(`${npc.name} entrou`, () => {
-      change((e) => ({ selectedNPCs: [...(e.selectedNPCs || []), { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats }] }));
+      change((e) => {
+        const list = [...(e.selectedNPCs || [])];
+        list.splice(at ?? list.length, 0, { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats });
+        return { selectedNPCs: list };
+      });
       if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
     });
   };
@@ -648,7 +653,7 @@ function CombatSim({ id, user, onDirty }) {
     }
     navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}` } });
   };
-  const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={addNpc} loading={loadingNpcs} />;
+  const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={(npcId) => addNpc(npcId)} loading={loadingNpcs} />;
 
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
@@ -708,9 +713,10 @@ function CombatSim({ id, user, onDirty }) {
       {rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} />}
       {live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} />}
       {isMobile && !readOnly && selector}
+      <NpcDrag onDrop={addNpc}>
       <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
         {!isMobile && !readOnly && selector}
-        <section aria-label="Ordem do combate" className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
+        <section aria-label="Ordem do combate" data-npc-drop={readOnly ? undefined : ""} className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
           <SelectedNpcs
             npcs={npcs}
             selectedId={selectedId}
@@ -789,6 +795,7 @@ function CombatSim({ id, user, onDirty }) {
           onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
         />
       </div>
+      </NpcDrag>
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       <CombatSimClocks
