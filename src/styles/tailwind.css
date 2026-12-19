@@ -1024,6 +1024,38 @@ html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-dash-sweep, .aq-stars
 .aq-pop { animation: aq-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 @keyframes aq-pop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } }
 
+/* Frasco da alquimia (AlchemyFlask). */
+.aq-flask { overflow: visible; }
+.aq-flask-back { fill: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.aq-flask-glass { fill: none; stroke: color-mix(in oklab, var(--foreground) 55%, transparent); stroke-width: 2.6; stroke-linejoin: round; }
+.aq-flask-lip { stroke: color-mix(in oklab, var(--foreground) 60%, transparent); stroke-width: 5; stroke-linecap: round; }
+.aq-flask-shine { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; opacity: 0.6; }
+.aq-flask-liquid { transition: transform 0.9s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.aq-flask-wave { fill: var(--mix); transition: fill 1.1s ease 0.25s; animation: aq-flask-wave 3.2s linear infinite; }
+.aq-flask-wave2 { opacity: 0.5; animation-duration: 4.6s; animation-direction: reverse; }
+@keyframes aq-flask-wave { to { transform: translateX(60px); } }
+.aq-flask-swirl { transform-origin: 60px 100px; opacity: 0.75; animation: aq-flask-in 0.8s ease-out both, aq-flask-spin 7s linear infinite; }
+.aq-flask-swirl-mix { opacity: 0.45; animation: aq-flask-mix 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) both, aq-flask-spin 9s linear 2.6s infinite; }
+@keyframes aq-flask-in { from { opacity: 0; } }
+@keyframes aq-flask-spin { to { rotate: 360deg; } }
+@keyframes aq-flask-mix { 0% { opacity: 1; transform: rotate(0) scale(0.75); } 60% { opacity: 1; } 100% { opacity: 0.45; transform: rotate(1080deg) scale(1.15); } }
+.aq-flask-bubble { fill: rgb(255 255 255 / 0.5); stroke: rgb(255 255 255 / 0.75); stroke-width: 0.7; opacity: 0; animation: aq-flask-bubble 2.6s ease-in infinite; }
+.aq-flask[data-stage="3"] .aq-flask-bubble { animation-duration: 1.5s; }
+.aq-flask[data-stage="1"] { --rise: -14px; }
+.aq-flask[data-stage="2"] { --rise: -38px; }
+.aq-flask[data-stage="3"] { --rise: -60px; }
+@keyframes aq-flask-bubble { 15% { opacity: 1; } 85% { opacity: 0.9; } 100% { transform: translateY(var(--rise)); opacity: 0; } }
+.aq-flask-shake { transform-origin: 60px 130px; animation: aq-flask-shake 0.75s ease-in-out; }
+@keyframes aq-flask-shake { 0%, 100% { transform: none; } 15% { transform: rotate(-11deg); } 35% { transform: rotate(10deg); } 55% { transform: rotate(-7deg); } 75% { transform: rotate(4deg); } }
+.aq-flask-drop { opacity: 0; animation: aq-flask-drop 0.5s cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+@keyframes aq-flask-drop { 0% { transform: translateY(-22px); opacity: 0; } 20%, 90% { opacity: 1; } 100% { transform: translateY(calc(var(--to) - 8px)); opacity: 0; } }
+.aq-flask-glow { fill: var(--mix); opacity: 0.35; filter: blur(12px); transform-box: fill-box; transform-origin: center; animation: aq-flask-glow 2.6s ease-in-out infinite alternate; }
+@keyframes aq-flask-glow { from { transform: scale(0.85); opacity: 0.2; } to { transform: scale(1.12); opacity: 0.45; } }
+.aq-flask-spark { fill: var(--mix); opacity: 0; animation: aq-flask-spark 0.9s ease-out both; }
+@keyframes aq-flask-spark { 0% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(0.3); opacity: 0; } }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-flask * { animation: none !important; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-flask-liquid { transition: none; }
+
 /* Planta do jardim (GardenPlant). */
 .aq-plant { overflow: visible; }
 .aq-plant-sway { transform-origin: 60px 112px; animation: aq-plant-sway 5s ease-in-out infinite alternate; }

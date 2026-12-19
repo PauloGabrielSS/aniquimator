@@ -3,6 +3,7 @@ import { FlaskConical, History, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import InlineMd from "../../shell/InlineMd";
 import { DamageChips } from "../spells/TinkererParts";
+import { mixColor } from "../../../libs/alchemyLook";
 import AllyPicker, { SELF_ID, applyToTargets, useGroupAllies } from "./AllyPicker";
 
 const MAX = 12;
@@ -42,7 +43,7 @@ function Entry({ mix, allies, player, setPlayer }) {
   return (
     <li className="flex list-none flex-col gap-2 rounded-lg border bg-background/60 p-2.5 text-sm">
       <div className="flex flex-wrap items-start gap-2">
-        <FlaskConical className="mt-0.5 size-4 shrink-0 text-primary" />
+        <FlaskConical className="mt-0.5 size-4 shrink-0" style={{ color: mixColor(mix.target, mix.effect) }} />
         <div className="min-w-40 flex-1">
           <p className="m-0 text-xs text-muted-foreground">Mistura {mix.mix} · {new Date(mix.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}{mix.sent?.length ? ` · enviada a ${mix.sent.join(", ")}` : ""}</p>
           <p className="m-0"><b><InlineMd>{mix.target}</InlineMd></b> <InlineMd>{mix.effect}</InlineMd></p>

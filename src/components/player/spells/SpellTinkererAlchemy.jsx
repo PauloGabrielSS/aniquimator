@@ -8,6 +8,7 @@ import InlineMd from "../../shell/InlineMd";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
+import AlchemyFlask from "./AlchemyFlask";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
 const DICE = [2, 3, 4];
@@ -141,6 +142,9 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
         </div>
       </div>
       {short && <span className="text-xs font-medium text-red-500">PI insuficientes para criar esta mistura ({cost} PI).</span>}
+      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-4">
+      <AlchemyFlask rollId={dice.length ? rollId.current : null} target={tRow ? currentText(tRow.effect, t) : null} effect={eRow ? currentText(eRow.effect, t) : null} className="w-28 shrink-0" />
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
       {dice.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -186,9 +190,11 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
         </>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Role os dados e escolha qual vai para o alvo e qual para o efeito. Os efeitos “{t("Any")}” podem ser escolhidos no lugar do dado de efeito.
+          Role os dados e escolha qual vai para o alvo e qual para o efeito. Os efeitos “{t("Any")}” podem ser escolhidos no lugar do dado de efeito. Cada escolha muda a cor do frasco.
         </p>
       )}
+      </div>
+      </div>
     </div>
   );
 }
