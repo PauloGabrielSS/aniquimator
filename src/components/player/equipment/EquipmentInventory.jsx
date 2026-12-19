@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useGroupAllies } from "../playerSheet/AllyPicker";
 import { GiveItemDialog, GiveZenitDialog, OffersPanel } from "./Transfers";
 import { cn } from "@/lib/utils";
+import { auth } from "../../../firebase";
+import { useAuthState } from "@local-db/hooks-auth";
 import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
 import { customDefense } from "../../../libs/customWeaponForm";
@@ -555,8 +557,13 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
     setViewState(v);
     saveView(v);
   };
-  const itemAllies = useGroupAllies(player.id, "giveItems");
-  const zenitAllies = useGroupAllies(player.id, "giveZenit");
+  // Trocar itens com aliados é só do dono (o mestre entrega recompensas pelo combate).
+  const [user] = useAuthState(auth);
+  const mine = user?.uid === player.uid;
+  const giveItems = useGroupAllies(player.id, "giveItems");
+  const giveZenit = useGroupAllies(player.id, "giveZenit");
+  const itemAllies = mine ? giveItems : [];
+  const zenitAllies = mine ? giveZenit : [];
 
   const saveItem = (data) => {
     const index = itemDialog?.index;
@@ -645,7 +652,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
 
   return (
     <div className="tw flex flex-col gap-3">
-      <OffersPanel player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
+      {mine && <OffersPanel player={player} setPlayer={setPlayer} isEditMode={isEditMode} />}
       {/* Resumo */}
       <section data-slot="section-card" className="overflow-hidden rounded-2xl border bg-card">
         <header className="flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">

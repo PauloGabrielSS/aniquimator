@@ -7,7 +7,8 @@
 //   GET    /api/me                      -> usuário logado + sequência atual
 //   GET    /api/docs/:collection        -> todos os documentos da coleção
 //   GET    /api/docs/:collection/:id    -> um documento
-//   PUT    /api/docs/:collection/:id    -> grava (só o dono)
+//   PUT    /api/docs/:collection/:id    -> { data, base? } grava (o dono; em personagens, também o mestre do grupo).
+//                                          409 { doc } se a ficha mudou depois da versão "base"
 //   DELETE /api/docs/:collection/:id    -> exclui (só o dono)
 //   GET    /api/changes?since=N         -> mudanças desde a sequência N
 //   POST   /api/import                  -> { docs: [{collection,id,data}] }
@@ -941,7 +942,8 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
 
     if (parts[1] === "views" && parts.length === 3 && method === "POST") {
       const charId = checkName(parts[2], "Personagem");
-      if ((await readJson(req)).leave) {
+      const body = await readJson(req);
+      if (body.leave) {
         views.leave(charId, user.uid);
         return send(res, 200, { ok: true }, cors);
       }
@@ -956,7 +958,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
         me = { name: profile.name || user.name || "Jogador", owner: doc.owner === user.uid, groups: inGroups, gids: inGroups.filter((g) => ids.includes(g)) };
         views.allow(charId, user.uid, me);
       }
-      views.beat(charId, user.uid, me);
+      views.beat(charId, user.uid, { ...me, editing: !me.owner && body.editing === true });
       const viewers = [];
       for (const v of views.live(charId)) {
         if (v.uid === user.uid) continue;
@@ -964,7 +966,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
           // O mestre sempre vê; os outros, se o grupo mostra quem está online.
           const { owner, features } = await groupHide(gid);
           if (owner === user.uid || features?.showPresence !== false) {
-            viewers.push({ uid: v.uid, name: v.name, isOwner: v.owner, isMaster: owner === v.uid });
+            viewers.push({ uid: v.uid, name: v.name, isOwner: v.owner, isMaster: owner === v.uid, ...(v.editing && { editing: true }) });
             break;
           }
         }
@@ -1101,11 +1103,35 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
 
       if (method === "PUT") {
         const body = await readJson(req);
+        const base = Number.isSafeInteger(body.base) && body.base > 0 ? body.base : null;
+        // Não gravou: ou a ficha mudou (devolve a atual, para juntar as edições) ou não é de quem pediu.
+        const refuse = async () => {
+          const now = await store.getVisibleDoc(collection, id, user.uid);
+          if (!now || (now.owner !== user.uid && collection !== "player-personal")) throw httpError(403, "Esta ficha pertence a outra pessoa.");
+          return send(res, 409, { error: "A ficha mudou em outro aparelho.", doc: { data: now.data, seq: now.seq, owner: now.owner } }, cors);
+        };
+        if (collection === "player-personal") {
+          const owner = charOwner.get(id) ?? (await store.docOwner(collection, id));
+          if (owner) {
+            if (charOwner.size > 5000) charOwner.clear();
+            charOwner.set(id, owner);
+          }
+          if (owner && owner !== user.uid) {
+            // Quem não é mestre para aqui, sem mexer no histórico do dono.
+            if (!(await store.getVisibleDoc(collection, id, user.uid))) throw httpError(403, "Esta ficha pertence a outra pessoa.");
+            const data = cleanData(body.data);
+            if (history) await history.keep(id, owner).catch((e) => console.warn("Histórico:", e.message));
+            const result = await store.putAsMaster(id, user.uid, data, base);
+            if (!result.ok) return refuse();
+            charStates.put(id, result.owner, { ...data, groups: result.groups });
+            return send(res, 200, { seq: result.seq }, cors);
+          }
+        }
         const data = await withValidGroups(collection, cleanData(body.data), user.uid);
         // Histórico: se falhar, a gravação da ficha continua valendo.
         if (history && collection === "player-personal") await history.keep(id, user.uid).catch((e) => console.warn("Histórico:", e.message));
-        const result = await store.putDoc(collection, id, user.uid, data);
-        if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
+        const result = await store.putDoc(collection, id, user.uid, data, base);
+        if (!result.ok) return refuse();
         if (collection === "player-personal") {
           charStates.put(id, user.uid, data);
           if (views.access(id, user.uid) && String(views.access(id, user.uid).groups) !== String(data.groups || [])) views.forget(id);
@@ -1117,6 +1143,7 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
         const result = await store.deleteDoc(collection, id, user.uid);
         if (!result.ok) throw httpError(403, "Esta ficha pertence a outra pessoa.");
         if (collection === "player-personal") {
+          charOwner.delete(id);
           charStates.drop(id);
           views.forget(id);
           await history?.drop(id, user.uid).catch((e) => console.warn("Histórico:", e.message));

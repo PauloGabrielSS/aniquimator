@@ -189,7 +189,7 @@ export default function Groups() {
     <Layout>
       <PageHeader
         title="Grupos"
-        description="Cada grupo é uma mesa: os personagens colocados nele aparecem para todos os participantes. Só o dono de cada ficha pode editá-la."
+        description="Cada grupo é uma mesa: os personagens colocados nele aparecem para todos os participantes. Só o dono e o mestre podem editar cada ficha."
         actions={
           <>
             <Button variant="outline" onClick={() => setJoining(true)}>

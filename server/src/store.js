@@ -165,6 +165,7 @@ export const SQL = {
     WHERE collection = 'player-personal' AND id = $1 AND NOT deleted
     RETURNING seq`,
 
+  // $6 = versão (seq) de onde a edição partiu; se a ficha já mudou depois disso, não grava.
   upsertDoc: `
     INSERT INTO docs (collection, id, owner_uid, data, deleted, created_at, updated_at, seq)
     VALUES ($1, $2, $3, $4::jsonb, false, $5, $5, nextval('docs_seq'))
@@ -174,8 +175,25 @@ export const SQL = {
           deleted = false,
           updated_at = EXCLUDED.updated_at,
           seq = nextval('docs_seq')
-      WHERE docs.owner_uid = EXCLUDED.owner_uid OR docs.deleted
+      WHERE docs.deleted
+         OR (docs.owner_uid = EXCLUDED.owner_uid AND ($6::bigint IS NULL OR docs.seq <= $6::bigint))
     RETURNING seq`,
+
+  docOwner: `SELECT owner_uid FROM docs WHERE collection = $1 AND id = $2 AND NOT deleted`,
+
+  // O mestre de um grupo em que a ficha está edita a ficha do jogador. Dono e
+  // grupos ficam os que já estavam no banco, seja o que for que ele enviar.
+  masterUpdate: `
+    UPDATE docs d SET
+      data = ($3::jsonb - 'uid' - 'groups') || jsonb_build_object('groups', d.data->'groups')
+             || CASE WHEN d.data ? 'uid' THEN jsonb_build_object('uid', d.data->'uid') ELSE '{}'::jsonb END,
+      updated_at = $5,
+      seq = nextval('docs_seq')
+    WHERE d.collection = 'player-personal' AND d.id = $1 AND NOT d.deleted
+      AND d.seq <= $4::bigint
+      AND jsonb_typeof(d.data->'groups') = 'array'
+      AND d.data->'groups' ?| ARRAY(SELECT gm.group_id FROM group_members gm WHERE gm.uid = $2 AND gm.role = 'master')
+    RETURNING seq, owner_uid, data->'groups' AS groups`,
 
   deleteDoc: `
     UPDATE docs
@@ -340,16 +358,29 @@ export function createStore(pool) {
       return r ? { id: r.id, data: r.data, owner: r.owner_uid, seq: toNum(r.seq) } : null;
     },
 
-    // Retorna { ok: true, seq } ou { ok: false } se o dono for outra pessoa.
-    async putDoc(collection, id, ownerUid, data) {
+    // Retorna { ok: true, seq } ou { ok: false } se o dono for outra pessoa ou
+    // se a ficha mudou depois da versão `base`.
+    async putDoc(collection, id, ownerUid, data, base = null) {
       const { rows } = await q(SQL.upsertDoc, [
         collection,
         id,
         ownerUid,
         JSON.stringify(data),
         Date.now(),
+        base,
       ]);
       return rows.length ? { ok: true, seq: toNum(rows[0].seq) } : { ok: false };
+    },
+
+    async docOwner(collection, id) {
+      const { rows } = await q(SQL.docOwner, [collection, id]);
+      return rows[0]?.owner_uid ?? null;
+    },
+
+    // Mestre gravando a ficha de um jogador do grupo. { ok: false } se não pode ou se mudou.
+    async putAsMaster(id, masterUid, data, base) {
+      const { rows } = await q(SQL.masterUpdate, [id, masterUid, JSON.stringify(data), base ?? 0, Date.now()]);
+      return rows.length ? { ok: true, seq: toNum(rows[0].seq), owner: rows[0].owner_uid, groups: rows[0].groups } : { ok: false };
     },
 
     // Retorna { ok: true } (inclusive se já não existia) ou { ok: false } se é de outra pessoa.

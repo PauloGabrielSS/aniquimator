@@ -37,9 +37,10 @@ function setSession(next) {
 }
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, data) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -72,7 +73,7 @@ export async function api(method, path, body, { auth = true, timeoutMs = 90000, 
   }
   if (!res.ok) {
     if (res.status === 401 && auth) setSession(null); // sessão expirou: volta ao login
-    throw new ApiError(res.status, data?.error || `Erro ${res.status}`);
+    throw new ApiError(res.status, data?.error || `Erro ${res.status}`, data);
   }
   return data;
 }

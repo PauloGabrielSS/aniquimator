@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc, setDoc } from "@local-db/firestore";
+import { cloneValue } from "@local-db/serialize";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useTheme, useMediaQuery } from "@mui/material";
 import {
@@ -87,6 +88,7 @@ import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
 import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
 import SheetHistory from "../../components/player/playerSheet/SheetHistory";
+import MasterMode from "../../components/player/playerSheet/MasterMode";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
 import { useSheetViewers } from "@local-db/views";
 import PlayerDeck from "../../components/player/playerSheet/PlayerDeck.jsx";
@@ -233,10 +235,21 @@ export default function PlayerEdit() {
   // Auto-save: cada alteração na ficha é gravada no banco local na hora.
   const isOwner = user?.uid === player?.uid;
   const { groups: myGroups } = useGroups();
-  const hideStats = !!player && !isOwner && !isMasterOf(myGroups, player);
-  const viewers = useSheetViewers(params.playerId, !!player?.groups?.length);
+  // O mestre abre a ficha do jogador só para ver e liga a edição quando quiser.
+  const isMaster = !!player && !isOwner && isMasterOf(myGroups, player);
+  const [masterEdit, setMasterEdit] = useState(false);
+  useEffect(() => setMasterEdit(false), [params.playerId]);
+  const canEdit = isOwner || (isMaster && masterEdit);
+  const hideStats = !!player && !isOwner && !isMaster;
+  const viewers = useSheetViewers(params.playerId, !!player?.groups?.length, isMaster && masterEdit);
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
-  const { isUpdated } = useAutoSave(ref, player, playerTemp, setPlayerTemp, isOwner);
+  const autoSave = useAutoSave(ref, player, playerTemp, setPlayerTemp, canEdit);
+  const isUpdated = canEdit && autoSave.isUpdated;
+  const changeMasterEdit = (on) => {
+    // Começa do que está salvo: só ver a ficha pode ter recalculado algo na tela.
+    if (on) setPlayerTemp(cloneValue(player));
+    setMasterEdit(on);
+  };
   // Zênites recebidos e itens recusados voltam sozinhos para a ficha.
   useGroupMoments(playerTemp, setPlayerTemp, isOwner && !!playerTemp, myGroups);
   useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !!playerTemp);
@@ -399,7 +412,7 @@ export default function PlayerEdit() {
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
   const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
-    <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+    <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
   ));
 
   return (
@@ -410,12 +423,12 @@ export default function PlayerEdit() {
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
           hideStats ? null : openTab !== 0 ? (
-            <CharacterMiniStatus player={playerTemp} setPlayer={isOwner ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
+            <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
           ) : pastFirstCard ? (
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
               <div className="absolute inset-x-0 top-0">
-                <CharacterMiniStatus player={playerTemp} setPlayer={isOwner ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
+                <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
               </div>
             </div>
           ) : null
@@ -423,11 +436,18 @@ export default function PlayerEdit() {
       />
       {!hideStats && <CrisisOverlay player={playerTemp} />}
         
+        {isMaster && (
+          <MasterMode
+            editing={masterEdit}
+            onChange={changeMasterEdit}
+            owner={myGroups.flatMap((g) => g.members || []).find((m) => m.uid === player.uid)?.name}
+          />
+        )}
         <SheetTabPanels value={openTab}>
         {openTab === 0 && (
         <>
         <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
-          {isOwner && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} />}
+          {canEdit && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} />}
           {isOwner && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
@@ -438,39 +458,39 @@ export default function PlayerEdit() {
             <CompactSheet
               player={playerTemp}
               setPlayer={setPlayerTemp}
-              isEditMode={isOwner}
+              isEditMode={canEdit}
               hideStats={hideStats}
               effects={receivedEffects}
               headEnd={setFirstCardEnd}
               uid={user?.uid}
             >
-              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
-              <PlayerVehicle player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+              <PlayerVehicle player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
               {classPanels}
               <PlayerRituals
                 player={playerTemp}
                 setPlayer={setPlayerTemp}
-                isEditMode={isOwner}
+                isEditMode={canEdit}
                 clockSections={ritualClockSections}
                 setClockSections={setRitualClockSections}
                 clockState={ritualClockState}
                 setClockState={setRitualClockState}
               />
-              <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
-              <PlayerCompanion player={playerTemp} isEditMode={isOwner} />
+              <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+              <PlayerCompanion player={playerTemp} isEditMode={canEdit} />
             </CompactSheet>
           ) : (
             <div id="character-sheet">
               <CharacterOverview
                 player={playerTemp}
                 setPlayer={setPlayerTemp}
-                isEditMode={isOwner}
+                isEditMode={canEdit}
                 hideStats={hideStats}
                 effects={receivedEffects}
                 uid={user?.uid}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
-              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
               <div style={{ paddingTop: 8 }}>
                 <BattleModeToggle
                   battleMode={battleMode}
@@ -480,29 +500,29 @@ export default function PlayerEdit() {
               <SheetModeStack mode={battleMode ? "battle" : "info"}>
               {!battleMode && (
                 <>
-                  <InfoProfileCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
-                  <InfoClassesCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 3)} />
-                  <InfoBondsCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
-                  <InfoQuirkCard player={playerTemp} isEditMode={isOwner} onEdit={() => handleTabChange(null, 1)} />
+                  <InfoProfileCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
+                  <InfoClassesCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />
+                  <InfoBondsCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
+                  <InfoQuirkCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
                   <PlayerRituals
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
+                    isEditMode={canEdit}
                     clockSections={ritualClockSections}
                     setClockSections={setRitualClockSections}
                     clockState={ritualClockState}
                     setClockState={setRitualClockState}
                   />
-                  <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
-                  <PlayerCompanion player={playerTemp} isEditMode={isOwner} />
+                  <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+                  <PlayerCompanion player={playerTemp} isEditMode={canEdit} />
                   <PlayerNotes
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
+                    isEditMode={canEdit}
                   />
                 </>
               )}
-              {isOwner && battleMode ? (
+              {canEdit && battleMode ? (
                 <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} />
               ) : null}
               {battleMode && (
@@ -511,23 +531,23 @@ export default function PlayerEdit() {
                     <EquipmentPanel
                       player={playerTemp}
                       setPlayer={setPlayerTemp}
-                      isEditMode={isOwner}
+                      isEditMode={canEdit}
                     />
                   </div>
                   <PlayerVehicle
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
+                    isEditMode={canEdit}
                   />
                   <PlayerSkills
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
+                    isEditMode={canEdit}
                   />
                   <PlayerSpells
                     player={playerTemp}
                     setPlayer={setPlayerTemp}
-                    isEditMode={isOwner}
+                    isEditMode={canEdit}
                   />
                   {classPanels}
                 </>
@@ -543,33 +563,33 @@ export default function PlayerEdit() {
             player={playerTemp}
             setPlayer={setPlayerTemp}
             updateMaxStats={updateMaxStats}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
           <div style={{ height: 12 }} />
           <EditPlayerTraits
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
           <div style={{ height: 12 }} />
           <EditPlayerBonds
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
           <div style={{ height: 12 }} />
           <EditPlayerQuirk
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
           <div style={{ height: 12 }} />
-          <EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
-          <EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+          <EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          <EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
           <EditPlayerAppearance
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
         </>
         )}
@@ -577,7 +597,7 @@ export default function PlayerEdit() {
           <StatsTab
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
             updateMaxStats={updateMaxStats}
           />
         )}
@@ -587,7 +607,7 @@ export default function PlayerEdit() {
             player={playerTemp}
             setPlayer={setPlayerTemp}
             updateMaxStats={updateMaxStats}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
         </>
         )}
@@ -596,9 +616,9 @@ export default function PlayerEdit() {
           <EditPlayerSpells
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
-          <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+          <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         </>
         )}
         {openTab === 5 && (
@@ -606,10 +626,10 @@ export default function PlayerEdit() {
           <EditPlayerEquipment
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
-          <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
-          <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={isOwner} />
+          <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         </>
         )}
         {openTab === 6 && (
@@ -617,7 +637,7 @@ export default function PlayerEdit() {
           <EditPlayerNotes
             player={playerTemp}
             setPlayer={setPlayerTemp}
-            isEditMode={isOwner}
+            isEditMode={canEdit}
           />
         </>
         )}

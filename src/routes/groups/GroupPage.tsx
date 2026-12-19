@@ -243,7 +243,7 @@ function ShareDialog({
         <DialogHeader>
           <DialogTitle>Seus personagens neste grupo</DialogTitle>
           <DialogDescription>
-            Marque quem participa desta mesa. Os outros membros poderão ver a ficha, mas só você edita. Use o olho para deixar um personagem oculto (só você e o mestre veem).
+            Marque quem participa desta mesa. Os outros membros veem o resumo; só você e o mestre abrem e editam a ficha. Use o olho para deixar um personagem oculto (só você e o mestre veem).
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-2 max-h-[55vh] space-y-1 overflow-y-auto px-2">

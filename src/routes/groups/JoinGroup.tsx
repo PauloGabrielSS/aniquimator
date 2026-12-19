@@ -97,7 +97,7 @@ export default function JoinGroup() {
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">
-                Ao entrar, você vê os personagens da mesa. Só o dono de cada ficha pode editá-la.
+                Ao entrar, você vê os personagens da mesa. Só o dono e o mestre podem editar cada ficha.
               </p>
             </div>
           </motion.div>

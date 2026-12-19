@@ -6,11 +6,16 @@
 // "acordando" (plano gratuito do Render) ou sem internet, a fila fica guardada
 // neste aparelho e é reenviada sozinha. Nada se perde ao fechar a aba.
 //
+// Fichas de personagem podem ser editadas pelo dono e pelo mestre ao mesmo tempo:
+// cada gravação leva a versão de onde partiu e, se a ficha mudou, as edições são juntadas.
+//
 // Sincronização: a cada poucos segundos, busca o que o resto do grupo mudou.
 
 import { api, getSession, onSessionChange } from "./session";
 import { serialize, deserialize } from "./serialize";
+import { merge3, same } from "./merge";
 
+const MERGED = "player-personal";
 const PENDING_KEY = "aniquimator.pending";
 const FLUSH_DELAY_MS = 600;
 const POLL_MS = 5000;
@@ -20,6 +25,7 @@ const listeners = new Set();
 const statusListeners = new Set();
 let status = { state: "idle", savedAt: null, error: null };
 
+const bases = new Map(); // ficha -> { seq, json } como o servidor tinha quando a edição começou
 let pending = loadPending(); // chave "coleção/id" -> { collection, id, type, json }
 const inflight = new Set(); // chaves sendo enviadas agora
 const ackSeq = new Map(); // chave -> seq da nossa última gravação confirmada
@@ -37,7 +43,12 @@ const keyOf = (collection, id) => `${collection}/${id}`;
 
 function loadPending() {
   try {
-    return JSON.parse(localStorage.getItem(PENDING_KEY) || "{}");
+    const saved = JSON.parse(localStorage.getItem(PENDING_KEY) || "{}");
+    Object.entries(saved).forEach(([key, { base, ...item }]) => {
+      if (base) bases.set(key, base);
+      saved[key] = item;
+    });
+    return saved;
   } catch (e) {
     return {};
   }
@@ -45,7 +56,13 @@ function loadPending() {
 
 function savePending() {
   try {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    const out = {};
+    Object.entries(pending).forEach(([key, item]) => {
+      const base = bases.get(key);
+      // Fichas enormes vão sem a cópia de partida, para caber no aparelho.
+      out[key] = base ? { ...item, base: { seq: base.seq, ...(base.json?.length < 200000 && { json: base.json }) } } : item;
+    });
+    localStorage.setItem(PENDING_KEY, JSON.stringify(out));
   } catch (e) {
     console.warn("Não foi possível guardar a fila de salvamento:", e);
   }
@@ -87,6 +104,12 @@ function notifyAll() {
 
 /* ---------------- Leitura ---------------- */
 
+/** Anota a versão do servidor; a de uma edição ainda não enviada não muda. */
+function setBase(name, id, seq, json) {
+  const key = keyOf(name, id);
+  if (name === MERGED && seq && !pending[key] && !inflight.has(key)) bases.set(key, { seq, json });
+}
+
 function applyPendingTo(name, docs) {
   // Alterações ainda não enviadas valem mais que o que veio do servidor.
   Object.values(pending).forEach((p) => {
@@ -124,7 +147,11 @@ function ensureCollection(name) {
         if (status.state === "offline" && !Object.keys(pending).length) {
           setStatus({ state: "saved", savedAt: status.savedAt });
         }
-        res.docs.forEach((d) => entry.docs.set(d.id, JSON.stringify(d.data)));
+        res.docs.forEach((d) => {
+          const json = JSON.stringify(d.data);
+          entry.docs.set(d.id, json);
+          setBase(name, d.id, d.seq, json);
+        });
         applyPendingTo(name, entry.docs);
         if (!lastSeq) lastSeq = res.seq;
         startPolling();
@@ -188,11 +215,37 @@ export async function removeDoc(name, id) {
 async function reloadDoc(name, id) {
   try {
     const res = await api("GET", `/api/docs/${encodeURIComponent(name)}/${encodeURIComponent(id)}`);
-    setLocal(name, id, res.doc ? JSON.stringify(res.doc.data) : null);
+    const json = res.doc ? JSON.stringify(res.doc.data) : null;
+    if (json) setBase(name, id, res.doc.seq, json);
+    setLocal(name, id, json);
     notify(name);
   } catch (e) {
     /* fica como está */
   }
+}
+
+/**
+ * O servidor recusou porque a ficha mudou (o mestre ou o dono mexeu, ou outro
+ * aparelho): junta as duas edições e deixa o resultado na fila.
+ */
+function mergeConflict(key, item, theirs) {
+  const base = bases.get(key);
+  const mine = pending[key] || item;
+  bases.set(key, { seq: theirs.seq, json: JSON.stringify(theirs.data) });
+  if (mine.type !== "put") return;
+  let data;
+  if (base?.json) data = merge3(JSON.parse(base.json), JSON.parse(mine.json), theirs.data);
+  else if (theirs.owner === getSession()?.user?.uid) data = JSON.parse(mine.json); // sem a cópia de partida, vale a do dono
+  else {
+    data = theirs.data;
+    setStatus({ state: "error", error: "A ficha mudou enquanto você estava sem conexão. Suas últimas mudanças não foram salvas." });
+  }
+  const json = JSON.stringify(data);
+  setLocal(item.collection, item.id, json);
+  if (same(data, theirs.data)) delete pending[key];
+  else pending[key] = { ...mine, json };
+  ackSeq.set(key, Math.max(ackSeq.get(key) || 0, theirs.seq));
+  notify(item.collection);
 }
 
 export async function flush() {
@@ -209,14 +262,20 @@ export async function flush() {
       try {
         const res =
           item.type === "put"
-            ? await api("PUT", path, { data: JSON.parse(item.json) })
+            ? await api("PUT", path, { data: JSON.parse(item.json), base: bases.get(key)?.seq })
             : await api("DELETE", path);
         if (res?.seq) ackSeq.set(key, res.seq);
+        if (item.collection === MERGED) {
+          if (item.type === "put" && res?.seq) bases.set(key, { seq: res.seq, json: item.json });
+          else bases.delete(key);
+        }
       } catch (e) {
-        if (e.status === 403 || e.status === 400 || e.status === 413) {
+        if (e.status === 409 && e.data?.doc && item.type === "put") {
+          mergeConflict(key, item, e.data.doc);
+        } else if (e.status === 403 || e.status === 400 || e.status === 413) {
           // Não adianta tentar de novo: avisa e volta a ficha ao que está no servidor.
           setStatus({ state: "error", error: e.message });
-          if (!pending[key]) reloadDoc(item.collection, item.id);
+          if (!pending[key]) setTimeout(() => reloadDoc(item.collection, item.id), 0);
         } else {
           // Sem conexão, servidor acordando, sessão expirada ou erro 5xx: guarda para depois.
           if (!pending[key]) pending[key] = item;
@@ -272,7 +331,16 @@ async function resyncAll() {
       const entry = collections.get(name);
       if (!entry) continue;
       const docs = new Map();
-      res.docs.forEach((d) => docs.set(d.id, JSON.stringify(d.data)));
+      res.docs.forEach((d) => {
+        const json = JSON.stringify(d.data);
+        docs.set(d.id, json);
+        setBase(name, d.id, d.seq, json);
+      });
+      // O que está sendo enviado agora ainda não aparece na resposta.
+      inflight.forEach((key) => {
+        const id = key.slice(name.length + 1);
+        if (key === keyOf(name, id) && entry.docs.has(id)) docs.set(id, entry.docs.get(id));
+      });
       applyPendingTo(name, docs);
       entry.docs = docs;
       notify(name);
@@ -310,7 +378,9 @@ async function poll() {
         if (pending[key] || inflight.has(key)) return; // edição local mais nova
         if ((ackSeq.get(key) || 0) >= c.seq) return; // eco da nossa gravação
         if (!collections.has(c.collection)) return; // coleção que esta tela não usa
-        setLocal(c.collection, c.id, c.deleted ? null : JSON.stringify(c.data));
+        const json = c.deleted ? null : JSON.stringify(c.data);
+        if (json) setBase(c.collection, c.id, c.seq, json);
+        setLocal(c.collection, c.id, json);
         touched.add(c.collection);
       });
       lastSeq = Math.max(lastSeq, res.seq);
@@ -352,6 +422,7 @@ onSessionChange((s) => {
   }
   // Saiu: limpa a cópia em memória (a fila fica guardada até entrar de novo).
   collections.clear();
+  bases.clear();
   lastSeq = 0;
   groupsKey = null;
   notifyAll();
