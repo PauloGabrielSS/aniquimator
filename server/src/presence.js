@@ -2,7 +2,8 @@
 // em segundo plano ou parada há alguns minutos) e offline (sem sinal).
 // Nada disso vai para o banco, então consultar a presença é barato.
 
-const TTL = 100 * 1000; // sem batida por esse tempo = offline
+// Sem batida por esse tempo = offline. Abas ocultas batem mais devagar (2 min).
+const TTL = { online: 100 * 1000, away: 5 * 60 * 1000 };
 
 export function createPresence() {
   const map = new Map(); // uid -> { state, at }
@@ -13,7 +14,7 @@ export function createPresence() {
     },
     status(uid) {
       const p = map.get(uid);
-      if (!p || p.state === "offline" || Date.now() - p.at > TTL) return "offline";
+      if (!p || p.state === "offline" || Date.now() - p.at > TTL[p.state]) return "offline";
       return p.state;
     },
     /** Última vez que o aparelho deu sinal (desde que a API subiu), ou null. */

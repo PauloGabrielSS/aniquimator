@@ -38,7 +38,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `uid` | `neon:<sub do JWT>` |
 | `email`, `name`, `picture` | Vêm do Neon Auth a cada login |
 | `display_name`, `avatar` | Nome e foto escolhidos no Aniquimator (têm prioridade) |
-| `last_seen` | Última presença gravada (no máximo a cada 10 min) |
+| `last_seen` | "Visto por último" (gravado de carona em outras consultas, no máximo a cada 10 min) |
 | `discord_id`, `discord_name` | Conta do Discord vinculada |
 | `discord_code`, `discord_code_expires` | Código temporário para o vínculo |
 

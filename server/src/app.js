@@ -53,6 +53,7 @@ import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
 import { cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
@@ -68,14 +69,27 @@ import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
 const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
 
+const GZIP_MIN = 1024;
+
 function send(res, status, body, cors) {
   const payload = body === undefined ? "" : JSON.stringify(body);
-  res.writeHead(status, {
+  const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
+    Vary: "Accept-Encoding",
     ...cors,
+  };
+  const plain = () => {
+    res.writeHead(status, headers);
+    res.end(payload);
+  };
+  // Respostas pequenas (quase todas as consultas periódicas) não compensam comprimir.
+  if (payload.length < GZIP_MIN || !/\bgzip\b/.test(String(res.req?.headers["accept-encoding"] || ""))) return plain();
+  zlib.gzip(payload, (err, buf) => {
+    if (err) return plain();
+    res.writeHead(status, { ...headers, "Content-Encoding": "gzip", "Content-Length": buf.length });
+    res.end(buf);
   });
-  res.end(payload);
 }
 
 function readJson(req) {
@@ -965,7 +979,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
 
     const user = requireUser(req);
 
-    groups.seen(user.uid).catch(() => {});
+    groups.seen(user.uid);
 
     // /api/presence  POST {state: online|away|offline}  -> batida do aparelho
     if (parts[1] === "presence" && parts.length === 2 && method === "POST") {

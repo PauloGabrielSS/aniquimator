@@ -2,6 +2,7 @@
 // Membros veem as fichas que os outros colocaram no grupo; só o dono de
 // cada ficha pode editá-la.
 
+import { createSeen } from "./seen.js";
 import { randomBytes, randomInt } from "node:crypto";
 import { fullFeatures, limitForPlayer } from "./features.js";
 import { fullRules } from "./rules.js";
@@ -148,7 +149,6 @@ const SQL = {
   setEffects: `UPDATE groups SET effects = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setOwner: `UPDATE groups SET owner_uid = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRole: `UPDATE group_members SET role = $3 WHERE group_id = $1 AND uid = $2 RETURNING uid`,
-  seen: `UPDATE users SET last_seen = $2 WHERE uid = $1`,
   setDiscordCode: `UPDATE groups SET discord_code = $2, discord_code_expires = $3 WHERE id = $1`,
   byDiscordCode: `SELECT id, name FROM groups WHERE discord_code = $1 AND discord_code_expires > $2`,
   linkDiscord: `UPDATE groups SET discord_code = NULL, discord_code_expires = NULL,
@@ -227,12 +227,10 @@ const SQL = {
     WHERE m.uid = $1`,
 };
 
-const seenCache = new Map();
-
 /** Caminho da imagem servida à parte (o app completa com o endereço da API). */
 export const imgPath = (kind, id, hash) => `/api/img/${kind}/${encodeURIComponent(id)}/${hash}`;
 
-export function createGroupStore(pool, docsSql) {
+export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
   const q = (text, params) => pool.query(text, params);
   const now = () => Date.now();
 
@@ -287,7 +285,7 @@ export function createGroupStore(pool, docsSql) {
               picture: m.picture_hash ? imgPath("user", m.uid, m.picture_hash) : m.picture || null,
               email: isOwner ? m.email : undefined,
               joinedAt: Number(m.joined_at),
-              lastSeen: m.last_seen ? Number(m.last_seen) : null,
+              lastSeen: Math.max(Number(m.last_seen) || 0, seen.at(m.uid)) || null,
             })),
           // Personagens do grupo (resumo). Ocultos: só para o dono e o mestre.
           characters: roster
@@ -541,12 +539,9 @@ export function createGroupStore(pool, docsSql) {
       await q(SQL.setEffects, [groupId, JSON.stringify(effects), now()]);
     },
 
-    // Presença: grava no máximo uma vez por minuto por pessoa.
-    async seen(uid) {
-      const t = now();
-      if (seenCache.get(uid) > t - 10 * 60 * 1000) return; // grava no banco no máximo a cada 10 min
-      seenCache.set(uid, t);
-      await q(SQL.seen, [uid, t]);
+    /** "Visto por último": só memória; `seen.js` grava de carona em outras consultas. */
+    seen(uid) {
+      seen.mark(uid);
     },
 
     async key(uid) {

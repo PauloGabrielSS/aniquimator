@@ -30,10 +30,10 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 
 - **Autenticação:** `Authorization: Bearer <token da sessão>`. Exceções sem sessão: `/health`, `POST /api/auth/neon`, `POST /api/auth/desktop/finish`, `/api/img/*` e `/api/bot/*`.
 - **Corpo:** JSON, até 15 MB (`MAX_BODY`), porque fichas podem levar imagens em base64.
-- **Respostas:** JSON com `Cache-Control: no-store`. Erro: `{ "error": "mensagem em português" }`. Erros 5xx viram "Erro interno no servidor." e o detalhe vai para o log.
+- **Respostas:** JSON com `Cache-Control: no-store`, em gzip a partir de 1 KB para quem aceita. Erro: `{ "error": "mensagem em português" }`. Erros 5xx viram "Erro interno no servidor." e o detalhe vai para o log.
 - **Nomes:** coleções e ids precisam casar com `^[A-Za-z0-9_.-]{1,100}$`.
 - **CORS:** `Access-Control-Allow-Origin` = `ALLOWED_ORIGIN` (padrão `*`).
-- **Toda requisição autenticada** marca a presença em `users.last_seen` (gravada no máximo a cada 10 min por pessoa).
+- **Toda requisição autenticada** marca o "visto por último" em memória ([`seen.js`](../server/src/seen.js)). Ele vai para `users.last_seen` de carona, quando outra consulta já acordou o banco (no máximo a cada 10 min) ou quando a API desliga.
 - **Depois de qualquer rota de grupo que não seja GET**, `groupsRev` aumenta. Isso invalida a `groupsKey` em cache e faz os aparelhos ressincronizarem.
 
 ## Rotas
@@ -177,7 +177,8 @@ O que vive só no processo da API e é perdido ao reiniciar (o que é aceitável
 | `chatLast`, `chatRev`, `summaryCache` | `app.js` | "Há mensagem nova?" e resumos do chat sem consultar o banco |
 | `memberCache` (60 s), `hideCache` (5 min) | `app.js` | Membros e funções de cada grupo |
 | `imageCache` (300 itens) | `app.js` | Imagens decodificadas de `/api/img` |
-| `presence` (100 s sem sinal = offline) | `presence.js` | Online/ausente/offline |
+| `seen` | `seen.js` | "Visto por último" ainda não gravado |
+| `presence` (100 s sem sinal = offline; 5 min se ausente) | `presence.js` | Online/ausente/offline |
 | `views` (30 s) | `views.js` | Quem está com a ficha aberta |
 | `charStates` | `charstate.js` | Condições, aumentos, efeitos em si e PV/PM/PI de cada personagem em grupo. Carregado do banco por grupo na primeira consulta e atualizado a cada `PUT` |
 | Fila do bot (3 min, 200 itens por grupo) | `bot.js` | Rolagens esperando o bot |

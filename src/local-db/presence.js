@@ -6,6 +6,7 @@ import { api, getSession } from "./session";
 import { setLiveBattles } from "./battles";
 
 const BEAT_MS = 25 * 1000;
+const HIDDEN_BEAT_MS = 2 * 60 * 1000; // aba oculta: a API espera até 5 min por quem está ausente
 const IDLE_MS = 5 * 60 * 1000; // sem mexer por 5 min = ausente
 
 let started = false;
@@ -19,7 +20,7 @@ const current = () =>
 function beat(force = false) {
   if (!getSession()) return;
   const state = current();
-  if (!force && state === lastSent && Date.now() - lastSentAt < BEAT_MS - 1000) return;
+  if (!force && state === lastSent && Date.now() - lastSentAt < (document.visibilityState === "visible" ? BEAT_MS : HIDDEN_BEAT_MS) - 1000) return;
   lastSent = state;
   lastSentAt = Date.now();
   api("POST", "/api/presence", { state }, { timeoutMs: 15000 }).then((r) => setLiveBattles(r?.battles), () => {});
@@ -46,9 +47,8 @@ export function startPresence() {
   });
 
   beat(true);
-  window.setInterval(() => beat(true), BEAT_MS);
-  // Confere a cada 30 s se ficou parado (vira ausente sem precisar de evento).
-  window.setInterval(() => beat(false), 30 * 1000);
+  // Confere também se ficou parado (vira ausente sem precisar de evento).
+  window.setInterval(() => beat(), BEAT_MS);
 }
 
 /** online | away | offline de um membro do grupo (usa a presença mais recente). */

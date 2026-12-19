@@ -19,6 +19,7 @@ import { createChat } from "./chat.js";
 import { createOffers } from "./offers.js";
 import { createHistory } from "./history.js";
 import { createJournal } from "./journal.js";
+import { createSeen } from "./seen.js";
 
 const {
   DATABASE_URL,
@@ -51,7 +52,10 @@ const history = createHistory(pool);
 await history.ensureSchema();
 const journal = createJournal(pool);
 await journal.ensureSchema();
-const groups = createGroupStore(pool, DOCS_SQL);
+const seen = createSeen(pool);
+// Cada consulta pega uma conexão do pool: é o sinal de que o banco está acordado.
+pool.on("acquire", () => seen.dbInUse());
+const groups = createGroupStore(pool, DOCS_SQL, seen);
 
 const auth = createAuth({
   neonAuthUrl: NEON_AUTH_URL,
@@ -65,6 +69,9 @@ server.listen(Number(PORT), () => {
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);
 });
 
-const shutdown = () => server.close(() => pool.end().then(() => process.exit(0)));
+const shutdown = async () => {
+  await seen.flush().catch((e) => console.warn("Visto por último:", e.message));
+  server.close(() => pool.end().then(() => process.exit(0)));
+};
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

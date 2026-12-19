@@ -194,6 +194,6 @@ Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatS
 
 ## Presença e quem está na ficha
 
-- O aparelho bate em `/api/presence` a cada 25 s com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s, a API considera offline.
+- O aparelho bate em `/api/presence` a cada 25 s (2 min com a aba oculta) com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s (5 min para quem está ausente), a API considera offline.
 - `GET /api/groups/:id/presence` (a cada 12 s na página do grupo) devolve presença, "visto por último" e o estado dos personagens.
 - Com uma ficha que está em grupo aberta, o aparelho bate em `/api/views/:ficha` a cada 10 s. A resposta lista quem mais está vendo, só entre pessoas de um grupo em comum e respeitando `showPresence`.

@@ -98,6 +98,7 @@ Pontos importantes:
 Boa parte do desenho existe para que o Neon possa desligar quando ninguém está jogando e para que a API do Render aguente acordar devagar:
 
 - **Consultas periódicas respondidas da memória.** `/api/changes`, `/api/chat/summary`, `/api/groups/:id/presence`, o resumo do chat e o combate da mesa respondem sem ir ao banco quando nada mudou. A API guarda o maior `seq` conhecido (`seqHint` em `store.js`), contadores de revisão dos grupos e do chat, e caches de membros e permissões.
+- **"Visto por último" de carona.** A hora fica em memória e só é gravada quando outra consulta já acordou o banco (`seen.js`), para uma aba esquecida não manter o Neon ligado.
 - **Estado efêmero só em memória:** presença, quem está com cada ficha aberta, resumo de condições dos personagens, fila de rolagens do bot. Isso se perde quando a API reinicia, e não tem problema.
 - **Imagens servidas à parte.** Imagens em base64 dentro dos documentos saem nas listas como um link curto `/api/img/<tipo>/<id>/<hash>`, servido com cache de 1 ano. Assim a lista de grupos não carrega megabytes de retratos.
 - **Esperar o servidor acordar.** O site tenta de novo por até 2 minutos quando a API responde 502/503/504 ou não responde (status 0), e mostra *Aguardando servidor…*. A tela de login faz o mesmo e "acorda" a API assim que o app abre.
@@ -121,7 +122,7 @@ Não há WebSocket. Tudo é consulta periódica, com intervalos escolhidos para 
 | O quê | Intervalo | Onde |
 |---|---|---|
 | Mudanças nos documentos | 5 s (pausa com a aba oculta) | `engine-cloud.js` |
-| Presença (batida) | 25 s, mais a cada mudança de visibilidade | `local-db/presence.js` |
+| Presença (batida) | 25 s (2 min com a aba oculta), mais a cada mudança de visibilidade | `local-db/presence.js` |
 | Presença e estado dos personagens do grupo | 12 s | `useGroupPresence` em `local-db/groups.js` |
 | Quem está com a ficha aberta | 10 s | `local-db/views.js` |
 | Combate da mesa | 3 s, com versão (`?v=`) para responder `{ same: true }` | `local-db/battles.js` |
