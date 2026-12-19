@@ -7,6 +7,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import SpinButtons from "../../shell/SpinButtons";
 import NumberField from "../playerSheet/NumberField";
 import AnimatedStatBar from "../playerSheet/AnimatedStatBar";
+import CondIcon from "../playerSheet/CondIcon";
 import { AFFINITY, CONDITION_ICON } from "../playerSheet/CharacterOverview";
 import { ATTRS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon, TypeName, typeList } from "./types";
@@ -365,7 +366,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
                   on ? "bg-rose-500/20 text-rose-600 dark:text-rose-300" : "bg-muted text-muted-foreground"
                 )}
               >
-                {Icon && <Icon className="size-4" />}
+                <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">{c.name}</p>

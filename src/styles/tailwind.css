@@ -1051,7 +1051,7 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-plant :is(.aq-plant-part,
 html:is([data-motion="soft"], [data-motion="off"]) .aq-plant-pollen { display: none; }
 
 /* Clarão ao lançar um feitiço, fundir ou dispensar um Arcano (CastFlash). */
-.aq-cast { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; background: color-mix(in oklab, var(--aura) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 75%, transparent); animation: aq-cast 1.7s ease-out both; }
+.aq-cast { margin: 0 !important; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; background: color-mix(in oklab, var(--aura) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 75%, transparent); animation: aq-cast 1.7s ease-out both; }
 .aq-cast-strong { animation-duration: 2.2s; background: color-mix(in oklab, var(--aura) 36%, transparent); }
 /* Ao dispensar, a luz fica no topo da seção, onde o Arcano estava, por mais longa que seja a lista. */
 .aq-cast[data-cast="dismiss"] { inset: -8px -8px auto; height: min(100% + 16px, 320px); z-index: 5; border-radius: 1rem; box-shadow: none; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
@@ -1095,6 +1095,50 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-plant-pollen { display: n
 html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-cast-ring, .aq-cast-spark, .aq-cast .aq-aura > *) { display: none; }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-merged { animation: none; }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-aura * { animation: none !important; }
+
+/* ---------- Detalhes: equipar, Laço, classe dominada, condições, relógio, vilão ---------- */
+.aq-glint { margin: 0 !important; position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.aq-glint i { position: absolute; inset: -20% auto -20% 0; width: 45%; transform: translateX(-130%) skewX(-18deg); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 10%, transparent) 30%, color-mix(in oklab, #cfe3ff 75%, var(--foreground) 12%) 50%, color-mix(in oklab, var(--foreground) 10%, transparent) 70%, transparent); }
+.dark .aq-glint i { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.1) 30%, rgb(226 240 255 / 0.5) 50%, rgb(255 255 255 / 0.1) 70%, transparent); }
+.aq-glint-fresh i { animation: aq-glint 0.95s cubic-bezier(0.4, 0.1, 0.3, 1) 0.1s; }
+.aq-glint-gem:not(.aq-glint-fresh) i { opacity: 0.6; animation: aq-glint-rest 9s ease-in-out infinite; }
+@keyframes aq-glint { to { transform: translateX(330%) skewX(-18deg); } }
+@keyframes aq-glint-rest { 0%, 82% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+
+.aq-bonded { border-color: color-mix(in oklab, var(--primary) 60%, transparent); box-shadow: 0 0 14px -3px color-mix(in oklab, var(--primary) 65%, transparent); transition: box-shadow 0.4s, border-color 0.4s; }
+.aq-bond { animation: aq-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+
+.aq-mastered { animation: aq-mastered 1.1s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes aq-mastered { 0% { transform: scale(0.7) rotate(-14deg); } 45% { transform: scale(1.22) rotate(6deg); filter: drop-shadow(0 0 14px #f59e0b) brightness(1.3); } 100% { transform: none; } }
+
+.aq-cond { transform-origin: 50% 70%; }
+.aq-cond-slow { animation: aq-cond-slow 4.5s ease-in-out infinite; }
+@keyframes aq-cond-slow { 0% { transform: translateX(-2px) scaleX(1); } 35% { transform: translateX(-1px) scaleX(1.12); } 60%, 78% { transform: translateX(2px) scaleX(0.96); } 100% { transform: translateX(-2px) scaleX(1); } }
+.aq-cond-dazed { transform-origin: 50% 90%; animation: aq-cond-dazed 1.6s ease-in-out infinite; }
+@keyframes aq-cond-dazed { 0%, 100% { transform: rotate(-13deg) skewX(5deg); } 50% { transform: rotate(13deg) skewX(-5deg); } }
+.aq-cond-weak { animation: aq-cond-weak 2.6s ease-in-out infinite; }
+@keyframes aq-cond-weak { 0%, 100% { transform: none; } 45%, 65% { transform: translateY(1.5px) rotate(14deg) scale(0.92); opacity: 0.65; } }
+.aq-cond-shaken { animation: aq-cond-shaken 1.5s linear infinite; }
+@keyframes aq-cond-shaken { 0%, 46%, 100% { transform: none; } 6%, 18%, 30% { transform: translateX(-1.5px); } 12%, 24%, 36% { transform: translateX(1.5px); } }
+.aq-cond-enraged { transform-origin: 50% 100%; animation: aq-cond-enraged 0.75s ease-in-out infinite alternate; }
+@keyframes aq-cond-enraged { 0% { transform: scale(1, 0.92) skewX(-4deg); } 50% { transform: scale(0.94, 1.14) skewX(5deg); } 100% { transform: scale(1.05, 1) skewX(-3deg); filter: drop-shadow(0 0 4px currentColor); } }
+.aq-cond-poisoned { animation: aq-cond-poisoned 2.2s ease-in-out infinite; }
+@keyframes aq-cond-poisoned { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.9, 1.07); } }
+.aq-cond-bubble { position: absolute; left: calc(12% + var(--i) * 32%); bottom: 45%; width: 4px; height: 4px; border-radius: 99px; border: 1px solid currentColor; opacity: 0; pointer-events: none; animation: aq-cond-bubble 1.9s ease-out infinite; animation-delay: calc(var(--i) * 0.6s); }
+@keyframes aq-cond-bubble { 20% { opacity: 0.9; } 100% { transform: translateY(-13px) scale(1.2); opacity: 0; } }
+
+.aq-clock-slice { fill: var(--primary); stroke: var(--background); pointer-events: none; transform: scale(0); opacity: 0; transform-origin: 50px 50px; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25), opacity 0.2s; }
+.aq-clock-slice[data-on] { transform: none; opacity: 1; }
+.aq-clock-done { animation: aq-clock-done 0.9s ease-out 0.25s; }
+@keyframes aq-clock-done { 35% { transform: scale(1.14) rotate(8deg); filter: drop-shadow(0 0 9px var(--primary)); } }
+
+.aq-aura.aq-villain, .dark .aq-aura.aq-villain { opacity: 0.5; background: linear-gradient(to left, color-mix(in oklab, var(--aura) 34%, transparent), transparent 75%); }
+.aq-aura.aq-villain-major, .dark .aq-aura.aq-villain-major { opacity: 0.65; }
+.aq-aura.aq-villain-supreme, .dark .aq-aura.aq-villain-supreme { opacity: 0.8; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--aura) 70%, transparent); }
+.aq-villain-still > * { animation-play-state: paused; }
+.group:hover .aq-villain-still > * { animation-play-state: running; }
+html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-glint i, .aq-cond, .aq-cond-bubble, .aq-mastered, .aq-bond, .aq-clock-done) { animation: none !important; }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-clock-slice { transition: opacity 0.2s; transition-delay: 0s !important; }
 
 /* ---------- Combate: vez e derrota (components/battle/CardFx.jsx) ---------- */
 /* Só a borda aparece: a máscara recorta o miolo. O brilho gira por transform, sem repintar o card. */

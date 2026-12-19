@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crown, Gem, Heart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap, Droplet } from "lucide-react";
+import VillainAura from "./VillainAura";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
@@ -98,7 +99,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   return (
     <article ref={ref} className={cn("tw @container overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
       {/* Cabeçalho */}
-      <header className="relative flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
+      <header className="relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
+        {champion && <VillainAura npc={n} />}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
           {n.imgurl ? (
             <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${n.imgurl}")` }} />

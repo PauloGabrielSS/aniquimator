@@ -23,6 +23,7 @@ import { GambleTable } from "../spells/SpellEntropistGamble";
 import { Markdown } from "../../shell/MarkdownField";
 import SpendToggle from "../../shell/SpendToggle";
 import NumberField from "./NumberField";
+import CondIcon from "./CondIcon";
 import { AttrTiles, BoostControls, CONDITION_ICON, DefenseTiles, Hint, StatusStrip, affinityStatusItems, counterIcon, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
@@ -325,7 +326,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                     off ? "cursor-default opacity-70" : !on && "hover:bg-muted hover:text-foreground"
                   )}
                 >
-                  <I className="size-3.5" /> {c.name}
+                  <CondIcon icon={I} cond={c.key} on={on && !immunities[c.key]} className="size-3.5" /> {c.name}
                 </button>
               </Hint>
             );

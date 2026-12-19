@@ -19,6 +19,7 @@ import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
 import { customDefense } from "../../../libs/customWeaponForm";
 import DamageAura from "./DamageAura";
+import useTurnedOn from "../../../hooks/useTurnedOn";
 import DragGallery from "./DragGallery";
 import RareItemPicker from "./RareItemPicker";
 import { derivePlayer } from "../../../libs/playerDerived";
@@ -252,6 +253,13 @@ const auraOf = (kind, item) => {
   return (kind === "custom" ? normalizeCustom(item) : item).type || "physical";
 };
 
+/** Reflexo ao equipar armadura, escudo ou acessório; o acessório equipado brilha de vez em quando. */
+export function EquipGlint({ kind, on }) {
+  const fresh = useTurnedOn(on);
+  if (!on || !["armor", "shield", "accessory"].includes(kind) || (kind !== "accessory" && !fresh)) return null;
+  return <span aria-hidden="true" className={cn("aq-glint", kind === "accessory" && "aq-glint-gem", fresh && "aq-glint-fresh")}><i /></span>;
+}
+
 export function ItemStats({ kind, item, t }) {
   if (kind === "weapon" || kind === "custom") {
     const w = kind === "custom" ? normalizeCustom(item) : item;
@@ -395,6 +403,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
       )}
     >
       <DamageAura type={auraOf(kind, item)} />
+      <EquipGlint kind={kind} on={on} />
       <div className="flex items-start gap-3">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
           <Icon className="size-5" />
@@ -476,6 +485,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
   return (
     <div className={cn("relative isolate rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
       <DamageAura type={auraOf(kind, item)} />
+      <EquipGlint kind={kind} on={on} />
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <button
           type="button"

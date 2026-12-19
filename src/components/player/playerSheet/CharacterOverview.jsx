@@ -40,6 +40,7 @@ import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostTe
 import { playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
+import CondIcon from "./CondIcon";
 import StatusDialog from "./StatusDialog";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 import AnimatedStatBar from "./AnimatedStatBar";
@@ -862,7 +863,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                     transition={{ duration: 0.35 }}
                     className="flex"
                   >
-                    {immune ? <ShieldCheck className="size-4" /> : <Icon className="size-4" />}
+                    {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
                   </motion.span>
                   <span className="min-w-0 flex-1 font-medium">{c.name}</span>
                   {on && (

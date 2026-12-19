@@ -47,6 +47,8 @@ import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
 import EditSpellClassesModal from "./EditSpellClassesModal";
 import EditHeroicSkillModal from "./EditHeroicSkillModal";
 import SelectCompanionModal from "./SelectCompanionModal";
+import CastFlash from "../spells/CastFlash";
+import useTurnedOn from "../../../hooks/useTurnedOn";
 import spellClasses from "../../../libs/spellClasses";
 import classList from "../../../libs/classes";
 import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
@@ -405,6 +407,7 @@ export default function PlayerClassCard({
   const bookClass = isHomebrew ? null : classList.find((c) => c.name === classItem.name);
   const noSkills = !classItem.skills.length && bookClass?.skills.length > 0;
   const mastered = lvl >= 10;
+  const justMastered = useTurnedOn(mastered);
   const skillSum = classItem.skills.reduce((acc, sk) => acc + (sk.currentLvl || 0), 0);
   const skillsOk = skillSum === lvl;
   const b = classItem.benefits || {};
@@ -425,9 +428,10 @@ export default function PlayerClassCard({
   return (
     <section data-slot="class-card" className="tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground">
       {/* ---------- Cabeçalho: nome, nível, barra de 10 níveis ---------- */}
-      <header className="border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+      <header className="relative isolate overflow-hidden border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+        {justMastered && <CastFlash kind="arcane" color="#f59e0b" strong />}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <span className="relative">
+          <span className={cn("relative", justMastered && "aq-mastered")}>
             <ClassBadge name={classItem.name} size="lg" mastered={mastered} className="shadow-md" />
             {mastered && (
               <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-white shadow ring-2 ring-card">

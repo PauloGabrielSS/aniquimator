@@ -178,7 +178,9 @@ Veja [App para Windows](desktop.md).
 
 **Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
 
-**Efeitos nos cards do combate:** `components/battle/CardFx.jsx`, usado pelo painel do mestre e pela tela dos jogadores: `TurnGlow` (luz na borda de quem está com a vez) e `DefeatCracks` (adversário com 0 PV racha e perde a cor; a animação só toca para quem caiu com a tela aberta, por `useJustFell`).
+**Efeitos nos cards do combate:** `components/battle/CardFx.jsx`, usado pelo painel do mestre e pela tela dos jogadores: `TurnGlow` (luz na borda de quem está com a vez) e `DefeatCracks` (adversário com 0 PV racha e perde a cor; a animação só toca para quem caiu com a tela aberta, por `hooks/useTurnedOn`). `npc/VillainAura` marca os vilões só nas telas do mestre: o jogador não deve descobrir por ela.
+
+**Detalhes animados:** `CondIcon` (condições ativas), `EquipGlint` (reflexo ao equipar), `ProgressClock` (fatias em sequência e clarão ao completar), Laço na rolagem (`.aq-bonded`) e classe que chega ao nível 10. O que acontece uma vez usa `useTurnedOn`, para não repetir ao abrir a página.
 
 **Ficha de informações e de combate:** o seletor é `BattleModeToggle`. Quando ele sai da tela, `SheetModePill` aparece sob a barra rápida, diz qual ficha está aberta e troca para a outra; cada ficha volta na altura em que parou.
 

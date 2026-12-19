@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { cn } from "@/lib/utils";
 
 /* Efeitos sobre os cards do combate (mestre e jogadores). O card precisa de
@@ -7,17 +7,6 @@ import { cn } from "@/lib/utils";
 /** Luz que percorre a borda de quem está com a vez. */
 export function TurnGlow() {
   return <span aria-hidden="true" className="aq-turn-glow" />;
-}
-
-/** `true` só para quem caiu com a tela aberta: quem já estava caído aparece quebrado, sem animação. */
-export function useJustFell(down) {
-  const before = useRef(down);
-  const [fell, setFell] = useState(false);
-  useEffect(() => {
-    if (down !== before.current) setFell(!!down);
-    before.current = down;
-  }, [down]);
-  return fell;
 }
 
 const CRACKS = [

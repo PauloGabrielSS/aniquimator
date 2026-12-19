@@ -9,6 +9,7 @@ import { Check, Copy, Dices, Feather, Link2, Minus, MessageSquare, MessageSquare
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import CastFlash from "../spells/CastFlash";
 import { cn } from "@/lib/utils";
 
 export const MAX_DICE = 4;
@@ -149,7 +150,7 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
           variant={chosen.length ? "secondary" : "ghost"}
           size="sm"
           title="Somar a força de um ou mais Laços ao resultado"
-          className={cn(chosen.length && "text-primary")}
+          className={cn(chosen.length && "aq-bonded text-primary")}
         >
           <Link2 /> {compact ? "" : "Laço"}
           {sum > 0 && <span className="tabular-nums">+{sum}</span>}
@@ -362,14 +363,15 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds,
                     </div>
                   </div>
                   {(roll.bonds?.length > 0 || (onAddBond && bonds?.some((b) => b.value > 0))) && (
-                    <div className="space-y-1.5 rounded-xl border px-3 py-2">
+                    <div className={cn("relative isolate space-y-1.5 rounded-xl border px-3 py-2", roll.bonds?.length > 0 && "aq-bonded")}>
+                      {roll.bonds?.length > 0 && <CastFlash key={roll.bonds.map((b) => b.name).join("|")} kind="arcane" />}
                       <p className="flex items-center gap-1.5 text-xs font-semibold">
                         <Link2 className="size-3.5 text-primary" /> Laços
                         {roll.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(roll.bonds)}</span>}
                       </p>
                       <div className="flex flex-wrap gap-1">
                         {roll.bonds?.map((b) => (
-                          <span key={b.name} className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
+                          <span key={b.name} className="aq-bond rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">
                             {b.name} +{b.value}
                           </span>
                         ))}

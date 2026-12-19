@@ -7,7 +7,9 @@ import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { HitSpot, MomentBanner, TrailFill } from "@/components/battle/HitFx";
-import { DefeatCracks, TurnGlow, useJustFell } from "@/components/battle/CardFx";
+import { DefeatCracks, TurnGlow } from "@/components/battle/CardFx";
+import useTurnedOn from "@/hooks/useTurnedOn";
+import CondIcon from "@/components/player/playerSheet/CondIcon";
 import PageSkeleton from "@/components/shell/PageSkeleton";
 import { useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
@@ -32,10 +34,9 @@ function Conds({ list }) {
   return (
     <div className="flex flex-wrap gap-1">
       {on.map((c) => {
-        const Icon = CONDITION_ICON[c];
         return (
           <span key={c} className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
-            <Icon className="size-3" /> {statusName(c)}
+            <CondIcon icon={CONDITION_ICON[c]} cond={c} on className="size-3" /> {statusName(c)}
           </span>
         );
       })}
@@ -81,7 +82,7 @@ function Enemy({ n, turn }) {
   const [bar, text, rough] = TONE[n.state] || TONE.ok;
   const [openInfo, setOpenInfo] = useState(false);
   const down = n.state === "down";
-  const fell = useJustFell(down);
+  const fell = useTurnedOn(down);
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
     <motion.li {...anim} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>

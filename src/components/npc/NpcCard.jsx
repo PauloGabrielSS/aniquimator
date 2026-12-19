@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { motion } from "motion/react";
 import { Crown, Folder, Globe, Skull } from "lucide-react";
+import VillainAura from "./VillainAura";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
@@ -53,8 +54,9 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index, 10) * 0.02 }}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
+      className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
+      {champion && <VillainAura npc={npc} still />}
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={label || `Editar ${npc.name}`} />
 
       <div className="pointer-events-none flex gap-3 p-3">

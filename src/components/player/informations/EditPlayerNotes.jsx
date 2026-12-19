@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { removeAt } from "@/lib/undoRemove";
 import { ArrowLeft, Clock3, Eye, NotebookPen, Pencil, Pin, PinOff, Plus, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import CastFlash from "../spells/CastFlash";
+import useTurnedOn from "../../../hooks/useTurnedOn";
 import { cn } from "@/lib/utils";
 import NotesMarkdown from "../../common/NotesMarkdown";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
@@ -51,17 +53,27 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) 
     onChange(next);
   };
   const done = filled === n;
+  const completed = useTurnedOn(done);
+  // De quantas fatias a animação parte: as novas entram uma depois da outra.
+  const from = useRef(filled);
+  useEffect(() => {
+    from.current = filled;
+  }, [filled]);
   return (
-    <div className={cn("group relative flex items-center gap-3 rounded-xl border bg-background/60 p-2.5", done && "border-primary/60 bg-primary/5")}>
-      <svg viewBox="0 0 100 100" className="size-16 shrink-0 -rotate-0">
+    <div className={cn("group relative isolate flex items-center gap-3 rounded-xl border bg-background/60 p-2.5", done && "border-primary/60 bg-primary/5")}>
+      {completed && <CastFlash kind="arcane" strong />}
+      <svg viewBox="0 0 100 100" className={cn("size-16 shrink-0", completed && "aq-clock-done")}>
         {state.map((on, i) => (
           <path
             key={i}
             d={slice(i)}
             onClick={() => click(i)}
-            className={cn("stroke-background transition-colors", onChange && "cursor-pointer", on ? "fill-primary" : "fill-muted hover:fill-primary/30")}
+            className={cn("stroke-background transition-colors", onChange && "cursor-pointer", "fill-muted", !on && "hover:fill-primary/30")}
             strokeWidth="2.5"
           />
+        ))}
+        {state.map((on, i) => (
+          <path key={`f${i}`} d={slice(i)} className="aq-clock-slice" data-on={on ? "" : undefined} strokeWidth="2.5" style={{ transitionDelay: `${(on ? Math.max(0, i - from.current) : Math.max(0, from.current - 1 - i)) * 80}ms` }} />
         ))}
         <circle cx="50" cy="50" r={R} fill="none" className="stroke-border" strokeWidth="2" />
       </svg>

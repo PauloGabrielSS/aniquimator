@@ -290,7 +290,8 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                 <ArmorCard key={`s${i}`} item={s} icon={ShieldHalf} kind="Escudo" t={t} />
               ))}
               {eq.accessories.map((a, i) => (
-                <div key={`c${i}`} className="rounded-xl border p-3">
+                <div key={`c${i}`} className="relative isolate rounded-xl border p-3">
+                  <span aria-hidden="true" className="aq-glint aq-glint-gem"><i style={{ animationDelay: `${i * 1.7}s` }} /></span>
                   <div className="flex items-center gap-2">
                     <Gem className="size-4 text-muted-foreground" />
                     <span className="font-semibold">{t(a.name)}</span>
