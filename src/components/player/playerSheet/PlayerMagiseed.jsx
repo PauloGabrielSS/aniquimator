@@ -4,6 +4,7 @@ import ClassHelp from "./ClassHelp";
 import { Flower2 } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
+import { germination } from "../../../libs/germination";
 import { FloralistPanel, seedName } from "../spells/floralistParts";
 
 /** Jardim do Floralista na ficha de combate. */
@@ -24,7 +25,7 @@ export default function PlayerMagiseed({ player, setPlayer, isEditMode }) {
   const cur = entries[0].spell.currentMagiseed;
   return (
     <div className="tw mt-3">
-      <SectionCard action={<div className="flex shrink-0 items-center gap-1">{can && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />}<ClassHelp kind="floralist" player={player} /></div>} icon={Flower2} title="Jardim" subtitle={cur ? `${seedName(cur, t)} · germinação ${entries[0].spell.growthClock || 0}/4` : "Nenhuma magissemente plantada"}>
+      <SectionCard action={<div className="flex shrink-0 items-center gap-1">{can && <SpendToggle checked={useMp} onChange={setUseMp} have={player.stats?.mp?.current ?? 0} />}<ClassHelp kind="floralist" player={player} /></div>} icon={Flower2} title="Jardim" subtitle={cur ? `${seedName(cur, t)} · germinação ${germination(entries[0].spell)}/4` : "Nenhuma magissemente plantada"}>
         <div className="flex flex-col gap-4">
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`}>

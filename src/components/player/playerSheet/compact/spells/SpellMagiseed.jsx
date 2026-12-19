@@ -15,7 +15,9 @@ import { useTranslate } from "../../../../../translation/translate";
 import { useCustomTheme } from "../../../../../hooks/useCustomTheme";
 import ReactMarkdown from "react-markdown";
 import { magiseeds } from "../../../../../libs/floralistMagiseedData";
-import { seedEffects } from "../../../spells/floralistParts";
+import { toast } from "@/components/shell/toast";
+import { advanceGermination, germination } from "../../../../../libs/germination";
+import { seedEffects, seedName } from "../../../spells/floralistParts";
 
 const StyledTableCell = styled(TableCell)({ 
   padding: "2px 4px",
@@ -29,25 +31,24 @@ export default function SpellMagiseed({ spell, setPlayer }) {
   const isDarkMode = theme.mode === "dark";
   const gradientColor = isDarkMode ? '#1f1f1f' : '#fff';
 
-  const growthClock = spell.growthClock || 0;
+  const growthClock = germination(spell);
   const currentMagiseed = spell.currentMagiseed;
 
   const getClockProgress = (clock) => (clock / 4) * 100;
 
   const getSeedEffect = (seed, clock) => {
-    const effect = seedEffects(seed)[Math.min(clock, 3)];
+    const effect = seedEffects(seed)[clock];
     return effect ? t(effect) : null;
   };
 
-  const handleClockChange = (newClock) => {
+  const update = (patch) => {
     if (!setPlayer) return;
-    const clampedClock = Math.max(0, Math.min(4, newClock));
     setPlayer((prevPlayer) => {
       const newClasses = prevPlayer.classes.map((cls) => {
         if (cls.name === spell.className) {
           const newSpells = cls.spells.map((s) => {
             if (s.spellType === "magiseed") {
-              return { ...s, growthClock: clampedClock };
+              return { ...s, ...patch };
             }
             return s;
           });
@@ -57,6 +58,11 @@ export default function SpellMagiseed({ spell, setPlayer }) {
       });
       return { ...prevPlayer, classes: newClasses };
     });
+  };
+  const advance = () => {
+    const { patch, left } = advanceGermination(spell);
+    update(patch);
+    if (left) toast(`A 4ª seção foi preenchida: ${seedName(left, t)} saiu do jardim e o relógio zerou.${seedEffects(left)[4] ? " Aplique o efeito T4." : ""}`);
   };
 
   return (
@@ -79,7 +85,7 @@ export default function SpellMagiseed({ spell, setPlayer }) {
               <Box sx={{ display: 'flex' }}>
                 <IconButton 
                   size="small" 
-                  onClick={(e) => { e.stopPropagation(); handleClockChange(0); }}
+                  onClick={(e) => { e.stopPropagation(); update({ growthClock: 0 }); }}
                   disabled={growthClock === 0 || !setPlayer}
                   sx={{ p: 0 }}
                 >
@@ -87,7 +93,7 @@ export default function SpellMagiseed({ spell, setPlayer }) {
                 </IconButton>
                 <IconButton 
                   size="small" 
-                  onClick={(e) => { e.stopPropagation(); handleClockChange(growthClock - 1); }}
+                  onClick={(e) => { e.stopPropagation(); update({ growthClock: growthClock - 1 }); }}
                   disabled={growthClock <= 0 || !setPlayer}
                   sx={{ p: 0 }}
                 >
@@ -95,8 +101,9 @@ export default function SpellMagiseed({ spell, setPlayer }) {
                 </IconButton>
                 <IconButton 
                   size="small" 
-                  onClick={(e) => { e.stopPropagation(); handleClockChange(growthClock + 1); }}
-                  disabled={growthClock >= 4 || !setPlayer}
+                  onClick={(e) => { e.stopPropagation(); advance(); }}
+                  disabled={!setPlayer}
+                  aria-label="Avançar uma seção"
                   sx={{ p: 0 }}
                 >
                   <Add fontSize="small" />
@@ -110,12 +117,12 @@ export default function SpellMagiseed({ spell, setPlayer }) {
         <TableRow>
           <StyledTableCell colSpan={2}>
             <Typography variant="caption" fontWeight="bold">
-              {t("magiseed_current_effect")}: {currentMagiseed ? (currentMagiseed.customName || t(currentMagiseed.name)) : t("magiseed_no_magiseed")}
+              Magissemente atual: {currentMagiseed ? (currentMagiseed.customName || t(currentMagiseed.name)) : t("magiseed_no_magiseed")}
             </Typography>
             {currentMagiseed && getSeedEffect(currentMagiseed, growthClock) && (
               <Box sx={{ mt: 0.5, p: 0.5, bgcolor: theme.ternary + "20", borderLeft: `3px solid ${theme.primary}` }}>
                 <Typography variant="caption" display="block">
-                  <strong>{t("magiseed_current_effect")} (T={growthClock}):</strong>
+                  <strong>Efeito atual (T={growthClock}):</strong>
                 </Typography>
                 <Typography variant="caption">
                   <ReactMarkdown components={{ p: props => <span {...props} /> }}>

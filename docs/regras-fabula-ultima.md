@@ -82,3 +82,5 @@ Como os catálogos são copiados para as fichas, as correções precisam reconhe
 **Um poder heroico, item raro ou peculiaridade:** acrescente ao catálogo com `book`, `page` e um resumo próprio.
 
 **Uma correção num item que já foi copiado para fichas:** acrescente a entrada na errata correspondente, com o valor antigo exato.
+
+**Germinação do Floralista:** [`libs/germination.js`](../src/libs/germination.js) guarda a regra do relógio. Ele para em 0–3; ao preencher a 4ª seção, a magissemente sai do jardim e o relógio zera. Telas que avançam o relógio usam `advanceGermination`.

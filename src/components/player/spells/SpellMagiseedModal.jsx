@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
 import { Close } from "@mui/icons-material";
+import { LAST_STAGE, germination } from "../../../libs/germination";
 import CustomTextarea from "../../common/CustomTextarea";
 
 export default function SpellMagiseedModal({
@@ -32,7 +33,7 @@ export default function SpellMagiseedModal({
   useEffect(() => {
     if (magiseed) {
       setShowInPlayerSheet(!!magiseed.showInPlayerSheet || magiseed.showInPlayerSheet === undefined);
-      setGrowthClock(magiseed.growthClock || 0);
+      setGrowthClock(germination(magiseed));
       setGardenDescription(magiseed.gardenDescription || "");
     }
   }, [magiseed]);
@@ -60,7 +61,6 @@ export default function SpellMagiseedModal({
     { value: 1, label: '1' },
     { value: 2, label: '2' },
     { value: 3, label: '3' },
-    { value: 4, label: '4' },
   ];
 
   return (
@@ -109,13 +109,16 @@ export default function SpellMagiseedModal({
                 value={growthClock}
                 onChange={(e, newValue) => setGrowthClock(newValue)}
                 min={0}
-                max={4}
+                max={LAST_STAGE}
                 step={1}
                 marks={growthClockMarks}
                 valueLabelDisplay="auto"
                 sx={{ mt: 2 }}
               />
             </Box>
+            <Typography variant="body2" color="text.secondary">
+              Ao preencher a 4ª seção, a magissemente sai do jardim e o relógio volta a 0.
+            </Typography>
           </Grid>
 
           {/* Garden Description */}

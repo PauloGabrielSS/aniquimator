@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
+import { LAST_STAGE, advanceGermination, germination } from "../../../libs/germination";
 import GardenPlant from "./GardenPlant";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { magiseeds as CATALOG } from "../../../libs/floralistMagiseedData";
@@ -134,7 +135,7 @@ export function SeedCard({ seed, action, active, compact }) {
 export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editable, spend }) {
   const { t } = useTranslate();
   const seed = data.currentMagiseed;
-  const T = Number(data.growthClock) || 0;
+  const T = germination(data);
   const known = data.magiseeds || [];
   const mp = player?.stats?.mp?.current;
   const level = player?.lvl || 0;
@@ -176,12 +177,12 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const endTurn = () => {
     if (!seed) return;
     const next = T + 1;
-    if (next >= 4) {
+    const { patch, left } = advanceGermination(data);
+    onUpdate(patch);
+    if (left) {
       setBloom(seed);
-      onUpdate({ growthClock: 0, currentMagiseed: null });
       setNote(`A 4ª seção foi preenchida: ${seedName(seed, t)} saiu do jardim e o relógio zerou.${seedEffects(seed)[4] ? " Aplique o efeito T4." : ""}`);
     } else {
-      onUpdate({ growthClock: next });
       const fx = seedEffects(seed)[next];
       setNote(fx ? `Fim do turno: relógio em ${next}. Agora vale o efeito T${next}.` : `Fim do turno: relógio em ${next}.`);
     }
@@ -201,7 +202,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
               <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.max(0, T - 1) })} disabled={T <= 0} title="Voltar uma seção">
                 <Minus className="size-3.5" />
               </Button>
-              <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.min(3, T + 1) })} disabled={T >= 3} title="Avançar uma seção (sem remover)">
+              <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.min(LAST_STAGE, T + 1) })} disabled={T >= LAST_STAGE} title="Avançar uma seção (sem remover)">
                 <Plus className="size-3.5" />
               </Button>
             </div>
