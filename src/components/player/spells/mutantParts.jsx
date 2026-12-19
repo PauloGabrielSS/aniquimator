@@ -55,7 +55,7 @@ export function FormCard({ form, action, active, selected, onSelect, scene }) {
     <article
       onClick={onSelect}
       className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-background/40 p-3 transition-colors",
+        "flex flex-col overflow-hidden gap-2 rounded-xl border bg-background/40 p-3 transition-colors",
         onSelect && "cursor-pointer hover:border-lime-500/60",
         active && "border-lime-500 bg-lime-500/5",
         selected && "border-lime-500 ring-2 ring-lime-500/40"
@@ -67,7 +67,7 @@ export function FormCard({ form, action, active, selected, onSelect, scene }) {
           <h4 className="font-bold leading-tight">{formName(form, t)}</h4>
           {geno && <p className="mt-0.5 text-[11px] italic text-muted-foreground"><Dna className="mr-1 inline size-3" /><InlineMd>{geno}</InlineMd></p>}
         </div>
-        {scene && <FormScene name={form.name} />}
+        {scene && <FormScene name={form.name} className="-mb-3 -mr-3 -mt-3" />}
         {action}
       </div>
       <div className="text-sm text-foreground/85 [&_p]:m-0 [&_strong]:text-foreground">

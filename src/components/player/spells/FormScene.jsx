@@ -1,203 +1,201 @@
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
-/* Cena animada da terioforma ativa, uma para cada forma do livro. As criadas pela
-   pessoa usam a hélice de DNA. Movimento em styles/tailwind.css (.aq-th-*);
-   --d é o atraso de cada peça. Área de desenho: 100 × 56. */
+/* Parte do corpo que cada terioforma ativa transforma, saindo da borda do card
+   (sem moldura nem fundo). As criadas pela pessoa usam a hélice de DNA.
+   Movimento em styles/tailwind.css (.aq-th-*); --d é o atraso de cada peça.
+   Área de desenho: 120 × 72. O lado direito e o de cima encostam na borda do card. */
 
+const INK = "#14300a";
+const LIGHT = "#d9f99d";
 const d = (s, extra) => ({ "--d": `${s}s`, ...extra });
 /** Peça que gira em torno de um ponto (x, y) do desenho. */
 const at = (x, y, s = 0, extra) => d(s, { transformBox: "view-box", transformOrigin: `${x}px ${y}px`, ...extra });
 
-const Water = ({ y = 42, c = "#0ea5e9" }) => (
-  <>
-    <path className="aq-th-drift" d={`M-20 ${y}q10-4 20 0t20 0 20 0 20 0 20 0 20 0 20 0V60H-20Z`} fill={c} opacity=".55" />
-    <path className="aq-th-drift" style={d(-1.4)} d={`M-20 ${y + 5}q10-3 20 0t20 0 20 0 20 0 20 0 20 0 20 0V60H-20Z`} fill={c} opacity=".75" />
-  </>
-);
+/** Corpo mole feito de anéis: cada um se mexe um pouco depois do anterior. pts: [x, y, raio]. */
+function Chain({ from, to, bend = 0, r0, r1, n = 14, amp = 5, delay = 0, pace = 2.4, skin, dots, dotSide = 0.45 }) {
+  const rings = Array.from({ length: n }, (_, i) => {
+    const k = i / (n - 1);
+    const mid = 4 * k * (1 - k) * bend;
+    return { k, x: from[0] + (to[0] - from[0]) * k, y: from[1] + (to[1] - from[1]) * k + mid, r: r0 + (r1 - r0) * k };
+  });
+  const move = (k) => ({ "--a": `${(amp * k).toFixed(1)}px`, "--d": `${(delay - k * pace * 0.55).toFixed(2)}s`, "--pace": `${pace}s` });
+  return (
+    <>
+      {rings.map((p, i) => <circle key={`o${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r + 1.1} fill={INK} opacity=".75" />)}
+      {rings.map((p, i) => <circle key={`s${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y} r={p.r} fill={skin} />)}
+      {dots && rings.map((p, i) => i % 2 === 0 && <circle key={`d${i}`} className="aq-th-seg" style={move(p.k)} cx={p.x} cy={p.y + p.r * dotSide} r={Math.max(0.8, p.r * 0.27)} fill={dots} />)}
+    </>
+  );
+}
 
-const SCENES = {
-  // Sapo que espia da água; o "+" é a cura a mais.
-  amphibia: ["#083344", "#155e75", (
+const PARTS = {
+  // Mão de sapo, com membranas entre os dedos.
+  amphibia: (skin) => (
     <>
-      <g className="aq-th-bob">
-        <ellipse cx="50" cy="42" rx="21" ry="14" fill="#65a30d" />
-        <circle cx="39" cy="28" r="7" fill="#84cc16" /><circle cx="61" cy="28" r="7" fill="#84cc16" />
-        <g className="aq-th-blink"><circle cx="39" cy="28" r="4.4" fill="#fefce8" /><circle cx="61" cy="28" r="4.4" fill="#fefce8" /><path d="M35.6 28h6.8M57.6 28h6.8" stroke="#1a2e05" strokeWidth="2.4" strokeLinecap="round" /></g>
-        <path d="M38 38q12 6 24 0" stroke="#365314" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M126 24 72 36" stroke={INK} strokeWidth="20" strokeLinecap="round" opacity=".75" /><path d="M126 24 72 36" stroke={skin} strokeWidth="17.6" strokeLinecap="round" />
+      <g className="aq-th-spread" style={at(72, 36)}>
+        <path d="M34 8Q34 20 22 28 30 36 25 50 38 50 46 64L74 42 70 28Z" fill="#a3e635" opacity=".5" />
+        {[[34, 8], [21, 28], [24, 50], [46, 65]].map(([x, y]) => <g key={y}><path d={`M${x} ${y}L72 36`} stroke={INK} strokeWidth="8.4" strokeLinecap="round" opacity=".75" /><path d={`M${x} ${y}L72 36`} stroke={skin} strokeWidth="6.2" strokeLinecap="round" /><circle cx={x} cy={y} r="5.6" fill="#84cc16" stroke={INK} strokeWidth="1" /><circle cx={x - 1.4} cy={y - 1.6} r="1.6" fill={LIGHT} /></g>)}
+        <circle cx="72" cy="36" r="11" fill={skin} />
       </g>
-      <Water y={43} />
-      {[[17, 0], [83, 1.3], [74, 2.1]].map(([x, s]) => <path key={x} className="aq-th-rise" style={d(s)} d={`M${x} 34v7M${x - 3.5} 37.5h7`} stroke="#bef264" strokeWidth="2.2" strokeLinecap="round" />)}
+      <circle cx="84" cy="30" r="2.4" fill={INK} opacity=".35" /><circle cx="96" cy="33" r="3" fill={INK} opacity=".35" /><circle cx="106" cy="25" r="2" fill={INK} opacity=".35" />
+      {[[22, 34, 0], [26, 57, 0.8], [47, 66, 1.5]].map(([x, y, s]) => <path key={s} className="aq-th-drip" style={d(s)} d={`M${x} ${y}q-3 4-1.6 6 1.6 1.6 3.2 0 1.4-2-1.6-6Z`} fill="#38bdf8" />)}
     </>
-  )],
-  // Olhos de lobo no escuro e três garras que rasgam.
-  arpaktida: ["#0f172a", "#334155", (
+  ),
+  // Olho de caçador: a pupila procura e se fecha.
+  arpaktida: (skin, id) => (
     <>
-      <path d="M28 50 24 14 40 26h20L76 14 72 50 50 62Z" fill="#1e293b" stroke="#475569" strokeWidth="1" />
-      <path d="M28 19 30 32 37 27ZM72 19 70 32 63 27Z" fill="#475569" />
-      <path d="M30 44 42 41 50 31 58 41 70 44 60 56H40Z" fill="#64748b" />
-      <path d="M45 43h10l-5 6Z" fill="#0b1220" /><path d="M50 49v7" stroke="#0b1220" strokeWidth="1.4" />
-      <g className="aq-th-blink"><path d="M33 31 45 36 36 38.5Z" fill="#fde047" /><path d="M67 31 55 36 64 38.5Z" fill="#fde047" /><circle cx="39" cy="35.3" r="1.3" fill="#1c1917" /><circle cx="61" cy="35.3" r="1.3" fill="#1c1917" /></g>
-      {[0, 1, 2].map((i) => <path key={i} pathLength="1" className="aq-th-slash" style={d(i * 0.09)} d={`M${36 + i * 15} 4Q${32 + i * 15} 28 ${18 + i * 15} 53`} stroke="#f8fafc" strokeWidth="3" fill="none" strokeLinecap="round" />)}
-    </>
-  )],
-  // Pata enorme que pisa e racha o chão.
-  dynamotheria: ["#292524", "#78350f", (
-    <>
-      <rect x="0" y="45" width="100" height="12" fill="#57402b" />
-      <g className="aq-th-crack" stroke="#fbbf24" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M36 46 26 49 20 47 10 52M64 46 73 50 80 47 91 51M50 47 48 51 53 55" /></g>
-      <g className="aq-th-stomp">
-        <path d="M37-14V22Q33 30 30 36q-2 8 6 8h28q8 0 6-8-3-6-7-14V-14Z" fill="#a16207" stroke="#451a03" strokeWidth="1.4" />
-        <path d="M42 4h16M43 12h14M42 20h16" stroke="#713f12" strokeWidth="1.6" strokeLinecap="round" />
-        {[35, 45, 55, 65].map((x) => <path key={x} d={`M${x - 4} 44q4-10 8 0l-4 3Z`} fill="#fef3c7" stroke="#451a03" strokeWidth=".8" />)}
+      <path d="M111 35L123 36L110 41L121 53L105 48L109 59L99 53L101 67L90 57L85 69L79 60L71 74L68 62L56 72L56 62L53 74L45 60L39 69L34 57L23 67L25 53L15 59L19 48L3 53L14 41L2 43L13 35L-2 26L14 29L7 19L19 22L12 9L25 17L26 5L34 13L37 -2L45 10L53 -1L56 8L69 -4L68 8L71 -1L79 10L87 -2L90 13L98 5L99 17L112 9L105 22L117 19L110 29L126 26Z" fill={skin} stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M30 20Q52 2 88 12" stroke={INK} strokeWidth="2" fill="none" strokeLinecap="round" opacity=".4" />
+      <clipPath id={`${id}e`}><path d="M16 42Q48 6 106 30 78 66 16 42Z" /></clipPath>
+      <g clipPath={`url(#${id}e)`}>
+        <path d="M0 0H120V72H0Z" fill="#facc15" /><circle cx="62" cy="36" r="30" fill="#f59e0b" opacity=".55" />
+        <g className="aq-th-look"><ellipse className="aq-th-pupil" style={at(62, 36)} cx="62" cy="36" rx="6" ry="19" fill="#0c0a09" /><circle cx="55" cy="27" r="3.4" fill="#fffbeb" /></g>
+        <path className="aq-th-lid" d="M0-74H120V4Q60-14 0 12Z" fill={skin} />
       </g>
-      {[[24, -1], [76, 1]].map(([x, s]) => <g key={x} className="aq-th-puff" style={{ "--x": `${s * 12}px` }}><circle cx={x} cy="43" r="5" fill="#d6b58a" /><circle cx={x + s * 7} cy="44" r="3.4" fill="#e7cfa8" /></g>)}
+      <path d="M16 42Q48 6 106 30 78 66 16 42Z" fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
     </>
-  )],
-  // Enguia ondulando com descargas.
-  electrophora: ["#172554", "#1e3a8a", (
+  ),
+  // Pata de urso dando a patada.
+  dynamotheria: (skin) => (
     <>
-      <svg width="69" height="56" overflow="hidden">
-        <path className="aq-th-swim" d="M-34 30q8-13 16 0t16 0 16 0 16 0 16 0 16 0" stroke="#0891b2" strokeWidth="9" fill="none" strokeLinecap="round" />
-        <path className="aq-th-swim" d="M-34 30q8-13 16 0t16 0 16 0 16 0 16 0 16 0" stroke="#a5f3fc" strokeWidth="1.6" strokeDasharray="1 7" fill="none" strokeLinecap="round" />
-      </svg>
-      <g className="aq-th-bob"><ellipse cx="69" cy="30" rx="11" ry="7.5" fill="#06b6d4" /><circle cx="73" cy="27.5" r="1.9" fill="#fef9c3" /><path d="M72 33.5h7" stroke="#164e63" strokeWidth="1.5" strokeLinecap="round" /></g>
-      {[["M22 3 15 14h7l-6 11", 0], ["M50 53 56 43h-7l7-10", 0.7], ["M90 5 83 15h7l-7 11", 1.25]].map(([p, s]) => <path key={p} className="aq-th-zap" style={d(s)} d={p} stroke="#fde047" strokeWidth="2.4" fill="none" strokeLinejoin="round" strokeLinecap="round" />)}
-    </>
-  )],
-  // Boca que suga almas.
-  neurophagoida: ["#1e1b4b", "#4c1d95", (
-    <>
-      <g className="aq-th-pulse" style={at(50, 28)}>
-        <circle cx="50" cy="28" r="15" fill="#6d28d9" /><circle cx="50" cy="28" r="10" fill="#180a33" />
-        {Array.from({ length: 10 }, (_, i) => <path key={i} d="M47.4 17.2 50 23l2.6-5.8Z" fill="#ede9fe" transform={`rotate(${i * 36} 50 28)`} />)}
+      {[0, 1, 2, 3].map((i) => <path key={i} pathLength="1" className="aq-th-slash" style={d(i * 0.05)} d={`M${54 - i * 12} ${8 + i * 2}Q${30 - i * 8} 30 ${34 - i * 9} ${64 - i * 4}`} stroke="#bef264" strokeWidth="3" fill="none" strokeLinecap="round" />)}
+      <g className="aq-th-swipe" style={at(122, -6)}>
+        <path d="M128-10 78 36" stroke={INK} strokeWidth="34" strokeLinecap="round" opacity=".75" /><path d="M128-10 78 36" stroke={skin} strokeWidth="31" strokeLinecap="round" />
+        {[[56, 28, 20], [59, 41, 8], [68, 52, -10], [81, 57, -30]].map(([x, y, r]) => (
+          <g key={x} transform={`rotate(${r} ${x} ${y})`}><circle cx={x} cy={y} r="8.4" fill={skin} stroke={INK} strokeWidth="1.2" /><path d={`M${x - 4} ${y - 4}Q${x - 18} ${y - 2} ${x - 20} ${y + 10} ${x - 10} ${y + 5} ${x - 3} ${y + 5}Z`} fill="#fefce8" stroke={INK} strokeWidth="1" strokeLinejoin="round" /></g>
+        ))}
+        <ellipse cx="80" cy="36" rx="13" ry="11" fill={INK} opacity=".3" transform="rotate(-40 80 36)" />
+        <path d="M92 8l8 7M100 2l8 8M96 24l8 5" stroke={INK} strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
       </g>
-      {[[0, 0], [72, 0.6], [144, 1.2], [216, 1.8], [288, 2.4]].map(([r, s]) => (
-        <g key={r} transform={`rotate(${r} 50 28)`}><g className="aq-th-suck" style={d(-s)}><path d="M88 24c5 0 7 3 6 6-3 4-7 2-14-2 4 0 5-4 8-4Z" fill="#a5f3fc" /><circle cx="90" cy="27.4" r="1" fill="#155e75" /></g></g>
+    </>
+  ),
+  // Cauda de enguia elétrica.
+  electrophora: (skin) => (
+    <>
+      <Chain from={[126, 30]} to={[14, 42]} bend={-8} r0={14} r1={2.6} n={18} amp={13} pace={1.8} skin={skin} dots="#67e8f9" dotSide={0} />
+      {[["M30 6 22 18h8l-7 12", 0], ["M66 48 58 58h8l-6 11", 0.7], ["M88 1 81 10h7l-6 9", 1.25], ["M44 50 40 57h6l-4 8", 1.6]].map(([p, s]) => <path key={p} className="aq-th-zap" style={d(s)} d={p} stroke="#22d3ee" strokeWidth="2.6" fill="none" strokeLinejoin="round" strokeLinecap="round" />)}
+    </>
+  ),
+  // Boca de lampreia sugando almas.
+  neurophagoida: (skin) => (
+    <>
+      <Chain from={[126, 22]} to={[58, 36]} bend={5} r0={19} r1={22} n={7} amp={2} skin={skin} />
+      <g className="aq-th-pulse" style={at(50, 37)}>
+        <ellipse cx="50" cy="37" rx="22" ry="27" fill="#84cc16" stroke={INK} strokeWidth="1.4" /><ellipse cx="49" cy="37" rx="16.5" ry="21.5" fill="#3b0764" /><ellipse cx="49" cy="37" rx="7" ry="10" fill="#0c0413" />
+        {Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; const p = (r, b) => `${(49 + Math.cos(b) * 16.5 * r).toFixed(1)} ${(37 + Math.sin(b) * 21.5 * r).toFixed(1)}`; return <path key={i} d={`M${p(1, a - 0.2)}L${p(0.55, a)} ${p(1, a + 0.2)}Z`} fill="#fefce8" />; })}
+      </g>
+      {[[14, 0], [36, 1], [60, 2]].map(([y, s]) => <path key={y} className="aq-th-soul" style={d(-s, { "--y": `${37 - y}px` })} d={`M2 ${y}c5-5 12-4 12 1 0 4-6 5-9 2-1-1-3-2-3-3Z`} fill="#a78bfa" />)}
+    </>
+  ),
+  // Carapaça: as placas se travam e aparam o golpe.
+  placophora: (skin) => (
+    <>
+      <path d="M12 76Q8 10 66 8T124 70V76Z" fill={INK} opacity=".75" /><path d="M14 76Q11 12 66 10T122 72V76Z" fill={skin} />
+      {[["M52 26 66 18 80 26V42L66 50 52 42Z", 0], ["M50 26 36 20Q22 32 18 52L36 54 50 43Z", 0.12], ["M82 26 96 20Q110 32 116 52L96 54 82 43Z", 0.12], ["M52 45 66 53 80 45 92 56 88 76H44L40 56Z", 0.24]].map(([p, s]) => <path key={p} className="aq-th-plate" style={d(s, { transformBox: "fill-box", transformOrigin: "center" })} d={p} fill="#a3e635" fillOpacity=".75" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />)}
+      <path d="M30 24Q44 13 62 13" stroke="#f7fee7" strokeWidth="3" fill="none" strokeLinecap="round" opacity=".7" />
+      <path className="aq-th-bounce" d="M0 6 22 20M22 20l-8-1M22 20l-3-7" stroke="#94a3b8" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <path className="aq-th-spark" style={at(28, 23)} d="M28 14v5M28 27v5M19 23h5M32 23h5M22 17l3 3M34 17l-3 3" stroke="#f59e0b" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  ),
+  // Sifão de lula soltando o jato.
+  pneumophora: (skin) => (
+    <>
+      {[[0, 6, 0], [0.12, 4.4, -8], [0.22, 5, 8], [0.34, 3.4, -3], [0.45, 3, 5]].map(([s, r, y]) => <circle key={s} className="aq-th-exhaust" style={d(s, { "--y": `${y}px` })} cx="40" cy="36" r={r} fill="#7dd3fc" stroke="#0284c7" strokeWidth=".8" />)}
+      {[[27, 0], [37, 0.15], [46, 0.08]].map(([y, s]) => <path key={y} className="aq-th-exhaust" style={d(s)} d={`M40 ${y}H24`} stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />)}
+      <g className="aq-th-squeeze" style={at(124, 36)}>
+        <path d="M128 4Q98 6 84 20T44 24Q38 36 44 48T84 52Q98 66 128 68Z" fill={skin} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+        <ellipse cx="44" cy="36" rx="5.5" ry="12.5" fill="#1a2e05" stroke="#a3e635" strokeWidth="2" />
+        {[58, 70, 83, 98].map((x, i) => <path key={x} d={`M${x} ${22 - i * 3.6}Q${x + 7} 36 ${x} ${50 + i * 3.6}`} stroke={INK} strokeWidth="1.6" fill="none" opacity=".5" />)}
+        <path d="M62 28Q86 24 110 14" stroke={LIGHT} strokeWidth="2.6" strokeLinecap="round" fill="none" opacity=".7" />
+      </g>
+    </>
+  ),
+  // Tentáculos com ventosas.
+  polypoda: (skin) => (
+    <>
+      <Chain from={[126, 8]} to={[40, 8]} bend={14} r0={10} r1={2.2} n={15} amp={9} delay={-0.8} pace={2.8} skin={skin} dots={LIGHT} />
+      <Chain from={[126, 60]} to={[30, 62]} bend={-12} r0={10} r1={2.2} n={16} amp={-9} delay={-0.3} pace={2.6} skin={skin} dots={LIGHT} dotSide={-0.45} />
+      <Chain from={[128, 34]} to={[10, 34]} bend={4} r0={13} r1={2.6} n={19} amp={14} pace={2.3} skin={skin} dots={LIGHT} />
+    </>
+  ),
+  // Asa de morcego batendo.
+  pterotheria: (skin) => (
+    <>
+      {[[16, 0], [8, 0.5]].map(([x, s]) => <path key={x} className="aq-th-waft" style={d(s)} d={`M${x} 60q16 8 34 2`} stroke="#93c5fd" strokeWidth="2" fill="none" strokeLinecap="round" />)}
+      <g className="aq-th-wing" style={at(122, 40)}>
+        <path d="M126 34 84 14 8 10Q22 20 18 38 34 34 42 52 54 42 70 60 82 48 126 56Z" fill="#84cc16" fillOpacity=".6" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M84 14 18 38M84 14 42 52M84 14 70 60" stroke={INK} strokeWidth="1.8" opacity=".6" strokeLinecap="round" />
+        <path d="M128 36 84 14 8 10" fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity=".75" /><path d="M128 36 84 14 8 10" fill="none" stroke={skin} strokeWidth="6.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M83 13Q80 4 85-2 87 5 88 12Z" fill="#fefce8" stroke={INK} strokeWidth="1" />
+      </g>
+    </>
+  ),
+  // Pinça de camarão-pistola disparando fogo.
+  pyrophora: (skin) => (
+    <>
+      <g className="aq-th-blast" style={at(46, 38)}>
+        <path className="aq-th-flame" style={at(46, 38)} d="M48 38Q36 14 18 16 22 22 12 25-2 28 0 36 8 35 4 42 4 52 18 50 34 56 48 38Z" fill="#ea580c" />
+        <path className="aq-th-flame" style={at(46, 38, -0.2)} d="M47 38Q36 24 24 27 26 31 15 34 18 38 15 42 32 49 47 38Z" fill="#facc15" /><path d="M46 38q-9-5-18-1 6 5 18 1Z" fill="#fffbeb" />
+      </g>
+      <path d="M128 22 98 30" stroke={INK} strokeWidth="18" strokeLinecap="round" opacity=".75" /><path d="M128 22 98 30" stroke={skin} strokeWidth="15.6" strokeLinecap="round" />
+      <path d="M104 22Q110 48 86 58 64 64 42 46 58 48 66 42 74 22 104 22Z" fill={skin} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+      <g className="aq-th-snap" style={at(92, 27)}><path d="M98 22Q88 8 66 12 46 18 42 34 54 28 66 32 78 40 94 34Z" fill="#a3e635" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" /><path d="M54 24Q68 14 84 19" stroke="#f7fee7" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity=".7" /></g>
+      <circle cx="92" cy="28" r="4" fill={INK} opacity=".6" /><path d="M72 54l3-5M82 52l1-5M91 47l-1-4" stroke={INK} strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
+    </>
+  ),
+  // Patas de guepardo na corrida.
+  tachytheria: (skin) => (
+    <>
+      {[[14, 0, 24], [28, 0.25, 16], [44, 0.45, 26], [60, 0.1, 18]].map(([y, s, w]) => <path key={y} className="aq-th-gust" style={d(-s)} d={`M124 ${y}h${w}`} stroke="#84cc16" strokeWidth="2" strokeLinecap="round" opacity=".7" />)}
+      {[["aq-th-hip2", "aq-th-knee2", 0.62], ["aq-th-hip", "aq-th-knee", 1]].map(([hip, knee, o]) => (
+        <g key={hip} className={hip} style={at(114, 4, 0, { filter: o < 1 ? "brightness(.62)" : undefined })}>
+          <g className={knee} style={at(82, 28)}>
+            <path d="M82 28 54 50" stroke={INK} strokeWidth="13" strokeLinecap="round" opacity=".75" /><path d="M82 28 54 50" stroke={skin} strokeWidth="10.6" strokeLinecap="round" />
+            <path d="M58 42Q46 44 38 52 35 60 44 61 56 62 63 52Z" fill={skin} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
+            <path d="M38 54l-6 4 8 2ZM44 57l-5 6 8-2Z" fill="#fefce8" stroke={INK} strokeWidth=".8" strokeLinejoin="round" />
+          </g>
+          <path d="M122-4 82 28" stroke={INK} strokeWidth="25" strokeLinecap="round" opacity=".75" /><path d="M122-4 82 28" stroke={skin} strokeWidth="22.6" strokeLinecap="round" />
+          {[[84, 24], [92, 30], [94, 16], [103, 20], [106, 8]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.3" fill={INK} opacity=".6" />)}
+        </g>
       ))}
     </>
-  )],
-  // Casco: a flecha bate e volta.
-  placophora: ["#1c1917", "#3f6212", (
+  ),
+  // Presas de serpente pingando veneno.
+  toxicophora: (skin) => (
     <>
-      <rect x="0" y="47" width="100" height="10" fill="#365314" />
-      <path d="M28 43q-3 4-1 6h8l2-6M66 43l2 6h8q2-3-1-6" fill="#a3a36b" />
-      <g className="aq-th-peek"><ellipse cx="80" cy="38" rx="7" ry="5" fill="#bfbf7f" /><circle cx="82.5" cy="36.6" r="1.1" fill="#1c1917" /></g>
-      <path d="M22 44C22 22 35 13 50 13s28 9 28 31Z" fill="#4d7c0f" stroke="#1a2e05" strokeWidth="1.6" />
-      <path d="M50 18 59 23v9l-9 5-9-5v-9Z" fill="#84cc16" stroke="#1a2e05" strokeWidth="1.2" />
-      <path d="M41 23 31 22M41 32 27 38M59 23 69 22M59 32 73 38M50 37v7" stroke="#1a2e05" strokeWidth="1.4" />
-      <path className="aq-th-guard" d="M16 46C16 18 32 7 50 7s34 11 34 39" stroke="#d9f99d" strokeWidth="2" fill="none" strokeLinecap="round" />
-      <g className="aq-th-bounce"><path d="M4 10 21 21M21 21l-6.5-.6M21 21l-2.6-5.8" stroke="#e7e5e4" strokeWidth="2" fill="none" strokeLinecap="round" /></g>
-      <path className="aq-th-spark" style={at(27, 22)} d="M27 15v4M27 25v4M20 22h4M30 22h4" stroke="#fde68a" strokeWidth="1.8" strokeLinecap="round" />
-    </>
-  )],
-  // Lula em propulsão a jato.
-  pneumophora: ["#0c4a6e", "#0284c7", (
-    <>
-      {[[10, 0, 26], [20, 0.35, 18], [44, 0.6, 24], [49, 0.15, 15]].map(([y, s, w]) => <path key={y} className="aq-th-gust" style={d(-s)} d={`M100 ${y}h${w}`} stroke="#e0f2fe" strokeWidth="1.8" strokeLinecap="round" />)}
-      <g className="aq-th-jet">
-        {[[0, 5], [0.15, 3.6], [0.3, 2.6]].map(([s, r]) => <circle key={s} className="aq-th-exhaust" style={d(s)} cx="27" cy="29" r={r} fill="#f0f9ff" />)}
-        <path className="aq-th-flap" style={at(44, 29)} d="M46 25Q36 20 27 23M46 29H25M46 33Q36 38 27 35" stroke="#fda4af" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d="M44 20Q62 17 80 29 62 41 44 38 39 29 44 20Z" fill="#fb7185" stroke="#881337" strokeWidth="1.2" />
-        <path d="M68 22 79 14 82 29 79 44 68 36Z" fill="#f43f5e" stroke="#881337" strokeWidth="1" />
-        <circle cx="51" cy="28" r="3.6" fill="#fff" /><circle cx="52" cy="28" r="1.8" fill="#1c1917" />
+      <g className="aq-th-bite">
+        <path d="M6-6Q8 22 34 24 62 30 92 24 116 20 120-6Z" fill={skin} stroke={INK} strokeWidth="1.6" />
+        <path d="M28 22Q60 32 96 22 84 36 62 35 40 36 28 22Z" fill="#be185d" stroke={INK} strokeWidth="1" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M${14 + i * 15} 4q6 8 12 0`} stroke={INK} strokeWidth="1.4" fill="none" opacity=".35" />)}
+        {[[42, 1], [82, -1]].map(([x, s]) => <path key={x} d={`M${x - 8} 26Q${x - 6 + s * 2} 46 ${x + s * 5} 60 ${x + 9} 44 ${x + 8} 26Z`} fill="#fefce8" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />)}
+        <path d="M39 32q1 11 5 18M79 32q-1 11-1 18" stroke="#a3a36b" strokeWidth="1.5" fill="none" strokeLinecap="round" opacity=".6" />
       </g>
+      {[[47, 0], [77, 0.8]].map(([x, s]) => <path key={x} className="aq-th-drip" style={d(s)} d={`M${x} 57q-4 5-2.2 8 2.2 2 4.4 0 1.8-3-2.2-8Z`} fill="#c026d3" />)}
     </>
-  )],
-  // Polvo com tentáculos soltos.
-  polypoda: ["#2e1065", "#701a75", (
-    <>
-      {[["M42 32Q24 30 18 42 14 50 6 46", 0], ["M45 34Q34 42 32 50 30 56 22 54", 0.5], ["M50 35Q46 44 50 52", 1], ["M55 34Q66 42 68 50 70 56 78 54", 0.3], ["M58 32Q76 30 82 42 86 50 94 46", 0.8]].map(([p, s], i) => <path key={p} className={i % 2 ? "aq-th-wave2" : "aq-th-wave"} style={at(50, 30, -s)} d={p} stroke="#e879f9" strokeWidth="5.5" fill="none" strokeLinecap="round" />)}
-      <g className="aq-th-bob">
-        <path d="M34 30C28 8 40 4 50 4s22 4 16 26Q58 40 50 39 42 40 34 30Z" fill="#c026d3" stroke="#4a044e" strokeWidth="1.2" />
-        <g className="aq-th-blink"><ellipse cx="43" cy="25" rx="4" ry="4.8" fill="#fdf4ff" /><ellipse cx="57" cy="25" rx="4" ry="4.8" fill="#fdf4ff" /><circle cx="44" cy="26" r="2" fill="#3b0764" /><circle cx="56" cy="26" r="2" fill="#3b0764" /></g>
-        <circle cx="41" cy="12" r="1.8" fill="#f0abfc" /><circle cx="58" cy="11" r="2.3" fill="#f0abfc" />
-      </g>
-    </>
-  )],
-  // Morcego sobre a lua.
-  pterotheria: ["#1e1b4b", "#3730a3", (
-    <>
-      <circle cx="74" cy="17" r="10" fill="#fef3c7" opacity=".9" />
-      <path className="aq-th-drift" d="M-10 50q10-9 20 0 10-9 20 0 10-9 20 0 10-9 20 0 10-9 20 0 10-9 20 0 10-9 20 0v10H-10Z" fill="#6366f1" opacity=".55" />
-      <g className="aq-th-hover">
-        <g className="aq-th-wing" style={at(50, 28)}>
-          <path d="M47 27Q36 10 14 12 18 18 16 24 23 22 26 29 32 25 36 33 41 29 47 34Z" fill="#0f172a" stroke="#818cf8" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d="M53 27Q64 10 86 12 82 18 84 24 77 22 74 29 68 25 64 33 59 29 53 34Z" fill="#0f172a" stroke="#818cf8" strokeWidth="1.2" strokeLinejoin="round" />
-        </g>
-        <path d="M45 18l3 4h4l3-4 1 9q-1 10-6 14-5-4-6-14Z" fill="#1e293b" stroke="#818cf8" strokeWidth="1.2" strokeLinejoin="round" />
-        <circle cx="47.6" cy="26" r="1.2" fill="#fde047" /><circle cx="52.4" cy="26" r="1.2" fill="#fde047" />
-      </g>
-    </>
-  )],
-  // Besouro-bombardeiro.
-  pyrophora: ["#1c0a05", "#7c2d12", (
-    <>
-      <rect x="0" y="46" width="100" height="10" fill="#431407" />
-      <g className="aq-th-blast" style={at(48, 34)}>
-        <path className="aq-th-flame" style={at(48, 34)} d="M48 34Q62 14 78 18 74 22 82 24 96 25 97 32 88 31 90 37 92 43 80 43 64 46 48 34Z" fill="#ea580c" />
-        <path className="aq-th-flame" style={at(48, 34, -0.2)} d="M50 34Q62 22 73 25 71 28 80 31 78 34 80 37 66 43 50 34Z" fill="#facc15" />
-        <path d="M51 34q9-5 17-2-5 5-17 2Z" fill="#fffbeb" />
-      </g>
-      <path className="aq-th-legs" d="M20 42 15 49M28 43 26 50M36 42 41 49" stroke="#0c0a09" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M12 34Q14 20 30 19 46 20 49 33 46 43 30 43 14 43 12 34Z" fill="#292524" stroke="#fb923c" strokeWidth="1.3" />
-      <path d="M20 22Q32 30 47 29" stroke="#fb923c" strokeWidth="1.2" fill="none" /><circle cx="15" cy="32" r="1.6" fill="#fde047" />
-      <path d="M12 29Q5 25 5 18M14 26Q10 20 12 14" stroke="#a8a29e" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-      {[[60, 0], [73, 0.6], [86, 1.1]].map(([x, s]) => <circle key={x} className="aq-th-rise" style={d(s)} cx={x} cy="26" r="1.7" fill="#fdba74" />)}
-    </>
-  )],
-  // Felino em disparada.
-  tachytheria: ["#422006", "#b45309", (
-    <>
-      <circle cx="20" cy="15" r="7" fill="#fde68a" opacity=".85" />
-      <rect x="0" y="47" width="100" height="9" fill="#78350f" />
-      {[[22, 0, 22], [30, 0.2, 15], [38, 0.4, 26], [50, 0.1, 12], [53, 0.3, 20]].map(([y, s, w]) => <path key={y} className="aq-th-gust aq-th-fast" style={d(-s)} d={`M100 ${y}h${w}`} stroke="#fffbeb" strokeWidth="1.5" strokeLinecap="round" opacity=".8" />)}
-      <g className="aq-th-gallop">
-        <path className="aq-th-tail" style={at(31, 28)} d="M31 28Q20 27 14 19" stroke="#f59e0b" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path className="aq-th-leg" style={at(34, 32)} d="M34 31 27 39 20 43" stroke="#d97706" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path className="aq-th-leg2" style={at(36, 32)} d="M36 31 31 40 25 46" stroke="#f59e0b" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path className="aq-th-leg2" style={at(62, 32)} d="M62 31 70 39 78 41" stroke="#d97706" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path className="aq-th-leg" style={at(60, 32)} d="M60 31 66 40 73 45" stroke="#f59e0b" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M30 27Q44 21 62 24L72 19 73 14 77 18Q85 20 85 25 80 29 73 28 66 35 56 34 44 31 34 35 28 33 30 27Z" fill="#fbbf24" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
-        <circle cx="78" cy="22" r="1.2" fill="#1c1917" />{[[39, 28], [46, 26.5], [52, 29], [59, 27.5]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.5" fill="#78350f" />)}
-      </g>
-    </>
-  )],
-  // Presas pingando veneno.
-  toxicophora: ["#052e16", "#3b0764", (
-    <>
-      <ellipse cx="50" cy="52" rx="30" ry="5" fill="#a3e635" opacity=".75" />
-      {[[36, 0], [60, 0.9], [50, 1.6]].map(([x, s]) => <circle key={x} className="aq-th-bubble" style={d(s)} cx={x} cy="50" r="3" fill="#d9f99d" />)}
-      <g className="aq-th-strike" style={at(50, -4)}>
-        <path d="M20-4Q18 18 33 23L42 25h16l9-2Q82 18 80-4Z" fill="#16a34a" stroke="#052e16" strokeWidth="1.4" />
-        <path d="M30 22Q50 30 70 22 64 31 50 31 36 31 30 22Z" fill="#7f1d1d" />
-        <g><path d="M30 9 43 14 33 16Z" fill="#facc15" /><path d="M70 9 57 14 67 16Z" fill="#facc15" /><path d="M37 11.6v3.4M63 11.6v3.4" stroke="#052e16" strokeWidth="1.8" /></g>
-        <path d="M37 25q0 8 3 13 3-5 3-12ZM57 26q0 7 3 12 3-5 3-13Z" fill="#f7fee7" stroke="#365314" strokeWidth=".8" />
-        <path className="aq-th-tongue" style={at(50, 29)} d="M50 29v8l-3 4M50 37l3 4" stroke="#f43f5e" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      </g>
-      {[[40, 0], [60, 0.8]].map(([x, s]) => <path key={x} className="aq-th-drip" style={d(s)} d={`M${x} 36q-3 4-1.6 6 1.6 1.6 3.2 0Q${x + 3} 40 ${x} 36Z`} fill="#bef264" />)}
-    </>
-  )],
+  ),
   // Terioforma criada pela pessoa: a hélice girando.
-  custom: ["#1a2e05", "#14532d", (
+  custom: () => (
     <>
-      {Array.from({ length: 10 }, (_, i) => (
-        <g key={i} transform={`translate(${9.5 + i * 9} 28)`}>
-          <path className="aq-th-rung" style={d(-i * 0.2)} d="M0-16V16" stroke="#ecfccb" strokeWidth="1.2" opacity=".6" />
-          <circle className="aq-th-helix" style={d(-i * 0.2)} r="3" fill="#a3e635" />
-          <circle className="aq-th-helix" style={d(-i * 0.2 - 2)} r="3" fill="#34d399" />
+      {Array.from({ length: 11 }, (_, i) => (
+        <g key={i} transform={`translate(${12 + i * 10.5} 36)`}>
+          <path className="aq-th-rung" style={d(-i * 0.2)} d="M0-18V18" stroke="#65a30d" strokeWidth="1.8" opacity=".6" />
+          <circle className="aq-th-helix" style={d(-i * 0.2)} r="3.8" fill="#84cc16" /><circle className="aq-th-helix" style={d(-i * 0.2 - 2)} r="3.8" fill="#059669" />
         </g>
       ))}
     </>
-  )],
+  ),
 };
 
 export default function FormScene({ name, className }) {
+  const id = useId();
   const key = String(name || "").replace("mutant_therioform_", "");
-  const [from, to, art] = SCENES[key] || SCENES.custom;
+  const part = PARTS[key] || PARTS.custom;
   return (
-    <svg aria-hidden viewBox="0 0 100 56" preserveAspectRatio="xMidYMid slice" data-form={SCENES[key] ? key : "custom"} className={cn("aq-th h-14 w-25 shrink-0 rounded-xl border border-lime-500/50 max-sm:h-11 max-sm:w-20", className)} style={{ background: `linear-gradient(${from}, ${to})` }}>
-      {art}
+    <svg aria-hidden viewBox="0 0 120 72" data-form={PARTS[key] ? key : "custom"} className={cn("aq-th h-18 w-30 shrink-0 max-sm:h-14 max-sm:w-23", className)}>
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="110" y2="72"><stop stopColor="#84cc16" /><stop offset="1" stopColor="#15803d" /></linearGradient>
+      {part(`url(#${id})`, id)}
     </svg>
   );
 }
