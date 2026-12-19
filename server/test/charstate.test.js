@@ -30,3 +30,9 @@ test("aumentos e diminuições em passos", () => {
   assert.deepEqual(s.b, { dexUp: 1, migUp: -2, wlpUp: 3 });
   assert.deepEqual(s.c, ["dexUp", "migUp", "wlpUp"]);
 });
+
+test("companheiro na luta: nome e PV, só quando está nela", () => {
+  const pet = { on: true, name: "Lobo", hp: 12, maxHp: 30, mp: 5 };
+  assert.deepEqual(summarize({ companionCombat: pet }).p, { n: "Lobo", hp: [12, 30] });
+  assert.equal(summarize({ companionCombat: { ...pet, on: false } }).p, undefined);
+});

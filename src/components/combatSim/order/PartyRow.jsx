@@ -1,14 +1,17 @@
 import React, { useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Backpack, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, Skull, Swords, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Backpack, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
 import { TurnGlow } from "../../battle/CardFx";
 import { firestore } from "../../../firebase";
-import { doc } from "@local-db/firestore";
+import { doc, updateDoc } from "@local-db/firestore";
+import { toast } from "@/components/shell/toast";
+import { companionOf, companionState } from "../../../libs/companion";
+import { HpStepper } from "../../battle/CompanionPanel";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { statusName } from "../../../libs/combat";
 import MiniBar from "./MiniBar";
@@ -19,7 +22,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
@@ -39,6 +42,9 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const conds = CONDITIONS.filter((k) => (live?.state ? live.state.c?.includes(k) : pc?.statuses?.[k]));
   const name = pc?.name || (loading ? "Carregando…" : "Ficha indisponível");
   const hit = live?.hit;
+  // O companheiro do Andarilho fica na ficha do dono: mestre e jogador mexem no mesmo lugar.
+  const pet = companionOf(pc);
+  const savePet = (patch) => updateDoc(doc(firestore, "player-personal", member.id), { companionCombat: companionState(pc, patch) }).catch((e) => toast.error(e?.message || "Não foi possível salvar o companheiro"));
 
   return (
     <li
@@ -74,6 +80,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
           <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
+          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[10px] font-semibold text-rose-600 dark:text-rose-400">Caído</span>}
         </div>
@@ -89,6 +96,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               <MiniBar className="min-w-[5.75rem]" icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#b7791f" />
             </div>
           </>
+        )}
+        {pet?.on && (
+          <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
+            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[10px] text-rose-600 dark:text-rose-400">Fugiu</span>}</span>
+            <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={pet.hp <= pet.crisisHp ? "#e11d48" : "#16a34a"} />
+            {!readOnly && <HpStepper name={pet.npc.name} onChange={(d) => savePet({ hp: pet.hp + d })} />}
+          </div>
         )}
         {hit && (
           <p className="m-0 mt-0.5 flex items-center gap-1 px-1 text-[11px]">
@@ -116,6 +130,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp /> Subir na ordem</DropdownMenuItem>
               <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>
               {pc && <DropdownMenuItem onSelect={onOpenSheet}><FileText /> Abrir a ficha</DropdownMenuItem>}
+              {pet && <DropdownMenuItem onSelect={() => savePet({ on: !pet.on })}><PawPrint /> {pet.on ? `Tirar ${pet.npc.name}` : `Trazer ${pet.npc.name} (companheiro)`}</DropdownMenuItem>}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={onRemove}><Trash2 /> Tirar do encontro</DropdownMenuItem>
             </DropdownMenuContent>

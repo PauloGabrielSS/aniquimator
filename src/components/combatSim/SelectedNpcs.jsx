@@ -54,7 +54,7 @@ function Side({ side, round, extra, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet,
 }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
@@ -77,6 +77,7 @@ export default function SelectedNpcs({
               readOnly={readOnly}
               drag={useDragAndDrop}
               onTheClock={turn?.pc === m.id}
+              skipped={skipped.includes(m.id)}
               live={pcLive && m.groupId === pcLive.groupId ? { state: pcLive.states[m.id], hit: pcLive.hits.filter((h) => h.charId === m.id && h.status !== "cancelled").at(-1), onHit: () => pcLive.onHit(m.id), onCancel: pcLive.onCancel } : null}
               onBase={onBase}
               onTurn={() => onPcTurn(m.id)}
@@ -116,6 +117,7 @@ export default function SelectedNpcs({
               live={live}
               onToggleHidden={onToggleHidden}
               onTheClock={turn?.npc === npc.combatId}
+              skipped={skipped.includes(npc.combatId)}
               onTurnOf={onTurnOf}
               hitTypes={hitTypes}
             />

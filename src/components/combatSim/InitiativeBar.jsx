@@ -1,5 +1,5 @@
 import React from "react";
-import { Crown, Dices, Flag, Hand, RotateCcw, X, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Dices, Flag, Hand, RotateCcw, SkipForward, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initiativeResult, npcLabel, beats, turnTrack } from "../../libs/combat";
@@ -10,10 +10,30 @@ const Chip = ({ on, onClick, children, title }) => (
   <button type="button" aria-pressed={on} title={title} onClick={onClick} className={cn("inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "border-emerald-600 bg-emerald-600 text-white" : "bg-background hover:bg-muted")}>{children}</button>
 );
 
+/** Voltar, pular e avançar o turno. */
+function TurnButtons({ onBack, onSkip, onNext, current }) {
+  return (
+    <span className="ml-auto flex items-center gap-1" role="group" aria-label="Turnos">
+      <Button size="sm" variant="outline" disabled={!onBack} onClick={onBack || undefined} title="Voltar ao turno anterior"><ChevronLeft /> Voltar</Button>
+      {onSkip && <Button size="sm" variant="ghost" onClick={onSkip} title={`${current} não age neste turno`}><SkipForward /> Pular</Button>}
+      <Button size="sm" onClick={onNext} title={current ? `Encerrar o turno de ${current} e chamar o próximo` : "Chamar o próximo a agir"}>Avançar <ChevronRight /></Button>
+    </span>
+  );
+}
+
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, onFirst, onInit, onTurn, onNewRound }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current }) {
   const init = enc.init;
   const box = "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
+  const buttons = <TurnButtons onBack={onBack} onSkip={onSkip} onNext={onNext} current={current} />;
+  // Sem jogadores no encontro não há Iniciativa: só a fila dos NPCs.
+  if (!enc.party?.length)
+    return (
+      <section aria-label="De quem é a vez" className={box}>
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold"><Hand className="size-4 shrink-0 text-rose-500" /> <span className="truncate">{current ? `Vez de ${current}` : round.npcLeft.length ? "Ninguém na vez" : "Todos agiram"}</span></span>
+        {buttons}
+      </section>
+    );
   if (init) {
     const r = initiativeResult(init);
     return (
@@ -66,7 +86,8 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
       {side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
       {side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
       {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
-      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline">{SIDE[enc.first]} começam a rodada</button>
+      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{SIDE[enc.first]} começam a rodada</button>
+      {buttons}
       {track.done.length + track.next.length > 0 && (
         <div className="flex basis-full flex-wrap items-center gap-1" role="img" aria-label={`Turnos da rodada: ${track.done.length} feitos, ${track.next.length} por fazer`}>
           {[...track.done, ...track.next].map((who, i) => {

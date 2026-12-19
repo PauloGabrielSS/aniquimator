@@ -2,6 +2,7 @@
 // Cada um libera os usos limitados das habilidades e encerra o que durava até ali.
 import { playerCounters } from "./classResources";
 import { leaveForm } from "./magicForms";
+import { companionMoment } from "./companion";
 
 export const MOMENTS = {
   turn: "Novo turno",
@@ -84,6 +85,8 @@ export function applyMoment(p, kind, { before = Infinity, full = true } = {}) {
   out.counters = counters;
   if (p.zeroPower?.clock) out.zeroPower = { ...p.zeroPower, clock: 0 };
   delete out.arcanum;
+  delete out.alchemyLog; // o histórico de misturas é só da cena
+  if (p.companionCombat) out.companionCombat = companionMoment(p, kind);
   let done = p.magicFormActive ? leaveForm(out) : out;
   if (kind === "rest" && p.stats) {
     const { hp, mp } = p.stats;
@@ -121,7 +124,7 @@ export function momentSummary(a, b) {
 }
 
 // Só o que um momento pode mudar: é o que o "Desfazer" devolve.
-const UNDO = ["uses", "selfEffects", "classes", "counters", "zeroPower", "arcanum", "magicFormActive", "weapons", "customWeapons", "armor", "shields", "stats", "statuses"];
+const UNDO = ["uses", "selfEffects", "classes", "counters", "zeroPower", "arcanum", "magicFormActive", "weapons", "customWeapons", "armor", "shields", "stats", "statuses", "companionCombat", "alchemyLog"];
 export function undoMoment(p, before) {
   const out = { ...p };
   UNDO.forEach((k) => (before[k] === undefined ? delete out[k] : (out[k] = before[k])));

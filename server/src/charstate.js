@@ -40,6 +40,9 @@ export function summarize(data) {
     if (x && Number(x.max) > 0) v[k] = [Number(x.current) || 0, Number(x.max)];
   });
   if (Object.keys(v).length) out.v = v;
+  // Companheiro do Andarilho na luta: nome e PV (os PV seguem a mesma regra dos do dono).
+  const pet = data?.companionCombat;
+  if (pet?.on && pet.name) out.p = { n: str(pet.name, 80), hp: [Math.max(0, Math.trunc(Number(pet.hp)) || 0), Math.max(1, Math.trunc(Number(pet.maxHp)) || 1)] };
   return out;
 }
 

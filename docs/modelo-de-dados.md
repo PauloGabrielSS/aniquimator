@@ -112,9 +112,11 @@ Campos principais:
 | `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
 | `selfEffects` | Efeitos que o personagem aplicou em si (viram ícones no grupo) |
 | `groups` | Ids dos grupos em que a ficha está. A API remove ids de grupos dos quais o dono não participa |
+| `companionCombat` | Companheiro Fiel na luta: `on`, `hp`, `mp`, `conds`, e `name`/`maxHp` para o resumo do grupo. O NPC em si fica em `classes[].companion`. Jogador e mestre gravam no mesmo campo ([`libs/companion.js`](../src/libs/companion.js)) |
+| `alchemyLog` | Misturas do Inventor criadas na cena (até 12); some no fim da cena |
 | `groupHidden` | A ficha está no grupo mas oculta para os outros jogadores (o mestre vê) |
 
-Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
+Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `companionCombat` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
 
 ## NPC (`npc-personal`)
 

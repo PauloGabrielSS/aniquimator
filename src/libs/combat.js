@@ -120,6 +120,107 @@ export function turnTrack(first, { side, taken, left }) {
   return { done: alternate(first, taken), next: side === "end" || !side ? [] : alternate(side, left) };
 }
 
+/* ---------- Passar e voltar turnos ---------- */
+
+const doneOf = (r) => (r.combatStats?.turns || []).filter(Boolean).length;
+const MAX_TURN_LOG = 80;
+
+/**
+ * Registro de quem já agiu na rodada, na ordem ([{ pc } | { npc }], com `skip`
+ * para quem pulou). Compara o antes e o depois, então vale para qualquer botão.
+ */
+export function trackTurns(enc, patch) {
+  let log = enc.turnLog || [];
+  const note = (key, id, diff) => {
+    for (let i = 0; i < diff; i++) log = [...log, { [key]: id }];
+    for (let i = 0; i > diff; i--) {
+      const at = log.findLastIndex((x) => x[key] === id);
+      if (at >= 0) log = log.filter((_, j) => j !== at);
+    }
+  };
+  if (patch.party) {
+    const was = new Map((enc.party || []).map((m) => [m.id, !!m.acted]));
+    patch.party.forEach((m) => note("pc", m.id, Number(!!m.acted) - Number(was.get(m.id) || false)));
+  }
+  if (patch.selectedNPCs) {
+    const was = new Map((enc.selectedNPCs || []).map((r) => [r.combatId, doneOf(r)]));
+    patch.selectedNPCs.forEach((r) => was.has(r.combatId) && note("npc", r.combatId, doneOf(r) - was.get(r.combatId)));
+  }
+  return log.slice(-MAX_TURN_LOG);
+}
+
+/** Marca (ou, com `undo`, desmarca) um turno de alguém. `npcs` diz quantos turnos cada um tem. */
+function markTurn(enc, npcs, who, undo) {
+  if (who.pc) return { party: (enc.party || []).map((m) => (m.id === who.pc ? { ...m, acted: !undo } : m)) };
+  const all = npcs.find((n) => n.combatId === who.npc)?.combatStats.turns || [];
+  return {
+    selectedNPCs: (enc.selectedNPCs || []).map((r) => {
+      if (r.combatId !== who.npc) return r;
+      const turns = [...(r.combatStats?.turns?.length ? r.combatStats.turns : all)];
+      const i = undo ? turns.lastIndexOf(true) : turns.indexOf(false);
+      if (i >= 0) turns[i] = !undo;
+      return { ...r, combatStats: { ...r.combatStats, turns } };
+    }),
+  };
+}
+
+/** Junta os turnos do encontro aos NPCs já montados na tela. */
+const withTurns = (enc, npcs) => {
+  const refs = new Map((enc.selectedNPCs || []).map((r) => [r.combatId, r.combatStats?.turns]));
+  return npcs.map((n) => ({ ...n, combatStats: { ...n.combatStats, turns: refs.get(n.combatId)?.length ? refs.get(n.combatId) : n.combatStats.turns } }));
+};
+
+/** Quem age a seguir: o primeiro que falta no lado da vez. Sem iniciativa decidida, pela ordem da lista. */
+export function nextTurn(enc, npcs, downPcs) {
+  const { side, pcLeft, npcLeft } = roundState(enc, withTurns(enc, npcs), downPcs);
+  const pick = side === "pc" || (!side && pcLeft.length) ? pcLeft : npcLeft;
+  if (side === "end" || !pick.length) return null;
+  return pick === pcLeft ? { pc: pick[0] } : { npc: pick[0] };
+}
+
+/** Encerra o turno de quem está na vez e passa ao próximo. `skip`: a pessoa abriu mão de agir. */
+export function advanceTurn(enc, npcs, downPcs, { skip = false } = {}) {
+  const patch = enc.turn ? markTurn(enc, npcs, enc.turn) : {};
+  if (enc.turn) {
+    patch.turnLog = trackTurns(enc, patch);
+    if (skip && patch.turnLog.length) patch.turnLog = [...patch.turnLog.slice(0, -1), { ...patch.turnLog.at(-1), skip: true }];
+  }
+  return { ...patch, turn: nextTurn({ ...enc, ...patch }, npcs, downPcs) };
+}
+
+/** Guardado ao virar a rodada, para dar para voltar ao último turno dela. */
+export const roundMemory = (enc) => ({
+  round: enc.round || 1,
+  acted: (enc.party || []).filter((m) => m.acted).map((m) => m.id),
+  turns: Object.fromEntries((enc.selectedNPCs || []).map((r) => [r.combatId, r.combatStats?.turns || []])),
+  log: enc.turnLog || [],
+});
+
+/** Volta ao turno anterior: quem agiu por último deixa de ter agido e fica com a vez. null = não há para onde. */
+export function backTurn(enc, npcs) {
+  const step = (e, extra = {}) => {
+    const last = e.turnLog?.at(-1);
+    if (!last) return null;
+    const who = last.pc ? { pc: last.pc } : { npc: last.npc };
+    return { ...extra, ...markTurn(e, npcs, who, true), turnLog: e.turnLog.slice(0, -1), turn: who };
+  };
+  // Quem saiu do combate não tem para onde voltar.
+  const here = (x) => (x.pc ? (enc.party || []).some((m) => m.id === x.pc) : (enc.selectedNPCs || []).some((r) => r.combatId === x.npc));
+  const log = (enc.turnLog || []).filter(here);
+  if (log.length) return step({ ...enc, turnLog: log });
+  if (enc.turn) return { turn: null };
+  const was = enc.lastRound;
+  if (!was || was.round !== (enc.round || 1) - 1) return null;
+  const back = {
+    round: was.round,
+    party: (enc.party || []).map((m) => ({ ...m, acted: was.acted.includes(m.id) })),
+    selectedNPCs: (enc.selectedNPCs || []).map((r) => (was.turns[r.combatId]?.length ? { ...r, combatStats: { ...r.combatStats, turns: was.turns[r.combatId] } } : r)),
+    turnLog: was.log.filter(here),
+    lastRound: null,
+  };
+  return step({ ...enc, ...back }, back) || { ...back, turn: null };
+}
+
 /** Resultado do teste em grupo de Iniciativa: líder + 1 por apoio (ND 10) + o Laço mais forte. */
 export function initiativeResult(init) {
   const lead = init?.rolls?.[init.leader];

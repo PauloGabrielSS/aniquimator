@@ -50,8 +50,10 @@ function Die({ value, role, onClick, disabled }) {
 /**
  * Rolagem de mistura: rola os d20, o jogador escolhe um dado para o alvo e um
  * dado (ou um efeito "Qualquer") para o efeito. `spend` (opcional) gasta os PI.
+ * `onMix({ id, mix, target, effect })` avisa a mistura pronta; trocar os dados
+ * da mesma rolagem avisa de novo com o mesmo `id`.
  */
-export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showToggle = true }) {
+export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, showToggle = true }) {
   const { t } = useTranslate();
   const targets = alchemy.targets || [];
   const effects = alchemy.effects || [];
@@ -76,6 +78,11 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
   // A rolha estoura quando a mistura fica pronta (alvo e efeito escolhidos), uma vez por rolagem.
   const popped = React.useRef(true);
   const ready = !!tRow && !!eRow;
+  const rollId = React.useRef(null);
+  const rolledMix = React.useRef(mix);
+  React.useEffect(() => {
+    if (ready && rollId.current) onMix?.({ id: rollId.current, mix: MIX[rolledMix.current - 1], target: currentText(tRow.effect, t), effect: currentText(eRow.effect, t) });
+  }, [tRow, eRow]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!ready || popped.current) return;
     popped.current = true;
@@ -85,6 +92,8 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, showTogg
   const roll = () => {
     if (short) return;
     popped.current = false;
+    rollId.current = crypto.randomUUID();
+    rolledMix.current = mix;
     warmSfx("alchemy");
     if (spend && (useIp || !showToggle)) spend(cost);
     setDice(Array.from({ length: DICE[mix - 1] || 2 }, d20));

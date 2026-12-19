@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { spellOwners } from "../../libs/spellCategories";
-import { ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, Target, Wand2, X, Zap } from "lucide-react";
+import { ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, SkipForward, Target, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
@@ -15,7 +15,9 @@ import { useTranslate } from "../../translation/translate";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
 import { CastPanel } from "../player/playerSheet/PlayerSpells";
 import { TypeIcon } from "../player/stats/types";
+import { SKIP_TITLE } from "../../libs/liveBattle";
 import CheckForm from "./CheckForm";
+import CompanionPanel from "./CompanionPanel";
 import { ActionStatus, TargetPicker } from "./SendToBattle";
 
 function OtherAction({ player, battle, groupId, onClose }) {
@@ -83,7 +85,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
   const row = "flex min-h-11 items-center gap-2.5 rounded-xl border bg-background/60 px-3 py-1.5";
   return (
     <section className={cn("overflow-hidden rounded-2xl border bg-card", myTurn && "border-emerald-500/60 ring-2 ring-emerald-500/30")}>
-      <div className="flex items-center gap-2 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left">
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
           <span className="min-w-0 break-words text-sm font-semibold">Ações de {player.name}</span>
@@ -91,7 +93,10 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
         {canClaim ? (
           <Button size="sm" disabled={busy || claimed} onClick={() => tell("claim", "Vai agir")}><Hand /> {claimed ? "Pedindo a vez…" : "Agir agora"}</Button>
         ) : (
-          !member.acted && !battle.init && <Button size="sm" variant={myTurn ? "default" : "outline"} disabled={busy} onClick={() => tell("turn", "Fim do turno")}><Hand /> Encerrar turno</Button>
+          !member.acted && !battle.init && <>
+          {myTurn && <Button size="sm" variant="ghost" disabled={busy} title="Não agir neste turno" onClick={() => tell("turn", SKIP_TITLE)}><SkipForward /> Pular turno</Button>}
+          <Button size="sm" variant={myTurn ? "default" : "outline"} disabled={busy} onClick={() => tell("turn", "Fim do turno")}><Hand /> Encerrar turno</Button>
+          </>
         )}
       </div>
       {battle.init && (
@@ -142,6 +147,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
               ))}
             </div>
           )}
+          <CompanionPanel player={player} setPlayer={setPlayer} className="bg-background/60" />
           {other === "note" ? (
             <OtherAction player={player} battle={battle} groupId={groupId} onClose={() => setOther(null)} />
           ) : other ? (

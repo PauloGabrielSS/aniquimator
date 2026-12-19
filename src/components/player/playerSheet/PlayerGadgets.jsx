@@ -12,6 +12,7 @@ import { infusionType } from "../spells/SpellTinkererInfusion";
 import { Md, RANK_LABELS } from "../spells/TinkererParts";
 import { damageType } from "../../../libs/damageTypes";
 import { TypeIcon } from "../stats/types";
+import AlchemyLog, { addMix } from "./AlchemyLog";
 
 const CANNON_TYPES = ["physical", "wind", "bolt", "earth", "fire", "ice"];
 
@@ -119,7 +120,9 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                 spend={can && useIp ? (n) => spendStat("ip", n) : undefined}
                 ip={ip}
                 showToggle={false}
+                onMix={can ? (m) => setPlayer((p) => ({ ...p, alchemyLog: addMix(p.alchemyLog, m) })) : undefined}
               />
+              <AlchemyLog player={player} setPlayer={can ? setPlayer : null} />
             </Block>
           )}
 

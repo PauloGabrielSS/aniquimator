@@ -235,8 +235,9 @@ export function createApp({ store, groups, chat, offers, history, auth, allowedO
     charStates.ofGroup(gid).forEach((c) => {
       if (c.hidden && !master && c.owner !== uid) return;
       const full = master || c.owner === uid;
-      const { v, ...status } = c.state;
-      const state = { ...(hide && !full ? {} : status), ...(v && (full || features?.showVitals) ? { v } : {}) };
+      const { v, p, ...status } = c.state;
+      const vitals = full || features?.showVitals;
+      const state = { ...(hide && !full ? {} : status), ...(v && vitals ? { v } : {}), ...(p ? { p: vitals ? p : { n: p.n } } : {}) };
       if (Object.keys(state).length) out[c.id] = state;
     });
     return { states: out, hidden: hide, seesPresence: master || features?.showPresence !== false };

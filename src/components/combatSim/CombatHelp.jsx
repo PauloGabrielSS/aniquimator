@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, ListOrdered, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, Search, Settings, Swords, Undo2, UserPlus, Zap } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, ListOrdered, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, PawPrint, Search, Settings, SkipForward, Swords, Undo2, UserPlus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -30,12 +30,15 @@ const HELP = [
     [Heart, "PV, PM e PI", "Vêm da ficha de cada jogador, ao vivo. Quem muda os números é o jogador."],
     [Check, "Já agiu", "O quadradinho com 1, à direita. Toque quando o personagem agir."],
     [Hand, "É a vez", "O botão da mão destaca de quem é a vez e, com o combate aberto, avisa a mesa."],
+    [PawPrint, "Companheiro", "O companheiro do Andarilho entra por Mais ações, ou pelo próprio jogador. Ele age com uma ação do dono, então não conta na fila de turnos."],
     [Swords, "Dano", "Manda dano, cura, PM ou condição. O jogador aceita na tela dele, e a ficha já conta as afinidades. Aparece com o combate aberto."],
   ]],
   ["Iniciativa e vez", [
     [Dices, "Pedir teste", "Um personagem lidera e os outros ajudam, cada um rolando no próprio aparelho. A dificuldade já vem com a maior Iniciativa dos NPCs e pode ser mudada."],
     [Zap, "Jogadores ou Adversários", "Escolhe quem começa sem rolar."],
     [Hand, "Vez dos…", "O painel alterna os lados e lista quem ainda não agiu. Toque em um nome para dar a vez a ele."],
+    [ArrowLeftRight, "Voltar e Avançar", "Avançar encerra o turno de quem está na vez e chama o próximo; no fim, vira a rodada. Voltar devolve a vez a quem agiu por último, até na rodada anterior. Para chamar outra pessoa, toque no nome dela."],
+    [SkipForward, "Pular", "Quem está na vez abre mão de agir. O jogador também tem esse botão na tela dele."],
     [RotateCcw, "Nova rodada", "Avança a rodada e limpa os turnos de todos, jogadores e NPCs."],
   ]],
   ["Pedidos dos jogadores", [

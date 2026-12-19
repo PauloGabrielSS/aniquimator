@@ -30,8 +30,8 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { STUDY_GIVES, npcLabel, roundState, turnCount, villainUltima } from "../../libs/combat";
-import { battleSnapshot } from "../../libs/liveBattle";
+import { STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, villainUltima } from "../../libs/combat";
+import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { useGroups } from "@local-db/groups";
 import { useCombatSettings } from "../../stores/combatSimSettingsStore";
@@ -115,6 +115,8 @@ function CombatSim({ id, user, onDirty }) {
     if (readOnly || !latest.current) return;
     const e = latest.current;
     const patch = fn(e);
+    // O registro de turnos acompanha qualquer mudança de quem já agiu.
+    if ((patch.party || patch.selectedNPCs) && !("turnLog" in patch)) patch.turnLog = trackTurns(e, patch);
     if (step.current) for (const k of Object.keys(patch)) if (!(k in step.current.before)) step.current.before[k] = e[k];
     latest.current = { ...e, ...patch };
     setEnc(latest.current);
@@ -278,13 +280,15 @@ function CombatSim({ id, user, onDirty }) {
       round,
       ...(e.turn && { turn: null }),
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
-      ...(freshTurns && { selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
+      ...(by === 1 && { lastRound: roundMemory(e) }),
+      ...(freshTurns && { turnLog: [], selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
   });
   // Jogadores e vez gravam na hora, mesmo com o salvamento automático desligado.
   const saveNow = (patch) => {
     if (readOnly) return;
+    if (patch.party && !("turnLog" in patch)) patch = { ...patch, turnLog: trackTurns(latest.current, patch) };
     latest.current = { ...latest.current, ...patch };
     setEnc(latest.current);
     updateDoc(ref, patch).catch((e) => console.error(e));
@@ -298,6 +302,34 @@ function CombatSim({ id, user, onDirty }) {
   const resetTally = () => saveNow({ tally: {}, party: (latest.current.party || []).map(({ base: _b, ...m }) => m) });
   /** Avisa de quem é a vez; tocar de novo em quem já está tira o aviso. */
   const giveTurn = (turn) => saveNow({ turn: JSON.stringify(turn) === JSON.stringify(latest.current.turn) ? null : turn });
+
+  /* ---------- Avançar, voltar e pular o turno ---------- */
+  const whoIs = (turn) => (turn?.pc ? names[turn.pc] || "Personagem" : turn?.npc ? npcLabel(npcs.find((n) => n.combatId === turn.npc)) : "");
+  /** Grava a mudança na hora e deixa o Desfazer voltar. */
+  const applyTurn = (label, patch, log) =>
+    act(label, () => {
+      change(() => patch);
+      if (log) addLog(log);
+      updateDoc(ref, { ...patch, logs: latest.current.logs || [] }).catch((e) => console.error(e));
+    });
+  const goForward = (skip = false) => {
+    const e = latest.current;
+    if (!e.turn && (turns.side === "end" || !(turns.pcLeft.length + turns.npcLeft.length))) {
+      // Todos agiram: vira a rodada e já chama o primeiro.
+      act("nova rodada", () => {
+        goToRound(1, s.logNewRound && "combat_sim_log_new_round", true);
+        const { turn } = advanceTurn(latest.current, npcs.map((n) => ({ ...n, combatStats: { ...n.combatStats, turns: (n.combatStats?.turns || []).map(() => false) } })), downPcs);
+        change(() => ({ turn }));
+        const { round, party, selectedNPCs, turnLog, lastRound, logs } = latest.current;
+        updateDoc(ref, { round, turn, turnLog, lastRound, logs: logs || [], ...(party && { party }), ...(selectedNPCs && { selectedNPCs }) }).catch((err) => console.error(err));
+      });
+      return;
+    }
+    const name = whoIs(e.turn);
+    applyTurn(skip ? `${name} pulou o turno` : "avançar o turno", advanceTurn(e, npcs, downPcs, { skip }), skip ? `${name} pulou o turno` : null);
+  };
+  const back = enc && !readOnly ? backTurn(enc, npcs) : null;
+  const goBack = () => back && applyTurn("voltar o turno", back);
 
   /* ---------- PV, PM, condições e Ultima ---------- */
   const [stat, setStat] = useState(null);
@@ -461,8 +493,14 @@ function CombatSim({ id, user, onDirty }) {
         let status = "done";
         let note = "";
         if (a.kind === "turn") {
+          const skip = a.title === SKIP_TITLE;
+          const was = (latest.current.party || []).some((m) => m.id === a.charId && m.acted);
           updateParty((latest.current.party || []).map((m) => (m.id === a.charId ? { ...m, acted: true } : m)));
-          toast(`${a.name} encerrou o turno`);
+          if (skip && !was) {
+            saveNow({ turnLog: (latest.current.turnLog || []).map((x, i, l) => (i === l.length - 1 && x.pc === a.charId ? { ...x, skip: true } : x)) });
+            addLog(`${a.name} pulou o turno`);
+          }
+          toast(`${a.name} ${skip ? "pulou" : "encerrou"} o turno`);
         } else if (a.kind === "claim") {
           if (latest.current.turn) status = "declined";
           else {
@@ -585,7 +623,7 @@ function CombatSim({ id, user, onDirty }) {
   const chars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
   const pcLevels = party.map((m) => Number(chars.get(m.id)?.lvl) || 5);
   const livePcs = live ? party.filter((m) => m.groupId === live.groupId) : [];
-  const offset = (isMobile ? 195 : 157) + (party.length && !readOnly ? (enc.first ? 86 : 60) : 0);
+  const offset = (isMobile ? 195 : 157) + (!readOnly && npcs.some((n) => n.id) ? (party.length && enc.first ? 92 : 60) : 0);
   const edit = async () => {
     if (dirty) {
       if (s.autosaveEnabled) await save(enc);
@@ -631,7 +669,7 @@ function CombatSim({ id, user, onDirty }) {
           )
         }
       />
-      {party.length > 0 && npcs.some((n) => n.id) && !readOnly && (
+      {npcs.some((n) => n.id) && !readOnly && (
         <InitiativeBar
           enc={enc}
           npcs={npcs}
@@ -643,6 +681,10 @@ function CombatSim({ id, user, onDirty }) {
           onInit={(init) => saveNow({ init })}
           onTurn={giveTurn}
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+          onNext={() => goForward()}
+          onSkip={enc.turn ? () => goForward(true) : null}
+          onBack={back ? goBack : null}
+          current={whoIs(enc.turn)}
         />
       )}
       {live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} />}
@@ -668,6 +710,7 @@ function CombatSim({ id, user, onDirty }) {
             turn={enc.turn}
             party={party}
             first={enc.first}
+            skipped={(enc.turnLog || []).filter((x) => x.skip).map((x) => x.pc || x.npc)}
             round={turns}
             readOnly={readOnly}
             pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}

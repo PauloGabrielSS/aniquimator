@@ -3,6 +3,9 @@
 import { npcDefenses, npcDie } from "./combat";
 import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
 
+/** Título do fim de turno de quem abriu mão de agir. */
+export const SKIP_TITLE = "Pulou o turno";
+
 export const HEALTH = { ok: "Ileso", hurt: "Ferido", crisis: "Em crise", down: "Caído" };
 
 export function healthOf(current, max) {

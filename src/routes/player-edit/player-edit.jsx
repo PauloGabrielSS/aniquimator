@@ -86,6 +86,7 @@ import PlayerGadgets from "../../components/player/playerSheet/PlayerGadgets";
 import PlayerMagichant from "../../components/player/playerSheet/PlayerMagichant";
 import PlayerGift from "../../components/player/playerSheet/PlayerGift";
 import PlayerTherioforms from "../../components/player/playerSheet/PlayerTherioforms";
+import CompanionPanel from "../../components/battle/CompanionPanel";
 import PlayerCockpit from "../../components/player/playerSheet/PlayerCockpit";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
@@ -438,6 +439,7 @@ export default function PlayerEdit() {
   }
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
+  const companionPanel = <CompanionPanel key="companion" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} className="mt-3" />;
   const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
     <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
   ));
@@ -495,6 +497,7 @@ export default function PlayerEdit() {
             >
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
               <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+              {companionPanel}
               {classPanels}
               <PlayerRituals
                 player={playerTemp}
@@ -579,7 +582,8 @@ export default function PlayerEdit() {
                     setPlayer={setPlayerTemp}
                     isEditMode={canEdit}
                   />
-                  {classPanels}
+                  {companionPanel}
+              {classPanels}
                 </>
               )}
               </SheetModeStack>

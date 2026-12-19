@@ -38,6 +38,7 @@ export default function NpcListItem({
   live,
   onToggleHidden,
   onTheClock,
+  skipped,
   onTurnOf,
   hitTypes,
 }) {
@@ -115,6 +116,7 @@ export default function NpcListItem({
               <EyeOff className="size-3" /> Escondido
             </button>
           )}
+          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
