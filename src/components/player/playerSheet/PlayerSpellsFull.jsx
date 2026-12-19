@@ -136,6 +136,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
                         {spell.spellType === "magichant" && (
                           <SpellChanter
                             magichant={spell}
+                            player={player}
                             isEditMode={false}
                           />
                         )}

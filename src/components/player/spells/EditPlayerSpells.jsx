@@ -53,9 +53,7 @@ import SpellTinkererMagitechRankModal from "./SpellTinkererMagitechRankModal";
 import SpellEntropistGambleModal from "./SpellEntropistGambleModal";
 import SpellEntropistGamble from "./SpellEntropistGamble";
 import SpellChanter from "./SpellChanter";
-import SpellChanterModal from "./SpellChanterModal";
-import SpellChanterKeysModal from "./SpellChanterKeysModal";
-import SpellChanterTonesModal from "./SpellChanterTonesModal";
+import SpellChantLearnModal from "./SpellChantLearnModal";
 import SpellSymbolist from "./SpellSymbolist";
 import SpellSymbolistModal from "./SpellSymbolistModal";
 import SpellSymbolistSymbolsModal from "./SpellSymbolistSymbolsModal";
@@ -106,7 +104,6 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   const [openInfusionModal, setOpenInfusionModal] = useState(false);
   const [openMagitechRankModal, setOpenMagitechRankModal] = useState(false);
   const [openGambleModal, setOpenGambleModal] = useState(false);
-  const [openChantModal, setOpenChantModal] = useState(false);
   const [openChantKeyModal, setOpenChantKeyModal] = useState(false);
   const [openChantToneModal, setOpenChantToneModal] = useState(false);
   const [openSymbolModal, setOpenSymbolModal] = useState(false);
@@ -753,13 +750,6 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
     setOpenGambleModal(true);
   };
 
-  const handleEditChantSpell = (spell, spellClass, spellIndex) => {
-    setSpellBeingEdited(spell);
-    setEditingSpellClass(spellClass);
-    setEditingSpellIndex(spellIndex);
-    setOpenChantModal(true);
-  };
-
   const handleEditChantKey = (spell, spellClass, spellIndex) => {
     setSpellBeingEdited(spell);
     setEditingSpellClass(spellClass);
@@ -1092,7 +1082,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   const CATALOGS = {
     symbol: { open: handleEditSymbolSymbols, what: "os símbolos", book: "Atlas: Alta Fantasia" },
     dance: { open: handleEditDancerDances, what: "as danças", book: "Atlas: Alta Fantasia" },
-    magichant: { open: handleEditChantKey, what: "as chaves do magicanto", book: "Atlas: Alta Fantasia" },
+    magichant: { open: handleEditChantKey, what: "as escalas e os tons do magicanto", book: "Atlas: Alta Fantasia" },
     gift: { open: handleEditGiftGifts, what: "os dons", book: "Atlas: Tecno Fantasia" },
     therioform: { open: handleEditMutantTherioforms, what: "as terioformas", book: "Atlas: Tecno Fantasia" },
     "pilot-vehicle": { open: handleEditPilotVehicles, what: "os veículos", book: "Atlas: Tecno Fantasia" },
@@ -1173,7 +1163,6 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
     setOpenGambleModal(false);
     setSpellBeingEdited(null);
     setOpenMagitechRankModal(false);
-    setOpenChantModal(false);
     setOpenChantKeyModal(false);
     setOpenChantToneModal(false);
     setOpenSymbolModal(false);
@@ -1699,9 +1688,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                             <SpellChanter
                               magichant={spell}
                               key={index}
-                              onEdit={() =>
-                                handleEditChantSpell(spell, cls.name, index)
-                              }
+                              player={player}
                               onEditKeys={() =>
                                 handleEditChantKey(spell, cls.name, index)
                               }
@@ -1987,36 +1974,18 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={handleDeleteSpell}
         gamble={{ ...spellBeingEdited, index: editingSpellIndex }}
       />
-      <SpellChanterModal
-        open={openChantModal}
-        onClose={() => {
-          setOpenChantModal(false);
-          setEditingSpellClass(null);
-          setSpellBeingEdited(null);
-        }}
-        onSave={handleSaveEditedSpell}
-        onDelete={handleDeleteSpell}
-        magichant={{ ...spellBeingEdited, index: editingSpellIndex }}
-      />
-
-      <SpellChanterKeysModal
-        open={openChantKeyModal}
+      <SpellChantLearnModal
+        open={openChantKeyModal || openChantToneModal}
+        tab={openChantToneModal ? "tones" : "keys"}
+        player={player}
         onClose={() => {
           setOpenChantKeyModal(false);
-          setEditingSpellClass(null);
-          setSpellBeingEdited(null);
-        }}
-        onSave={handleSaveEditedSpell}
-        magichant={{ ...spellBeingEdited, index: editingSpellIndex }}
-      />
-      <SpellChanterTonesModal
-        open={openChantToneModal}
-        onClose={() => {
           setOpenChantToneModal(false);
           setEditingSpellClass(null);
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
+        onDelete={handleDeleteSpell}
         magichant={{ ...spellBeingEdited, index: editingSpellIndex }}
       />
       <SpellSymbolistModal

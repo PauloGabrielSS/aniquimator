@@ -1340,3 +1340,18 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-sim-sweep { display: none
 @keyframes aq-th-rung { 0%, 100% { transform: none; } 50% { transform: scaleY(0.1); } }
 html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-th, .aq-th *) { animation: none !important; }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-th-slash { stroke-dashoffset: 0; }
+
+/* Pauta do Magicanto (ChantStaff.jsx): cor da escala, melodia do tom e onda do volume. */
+.aq-staff { border-color: color-mix(in oklab, var(--chant) 45%, transparent); background: linear-gradient(100deg, color-mix(in oklab, var(--chant) 22%, transparent), color-mix(in oklab, var(--chant) 5%, transparent)); }
+.aq-staff-lines path { fill: none; stroke: color-mix(in oklab, var(--chant) 45%, var(--muted-foreground)); stroke-width: 0.9; opacity: 0.65; transition: d 0.5s ease; }
+.aq-staff-lines { animation: aq-staff-wave var(--pace) linear infinite; }
+@keyframes aq-staff-wave { to { transform: translateX(-60px); } }
+.aq-staff-clef { fill: none; stroke: color-mix(in oklab, var(--chant) 70%, var(--foreground)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: translateY(-3px); }
+.aq-staff-note { animation: aq-staff-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both, aq-staff-float var(--pace) ease-in-out infinite; animation-delay: calc(var(--d) * 0.35), var(--d); }
+.aq-staff-note ellipse { fill: color-mix(in oklab, var(--chant) 80%, var(--foreground)); }
+.aq-staff-note path { fill: none; stroke: color-mix(in oklab, var(--chant) 80%, var(--foreground)); stroke-width: 1.8; stroke-linecap: round; }
+@keyframes aq-staff-in { from { opacity: 0; scale: 0.3; } }
+@keyframes aq-staff-float { 50% { transform: translateY(-2.5px); } }
+.aq-staff[data-playing] .aq-staff-note { animation: aq-staff-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both, aq-staff-play var(--total) ease-out infinite; animation-delay: calc(var(--d) * 0.35), var(--d); }
+@keyframes aq-staff-play { 0% { transform: translateY(-5px) scale(1.35); filter: drop-shadow(0 0 5px var(--chant)); } 35%, 100% { transform: none; filter: drop-shadow(0 0 0 transparent); } }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-staff * { animation: none !important; }
