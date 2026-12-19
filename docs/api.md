@@ -90,7 +90,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | GET | `/api/groups/join/:código` | — | Prévia `{ group, member }` |
 | POST | `/api/groups/join/:código` | — | Entra (até 40 membros) |
 | GET | `/api/groups/:id` | membro | `{ group }` |
-| PATCH | `/api/groups/:id` | mestre | Campos, `image`, `discordWebhook`, `hideStatuses`, `features`, `links` (links úteis da mesa: até 30, só `http(s)`, validados por `cleanLinks`) |
+| PATCH | `/api/groups/:id` | mestre | Campos, `image`, `discordWebhook`, `hideStatuses`, `features`, `discordInvite` (convite do servidor; nome e ícone lidos por [`discord-invite.js`](../server/src/discord-invite.js) ao salvar), `links` (links úteis da mesa: até 30, só `http(s)`, validados por `cleanLinks`) |
 | DELETE | `/api/groups/:id` | mestre | Exclui e tira o grupo das fichas |
 | POST | `/api/groups/:id/code` | mestre | Novo código de convite |
 | POST | `/api/groups/:id/invites` | mestre | `{ email }`: adiciona quem já tem conta ou guarda convite (até 40 pendentes) |

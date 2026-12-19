@@ -82,7 +82,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -127,6 +127,7 @@ const SQL = {
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setDiscordServer: `UPDATE groups SET discord_server = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   hideStatuses: `SELECT owner_uid, hide_statuses, features FROM groups WHERE id = $1`,
   setFeatures: `UPDATE groups SET features = features || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -271,6 +272,7 @@ export function createGroupStore(pool, docsSql) {
           // Última vez que o mestre marcou fim da cena, descanso e fim da sessão.
           moments: g.moments || {},
           links: Array.isArray(g.links) ? g.links : [],
+          discordServer: g.discord_server || null,
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -440,6 +442,10 @@ export function createGroupStore(pool, docsSql) {
 
     async setLinks(groupId, links) {
       await q(SQL.setLinks, [groupId, JSON.stringify(links), now()]);
+    },
+
+    async setDiscordServer(groupId, server) {
+      await q(SQL.setDiscordServer, [groupId, server ? JSON.stringify(server) : null, now()]);
     },
 
     async setHideStatuses(groupId, hide) {

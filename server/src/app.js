@@ -59,6 +59,7 @@ import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
 import { cleanEntry } from "./journal.js";
+import { readInvite } from "./discord-invite.js";
 import { createChecks } from "./checks.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
@@ -481,7 +482,16 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
             throw httpError(400, e.message);
           }
         }
+        let server = null;
+        if (body.discordInvite) {
+          try {
+            server = await readInvite(body.discordInvite);
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+        }
         await groups.update(id, fields);
+        if ("discordInvite" in body) await groups.setDiscordServer(id, server);
         if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));

@@ -138,6 +138,10 @@ A API só guarda o registro e o estado da oferta. **As fichas são alteradas pel
 
 A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vinculada, o `discordId`.
 
+## Servidor do Discord
+
+O mestre cola um convite (`discord.gg/…`) em Ajustes, e os membros veem o nome, o ícone e o botão para entrar ([`DiscordServer.tsx`](../src/routes/groups/DiscordServer.tsx)). É só um link: não usa o bot nem muda quem entra no grupo. Fica em `groups.discord_server`; convite vencido some para os jogadores.
+
 ## Combate da mesa
 
 O mestre abre um encontro do simulador para os jogadores de um grupo acompanharem ao vivo e mandarem ações.

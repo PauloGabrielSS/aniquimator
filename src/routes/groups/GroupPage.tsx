@@ -88,6 +88,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
 import GroupLinks from "./GroupLinks";
+import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
 import EndSession from "./EndSession";
 import { openGroupCheck } from "@local-db/checks";
@@ -520,6 +521,7 @@ export default function GroupPage() {
 
       {group.isOwner && <EndSession open={ending} onClose={() => setEnding(false)} group={group} characters={characters} />}
 
+      <DiscordServerCard group={group} />
       <GroupLinks group={group as any} />
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
@@ -913,6 +915,8 @@ export default function GroupPage() {
               </div>
               <Separator />
               <GroupFeatures group={group as any} />
+              <Separator />
+              <DiscordServerForm group={group} />
               <Separator />
               <DiscordSettings group={group} />
               <Separator />
