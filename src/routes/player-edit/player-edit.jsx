@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { dismissScope } from "@/components/shell/toast";
+import { dismissScope, toast } from "@/components/shell/toast";
+import { setSimulating } from "@local-db/simulation";
+import DiscordRolls from "../../components/player/playerSheet/DiscordRolls";
+import SimulationBar, { SimulationOverlay } from "../../components/player/playerSheet/SimulationBar";
 import { useParams } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -254,21 +257,44 @@ export default function PlayerEdit() {
   const isMaster = !!player && !isOwner && isMasterOf(myGroups, player);
   const [masterEdit, setMasterEdit] = useState(false);
   useEffect(() => setMasterEdit(false), [params.playerId]);
-  const canEdit = isOwner || (isMaster && masterEdit);
+  // Modo simulação: a tela se solta do banco e tudo volta ao que está salvo ao sair.
+  const [simulation, setSimulation] = useState(false);
+  const [simRun, setSimRun] = useState(0); // cada entrada, recomeço e saída remonta os painéis
+  const realEdit = isOwner || (isMaster && masterEdit);
+  const canEdit = realEdit || (isMaster && simulation);
   const hideStats = !!player && !isOwner && !isMaster;
-  const viewers = useSheetViewers(params.playerId, !!player?.groups?.length, isMaster && masterEdit);
+  const viewers = useSheetViewers(params.playerId, !!player?.groups?.length, isMaster && masterEdit && !simulation);
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
-  const autoSave = useAutoSave(ref, player, playerTemp, setPlayerTemp, canEdit);
+  const autoSave = useAutoSave(ref, player, playerTemp, setPlayerTemp, realEdit, simulation);
   const isUpdated = canEdit && autoSave.isUpdated;
+  const clocksBefore = useRef(null);
+  const changeSimulation = (on) => {
+    dismissScope("sheet"); // um "Desfazer" não pode atravessar de um modo para o outro
+    if (on) clocksBefore.current = [ritualClockSections, ritualClockState];
+    else if (clocksBefore.current) {
+      setRitualClockSections(clocksBefore.current[0]);
+      setRitualClockState(clocksBefore.current[1]);
+    }
+    setSimulating(on);
+    setSimulation(on);
+    setSimRun((n) => n + 1);
+    toast(on ? "Modo simulação ligado: experimente à vontade" : "De volta à ficha de verdade");
+  };
+  const resetSimulation = () => {
+    dismissScope("sheet");
+    setPlayerTemp(cloneValue(player));
+    setSimRun((n) => n + 1);
+  };
+  useEffect(() => () => setSimulating(false), []);
   const changeMasterEdit = (on) => {
     // Começa do que está salvo: só ver a ficha pode ter recalculado algo na tela.
     if (on) setPlayerTemp(cloneValue(player));
     setMasterEdit(on);
   };
   // Zênites recebidos e itens recusados voltam sozinhos para a ficha.
-  useCompanionSync(playerTemp, setPlayerTemp, isOwner && !!playerTemp);
-  useGroupMoments(playerTemp, setPlayerTemp, isOwner && !!playerTemp, myGroups);
-  useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !!playerTemp);
+  useCompanionSync(playerTemp, setPlayerTemp, isOwner && !simulation && !!playerTemp);
+  useGroupMoments(playerTemp, setPlayerTemp, isOwner && !simulation && !!playerTemp, myGroups);
+  useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !simulation && !!playerTemp);
 
   // Warn user when leaving the page with unsaved changes
   useEffect(() => {
@@ -455,7 +481,9 @@ export default function PlayerEdit() {
         onChange={handleTabChange}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
-          openTab !== 0 ? (
+          <>
+          {simulation && <SimulationBar onReset={resetSimulation} onExit={() => changeSimulation(false)} />}
+          {openTab !== 0 ? (
             hideStats ? null :
             <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
           ) : pastFirstCard || pastModeToggle ? (
@@ -466,12 +494,15 @@ export default function PlayerEdit() {
                 {pastModeToggle && <SheetModePill battleMode={battleMode} onSwitch={switchMode} />}
               </div>
             </div>
-          ) : null
+          ) : null}
+          </>
         }
       />
       {!hideStats && <CrisisOverlay player={playerTemp} />}
+      {simulation && <SimulationOverlay />}
+      {canEdit && <DiscordRolls floating player={playerTemp} setPlayer={setPlayerTemp} />}
         
-        {isMaster && (
+        {isMaster && !simulation && (
           <MasterMode
             editing={masterEdit}
             onChange={changeMasterEdit}
@@ -479,12 +510,12 @@ export default function PlayerEdit() {
           />
         )}
         {canEdit && playerTemp.guide && <CreationGuide player={playerTemp} setPlayer={setPlayerTemp} tab={openTab} onGo={(v) => handleTabChange(null, v)} />}
-        <SheetTabPanels value={openTab}>
+        <SheetTabPanels key={`run-${simRun}`} value={openTab}>
         {openTab === 0 && (
         <>
         <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
-          {canEdit && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} />}
-          {isOwner && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
+          {(canEdit || isMaster) && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />}
+          {isOwner && !simulation && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
           </UiButton>

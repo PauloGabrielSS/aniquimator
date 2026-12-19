@@ -1236,3 +1236,30 @@ html[data-motion="off"] *::after {
 html[data-motion="off"] .aq-crisis-vignette { opacity: 0.8; }
 html[data-motion="off"] .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 html[data-motion="off"] .aq-sheen::after { display: none; }
+
+/* Modo simulação: malha de "planta" violeta, moldura tracejada e, ao entrar, uma linha que varre a tela. */
+.aq-sim-tint {
+  background: #7c3aed;
+  mix-blend-mode: color;
+  opacity: 0.16;
+  animation: aq-sim-in 0.5s ease-out;
+}
+.aq-sim-frame {
+  --sim: color-mix(in oklab, #8b5cf6 13%, transparent);
+  background-image: linear-gradient(var(--sim) 1px, transparent 1px), linear-gradient(90deg, var(--sim) 1px, transparent 1px);
+  background-size: 32px 32px;
+  box-shadow: inset 0 0 70px color-mix(in oklab, #8b5cf6 30%, transparent);
+  outline: 2px dashed color-mix(in oklab, #8b5cf6 75%, transparent);
+  outline-offset: -5px;
+  animation: aq-sim-in 0.5s ease-out;
+}
+.aq-sim-sweep {
+  height: 30vh;
+  background: linear-gradient(transparent, color-mix(in oklab, #8b5cf6 35%, transparent));
+  border-bottom: 2px solid #a78bfa;
+  transform: translateY(-110%);
+  animation: aq-sim-sweep 0.9s cubic-bezier(0.4, 0, 0.3, 1);
+}
+@keyframes aq-sim-in { from { opacity: 0; } }
+@keyframes aq-sim-sweep { from { transform: translateY(-100%); } to { transform: translateY(100vh); } }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-sim-sweep { display: none; }

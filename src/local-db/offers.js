@@ -1,4 +1,5 @@
 // Ofertas entre personagens do grupo (itens com aceite e zênites).
+import { blockInSimulation } from "./simulation";
 import { useEffect, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { api, getSession } from "./session";
@@ -54,12 +55,14 @@ export function useCharOffers(charId, enabled = true) {
 }
 
 export async function createOffer(groupId, payload) {
+  blockInSimulation();
   const { offer } = await api("POST", `/api/groups/${enc(groupId)}/offers`, payload);
   return offer;
 }
 
 /** action: accept | decline | cancel | returned */
 export async function actOnOffer(id, action, charId) {
+  blockInSimulation();
   const { offer } = await api("POST", `/api/offers/${id}/${action}`);
   if (charId) refreshOffers(charId).catch(() => {});
   return offer;

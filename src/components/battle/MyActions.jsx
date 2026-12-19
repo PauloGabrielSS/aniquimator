@@ -13,6 +13,7 @@ import { useAutoSave } from "../../hooks/useAutoSave";
 import { attrShort, getEquipment } from "../../libs/playerEquipment";
 import { useTranslate } from "../../translation/translate";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
+import DiscordRolls from "../player/playerSheet/DiscordRolls";
 import { CastPanel } from "../player/playerSheet/PlayerSpells";
 import { TypeIcon } from "../player/stats/types";
 import { useTableRules } from "../../libs/tableRules";
@@ -125,6 +126,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
       )}
       {open && (
         <div className="flex flex-col gap-3 border-t p-3">
+          <DiscordRolls player={player} setPlayer={setPlayer} className="self-start" />
           {eq.weapons.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <p className="m-0 text-xs font-medium text-muted-foreground">Ataques</p>

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BedDouble, CalendarCheck, Clapperboard, Handshake, TimerReset, Undo2, X } from "lucide-react";
+import { BedDouble, CalendarCheck, Clapperboard, FlaskConical, Handshake, TimerReset, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "@/components/shell/toast";
 import { groupAllows, removeGroupEffect, useGroups } from "@local-db/groups";
+import IconReveal from "./IconReveal";
 import { openGroupCheck } from "@local-db/checks";
 import { MOMENTS, applyMoment, endsAt, followGroups, momentSummary, undoMoment } from "../../../libs/moments";
 import { sessionExp } from "../../../libs/fabula";
@@ -16,7 +16,7 @@ const BUTTONS = [
 ];
 
 /** Botões de turno, cena, descanso e sessão, com resumo do que mudou e Desfazer. */
-export default function MomentBar({ player, setPlayer, effects = [] }) {
+export default function MomentBar({ player, setPlayer, effects = [], simulation, onSimulation, onlySimulation }) {
   const [last, setLast] = useState(null); // { kind, before, text }
   const { groups } = useGroups();
   const table = (groups || []).find((g) => (player.groups || []).includes(g.id) && groupAllows(g, "groupChecks"));
@@ -25,7 +25,7 @@ export default function MomentBar({ player, setPlayer, effects = [] }) {
     const parts = momentSummary(player, after);
     setPlayer((p) => applyMoment(p, kind));
     // Efeitos que o grupo pôs nesta ficha: os do turno dependem de quem aplicou.
-    const over = kind === "turn" ? [] : effects.filter((e) => endsAt(e.duration, kind));
+    const over = kind === "turn" || simulation ? [] : effects.filter((e) => endsAt(e.duration, kind));
     const names = [];
     for (const e of over) {
       try {
@@ -40,23 +40,11 @@ export default function MomentBar({ player, setPlayer, effects = [] }) {
   };
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-1">
-      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" role="group" aria-label="Momentos da sessão">
-        {BUTTONS.map(([kind, Icon, hint]) => (
-          <Tooltip key={kind}>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={() => run(kind)}>
-                <Icon /> {MOMENTS[kind]}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-72">{hint}</TooltipContent>
-          </Tooltip>
-        ))}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Momentos da sessão">
+        {!onlySimulation && BUTTONS.map(([kind, Icon, hint]) => <IconReveal key={kind} icon={Icon} label={MOMENTS[kind]} hint={hint} onClick={() => run(kind)} />)}
+        {table && !simulation && !onlySimulation && <IconReveal icon={Handshake} label="Teste em grupo" hint="Liderar ou chamar um teste com a mesa." onClick={() => openGroupCheck({ groupId: table.id, charId: player.id })} />}
+        {onSimulation && <IconReveal icon={FlaskConical} active={!!simulation} label={simulation ? "Sair da simulação" : "Modo simulação"} hint="Experimente à vontade: nada é salvo na ficha nem vai para a mesa. Recarregar a página também sai." onClick={() => onSimulation(!simulation)} />}
       </div>
-      {table && (
-        <Button variant="outline" size="sm" className="self-start" title="Liderar ou chamar um teste com a mesa" onClick={() => openGroupCheck({ groupId: table.id, charId: player.id })}>
-          <Handshake /> Teste em grupo
-        </Button>
-      )}
       {last && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/50 px-2.5 py-1 text-xs" role="status">
           <span className="min-w-0 flex-1">

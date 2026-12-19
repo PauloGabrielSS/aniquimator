@@ -7,6 +7,7 @@ import { CLOUD } from "./config";
 import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
 import { noteChecks } from "./checks";
+import { blockInSimulation, simulating } from "./simulation";
 
 export const GROUPS_AVAILABLE = CLOUD;
 
@@ -188,12 +189,14 @@ export function useGroupsPolling(ms = 60000) {
 
 /** Aplica um efeito (feitiço, dança, símbolo…) num personagem do grupo. */
 export async function addGroupEffect(groupId, effect) {
+  blockInSimulation();
   const res = await api("POST", `/api/groups/${enc(groupId)}/effects`, effect);
   upsertLocal(res.group);
   return res.effect;
 }
 
 export async function removeGroupEffect(groupId, effectId) {
+  blockInSimulation();
   const res = await api("DELETE", `/api/groups/${enc(groupId)}/effects/${enc(effectId)}`);
   upsertLocal(res.group);
 }
@@ -225,7 +228,7 @@ export function isMasterOf(groups, character) {
  * roll: { title, text?, dice?: [{attr,size,value}], total?, totalLabel?, extra?, extraLabel?, critSuccess?, critFail? }
  */
 export async function shareRoll(character, roll) {
-  if (!GROUPS_AVAILABLE || !character) return;
+  if (!GROUPS_AVAILABLE || !character || simulating()) return;
   if (character.discordRolls === false) return;
   const ids = Array.isArray(character.groups) ? character.groups : [];
   if (!ids.length) return;

@@ -1,4 +1,5 @@
 // Combate aberto para a mesa: o mestre publica, os jogadores acompanham.
+import { blockInSimulation } from "./simulation";
 import { useCallback, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { api } from "./session";
@@ -61,6 +62,7 @@ export async function cancelHit(groupId, id) {
 
 /** Pedido ao mestre. `ref` igual troca o pedido anterior que ainda espera. */
 export async function sendAction(groupId, action) {
+  blockInSimulation();
   const res = await api("POST", `${path(groupId)}/actions`, action);
   refreshBattle(groupId);
   return res.action;

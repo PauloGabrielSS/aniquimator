@@ -145,6 +145,8 @@ A API só guarda o registro e o estado da oferta. **As fichas são alteradas pel
 - se o grupo tem o bot vinculado, põe a rolagem na fila do bot (`bot.enqueue`), que a entrega no próximo `/api/bot/poll`;
 - se tem webhook, publica direto no Discord como embed (crítico em âmbar, falha crítica em vermelho).
 
+Na ficha e na tela de combate, [`DiscordRolls.jsx`](../src/components/player/playerSheet/DiscordRolls.jsx) mostra se as rolagens estão indo (`ficha.discordRolls`) e liga ou desliga. Vão testes, ataques, feitiços e rituais.
+
 A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vinculada, o `discordId`.
 
 ## Servidor do Discord

@@ -108,6 +108,7 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
   - `useAutoOffers`: aceita zênites recebidos e recupera itens recusados;
   - `useSheetViewers`: mostra quem mais está com a ficha aberta;
   - `effectsOn`: lista os efeitos recebidos no grupo.
+- **Modo simulação:** botão na barra de momentos. `useAutoSave(…, paused)` solta a tela do banco e, ao sair, descarta o rascunho e volta ao que está salvo. [`local-db/simulation.js`](../src/local-db/simulation.js) barra o que iria da ficha para a mesa (efeitos, ofertas, ações do combate, rolagens no Discord). Vive só na memória: recarregar ou sair da ficha desliga. Função nova que mande algo da ficha para a mesa precisa chamar `blockInSimulation`.
 - **Avisos ao sair:** `beforeunload` e `usePrompt` avisam se há alterações ainda não gravadas.
 - **Exportar imagem:** `html2canvas-pro`, com a correção de texto vertical de [`utility/screenshotFix.js`](../src/utility/screenshotFix.js).
 

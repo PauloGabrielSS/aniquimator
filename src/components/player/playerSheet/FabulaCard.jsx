@@ -9,6 +9,7 @@ import { chatAllowed, sendChat, useGroups } from "@local-db/groups";
 import { useTranslate } from "../../../translation/translate";
 import { GAIN, SPEND, fabulaPoints, gainFabula, setSpent, spendFabula, storyIdeas } from "../../../libs/fabula";
 import { useTableRules } from "../../../libs/tableRules";
+import { simulating } from "@local-db/simulation";
 import CastFlash from "../spells/CastFlash";
 
 const FAIL_USE = "rule:invokeFail"; // fim da cena libera de novo
@@ -18,7 +19,7 @@ const ICONS = { story: BookOpenText, trait: RotateCcw, bond: Link2, power: Spark
 function Story({ player, fp, onSpend }) {
   const { t } = useTranslate();
   const { groups } = useGroups();
-  const tables = (groups || []).filter((g) => (player.groups || []).includes(g.id) && chatAllowed(g, null));
+  const tables = (simulating() ? [] : groups || []).filter((g) => (player.groups || []).includes(g.id) && chatAllowed(g, null));
   const ideas = useMemo(() => storyIdeas(player, t), [player.info?.origin, player.info?.theme, player.info?.identity]); // eslint-disable-line react-hooks/exhaustive-deps
   const [from, setFrom] = useState(() => Math.floor(Math.random() * ideas.length));
   const [text, setText] = useState("");

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
 import { chatAllowed, sendChat } from "@local-db/groups";
+import { simulating } from "@local-db/simulation";
 import { ruleOn, useTableRules } from "../../../libs/tableRules";
 
 /** Regra opcional Sucesso custoso: propõe à mesa o preço para passar num teste que falhou. */
@@ -13,7 +14,7 @@ export default function SuccessCost({ player, roll }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const to = tables.filter((g) => ruleOn(g, "costSuccess") && chatAllowed(g, null));
-  if (!to.length || !roll || roll.critFail || roll.critSuccess) return null;
+  if (simulating() || !to.length || !roll || roll.critFail || roll.critSuccess) return null;
   const send = async (e) => {
     e.preventDefault();
     e.stopPropagation();

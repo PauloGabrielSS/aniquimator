@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import RollVerdict from "@/components/shell/RollVerdict";
 import RitualDetailsDialog from "./RitualDetailsDialog";
 import { AREA_EXAMPLES, POWER_EXAMPLES } from "../../../libs/ritualDetails";
+import { shareRoll } from "@local-db/groups";
 import RitualInvoke from "./RitualInvoke";
 import { fabulaPoints, spendFabula } from "../../../libs/fabula";
 import OpportunityButton from "./Opportunity";
@@ -148,6 +149,19 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const can = isEditMode && !!setPlayer;
   const lack = useMp && mpNow < pm;
 
+  /** Manda ao Discord do grupo, como as outras rolagens da ficha. */
+  const share = (r, note = "") => {
+    if (!can) return;
+    shareRoll(player, {
+      title: `Ritual: ${r.name}${note}`,
+      dice: [{ attr: r.attrs[0], size: r.s1, value: r.d1 }, { attr: r.attrs[1], size: r.s2, value: r.d2 }],
+      ...(r.bond && { text: `Laço: **${r.bond.name}** (+${r.bond.value})` }),
+      total: r.total,
+      totalLabel: `Resultado (ND ${r.nd})`,
+      critSuccess: r.crit,
+      critFail: r.fumble,
+    });
+  };
   const doRoll = () => {
     const s1 = attrDie(player, attrs[0]);
     const s2 = attrDie(player, attrs[1]);
@@ -158,20 +172,26 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
       setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - pm) } } }));
     }
     setPicked([]);
-    setRoll(judge({ at: Date.now(), d1, d2, s1, s2, bonus, nd, pm: can && useMp ? pm : 0 }));
+    const r = judge({ at: Date.now(), d1, d2, s1, s2, bonus, nd, pm: can && useMp ? pm : 0, attrs: attrs.map(short), name: `${d.label}, potência ${P.label.toLowerCase()}, área ${A.label.toLowerCase()}` });
+    setRoll(r);
+    share(r);
   };
   const canInvoke = can && !!roll && !roll.fumble && fabulaPoints(player) > 0;
   const invokeTrait = (trait) => {
     if (!canInvoke || !picked.length) return;
     const die = (i, size, old) => (picked.includes(i) ? 1 + Math.floor(Math.random() * size) : old);
     setPlayer((p) => spendFabula(p));
-    setRoll(judge({ ...roll, at: Date.now(), d1: die(0, roll.s1, roll.d1), d2: die(1, roll.s2, roll.d2), trait }));
+    const r = judge({ ...roll, at: Date.now(), d1: die(0, roll.s1, roll.d1), d2: die(1, roll.s2, roll.d2), trait });
+    setRoll(r);
+    share(r, " (evocou um Traço)");
     setPicked([]);
   };
   const invokeBond = (bond) => {
     if (!canInvoke || roll.bond) return;
     setPlayer((p) => spendFabula(p));
-    setRoll(judge({ ...roll, bond }));
+    const r = judge({ ...roll, bond });
+    setRoll(r);
+    share(r, " (evocou um Laço)");
   };
   const newClock = () => {
     setClockSections && setClockSections(clock);
