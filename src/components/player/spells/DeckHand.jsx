@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
 import { cn } from "@/lib/utils";
+import { playSfx } from "@/lib/sfx";
 
 function Slot({ index, enabled, joining, hidden, children }) {
   const drag = useDraggable({ id: `c${index}` /* 0 seria lido como "sem id" */, disabled: !enabled });
@@ -73,6 +74,7 @@ export default function DeckHand({ count, enabled, renderCard, actionsFor, onJoi
     overRef.current = null;
     setOver(null);
     setActive(Number(a.id.slice(1)));
+    playSfx("card");
   };
   const finish = () => {
     setActive(null);

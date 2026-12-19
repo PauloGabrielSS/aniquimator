@@ -1,11 +1,12 @@
-// Efeitos sonoros curtos. Quatro rolhas do mesmo áudio, uma para cada uso.
+// Efeitos sonoros curtos: quatro rolhas do mesmo áudio, uma para cada poção, e a carta do Carteador.
 import { useSyncExternalStore } from "react";
 import alchemy from "@/assets/sfx/alchemy.mp3"; // a mais longa e cheia
+import card from "@/assets/sfx/card.mp3";
 import elixir from "@/assets/sfx/elixir.mp3"; // a mais grave
 import remedy from "@/assets/sfx/remedy.mp3"; // a clássica, de tom médio
 import tonic from "@/assets/sfx/tonic.mp3"; // a mais curta e aguda
 
-const FILES = { alchemy, elixir, remedy, tonic };
+const FILES = { alchemy, card, elixir, remedy, tonic };
 export type Sfx = keyof typeof FILES;
 
 const KEY = "aniq:sfx";
@@ -36,8 +37,16 @@ export const warmSfx = (name: Sfx) => void (on && player(name).load());
 export function playSfx(name: Sfx) {
   if (!on) return;
   const a = player(name);
-  a.currentTime = 0;
-  a.play().catch(() => {}); // o navegador pode recusar; o uso da poção continua valendo
+  // Ainda tocando: o novo som sai por cima, sem cortar o anterior.
+  const free = a.paused || a.ended ? a : (a.cloneNode() as HTMLAudioElement);
+  free.volume = VOLUME;
+  free.currentTime = 0;
+  free.play().catch(() => {}); // o navegador pode recusar; a ação continua valendo
+}
+
+/** Várias cartas em sequência, uma logo depois da outra (no máximo 6). */
+export function playCards(count = 1) {
+  for (let i = 0; i < Math.min(6, Math.max(1, count)); i++) setTimeout(() => playSfx("card"), i * 85);
 }
 
 export function setSfxOn(next: boolean) {

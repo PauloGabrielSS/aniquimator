@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import {
@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { playCards as cardSound, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { HowItWorks, Md } from "./TinkererParts";
 import DeckHand from "./DeckHand";
@@ -298,8 +299,27 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
   const mp = player?.stats?.mp?.current;
   const lackMp = useMp && onSpendMp && mp != null && mp < mpCost;
 
+  useEffect(() => {
+    if (can) warmSfx("card");
+  }, [can]);
+  /** Quantas cartas mudam de lugar, para o som: as que saem da mão mais as que entram. */
+  const moved = (next) => {
+    const key = (c) => `${c.isJoker ? "J" : ""}${c.id ?? ""}${c.suit}${c.value}`;
+    const diff = (a, b) => {
+      const left = b.map(key);
+      return a.filter((c) => {
+        const i = left.indexOf(key(c));
+        if (i >= 0) left.splice(i, 1);
+        return i < 0;
+      }).length;
+    };
+    const hand = next.hand ?? state.hand;
+    return diff(state.hand, hand) + diff(hand, state.hand) || 1;
+  };
+
   /** Aplica uma mudança guardando o estado anterior para poder desfazer. */
   const commit = (label, next, logEntry, mpSpent = 0) => {
+    cardSound(moved(next));
     setHistory((h) => [{ label, state, log, mp: mpSpent }, ...h].slice(0, 25));
     onDeckUpdate({ ...deck, ...next, cardsInDeck: (next.fullDeck ?? state.fullDeck).length });
     if (logEntry) setLog((l) => [{ id: Date.now(), ...logEntry }, ...l]);
@@ -308,6 +328,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
   const undo = () => {
     const [last, ...rest] = history;
     if (!last) return;
+    cardSound(moved(last.state));
     onDeckUpdate({ ...deck, ...last.state, cardsInDeck: last.state.fullDeck.length });
     setLog(last.log);
     if (last.mp && onSpendMp) onSpendMp(-last.mp);
@@ -382,6 +403,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
   };
 
   const toggle = (i) => {
+    if (selected.includes(i) || selected.length < 5) cardSound();
     setSelected((s) => (s.includes(i) ? s.filter((x) => x !== i) : s.length >= 5 ? s : [...s, i]));
   };
 
@@ -396,7 +418,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     const price = useMp && onSpendMp ? `${cost} PM` : "sem gastar PM";
     const zones = [];
     if (!inSel && n <= 5)
-      zones.push({ id: "mesa", icon: <Layers />, label: selected.length ? "Juntar às selecionadas" : "Separar", hint: selected.length ? `Fica com ${n} cartas` : "Seleciona para combinar com outras", run: () => setSelected(group) });
+      zones.push({ id: "mesa", icon: <Layers />, label: selected.length ? "Juntar às selecionadas" : "Separar", hint: selected.length ? `Fica com ${n} cartas` : "Seleciona para combinar com outras", run: () => (cardSound(), setSelected(group)) });
     if (n >= 2 && n <= maxCards) {
       const options = possibleSets(group.map((k) => state.hand[k]));
       options.forEach((set) =>
@@ -410,7 +432,10 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     return { drag, zones };
   };
   /** Soltar uma carta sobre outra seleciona as duas. */
-  const join = (i, j) => setSelected((s) => [...new Set([...s, i, j])].slice(0, 5));
+  const join = (i, j) => {
+    cardSound();
+    setSelected((s) => [...new Set([...s, i, j])].slice(0, 5));
+  };
 
   // Sugestões: conjuntos possíveis com a mão inteira (melhores primeiro).
   const suggestions = useMemo(() => {
