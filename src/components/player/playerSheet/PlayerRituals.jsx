@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import RollVerdict from "@/components/shell/RollVerdict";
 import RitualDetailsDialog from "./RitualDetailsDialog";
 import { AREA_EXAMPLES, POWER_EXAMPLES } from "../../../libs/ritualDetails";
+import RitualInvoke from "./RitualInvoke";
+import { fabulaPoints, spendFabula } from "../../../libs/fabula";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -84,6 +86,13 @@ function attrDie(player, key) {
   if (key === "might") return calc(a.might, ["weak", "poisoned"], ["migUp"]);
   return calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]);
 }
+/** Total e desfecho do teste a partir dos dados, do bônus e do Laço evocado. */
+function judge(r) {
+  const total = r.d1 + r.d2 + r.bonus + (r.bond?.value || 0);
+  const crit = r.d1 === r.d2 && r.d1 >= 6;
+  const fumble = r.d1 === 1 && r.d2 === 1;
+  return { ...r, total, crit, fumble, ok: !fumble && (crit || total >= r.nd) };
+}
 const short = (k) => attributes[k]?.shortcaps || attributes[k === "will" ? "willpower" : k]?.shortcaps || "?";
 
 export function OptionGrid({ items, value, onChange, render }) {
@@ -121,6 +130,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const [alt, setAlt] = useState(false);
   const [useMp, setUseMp] = useState(true);
   const [roll, setRoll] = useState(null);
+  const [picked, setPicked] = useState([]); // dados que o Traço vai rolar de novo
   const [details, setDetails] = useState(null); // disciplina com a explicação aberta
   // Domínios dos Arcanos vinculados: é o que o Arcanismo pode fazer.
   const arcana = useMemo(
@@ -144,13 +154,24 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
     const d1 = 1 + Math.floor(Math.random() * s1);
     const d2 = 1 + Math.floor(Math.random() * s2);
     const bonus = player.modifiers?.magicPrec || 0;
-    const total = d1 + d2 + bonus;
-    const crit = d1 === d2 && d1 >= 6;
-    const fumble = d1 === 1 && d2 === 1;
     if (can && useMp) {
       setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - pm) } } }));
     }
-    setRoll({ at: Date.now(), d1, d2, s1, s2, bonus, total, crit, fumble, ok: !fumble && (crit || total >= nd), nd, pm: can && useMp ? pm : 0 });
+    setPicked([]);
+    setRoll(judge({ at: Date.now(), d1, d2, s1, s2, bonus, nd, pm: can && useMp ? pm : 0 }));
+  };
+  const canInvoke = can && !!roll && !roll.fumble && fabulaPoints(player) > 0;
+  const invokeTrait = (trait) => {
+    if (!canInvoke || !picked.length) return;
+    const die = (i, size, old) => (picked.includes(i) ? 1 + Math.floor(Math.random() * size) : old);
+    setPlayer((p) => spendFabula(p));
+    setRoll(judge({ ...roll, at: Date.now(), d1: die(0, roll.s1, roll.d1), d2: die(1, roll.s2, roll.d2), trait }));
+    setPicked([]);
+  };
+  const invokeBond = (bond) => {
+    if (!canInvoke || roll.bond) return;
+    setPlayer((p) => spendFabula(p));
+    setRoll(judge({ ...roll, bond }));
   };
   const newClock = () => {
     setClockSections && setClockSections(clock);
@@ -301,26 +322,34 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           {roll && (
             <div className={cn("flex flex-wrap items-center gap-4 rounded-xl border-2 p-3", roll.ok ? "border-emerald-500 bg-emerald-500/10" : "border-red-500 bg-red-500/10")}>
               <div className="flex items-center gap-2">
-                <span className="grid size-11 place-items-center rounded-xl border-2 text-lg font-bold tabular-nums">{roll.d1}</span>
-                <span className="text-muted-foreground">+</span>
-                <span className="grid size-11 place-items-center rounded-xl border-2 text-lg font-bold tabular-nums">{roll.d2}</span>
+                {[roll.d1, roll.d2].map((v, i) => (
+                  <React.Fragment key={i}>
+                    {i > 0 && <span className="text-muted-foreground">+</span>}
+                    <button type="button" disabled={!canInvoke} aria-pressed={picked.includes(i)} aria-label={`Dado ${i + 1}: ${v}. Escolher para rolar de novo`} onClick={() => setPicked((l) => (l.includes(i) ? l.filter((x) => x !== i) : [...l, i]))} className={cn("grid size-11 place-items-center rounded-xl border-2 text-lg font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring", picked.includes(i) ? "border-amber-500 bg-amber-500/15" : canInvoke && "hover:border-amber-400/70")}>
+                      <span key={roll.at} className="aq-pop">{v}</span>
+                    </button>
+                  </React.Fragment>
+                ))}
                 {roll.bonus ? <span className="text-sm text-muted-foreground">{roll.bonus > 0 ? `+${roll.bonus}` : roll.bonus}</span> : null}
+                {roll.bond && <span className="text-sm font-semibold text-primary">+{roll.bond.value}</span>}
               </div>
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold uppercase text-muted-foreground">Resultado</span>
                 <span className="text-3xl font-black tabular-nums">{roll.total}</span>
               </div>
-              <div className="min-w-0 flex-1 text-sm">
+              <div className="min-w-44 flex-1 text-sm">
                 <b className={roll.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
                   {roll.crit ? "Sucesso crítico!" : roll.fumble ? "Falha crítica!" : roll.ok ? "Sucesso" : "Falha"}
                 </b>{" "}
                 {roll.ok ? "O ritual tem o efeito desejado." : "O mestre descreve como o efeito se distorce de forma catastrófica."}
                 {roll.pm ? <span className="ml-1 text-xs text-sky-600 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
+                {roll.trait && <span className="block text-xs text-muted-foreground">Evocou {roll.trait}</span>}
               </div>
               <button type="button" onClick={() => setRoll(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
                 <RotateCcw className="size-4" />
               </button>
               <RollVerdict key={`${roll.d1}-${roll.d2}-${roll.at}`} crit={roll.crit} fumble={roll.fumble} className="w-full"><OpportunityButton fail={roll.fumble} /></RollVerdict>
+              {can && <RitualInvoke player={player} roll={roll} picked={picked} onTrait={invokeTrait} onBond={invokeBond} />}
             </div>
           )}
 
