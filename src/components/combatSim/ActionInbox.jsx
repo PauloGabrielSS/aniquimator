@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Check, Inbox, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { STUDY_GIVES, beats, clockSections, damageAfterAffinity, npcDefenses, npcLabel, studyLevel } from "../../libs/combat";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { DAMAGE_TYPES } from "../../libs/damageTypes";
 import { selectCls } from "../gm/MaterialGenerator";
+import AmountField from "../shell/AmountField";
 
 const AFF = { vu: "vulnerável", rs: "resistente", im: "imune", ab: "absorve" };
 
@@ -42,7 +42,7 @@ function Request({ action: a, npcs, onApply, onDecline }) {
       </p>
       {rolled && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <label className="flex items-center gap-1.5">Dano <Input inputMode="numeric" value={damage} placeholder="0" onChange={(e) => setDamage(e.target.value.replace(/\D/g, "").slice(0, 4))} className="h-8 w-16 text-center font-semibold tabular-nums" /></label>
+          <span className="flex items-center gap-1.5">Dano <AmountField value={damage} onChange={setDamage} label="Dano" className="h-8 w-24 max-sm:w-36" inputClassName="text-sm" /></span>
           <select aria-label="Tipo de dano" value={type} onChange={(e) => setType(e.target.value)} className={cn(selectCls, "h-8 text-xs")}>
             <option value="">Sem tipo</option>
             {DAMAGE_TYPES.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}

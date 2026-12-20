@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { SumResult, useSumField } from "@/lib/sumField";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
@@ -39,24 +40,21 @@ export function NativeSelect({ value, onChange, children, className, ...rest }) 
 
 export function Stepper({ value, onChange, step = 1, min = -Infinity, max = Infinity, className, label }) {
   const set = (v) => onChange(Math.max(min, Math.min(max, v)));
+  const { input, result } = useSumField({ value, onChange: set, min, max });
   return (
-    <div className={cn("flex h-9 items-center rounded-md border bg-background", className)}>
+    <div className={cn("relative flex h-9 items-center rounded-md border bg-background", className)}>
       <button type="button" onClick={() => set((Number(value) || 0) - step)} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value <= min} aria-label={`Diminuir ${label || ""}`}>
         <Minus className="size-3.5" />
       </button>
       <input
-        inputMode="numeric"
-        value={value ?? 0}
-        onChange={(e) => {
-          const n = parseInt(e.target.value.replace(/[^0-9-]/g, ""), 10);
-          set(Number.isFinite(n) ? n : 0);
-        }}
+        {...input}
         className="h-full w-full min-w-0 bg-transparent text-center text-sm font-semibold tabular-nums outline-none"
         aria-label={label}
       />
       <button type="button" onClick={() => set((Number(value) || 0) + step)} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40" disabled={value >= max} aria-label={`Aumentar ${label || ""}`}>
         <Plus className="size-3.5" />
       </button>
+      <SumResult value={result} above />
     </div>
   );
 }

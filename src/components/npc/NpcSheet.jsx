@@ -11,6 +11,7 @@ import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
 import { RANK_LABEL } from "./NpcCard";
+import useNpcTest from "./useNpcTest";
 
 const ATTRS = [
   ["dexterity", "DES"],
@@ -61,6 +62,25 @@ function Md({ children }) {
   );
 }
 
+/** Dado de um atributo: toque para pôr num teste. */
+const AttrDie = ({ short, size, count, onClick }) => (
+  <button
+    type="button"
+    aria-pressed={count > 0}
+    aria-label={`${short} d${size}${count ? ", no teste" : ""}`}
+    title={count ? "No teste. Toque de novo para mudar." : "Toque para montar um teste"}
+    onClick={onClick}
+    className={cn(
+      "relative col-span-5 cursor-pointer select-none bg-card px-1 py-1.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @xl:col-span-1",
+      count > 0 && "bg-accent ring-2 ring-inset ring-primary"
+    )}
+  >
+    <span className="block text-[9px] font-bold tracking-wider text-muted-foreground">{short}</span>
+    <span className="block text-sm font-bold tabular-nums">d{size}</span>
+    {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">×{count}</span>}
+  </button>
+);
+
 /** Efeitos de um ataque. Fichas antigas guardavam um texto solto. */
 const effectsOf = (a) => (Array.isArray(a.special) ? a.special : a.special ? [String(a.special)] : []).filter(Boolean);
 const hands = (w) => (w?.hands === 2 ? "2 mãos" : w?.hands === 1 ? "1 mão" : "");
@@ -107,12 +127,16 @@ function Section({ icon: Icon, title, count, children }) {
  * (atributos, PV/PM, defesas, afinidades e um resumo); um clique expande.
  * `study` limita ao que a ação Estudo revela: 1 = PV/PM, 2 = atributos, traços,
  * defesas e afinidades, 3 = ataques e magias. 0 mostra tudo.
+ * Tocar nos dados dos atributos monta um teste. No combate, quem cuida dele é o
+ * painel: `pick` traz os atributos escolhidos e `onPick` recebe o toque.
  */
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0 }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
+  const [inDialog, setInDialog] = useState(null);
+  const test = useNpcTest(n, inDialog);
   const hp = safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
   const sees = (level) => !study || study >= level;
@@ -176,10 +200,17 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       {/* Números */}
       <div className={cn("grid gap-px border-y bg-border text-center", sees(2) ? "grid-cols-[repeat(20,minmax(0,1fr))] @xl:grid-cols-9" : "grid-cols-2")}>
         {sees(2) && ATTRS.map(([k, s]) => (
-          <div key={k} className="col-span-5 bg-card px-1 py-1.5 @xl:col-span-1">
-            <div className="text-[9px] font-bold tracking-wider text-muted-foreground">{s}</div>
-            <div className="text-sm font-bold tabular-nums">d{n.attributes[k]}</div>
-          </div>
+          <AttrDie
+            key={k}
+            short={s}
+            size={n.attributes[k]}
+            count={(onPick ? pick : test.selection).filter((x) => x === (onPick ? k : s)).length}
+            onClick={(e) => {
+              if (onPick) return onPick(k);
+              setInDialog(e.currentTarget.closest("[role=dialog]"));
+              return test.toggle(s);
+            }}
+          />
         ))}
         {[
           ["PV", hp, Heart, "text-rose-600 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
@@ -329,6 +360,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </motion.div>
         </AnimatePresence>
       )}
+      {!onPick && test.ui}
       {zoom && (
         <Dialog open onOpenChange={setZoom}>
           <DialogContent bottomSheet={false} className="tw w-fit max-w-[94vw] p-3 sm:max-w-3xl">

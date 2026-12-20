@@ -2,13 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Check, Droplet, Heart, HeartPulse, ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { damageAfterAffinity, npcLabel } from "../../libs/combat";
 import { DAMAGE_TYPES } from "../../libs/damageTypes";
 import { calcHP, calcMP } from "../../libs/npcs";
 import { Toggle } from "../player/equipment/GearEditor";
 import { TypeIcon } from "../player/stats/types";
+import AmountField from "../shell/AmountField";
 
 const AFF = { vu: "VU", rs: "RS", im: "IM", ab: "AB" };
 const AFF_CLS = { vu: "bg-rose-500 text-white", rs: "bg-sky-500 text-white", im: "bg-violet-500 text-white", ab: "bg-emerald-500 text-white" };
@@ -103,7 +103,7 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }
             ))}
           </div>
           <div className="space-y-2">
-            <Input autoFocus inputMode="numeric" value={f.amount} onChange={(e) => set({ amount: e.target.value.replace(/\D/g, "").slice(0, 4) })} aria-label="Quantidade" placeholder="0" className="h-14 text-center !text-3xl font-bold tabular-nums" />
+            <AmountField autoFocus value={f.amount} onChange={(v) => set({ amount: v })} label="Quantidade" className="h-14" inputClassName="text-3xl" />
             <div className="grid grid-cols-5 gap-1.5">
               {[1, 5, 10, 20].map((n) => <Button key={n} type="button" size="sm" variant="outline" onClick={() => set({ amount: String(amount + n) })}>+{n}</Button>)}
               <Button type="button" size="sm" variant="ghost" onClick={() => set({ amount: "" })}>Limpar</Button>

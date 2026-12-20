@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-
-/** Soma e subtrai uma conta simples ("12-2", "30+5-8"). Começando com + ou −, parte do valor atual. */
-export function evalAmount(text, current = 0) {
-  const t = String(text || "").replace(/\s+/g, "").replace(/−/g, "-");
-  if (!t || !/^[+-]?\d+([+-]\d+)*$/.test(t)) return null;
-  const parts = t.match(/[+-]?\d+/g) || [];
-  const sum = parts.reduce((s, p) => s + Number(p), 0);
-  return /^[+-]/.test(t) ? (Number(current) || 0) + sum : sum;
-}
+import { evalAmount, sumChars } from "@/lib/sumField";
 
 /**
  * Campo numérico editável no lugar. Aceita o valor, uma conta ("12-2", "20+5")
@@ -49,7 +41,7 @@ export default function NumberField({ value, max, min = 0, onCommit, ariaLabel, 
           setEditing(true);
           e.target.select();
         }}
-        onChange={(e) => setDraft(e.target.value.replace(/[^\d+\-−\s]/g, "").slice(0, 16))}
+        onChange={(e) => setDraft(sumChars(e.target.value))}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();

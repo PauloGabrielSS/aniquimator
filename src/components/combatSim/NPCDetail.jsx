@@ -7,6 +7,7 @@ import { npcLabel, rollNpc, spellDamage } from "../../libs/combat";
 import { calcDamage, calcMagic, calcPrecision } from "../../libs/npcs";
 import NpcSheet from "../npc/NpcSheet";
 import { Segmented } from "../player/equipment/GearEditor";
+import { fmtMod } from "../player/playerSheet/AttributeRoller";
 import AttributeBar from "./npcDetail/AttributeBar";
 import EnemyTurn from "./npcDetail/EnemyTurn";
 import NotesTab from "./npcDetail/NotesTab";
@@ -23,7 +24,15 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
   const [last, setLast] = useState(null);
   const [picked, setPicked] = useState(null); // ação sugerida
   const [aimed, setAimed] = useState([]); // alvos sorteados
+  const [pick, setPick] = useState([]); // atributos do próximo teste
+  const [mod, setMod] = useState(0);
+  const clearTest = () => {
+    setPick([]);
+    setMod(0);
+  };
+  const tapAttr = (k) => setPick((p) => (p.length >= 2 ? [k] : [...p, k]));
   useEffect(() => {
+    clearTest();
     setStudy(0);
     setLast(null);
     setPicked(null);
@@ -71,8 +80,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
     return finish({ ...roll, vs: "mdef", name: a.name, type: dealt.type || null, damage: dealt.damage ?? null });
   };
   const standard = (a1, a2) => {
-    const roll = rollNpc(npc, a1, a2);
-    if (s.logStandardRoll) addLog("combat_sim_log_standard_roll", "--isStandardRoll--", { npcName: name, dice1: roll.d1, dice2: roll.d2, dice1Label: LABEL[a1], dice2Label: LABEL[a2], totalHitScore: roll.total });
+    const roll = rollNpc(npc, a1, a2, mod);
+    if (s.logStandardRoll) addLog("combat_sim_log_standard_roll", "--isStandardRoll--", { npcName: name, dice1: roll.d1, dice2: mod ? `${roll.d2} ${fmtMod(mod)}` : roll.d2, dice1Label: LABEL[a1], dice2Label: LABEL[a2], totalHitScore: roll.total });
     finish({ ...roll, name: "Teste de atributo" });
   };
 
@@ -112,7 +121,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
               </span>
             )}
             {study > 0 && <p className="m-0 text-xs text-muted-foreground">Só o que os jogadores descobrem com {dls[study - 1]} ou mais no teste.</p>}
-            <NpcSheet npc={npc} ref={sheetRef} study={study} />
+            <NpcSheet npc={npc} ref={sheetRef} study={study} pick={pick} onPick={tapAttr} />
           </div>
         )}
         {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} onPhase={onPhase} />}
@@ -120,7 +129,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
         {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}
       </div>
-      <AttributeBar key={npc.combatId} npc={npc} onRoll={standard} />
+      <AttributeBar npc={npc} pick={pick} onTap={tapAttr} onClear={clearTest} mod={mod} onMod={setMod} onRoll={() => { standard(pick[0], pick[1]); clearTest(); }} />
     </>
   );
 

@@ -146,6 +146,8 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 - [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
+- **Teste de atributo:** tocar nos dados da ficha (`NpcSheet`) monta um teste com modificador, na galeria, no editor e no compêndio ([`useNpcTest.jsx`](../src/components/npc/useNpcTest.jsx)). Não vai para o Discord. No combate, o toque alimenta a barra de atributos do painel, que usa os dados com as condições e escreve no registro.
+
 ### Fases do vilão
 
 [`libs/npcPhases.js`](../src/libs/npcPhases.js): a fase 1 é o próprio NPC e as outras ficam em `npc.forms`, cada uma com a ficha inteira (até 5 no total). `phaseNpc(npc, i)` devolve o NPC como ele é na fase, no formato de sempre, e `writePhase` grava de volta. Por isso os formulários, a ficha e as contas não sabem que fases existem: no editor, [`PhaseBar.jsx`](../src/components/npc/PhaseBar.jsx) troca o NPC que eles recebem. `npc.phases` acompanha o total; sem `forms`, é só uma etiqueta.
@@ -219,6 +221,7 @@ Veja [App para Windows](desktop.md).
 | [`lib/compressImage.js`](../src/lib/compressImage.js) | Recorta, redimensiona e comprime imagens (WebP ou JPEG) até caberem no limite. Retrato do personagem: 1000 × 1220 |
 | [`lib/appUrl.js`](../src/lib/appUrl.js) | Endereço completo de uma página com `#`, para copiar e compartilhar |
 | [`lib/useHoldRepeat.js`](../src/lib/useHoldRepeat.js) | Botão que repete enquanto está pressionado, acelerando de 1 para 10 e 100 |
+| [`lib/sumField.jsx`](../src/lib/sumField.jsx) | Campos que aceitam conta (`3-5+2`) e mostram o resultado: modificadores e todo `Stepper`. Em campo que aceita negativos, `-3` é o valor; nos outros, tira 3 do atual, como no PV. Dano, cura e PM usam [`AmountField`](../src/components/shell/AmountField.jsx), que junta a conta às setas de segurar |
 | [`hooks/usePrompt.js`](../src/hooks/usePrompt.js) | Confirmação ao sair da rota com alterações |
 | [`hooks/useDownload*.tsx`](../src/hooks) / [`useUploadJSON.tsx`](../src/hooks/useUploadJSON.tsx) | Baixar arquivo, imagem ou JSON, e enviar JSON |
 | [`utility/validateJson.js`](../src/utility/validateJson.js) | Confere a forma de uma ficha importada de JSON |

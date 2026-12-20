@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SumResult, useSumField } from "@/lib/sumField";
 import MarkdownField from "../../shell/MarkdownField";
 import SpellDefault from "./SpellDefault";
 import { DAMAGE_TYPES, damageType, detectDamageTypes } from "../../../libs/damageTypes";
@@ -68,24 +69,21 @@ function Chips({ options, value, onPick }) {
 
 function Stepper({ value, onChange, min = 0, max = 999, label }) {
   const v = Number(value) || 0;
+  const { input, result } = useSumField({ value: v, onChange, min, max });
   return (
-    <div className="flex h-10 items-center overflow-hidden rounded-lg border bg-background">
+    <div className="relative flex h-10 items-center rounded-lg border bg-background">
       <button type="button" aria-label={`Diminuir ${label}`} disabled={v <= min} onClick={() => onChange(Math.max(min, v - 1))} className="grid h-full w-9 place-items-center border-r text-muted-foreground hover:bg-muted disabled:opacity-30">
         <Minus className="size-3.5" />
       </button>
       <input
-        value={v}
-        inputMode="numeric"
+        {...input}
         aria-label={label}
-        onChange={(e) => {
-          const n = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
-          onChange(Math.max(min, Math.min(max, n)));
-        }}
         className="h-full w-14 bg-transparent text-center text-base font-semibold tabular-nums outline-none"
       />
       <button type="button" aria-label={`Aumentar ${label}`} disabled={v >= max} onClick={() => onChange(Math.min(max, v + 1))} className="grid h-full w-9 place-items-center border-l text-muted-foreground hover:bg-muted disabled:opacity-30">
         <Plus className="size-3.5" />
       </button>
+      <SumResult value={result} above />
     </div>
   );
 }

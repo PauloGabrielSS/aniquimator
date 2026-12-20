@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { HeartPulse, ShieldHalf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { companionHit } from "../../libs/companion";
 import { npcDefenses } from "../../libs/combat";
@@ -11,6 +10,7 @@ import { NativeSelect } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { AFFINITY } from "../player/playerSheet/CharacterOverview";
 import { TypeIcon } from "../player/stats/types";
+import AmountField from "../shell/AmountField";
 
 /** Dano, cura ou PM do companheiro, com as afinidades e a guarda dele na conta. */
 export default function CompanionHit({ c, onApply, className }) {
@@ -43,7 +43,7 @@ export default function CompanionHit({ c, onApply, className }) {
             </DialogHeader>
             <Segmented value={f.mode} onChange={(mode) => set({ mode })} options={[["damage", "Dano"], ["heal", "Curar"], ["mploss", "Tirar PM"], ["mpgain", "Dar PM"]]} />
             <div className="grid grid-cols-2 gap-2">
-              <Input autoFocus inputMode="numeric" aria-label="Valor" placeholder="0" value={f.amount} onChange={(e) => set({ amount: e.target.value.replace(/\D/g, "").slice(0, 4) })} className="h-11 text-center !text-xl font-bold tabular-nums" />
+              <AmountField autoFocus value={f.amount} onChange={(v) => set({ amount: v })} className="h-11" inputClassName="text-xl" />
               {f.mode === "damage" && (
                 <span className="flex items-center gap-2">
                   {f.type && <TypeIcon type={f.type} />}

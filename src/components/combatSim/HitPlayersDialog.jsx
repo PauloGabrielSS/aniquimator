@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Check, PawPrint, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { firestore } from "@/firebase";
@@ -16,6 +15,7 @@ import { derivePlayer } from "../../libs/playerDerived";
 import { NativeSelect } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { TypeIcon } from "../player/stats/types";
+import AmountField from "../shell/AmountField";
 
 const PET = ":pet"; // sufixo do alvo que é o companheiro do personagem
 /** Companheiro do Andarilho como alvo: o golpe entra direto na ficha do dono. */
@@ -117,7 +117,7 @@ export default function HitPlayersDialog({ target, onClose, party, groupId, stat
           <div className="flex flex-col gap-1.5">{party.map((m) => <Target key={m.id} id={m.id} state={states?.[m.id]} preset={last?.preset} on={f.ids.includes(m.id)} onToggle={() => flip("ids", m.id)} petOn={f.ids.includes(m.id + PET)} onPet={() => flip("ids", m.id + PET)} />)}</div>
           <Segmented value={f.mode} onChange={(mode) => set({ mode })} options={[["damage", "Dano"], ["heal", "Curar PV"], ["mploss", "Tirar PM"], ["mpgain", "Dar PM"]]} />
           <div className="grid grid-cols-2 gap-2">
-            <Input autoFocus inputMode="numeric" aria-label="Valor" placeholder="0" value={f.amount} onChange={(e) => set({ amount: e.target.value.replace(/\D/g, "").slice(0, 4) })} className="h-11 text-center !text-xl font-bold tabular-nums" />
+            <AmountField autoFocus value={f.amount} onChange={(v) => set({ amount: v })} className="h-11" inputClassName="text-xl" />
             {f.mode === "damage" && (
               <div className="flex items-center gap-2">
                 {f.type && <TypeIcon type={f.type} />}

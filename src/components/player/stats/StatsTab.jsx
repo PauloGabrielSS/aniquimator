@@ -3,6 +3,7 @@ import { Backpack, ChevronDown, Dices, Info, Lock, LockOpen, Droplet, Heart, Shi
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { SumResult, useSumField } from "@/lib/sumField";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpinButtons from "../../shell/SpinButtons";
 import NumberField from "../playerSheet/NumberField";
@@ -422,48 +423,27 @@ const MODIFIERS = [
 ];
 
 function SignedBox({ value, onChange, readOnly, label }) {
-  const [draft, setDraft] = useState(String(value));
-  const [editing, setEditing] = useState(false);
-  useEffect(() => {
-    if (!editing) setDraft(String(value));
-  }, [value, editing]);
   const clamp = (n) => Math.max(-99, Math.min(99, n));
-  const commit = (raw) => {
-    setEditing(false);
-    const n = parseInt(raw, 10);
-    const next = Number.isNaN(n) ? 0 : clamp(n);
-    setDraft(String(next));
-    if (next !== value) onChange(next);
-  };
+  const { input, result } = useSumField({ value, onChange, min: -99, max: 99, live: false, format: (n) => (n > 0 ? `+${n}` : String(n)) });
   return (
     <div
       className={cn(
-        "flex h-9 w-32 shrink-0 overflow-hidden sm:w-24 rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25",
+        "relative flex h-9 w-32 shrink-0 sm:w-24 rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25",
         value > 0 && "border-emerald-500/50",
         value < 0 && "border-rose-500/50"
       )}
     >
       <input
-        value={editing ? draft : value > 0 ? `+${value}` : String(value)}
-        readOnly={readOnly}
-        inputMode="numeric"
+        {...(readOnly ? { value: value > 0 ? `+${value}` : String(value), readOnly: true } : input)}
         aria-label={label}
-        onFocus={(e) => {
-          if (readOnly) return;
-          setEditing(true);
-          setDraft(String(value));
-          requestAnimationFrame(() => e.target.select());
-        }}
-        onChange={(e) => setDraft(e.target.value.replace(/[^\d-]/g, "").slice(0, 3))}
-        onBlur={(e) => commit(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className={cn(
           "min-w-0 flex-1 bg-transparent px-2 text-center text-sm font-semibold tabular-nums outline-none",
           value > 0 && "text-emerald-700 dark:text-emerald-300",
           value < 0 && "text-rose-700 dark:text-rose-300"
         )}
       />
-      {!readOnly && <SpinButtons label={label} onStep={(n) => onChange(clamp(value + n))} />}
+      {!readOnly && <SpinButtons label={label} className="rounded-r-[7px]" onStep={(n) => onChange(clamp(value + n))} />}
+      <SumResult value={result} above />
     </div>
   );
 }

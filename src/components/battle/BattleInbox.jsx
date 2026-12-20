@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { firestore } from "@/firebase";
@@ -13,6 +12,7 @@ import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../player/playerSheet/CharacterOverview";
 import { TypeIcon } from "../player/stats/types";
+import AmountField from "../shell/AmountField";
 
 const POOL = { damage: "hp", heal: "hp", mploss: "mp", mpgain: "mp" };
 const UNIT = { hp: "PV", mp: "PM" };
@@ -59,7 +59,7 @@ function Hit({ hit, groupId, queue }) {
       </div>
       {hit.amount > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input inputMode="numeric" aria-label="Valor" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 4))} className="h-10 w-16 text-center text-lg font-bold tabular-nums" />
+          <AmountField value={amount} onChange={setAmount} className="h-10 w-24 max-sm:w-36" inputClassName="text-lg" />
           <span className="inline-flex items-center gap-1">{label}{hit.type && <><TypeIcon type={hit.type} /> {damageType(hit.type)?.label}</>}</span>
           {AFFINITY[aff] && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", AFFINITY[aff].tone)}>{AFFINITY[aff].name}</span>}
           <span className="ml-auto font-bold tabular-nums">{st.current} → <span className={cn(after < st.current ? "text-rose-600 dark:text-rose-400" : after > st.current && "text-emerald-600 dark:text-emerald-400")}>{after}</span> <span className="text-xs font-normal text-muted-foreground">{UNIT[pool]}</span></span>

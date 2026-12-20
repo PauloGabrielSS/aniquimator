@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import CastFlash from "../spells/CastFlash";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { cn } from "@/lib/utils";
+import { SumResult, useSumField } from "@/lib/sumField";
 
 export const MAX_DICE = 4;
 
@@ -101,28 +102,21 @@ export function FabulaReroll({ count, selected, fp, onReroll }) {
  */
 export const fmtMod = (m) => (m > 0 ? `+${m}` : m < 0 ? `−${Math.abs(m)}` : "");
 
-/** Modificador antes de rolar: botões − / + e campo para digitar. */
-function ModStepper({ value, onChange }) {
-  const set = (v) => onChange(Math.max(-99, Math.min(99, Math.trunc(Number(v) || 0))));
+/** Modificador antes de rolar: botões − / + e campo para digitar, que aceita conta ("3-5+2"). */
+export function ModStepper({ value, onChange }) {
+  const set = (v) => onChange(Math.max(-99, Math.min(99, v)));
+  const { input, result } = useSumField({ value, onChange: set, min: -99, max: 99, format: (n) => (n ? fmtMod(n) : "") });
   return (
-    <div className="flex items-center rounded-xl border bg-background" title="Modificador (bônus ou penalidade)">
+    <div className="relative flex items-center rounded-xl border bg-background">
       <Button variant="ghost" size="icon-sm" className="rounded-r-none" onClick={() => set(value - 1)} aria-label="Diminuir modificador">
         <Minus />
       </Button>
       <input
-        inputMode="numeric"
-        value={value === 0 ? "" : value > 0 ? `+${value}` : String(value)}
+        {...input}
         placeholder="±0"
-        onChange={(e) => {
-          const raw = e.target.value.replace(/[^0-9-]/g, "");
-          set(raw === "" || raw === "-" ? 0 : raw);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowUp") (e.preventDefault(), set(value + 1));
-          if (e.key === "ArrowDown") (e.preventDefault(), set(value - 1));
-        }}
         className={cn(
-          "h-7 w-10 bg-transparent text-center text-sm font-semibold tabular-nums outline-none placeholder:text-muted-foreground/60",
+          "h-7 bg-transparent text-center text-sm font-semibold tabular-nums outline-none transition-[width] placeholder:text-muted-foreground/60",
+          result === null ? "w-10" : "w-20",
           value > 0 && "text-emerald-600 dark:text-emerald-400",
           value < 0 && "text-rose-600 dark:text-rose-400"
         )}
@@ -131,6 +125,7 @@ function ModStepper({ value, onChange }) {
       <Button variant="ghost" size="icon-sm" className="rounded-l-none" onClick={() => set(value + 1)} aria-label="Aumentar modificador">
         <Plus />
       </Button>
+      <SumResult value={result} above />
     </div>
   );
 }
@@ -197,7 +192,8 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
   );
 }
 
-export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord, bonds, bondSel = [], onBondChange }) {
+/** `who`: de quem é o teste, quando não é óbvio. `container`: onde a barra é posta (padrão: a página). */
+export function RollBar({ who, container, selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord, bonds, bondSel = [], onBondChange }) {
   const reduce = useReducedMotion();
   const bondSum = bondsTotal((bonds || []).filter((b) => bondSel.includes(b.name)));
   const label =
@@ -212,13 +208,13 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
           transition={{ type: "spring", stiffness: 380, damping: 30 }}
           data-slot="roll-bar"
-          style={{ bottom: "calc(1rem + var(--aniq-dock-h, 0px))" }}
-          className="tw fixed right-4 z-[1150] flex transition-[bottom] duration-200 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border bg-popover p-2 pl-3 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]"
+          style={{ bottom: container ? "1rem" : "calc(1rem + var(--aniq-dock-h, 0px))" }}
+          className="tw fixed right-4 z-[1150] flex transition-[bottom] duration-200 max-w-[calc(100vw-2rem)] items-center gap-2 max-sm:flex-wrap max-sm:justify-end rounded-2xl border bg-popover p-2 pl-3 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]"
           role="region"
           aria-label="Rolagem de atributos"
         >
-          <div className="min-w-0">
-            <div className="text-[10px] font-semibold tracking-wide text-muted-foreground">TESTE</div>
+          <div className="min-w-0 max-sm:basis-full">
+            <div className="max-w-40 truncate text-[10px] font-semibold tracking-wide text-muted-foreground">{who || "TESTE"}</div>
             <div className="truncate text-sm font-semibold tabular-nums">{label}</div>
           </div>
           {selection.length === 1 && (
@@ -250,12 +246,12 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
         </motion.div>
       )}
     </AnimatePresence>,
-    document.body
+    container || document.body
   );
 }
 
 /** Resultado: dados girando por um instante, depois total e rolagem alta. */
-export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds, onAddBond, extra }) {
+export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, bonds, onAddBond, extra }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([]);
@@ -295,7 +291,7 @@ export function RollResultDialog({ roll, onClose, onReroll, fp, onFabula, bonds,
     <Dialog open={!!roll} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Teste de {title}</DialogTitle>
+          <DialogTitle>{who ? `${who}: teste` : "Teste"} de {title}</DialogTitle>
           <DialogDescription>
             {roll
               ? roll.dice.map((d) => `d${d.size}`).join(" + ") +

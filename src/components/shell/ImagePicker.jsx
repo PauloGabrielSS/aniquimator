@@ -57,8 +57,8 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
   };
 
   return (
-    <div className={cn("tw space-y-3", className)} onPaste={onPaste}>
-      <div className={cn("flex gap-4", compact ? "items-center" : "flex-col sm:flex-row sm:items-start")}>
+    <div className={cn("tw @container space-y-3", className)} onPaste={onPaste}>
+      <div className={cn("flex gap-4", compact ? "items-center" : "flex-col @md:flex-row @md:items-start")}>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
@@ -92,7 +92,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
           )}
         </button>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="w-full min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={busy}>
               <Upload /> Enviar imagem
@@ -103,8 +103,8 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
               </Button>
             )}
           </div>
-          <form onSubmit={fromLink} className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
+          <form onSubmit={fromLink} className="flex flex-wrap gap-2">
+            <div className="relative min-w-0 flex-1 basis-40">
               <Link2 className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="ou cole um link de imagem" className="h-8 pl-8 text-sm" />
             </div>
