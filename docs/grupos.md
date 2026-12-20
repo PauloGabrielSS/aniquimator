@@ -207,7 +207,7 @@ O mestre cola em Ajustes o link de uma playlist ou de um álbum. O servidor guar
 
 Regras deles, que o código precisa manter ([termos dos widgets](https://developer.spotify.com/documentation/embeds/terms), [marca](https://developer.spotify.com/documentation/design)):
 
-- O player aparece como é entregue: nada por cima, sem esconder e sem mudar a forma. Por isso ele só abre ou fecha, sem um modo "tocando escondido", e os botões ficam ao lado. A largura é a mínima deles (280), e a altura vai de 80 para 352 com o mouse em cima ou pelo botão.
+- O player aparece como é entregue: nada por cima, sem esconder e sem mudar a forma. Por isso ele só abre ou fecha, sem um modo "tocando escondido", e os botões ficam ao lado. A largura é 372 (o mínimo deles é 280), e a altura vai de 80 para 352 pelo botão.
 - Não há volume: nem o iframe nem a iFrame API oferecem. O Web Playback SDK teria, mas exige Premium e um app aprovado; em modo de desenvolvimento, só 5 pessoas podem usar.
 - A conta é a do navegador. Quem pede acesso aos cookies é o próprio player, no play.
 - Nada do Spotify é carregado antes do clique. Os cookies deles estão na Política de Privacidade.

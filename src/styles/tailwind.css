@@ -490,7 +490,7 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
    ficam à direita e não atrapalham; no celular ocupam a largura toda, então
    os avisos sobem acima deles. */
 .aq-above-dock {
-  bottom: 1rem;
+  bottom: calc(1rem + var(--aniq-player-mid-h, 0px));
 }
 /* Tempo que falta para o aviso em pop-up sumir. */
 .aq-alert-bar { animation: aq-alert-bar linear forwards; }
