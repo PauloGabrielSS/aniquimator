@@ -146,7 +146,7 @@ Um líder e quem apoia, cada um no próprio aparelho ([`GroupCheck.jsx`](../src/
 
 ## Diário da campanha
 
-Tabela `group_journal` ([`journal.js`](../server/src/journal.js)), tela [`Journal.jsx`](../src/routes/groups/Journal.jsx). Tipos: mundo, lugar, personagem, vilão, mistério e sessão. O que tem `secret` nunca sai da API para jogadores, e só o mestre marca. Cada gravação leva `base` (a versão aberta): se outra pessoa gravou antes, 409. Gravar toca o grupo, e é por isso que os outros aparelhos recarregam a lista.
+Tabela `group_journal` ([`journal.js`](../server/src/journal.js)), lista em [`Journal.jsx`](../src/routes/groups/Journal.jsx). Criar e editar é uma página própria, `/groups/:groupId/diario/:entryId` (`nova` cria; `?tipo=` e `?titulo=` preenchem o começo), em [`JournalEntryPage.jsx`](../src/routes/groups/JournalEntryPage.jsx): com o mesmo `MarkdownField` das fichas (barra de ferramentas, Ctrl+Z, pré-visualização); Ctrl+S salva. A leitura usa o `Markdown` de `components/shell/MarkdownField.jsx`, com `[[Nome]]` virando link. Tipos: mundo, lugar, personagem, vilão, mistério e sessão. O que tem `secret` nunca sai da API para jogadores, e só o mestre marca. Cada gravação leva `base` (a versão aberta): se outra pessoa gravou antes, 409. Gravar toca o grupo, e é por isso que os outros aparelhos recarregam a lista.
 
 ## Chat
 

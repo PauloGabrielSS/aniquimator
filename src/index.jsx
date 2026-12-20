@@ -92,6 +92,7 @@ const Generator = React.lazy(() => import("./routes/generator/generator"));
 const Roller = React.lazy(() => import("./routes/roller/roller"));
 const Groups = React.lazy(() => import("./routes/groups/Groups"));
 const GroupPage = React.lazy(() => import("./routes/groups/GroupPage"));
+const JournalEntryPage = React.lazy(() => import("./routes/groups/JournalEntryPage"));
 const JoinGroup = React.lazy(() => import("./routes/groups/JoinGroup"));
 const BattlePage = React.lazy(() => import("./routes/battle/BattlePage"));
 const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
@@ -171,6 +172,14 @@ const App = () => {
                 element={
                   <Suspense fallback={<LoadingPage />}>
                     <GroupPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/groups/:groupId/diario/:entryId"
+                element={
+                  <Suspense fallback={<LoadingPage />}>
+                    <JournalEntryPage />
                   </Suspense>
                 }
               />

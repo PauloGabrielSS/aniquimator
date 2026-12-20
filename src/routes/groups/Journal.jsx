@@ -1,21 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { BookMarked, Crown, EyeOff, Globe2, MapPin, MessageCircleQuestion, Pencil, Plus, Search, ScrollText, Trash2, UserRound } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { Markdown } from "@/components/shell/MarkdownField";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { usePlayerView } from "@local-db/playerView";
-import { groupAllows, listJournal, removeEntry, saveEntry } from "@local-db/groups";
+import { groupAllows, listJournal, removeEntry } from "@local-db/groups";
+import { entryUrl } from "./entryUrls";
 import { globalConfirm } from "../../utility/globalConfirm";
 
 // [tipo, nome no singular, no plural, ícone, cor, perguntas para começar]
-const KINDS = [
+export const KINDS = [
   ["session", "Sessão", "Sessões", ScrollText, "text-primary", ["O que aconteceu?", "Quem apareceu?", "O que ficou em aberto?"]],
   ["world", "Mundo", "Mundo", Globe2, "text-sky-600 dark:text-sky-400", ["Qual é o papel da magia e da tecnologia?", "Que evento mudou a história?", "Que povos ou reinos existem?"]],
   ["place", "Lugar", "Lugares", MapPin, "text-emerald-600 dark:text-emerald-400", ["Como é chegar lá?", "Quem manda?", "O que há de estranho?"]],
@@ -23,32 +22,31 @@ const KINDS = [
   ["villain", "Vilão", "Vilões", Crown, "text-rose-600 dark:text-rose-400", ["O que ele quer?", "Do que é capaz por isso?", "Como cruza o caminho do grupo?"]],
   ["mystery", "Mistério", "Mistérios", MessageCircleQuestion, "text-violet-600 dark:text-violet-400", ["O que ninguém sabe explicar?", "Que pistas já apareceram?", "Quem ganha com o segredo?"]],
 ];
-const KIND = Object.fromEntries(KINDS.map(([key, one, many, Icon, tone, asks]) => [key, { key, one, many, Icon, tone, asks }]));
+export const KIND = Object.fromEntries(KINDS.map(([key, one, many, Icon, tone, asks]) => [key, { key, one, many, Icon, tone, asks }]));
 const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const day = (t) => new Date(t).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 
 /** Texto com Markdown; [[Nome]] vira atalho para a anotação com esse título. */
-function Body({ text, entries, onOpen }) {
+export function Body({ text, entries, onOpen }) {
   const linked = String(text || "").replace(/\[\[([^\]\n]{1,120})\]\]/g, (_, name) => {
     const hit = entries.find((e) => plain(e.title) === plain(name.trim()));
     return hit ? `[${name.trim()}](#${hit.id})` : `**${name.trim()}**`;
   });
   return (
-    <div className="space-y-2 break-words text-sm leading-relaxed [&_h1]:text-base [&_h2]:text-base [&_h3]:text-sm [&_li]:my-0.5 [&_ol]:pl-5 [&_p]:m-0 [&_ul]:pl-5">
-      <ReactMarkdown
-        components={{
-          a: ({ href, children }) => {
-            const hit = href?.startsWith("#") && entries.find((e) => e.id === href.slice(1));
-            return hit
-              ? <button type="button" className="font-semibold text-primary underline decoration-dotted underline-offset-2" onClick={() => onOpen(hit.id)}>{children}</button>
-              : <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>;
-          },
-          img: () => null,
-        }}
-      >
-        {linked}
-      </ReactMarkdown>
-    </div>
+    <Markdown
+      className="break-words"
+      components={{
+        a: ({ href, children }) => {
+          const hit = href?.startsWith("#") && entries.find((e) => e.id === href.slice(1));
+          return hit
+            ? <button type="button" className="font-semibold text-primary underline decoration-dotted underline-offset-2" onClick={() => onOpen(hit.id)}>{children}</button>
+            : <a href={href} target="_blank" rel="noopener noreferrer nofollow">{children}</a>;
+        },
+        img: () => null,
+      }}
+    >
+      {linked}
+    </Markdown>
   );
 }
 
@@ -61,73 +59,6 @@ const Numbers = ({ data }) => !data ? null : (
   </div>
 );
 
-function EntryForm({ entry, isMaster, entries, onClose, onSaved, groupId }) {
-  const [f, setF] = useState(entry);
-  const [busy, setBusy] = useState(false);
-  const set = (patch) => setF((v) => ({ ...v, ...patch }));
-  const k = KIND[f.kind];
-  const changed = f.title !== entry.title || f.body !== entry.body || f.kind !== entry.kind || f.secret !== entry.secret;
-  const close = async () => {
-    if (busy) return;
-    if (!changed || (await globalConfirm("Sair sem salvar esta anotação?"))) onClose();
-  };
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      onSaved(await saveEntry(groupId, f));
-    } catch (err) {
-      toast.error(err.message);
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog open onOpenChange={(v) => !v && close()}>
-      <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-xl">
-        <form onSubmit={submit} className="flex flex-col gap-3">
-          <DialogHeader>
-            <DialogTitle>{entry.id ? "Editar anotação" : "Nova anotação"}</DialogTitle>
-            <DialogDescription>{f.secret ? "Segredo: só o mestre vê." : "Toda a mesa vê."} Escreva [[Nome]] para ligar a outra anotação.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
-            {KINDS.filter(([key]) => isMaster || key !== "villain" || f.kind === key).map(([key, one, , Icon, tone]) => (
-              <button key={key} type="button" aria-pressed={f.kind === key} onClick={() => set({ kind: key, ...(!entry.id && isMaster && { secret: key === "villain" }) })} className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", f.kind === key ? "border-primary bg-primary/12" : "hover:bg-muted")}>
-                <Icon className={cn("size-3.5", tone)} /> {one}
-              </button>
-            ))}
-          </div>
-          <Input autoFocus value={f.title} maxLength={120} aria-label="Título" placeholder={k.key === "session" ? "Sessão 1: a torre caiu" : `Nome ou título: ${k.one.toLowerCase()}`} onChange={(e) => set({ title: e.target.value })} />
-          <Textarea value={f.body} maxLength={8000} rows={9} aria-label="Texto" placeholder="Aceita **negrito**, *itálico* e listas com -" onChange={(e) => set({ body: e.target.value })} />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">Perguntas:</span>
-            {k.asks.map((q) => (
-              <button key={q} type="button" onClick={() => set({ body: `${f.body.trimEnd()}${f.body.trim() ? "\n\n" : ""}**${q}** ` })} className="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground hover:border-primary hover:text-primary">+ {q}</button>
-            ))}
-          </div>
-          {entries.some((e) => e.id !== entry.id) && (
-            <details className="text-xs">
-              <summary className="cursor-pointer text-muted-foreground">Ligar a uma anotação</summary>
-              <div className="mt-1.5 flex max-h-28 flex-wrap gap-1 overflow-y-auto">
-                {entries.filter((e) => e.id !== entry.id && (isMaster || !e.secret)).map((e) => <button key={e.id} type="button" onClick={() => set({ body: `${f.body}${f.body && !/\s$/.test(f.body) ? " " : ""}[[${e.title}]]` })} className="rounded-md border px-1.5 py-0.5 hover:bg-muted">{e.title}</button>)}
-              </div>
-            </details>
-          )}
-          {isMaster && (
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm">
-              <span><b className="font-medium">Segredo do mestre</b><span className="block text-xs text-muted-foreground">Desligue quando a mesa descobrir.</span></span>
-              <Switch checked={!!f.secret} onCheckedChange={(v) => set({ secret: v })} aria-label="Segredo do mestre" />
-            </label>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" disabled={busy} onClick={close}>Cancelar</Button>
-            <Button type="submit" disabled={busy || !f.title.trim()}>{busy ? "Salvando…" : "Salvar"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Diário da campanha: o que a mesa inventou e viveu. Segredos só aparecem para o mestre. */
 export default function Journal({ group, me }) {
   const isMaster = group.isOwner;
@@ -138,7 +69,7 @@ export default function Journal({ group, me }) {
   const [kind, setKind] = useState("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(() => new Set());
-  const [form, setForm] = useState(null);
+  const navigate = useNavigate();
   const refs = useRef({});
   // Qualquer mudança no diário muda a data do grupo, e aí a lista se renova.
   useEffect(() => {
@@ -167,7 +98,7 @@ export default function Journal({ group, me }) {
     setOpen((s) => new Set(s).add(id));
     setTimeout(() => refs.current[id]?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
   };
-  const create = (k = kind === "all" || (kind === "villain" && !isMaster) ? "world" : kind) => setForm({ kind: k, title: k === "session" ? `Sessão ${count("session") + 1}` : "", body: "", secret: isMaster && k === "villain" });
+  const create = (k = kind === "all" || (kind === "villain" && !isMaster) ? "world" : kind) => navigate(entryUrl(group.id, "nova", `?tipo=${k}${k === "session" ? `&titulo=${encodeURIComponent(`Sessão ${count("session") + 1}`)}` : ""}`));
   const remove = async (e) => {
     if (!(await globalConfirm(`Excluir “${e.title}” do diário? Não dá para desfazer.`))) return;
     try {
@@ -177,12 +108,6 @@ export default function Journal({ group, me }) {
     } catch (err) {
       toast.error(err.message);
     }
-  };
-  const saved = (e) => {
-    setEntries((l) => (l.some((x) => x.id === e.id) ? l.map((x) => (x.id === e.id ? e : x)) : [...l, e]));
-    setForm(null);
-    setOpen((s) => new Set(s).add(e.id));
-    toast.success("Diário atualizado");
   };
   let last = null;
   return (
@@ -236,7 +161,7 @@ export default function Journal({ group, me }) {
                       {mine && (
                         <div className="flex flex-wrap justify-end gap-1.5">
                           <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={() => remove(e)}><Trash2 /> Excluir</Button>
-                          <Button size="sm" variant="outline" onClick={() => setForm(e)}><Pencil /> Editar</Button>
+                          <Button size="sm" variant="outline" onClick={() => navigate(entryUrl(group.id, e.id))}><Pencil /> Editar</Button>
                         </div>
                       )}
                     </div>
@@ -247,7 +172,6 @@ export default function Journal({ group, me }) {
           })}
         </ul>
       )}
-      {form && <EntryForm key={form.id || "nova"} entry={form} groupId={group.id} isMaster={isMaster} entries={entries} onClose={() => setForm(null)} onSaved={saved} />}
     </div>
   );
 }

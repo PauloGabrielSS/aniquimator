@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Bold, Brackets, Eye, Heading1, Heading2, Heading3, Italic, List, Minus, PenLine, Quote } from "lucide-react";
+import { Bold, Brackets, Eye, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Minus, PenLine, Quote } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -11,20 +11,22 @@ const TOOLS = [
   { id: "h2", icon: Heading2, label: "Subtítulo", prefix: "## ", replaces: /^#{1,6} / },
   { id: "h3", icon: Heading3, label: "Título menor", prefix: "### ", replaces: /^#{1,6} / },
   { id: "list", icon: List, label: "Lista", prefix: "- " },
+  { id: "olist", icon: ListOrdered, label: "Lista numerada", prefix: "1. " },
   { id: "quote", icon: Quote, label: "Citação", prefix: "> " },
+  { id: "link", icon: Link2, label: "Link", wrap: ["[", "](https://)"], placeholder: "texto do link" },
   { id: "divider", icon: Minus, label: "Divisor", divider: true },
 ];
-const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】", wrap: ["【", "】"], placeholder: "AST + VON" };
+const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】 (ex.: 【AST + VON】)", wrap: ["【", "】"], placeholder: "AST + VON" };
 
-export function Markdown({ children, className }) {
+export function Markdown({ children, className, components }) {
   return (
     <div
       className={cn(
-        "text-sm leading-relaxed [&_h1,&_h2,&_h3,&_h4]:mt-3 [&_h1]:text-xl [&_h2]:text-lg [&_h3,&_h4]:text-base [&_hr]:my-3 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-solid [&_hr]:border-primary/40 [&_h1,&_h2,&_h3,&_h4]:font-semibold [&_blockquote]:border-l-2 [&_blockquote]:border-primary/50 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:whitespace-pre-line [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5",
+        "text-sm leading-relaxed [&_h1,&_h2,&_h3,&_h4]:mt-3 [&_h1]:text-xl [&_h2]:text-lg [&_h3,&_h4]:text-base [&_hr]:my-3 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-solid [&_hr]:border-primary/40 [&_h1,&_h2,&_h3,&_h4]:font-semibold [&_blockquote]:border-l-2 [&_blockquote]:border-primary/50 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:whitespace-pre-line [&_p+p]:mt-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2",
         className
       )}
     >
-      <ReactMarkdown>{children}</ReactMarkdown>
+      <ReactMarkdown components={components}>{children}</ReactMarkdown>
     </div>
   );
 }
