@@ -18,11 +18,13 @@ import {
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Google } from "@mui/icons-material";
 import { API_URL, CLOUD, DISCORD_LOGIN, setGuestMode } from "@local-db/config";
+import { inviteCode, keepInvite, takeInvite } from "@/lib/pendingInvite";
 import { getSession, onSessionChange, loginWithDesktopCode, loginWithNeonToken } from "@local-db/session";
 import { desktop } from "@/lib/desktop";
 import { getNeonAuth, getNeonToken, authErrorMessage, takeSocialError } from "@local-db/neon-auth";
 
 function LoginScreen() {
+  const invited = !!inviteCode();
   const [mode, setMode] = useState("signin"); // signin | signup | verify
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -207,6 +209,11 @@ function LoginScreen() {
               : "Entre com a sua conta"}
           </Typography>
         </Box>
+        {invited && mode !== "verify" && (
+          <Alert severity="info" sx={{ mb: 2, textAlign: "left" }}>
+            Você recebeu um convite para uma mesa. Entre ou crie a sua conta (é grátis): depois disso, o convite abre sozinho.
+          </Alert>
+        )}
 
         {busy && (
           <Box sx={{ display: "flex", justifyContent: "center", my: 2 }}>
@@ -338,6 +345,13 @@ export default function LoginGate({ children }) {
   useEffect(() => {
     if (CLOUD && API_URL) fetch(`${API_URL}/health`, { cache: "no-store" }).catch(() => {});
   }, []);
+  // Convite aberto antes do login: guarda e, com o login feito, volta para ele.
+  useEffect(() => {
+    if (!CLOUD) return;
+    if (!session) return keepInvite();
+    const code = takeInvite();
+    if (code && inviteCode() !== code) window.location.hash = `#/join/${code}`;
+  }, [session]);
   if (!CLOUD || session) return children;
   return <LoginScreen />;
 }

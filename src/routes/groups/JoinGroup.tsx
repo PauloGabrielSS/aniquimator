@@ -8,6 +8,8 @@ import { toast } from "@/components/shell/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CLOUD_AVAILABLE, setGuestMode } from "@local-db/config";
+import { keepInvite } from "@/lib/pendingInvite";
 import { GROUPS_AVAILABLE, cancelRequest, formatCode, joinGroup, previewInvite, useGroups } from "@local-db/groups";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
@@ -73,9 +75,15 @@ export default function JoinGroup() {
       <Layout>
         <EmptyState
           icon={Ticket}
-          title={GROUPS_AVAILABLE ? "Convite inválido" : "Mesas precisam de login"}
-          description={state.error || "Abra este link no site com login."}
-          action={<Button variant="outline" onClick={() => navigate("/groups")}>Ver minhas mesas</Button>}
+          title={GROUPS_AVAILABLE ? "Convite inválido" : "Para entrar na mesa, use uma conta"}
+          description={state.error || "Você está usando o site sem conta. Entre ou crie uma (é grátis): depois disso, este convite abre sozinho. As fichas que você já tem neste aparelho podem ir para a conta."}
+          action={
+            !GROUPS_AVAILABLE && CLOUD_AVAILABLE ? (
+              <Button onClick={() => (keepInvite(code), setGuestMode(false))}>Entrar ou criar conta</Button>
+            ) : (
+              <Button variant="outline" onClick={() => navigate("/groups")}>Ver minhas mesas</Button>
+            )
+          }
         />
       </Layout>
     );

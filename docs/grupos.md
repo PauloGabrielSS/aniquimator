@@ -16,7 +16,7 @@ Grupos só existem no modo nuvem. O servidor está em [`server/src/groups.js`](.
 
 | Forma | Como funciona |
 |---|---|
-| Código / link | `invite_code` de 8 caracteres (mostrado como `ABCD-EF23`). O link é `/#/join/<código>`. O mestre pode gerar um código novo, o que invalida o antigo |
+| Código / link | `invite_code` de 8 caracteres (mostrado como `ABCD-EF23`). O link é `/#/join/<código>`. O mestre pode gerar um código novo, o que invalida o antigo. Quem abre o link sem login (ou no modo sem conta) vê o botão **Entrar ou criar conta**; o código fica guardado por um dia em `aniq:pendingInvite` ([`pendingInvite.js`](../src/lib/pendingInvite.js)) e, com o login feito, o `LoginGate` volta para o convite |
 | O que o link exige | O mestre escolhe em Membros (`groups.join_mode`): `link` (entra na hora), `password` (senha, guardada só como resumo scrypt em `join_pass`; 5 erros bloqueiam a pessoa por 10 min, em memória) ou `approval` (pedido em `group_requests`, que o mestre aprova ou recusa). A recusa vale até ele gerar um código novo. Código em [`join.js`](../server/src/join.js) |
 | E-mail | Sempre direto, sem senha nem pedido. Se já existe conta com o e-mail, a pessoa entra direto. Senão, fica um convite em `group_invites`, aceito automaticamente no primeiro login com aquele e-mail |
 
