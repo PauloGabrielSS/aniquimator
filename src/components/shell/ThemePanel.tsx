@@ -58,6 +58,7 @@ export function Swatch({
       {selected && (
         <motion.span
           layoutId={`swatch-ring-${size}`}
+          layoutDependency={selected}
           className="absolute -inset-[3px] rounded-full border-2 border-foreground/70"
           transition={{ type: "spring", stiffness: 1000, damping: 50 }}
         />
@@ -86,6 +87,7 @@ function ModeSwitch() {
           {mode === id && (
             <motion.span
               layoutId="mode-pill"
+              layoutDependency={mode}
               className="absolute inset-0 rounded-md bg-background shadow-sm"
               transition={{ type: "spring", stiffness: 1000, damping: 54 }}
             />
@@ -284,6 +286,7 @@ function CustomSwatch({ selected, color, onSelect, size = 36 }: { selected: bool
       {selected && (
         <motion.span
           layoutId={`swatch-ring-${size}`}
+          layoutDependency={selected}
           className="absolute -inset-[3px] rounded-full border-2 border-foreground/70"
           transition={{ type: "spring", stiffness: 1000, damping: 50 }}
         />

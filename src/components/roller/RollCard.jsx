@@ -22,7 +22,7 @@ function when(ms, now) {
 }
 
 /** Uma rolagem da sala. `big` é a mais recente; o dono toca nos dados para rolar de novo. */
-export default function RollCard({ roll, mine, big, now, onReroll, onRemove }) {
+export default function RollCard({ roll, index, mine, big, now, onReroll, onRemove }) {
   const reduce = useReducedMotion();
   const last = roll.attempts[roll.attempts.length - 1];
   const r = evalRoll(roll);
@@ -51,6 +51,7 @@ export default function RollCard({ roll, mine, big, now, onReroll, onRemove }) {
   return (
     <motion.li
       layout={reduce ? false : "position"}
+      layoutDependency={index}
       initial={reduce ? false : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       className={cn("rounded-2xl border bg-card p-3", big && "p-4", tone === "crit" && "border-amber-500/60 bg-amber-500/10", tone === "fumble" && "border-rose-500/60 bg-rose-500/10", roll.secret && "border-dashed")}

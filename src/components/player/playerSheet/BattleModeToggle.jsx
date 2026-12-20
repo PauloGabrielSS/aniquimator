@@ -34,6 +34,7 @@ export default function BattleModeToggle({ battleMode, setBattleMode }) {
             {active && (
               <motion.span
                 layoutId="battle-mode-pill"
+                layoutDependency={!!battleMode}
                 className="absolute inset-0 rounded-xl border border-primary/40 bg-card shadow-sm"
                 transition={{ type: "spring", stiffness: 840, damping: 49 }}
               />

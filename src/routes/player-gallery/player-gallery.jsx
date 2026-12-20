@@ -355,7 +355,7 @@ export default function PlayerGallery() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false} mode="popLayout">
                 {visible.map((c, i) => (
-                  <motion.div key={c.id} layout exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
+                  <motion.div key={c.id} layout layoutDependency={i} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
                     <CardContext items={menuOf(c)} drag={{ type: dragTypeOf("pc"), id: c.id }}>
                       <CharacterCard
                         character={c}

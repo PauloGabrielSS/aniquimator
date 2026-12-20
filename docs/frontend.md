@@ -92,6 +92,11 @@ Para as animações não se sobreporem:
 - Um card reposiciona com **um só** `layout`: o do `motion.div` da lista. `CharacterCard` e `NpcCard` não têm o seu.
 - Conteúdo de aba que o Animate UI já anima não repete a entrada dos cards: use `<AnimatePresence initial={false}>` (como na aba Personagens do grupo).
 
+Para nada "quicar" quando outra parte da página muda de altura (faixa do modo simulação, barra de status, aviso novo):
+
+- Todo `layout` e `layoutId` leva `layoutDependency`. Sem ele, o motion anima o elemento sempre que a posição dele muda na tela, mesmo que só tenha sido empurrado. Pílulas de seleção usam o valor selecionado (`layoutDependency={value}`), e cards de lista usam o índice (`layoutDependency={i}`).
+- Elementos que mudam de tamanho sozinhos (toasts com contador, cards do combate da mesa) usam `layout="position"`. O `layout` puro anima o tamanho com `scale` e deforma o conteúdo.
+
 ## Tema
 
 | Arquivo | Papel |

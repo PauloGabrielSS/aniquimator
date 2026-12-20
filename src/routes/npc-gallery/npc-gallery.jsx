@@ -592,7 +592,7 @@ function Personal({ user }) {
         <div className="tw grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence initial={false} mode="popLayout">
             {filteredList.map((npc, i) => (
-              <motion.div key={npc.id} layout={filteredList.length <= 80} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
+              <motion.div key={npc.id} layout={filteredList.length <= 80} layoutDependency={i} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
                 <CardContext items={menuOf(npc)} drag={{ type: dragTypeOf("npc"), id: npc.id }}>
                   <NpcCard
                     npc={npc}

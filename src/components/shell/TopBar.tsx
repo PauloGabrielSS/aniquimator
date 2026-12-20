@@ -112,6 +112,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                 {isActive && (
                   <motion.span
                     layoutId="nav-active"
+                    layoutDependency={active}
                     className="absolute inset-0 rounded-md bg-muted"
                     transition={{ type: "spring", stiffness: 1000, damping: 57 }}
                   />

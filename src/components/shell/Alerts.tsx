@@ -153,7 +153,7 @@ export default function Alerts() {
           {list.map((a) => (
             <motion.div
               key={a.key}
-              layout
+              layout="position"
               data-slot="alert-popup"
               initial={{ opacity: 0, x: 40, scale: 0.97 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}

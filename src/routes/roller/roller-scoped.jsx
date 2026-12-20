@@ -178,7 +178,7 @@ function Room({ user }) {
             </div>
             {!rolls.length && !loading && <EmptyState icon={Dices} title="Nenhuma rolagem ainda" description="Junte os dados e role. Com dois dados, o site mostra a Rolagem Alta, o sucesso e a falha crítica." />}
             <ul className="m-0 space-y-2">
-              {rolls.slice(0, shown).map((r, i) => <RollCard key={r.id} roll={r} big={i === 0} mine={r.uid === user.uid} now={now} onReroll={reroll} onRemove={remove} />)}
+              {rolls.slice(0, shown).map((r, i) => <RollCard key={r.id} index={i} roll={r} big={i === 0} mine={r.uid === user.uid} now={now} onReroll={reroll} onRemove={remove} />)}
             </ul>
             {rolls.length > shown && <Button variant="outline" className="mt-3 w-full" onClick={() => setShown((n) => n + PAGE)}>Mostrar mais antigas</Button>}
           </section>

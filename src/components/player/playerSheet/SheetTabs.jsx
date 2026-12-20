@@ -53,6 +53,7 @@ export function SheetTabs({ value, onChange, below, badge }) {
           {sheetActive && (
             <motion.span
               layoutId="sheet-tab-main"
+              layoutDependency={value}
               className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/20"
               transition={{ type: "spring", stiffness: 900, damping: 51 }}
             />
@@ -86,6 +87,7 @@ export function SheetTabs({ value, onChange, below, badge }) {
                 {active && (
                   <motion.span
                     layoutId="sheet-tab-config"
+                    layoutDependency={value}
                     className="absolute inset-0 rounded-lg border bg-background shadow-sm"
                     transition={{ type: "spring", stiffness: 900, damping: 51 }}
                   />

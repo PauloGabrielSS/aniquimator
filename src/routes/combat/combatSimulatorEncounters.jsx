@@ -257,7 +257,7 @@ const CombatSimEncounters = ({ user }) => {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence initial={false} mode="popLayout">
             {sorted.map((enc, i) => (
-              <motion.div key={enc.id} layout exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
+              <motion.div key={enc.id} layout layoutDependency={i} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
                 <CardContext items={menuOf(enc)}>
                   <EncounterTile enc={enc} index={i} npcsById={npcsById} onOpen={() => handleNavigateToEncounter(enc.id)} menu={<CardMenu items={menuOf(enc)} />} />
                 </CardContext>

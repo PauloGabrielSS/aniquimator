@@ -74,19 +74,19 @@ function Turns({ turns }) {
   );
 }
 
-const anim = { layout: true, initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.97 }, transition: { duration: 0.25 } };
+const anim = { layout: "position", initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.97 }, transition: { duration: 0.25 } };
 
 const WORSE = { ok: 0, hurt: 1, crisis: 2, down: 3 };
 const onTurn = "border-emerald-500/60 ring-2 ring-emerald-500/40";
 
-function Enemy({ n, turn }) {
+function Enemy({ n, turn, i }) {
   const [bar, text, rough] = TONE[n.state] || TONE.ok;
   const [openInfo, setOpenInfo] = useState(false);
   const down = n.state === "down";
   const fell = useTurnedOn(down);
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>
+    <motion.li {...anim} layoutDependency={i} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>
       {turn && !down && <TurnGlow />}
       {down && <DefeatCracks live={fell} />}
       <div className="flex gap-3">
@@ -122,11 +122,11 @@ function Enemy({ n, turn }) {
 
 const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Backpack, "#059669"]];
 
-function Ally({ m, c, onOpen, turn }) {
+function Ally({ m, c, onOpen, turn, i }) {
   const v = m.state?.v;
   const health = v?.hp ? healthOf(v.hp[0], v.hp[1]) : null;
   return (
-    <motion.li {...anim} className={cn("relative flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
+    <motion.li {...anim} layoutDependency={i} className={cn("relative flex list-none flex-col gap-2 rounded-2xl border bg-card p-3", m.mine && "border-primary/50 bg-primary/5", health === "crisis" && "border-rose-500/50", turn && onTurn)}>
       {turn && <TurnGlow />}
       <div className="flex items-center gap-2.5">
         <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} hp={v?.hp ? v.hp[0] : null} className="size-11" />
@@ -227,7 +227,7 @@ export default function BattlePage() {
             <Title count={party.length} turns={sumTurns(party.filter((m) => m.acted || m.state?.v?.hp?.[0] !== 0).map((m) => [m.acted]))} on={battle.side === "pc"}>Aliados</Title>
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false}>
-                {party.map((m) => <Ally key={m.id} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
+                {party.map((m, i) => <Ally key={m.id} i={i} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
               </AnimatePresence>
             </ul>
           </section>
@@ -237,7 +237,7 @@ export default function BattlePage() {
           <Title count={battle.npcs.length} turns={sumTurns(battle.npcs.map((n) => (n.state === "down" ? (n.turns || []).filter(Boolean) : n.turns || [])))} on={battle.side === "npc"}>Adversários</Title>
           {battle.npcs.length ? (
             <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              <AnimatePresence initial={false}>{battle.npcs.map((n) => <Enemy key={n.key} n={n} turn={t?.npc === n.key} />)}</AnimatePresence>
+              <AnimatePresence initial={false}>{battle.npcs.map((n, i) => <Enemy key={n.key} i={i} n={n} turn={t?.npc === n.key} />)}</AnimatePresence>
             </ul>
           ) : (
             <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém à vista.</p>
