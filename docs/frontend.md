@@ -140,6 +140,10 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 | `equipment/` | Inventário, armas (normais e personalizadas), armaduras, escudos, acessórios, itens raros, projetos, tecnosferas, transferências entre personagens |
 | `playerSheet/` | Partes da ficha em modo de leitura e jogo: cartão do personagem, barras animadas de PV/PM/PI, rolagens de atributo, momentos, oportunidades, acampamento, poder zero, formas mágicas, constelações, efeitos recebidos, sobreposição de crise |
 
+### Companheiro Fiel
+
+O Andarilho escolhe ou cria o companheiro em Classes ([`SelectCompanionModal.jsx`](../src/components/player/classes/SelectCompanionModal.jsx)). A cópia do NPC fica em `classes[].companion`, e qualquer NPC da pessoa serve: `companionOf` ([`libs/companion.js`](../src/libs/companion.js)) aplica a patente, o NH e o nível do dono. A habilidade é reconhecida por `isCompanionSkill`, também pelo nome. Na ficha, ele aparece com o `NpcSheet`.
+
 ### Ordem dos feitiços
 
 Em Feitiços, **Organizar** ([`OrganizeSpells.jsx`](../src/components/player/spells/OrganizeSpells.jsx)) muda a ordem dos feitiços de um mesmo tipo, das partes deles (`SPELL_PARTS`: símbolos, danças, dons…) e dos cartões de cada classe. A ordem é a da própria lista. `spellsOrdered` na classe (ou categoria) diz que a pessoa escolheu, e aí a ficha deixa de usar A–Z. `spellOrder` guarda a ordem dos cartões, sem mexer na ordem das classes.

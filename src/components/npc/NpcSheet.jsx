@@ -128,10 +128,11 @@ function Section({ icon: Icon, title, count, children }) {
  * (atributos, PV/PM, defesas, afinidades e um resumo); um clique expande.
  * `study` limita ao que a ação Estudo revela: 1 = PV/PM, 2 = atributos, traços,
  * defesas e afinidades, 3 = ataques e magias. 0 mostra tudo.
+ * `maxHp`: PV máximos já calculados (o companheiro tem bônus da ficha do dono).
  * Tocar nos dados dos atributos monta um teste. No combate, quem cuida dele é o
  * painel: `pick` traz os atributos escolhidos e `onPick` recebe o toque.
  */
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -139,7 +140,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const [inDialog, setInDialog] = useState(null);
   const test = useNpcTest(n, inDialog);
   if (!onPick && Object.keys(test.dice).length) n.combatStats = { ...n.combatStats, dice: test.dice };
-  const hp = safe(() => calcHP(n));
+  const hp = maxHp ?? safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
   const sees = (level) => !study || study >= level;
   // Defesa total: dado do atributo (com as condições do combate) + bônus; armadura marcial e valor fixo não usam o dado.

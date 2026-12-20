@@ -46,6 +46,7 @@ import AddSkillModal from "./AddSkillModal";
 import EditFreeBenefitsModal from "./EditFreeBenefitsModal";
 import EditSpellClassesModal from "./EditSpellClassesModal";
 import EditHeroicSkillModal from "./EditHeroicSkillModal";
+import { isCompanionSkill } from "../../../libs/companion";
 import SelectCompanionModal, { CompanionIssues } from "./SelectCompanionModal";
 import CastFlash from "../spells/CastFlash";
 import useTurnedOn from "../../../hooks/useTurnedOn";
@@ -341,19 +342,12 @@ export default function PlayerClassCard({
   // Filter out all "Faithful Companion" skills across all classes
   const faithfulCompanionSkills = allClasses
     .flatMap((cls) => cls.skills)
-    .filter((skill) => skill.specialSkill === "Faithful Companion");
+    .filter((skill) => isCompanionSkill(skill) && skill.currentLvl > 0);
 
   // Determine if there are multiple "Faithful Companion" skills
   const hasMultipleFaithfulCompanionSkills = faithfulCompanionSkills.length > 1;
 
-  // Determine if there is exactly one "Faithful Companion" skill with currentLvl > 0 in classItem
-  const faithfulCompanionSkillsInClassItem = classItem.skills.filter(
-    (skill) =>
-      skill.specialSkill === "Faithful Companion" && skill.currentLvl > 0
-  );
-
-  const hasSingleFaithfulCompanionSkill =
-    faithfulCompanionSkillsInClassItem.length === 1;
+  const companionSkill = classItem.skills.find(isCompanionSkill);
 
   const lvl = parseInt(classItem.lvl, 10) || 0;
   const book = classBook(classItem.name);
@@ -609,10 +603,10 @@ export default function PlayerClassCard({
         )}
 
         {/* ---------- Companheiro Fiel ---------- */}
-        {faithfulCompanionSkills.length === 0 ? null : hasMultipleFaithfulCompanionSkills && faithfulCompanionSkillsInClassItem.length > 0 ? (
+        {hasMultipleFaithfulCompanionSkills && companionSkill?.currentLvl > 0 ? (
           <p className="text-sm text-destructive">Há mais de uma habilidade de Companheiro Fiel.</p>
         ) : (
-          hasSingleFaithfulCompanionSkill && (
+          companionSkill && (
             <div className="rounded-xl border p-3">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Companheiro Fiel</h4>
@@ -631,6 +625,7 @@ export default function PlayerClassCard({
                   <span className="text-muted-foreground">Nenhum companheiro escolhido.</span>
                 )}
               </p>
+              {!(companionSkill.currentLvl > 0) && <p className="m-0 mt-1 text-xs text-amber-700 dark:text-amber-300">Suba {t("Faithful Companion")} para pelo menos NH 1: é o que faz o companheiro aparecer na ficha.</p>}
               {classItem.companion && <CompanionIssues npc={classItem.companion} player={player} />}
             </div>
           )

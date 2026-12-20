@@ -12,7 +12,8 @@ import {
 import { styled } from "@mui/system";
 import { useTranslate } from "../../../../translation/translate";
 import { useCustomTheme } from "../../../../hooks/useCustomTheme";
-import Pretty from "../../../npc/Pretty";
+import NpcSheet from "../../../npc/NpcSheet";
+import { companionOf } from "../../../../libs/companion";
 
 const StyledTableCellHeader = styled(TableCell)({ padding: 0, color: "#fff" });
 
@@ -20,24 +21,8 @@ export default function PlayerCompanion({ player }) {
   const { t } = useTranslate();
   const theme = useCustomTheme();
 
-  // Check if the player has a faithful companion skill
-  const faithfulCompanionSkills = player.classes
-    .flatMap((cls) => cls.skills)
-    .filter(
-      (skill) =>
-        skill.specialSkill === "Faithful Companion" && skill.currentLvl > 0
-    );
-
-  // Find the first class with a companion
-  let companion = null;
-  for (let i = 0; i < player.classes.length; i++) {
-    if (player.classes[i].companion) {
-      companion = player.classes[i].companion;
-      break;
-    }
-  }
-
-  if (faithfulCompanionSkills.length !== 1 || !companion) return null;
+  const companion = companionOf(player);
+  if (!companion) return null;
 
   return (
     <TableContainer component={Paper} sx={{ mb: 1 }}>
@@ -46,7 +31,7 @@ export default function PlayerCompanion({ player }) {
           <TableRow sx={{ background: theme.primary }}>
             <StyledTableCellHeader sx={{ px: 1, py: 0.5 }}>
               <Typography variant="h4" sx={{ fontSize: "0.85rem", textTransform: "uppercase" }}>
-                {t("Faithful Companion")} (SL: {faithfulCompanionSkills[0].currentLvl})
+                {t("Faithful Companion")} (SL: {companion.level})
               </Typography>
             </StyledTableCellHeader>
           </TableRow>
@@ -54,7 +39,7 @@ export default function PlayerCompanion({ player }) {
         <TableBody>
           <TableRow>
             <TableCell sx={{ p: 0.5 }}>
-              <Pretty npc={companion} collapse={true} />
+              <NpcSheet npc={companion.npc} maxHp={companion.maxHp} />
             </TableCell>
           </TableRow>
         </TableBody>

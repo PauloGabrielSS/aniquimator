@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
+import { COMPANION_SPECIES } from "../../libs/companion";
 import { calcAvailableSkills, calcDef, calcHP, calcInit, calcMDef, calcMP } from "../../libs/npcs";
 
 /* ---------- Regras usadas na criação (as mesmas do editor e do Livro Básico) ---------- */
@@ -58,6 +59,7 @@ const RANKS = [
   { id: "champion4", label: "Champion(4)", hint: "Chefe" },
   { id: "champion5", label: "Champion(5)", hint: "Chefe" },
   { id: "champion6", label: "Champion(6)", hint: "Chefe" },
+  { id: "companion", label: "Companion", hint: "Companheiro Fiel do Andarilho" },
 ];
 
 const VILLAINS = [
@@ -100,15 +102,19 @@ function Chip({ on, onClick, children, className, title }) {
   );
 }
 
-/** Criação guiada de PNJ: espécie, nível, patente, atributos e afinidades, com prévia dos números. */
-export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
+/**
+ * Criação guiada de PNJ: espécie, nível, patente, atributos e afinidades, com prévia dos números.
+ * `companion` ({ level, pcLevel }): cria o Companheiro Fiel, com a patente e o nível já definidos.
+ */
+export default function NpcCreateDialog({ open, onOpenChange, onCreate, companion }) {
   const { t } = useTranslate();
   const [name, setName] = useState("");
   const [imgurl, setImgurl] = useState("");
-  const [species, setSpecies] = useState("Humanoid");
+  const firstSpecies = companion ? "Beast" : "Humanoid";
+  const [species, setSpecies] = useState(firstSpecies);
   const [picks, setPicks] = useState([]); // escolhas da espécie (Demônio, Elemental, Planta)
   const [lvl, setLvl] = useState(5);
-  const [rank, setRank] = useState("soldier");
+  const [rank, setRank] = useState(companion ? "companion" : "soldier");
   const [villain, setVillain] = useState("");
   const [profile, setProfile] = useState("eq");
   const [dice, setDice] = useState({ dexterity: 8, insight: 8, might: 8, will: 8 });
@@ -119,10 +125,10 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
   const reset = () => {
     setName("");
     setImgurl("");
-    setSpecies("Humanoid");
+    setSpecies(firstSpecies);
     setPicks([]);
     setLvl(5);
-    setRank("soldier");
+    setRank(companion ? "companion" : "soldier");
     setVillain("");
     setProfile("eq");
     setDice({ dexterity: 8, insight: 8, might: 8, will: 8 });
@@ -163,18 +169,19 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
 
   const npc = useMemo(
     () => ({
-      name: name.trim() || "Novo NPC",
+      name: name.trim() || (companion ? "Companheiro" : "Novo NPC"),
       species,
       lvl,
       rank,
       villain: rank.startsWith("champion") ? villain : "",
+      ...(rank === "companion" && { companionlvl: companion?.level || 1, companionpclvl: companion?.pcLevel || 5 }),
       imgurl,
       attributes: dice,
       attacks: [],
       extra: {},
       affinities,
     }),
-    [name, species, lvl, rank, villain, imgurl, dice, affinities]
+    [name, species, lvl, rank, villain, imgurl, dice, affinities, companion?.level, companion?.pcLevel]
   );
 
   const stats = useMemo(() => {
@@ -202,7 +209,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
   const create = async () => {
     setBusy(true);
     try {
-      await onCreate({ ...npc, name: name.trim() || "Novo NPC" });
+      await onCreate({ ...npc, name: name.trim() || (companion ? "Companheiro" : "Novo NPC") });
       reset();
       onOpenChange(false);
     } finally {
@@ -214,7 +221,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Novo NPC</DialogTitle>
+          <DialogTitle>{companion ? "Novo companheiro" : "Novo NPC"}</DialogTitle>
           <DialogDescription>
             Monte a base do NPC seguindo as regras de criação do Livro Básico. Ataques, magias e habilidades você adiciona depois, no editor.
           </DialogDescription>
@@ -234,7 +241,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
 
             <Section n={2} title="Espécie" hint="define afinidades grátis">
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {SPECIES.map((s) => (
+                {SPECIES.filter((s) => !companion || COMPANION_SPECIES.includes(s.id)).map((s) => (
                   <Chip key={s.id} on={species === s.id} onClick={() => chooseSpecies(s.id)} className="text-left">
                     {t(s.label)}
                   </Chip>
@@ -263,7 +270,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
               )}
             </Section>
 
-            <Section n={3} title="Nível e patente">
+            {!companion && <Section n={3} title="Nível e patente">
               <div className="flex flex-wrap gap-1.5">
                 {LEVELS.map((l) => (
                   <Chip key={l} on={lvl === l} onClick={() => setLvl(l)} className="min-w-10 tabular-nums">
@@ -273,13 +280,13 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
               </div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {RANKS.map((r) => (
-                  <Chip key={r.id} on={rank === r.id} onClick={() => setRank(r.id)} className="text-left" title={r.hint}>
+                  <Chip key={r.id} on={rank === r.id} onClick={() => (setRank(r.id), r.id === "companion" && setLvl(5))} className="text-left" title={r.hint}>
                     {t(r.label)}
                   </Chip>
                 ))}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Campeão (N): use o número de personagens jogadores que ele enfrenta. Companheiros e veículos ficam no editor.
+                Campeão (N): use o número de personagens jogadores que ele enfrenta. O companheiro do Andarilho é sempre de nível 5. Veículos ficam no editor.
               </p>
               {rank.startsWith("champion") && (
                 <div className="space-y-1.5">
@@ -295,9 +302,9 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
                   </div>
                 </div>
               )}
-            </Section>
+            </Section>}
 
-            <Section n={4} title="Atributos" hint="escolha um perfil e distribua os dados">
+            <Section n={companion ? 3 : 4} title="Atributos" hint="escolha um perfil e distribua os dados">
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {PROFILES.map((p) => (
                   <Chip key={p.id} on={profile === p.id} onClick={() => chooseProfile(p.id)} className="text-left">
@@ -348,7 +355,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
                 </div>
               )}
               <div className="space-y-0.5 p-3">
-                <p className="truncate font-semibold">{name.trim() || "Novo NPC"}</p>
+                <p className="truncate font-semibold">{name.trim() || (companion ? "Companheiro" : "Novo NPC")}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   Nv. {lvl} · {t(sp?.label || species)} · {t(RANKS.find((r) => r.id === rank)?.label || rank)}
                 </p>
@@ -391,7 +398,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate }) {
             Cancelar
           </Button>
           <Button onClick={create} disabled={busy || pickMissing} title={pickMissing ? "Complete as escolhas da espécie" : undefined}>
-            {busy ? <LoaderCircle className="animate-spin" /> : <Check />} Criar NPC
+            {busy ? <LoaderCircle className="animate-spin" /> : <Check />} {companion ? "Criar e escolher" : "Criar NPC"}
           </Button>
         </DialogFooter>
       </DialogContent>

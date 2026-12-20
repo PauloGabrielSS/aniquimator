@@ -6,6 +6,9 @@ import { NPC_ATTRS, NPC_STATUS, damageAfterAffinity, npcDie } from "./combat";
 import { calcAvailableSkills, calcDamage, calcHP, calcMP, calcMagic, calcPrecision, calcUsedSkills } from "./npcs";
 
 export const COMPANION_CONDS = NPC_STATUS.map(([key, name]) => [key.toLowerCase(), name]);
+/** A habilidade, mesmo numa ficha importada sem a marca `specialSkill`. */
+export const isCompanionSkill = (s) => s?.specialSkill === "Faithful Companion" || ["Faithful Companion", "Companheiro Fiel"].includes(s?.skillName);
+export const COMPANION_SPECIES = ["Beast", "Construct", "Elemental", "Plant"];
 const SPECIES = { Beast: "fera", Construct: "construto", Elemental: "elemental", Plant: "planta" };
 const skillLevel = (player, test) => Math.max(0, ...(player?.classes || []).flatMap((c) => c.skills || []).map((s) => (s && test(s) ? Number(s.currentLvl) || 0 : 0)));
 
@@ -25,7 +28,7 @@ export function companionPerks(player) {
 
 /** Tudo do companheiro, ou null se a ficha não tem um. */
 export function companionOf(player) {
-  const level = skillLevel(player, (s) => s.specialSkill === "Faithful Companion");
+  const level = skillLevel(player, isCompanionSkill);
   const base = (player?.classes || []).find((c) => c.companion)?.companion;
   if (!level || !base) return null;
   const state = player.companionCombat || {};
