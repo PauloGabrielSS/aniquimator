@@ -192,7 +192,7 @@ function Palette({ onClose }: { onClose: () => void }) {
 }
 
 const PAGE_WORDS: Record<string, string> = {
-  "/gm": "viagem masmorra recompensa tesouro jornada ferramentas",
+  "/gm": "mestre roteiro sessao viagem masmorra recompensa tesouro jornada ferramentas",
   "/generate": "itens raros rituais projetos criar",
   "/roller": "rolar rolagem sala",
   "/combat-sim": "encontros iniciativa luta",

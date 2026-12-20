@@ -330,7 +330,7 @@ export default function GmTools() {
   return (
     <Layout>
       <div className="tw">
-        <PageHeader title="Mestre" description="Roteiros de sessão, viagem, masmorras, recompensas e ideias para a mesa. Os textos são resumos; a página indicada leva à regra completa." />
+        <PageHeader title="Preparação" description="Roteiros de sessão, viagem, masmorras, recompensas e ideias para a mesa. Os textos são resumos; a página indicada leva à regra completa." />
         <div className="mb-4"><Pills label="Ferramenta" value={tab} onChange={setTab} options={TABS} /></div>
         {tab === "session" && <SessionPlan />}
         {tab === "travel" && <Travel gm={gm} />}

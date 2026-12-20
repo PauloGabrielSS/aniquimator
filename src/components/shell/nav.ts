@@ -19,7 +19,7 @@ export const NAV: NavItem[] = [
   { to: "/npc-gallery", label: "NPC's", icon: Skull, match: /^\/npc-gallery/, roles: ["master"] },
   { to: "/npc-compedium", label: "Compêndio", icon: BookOpen, match: /^\/npc-compedium/, roles: ["master"] },
   { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/, roles: ["master"] },
-  { to: "/gm", label: "Mestre", icon: Compass, match: /^\/gm/, roles: ["master"] },
+  { to: "/gm", label: "Preparação", icon: Compass, match: /^\/gm/, roles: ["master"] },
   { to: "/generate", label: "Gerador", icon: Sparkles, match: /^\/generate/, roles: BOTH },
   { to: "/roller", label: "Dados", icon: Dices, match: /^\/roller/, roles: BOTH },
 ];

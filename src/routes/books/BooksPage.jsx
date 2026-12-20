@@ -19,7 +19,7 @@ const BOOKS = [
   { id: "techno", title: "Atlas: Techno Fantasia", en: "Techno Fantasy Atlas", uses: ["Dons psíquicos, terioformas e veículos", "Tecnosferas"] },
   { id: "natural", title: "Atlas: Fantasia Natural", en: "Natural Fantasy Atlas", uses: ["Magissementes, culinária e invocações", "Atividades de acampamento e materiais"] },
   { id: "codex", title: "Codex Extra", note: "Só na edição brasileira", uses: ["Cartas mágicas, constelações e transformações"] },
-  { id: "gm", title: "Guia do Mestre", note: "Edição brasileira", uses: ["Perigos, descobertas e masmorras da aba Mestre"] },
+  { id: "gm", title: "Guia do Mestre", note: "Edição brasileira", uses: ["Perigos, descobertas e masmorras da página Preparação"] },
   { id: "playtest", title: "Fabula Ultima Playtest Materials", en: "Versão de 1º de outubro de 2026", note: "Em inglês; regras ainda em teste", playtest: true, uses: [`${SKILL_VARIANTS.length} variantes de habilidades de classe`, `${OPTIONAL_RULES.length} regras opcionais, na aba Mestre`] },
 ];
 

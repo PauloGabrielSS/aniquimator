@@ -41,7 +41,7 @@ O app usa `HashRouter` (endereços como `/#/groups`): recarregar qualquer págin
 | `/groups` | [`Groups.tsx`](../src/routes/groups/Groups.tsx) | Seus grupos, criar e entrar por código |
 | `/groups/:groupId` | [`GroupPage.tsx`](../src/routes/groups/GroupPage.tsx) | Página do grupo: membros, personagens, efeitos, chat, links úteis ([`GroupLinks.tsx`](../src/routes/groups/GroupLinks.tsx)), funções, Discord |
 | `/join/:code` | [`JoinGroup.tsx`](../src/routes/groups/JoinGroup.tsx) | Entrar por link de convite |
-| `/gm` | [`gm.jsx`](../src/routes/gm/gm.jsx) | Ferramentas do mestre: jornada, masmorras, tabelas, materiais (guardado em `gm-tools`) |
+| `/gm` | [`gm.jsx`](../src/routes/gm/gm.jsx) | Preparação, as ferramentas do mestre: jornada, masmorras, tabelas, materiais (guardado em `gm-tools`) |
 | `/generate` | [`generator.jsx`](../src/routes/generator/generator.jsx) | Gerador e laboratório de itens ([`ItemLab.jsx`](../src/components/generator/ItemLab.jsx)) |
 | `/roller` | [`roller.jsx`](../src/routes/roller/roller.jsx) | Volta para a última sala de rolagens ou abre uma nova |
 | `/roller/:scope` | [`roller-scoped.jsx`](../src/routes/roller/roller-scoped.jsx) | Sala de rolagens compartilhada (`rolls`, filtrada por `scope`) e rolagens guardadas (`rolls-prepared`) |
@@ -198,7 +198,7 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 
 ## Roteiro da sessão
 
-[`SessionPlan.jsx`](../src/components/gm/SessionPlan.jsx), na página Mestre e no Painel do grupo. Cada roteiro é um documento `gm-tools` com `kind: "session"` ([`libs/sessionPlan.js`](../src/libs/sessionPlan.js)), que só o dono lê. As cenas guardam **ligações** para NPCs, combate e itens da mesa, não cópias. Um relógio da cena posto na mesa passa a ser o relógio do grupo de mesmo nome e tamanho.
+[`SessionPlan.jsx`](../src/components/gm/SessionPlan.jsx), na página Preparação e no Painel do grupo. Cada roteiro é um documento `gm-tools` com `kind: "session"` ([`libs/sessionPlan.js`](../src/libs/sessionPlan.js)), que só o dono lê. As cenas guardam **ligações** para NPCs, combate e itens da mesa, não cópias. Um relógio da cena posto na mesa passa a ser o relógio do grupo de mesmo nome e tamanho.
 
 ## Tradução
 
