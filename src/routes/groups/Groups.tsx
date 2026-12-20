@@ -23,6 +23,7 @@ import { memberStatus } from "@local-db/presence";
 import { CLOUD_AVAILABLE, setGuestMode } from "@local-db/config";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
+import { useRole } from "@/lib/role";
 import GroupForm, { type GroupFields } from "./GroupForm";
 
 type Group = ReturnType<typeof useGroups>["groups"][number];
@@ -145,6 +146,10 @@ export function JoinByCodeDialog({ open, onOpenChange }: { open: boolean; onOpen
 export default function Groups() {
   const navigate = useNavigate();
   const { groups, loaded, error, reload } = useGroups();
+  const role = useRole();
+  // Com os dois tipos de grupo, separa; o do modo atual vem primeiro.
+  const split: [string, Group[]][] = [["Você é o mestre", groups.filter((g) => g.isOwner)], ["Você joga", groups.filter((g) => !g.isOwner)]];
+  const sections = (role === "master" ? split : split.reverse()).filter(([, list]) => list.length);
   const [creating, setCreating] = React.useState(false);
   const [joining, setJoining] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -231,9 +236,16 @@ export default function Groups() {
           />
         )}
         {loaded && groups.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {groups.map((g, i) => (
-              <GroupCard key={g.id} group={g} index={i} />
+          <div className="space-y-8">
+            {sections.map(([title, list]) => (
+              <section key={title} className="flex flex-col gap-3">
+                {sections.length > 1 && <h2 className="m-0 text-base font-semibold">{title}</h2>}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {list.map((g, i) => (
+                    <GroupCard key={g.id} group={g} index={i} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}

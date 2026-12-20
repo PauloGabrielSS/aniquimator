@@ -377,10 +377,11 @@ function GroupScreen() {
   const { group, loaded, error, reload } = useGroup(groupId);
   useGroupTheme(group?.theme);
   const [params, setParams] = useSearchParams();
-  const asked = params.get("aba") || "mesa";
   const view = !!usePlayerView();
-  const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== "mesa" && { aba: next }) } as any, { replace: true }), [setParams, view]);
-  const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== "mesa" && { aba: asked }) } as any, { replace: true });
+  const base = group?.isOwner && !view ? "painel" : "mesa"; // sem ?aba=, o mestre cai no Painel
+  const asked = params.get("aba") || base;
+  const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== base && { aba: next }) } as any, { replace: true }), [setParams, view, base]);
+  const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== base && { aba: asked }) } as any, { replace: true });
   const exitView = () => setView(false);
   const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
@@ -425,8 +426,8 @@ function GroupScreen() {
     if (gone) closeCharTab(tabKey("group", groupId));
     if (!group?.id) return;
     openCharTab({ type: "group", id: group.id, name: group.name, img: group.image || "" });
-    setCharTabSection(tabKey("group", group.id), asked === "mesa" ? 0 : asked);
-  }, [gone, groupId, group?.id, group?.name, group?.image, asked, view]);
+    setCharTabSection(tabKey("group", group.id), asked === base ? 0 : asked);
+  }, [gone, groupId, group?.id, group?.name, group?.image, asked, base, view]);
 
   if (!GROUPS_AVAILABLE) return <Navigate to="/groups" replace />;
 

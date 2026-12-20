@@ -1,21 +1,10 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
-import { Compass,
-  ArrowLeft,
-  Menu,
-  UsersRound,
-  UserRound,
-  Skull,
-  BookOpen,
-  Swords,
-  Sparkles,
-  Dices,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, ChevronDown, Menu, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CLOUD_AVAILABLE, GUEST } from "@local-db/config";
+import { GUEST } from "@local-db/config";
 import ThemePanel from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
 import { TableButton } from "@/components/table/TableLive";
@@ -23,28 +12,12 @@ import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useRole } from "@/lib/role";
 import { openMenu } from "./MainMenu";
+import { navAt, navFor } from "./nav";
+import RoleSwitch from "./RoleSwitch";
 import { openSearch, SEARCH_KEYS } from "./CommandPalette";
-
-export interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ElementType;
-  match: RegExp;
-}
-
-export const NAV: NavItem[] = [
-  { to: "/pc-gallery", label: "Personagens", icon: UserRound, match: /^\/(pc-gallery|character-sheet)/ },
-  ...(CLOUD_AVAILABLE
-    ? [{ to: "/groups", label: "Grupos", icon: UsersRound, match: /^\/(groups|join)/ }]
-    : []),
-  { to: "/npc-gallery", label: "NPC's", icon: Skull, match: /^\/npc-gallery/ },
-  { to: "/npc-compedium", label: "Compêndio", icon: BookOpen, match: /^\/npc-compedium/ },
-  { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/ },
-  { to: "/gm", label: "Mestre", icon: Compass, match: /^\/gm/ },
-  { to: "/generate", label: "Gerador", icon: Sparkles, match: /^\/generate/ },
-  { to: "/roller", label: "Dados", icon: Dices, match: /^\/roller/ },
-];
 
 /** `mark`: só o emblema, para dar lugar às abas abertas. */
 export function Brand({ mark }: { mark?: boolean }) {
@@ -68,7 +41,10 @@ export interface TopBarProps {
 
 export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps) {
   const { pathname } = useLocation();
-  const active = NAV.find((n) => n.match.test(pathname))?.to;
+  const active = navAt(pathname);
+  const { main, more } = navFor(useRole());
+  const elsewhere = more.find((n) => n.to === active); // a página aberta é do outro modo
+  const [moreOpen, setMoreOpen] = React.useState(false);
 
   return (
     <header
@@ -91,7 +67,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
         ) : null}
 
         <nav className={cn("ml-4 hidden items-center gap-0.5", !extra && "xl:flex")} aria-label="Principal">
-          {NAV.map((item) => {
+          {main.map((item) => {
             const isActive = active === item.to;
             return (
               <Link
@@ -115,6 +91,21 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
               </Link>
             );
           })}
+          <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+            <PopoverTrigger asChild>
+              <button type="button" className={cn("flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", elsewhere ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {elsewhere ? elsewhere.label : "Mais"} <ChevronDown className={cn("size-3.5 transition-transform", moreOpen && "rotate-180")} />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="tw z-[1200] w-60 p-2">
+              <RoleSwitch className="mb-2 flex w-full" />
+              {more.map((item) => (
+                <Link key={item.to} to={item.to} onClick={() => setMoreOpen(false)} aria-current={active === item.to ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", active === item.to ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                  <item.icon className="size-4" /> {item.label}
+                </Link>
+              ))}
+            </PopoverContent>
+          </Popover>
         </nav>
 
         <div className={cn("flex items-center gap-1", !extra && "ml-auto")}>

@@ -71,7 +71,8 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 ### Shell
 
 - [`Layout.tsx`](../src/components/Layout.tsx) envolve as páginas: a barra do topo, as abas abertas ([`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx)) e os mini chats ([`ChatDock.tsx`](../src/components/shell/ChatDock.tsx)).
-- [`TopBar.tsx`](../src/components/shell/TopBar.tsx) tem o menu de navegação (`NAV`), o indicador de salvamento, o painel de tema, o sino de avisos e o menu da conta.
+- [`TopBar.tsx`](../src/components/shell/TopBar.tsx) tem o menu de navegação, o indicador de salvamento, o painel de tema, o sino de avisos e o menu da conta.
+- **Modos Jogador e Mestre** ([`lib/role.ts`](../src/lib/role.ts), [`RoleSwitch.tsx`](../src/components/shell/RoleSwitch.tsx)): os itens do menu ficam em [`nav.ts`](../src/components/shell/nav.ts), com os modos em `roles`. O que é do outro modo vai para "Mais"; nada é bloqueado. O modo também ordena a busca e a lista de grupos. Quem é mestre de algum grupo começa em Mestre; depois vale a última escolha, guardada por conta no navegador. Abrir uma página não troca o modo.
 - [`MainMenu.tsx`](../src/components/shell/MainMenu.tsx) é a janela lateral do botão Menu. Fica montada uma vez em `index.jsx`, fora das páginas: a barra do topo é refeita a cada troca de página e cortaria a animação de fechar. `openMenu()` abre.
 - [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: perfil, exportar/importar backup, Google Drive, configurações do app de computador e sair.
 - [`CommandPalette.tsx`](../src/components/shell/CommandPalette.tsx): busca rápida (`Ctrl+K`) por páginas, fichas e NPCs.

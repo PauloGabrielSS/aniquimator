@@ -2,9 +2,11 @@ import * as React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { desktop, isWindows } from "@/lib/desktop";
-import { MonitorDown, ArrowRight, Plus, UsersRound } from "lucide-react";
+import { ChevronDown, MonitorDown, ArrowRight, Plus, UsersRound } from "lucide-react";
 import Layout from "../components/Layout";
-import { NAV } from "../components/shell/TopBar";
+import { navFor } from "../components/shell/nav";
+import RoleSwitch from "../components/shell/RoleSwitch";
+import { useRole } from "@/lib/role";
 import { Button } from "../components/ui/button";
 import { getCurrentUser } from "@local-db/auth";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
@@ -87,6 +89,9 @@ function GroupsStrip() {
 
 export default function Home() {
   const { t } = useTranslate();
+  const role = useRole();
+  const { main, more } = navFor(role);
+  const [showMore, setShowMore] = React.useState(false);
   const user = getCurrentUser() as { displayName?: string } | null;
   const firstName = (user?.displayName || "").split(/[\s@]/)[0];
 
@@ -111,9 +116,12 @@ export default function Home() {
         {GROUPS_AVAILABLE && <GroupsStrip />}
 
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-foreground">Ferramentas</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Ferramentas</h2>
+            <RoleSwitch />
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {NAV.map((item, i) => (
+            {[...main, ...(showMore ? more : [])].map((item, i) => (
               <motion.div
                 key={item.to}
                 initial={{ opacity: 0, y: 8 }}
@@ -139,6 +147,9 @@ export default function Home() {
               </motion.div>
             ))}
           </div>
+          <Button size="sm" variant="ghost" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>
+            <ChevronDown className={showMore ? "rotate-180 transition-transform" : "transition-transform"} /> {showMore ? "Mostrar menos" : `Mais: ${more.map((x) => x.label).join(", ")}`}
+          </Button>
         </section>
 
         {isWindows && !desktop && (

@@ -1,11 +1,14 @@
 import { playSfx } from "@/lib/sfx";
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { openSearch } from "./CommandPalette";
-import { Brand, NAV } from "./TopBar";
+import { useRole } from "@/lib/role";
+import { navAt, navFor, type NavItem } from "./nav";
+import RoleSwitch from "./RoleSwitch";
+import { Brand } from "./TopBar";
 
 const listeners = new Set<() => void>();
 /** Abre o menu lateral (botão ☰ da barra do topo). */
@@ -19,9 +22,12 @@ export default function MainMenu() {
   const { pathname } = useLocation();
   const [open, setOpen] = React.useState(false);
   const back = React.useRef<HTMLElement | null>(null);
-  const active = NAV.find((n) => n.match.test(pathname))?.to;
+  const active = navAt(pathname);
+  const { main, more } = navFor(useRole());
+  const [showMore, setMore] = React.useState(false);
   React.useEffect(() => {
     const show = () => {
+      setMore(false);
       back.current = document.activeElement as HTMLElement | null;
       setOpen(true);
       playSfx("tap");
@@ -30,6 +36,21 @@ export default function MainMenu() {
     return () => void listeners.delete(show);
   }, []);
   React.useEffect(() => setOpen(false), [pathname]);
+  const link = (item: NavItem) => (
+    <Link
+      key={item.to}
+      to={item.to}
+      onClick={() => setOpen(false)}
+      aria-current={active === item.to ? "page" : undefined}
+      className={cn(
+        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+        active === item.to ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+      )}
+    >
+      <item.icon className="size-4" />
+      {item.label}
+    </Link>
+  );
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent
@@ -49,6 +70,7 @@ export default function MainMenu() {
           </SheetTitle>
         </SheetHeader>
         <nav className="flex flex-col gap-0.5 overflow-y-auto p-2" aria-label="Principal">
+          <RoleSwitch className="mb-2 flex" />
           <button
             type="button"
             onClick={() => {
@@ -59,21 +81,11 @@ export default function MainMenu() {
           >
             <Search className="size-4" /> Buscar
           </button>
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setOpen(false)}
-              aria-current={active === item.to ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                active === item.to ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              <item.icon className="size-4" />
-              {item.label}
-            </Link>
-          ))}
+          {main.map(link)}
+          <button type="button" aria-expanded={showMore} onClick={() => setMore(!showMore)} className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <ChevronDown className={cn("size-4 transition-transform", showMore && "rotate-180")} /> Mais
+          </button>
+          {showMore && more.map(link)}
         </nav>
       </SheetContent>
     </Sheet>

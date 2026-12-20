@@ -10,7 +10,8 @@ import { getCurrentUser } from "@local-db/auth";
 import { useGroups } from "@local-db/groups";
 import { tabPath, useCharTabs } from "@/libs/charTabs";
 import { useTranslate } from "@/translation/translate";
-import { NAV } from "./TopBar";
+import { useRole } from "@/lib/role";
+import { navFor } from "./nav";
 
 const listeners = new Set<() => void>();
 /** Abre a busca rápida (também por Ctrl+K). */
@@ -62,6 +63,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const [encs] = useCollectionData(React.useMemo(() => mine("encounters"), [mine]), { idField: "id" }) as any[];
   const { groups } = useGroups() as { groups: any[] };
   const tabs = useCharTabs() as any[];
+  const role = useRole();
   const [text, setText] = React.useState("");
   const [at, setAt] = React.useState(0);
   const list = React.useRef<HTMLDivElement>(null);
@@ -74,19 +76,22 @@ function Palette({ onClose }: { onClose: () => void }) {
     });
     // Dos outros jogadores, só as fichas que o mestre pode abrir.
     const table = groups.filter((g) => g.isOwner).flatMap((g) => (g.characters || []).filter((c: any) => !own.has(c.id)).map((c: any) => pc(c, `Grupo ${g.name}`)));
-    return [
-      ...(pcs || []).map((c: any) => pc(c, `Nível ${c.lvl ?? 5}`)),
-      ...[...new Map(table.map((x) => [x.key, x])).values()],
+    const heroes = [...(pcs || []).map((c: any) => pc(c, `Nível ${c.lvl ?? 5}`)), ...new Map(table.map((x) => [x.key, x])).values()];
+    const prep = [
       ...(npcs || []).map((n: any): Item => ({
         key: `npc:${n.id}`, section: "NPCs", label: n.name || "Sem nome", hint: [`Nível ${n.lvl ?? 5}`, t(n.species || "")].filter(Boolean).join(" · "), to: `/npc-gallery/${n.id}`, icon: Skull, img: n.imgurl,
         extra: [t(n.rank || ""), n.traits, n.folder, ...(n.tags || []).map((x: any) => x?.name)].join(" "),
       })),
       ...(encs || []).map((e: any): Item => ({ key: `combat:${e.id}`, section: "Combates", label: e.name || "Encontro sem nome", hint: e.live ? "Aberto para a mesa" : `Rodada ${e.round || 1}`, to: `/combat-sim/${e.id}`, icon: Swords })),
+    ];
+    const nav = navFor(role);
+    return [
+      ...(role === "master" ? [...prep, ...heroes] : [...heroes, ...prep]), // com a mesma pontuação, vem primeiro o do modo atual
       ...groups.map((g): Item => ({ key: `group:${g.id}`, section: "Grupos", label: g.name, hint: g.isOwner ? "Você é o mestre" : "Jogador", to: `/groups/${g.id}`, icon: UsersRound, img: g.image })),
-      ...NAV.map((n): Item => ({ key: n.to, section: "Páginas", label: n.label, to: n.to, icon: n.icon, extra: PAGE_WORDS[n.to] })),
+      ...[...nav.main, ...nav.more].map((n): Item => ({ key: n.to, section: "Páginas", label: n.label, to: n.to, icon: n.icon, extra: PAGE_WORDS[n.to] })),
       { key: "/books", section: "Páginas", label: "Livros de referência", to: "/books", icon: BookOpenText, extra: "fontes creditos codex atlas basico playtest" } as Item,
     ];
-  }, [pcs, npcs, encs, groups, t]);
+  }, [pcs, npcs, encs, groups, role, t]);
 
   const found = React.useMemo(() => {
     if (text.trim()) {
