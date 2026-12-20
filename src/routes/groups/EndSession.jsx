@@ -12,6 +12,10 @@ import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { listJournal, markMoment, rewardsSince, saveEntry, updateGroup } from "@local-db/groups";
+import { MomentInfo } from "@/components/shell/MomentAsk";
+import { momentDetails } from "../../libs/momentDetails";
+import { applyMoment } from "../../libs/moments";
+import { useTranslate } from "../../translation/translate";
 import { ruleOn } from "../../libs/tableRules";
 import { sessionExp, spentSince } from "../../libs/fabula";
 import { sessionSummary, summarySince } from "../../libs/sessionSummary";
@@ -42,6 +46,7 @@ function Vote({ title, list, value, last, other, onChange }) {
 
 /** Fim da sessão para a mesa: soma os pontos gastos, entrega a EXP e guarda o resumo. */
 export default function EndSession({ open, onClose, group, characters }) {
+  const { t } = useTranslate();
   const [user] = useAuthState(auth);
   const since = Number(group.moments?.session) || 0;
   const [encounters = []] = useCollectionData(useMemo(() => (open && user ? query(collection(firestore, "encounters"), where("uid", "==", user.uid)) : null), [open, user]), { idField: "id" });
@@ -66,7 +71,7 @@ export default function EndSession({ open, onClose, group, characters }) {
     rewardsSince(group.id, summarySince(since)).then(setRewards, () => {});
     setKeep(true);
     setTitle("Sessão");
-    listJournal(group.id).then((l) => setTitle((t) => (t === "Sessão" ? `Sessão ${l.filter((e) => e.kind === "session").length + 1}` : t)), () => {});
+    listJournal(group.id).then((l) => setTitle((was) => (was === "Sessão" ? `Sessão ${l.filter((e) => e.kind === "session").length + 1}` : was)), () => {});
   }, [open, group.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!f) return null;
   const here = list.filter((c) => !f.away.includes(c.id));
@@ -126,7 +131,7 @@ export default function EndSession({ open, onClose, group, characters }) {
       <DialogContent className="tw max-h-[92vh] gap-3 overflow-y-auto sm:max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><CalendarCheck className="size-5 text-primary" /> Fim da sessão</DialogTitle>
-          <DialogDescription>Encerra a cena, libera as habilidades de uma vez por sessão e entrega a EXP nas fichas.</DialogDescription>
+          <DialogDescription>Encerra a cena, libera as habilidades de uma vez por sessão e entrega a EXP. Cada jogador confirma na própria ficha.</DialogDescription>
         </DialogHeader>
         <section className="divide-y rounded-xl border">
           <Line label="EXP da sessão" hint="O livro dá 5"><Stepper className="w-28 shrink-0" label="EXP da sessão" value={f.base} min={0} max={20} onChange={(base) => set({ base })} /></Line>
@@ -165,6 +170,12 @@ export default function EndSession({ open, onClose, group, characters }) {
               })}
             </ul>
           </section>
+        )}
+        {here.length > 0 && (
+          <MomentInfo people={here.map((c) => {
+            const done = applyMoment(c, "session");
+            return { id: c.id, name: c.name, sections: momentDetails(c, "session", { t, effects: (group.effects || []).filter((e) => e.targetId === c.id), after: { ...done, info: { ...done.info, exp: (Number(c.info?.exp) || 0) + expOf(c) } } }) };
+          })} />
         )}
         <section className="space-y-2">
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">Guardar resumo no diário <Switch checked={keep} onCheckedChange={setKeep} aria-label="Guardar resumo no diário" /></label>

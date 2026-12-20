@@ -1,0 +1,270 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Check, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/shell/PageHeader";
+import { toast } from "@/components/shell/toast";
+import { cn } from "@/lib/utils";
+import { auth, firestore } from "@/firebase";
+import { collection, query, where } from "@local-db/firestore";
+import { useCollectionData } from "@local-db/hooks-firestore";
+import { useAuthState } from "@local-db/hooks-auth";
+import { addGroupNpcs, removeGroupNpc, setGroupNpc } from "@local-db/groups";
+import { Pills, norm } from "../../components/player/informations/QuirkPicker";
+import { NPC_STATUS, npcName } from "../../libs/groupNpcs";
+import { globalConfirm } from "../../utility/globalConfirm";
+
+const STATUS = Object.entries(NPC_STATUS);
+
+function Portrait({ n, className }) {
+  const gray = n.status === "dead" ? "grayscale" : n.status === "missing" ? "opacity-60" : "";
+  return n.img ? <img src={n.img} alt="" loading="lazy" className={cn("shrink-0 rounded-xl object-cover", gray, className)} /> : <span className={cn("grid shrink-0 place-items-center rounded-xl bg-muted text-xl font-bold text-muted-foreground", className)}>{npcName(n).slice(0, 1).toUpperCase()}</span>;
+}
+
+/** Escolher das fichas do mestre ou criar só com o nome. */
+function AddDialog({ group, open, onClose }) {
+  const [user] = useAuthState(auth);
+  const [docs = [], loading] = useCollectionData(useMemo(() => (open && user ? query(collection(firestore, "npc-personal"), where("uid", "==", user.uid)) : null), [open, user?.uid]), { idField: "id" }); // eslint-disable-line react-hooks/exhaustive-deps
+  const [q, setQ] = useState("");
+  const [ids, setIds] = useState([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setQ("");
+    setIds([]);
+  }, [open]);
+  const here = new Set(group.npcs.map((n) => n.npcId));
+  const free = (docs || []).filter((n) => !here.has(n.id));
+  const list = free.filter((n) => norm(n.name).includes(norm(q.trim()))).sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
+  const add = async (body, text) => {
+    setBusy(true);
+    try {
+      await addGroupNpcs(group.id, body);
+      toast.success(text);
+      onClose();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const name = q.trim();
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && !busy && onClose()}>
+      <DialogContent className="tw flex max-h-[88vh] flex-col gap-3 sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Adicionar NPCs</DialogTitle>
+          <DialogDescription>Eles entram ocultos. Você decide depois quando mostrar cada um.</DialogDescription>
+        </DialogHeader>
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} maxLength={80} aria-label="Buscar ou dar nome" placeholder="Buscar nos seus NPCs ou escrever um nome" onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        </label>
+        <ul className="m-0 flex min-h-32 flex-1 flex-col gap-1 overflow-y-auto p-0">
+          {list.map((n) => {
+            const on = ids.includes(n.id);
+            return (
+              <li key={n.id} className="list-none">
+                <button type="button" aria-pressed={on} onClick={() => setIds(on ? ids.filter((x) => x !== n.id) : [...ids, n.id])} className={cn("flex min-h-12 w-full items-center gap-2.5 rounded-xl border p-1.5 pr-3 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/10" : "hover:bg-muted")}>
+                  <Portrait n={{ name: n.name || "Sem nome", img: n.imgurl }} className="size-10 rounded-lg text-sm" />
+                  <span className="min-w-0 flex-1 break-words font-medium">{n.name || "Sem nome"} <span className="text-xs font-normal text-muted-foreground">Nv. {n.lvl ?? 5}</span></span>
+                  {on && <Check className="size-4 shrink-0 text-primary" />}
+                </button>
+              </li>
+            );
+          })}
+          {!list.length && !loading && <li className="list-none px-3 py-6 text-center text-sm text-muted-foreground">{name ? "Nenhuma ficha sua com esse nome." : free.length ? "" : "Todos os seus NPCs já estão aqui. Escreva um nome para criar um sem ficha."}</li>}
+        </ul>
+        <DialogFooter className="gap-2">
+          {name && <Button variant="outline" disabled={busy} className="min-w-0 sm:mr-auto" onClick={() => add({ name }, `${name} entrou no grupo, oculto`)}><Plus /> <span className="truncate">“{name}”, sem ficha</span></Button>}
+          <Button disabled={busy || !ids.length} onClick={() => add({ npcIds: ids }, ids.length === 1 ? "NPC adicionado, oculto" : `${ids.length} NPCs adicionados, ocultos`)}>{busy ? "Adicionando…" : ids.length ? `Adicionar ${ids.length}` : "Adicionar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** O que a mesa lê sobre o NPC. */
+function EditDialog({ group, npc, onClose }) {
+  const [f, setF] = useState({ name: "", alias: "", note: "" });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (npc) setF({ name: npc.name, alias: npc.alias || "", note: npc.note || "" });
+  }, [npc?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await setGroupNpc(group.id, npc.id, f);
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={!!npc} onOpenChange={(v) => !v && !busy && onClose()}>
+      <DialogContent className="tw sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="break-words pr-6">{npc?.name}</DialogTitle>
+          <DialogDescription>{npc?.shown ? "Os jogadores veem isto agora." : "Os jogadores só veem isto quando você mostrar o NPC."}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={save} className="flex flex-col gap-3">
+          {!npc?.npcId && <label className="block space-y-1 text-sm font-medium">Nome<Input required value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
+          <label className="block space-y-1 text-sm font-medium">Nome para os jogadores<Input value={f.alias} maxLength={80} placeholder={npc?.name} onChange={(e) => setF({ ...f, alias: e.target.value })} /><span className="block text-xs font-normal text-muted-foreground">Use para esconder quem ele é. Vazio: aparece o nome de verdade.</span></label>
+          <label className="block space-y-1 text-sm font-medium">O que a mesa sabe<Textarea rows={3} value={f.note} maxLength={400} placeholder="Dono da taverna. Deve um favor ao grupo." onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+          <DialogFooter><Button type="submit" disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Mostrar sempre passa por aqui: depois que a mesa viu, não dá para desver. */
+function ShowDialog({ group, npc, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const show = async () => {
+    setBusy(true);
+    try {
+      await setGroupNpc(group.id, npc.id, { shown: true });
+      toast.success(`Os jogadores já veem ${npcName(npc)}`);
+      onClose();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={!!npc} onOpenChange={(v) => !v && !busy && onClose()}>
+      <DialogContent className="tw sm:max-w-sm">
+        {npc && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Mostrar aos jogadores?</DialogTitle>
+              <DialogDescription>Todos no grupo recebem um aviso e veem exatamente isto. A ficha do NPC continua só sua.</DialogDescription>
+            </DialogHeader>
+            <div className="flex items-start gap-3 rounded-xl border bg-muted/40 p-3">
+              <Portrait n={npc} className="size-16" />
+              <div className="min-w-0">
+                <p className="m-0 break-words text-sm font-semibold">{npcName(npc)}</p>
+                <p className={cn("m-0 text-xs font-medium", NPC_STATUS[npc.status].tone)}>{NPC_STATUS[npc.status].label}</p>
+                {npc.note && <p className="m-0 mt-1 whitespace-pre-line break-words text-xs text-muted-foreground">{npc.note}</p>}
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="ghost" disabled={busy} onClick={onClose}>Deixar oculto</Button>
+              <Button disabled={busy} onClick={show}><Eye /> {busy ? "Mostrando…" : "Mostrar"}</Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const master = group.isOwner;
+  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
+  const run = async (p, text) => {
+    setBusy(true);
+    await p.then(() => text && toast.success(text), (e) => toast.error(e.message));
+    setBusy(false);
+  };
+  const remove = async () => {
+    if (await globalConfirm(`Tirar ${n.name} do grupo? ${n.npcId ? "A ficha continua nos seus NPCs." : "Ele não tem ficha: o que você escreveu aqui se perde."}`)) run(removeGroupNpc(group.id, n.id), `${n.name} saiu do grupo`);
+  };
+  return (
+    <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", master && !n.shown && "border-dashed")}>
+      <div className="flex items-start gap-3">
+        <Portrait n={n} className="size-16" />
+        <div className="min-w-0 flex-1">
+          <h3 className={cn("m-0 break-words text-sm font-semibold leading-tight", n.status === "dead" && "text-muted-foreground line-through decoration-1")}>{n.name}</h3>
+          {n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
+          {!master && <p className={cn("m-0 mt-0.5 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>}
+          {n.note && <p className="m-0 mt-1 whitespace-pre-line break-words text-xs text-muted-foreground">{n.note}</p>}
+          {master && n.gone && <p className="m-0 mt-1 text-xs text-amber-700 dark:text-amber-300">A ficha deste NPC foi excluída.</p>}
+        </div>
+        {master && (
+          <span className="-mr-1 -mt-1 flex shrink-0">
+            {n.npcId && !n.gone && <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${n.name}`} onClick={() => navigate(`/npc-gallery/${n.npcId}`)}><ExternalLink /></Button>}
+            <Button size="icon-sm" variant="ghost" title="Nome e descrição" aria-label={`Editar ${n.name}`} onClick={onEdit}><Pencil /></Button>
+            <Button size="icon-sm" variant="ghost" title="Tirar do grupo" className="hover:text-destructive" disabled={busy} aria-label={`Tirar ${n.name} do grupo`} onClick={remove}><Trash2 /></Button>
+          </span>
+        )}
+      </div>
+      {effects.length > 0 && (
+        <ul aria-label={`Efeitos em ${n.name}`} className="m-0 flex flex-wrap gap-1 p-0">
+          {effects.map((e) => {
+            const can = master || e.fromUid === me;
+            const body = <><Sparkles className="size-3 shrink-0" /> <span className="truncate">{e.title}</span></>;
+            const cls = "inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[11px] font-medium text-violet-700 dark:text-violet-300";
+            const title = [`De ${e.fromName}`, e.duration, e.text].filter(Boolean).join("\n");
+            return <li key={e.id} className="max-w-full list-none">{can ? <button type="button" title={`${title}\nToque para remover`} aria-label={`Remover ${e.title} de ${n.name}`} onClick={() => onRemoveEffect(e)} className={cn(cls, "hover:bg-violet-500/20")}>{body}</button> : <span title={title} className={cls}>{body}</span>}</li>;
+          })}
+        </ul>
+      )}
+      {master && (
+        <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+          <div role="group" aria-label={`Situação de ${n.name}`} className="flex flex-1 gap-1">
+            {STATUS.map(([k, s]) => <button key={k} type="button" aria-pressed={n.status === k} disabled={busy} title={s.label} onClick={() => n.status !== k && run(setGroupNpc(group.id, n.id, { status: k }))} className={cn("flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", n.status === k ? s.on : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><s.icon className="size-3.5" /> <span className={n.status === k ? "" : "sr-only"}>{s.label}</span></button>)}
+          </div>
+          <Button size="sm" variant={n.shown ? "outline" : "default"} disabled={busy} onClick={() => (n.shown ? run(setGroupNpc(group.id, n.id, { shown: false }), `${n.name} está oculto`) : onShow())}>{n.shown ? <><EyeOff /> Ocultar</> : <><Eye /> Mostrar</>}</Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** NPCs da mesa: o mestre põe, diz como estão e escolhe quem os jogadores conhecem. */
+export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
+  const group = useMemo(() => ({ ...g, npcs: g.npcs || [] }), [g]);
+  const master = group.isOwner;
+  const [adding, setAdding] = useState(false);
+  const [showing, setShowing] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [q, setQ] = useState("");
+  const all = group.npcs;
+  const is = { all: () => true, hidden: (n) => !n.shown, ...Object.fromEntries(STATUS.map(([k]) => [k, (n) => n.status === k])) };
+  const options = [["all", "Todos"], ...STATUS.map(([k, s]) => [k, s.label]), ...(master ? [["hidden", "Ocultos"]] : [])].map(([k, label]) => [k, label, all.filter(is[k]).length]).filter(([k, , n]) => k === "all" || n || k === filter);
+  const list = all.filter(is[filter] || is.all).filter((n) => norm(`${n.name} ${n.alias || ""}`).includes(norm(q.trim()))).sort((a, b) => npcName(a).localeCompare(npcName(b), "pt-BR"));
+  const byId = (id) => all.find((n) => n.id === id) || null;
+  return (
+    <div className="flex flex-col gap-4">
+      {all.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {master && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>}
+          <Pills label="Situação" value={filter} onChange={setFilter} options={options.map(([k, label, n]) => [k, `${label} ${n}`])} />
+          {all.length > 6 && (
+            <label className="relative block min-w-44 flex-1 sm:max-w-64">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={q} aria-label="Buscar NPC" placeholder="Buscar" onChange={(e) => setQ(e.target.value)} className="h-9 pl-8" />
+            </label>
+          )}
+        </div>
+      )}
+      {all.length ? (
+        <ul className="m-0 grid items-stretch gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((n) => <NpcItem key={n.id} n={n} group={group} me={me} effects={(group.effects || []).filter((e) => e.targetId === n.id)} onShow={() => setShowing(n.id)} onEdit={() => setEditing(n.id)} onRemoveEffect={onRemoveEffect} />)}
+          {!list.length && <li className="col-span-full list-none py-8 text-center text-sm text-muted-foreground">Nenhum NPC com esse filtro.</li>}
+        </ul>
+      ) : (
+        <EmptyState icon={VenetianMask} title={master ? "Quem a mesa já conheceu?" : "Nenhum NPC ainda"} description={master ? "Adicione seus NPCs e marque se estão vivos, mortos ou desaparecidos. Só você vê, até mostrar." : "Os NPCs que o mestre mostrar aparecem aqui."} action={master && <Button onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>} />
+      )}
+      {master && (
+        <>
+          <AddDialog group={group} open={adding} onClose={() => setAdding(false)} />
+          <ShowDialog group={group} npc={byId(showing)} onClose={() => setShowing(null)} />
+          <EditDialog group={group} npc={byId(editing)} onClose={() => setEditing(null)} />
+        </>
+      )}
+    </div>
+  );
+}

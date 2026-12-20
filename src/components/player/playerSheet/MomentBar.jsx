@@ -7,6 +7,9 @@ import IconReveal from "./IconReveal";
 import { openGroupCheck } from "@local-db/checks";
 import { MOMENTS, applyMoment, endsAt, followGroups, momentSummary, undoMoment } from "../../../libs/moments";
 import { sessionExp } from "../../../libs/fabula";
+import { momentDetails } from "../../../libs/momentDetails";
+import { askMoment } from "@/components/shell/MomentAsk";
+import { useTranslate } from "../../../translation/translate";
 
 const BUTTONS = [
   ["turn", TimerReset, "Começou o seu turno: libera as habilidades de uma vez por turno ou rodada e encerra danças e efeitos até o seu próximo turno."],
@@ -15,12 +18,25 @@ const BUTTONS = [
   ["session", CalendarCheck, "Encerra a cena, libera as habilidades de uma vez por sessão e zera a conta de Pontos de Fabula gastos. Em grupo, o mestre encerra por todos e entrega a EXP."],
 ];
 
+const ASK = {
+  scene: ["scene", "Encerrar a cena?", "As habilidades de uma vez por cena voltam, e acaba o que durava até o fim dela. Vale só para esta ficha.", "Encerrar cena"],
+  rest: ["rest", "Descansar?", "PV e PM ficam cheios, as condições acabam e a cena é encerrada. Os PI não voltam. Vale só para esta ficha.", "Descansar"],
+  session: ["session", "Encerrar a sessão?", "A cena é encerrada e as habilidades de uma vez por sessão voltam. Vale só para esta ficha.", "Encerrar sessão"],
+};
+
 /** Botões de turno, cena, descanso e sessão, com resumo do que mudou e Desfazer. */
 export default function MomentBar({ player, setPlayer, effects = [], simulation, onSimulation, onlySimulation }) {
   const [last, setLast] = useState(null); // { kind, before, text }
   const { groups } = useGroups();
   const table = (groups || []).find((g) => (player.groups || []).includes(g.id) && groupAllows(g, "groupChecks"));
+  const { t } = useTranslate();
   const run = async (kind) => {
+    // O turno passa o tempo todo: vai direto, com Desfazer. O resto pede confirmação.
+    if (kind !== "turn") {
+      const [icon, title, text, confirm] = ASK[kind];
+      const people = [{ id: player.id, sections: momentDetails(player, kind, { t, effects: simulation ? [] : effects }) }];
+      if (!(await askMoment({ icon, title, text, confirm, people }))) return;
+    }
     const after = applyMoment(player, kind);
     const parts = momentSummary(player, after);
     setPlayer((p) => applyMoment(p, kind));
@@ -80,23 +96,49 @@ export default function MomentBar({ player, setPlayer, effects = [], simulation,
   );
 }
 
-/** Aplica na ficha aberta do dono os momentos que o mestre marcou no grupo. */
+const MARKED = { scene: "o fim da cena", rest: "um descanso", session: "o fim da sessão" };
+const both = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
+
+/**
+ * Momentos que o mestre marcou no grupo: a ficha aberta do dono pergunta antes de
+ * mudar. "Agora não" deixa pendente, e a pergunta volta ao abrir a ficha de novo.
+ * Esperar não estraga nada: o que foi usado depois da marcação continua valendo.
+ */
 export function useGroupMoments(player, setPlayer, enabled, groups) {
-  const told = useRef("");
+  const asked = useRef("");
+  const { t } = useTranslate();
+  const latest = useRef(null);
+  latest.current = { groups, enabled };
   useEffect(() => {
     if (!enabled || !player?.id) return;
     const r = followGroups(player, groups);
     if (!r) return;
-    setPlayer((p) => followGroups(p, groups)?.next || p);
-    const sig = JSON.stringify(r.next.momentsDone);
-    if ((r.kinds.length || r.exp) && told.current !== sig) {
-      told.current = sig;
-      const parts = momentSummary(player, r.next);
-      if (r.exp) {
-        const total = Number(r.next.info?.exp) || 0;
-        const marked = r.kinds.includes("session") ? "Fim da sessão: " : "";
-        toast(`${marked}${player.name || "Personagem"} ganhou ${r.exp} EXP (total ${total}).${total >= 10 && player.lvl < 50 ? " Já dá para subir de nível em Informações." : ""}${parts.length ? ` Também: ${parts.join("; ")}.` : ""}`, "success", 12000);
-      } else toast(`O mestre marcou: ${r.kinds.map((k) => (k === "rest" ? "descanso" : MOMENTS[k].toLowerCase())).join(" e ")}${parts.length ? ` (${parts.join("; ")})` : ""}`, "info", 8000);
+    // Só acompanhar o grupo, sem nada marcado: não há o que perguntar.
+    if (!r.kinds.length && !r.exp) {
+      setPlayer((p) => followGroups(p, groups)?.next || p);
+      return;
     }
-  }, [player, groups, enabled, setPlayer]);
+    const sig = `${player.id}:${JSON.stringify(r.next.momentsDone)}`;
+    if (asked.current === sig) return;
+    asked.current = sig;
+    const kinds = [...new Set(r.kinds)];
+    const main = ["session", "rest", "scene"].find((k) => kinds.includes(k)) || "session";
+    askMoment({
+      icon: main,
+      title: kinds.length ? `O mestre marcou ${both(kinds.map((k) => MARKED[k]))}` : "O mestre entregou EXP",
+      text: `${r.exp ? `${player.name || "Seu personagem"} ganha ${r.exp} EXP. ` : ""}Aplique para a ficha acompanhar a mesa.`,
+      confirm: "Aplicar na ficha",
+      cancel: "Agora não",
+      people: [{ id: player.id, name: player.name, sections: momentDetails(player, kinds, { t, effects: [], after: r.next }) }],
+    }).then((ok) => {
+      if (!latest.current.enabled) return;
+      if (!ok) {
+        toast("A ficha ainda não acompanhou a mesa. A pergunta volta quando você abrir a ficha de novo.", "info", 6000);
+        return;
+      }
+      setPlayer((p) => (p?.id === player.id && followGroups(p, latest.current.groups)?.next) || p);
+      const total = (Number(player.info?.exp) || 0) + (r.exp || 0);
+      toast.success(r.exp && total >= 10 && player.lvl < 50 ? `Ficha atualizada. Com ${total} EXP já dá para subir de nível em Informações.` : "Ficha atualizada");
+    });
+  }, [player, groups, enabled, setPlayer, t]);
 }

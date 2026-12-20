@@ -1,4 +1,5 @@
 import * as React from "react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/shell/toast";
 import { updateGroup } from "@local-db/groups";
@@ -61,7 +62,7 @@ export default function GroupFeatures({ group }: { group: any }) {
             {s.items.map(([key, label, hint]) => (
               <label key={key} className="flex cursor-pointer items-start justify-between gap-4 px-3 py-2.5">
                 <span>
-                  <span className="block text-sm font-medium">{label}</span>
+                  <span className="flex items-center gap-1.5 text-sm font-medium">{key === "discordRolls" && <DiscordIcon />} {label}</span>
                   <span className="block text-xs text-muted-foreground">{hint}</span>
                 </span>
                 <Switch checked={valueOf(key)} disabled={busy === key} onCheckedChange={(v: boolean) => set(key, label, v)} aria-label={label} />

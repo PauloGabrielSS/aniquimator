@@ -1,4 +1,5 @@
 import * as React from "react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,9 +15,10 @@ const DISCORD: Record<string, string> = {
   connected: "Conectado. Seus amigos veem o Aniquimator no seu perfil.",
 };
 
-function Row({ title, hint, checked, disabled, onChange }: { title: string; hint: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+function Row({ icon, title, hint, checked, disabled, onChange }: { icon?: React.ReactNode; title: string; hint: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-start gap-3 rounded-xl border p-3">
+      {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">{title}</span>
         <span className="block text-xs text-muted-foreground">{hint}</span>
@@ -47,7 +49,7 @@ export default function DesktopSettings({ open, onOpenChange }: { open: boolean;
         </DialogHeader>
         {s && (
           <div className="space-y-2">
-            <Row title="Mostrar no Discord" hint={DISCORD[s.discord] || DISCORD.waiting} checked={s.settings.discord} onChange={(v) => set({ discord: v })} />
+            <Row icon={<DiscordIcon className="mt-0.5 size-5" />} title="Mostrar no Discord" hint={DISCORD[s.discord] || DISCORD.waiting} checked={s.settings.discord} onChange={(v) => set({ discord: v })} />
             <Row title="Mostrar o nome e a foto do personagem" hint="Ex.: “Na ficha de Kaito”, com o retrato dele. NPCs nunca aparecem." checked={s.settings.discordName} disabled={!s.settings.discord} onChange={(v) => set({ discordName: v })} />
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="min-w-40 flex-1" role="status">

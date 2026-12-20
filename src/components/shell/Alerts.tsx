@@ -1,4 +1,6 @@
+import { NPC_STATUS } from "@/libs/groupNpcs";
 import * as React from "react";
+import { groupTab } from "@/routes/groups/groupTabs";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Clapperboard, Gift, Inbox, Link2, MessageCircle, Sparkles, UserPlus, X } from "lucide-react";
@@ -48,7 +50,7 @@ function Watch({ uid }: { uid: string }) {
   const feed = useFeed() as any;
   const battles = useLiveBattles() as any[];
   const dock = useChatDock() as any;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const known = React.useRef<{ chat: Map<string, number> | null; groups: Map<string, Set<string>> | null }>({ chat: null, groups: null });
 
@@ -117,7 +119,7 @@ function Watch({ uid }: { uid: string }) {
       };
       const effects = (g.effects || []).filter((e: any) => isNew(`effect:${e.id}`) && e.targetOwner === uid && e.fromUid !== uid && pathname !== `/pc-gallery/${e.targetId}`);
       effects.forEach((e: any) =>
-        popAlert({ key: `effect:${e.targetId}`, icon: Sparkles, title: `${e.targetName} recebeu ${e.title}`, text: `De ${e.fromName} · ${g.name}`, open: () => navigate(`/pc-gallery/${e.targetId}`) })
+        popAlert({ key: `effect:${e.targetId}`, icon: Sparkles, title: `${e.targetName} recebeu ${e.title}`, text: `De ${e.fromName} · ${g.name}`, open: () => navigate(e.npc ? groupTab(g.id, "npcs") : `/pc-gallery/${e.targetId}`) })
       );
       Object.entries(g.moments || {}).forEach(([kind, at]) => {
         if (!isNew(`moment:${kind}:${at}`) || g.isOwner || !MOMENT[kind] || pathname.startsWith("/pc-gallery/")) return;
@@ -125,13 +127,21 @@ function Watch({ uid }: { uid: string }) {
       });
       const links = (g.links || []).filter((l: any) => isNew(`link:${l.id}`));
       if (links.length && !g.isOwner && pathname !== `/groups/${g.id}`)
-        popAlert({ key: `links:${g.id}`, icon: Link2, title: links.length > 1 ? `${links.length} links novos em ${g.name}` : `Link novo em ${g.name}`, text: links.map((l: any) => l.title).join(", "), open: () => navigate(`/groups/${g.id}`) });
+        popAlert({ key: `links:${g.id}`, icon: Link2, title: links.length > 1 ? `${links.length} links novos em ${g.name}` : `Link novo em ${g.name}`, text: links.map((l: any) => l.title).join(", "), open: () => navigate(groupTab(g.id, "info")) });
       const people = (g.members || []).filter((m: any) => isNew(`member:${m.uid}`));
       if (people.length && g.isOwner)
-        popAlert({ key: `members:${g.id}`, icon: UserPlus, picture: people[0].picture, title: people.length > 1 ? `${people.length} pessoas entraram em ${g.name}` : `${people[0].name} entrou em ${g.name}`, open: () => navigate(`/groups/${g.id}`) });
+        popAlert({ key: `members:${g.id}`, icon: UserPlus, picture: people[0].picture, title: people.length > 1 ? `${people.length} pessoas entraram em ${g.name}` : `${people[0].name} entrou em ${g.name}`, open: () => navigate(groupTab(g.id, "membros")) });
+      // NPC que o mestre acabou de mostrar ou cuja situação mudou.
+      (g.npcs || []).forEach((n: any) => {
+        const first = isNew(`npc:${n.id}`);
+        const changed = isNew(`npc:${n.id}:${n.status}`);
+        if (g.isOwner || (pathname === `/groups/${g.id}` && search.includes("aba=npcs")) || !(first || changed)) return;
+        const st = NPC_STATUS[n.status as keyof typeof NPC_STATUS];
+        popAlert({ key: `npc:${n.id}`, icon: st.icon, picture: n.img, title: first ? `${n.name} apareceu na mesa` : `${n.name}: ${st.label.toLowerCase()}`, text: g.name, open: () => navigate(groupTab(g.id, "npcs")) });
+      });
       const asks = (g.requests || []).filter((r: any) => isNew(`ask:${r.uid}:${r.at}`));
       if (asks.length)
-        popAlert({ key: `asks:${g.id}`, icon: UserPlus, picture: asks[0].picture, title: asks.length > 1 ? `${asks.length} pessoas querem entrar em ${g.name}` : `${asks[0].name} quer entrar em ${g.name}`, text: "Aprove ou recuse em Membros.", ms: 9000, open: () => navigate(`/groups/${g.id}`) });
+        popAlert({ key: `asks:${g.id}`, icon: UserPlus, picture: asks[0].picture, title: asks.length > 1 ? `${asks.length} pessoas querem entrar em ${g.name}` : `${asks[0].name} quer entrar em ${g.name}`, text: "Aprove ou recuse em Membros.", ms: 9000, open: () => navigate(groupTab(g.id, "membros")) });
       // Aprovado pelo mestre ou adicionado por e-mail.
       if (was && !seen && !g.isOwner && !pathname.startsWith("/join/") && pathname !== `/groups/${g.id}`)
         popAlert({ key: `joined:${g.id}`, icon: UserPlus, title: `Você entrou em ${g.name}`, text: "Toque para ver a mesa.", open: () => navigate(`/groups/${g.id}`) });

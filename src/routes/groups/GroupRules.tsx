@@ -87,6 +87,9 @@ export default function GroupRules({ group }: { group: any }) {
   );
 }
 
+/** A mesa mudou algo em relação aos livros? */
+export const hasTableRules = (group: any) => TABLE_BOOKS.some((b) => !bookOn(group, b.id)) || TABLE_RULES.some((s) => s.items.some((r) => ruleOn(group, r.key) !== SHEET_SYSTEMS.includes(r.key)));
+
 /** Regras em uso, à vista de todos. Sem nenhuma mudança em relação ao livro, não aparece. */
 export function TableRulesCard({ group }: { group: any }) {
   const [open, setOpen] = React.useState(false);

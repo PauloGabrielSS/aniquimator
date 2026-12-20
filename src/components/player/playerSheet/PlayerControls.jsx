@@ -12,6 +12,9 @@ import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
 import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
 import { applyMoment } from "../../../libs/moments";
+import { useTranslate } from "../../../translation/translate";
+import { momentDetails } from "../../../libs/momentDetails";
+import { askMoment } from "@/components/shell/MomentAsk";
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
@@ -63,7 +66,10 @@ export default function PlayerControls({ player, setPlayer }) {
       },
     }));
 
-  const rest = () => setPlayer((p) => applyMoment(p, "rest"));
+  const { t } = useTranslate();
+  const rest = async () => {
+    if (await askMoment({ icon: "rest", title: "Descansar?", text: "PV e PM ficam cheios, as condições acabam e a cena é encerrada. Os PI não voltam.", confirm: "Descansar", people: [{ id: player.id, sections: momentDetails(player, "rest", { t }) }] })) setPlayer((p) => applyMoment(p, "rest"));
+  };
 
 
   const changeZenit = (sign) => {

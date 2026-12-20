@@ -1,4 +1,5 @@
 import * as React from "react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,25 @@ const hostOf = (url: string) => {
     return url;
   }
 };
+
+/** Links e servidor do Discord em uma linha só, na aba Mesa. Para editar: Grupo, Informações. */
+export function QuickLinks({ group }: { group: any }) {
+  const s = group.discordServer;
+  const list: { key: string; url: string; title: string; note?: string }[] = [
+    ...(s?.code && !(s.expiresAt && s.expiresAt < Date.now()) ? [{ key: "discord", url: `https://discord.gg/${encodeURIComponent(s.code)}`, title: s.name ? `${s.name} no Discord` : "Discord", note: "Servidor do Discord da mesa" }] : []),
+    ...((group.links || []) as GroupLink[]).map((l) => ({ key: l.id || l.url, ...l })),
+  ];
+  if (!list.length) return null;
+  return (
+    <nav aria-label="Links da mesa" className="mb-4 flex flex-wrap gap-1.5">
+      {list.map((l) => (
+        <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer nofollow" title={l.note || l.url} className="inline-flex min-h-8 max-w-56 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium text-foreground no-underline outline-none transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
+          {l.key === "discord" ? <DiscordIcon className="size-3.5" /> : <ExternalLink className="size-3 shrink-0 text-muted-foreground" />} <span className="truncate">{l.title}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 /** Links úteis da mesa: todos veem, só o mestre edita. */
 export default function GroupLinks({ group }: { group: { id: string; isOwner: boolean; links?: GroupLink[] } }) {

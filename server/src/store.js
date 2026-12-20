@@ -96,6 +96,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'::j
 -- Convite do servidor do Discord: { code, name, icon, expiresAt }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- NPCs que o mestre pôs no grupo: [{ id, npcId, name, alias, note, status, shown }].
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS npcs JSONB;
 -- O que o link de convite exige: 'link', 'password' ou 'approval'. join_pass é só o resumo da senha.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_mode TEXT NOT NULL DEFAULT 'link';
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_pass TEXT;

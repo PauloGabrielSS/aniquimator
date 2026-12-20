@@ -140,7 +140,7 @@ function ChatWindow({
           className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           onClick={(e) => {
             e.stopPropagation();
-            navigate(`/groups/${group.id}`);
+            navigate(`/groups/${group.id}?aba=chat`);
           }}
           aria-label="Abrir no grupo"
           title="Abrir no grupo"

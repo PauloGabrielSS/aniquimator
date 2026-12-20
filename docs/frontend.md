@@ -118,7 +118,7 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 - **Seções** ([`SheetTabs.jsx`](../src/components/player/playerSheet/SheetTabs.jsx)): ficha, informações, atributos/estatísticas, classes, feitiços, equipamento e anotações. A seção atual fica guardada por aba.
 - **Ficha completa ou compacta** ([`playerSheet/compact/`](../src/components/player/playerSheet/compact)), lembrada no aparelho (`aniq.compactSheet`). Há também o modo de combate (`BattleModeToggle`).
 - **Hooks de grupo ligados à ficha:**
-  - `useGroupMoments`: aplica os momentos marcados pelo mestre;
+  - `useGroupMoments`: pergunta e aplica os momentos marcados pelo mestre;
   - `useAutoOffers`: aceita zênites recebidos e recupera itens recusados;
   - `useSheetViewers`: mostra quem mais está com a ficha aberta;
   - `effectsOn`: lista os efeitos recebidos no grupo.
@@ -212,6 +212,8 @@ Veja [App para Windows](desktop.md).
 | [`hooks/useDownload*.tsx`](../src/hooks) / [`useUploadJSON.tsx`](../src/hooks/useUploadJSON.tsx) | Baixar arquivo, imagem ou JSON, e enviar JSON |
 | [`utility/validateJson.js`](../src/utility/validateJson.js) | Confere a forma de uma ficha importada de JSON |
 | [`utility/remarkCustomCallouts.js`](../src/utility/remarkCustomCallouts.js) | Blocos de destaque no Markdown das anotações |
+
+**Discord:** o que usa o Discord leva [`DiscordIcon`](../src/components/shell/DiscordIcon.jsx), o símbolo oficial, sempre perto da palavra "Discord" e só em #5865F2, branco ou preto ([diretrizes](https://discord.com/branding)). Não risque, recolora ou mude a forma para indicar "desligado": use texto.
 
 **Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
 

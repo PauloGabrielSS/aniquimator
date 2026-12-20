@@ -31,6 +31,7 @@ import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount } from "../../libs/combat";
+import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
@@ -830,7 +831,7 @@ function CombatSim({ id, user, onDirty }) {
         onReset={resetClock}
         onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])}
       />
-      {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={endLive} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
+      {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (
         <BattleSummaryDialog
           open={summaryOpen}

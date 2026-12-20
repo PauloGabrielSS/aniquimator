@@ -34,6 +34,7 @@
 //   GET    /api/groups/:id/table               -> relógios e o que o mestre mostra; /clocks e /handouts (mestre)
 //   GET    /api/groups/:id/check               -> teste em grupo aberto (memória)
 //   POST   /api/groups/:id/check[/support|/lead] -> chamar, apoiar, resolver; DELETE encerra
+//   POST   /api/groups/:id/npcs                -> { npcIds } ou { name } põe NPCs no grupo; PATCH/DELETE /:npc (mestre)
 //   GET    /api/groups/:id/classes             -> classes da mesa (jogadores: só as publicadas); POST cria, PUT/DELETE /:classe (mestre)
 //   GET    /api/groups/:id/journal             -> diário da campanha; POST cria, PUT/DELETE /:entrada
 //   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
@@ -65,6 +66,7 @@ import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
 import { CLASS_LIMITS, cleanClass } from "./classes.js";
 import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
+import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName } from "./group-npcs.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { createChecks } from "./checks.js";
@@ -165,6 +167,7 @@ function cleanWebhook(value) {
 }
 
 const rollLimiter = new Map(); // uid -> último envio (ms)
+const npcQueue = new Map(); // grupo -> última gravação de NPCs, para uma não apagar a outra
 const passTries = createTries(); // erros de senha ao entrar em grupo
 const chatLimiter = new Map(); // uid -> última mensagem (ms)
 
@@ -384,6 +387,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       image: abs(g.image),
       members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: g.isOwner || g.features?.showPresence !== false ? presence.status(m.uid) : undefined })),
       characters: (g.characters || []).map((c) => (c.info?.imgurl ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl) } } : c)),
+      npcs: (g.npcs || []).map((n) => ({ ...n, img: abs(n.img) })),
     };
 
   async function myGroup(id, uid) {
@@ -638,7 +642,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (p.length === 2 && method === "POST") {
         const body = await readJson(req);
         const targetId = checkName(String(body.targetId || ""), "Personagem");
-        const target = await groups.charInGroup(targetId, id);
+        const npc = listOf(group.npcs).find((n) => n.id === targetId && (n.shown || group.owner_uid === user.uid));
+        const target = npc ? { name: publicName(npc), owner_uid: group.owner_uid } : await groups.charInGroup(targetId, id);
         if (!target) throw httpError(400, "Esse personagem não está no grupo.");
         if (group.owner_uid !== user.uid && target.owner_uid !== user.uid && !fullFeatures(group.features).applyEffects) {
           throw httpError(403, "O mestre desligou os efeitos entre personagens neste grupo.");
@@ -649,6 +654,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           targetId,
           targetName: target.name || "Personagem",
           targetOwner: target.owner_uid,
+          ...(npc && { npc: true }),
           fromUid: user.uid,
           fromName: cleanText(body.fromName, 80, "O nome de quem aplicou") || user.name || "Jogador",
           title: cleanText(body.title, 80, "O título", true),
@@ -667,6 +673,38 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         await groups.setEffects(id, list.filter((x) => x.id !== p[2]));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
+    }
+
+    // /api/groups/:id/npcs[/:npc]  -> o mestre põe NPCs no grupo e diz como cada um está.
+    //   POST { npcIds } ou { name }; PATCH { status, shown, alias, note, name }; DELETE
+    if (p[1] === "npcs" && p.length <= 3) {
+      await loadGroup(id, user, { owner: true });
+      const body = method === "DELETE" ? {} : await readJson(req);
+      const run = async () => {
+        const group = await groups.get(id); // lido de novo já na vez desta gravação
+        const list = listOf(group.npcs);
+        if (p.length === 2 && method === "POST") {
+          const ids = listOf(body.npcIds).map(String).filter((x) => NAME_RE.test(x) && !list.some((n) => n.npcId === x)).slice(0, NPC_LIMITS.npcs);
+          const name = cleanText(body.name, NPC_LIMITS.name, "O nome");
+          const add = name ? [{ name }] : ids.length ? await groups.ownNpcs(user.uid, ids) : [];
+          if (!add.length) throw httpError(400, "Escolha um NPC seu que ainda não esteja no grupo.");
+          if (list.length + add.length > NPC_LIMITS.npcs) throw httpError(400, `Cabem até ${NPC_LIMITS.npcs} NPCs por grupo.`);
+          return groups.setNpcs(id, [...list, ...add.map(newNpc)]);
+        }
+        const npc = p.length === 3 && list.find((n) => n.id === p[2]);
+        if (!npc) throw httpError(404, "Este NPC não está mais no grupo.");
+        if (method === "PATCH") return groups.setNpcs(id, list.map((n) => (n === npc ? patchNpc(n, body) : n)));
+        if (method === "DELETE") return groups.setNpcs(id, list.filter((n) => n !== npc), listOf(group.effects).filter((e) => e.targetId !== npc.id));
+        throw httpError(404, "Rota não encontrada.");
+      };
+      const turn = (npcQueue.get(id) || Promise.resolve()).then(run, run);
+      npcQueue.set(id, turn);
+      try {
+        await turn;
+      } finally {
+        if (npcQueue.get(id) === turn) npcQueue.delete(id);
+      }
+      return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
     }
 
     // /api/groups/:id/moment  POST {kind} -> o mestre marca fim da cena, descanso ou fim

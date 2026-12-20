@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Download, MessageSquare, RefreshCw, ShieldCheck } from "lucide-react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
+import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import Layout from "@/components/Layout";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ function useRelease() {
 
 const PERKS: [React.ElementType, string, string][] = [
   [RefreshCw, "Sempre atualizado", "Versões novas baixam sozinhas e entram na próxima vez que você abrir."],
-  [MessageSquare, "Status no Discord", "Mostra aos amigos o que você está fazendo. Dá para desligar nas configurações."],
+  [DiscordIcon, "Status no Discord", "Mostra aos amigos o que você está fazendo. Dá para desligar nas configurações."],
   [ShieldCheck, "Sem pedir administrador", "Instala só na sua conta do Windows. Desinstalar não apaga as suas fichas."],
 ];
 

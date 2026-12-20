@@ -30,6 +30,7 @@ import {
 } from "./ThemeContext";
 import BattleInbox from "./components/battle/BattleInbox";
 import Alerts from "./components/shell/Alerts";
+import MomentAsk from "./components/shell/MomentAsk";
 import CommandPalette from "./components/shell/CommandPalette";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import TableLive from "./components/table/TableLive";
@@ -121,6 +122,7 @@ const App = () => {
           <CommandPalette />
           <BattleInbox />
           <Alerts />
+          <MomentAsk />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />

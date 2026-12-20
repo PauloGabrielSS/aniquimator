@@ -5,11 +5,12 @@ import { LiquidButton } from "@/components/ui/liquid-button";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
-import { Check, Copy, Dices, Feather, Link2, Minus, MessageSquare, MessageSquareOff, Plus, RotateCcw, X } from "lucide-react";
+import { Check, Copy, Dices, Feather, Link2, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import CastFlash from "../spells/CastFlash";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { cn } from "@/lib/utils";
 
 export const MAX_DICE = 4;
@@ -230,13 +231,14 @@ export function RollBar({ selection, sizes, onRoll, onClear, onDouble, mod = 0, 
           {discord && (
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="sm"
               onClick={discord.onToggle}
               aria-pressed={discord.on}
               title={discord.on ? "Enviando rolagens para o Discord (clique para desligar)" : "Rolagens não vão para o Discord (clique para ligar)"}
-              className={discord.on ? "text-[#5865F2]" : "text-muted-foreground"}
+              aria-label={discord.on ? "Rolagens vão para o Discord" : "Rolagens fora do Discord"}
+              className={discord.on ? "" : "text-muted-foreground"}
             >
-              {discord.on ? <MessageSquare /> : <MessageSquareOff />}
+              <DiscordIcon tone={discord.on ? "color" : "mono"} /> <span className="text-[11px] font-semibold">{discord.on ? "ON" : "OFF"}</span>
             </Button>
           )}
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">

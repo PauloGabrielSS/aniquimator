@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ExternalLink } from "lucide-react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
@@ -26,7 +26,7 @@ export function DiscordServerCard({ group }: { group: any }) {
       {s.icon && !broken ? (
         <img src={s.icon} alt="" onError={() => setBroken(true)} className="size-11 shrink-0 rounded-xl object-cover" />
       ) : (
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#5865F2] text-base font-bold text-white">{(s.name || "D").slice(0, 1).toUpperCase()}</span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#5865F2]"><DiscordIcon tone="white" className="size-6" /></span>
       )}
       <span className="min-w-36 flex-1">
         <span className="block break-words text-sm font-semibold">{s.name || "Servidor da mesa"}</span>
@@ -34,7 +34,7 @@ export function DiscordServerCard({ group }: { group: any }) {
       </span>
       {!expired(s) && (
         <Button asChild size="sm" className="bg-[#5865F2] text-white hover:bg-[#4752C4]">
-          <a href={linkOf(s)} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink /> Entrar no servidor</a>
+          <a href={linkOf(s)} target="_blank" rel="noopener noreferrer nofollow"><DiscordIcon tone="white" /> Entrar no servidor</a>
         </Button>
       )}
     </section>
@@ -61,7 +61,7 @@ export function DiscordServerForm({ group }: { group: any }) {
   };
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Servidor do Discord</p>
+      <p className="flex items-center gap-2 text-sm font-medium"><DiscordIcon className="size-5" /> Servidor do Discord</p>
       <p className="text-xs text-muted-foreground">
         Cole o convite do servidor, e todos os membros do grupo veem o botão para entrar. No Discord: Convidar pessoas → Editar link de convite → Expira: Nunca.
       </p>

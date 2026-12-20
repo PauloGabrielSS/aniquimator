@@ -201,6 +201,18 @@ export async function removeGroupEffect(groupId, effectId) {
   upsertLocal(res.group);
 }
 
+/* ---------- NPCs do grupo (só o mestre muda) ---------- */
+const npcCall = async (groupId, method, sub, body) => {
+  const res = await api(method, `/api/groups/${enc(groupId)}/npcs${sub}`, body);
+  upsertLocal(res.group);
+  return res.group;
+};
+/** { npcIds: [...] } (fichas suas) ou { name } (sem ficha). Entram ocultos. */
+export const addGroupNpcs = (groupId, body) => npcCall(groupId, "POST", "", body);
+/** { status: "alive" | "dead" | "missing", shown, alias, note, name } */
+export const setGroupNpc = (groupId, id, fields) => npcCall(groupId, "PATCH", `/${enc(id)}`, fields);
+export const removeGroupNpc = (groupId, id) => npcCall(groupId, "DELETE", `/${enc(id)}`);
+
 /** Efeitos ativos em um personagem (de todos os seus grupos). */
 export function effectsOn(groups, charId) {
   const out = [];

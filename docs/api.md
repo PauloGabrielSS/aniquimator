@@ -90,6 +90,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | GET | `/api/groups/join/:código` | — | Prévia `{ group, member }` |
 | POST | `/api/groups/join/:código` | — | `{ password? }`. Entra (até 40 membros) ou, com autorização, devolve `{ asked: "pending" }`. DELETE desiste do pedido |
 | POST | `/api/groups/:id/requests/:uid` | mestre | `{ accept }`: aprova ou recusa quem pediu para entrar |
+| POST · PATCH, DELETE | `/api/groups/:id/npcs` · `/:npc` | mestre | `{ npcIds }` ou `{ name }` · `{ status, shown, alias, note, name }`. Ver [NPCs do grupo](grupos.md#npcs-do-grupo) |
 | GET · POST · PUT, DELETE | `/api/groups/:id/classes` · `/:classe` | membro · mestre | Classes da mesa. Jogadores recebem só as publicadas |
 | GET | `/api/groups/:id` | membro | `{ group }` |
 | PATCH | `/api/groups/:id` | mestre | Campos, `image`, `discordWebhook`, `hideStatuses`, `features`, `discordInvite` (convite do servidor; nome e ícone lidos por [`discord-invite.js`](../server/src/discord-invite.js) ao salvar), `links` (links úteis da mesa: até 30, só `http(s)`, validados por `cleanLinks`) |

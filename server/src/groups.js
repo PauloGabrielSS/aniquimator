@@ -5,6 +5,7 @@
 import { createSeen } from "./seen.js";
 import { randomBytes, randomInt } from "node:crypto";
 import { fullFeatures, limitForPlayer } from "./features.js";
+import { listOf, viewEffects, viewNpcs } from "./group-npcs.js";
 import { fullRules } from "./rules.js";
 
 export const PALETTES = [
@@ -84,7 +85,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules, g.classes_rev, g.join_mode,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules, g.classes_rev, g.join_mode, g.npcs,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -126,13 +127,19 @@ const SQL = {
     WHERE g.owner_uid = $1 AND NOT r.denied
     ORDER BY r.created_at`,
 
+  npcDocs: `
+    SELECT id, data->>'name' AS name,
+           CASE WHEN data->>'imgurl' LIKE 'data:%' THEN left(md5(data->>'imgurl'), 16) END AS hash,
+           CASE WHEN data->>'imgurl' LIKE 'https://%' THEN left(data->>'imgurl', 2000) END AS url
+    FROM docs WHERE collection = 'npc-personal' AND id = ANY($1) AND NOT deleted`,
+
   invitesOfMyGroups: `
     SELECT i.group_id, i.email, i.created_at
     FROM group_invites i JOIN groups g ON g.id = i.group_id
     WHERE g.owner_uid = $1
     ORDER BY i.created_at`,
 
-  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features, moments FROM groups WHERE id = $1`,
+  get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features, moments, npcs FROM groups WHERE id = $1`,
 
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -255,8 +262,12 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
       ]);
       // Só quem mestra um grupo com autorização tem pedidos para ver.
       const requests = groups.some((g) => g.owner_uid === uid && g.join_mode === "approval") ? (await q(SQL.requestsOfMyGroups, [uid])).rows : [];
+      // Nome e retrato dos NPCs vêm das fichas; sem NPC no grupo, não há consulta.
+      const npcIds = [...new Set(groups.flatMap((g) => listOf(g.npcs).filter((n) => n.npcId && (n.shown || g.owner_uid === uid)).map((n) => n.npcId)))];
+      const npcDocs = npcIds.length ? Object.fromEntries((await q(SQL.npcDocs, [npcIds])).rows.map((r) => [r.id, { name: r.name, img: r.hash ? imgPath("npc", r.id, r.hash) : r.url || undefined }])) : {};
       return groups.map((g) => {
         const isOwner = g.owner_uid === uid;
+        const npcs = viewNpcs(g.npcs, npcDocs, isOwner);
         return limitForPlayer({
           id: g.id,
           name: g.name,
@@ -278,7 +289,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           // Canal ligado pelo bot DRolling (/aniquimator vincular): servidor e canal.
           discordBot: g.discord_bot ? g.discord_channel || {} : null,
           discordWebhook: isOwner ? g.discord_webhook || "" : undefined,
-          effects: Array.isArray(g.effects) ? g.effects : [],
+          effects: viewEffects(Array.isArray(g.effects) ? g.effects : [], g.npcs, npcs, isOwner),
+          npcs,
           // Ícones de status dos personagens visíveis a todos, salvo se o mestre esconder.
           hideStatuses: !!g.hide_statuses,
           features: fullFeatures(g.features),
@@ -587,6 +599,15 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
 
     async loadBattles() {
       return (await q(SQL.loadBattles)).rows;
+    },
+
+    /** NPCs da pessoa, para pôr no grupo: [{ id, name }]. */
+    async ownNpcs(uid, ids) {
+      const { rows } = await q(`SELECT id, data->>'name' AS name FROM docs WHERE collection = 'npc-personal' AND owner_uid = $1 AND id = ANY($2) AND NOT deleted`, [uid, ids]);
+      return rows;
+    },
+    async setNpcs(groupId, npcs, effects = null) {
+      await q(`UPDATE groups SET npcs = $2::jsonb, effects = COALESCE($3::jsonb, effects), updated_at = $4 WHERE id = $1`, [groupId, JSON.stringify(npcs), effects && JSON.stringify(effects), now()]);
     },
 
     async setEffects(groupId, effects) {

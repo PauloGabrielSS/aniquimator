@@ -1,4 +1,5 @@
 import * as React from "react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -100,7 +101,7 @@ export default function ProfileDialog({
             <ImagePicker preset="avatar" compact value={picture} onChange={(v: string) => setPicture(v || "")} />
           </div>
           <div className="space-y-2 rounded-xl border p-3">
-            <p className="text-sm font-medium">Discord (DRolling)</p>
+            <p className="flex items-center gap-2 text-sm font-medium"><DiscordIcon className="size-5" /> Discord (DRolling)</p>
             {discord ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm">
@@ -147,7 +148,7 @@ export default function ProfileDialog({
                       .catch((err: Error) => toast.error(err.message))
                   }
                 >
-                  Vincular Discord
+                  <DiscordIcon /> Vincular Discord
                 </Button>
               </div>
             )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { MessageSquare, MessageSquareOff } from "lucide-react";
+import DiscordIcon from "@/components/shell/DiscordIcon";
 import { cn } from "@/lib/utils";
 import { discordGroupsOf, useGroups } from "@local-db/groups";
 import { simulating } from "@local-db/simulation";
@@ -30,7 +30,6 @@ export default function DiscordRolls({ player, setPlayer, floating, className })
   }, [floating, shown]);
   if (!shown) return null;
   const sends = on && !sim;
-  const Icon = sends ? MessageSquare : MessageSquareOff;
   const text = sim ? "Discord pausado na simulação" : on ? "Enviando rolagens ao Discord" : "Rolagens fora do Discord";
   return (
     <button
@@ -51,7 +50,7 @@ export default function DiscordRolls({ player, setPlayer, floating, className })
         className
       )}
     >
-      <Icon className="size-4 shrink-0" />
+      <DiscordIcon tone={sends ? "white" : "mono"} />
       <span className={cn(floating && !wide && "max-sm:hidden")}>{text}</span>
       {floating && !wide && <span aria-hidden className="sm:hidden">{sends ? "ON" : "OFF"}</span>}
     </button>

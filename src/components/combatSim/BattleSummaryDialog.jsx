@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { hasNextPhase } from "../../libs/npcPhases";
 import { Coins, Dices, Gift, RotateCcw, Skull, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,14 +6,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
 import { firestore } from "@/firebase";
-import { doc } from "@local-db/firestore";
-import { useDocumentData } from "@local-db/hooks-firestore";
+import { collection, doc } from "@local-db/firestore";
+import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { markMoment, useGroups } from "@local-db/groups";
 import { giveReward } from "@local-db/offers";
 import { npcLabel } from "../../libs/combat";
 import { reward, suggestTreasure } from "../../libs/gmTables";
 import rareItems, { RARE_KINDS, toSheetItem } from "../../libs/rareItems";
 import { NativeSelect } from "../npc/forms/NpcBasicsForm";
+import { MomentInfo } from "@/components/shell/MomentAsk";
+import { momentDetails } from "../../libs/momentDetails";
+import { useTranslate } from "../../translation/translate";
 import { Toggle } from "../player/equipment/GearEditor";
 
 const POOL = rareItems.filter((x) => x.kind !== "module");
@@ -44,6 +47,8 @@ function Hero({ member, state, dealt }) {
 /** Fim da luta: o que aconteceu, recompensas para entregar e encerramento. */
 export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, onReset, onEndLive, blitz, onBlitz }) {
   const { groups } = useGroups();
+  const { t } = useTranslate();
+  const [sheets] = useCollectionData(useMemo(() => (open ? collection(firestore, "player-personal") : null), [open]), { idField: "id" });
   const party = enc.party || [];
   // Só dá para entregar a quem está em um grupo em que você é mestre.
   const heroes = party.map((m) => ({ ...m, group: groups.find((g) => g.id === m.groupId && g.isOwner) })).map((m) => ({ ...m, pc: m.group?.characters?.find((c) => c.id === m.id) })).filter((m) => m.pc);
@@ -72,11 +77,11 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const suggest = () => {
-    const t = suggestTreasure(POOL, { max: r.max, budget: Number(budget) || 0 }, 2);
+    const loot = suggestTreasure(POOL, { max: r.max, budget: Number(budget) || 0 }, 2);
     // Cada item para uma pessoa diferente, em ordem sorteada.
     const order = [...heroes].sort(() => Math.random() - 0.5);
-    setItems(t.items.map((it, i) => ({ it, to: order[i % order.length]?.id || "" })));
-    setZenit(String(t.zenit));
+    setItems(loot.items.map((it, i) => ({ it, to: order[i % order.length]?.id || "" })));
+    setZenit(String(loot.zenit));
   };
   const each = heroes.length ? Math.floor((Number(zenit) || 0) / heroes.length) : 0;
   const ready = items.filter((x) => x.to);
@@ -192,6 +197,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
         {heroes.length > 0 && (
           <div className="flex flex-col gap-2 border-t pt-3">
             <Toggle checked={scene} onChange={setScene} label="Marcar fim da cena nas fichas do grupo" />
+            {scene && <MomentInfo people={heroes.flatMap((m) => { const c = (sheets || []).find((x) => x.id === m.id); return c ? [{ id: c.id, name: c.name, sections: momentDetails(c, "scene", { t, effects: (m.group.effects || []).filter((e) => e.targetId === c.id) }) }] : []; })} />}
             {blitz && bonus > 0 && <Toggle checked={fast} onChange={setFast} label={`Blitz: todos os inimigos caíram ou fugiram (+${bonus} EXP para cada um no fim da sessão)`} />}
             {onEndLive && <Toggle checked={end} onChange={setEnd} label="Encerrar o combate para a mesa" />}
             <Button className="self-end" disabled={busy || (!scene && !(end && onEndLive) && !(blitz && fast && bonus > 0))} onClick={finish}>Concluir luta</Button>

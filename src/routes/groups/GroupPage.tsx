@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import DiscordIcon from "@/components/shell/DiscordIcon";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
 import {
   Check,
@@ -7,7 +8,11 @@ import {
   Crown,
   EyeOff,
   BedDouble,
-  BookMarked,
+  BookOpenText,
+  Globe2,
+  Pencil,
+  ScrollText,
+  Settings2,
   CalendarCheck,
   Handshake,
   Clapperboard,
@@ -16,9 +21,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
-  GraduationCap,
   PanelsTopLeft,
-  Store,
   Plus,
   RefreshCw,
   Trash2,
@@ -87,11 +90,17 @@ import { useLiveBattles } from "@local-db/battles";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
-import GroupLinks from "./GroupLinks";
-import GroupRules, { GroupBooks, TableRulesCard } from "./GroupRules";
+import GroupLinks, { QuickLinks } from "./GroupLinks";
+import GroupRules, { GroupBooks, TableRulesCard, hasTableRules } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
+import GroupNpcs from "./GroupNpcs";
+import Fold from "./Fold";
+import { askMoment } from "@/components/shell/MomentAsk";
+import { momentDetails } from "@/libs/momentDetails";
+import { SECTIONS, TAB_LABEL, groupTab, openSections } from "./groupTabs";
+import { npcName } from "@/libs/groupNpcs";
 import GroupClasses from "./GroupClasses";
 import TableEffects from "./TableEffects";
 import EndSession from "./EndSession";
@@ -154,7 +163,7 @@ function DiscordSettings({ group }: { group: any }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <p className="text-sm font-medium">Rolagens no Discord (DRolling)</p>
+        <p className="flex items-center gap-2 text-sm font-medium"><DiscordIcon className="size-5" /> Rolagens no Discord (DRolling)</p>
         {group.discord && <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px]">Conectado</Badge>}
       </div>
 
@@ -320,6 +329,8 @@ function ShareDialog({
   );
 }
 
+const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, painel: PanelsTopLeft, mundo: Globe2, chat: MessageCircle, grupo: Settings2 };
+
 export default function GroupPage() {
   const { t } = useTranslate();
   const { groupId = "" } = useParams();
@@ -327,7 +338,10 @@ export default function GroupPage() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const { group, loaded, error, reload } = useGroup(groupId);
   useGroupTheme(group?.theme);
-  const [tab, setTab] = React.useState("characters");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("aba") || "mesa";
+  const setTab = React.useCallback((next: string) => setParams(next === "mesa" ? {} : { aba: next }, { replace: true }), [setParams]);
+  const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, user?.uid);
   const livePresence = useGroupPresence(groupId);
@@ -423,6 +437,7 @@ export default function GroupPage() {
   const online = group.members.filter((m: any) => statusOf(m.uid) === "online");
   const away = group.members.filter((m: any) => statusOf(m.uid) === "away");
   const effects = (group.effects || []) as any[];
+  const npcs = ((group as any).npcs || []) as any[];
   // Fichas completas só chegam para o dono e o mestre; o resto vem do resumo do grupo.
   const loadedIds = new Set(characters.map((c) => c.id));
   const roster = ((group as any).characters || []) as Character[];
@@ -433,10 +448,25 @@ export default function GroupPage() {
 
   const openCharacter = (c: Character) =>
     canOpen(c)
-      ? navigate(`/pc-gallery/${c.id}`, { state: { from: `/groups/${group.id}` } })
+      ? navigate(`/pc-gallery/${c.id}`, { state: { from: groupTab(group.id, tab) } })
       : toast("Só o mestre do grupo pode abrir a ficha de outros jogadores.");
 
   const ask = (title: string, text: string, action: () => Promise<void>) => setConfirm({ title, text, action });
+  const endForTable = async (kind: "scene" | "rest", label: string, text: string) => {
+    const people = characters.map((c: any) => ({ id: c.id, name: c.name, sections: momentDetails(c, kind, { t, effects: effects.filter((e) => e.targetId === c.id) }) }));
+    if (!(await askMoment({ icon: kind, title: `${label} para toda a mesa?`, text: `${text} Cada jogador confirma na própria ficha.`, confirm: label, people }))) return;
+    try {
+      await markMoment(group.id, kind);
+      toast.success(`${label}: marcado para a mesa`);
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+  };
+  const removeEffect = (e: any) =>
+    ask(`Remover “${e.title}”?`, `O efeito sai ${e.npc ? "de" : "da ficha de"} ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`, async () => {
+      await removeGroupEffect(group.id, e.id);
+      toast.success("Efeito removido");
+    });
 
   const sendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -470,6 +500,27 @@ export default function GroupPage() {
     }
   };
 
+  const requests = ((group as any).requests || []).length;
+  const journal = groupAllows(group, "journal");
+  const sections = openSections((k) => {
+    if (k === "painel" || k === "ajustes") return !!group.isOwner;
+    if (k === "npcs") return group.isOwner || npcs.length > 0;
+    if (k === "lojas") return group.isOwner || openShops(table).length > 0;
+    if (k === "classes") return group.isOwner || (group as any).classesRev > 0;
+    return k !== "diario" || journal;
+  });
+  // Aba que não existe mais (a loja fechou, o diário foi desligado): a primeira da mesma seção.
+  const home = SECTIONS.find((x) => (x.tabs as readonly string[]).includes(asked))?.id;
+  const section = sections.find((x) => x.id === home) || sections[0];
+  const tab = section.tabs.includes(asked) ? asked : section.tabs[0];
+  lastSub.current[section.id] = tab;
+  const openable = (id: string) => {
+    const to = sections.find((x) => x.id === id)!;
+    const last = lastSub.current[id];
+    return to.tabs.includes(last) ? last : to.tabs[0];
+  };
+  const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, membros: group.members.length };
+
   return (
     <Layout>
       {group.image && (
@@ -498,14 +549,6 @@ export default function GroupPage() {
             </span>}
           </span>
         }
-        actions={
-          <>
-          {allChars.length > 1 && groupAllows(group, "groupChecks") && (group.isOwner || myCount > 0) && <Button variant="outline" onClick={() => openGroupCheck({ groupId: group.id })}><Handshake /> Teste em grupo</Button>}
-          <Button onClick={() => setSharing(true)}>
-            <Plus /> {myCount ? `Meus personagens (${myCount})` : "Adicionar personagem"}
-          </Button>
-          </>
-        }
       />
 
       {battle && (
@@ -526,33 +569,33 @@ export default function GroupPage() {
       {group.isOwner && <EndSession open={ending} onClose={() => setEnding(false)} group={group} characters={characters} />}
 
       <NextSession group={group} me={user?.uid} />
-      <DiscordServerCard group={group} />
-      <GroupLinks group={group as any} />
-      <TableRulesCard group={group} />
+
+      <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className="tw">
+        <TabsList className="max-w-full">
+          {sections.map((x) => {
+            const Icon = SECTION_ICON[x.id];
+            const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : x.id === "grupo" ? requests : 0;
+            return (
+              <TabsTrigger key={x.id} value={x.id} className="gap-1.5">
+                <Icon className="hidden size-3.5 sm:block" /> {x.label}
+                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">{badge}</span>}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
-        <TabsList>
-          <TabsTrigger value="characters">
-            Personagens <span className="ml-1 text-muted-foreground">{allChars.length}</span>
-          </TabsTrigger>
-          {(group.isOwner || tableHasPanel(table)) && <TabsTrigger value="table" className="gap-1.5"><PanelsTopLeft className="size-3.5" /> {group.isOwner ? "Painel" : "Mesa"}</TabsTrigger>}
-          {(group.isOwner || openShops(table).length > 0) && <TabsTrigger value="shops" className="gap-1.5"><Store className="size-3.5" /> Lojas{table.shops.length > 0 && <span className="text-muted-foreground">{table.shops.length}</span>}</TabsTrigger>}
-          {(group.isOwner || (group as any).classesRev > 0) && <TabsTrigger value="classes" className="gap-1.5"><GraduationCap className="size-3.5" /> Classes</TabsTrigger>}
-          <TabsTrigger value="members">
-            Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
-            {((group as any).requests || []).length > 0 && <span aria-label={`${(group as any).requests.length} querem entrar`} className="ml-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">{(group as any).requests.length}</span>}
-          </TabsTrigger>
-          <TabsTrigger value="chat" className="gap-1.5">
-            Chat
-            {chatSummaryState.unread.length > 0 && tab !== "chat" && (
-              <span className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">
-                {chatSummaryState.unread.length}
-              </span>
-            )}
-          </TabsTrigger>
-          {groupAllows(group, "journal") && <TabsTrigger value="journal" className="gap-1.5"><BookMarked className="size-3.5" /> Diário</TabsTrigger>}
-          {group.isOwner && <TabsTrigger value="settings">Ajustes</TabsTrigger>}
-        </TabsList>
+        {section.tabs.length > 1 && (
+          <TabsList variant="line" className="mt-3 max-w-full justify-start border-b px-0">
+            {section.tabs.map((k) => (
+              <TabsTrigger key={k} value={k} className="flex-none">
+                {TAB_LABEL[k]} {COUNT[k] > 0 && <span className="text-xs tabular-nums text-muted-foreground">{COUNT[k]}</span>}
+                {k === "membros" && requests > 0 && <span className="size-2 rounded-full bg-primary" aria-label={`${requests} querem entrar`} />}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        )}
 
         <TabsContent value="chat" className="pt-4">
           {user && (
@@ -560,61 +603,70 @@ export default function GroupPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="table" className="pt-4">
-          {group.isOwner ? (
+        {group.isOwner && (
+          <TabsContent value="painel" className="pt-4">
+            <NextSession group={group} me={user?.uid} empty />
+              {allChars.length > 0 && (
+                <section className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
+                  <div className="min-w-48 flex-1">
+                    <h2 className="text-sm font-semibold">Encerrar para a mesa</h2>
+                    <p className="text-xs text-muted-foreground">Vale para todas as fichas do grupo. Cada jogador confirma na própria ficha, ou quando abrir.</p>
+                  </div>
+                  {(
+                    [
+                      ["scene", "Fim da cena", Clapperboard, "As habilidades de uma vez por cena ou conflito voltam, e acabam os efeitos que duram até o fim da cena, inclusive Arcanos, transformações e contadores de cena."],
+                      ["rest", "Descanso", BedDouble, "Todos recuperam PV e PM, curam as condições e recebem de volta as habilidades de uma vez por descanso. A cena também é encerrada."],
+                      ["session", "Fim da sessão", CalendarCheck, "A cena é encerrada e as habilidades de uma vez por sessão voltam."],
+                    ] as const
+                  ).map(([kind, label, Icon, text]) => (
+                    <Button
+                      key={kind}
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        kind === "session" ? setEnding(true) : endForTable(kind, label, text)
+                      }
+                    >
+                      <Icon /> {label}
+                    </Button>
+                  ))}
+                </section>
+              )}
             <MasterPanel group={group} characters={characters} ownerName={(uid) => (uid === user?.uid ? "você" : memberName(uid))} statusOf={statusOf} iconsOf={iconsOf} onOpen={openCharacter} />
-          ) : (
-            <TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} />
-          )}
+          </TabsContent>
+        )}
+
+        <TabsContent value="info" className="pt-4">
+          <GroupLinks group={group as any} />
+          <DiscordServerCard group={group} />
+          <TableRulesCard group={group} />
+          {!group.isOwner && !(group as any).links?.length && !(group as any).discordServer && !hasTableRules(group) && <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">O mestre ainda não pôs links, servidor do Discord nem regras próprias. A mesa joga com as regras dos livros.</p>}
         </TabsContent>
 
-        <TabsContent value="shops" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
+        <TabsContent value="lojas" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
+
+        <TabsContent value="npcs" className="pt-4"><GroupNpcs group={group} me={user?.uid} onRemoveEffect={removeEffect} /></TabsContent>
 
         <TabsContent value="classes" className="pt-4"><GroupClasses group={group} characters={allChars} /></TabsContent>
 
-        <TabsContent value="journal" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
+        <TabsContent value="diario" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
-        <TabsContent value="characters" className="pt-4">
-          {group.isOwner && allChars.length > 0 && (
-            <section className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
-              <div className="min-w-48 flex-1">
-                <h2 className="text-sm font-semibold">Encerrar para a mesa</h2>
-                <p className="text-xs text-muted-foreground">Vale para todas as fichas do grupo. As que estiverem fechadas se ajustam quando o dono abrir.</p>
-              </div>
-              {(
-                [
-                  ["scene", "Fim da cena", Clapperboard, "As habilidades de uma vez por cena ou conflito voltam, e acabam os efeitos que duram até o fim da cena, inclusive Arcanos, transformações e contadores de cena."],
-                  ["rest", "Descanso", BedDouble, "Todos recuperam PV e PM, curam as condições e recebem de volta as habilidades de uma vez por descanso. A cena também é encerrada."],
-                  ["session", "Fim da sessão", CalendarCheck, "A cena é encerrada e as habilidades de uma vez por sessão voltam."],
-                ] as const
-              ).map(([kind, label, Icon, text]) => (
-                <Button
-                  key={kind}
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    kind === "session" ? setEnding(true) : ask(`${label} para toda a mesa?`, `${text} Cada jogador vê um aviso na ficha.`, async () => {
-                      await markMoment(group.id, kind);
-                      toast.success(`${label}: marcado para a mesa`);
-                    })
-                  }
-                >
-                  <Icon /> {label}
-                </Button>
-              ))}
-            </section>
+        <TabsContent value="mesa" className="pt-4">
+          <QuickLinks group={group} />
+          {!group.isOwner && tableHasPanel(table) && (
+            <div className="mb-6 rounded-2xl border bg-card p-4"><TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} /></div>
           )}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <h2 className="m-0 min-w-32 flex-1 text-base font-semibold">Personagens {allChars.length > 0 && <span className="font-normal text-muted-foreground">{allChars.length}</span>}</h2>
+            {allChars.length > 1 && groupAllows(group, "groupChecks") && (group.isOwner || myCount > 0) && <Button size="sm" variant="outline" onClick={() => openGroupCheck({ groupId: group.id })}><Handshake /> Teste em grupo</Button>}
+            <Button size="sm" onClick={() => setSharing(true)}><Plus /> {myCount ? `Meus personagens (${myCount})` : "Adicionar personagem"}</Button>
+          </div>
           <TableEffects
             effects={effects}
-            characters={allChars}
+            characters={[...allChars, ...npcs.map((n) => ({ id: n.id, name: npcName(n), info: { imgurl: n.img } }))]}
             members={group.members}
             canRemove={(e) => group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid}
-            onRemove={(e) =>
-              ask(`Remover “${e.title}”?`, `O efeito sai da ficha de ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`, async () => {
-                await removeGroupEffect(group.id, e.id);
-                toast.success("Efeito removido");
-              })
-            }
+            onRemove={removeEffect}
           />
           {charsLoading && !allChars.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -703,7 +755,7 @@ export default function GroupPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="members" className="space-y-6 pt-4">
+        <TabsContent value="membros" className="space-y-6 pt-4">
           <JoinRequests group={group} />
           <div className="divide-y rounded-2xl border bg-card">
             {group.members.map((m) => {
@@ -883,8 +935,10 @@ export default function GroupPage() {
         </TabsContent>
 
         {group.isOwner && fields && (
-          <TabsContent value="settings" className="pt-4">
-            <form onSubmit={saveSettings} className="max-w-xl space-y-5 rounded-2xl border bg-card p-5">
+          <TabsContent value="ajustes" className="pt-4">
+            <div className="max-w-2xl space-y-3">
+              <Fold icon={Pencil} title="Dados do grupo" hint="Nome, descrição, cores e imagem" start>
+            <form onSubmit={saveSettings} className="space-y-5">
               <GroupForm value={fields} onChange={setFields} />
               <div className="space-y-1.5">
                 <p className="text-sm font-medium">Imagem do grupo</p>
@@ -905,17 +959,17 @@ export default function GroupPage() {
               <div className="flex justify-end">
                 <Button type="submit">Salvar</Button>
               </div>
-              <Separator />
-              <GroupFeatures group={group as any} />
-              <Separator />
-              <GroupBooks group={group} characters={characters} />
-              <Separator />
-              <GroupRules group={group} />
-              <Separator />
-              <DiscordServerForm group={group} />
-              <Separator />
-              <DiscordSettings group={group} />
-              <Separator />
+            </form>
+              </Fold>
+              <Fold icon={Eye} title="Jogadores" hint="O que eles veem dos outros e o que podem fazer"><GroupFeatures group={group as any} /></Fold>
+              <Fold icon={BookOpenText} title="Livros" hint="De quais livros a mesa usa conteúdo"><GroupBooks group={group} characters={characters} /></Fold>
+              <Fold icon={ScrollText} title="Regras opcionais" hint="Regras dos livros que a mesa adotou"><GroupRules group={group} /></Fold>
+              <Fold icon={DiscordIcon} title="Discord" hint="Convite do servidor e canal das rolagens">
+                <DiscordServerForm group={group} />
+                <Separator />
+                <DiscordSettings group={group} />
+              </Fold>
+              <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium">Excluir grupo</p>
@@ -934,7 +988,8 @@ export default function GroupPage() {
                   <Trash2 /> Excluir
                 </Button>
               </div>
-            </form>
+              </div>
+            </div>
           </TabsContent>
         )}
       </Tabs>

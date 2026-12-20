@@ -77,17 +77,18 @@ function Schedule({ group, next, open, onClose }) {
   );
 }
 
-/** Data da próxima sessão e quem confirmou, no alto da página do grupo. */
-export default function NextSession({ group, me }) {
+/** Data da próxima sessão e quem confirmou, no alto da página do grupo. `empty`: só o botão de marcar, no Painel. */
+export default function NextSession({ group, me, empty = false }) {
   const { next } = useTable(group.id);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const now = Date.now();
   const past = next && now > next.at + LATE;
   const master = group.isOwner;
-  if ((!next || past) && !master) return null;
+  const none = !next || past;
+  if (none !== empty || (none && !master)) return null;
   const dialog = master && <Schedule group={group} next={next} open={editing} onClose={() => setEditing(false)} />;
-  if (!next || past) {
+  if (none) {
     return (
       <div className="tw mb-4">
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}><CalendarPlus /> Marcar a próxima sessão</Button>

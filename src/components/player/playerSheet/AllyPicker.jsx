@@ -1,5 +1,9 @@
-import React, { useMemo } from "react";
-import { Users } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Check, Search, UserRoundSearch, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NPC_STATUS, npcName } from "../../../libs/groupNpcs";
 import { cn } from "@/lib/utils";
 import { useGroups, addGroupEffect, groupAllows } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
@@ -19,6 +23,7 @@ export async function applyToTargets({ allies, ids, effect, setPlayer, kind }) {
 /** Personagens que estão em algum grupo junto com ESTE personagem (menos ele).
  *  Se o personagem não está em nenhum grupo, não há para quem enviar.
  *  `feature` é a função do grupo que precisa estar ligada (o mestre pode desligar).
+ *  Para efeitos, entram também os NPCs que o mestre mostrou (`npc: true`).
  *  Usa o resumo do grupo, então funciona mesmo sem acesso à ficha dos outros. */
 export function useGroupAllies(selfId, feature = "applyEffects") {
   const { groups } = useGroups();
@@ -28,13 +33,15 @@ export function useGroupAllies(selfId, feature = "applyEffects") {
     if (!selfId) return out;
     groups
       .filter((g) => (g.characters || []).some((c) => c?.id === selfId) && groupAllows(g, feature))
-      .forEach((g) =>
-      (g.characters || []).forEach((c) => {
-        if (!c || c.id === selfId || seen.has(c.id)) return;
-        seen.add(c.id);
-        out.push({ id: c.id, name: c.name || "Sem nome", img: c.info?.imgurl, groupId: g.id, groupName: g.name });
-      })
-    );
+      .forEach((g) => {
+        (g.characters || []).forEach((c) => {
+          if (!c || c.id === selfId || seen.has(c.id)) return;
+          seen.add(c.id);
+          out.push({ id: c.id, name: c.name || "Sem nome", img: c.info?.imgurl, groupId: g.id, groupName: g.name });
+        });
+        if (feature === "applyEffects" || feature === null)
+          (g.npcs || []).forEach((n) => out.push({ id: n.id, name: npcName(n), img: n.img, groupId: g.id, groupName: g.name, npc: true, status: n.status, hidden: !n.shown }));
+      });
     return out.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }, [groups, selfId, feature]);
 }
@@ -58,8 +65,12 @@ export async function applyToAllies(allies, selected, effect) {
 
 /** Escolher aliados do grupo para receber um efeito. Some se não houver grupo com outros personagens. */
 export default function AllyPicker({ allies, selected, onChange, label = "Aplicar em aliados do grupo", max, self }) {
+  const [picking, setPicking] = useState(false);
   if (!allies.length && !self) return null;
-  const list = self ? [{ id: SELF_ID, name: "Em mim", img: self.img, self: true }, ...allies] : allies;
+  const npcs = allies.filter((a) => a.npc);
+  // NPCs não enchem a lista: aparecem os escolhidos, e o resto fica na janela.
+  const people = allies.filter((a) => !a.npc || selected.includes(a.id));
+  const list = self ? [{ id: SELF_ID, name: "Em mim", img: self.img, self: true }, ...people] : people;
   const toggle = (id) =>
     onChange(selected.includes(id) ? selected.filter((x) => x !== id) : max && selected.length >= max ? [...selected.slice(1), id] : [...selected, id]);
   return (
@@ -86,6 +97,56 @@ export default function AllyPicker({ allies, selected, onChange, label = "Aplica
           </button>
         );
       })}
+      {npcs.length > 0 && (
+        <button type="button" onClick={() => setPicking(true)} className="flex min-h-[26px] items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <UserRoundSearch className="size-3.5" /> NPCs da mesa <span className="tabular-nums">({npcs.length})</span>
+        </button>
+      )}
+      <NpcWindow open={picking} onClose={() => setPicking(false)} npcs={npcs} selected={selected} onToggle={toggle} max={max} />
     </div>
+  );
+}
+
+const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Janela para escolher NPCs da mesa, com busca. */
+function NpcWindow({ open, onClose, npcs, selected, onToggle, max }) {
+  const [q, setQ] = useState("");
+  const order = Object.keys(NPC_STATUS);
+  const many = new Set(npcs.map((n) => n.groupId)).size > 1;
+  const list = npcs.filter((n) => plain(n.name).includes(plain(q.trim()))).sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.name.localeCompare(b.name, "pt-BR"));
+  const chosen = npcs.filter((n) => selected.includes(n.id)).length;
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) { onClose(); setQ(""); } }}>
+      <DialogContent className="tw flex max-h-[85vh] flex-col gap-3 sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>NPCs da mesa</DialogTitle>
+          <DialogDescription>{max === 1 ? "Escolha o alvo." : max ? `Escolha até ${max} alvos.` : "Escolha um ou mais alvos."}</DialogDescription>
+        </DialogHeader>
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} aria-label="Buscar NPC" placeholder="Buscar pelo nome" onChange={(e) => setQ(e.target.value)} className="pl-8" />
+        </label>
+        <ul className="m-0 flex min-h-32 flex-1 flex-col gap-1 overflow-y-auto p-0">
+          {list.map((n) => {
+            const on = selected.includes(n.id);
+            const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
+            return (
+              <li key={n.id} className="list-none">
+                <button type="button" aria-pressed={on} onClick={() => onToggle(n.id)} className={cn("flex min-h-12 w-full items-center gap-2.5 rounded-xl border p-1.5 pr-3 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "border-violet-500 bg-violet-500/12" : "hover:bg-muted")}>
+                  {n.img ? <img src={n.img} alt="" loading="lazy" className={cn("size-10 shrink-0 rounded-lg object-cover", n.status === "dead" && "grayscale")} /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-sm font-bold">{n.name.slice(0, 1)}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-medium leading-tight">{n.name}</span>
+                    <span className="block text-xs text-muted-foreground">{[n.status !== "alive" && st.label, n.hidden && "oculto dos jogadores", many && n.groupName].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {on && <Check className="size-4 shrink-0 text-violet-600 dark:text-violet-300" />}
+                </button>
+              </li>
+            );
+          })}
+          {!list.length && <li className="list-none py-8 text-center text-sm text-muted-foreground">Nenhum NPC com esse nome.</li>}
+        </ul>
+        <Button onClick={() => { onClose(); setQ(""); }}>{chosen ? `Pronto (${chosen})` : "Pronto"}</Button>
+      </DialogContent>
+    </Dialog>
   );
 }

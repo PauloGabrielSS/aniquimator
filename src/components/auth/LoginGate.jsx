@@ -15,7 +15,8 @@ import {
   Link,
   Stack,
 } from "@mui/material";
-import { Forum, Google } from "@mui/icons-material";
+import DiscordIcon from "@/components/shell/DiscordIcon";
+import { Google } from "@mui/icons-material";
 import { API_URL, CLOUD, DISCORD_LOGIN, setGuestMode } from "@local-db/config";
 import { getSession, onSessionChange, loginWithDesktopCode, loginWithNeonToken } from "@local-db/session";
 import { desktop } from "@/lib/desktop";
@@ -230,11 +231,11 @@ function LoginScreen() {
 
         {!busy && mode !== "verify" && (
           <>
-            <Button fullWidth variant="outlined" size="large" startIcon={<Google />} onClick={() => signInWith("google")}>
+            <Button fullWidth variant="outlined" size="large" startIcon={desktop && DISCORD_LOGIN ? <><Google /><DiscordIcon className="ml-1.5 size-[22px]" /></> : <Google />} onClick={() => signInWith("google")}>
               {!desktop ? "Entrar com Google" : DISCORD_LOGIN ? "Entrar com Google ou Discord pelo navegador" : "Entrar com Google pelo navegador"}
             </Button>
             {DISCORD_LOGIN && !desktop && (
-              <Button fullWidth variant="outlined" size="large" startIcon={<Forum />} onClick={() => signInWith("discord")} sx={{ mt: 1 }}>
+              <Button fullWidth variant="outlined" size="large" startIcon={<DiscordIcon className="size-[22px]" />} onClick={() => signInWith("discord")} sx={{ mt: 1 }}>
                 Entrar com Discord
               </Button>
             )}

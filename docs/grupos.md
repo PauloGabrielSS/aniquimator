@@ -88,7 +88,9 @@ Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na p
 O mestre marca **fim da cena**, **descanso** ou **fim da sessão** (`POST /api/groups/:id/moment`):
 
 1. A API grava a hora em `groups.moments[kind]` e tira da lista do grupo os efeitos cuja duração acaba nesse momento (`endsAt` em [`server/src/moments.js`](../server/src/moments.js)).
-2. Cada ficha se ajusta **no aparelho do dono**. `useGroupMoments` ([`MomentBar.jsx`](../src/components/player/playerSheet/MomentBar.jsx)) compara `groups.moments` com `ficha.momentsDone[grupo]` e aplica o que é novo com `applyMoment` ([`src/libs/moments.js`](../src/libs/moments.js)): libera usos limitados (`uses`), encerra danças, formas e outros estados de cena, e limpa efeitos em si que acabaram. O dono recebe um aviso.
+2. Cada ficha se ajusta **no aparelho do dono**. `useGroupMoments` ([`MomentBar.jsx`](../src/components/player/playerSheet/MomentBar.jsx)) compara `groups.moments` com `ficha.momentsDone[grupo]` e **pergunta ao dono** antes de aplicar o que é novo com `applyMoment` ([`src/libs/moments.js`](../src/libs/moments.js)): libera usos limitados (`uses`), encerra danças, formas e outros estados de cena, e limpa efeitos em si que acabaram. Em "Agora não", fica pendente até ele abrir a ficha de novo; o que foi usado depois da marcação não é mexido.
+
+Encerrar cena, descanso, sessão ou combate sempre passa por `askMoment` ([`MomentAsk.jsx`](../src/components/shell/MomentAsk.jsx)), na ficha e no grupo. O "i" da janela lista o que muda em cada ficha, com os nomes, por `momentDetails` ([`libs/momentDetails.js`](../src/libs/momentDetails.js)), que compara a ficha antes e depois. O "novo turno" não pergunta: tem Desfazer.
 
 A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs/moments.js`). Mudou uma, mude a outra. A versão do site também trata o "novo turno", que é só local.
 
@@ -96,9 +98,21 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 **Resumo automático:** o texto do diário já vem com cenas concluídas do roteiro, combates e derrotados, recompensas entregues e quem sobe de nível desde a última sessão ([`libs/sessionSummary.js`](../src/libs/sessionSummary.js)). Adversário escondido não aparece. Depois que o mestre digita, o rascunho não mexe mais no texto.
 
+## Abas da página
+
+São cinco seções, com subabas quando há mais de uma tela ([`groupTabs.ts`](../src/routes/groups/groupTabs.ts)): **Mesa** (links, efeitos, personagens), **Painel** (só mestre: encerrar cena, descanso e sessão, roteiro, testes, relógios, itens), **Mundo** (NPCs, Lojas, Classes, Diário), **Chat** e **Grupo** (Membros, Informações, Ajustes). A aba fica no endereço (`?aba=npcs`): avisos e links usam `groupTab(id, aba)`. O que a pessoa não pode abrir não aparece, e uma seção vazia some. Acima das abas ficam só o nome, o combate aberto e a próxima sessão: conteúdo novo entra em uma aba.
+
+## NPCs do grupo
+
+O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupNpcs.jsx)): das fichas dele ou só com um nome, até 80, com situação `alive`, `dead` ou `missing`. Regras em [`group-npcs.js`](../server/src/group-npcs.js).
+
+- Entram **ocultos**. Mostrar pede confirmação com a prévia do que a mesa vai ver; ocultar, não.
+- O jogador recebe só os mostrados, com nome para os jogadores (`alias`), nota, situação e retrato. Nome real e id da ficha não saem da API.
+- Podem receber efeitos como os personagens (`targetId` = id do NPC no grupo, `npc: true`). No seletor de aliados ([`AllyPicker.jsx`](../src/components/player/playerSheet/AllyPicker.jsx)) ficam numa janela com busca. Efeito em NPC oculto só aparece para o mestre.
+
 ## Mesa e painel do mestre
 
-O que existe fora do combate. Na página do grupo, a aba se chama **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e **Mesa** para os jogadores, que só a veem quando há algo nela.
+O que existe fora do combate. Na página do grupo, fica na aba **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e no alto da aba **Mesa** para os jogadores, só quando há algo.
 
 - **Roteiro da sessão** (só mestre): as cenas do grupo, com o que preparar e mostrar em cada uma (veja [Frontend](frontend.md#roteiro-da-sessão)).
 - **Personagens lado a lado** (só mestre): PV, PM, PI, Defesas, Iniciativa, atributos atuais, condições, afinidades, Pontos de Fabula e, ao abrir, Traços e Laços. Usa as fichas completas que o mestre já recebe e `derivePlayer`; não há rota própria.
