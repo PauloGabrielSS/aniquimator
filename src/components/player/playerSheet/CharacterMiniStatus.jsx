@@ -1,7 +1,8 @@
 import ResourceCard from "./ResourceCard";
+import AnimatedStatBar from "./AnimatedStatBar";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDown, ArrowUp, Backpack, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Boxes, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
@@ -11,23 +12,6 @@ import { useTranslate } from "../../../translation/translate";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
 
 const KEY = "aniq.miniStatus";
-
-function Mini({ icon: Icon, value, max, color }) {
-  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
-  const low = max > 0 && value / max <= 0.25;
-  return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap">
-      <Icon className={cn("size-3 shrink-0", low && "animate-pulse")} style={{ color }} />
-      <span className="order-last h-1 w-full overflow-hidden sm:order-none sm:h-1.5 sm:w-auto sm:min-w-8 sm:flex-1 rounded-full bg-muted">
-        <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
-      </span>
-      <span className="shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
-        {value}
-        <span className="font-normal text-muted-foreground">/{max}</span>
-      </span>
-    </div>
-  );
-}
 
 /**
  * Resumo discreto do estado do personagem nas abas fora da ficha principal:
@@ -102,9 +86,9 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         </span>
         <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Heart} value={hp.current} max={hp.max} color="#e11d48" /></ResourceCard>
-          <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" /></ResourceCard>
-          <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><Mini icon={Backpack} value={ip.current} max={ip.max} color="#059669" /></ResourceCard>
+          <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" /></ResourceCard>
+          <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" /></ResourceCard>
+          <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" /></ResourceCard>
         </div>
         {icons.length > 0 && (
           <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">

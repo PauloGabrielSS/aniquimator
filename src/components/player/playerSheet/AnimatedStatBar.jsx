@@ -1,3 +1,4 @@
+import { vitalFill } from "@/lib/vitalIcon";
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -19,7 +20,12 @@ const LOW = {
   ip: { low: "Poucos PI", empty: "Sem PI", bar: "aq-low-ip", icon: "aq-low-ip-icon", chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
 };
 
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind }) {
+/**
+ * `compact`: uma linha só (ícone, barra, número), para a barra rápida do topo
+ * da ficha. Tem os mesmos efeitos da versão grande; o aviso de recurso baixo
+ * fica no ícone e na barra, e o texto dele vai para a dica.
+ */
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false }) {
   const reduce = useReducedMotion();
   const ratio = max > 0 ? value / max : 1;
   const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
@@ -72,11 +78,75 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, max]);
 
+  const deltaChip = (cls) => (
+    <AnimatePresence>
+      {deltas.slice(-1).map((d) => (
+        <motion.span
+          key={d.id}
+          initial={{ opacity: 0, x: 6, scale: 0.9 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: -4 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+          className={cn(
+            "pointer-events-none absolute right-full top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-1 font-bold",
+            cls,
+            d.diff < 0 ? "bg-rose-500/12 text-rose-600 dark:text-rose-400" : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+          )}
+        >
+          {d.diff > 0 ? `+${d.diff}` : d.diff}
+        </motion.span>
+      ))}
+    </AnimatePresence>
+  );
+  const bar = (h) => (
+    <motion.div
+      className={cn("relative overflow-hidden rounded-full bg-muted", h, low && low.bar)}
+      style={{ "--bar-color": color }}
+      animate={pulse && !reduce ? { scale: pulse === "down" ? [1, 1.02, 1] : [1, 1.015, 1] } : { scale: 1 }}
+      transition={{ duration: 0.35 }}
+      role="progressbar"
+      aria-label={low ? `${label} (${lowState === "empty" ? low.empty : low.low})` : label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+    >
+      <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ width: ghostW, background: trail }} />
+      <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ width: fillW, background: color }} />
+      <AnimatePresence>
+        {pulse === "up" && !reduce && (
+          <motion.div
+            key="glow"
+            className="absolute inset-0 rounded-full"
+            initial={{ opacity: 0.55 }}
+            animate={{ opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6 }}
+            style={{ boxShadow: `inset 0 0 0 2px ${color}`, background: `${color}33` }}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+
+  if (compact) {
+    return (
+      <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined}>
+        {Icon && <Icon className={cn("size-3 shrink-0", low && low.icon)} style={{ color }} {...vitalFill(Icon, color)} />}
+        <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-8 sm:flex-1">{bar("h-1 sm:h-1.5")}</div>
+        <span className="relative shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
+          {display}
+          <span className="font-normal text-muted-foreground">/{max}</span>
+          {deltaChip("mr-1 text-[10px] leading-4")}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("relative", className)} data-slot="stat-bar" data-low={lowState || undefined}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground">
-          {Icon && <Icon className={cn("size-3.5", low && low.icon)} style={{ color }} />}
+          {Icon && <Icon className={cn("size-3.5", low && low.icon)} style={{ color }} {...vitalFill(Icon, color)} />}
           {label}
           <AnimatePresence>
             {low && (
@@ -95,62 +165,10 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
         <span className="relative text-sm font-semibold tabular-nums text-foreground">
           {display}
           <span className="font-normal text-muted-foreground">/{max}</span>
-          <AnimatePresence>
-            {deltas.slice(-1).map((d) => (
-              <motion.span
-                key={d.id}
-                initial={{ opacity: 0, x: 6, scale: 0.9 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -4 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                className={cn(
-                  "pointer-events-none absolute right-full top-1/2 mr-1.5 -translate-y-1/2 whitespace-nowrap rounded-md px-1 text-[11px] font-bold leading-4",
-                  d.diff < 0 ? "bg-rose-500/12 text-rose-600 dark:text-rose-400" : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-                )}
-              >
-                {d.diff > 0 ? `+${d.diff}` : d.diff}
-              </motion.span>
-            ))}
-          </AnimatePresence>
+          {deltaChip("mr-1.5 text-[11px] leading-4")}
         </span>
       </div>
-      <motion.div
-        className={cn("relative h-2.5 overflow-hidden rounded-full bg-muted", low && low.bar)}
-        style={{ "--bar-color": color }}
-        animate={
-          pulse && !reduce
-            ? { scale: pulse === "down" ? [1, 1.02, 1] : [1, 1.015, 1] }
-            : { scale: 1 }
-        }
-        transition={{ duration: 0.35 }}
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={value}
-      >
-        <motion.div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{ width: ghostW, background: trail }}
-        />
-        <motion.div
-          className="absolute inset-y-0 left-0 rounded-full"
-          style={{ width: fillW, background: color }}
-        />
-        <AnimatePresence>
-          {pulse === "up" && !reduce && (
-            <motion.div
-              key="glow"
-              className="absolute inset-0 rounded-full"
-              initial={{ opacity: 0.55 }}
-              animate={{ opacity: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              style={{ boxShadow: `inset 0 0 0 2px ${color}`, background: `${color}33` }}
-            />
-          )}
-        </AnimatePresence>
-      </motion.div>
+      {bar("h-2.5")}
     </div>
   );
 }
