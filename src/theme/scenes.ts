@@ -1190,13 +1190,13 @@ const forja: Scene = {
     const level = h * 0.9;
     const bubbles = many(max(4, w / 150), () => ({ x: R(w), every: R(5, 2.6), ph: R(8), r: R(13, 6) }));
     // Colunas de basalto, mais altas nas bordas; algumas derramam lava.
-    const wide = max(20, min(38, w / 34));
-    const reach = min(w * 0.24, 330);
+    const wide = max(20, min(46, w / 40));
+    const reach = min(w * 0.24, 660);
     const columns = [0, 1].flatMap((front) =>
       [-1, 1].flatMap((side) =>
         many(reach / wide + 1, (i) => {
           const s = (i * wide) / reach; // 0 na borda, 1 no centro
-          const tall = h * (front ? 0.42 : 0.82) * max(0.06, (1 - s) ** 1.35 + R(0.12, -0.12));
+          const tall = h * (front ? 0.42 : 0.82) * max(0.06, max(0, 1 - s) ** 1.35 + R(0.12, -0.12));
           const x = (i + (front ? 0 : 0.5)) * wide;
           return { x: side < 0 ? x : w - x, y: level - tall, r: wide * 0.5, front, pour: !front && i > 0 && tall > h * 0.16 && i % 3 === (side < 0 ? 1 : 2), ph: R(TAU), crack: R() };
         })
