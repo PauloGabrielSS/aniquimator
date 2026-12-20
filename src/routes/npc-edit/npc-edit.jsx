@@ -18,7 +18,7 @@ import { useAutoSave } from "../../hooks/useAutoSave";
 import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
-import NpcSheet from "../../components/npc/NpcSheet";
+import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
 import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
 import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
@@ -101,6 +101,7 @@ export default function NpcEdit() {
     isModerator = true;
   }
 
+  const encounters = useMyEncounters(user?.uid);
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
@@ -290,7 +291,7 @@ export default function NpcEdit() {
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
-              <NpcSheet npc={shown} ref={prettyRef} />
+              <NpcInPlay npc={shown} encounters={encounters} ref={prettyRef} />
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">
               <NpcSkillMeter npc={shown} />

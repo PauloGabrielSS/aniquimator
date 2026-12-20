@@ -29,7 +29,7 @@ import { SignIn } from "../../components/auth";
 import NpcPretty from "../../components/npc/Pretty";
 import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
 import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
-import NpcSheet from "../../components/npc/NpcSheet";
+import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
 import PageHeader from "@/components/shell/PageHeader";
 import { AnimatePresence, motion } from "motion/react";
 import { CardContext, CardMenu } from "@/components/shell/CardMenu";
@@ -109,6 +109,7 @@ function Personal({ user }) {
     orderBy("lvl", "asc"),
     orderBy("name", "asc")
   );
+  const encounters = useMyEncounters(user.uid);
   const [personalList, loading, err] = useCollectionData(personalQuery, {
     idField: "id",
   });
@@ -612,6 +613,7 @@ function Personal({ user }) {
             <Npc
               key={npc.id}
               npc={npc}
+              encounters={encounters}
               copyNpc={copyNpc}
               deleteNpc={deleteNpc}
               shareNpc={shareNpc}
@@ -643,7 +645,7 @@ function FilterSelect({ value, onChange, label, children }) {
   );
 }
 
-function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, editUrl }) {
+function Npc({ npc, encounters, copyNpc, deleteNpc, shareNpc, collapseGet, editUrl }) {
   const ref = useRef();
   const navigate = useNavigate();
   const [downloadImage] = useDownloadImage(npc.name, ref);
@@ -660,7 +662,7 @@ function Npc({ npc, copyNpc, deleteNpc, shareNpc, collapseGet, editUrl }) {
 
   return (
     <div className="space-y-1.5">
-      <NpcSheet npc={npc} ref={ref} compact={!collapse} onToggle={() => setCollapse(!collapse)} />
+      <NpcInPlay npc={npc} encounters={encounters} ref={ref} compact={!collapse} onToggle={() => setCollapse(!collapse)} />
       <div className="tw flex flex-wrap items-center gap-1">
         <Button variant="outline" size="sm" onClick={() => navigate(editUrl)}>
           <Pencil /> Editar
