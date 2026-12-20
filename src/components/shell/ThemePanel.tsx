@@ -509,7 +509,7 @@ function SoundSwitch() {
 }
 
 export default function ThemePanel() {
-  const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes } =
+  const { palette, setPalette, customColor, setCustomColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes } =
     useThemeContext();
   const current = getPalette(palette);
   // Paleta que está passando na frente da pessoal agora, se houver.
