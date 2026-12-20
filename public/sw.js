@@ -7,6 +7,7 @@ const SHELL = "aniq-shell"; // a última página completa, o manifesto dela e os
 const ASSETS = "aniq-assets"; // /assets/*, com o hash no nome: nunca mudam
 const MEDIA = "aniq-media"; // fontes e imagens da API
 const PAGE_WAIT = 6000;
+const PATIENT_WAIT = 30000; // ao trocar uma cópia antiga pela versão nova (src/pwa/version.js)
 const MEDIA_MAX = 300;
 const DAY = 86400000;
 const LOOSE = ["/favicon.ico", "/logo192.png", "/logo512.png", "/aniquimator-emblem.svg", "/manifest.json"];
@@ -30,13 +31,18 @@ self.addEventListener("fetch", (e) => {
   else if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" || url.pathname.startsWith("/api/img/")) e.respondWith(media(e, url));
 });
 
+let patientUntil = 0;
 async function page(request) {
-  const copy = await (await caches.open(SHELL)).match("/", MATCH);
-  if (!copy) return fetch(request);
+  const wait = Date.now() < patientUntil ? PATIENT_WAIT : PAGE_WAIT;
+  const shell = await caches.open(SHELL);
+  const copy = await shell.match("/", MATCH);
+  // Sem os arquivos dela (o navegador pode apagar parte do cache), a cópia abriria em branco.
+  const entry = copy && (await shell.match("/offline.json", MATCH).then((r) => r?.json()).catch(() => null))?.entry;
+  if (!entry || !(await (await caches.open(ASSETS)).match(`/${entry}`, MATCH))) return fetch(request);
   const net = fetch(request);
   net.catch(() => {});
   try {
-    const res = await Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error("demorou")), PAGE_WAIT))]);
+    const res = await Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error("demorou")), wait))]);
     return res.status >= 500 ? copy : res;
   } catch {
     return copy;
@@ -113,6 +119,7 @@ async function trim(cache) {
 // plano gratuito do Render tem limite de tráfego.
 let keeping = null;
 self.addEventListener("message", (e) => {
+  if (e.data?.type === "patient") patientUntil = Date.now() + PATIENT_WAIT;
   if (e.data?.type !== "keep") return;
   keeping = keeping || keepSite(e.data.fonts || []).catch(() => {}).finally(() => (keeping = null));
   e.waitUntil(keeping);

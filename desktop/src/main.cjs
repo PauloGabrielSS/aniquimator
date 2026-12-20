@@ -1,10 +1,11 @@
 // Aniquimator para Windows: abre o site num app próprio, com atualização
 // automática, Discord Rich Presence e login pelo navegador.
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, net, screen, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createPresence } = require("./discord.cjs");
 const { createLogin, linkFromArgs } = require("./login.cjs");
+const { contextItems } = require("./menu.cjs");
 
 const SITE = (!app.isPackaged && process.env.ANIQ_SITE) || "https://aniquimator.onrender.com";
 const ORIGIN = new URL(SITE).origin;
@@ -126,6 +127,13 @@ function loadSite(hash = "") {
   win?.loadURL(`${SITE}/${hash}`).catch(() => {}); // a falha é tratada em did-fail-load
 }
 
+/** Na página de "sem internet", recarregar é tentar o site de novo. */
+function reloadPage() {
+  if (!win) return;
+  if (isSite(win.webContents.getURL())) win.webContents.reload();
+  else loadSite();
+}
+
 function createWindow() {
   win = new BrowserWindow({
     ...savedBounds(),
@@ -174,14 +182,23 @@ function createWindow() {
     else publish();
   });
   wc.on("context-menu", (_e, p) => {
-    const items = [
-      ...p.dictionarySuggestions.slice(0, 4).map((s) => ({ label: s, click: () => wc.replaceMisspelling(s) })),
-      ...(p.dictionarySuggestions.length ? [{ type: "separator" }] : []),
-      ...(p.isEditable ? [{ role: "cut", label: "Recortar" }] : []),
-      ...(p.isEditable || p.selectionText ? [{ role: "copy", label: "Copiar" }] : []),
-      ...(p.isEditable ? [{ role: "paste", label: "Colar" }, { role: "selectAll", label: "Selecionar tudo" }] : []),
-    ];
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
+    const nav = wc.navigationHistory;
+    const online = isSite(wc.getURL());
+    const items = contextItems(
+      { ...p, pageURL: wc.getURL() }, // o endereço da tela atual, mesmo com o clique dentro de um quadro
+      { canBack: online && nav.canGoBack(), canForward: online && nav.canGoForward(), fullscreen: win.isFullScreen(), online },
+      {
+        spell: (w) => wc.replaceMisspelling(w),
+        open: openOutside,
+        copy: (text) => clipboard.writeText(text),
+        copyImage: (x, y) => wc.copyImageAt(x, y),
+        saveImage: (url) => wc.downloadURL(url),
+        back: () => nav.goBack(),
+        forward: () => nav.goForward(),
+        reload: reloadPage,
+      }
+    );
+    Menu.buildFromTemplate(items).popup({ window: win });
   });
   loadSite();
 }
@@ -244,7 +261,7 @@ app.whenReady().then(() => {
   // Menu escondido (Alt mostra): mantém os atalhos de recarregar, zoom e tela cheia.
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { label: "Exibir", submenu: [{ ...role("reload"), label: "Recarregar" }, { ...role("resetZoom"), label: "Tamanho normal" }, { ...role("zoomIn"), label: "Aumentar" }, { ...role("zoomIn", "CommandOrControl+="), visible: false }, { ...role("zoomOut"), label: "Diminuir" }, { type: "separator" }, { ...role("togglefullscreen"), label: "Tela cheia" }, { ...role("toggleDevTools"), label: "Ferramentas do desenvolvedor" }] },
+      { label: "Exibir", submenu: [{ label: "Recarregar", accelerator: "CommandOrControl+R", click: reloadPage }, { label: "Recarregar", accelerator: "F5", visible: false, click: reloadPage }, { ...role("resetZoom"), label: "Tamanho normal" }, { ...role("zoomIn"), label: "Aumentar" }, { ...role("zoomIn", "CommandOrControl+="), visible: false }, { ...role("zoomOut"), label: "Diminuir" }, { type: "separator" }, { ...role("togglefullscreen"), label: "Tela cheia" }, { ...role("toggleDevTools"), label: "Ferramentas do desenvolvedor" }] },
     ])
   );
   createWindow();

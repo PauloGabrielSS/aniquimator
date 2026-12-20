@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const crypto = require("node:crypto");
 const { createPresence, createDecoder, encode, buildActivity, clip } = require("../src/discord.cjs");
+const { contextItems } = require("../src/menu.cjs");
 const { createLogin, codeFrom, linkFromArgs } = require("../src/login.cjs");
 
 const ID = "123456789012345678";
@@ -91,4 +92,21 @@ test("links estranhos são ignorados", () => {
   for (const x of ["https://login?code=" + "k".repeat(43), "aniquimator://outro?code=" + "k".repeat(43), "aniquimator://login?code=<a>", "x"]) assert.equal(codeFrom(x), null);
   assert.ok(codeFrom("aniquimator://login/?code=" + "k".repeat(43)));
   assert.equal(linkFromArgs(["a.exe", "--x", "aniquimator://login?code=1"]), "aniquimator://login?code=1");
+});
+
+test("menu do botão direito", () => {
+  const done = [];
+  const on = new Proxy({}, { get: (_t, k) => (...a) => done.push([k, ...a]) });
+  const labels = (p, s = {}) => contextItems(p, s, on).map((i) => i.label || "-");
+  const plain = contextItems({ pageURL: "https://s/#/x" }, { canBack: true, online: true }, on);
+  plain.find((i) => i.label === "Recarregar página").click();
+  plain.find((i) => i.label === "Copiar link desta página").click();
+  assert.deepEqual(done.map((d) => d[0]), ["reload", "copy"]);
+  assert.equal(done[1][1], "https://s/#/x");
+  assert.equal(plain[0].label, "Voltar"); // sem separador sobrando no começo
+  assert.equal(plain.find((i) => i.label === "Avançar").enabled, false);
+  assert.ok(labels({ isEditable: true, selectionText: "a" }).includes("Colar"));
+  assert.ok(labels({ mediaType: "image", srcURL: "https://a/b.png" }).includes("Salvar imagem como…"));
+  assert.ok(!labels({ linkURL: "javascript:alert(1)" }).includes("Abrir link no navegador"));
+  assert.ok(!labels({}, { online: false }).includes("Copiar link desta página"));
 });

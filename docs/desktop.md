@@ -7,6 +7,7 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | Arquivo | Papel |
 |---|---|
 | [`src/main.cjs`](../desktop/src/main.cjs) | Processo principal: janela, preferências, atualização, Discord, link `aniquimator://`, IPC com o site, modo `--smoke-test` |
+| [`src/menu.cjs`](../desktop/src/menu.cjs) | Menu do botão direito: texto, link, imagem, voltar, avançar, recarregar (também F5 e Ctrl+R), zoom e tela cheia. Onde o site tem menu próprio, vale o do site |
 | [`src/preload.cjs`](../desktop/src/preload.cjs) | Ponte mínima exposta ao site como `window.aniqDesktop` |
 | [`src/login.cjs`](../desktop/src/login.cjs) | Login pelo navegador (segredo + desafio, link de volta) |
 | [`src/discord.cjs`](../desktop/src/discord.cjs) | Discord Rich Presence pelo canal local do Discord (named pipe), sem dependências |

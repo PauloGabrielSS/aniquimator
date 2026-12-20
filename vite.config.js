@@ -11,6 +11,7 @@ const offlineList = () => ({
     const entry = Object.values(bundle).find((f) => f.isEntry).fileName;
     const files = Object.keys(bundle).filter((f) => f.startsWith("assets/")).map((f) => `/${f}`);
     this.emitFile({ type: "asset", fileName: "offline.json", source: JSON.stringify({ entry, files }) });
+    this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ entry }) });
   },
 });
 

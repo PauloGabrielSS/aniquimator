@@ -46,6 +46,7 @@ import { desktop } from "./lib/desktop";
 import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 import { startOffline } from "./pwa/offline";
+import { watchVersion } from "./pwa/version";
 import OfflineNotice from "./components/shell/OfflineNotice";
 import SpotifyPlayer from "./components/shell/SpotifyPlayer";
 
@@ -309,6 +310,7 @@ const Root = () => (
 upgradeLegacyUrl();
 startAutoBackup();
 startOffline();
+watchVersion();
 const root = document.getElementById("root");
 const rootElement = ReactDOM.createRoot(root);
 rootElement.render(<Root />);
