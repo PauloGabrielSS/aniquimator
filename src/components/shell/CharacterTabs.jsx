@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Ghost, GripVertical, Plus, Search, Swords, UserRound, X } from "lucide-react";
+import { ChevronDown, Ghost, GripVertical, Plus, Search, Swords, UserRound, UsersRound, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
@@ -11,6 +11,7 @@ import { firestore, auth } from "@/firebase";
 import { collection, query, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
+import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { closeCharTab, closeOtherCharTabs, openCharTab, orderCharTabs, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
 
 /** Ícone e cor de cada tipo de aba. */
@@ -18,6 +19,7 @@ const KIND = {
   pc: { icon: UserRound, label: "Personagens", one: "personagem", collection: "player-personal", cls: "" },
   npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-500 text-white" },
   combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-500 text-white" },
+  group: { icon: UsersRound, label: "Grupos", one: "grupo", cls: "bg-emerald-600 text-white" },
 };
 
 function Avatar({ type = "pc", img, name, className }) {
@@ -47,18 +49,35 @@ function Avatar({ type = "pc", img, name, className }) {
   );
 }
 
-/** Lista para abrir em uma nova aba (só carrega quando aberta). */
-function OpenList({ type, openKeys, onPick }) {
+const TYPES = Object.entries(KIND).filter(([id]) => id !== "group" || GROUPS_AVAILABLE);
+
+/** Listas para abrir em uma nova aba (só carregam quando abertas). */
+function OpenList(props) {
+  return props.type === "group" ? <GroupList {...props} /> : <DocList {...props} />;
+}
+function GroupList(props) {
+  const { groups, loaded } = useGroups();
+  return <PickList {...props} list={loaded ? groups : null} loading={!loaded} />;
+}
+function DocList({ type, ...props }) {
   const [user] = useAuthState(auth);
   const K = KIND[type];
   const q = useMemo(() => (user ? query(collection(firestore, K.collection), where("uid", "==", user.uid)) : null), [user, K.collection]);
   const [list, loading] = useCollectionData(q, { idField: "id" });
+  return <PickList type={type} {...props} list={list} loading={loading} />;
+}
+const imgOf = (type, c) => (type === "pc" ? c.info?.imgurl : type === "group" ? c.image : c.imgurl) || "";
+
+function PickList({ type, openKeys, onPick, list, loading }) {
+  const K = KIND[type];
   const [text, setText] = useState("");
   const shown = (list || [])
     .filter((c) => !text.trim() || String(c.name || "").toLowerCase().includes(text.trim().toLowerCase()))
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
   const meta = (c) =>
-    type === "combat"
+    type === "group"
+      ? c.isOwner ? "mestre" : ""
+      : type === "combat"
       ? `${(c.selectedNPCs || []).length} NPC${(c.selectedNPCs || []).length === 1 ? "" : "s"} · rodada ${c.round || 1}`
       : c.lvl != null
         ? `Nv ${c.lvl}`
@@ -90,7 +109,7 @@ function OpenList({ type, openKeys, onPick }) {
                 onClick={() => onPick(type, c)}
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted"
               >
-                <Avatar type={type} img={type === "pc" ? c.info?.imgurl : c.imgurl} name={c.name} className="size-6" />
+                <Avatar type={type} img={imgOf(type, c)} name={c.name} className="size-6" />
                 <span className="min-w-0 flex-1 truncate">{c.name || "Sem nome"}</span>
                 <span className="shrink-0 text-[10px] text-muted-foreground">{meta(c)}</span>
                 {open && <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">aberta</span>}
@@ -126,7 +145,7 @@ const blockClick = (e) => {
 };
 
 /**
- * Abas na barra do topo: cada personagem, NPC ou combate aberto vira uma aba.
+ * Abas na barra do topo: cada personagem, NPC, combate ou grupo aberto vira uma aba.
  * Clique para trocar, X (ou clique do meio) para fechar, + para abrir outro.
  * Arraste para mudar a ordem (no celular, segure e arraste).
  */
@@ -163,11 +182,13 @@ export default function CharacterTabs({ activeKey }) {
   const TAB_W = wide ? 150 : 56;
   const GAP = 4;
   const MORE_W = 48;
-  const ADD_W = 36; // botão "+" de abrir outra aba
+  // Celular apertado: o "+" vai para dentro da lista do "+N".
+  const merged = !wide && tabs.length > 1 && width > 0 && width < 152;
+  const ADD_W = merged ? -GAP : 36; // botão "+" de abrir outra aba
   const fit = (w) => Math.max(1, Math.floor((w + GAP) / (TAB_W + GAP)));
   const room = width - ADD_W - GAP;
   let cap = width ? fit(room) : tabs.length;
-  if (cap < tabs.length) cap = fit(room - MORE_W - GAP);
+  if (cap < tabs.length || merged) cap = fit(room - MORE_W - GAP); // é na lista que fica o "+"
   let visible = tabs.slice(0, cap);
   const active = tabs.find((t) => t.key === activeKey);
   if (active && !visible.includes(active)) visible = [...visible.slice(0, cap - 1), active];
@@ -202,7 +223,7 @@ export default function CharacterTabs({ activeKey }) {
   };
 
   const pick = (type, c) => {
-    openCharTab({ type, id: c.id, name: c.name, img: type === "pc" ? c.info?.imgurl || "" : c.imgurl || "" }, activeKey);
+    openCharTab({ type, id: c.id, name: c.name, img: imgOf(type, c) }, activeKey);
     setAdding(false);
     navigate(tabPath({ type, id: c.id }));
   };
@@ -353,6 +374,11 @@ export default function CharacterTabs({ activeKey }) {
                 </SortableContext>
               </DndContext>
             </div>
+            {merged && (
+              <button type="button" onClick={() => (setMoreOpen(false), setTimeout(() => setAdding(true), 0))} className="mt-1 flex min-h-10 w-full items-center gap-2 rounded-md border-t px-2 text-left text-sm font-medium hover:bg-muted">
+                <Plus className="size-4" /> Abrir outra aba
+              </button>
+            )}
           </PopoverContent>
         </Popover>
       )}
@@ -361,15 +387,16 @@ export default function CharacterTabs({ activeKey }) {
           <button
             type="button"
             aria-label="Abrir outra aba"
-            title="Abrir personagem, NPC ou combate"
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            title="Abrir personagem, NPC, combate ou grupo"
+            tabIndex={merged ? -1 : undefined}
+            className={cn("grid h-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", merged ? "pointer-events-none -ml-1 w-0 overflow-hidden opacity-0" : "w-8")}
           >
             <Plus className="size-4" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="tw z-[1200] w-80 p-2">
-          <div className="mb-2 grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Tipo">
-            {Object.entries(KIND).map(([id, K]) => (
+          <div className="mb-2 grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-muted p-0.5" role="tablist" aria-label="Tipo">
+            {TYPES.map(([id, K]) => (
               <button
                 key={id}
                 type="button"
@@ -377,7 +404,7 @@ export default function CharacterTabs({ activeKey }) {
                 aria-selected={addType === id}
                 onClick={() => setAddType(id)}
                 className={cn(
-                  "flex items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                  "flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors",
                   addType === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 )}
               >

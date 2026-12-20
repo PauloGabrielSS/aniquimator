@@ -97,6 +97,7 @@ import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
 import GroupNpcs from "./GroupNpcs";
 import Fold from "./Fold";
+import { closeCharTab, openCharTab, setCharTabSection, tabKey } from "@/libs/charTabs";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { momentDetails } from "@/libs/momentDetails";
 import { SECTIONS, TAB_LABEL, groupTab, openSections } from "./groupTabs";
@@ -374,6 +375,15 @@ export default function GroupPage() {
   React.useEffect(() => {
     if (group) setFields({ name: group.name, description: group.description, theme: (group.theme as GroupFields["theme"]) || null });
   }, [group?.id, group?.updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // O grupo também é uma aba do topo, e lembra a tela em que estava.
+  const gone = loaded && !group && !error;
+  React.useEffect(() => {
+    if (gone) closeCharTab(tabKey("group", groupId));
+    if (!group?.id) return;
+    openCharTab({ type: "group", id: group.id, name: group.name, img: group.image || "" });
+    setCharTabSection(tabKey("group", group.id), asked === "mesa" ? 0 : asked);
+  }, [gone, groupId, group?.id, group?.name, group?.image, asked]);
 
   if (!GROUPS_AVAILABLE) return <Navigate to="/groups" replace />;
 

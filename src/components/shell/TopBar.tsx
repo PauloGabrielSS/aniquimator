@@ -52,12 +52,13 @@ export const NAV: NavItem[] = [
   { to: "/roller", label: "Dados", icon: Dices, match: /^\/roller/ },
 ];
 
-function Brand() {
+/** `mark`: só o emblema, para dar lugar às abas abertas. */
+function Brand({ mark }: { mark?: boolean }) {
   return (
     <Link to="/" aria-label="Aniquimator" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <img src="/aniquimator-emblem.svg" alt="" className="size-7" />
       {/* No celular, com o botão da mesa no topo, só o emblema cabe. */}
-      <span className="text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden">Aniquimator</span>
+      {!mark && <span className="text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden">Aniquimator</span>}
     </Link>
   );
 }
@@ -91,7 +92,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
         )}
 
         <div className={cn(compact && "hidden sm:block")}>
-          <Brand />
+          <Brand mark={!!extra} />
         </div>
 
         {extra ? (
@@ -136,13 +137,14 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
             <TooltipContent>Buscar <kbd className="ml-1 rounded border border-current/30 px-1 font-sans text-[10px]">{SEARCH_KEYS}</kbd></TooltipContent>
           </Tooltip>
           <GuestBadge />
-          <ThemePanel />
+          {/* No celular com abas e o botão da mesa, a aparência fica nas outras páginas. */}
+          <span className={cn("contents", extra && "max-[480px]:group-has-[[data-table-button]]/bar:hidden")}><ThemePanel /></span>
           <TableButton />
           <NotificationBell />
           <AccountMenu />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Menu">
+              <Button variant="ghost" size="icon" className={cn(!extra && "xl:hidden")} aria-label="Menu">
                 <Menu className="size-[18px]" />
               </Button>
             </SheetTrigger>

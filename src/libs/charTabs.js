@@ -1,4 +1,4 @@
-// Abas abertas (como as abas de um navegador): personagens, NPCs e combates.
+// Abas abertas (como as abas de um navegador): personagens, NPCs, combates e grupos.
 // Ficam salvas neste aparelho, então continuam lá ao recarregar a página.
 import { useSyncExternalStore } from "react";
 
@@ -11,16 +11,18 @@ export const TAB_TYPES = {
   pc: { label: "Personagem", path: (id) => `/pc-gallery/${id}` },
   npc: { label: "NPC", path: (id) => `/npc-gallery/${id}` },
   combat: { label: "Combate", path: (id) => `/combat-sim/${id}` },
+  // O grupo volta na aba em que estava (a seção é o ?aba= da página).
+  group: { label: "Grupo", path: (id, section) => `/groups/${id}${section ? `?aba=${section}` : ""}` },
 };
 
 export const tabKey = (type, id) => `${type}:${id}`;
-export const tabPath = (t) => (TAB_TYPES[t.type] || TAB_TYPES.pc).path(t.id);
+export const tabPath = (t) => (TAB_TYPES[t.type] || TAB_TYPES.pc).path(t.id, t.section);
 
 /** Qual aba corresponde ao endereço atual (ou null). */
 export function tabFromPath(pathname) {
-  const m = String(pathname || "").match(/^\/(pc-gallery|npc-gallery|combat-sim)\/([^/?#]+)/);
+  const m = String(pathname || "").match(/^\/(pc-gallery|npc-gallery|combat-sim|groups)\/([^/?#]+)/);
   if (!m) return null;
-  const type = { "pc-gallery": "pc", "npc-gallery": "npc", "combat-sim": "combat" }[m[1]];
+  const type = { "pc-gallery": "pc", "npc-gallery": "npc", "combat-sim": "combat", groups: "group" }[m[1]];
   return { type, id: decodeURIComponent(m[2]), key: tabKey(type, decodeURIComponent(m[2])) };
 }
 
@@ -71,7 +73,7 @@ export function useCharTabs() {
 }
 
 /**
- * Abre (ou atualiza nome/foto de) uma aba. type: "pc" | "npc" | "combat".
+ * Abre (ou atualiza nome/foto de) uma aba. type: "pc" | "npc" | "combat" | "group".
  * Novas entram logo depois da aba `afterKey`, se houver.
  */
 export function openCharTab({ type = "pc", id, name, img, sub }, afterKey) {

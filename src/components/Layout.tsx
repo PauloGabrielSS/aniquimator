@@ -110,6 +110,9 @@ const Layout: React.FC<LayoutProps> = ({
     } else if (combatIdMatch) {
       // From specific combat sim, go to combat sim list
       navigate("/combat-sim");
+    } else if (/^\/groups\/[^/]+$/.test(currentPath)) {
+      // Trocar de aba enche o histórico: do grupo, volta para a lista
+      navigate(navState?.from || "/groups");
     } else if (currentPath === "/") {
       // We're already home, do nothing or navigate to a default
       return;
@@ -140,7 +143,7 @@ const Layout: React.FC<LayoutProps> = ({
       <TopBar
         showBack={!isHomepage}
         onBack={handleNavigation}
-        compact={!loading && (isNpcEdit || isPcEdit)}
+        compact={!!openTab || (!loading && (isNpcEdit || isPcEdit))}
         extra={
           openTab ? (
             <>

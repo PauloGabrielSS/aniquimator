@@ -97,7 +97,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     // Sem texto: o que está aberto nas abas, os grupos e as páginas.
     const byKey = new Map(items.map((x) => [x.key, x]));
     const open = tabs
-      .filter((x) => tabPath(x) !== pathname)
+      .filter((x) => tabPath(x).split("?")[0] !== pathname)
       .map((x) => ({ ...(byKey.get(x.key) || { key: x.key, label: x.name || "Sem nome", to: tabPath(x), icon: UserRound, img: x.img }), section: "Abertos" }) as Item);
     return [...open, ...items.filter((x) => x.section === "Grupos").slice(0, 4), ...items.filter((x) => x.section === "Páginas")];
   }, [items, text, tabs, pathname]);

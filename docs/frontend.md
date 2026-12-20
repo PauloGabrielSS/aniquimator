@@ -81,7 +81,7 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 
 ### Abas abertas
 
-[`libs/charTabs.js`](../src/libs/charTabs.js) guarda, como abas de navegador, até 12 personagens, NPCs e combates abertos (`localStorage` `aniq.charTabs`), com a seção em que cada ficha estava. [`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx) desenha a barra, com arrastar para reordenar e a lista "+N" para as abas que não cabem.
+[`libs/charTabs.js`](../src/libs/charTabs.js) guarda, como abas de navegador, até 12 personagens, NPCs, combates e grupos abertos (`localStorage` `aniq.charTabs`), com a seção em que cada ficha (ou a aba em que cada grupo) estava. Com abas abertas, a barra mostra só o emblema e o menu principal vai para o botão Menu. [`CharacterTabs.jsx`](../src/components/shell/CharacterTabs.jsx) desenha a barra, com arrastar para reordenar e a lista "+N" para as abas que não cabem.
 
 ## Animações
 
