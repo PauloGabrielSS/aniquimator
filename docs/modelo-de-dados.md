@@ -61,6 +61,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `links` | JSONB: links úteis da mesa, `[{ id, title, url, note }]`, editados só pelo mestre |
 | `discord_server` | JSONB: convite do servidor, `{ code, name, icon, expiresAt }` |
 | `roll20` | JSONB: convite da campanha, `{ id, code, name }` |
+| `spotify` | JSONB: playlist ou álbum da mesa, `{ type, id }` |
 | `hide_statuses` | Esconde os ícones de status dos personagens dos outros (ajuste antigo) |
 | `discord_webhook` | Webhook do canal (segredo, só o mestre vê) |
 | `discord_code`, `discord_code_expires`, `discord_token_hash`, `discord_channel` | Vínculo com o bot DRolling |

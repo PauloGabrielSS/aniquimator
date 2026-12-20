@@ -47,6 +47,7 @@ import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 import { startOffline } from "./pwa/offline";
 import OfflineNotice from "./components/shell/OfflineNotice";
+import SpotifyPlayer from "./components/shell/SpotifyPlayer";
 
 window.addEventListener("vite:preloadError", (event) => {
   if (reloadForNewBuild()) event.preventDefault();
@@ -289,6 +290,7 @@ const App = () => {
         </HashRouter>
         </LoginGate>
         <OfflineNotice />
+        <SpotifyPlayer />
         <Toaster />
         </TooltipProvider>
       </ThemeProvider>

@@ -11,6 +11,9 @@ import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
 import { npcDefenses, npcDie } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
+import { CONDITIONS } from "../../libs/playerDerived";
+import CondIcon from "../player/playerSheet/CondIcon";
+import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
 import { RANK_LABEL } from "./NpcCard";
 import useNpcTest from "./useNpcTest";
 
@@ -149,6 +152,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);
   const worn = [["Armadura", n.armor], ["Escudo", n.shield]].filter(([, x]) => x?.name && (x.cost > 0 || x.def || x.defbonus || x.mdefbonus));
+  // No combate (e no companheiro): as condições que ele está sofrendo agora.
+  const suffering = CONDITIONS.filter((c) => (n.combatStats?.statusEffects || []).some((s) => String(s).toLowerCase() === c.key));
   const species = SPECIES_RULE[n.species];
   const counts = [
     [n.attacks?.length + (n.weaponattacks?.length || 0), "ataque", "ataques"],
@@ -232,6 +237,15 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         ))}
       </div>
 
+      {suffering.length > 0 && (
+        <ul aria-label="Condições" className="m-0 flex list-none flex-wrap gap-1.5 border-b border-rose-500/30 bg-rose-500/5 px-4 py-2">
+          {suffering.map((c) => (
+            <li key={c.key} title={c.effect} className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              <CondIcon icon={CONDITION_ICON[c.key]} cond={c.key} on className="size-3.5" /> {c.name}
+            </li>
+          ))}
+        </ul>
+      )}
       {!onPick && sees(2) && (test.selection.length > 0 || Object.keys(test.dice).length > 0) && <DieBoosts value={test.dice} onChange={test.setDice} className="border-b px-4 py-2" />}
 
       {/* Afinidades e imunidades */}

@@ -201,6 +201,17 @@ O mestre cola um convite (`discord.gg/…`) em Ajustes, e os membros veem o nome
 
 Funciona como o servidor do Discord: o mestre cola o *Player Join Link* (`app.roll20.net/join/<id>/<código>`) em Ajustes, e os membros veem o botão para entrar em Informações e na linha de links da Mesa ([`Roll20.tsx`](../src/routes/groups/Roll20.tsx), [`roll20.js`](../server/src/roll20.js)). Fica em `groups.roll20`. O Roll20 não tem consulta pública do convite, então o nome é escrito pelo mestre e o site não sabe se o link ainda vale. O desenho é um d20 comum: o logotipo deles exige autorização.
 
+## Playlist no Spotify
+
+O mestre cola em Ajustes o link de uma playlist ou de um álbum. O servidor guarda só `{ type, id }` ([`server/src/spotify.js`](../server/src/spotify.js)), e o endereço do player é sempre montado pelo site. O cartão fica na aba Mesa, e **Ouvir aqui** abre o player oficial ([`SpotifyPlayer.tsx`](../src/components/shell/SpotifyPlayer.tsx)), montado fora das rotas para a música continuar ao trocar de página.
+
+Regras deles, que o código precisa manter ([termos dos widgets](https://developer.spotify.com/documentation/embeds/terms), [marca](https://developer.spotify.com/documentation/design)):
+
+- O player aparece como é entregue: nada por cima, sem esconder e sem mudar a forma. Por isso ele só abre ou fecha, sem um modo "tocando escondido". A altura alterna entre as que eles oferecem (80 e 352).
+- Nada do Spotify é carregado antes do clique. Os cookies deles estão na Política de Privacidade.
+- O símbolo fica em preto ou branco, com 21 px ou mais. Verde, só sobre preto ou branco puro.
+- Não sincronizar a música com cenas ou efeitos do site, nem tocar por ação do mestre.
+
 ## Ver como jogador
 
 O botão na página do grupo abre `?ver=jogador`: a mesma tela, com os dados que a API daria a um jogador **sem personagens** na mesa (`?as=player`, com o id `~jogador`). Quem filtra é o servidor, pelas mesmas funções usadas para os jogadores de verdade.

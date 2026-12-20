@@ -85,7 +85,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.roll20, g.rules, g.classes_rev, g.join_mode, g.npcs,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.roll20, g.spotify, g.rules, g.classes_rev, g.join_mode, g.npcs,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -145,6 +145,7 @@ const SQL = {
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRules: `UPDATE groups SET rules = rules || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setDiscordServer: `UPDATE groups SET discord_server = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setSpotify: `UPDATE groups SET spotify = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRoll20: `UPDATE groups SET roll20 = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   hideStatuses: `SELECT owner_uid, hide_statuses, features FROM groups WHERE id = $1`,
@@ -304,6 +305,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           links: Array.isArray(g.links) ? g.links : [],
           discordServer: g.discord_server || null,
           roll20: g.roll20 || null,
+          spotify: g.spotify || null,
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -520,6 +522,10 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
 
     async setRoll20(groupId, campaign) {
       await q(SQL.setRoll20, [groupId, campaign ? JSON.stringify(campaign) : null, now()]);
+    },
+
+    async setSpotify(groupId, item) {
+      await q(SQL.setSpotify, [groupId, item ? JSON.stringify(item) : null, now()]);
     },
 
     async setHideStatuses(groupId, hide) {

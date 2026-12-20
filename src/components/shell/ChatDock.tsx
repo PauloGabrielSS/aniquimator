@@ -11,8 +11,8 @@ import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 import { Conversation, type Member } from "@/routes/groups/GroupChat";
 import { initials } from "./AccountMenu";
 
-/** Largura do canto esquerdo usada pelo botão do Discord aberto e pelo do teste em grupo. */
-const LEFT_CORNER = 272;
+/** Largura do canto esquerdo usada pelo player do Spotify, pelo botão do Discord aberto e pelo do teste em grupo. */
+const LEFT_CORNER = 340;
 
 /** Mini chats flutuantes no rodapé do site (todas as páginas). */
 export default function ChatDock() {

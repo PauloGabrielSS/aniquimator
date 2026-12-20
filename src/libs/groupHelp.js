@@ -97,6 +97,7 @@ export const FOLD_HELP = {
   livros: { text: "Escolha de quais livros a mesa usa classes, poderes heroicos, Arcanos, itens e outras opções.", tips: ["O conteúdo de um livro desligado deixa de aparecer para escolher.", "Nada sai de quem já usa, e aqui você vê quem é.", "O Livro Básico vale sempre."] },
   regras: { text: "Regras opcionais dos livros. Cada uma diz a página e o que ela muda no site.", tips: ["Combine com a mesa antes de ligar.", "Quem tem um personagem em dois grupos usa as regras dos dois."] },
   discord: { text: "São duas coisas separadas: o convite do servidor, que vira um botão para todos, e o canal que recebe as rolagens.", tips: ["Para as rolagens, gere o código e use o comando no canal onde está o bot DRolling. O código vale 15 minutos.", "Sem o bot, dá para usar um webhook do canal."] },
+  spotify: { text: "A playlist vira um player na aba Mesa, e a música continua quando a pessoa abre a ficha.", tips: ["Cada um aperta o play no próprio aparelho: não dá para tocar para todos ao mesmo tempo.", "Quem não entrou na conta do Spotify pode ouvir só trechos.", "A playlist precisa ser pública."] },
   roll20: { text: "O convite da campanha vira um botão para todos os membros.", tips: ["Use o Player Join Link. O link de GM daria os seus poderes a quem clicar.", "Ao expulsar alguém no Roll20, o convite muda: cole o novo aqui."] },
 };
 
@@ -110,7 +111,7 @@ export const GUIDE = [
   { tab: "ajustes", title: "Combine livros e regras", text: "Desligue os livros que a mesa não usa e ligue as regras opcionais. Os jogadores veem a lista em Informações." },
   { tab: "ajustes", title: "Decida o que os jogadores veem", text: "PV dos outros, níveis, efeitos, chat, troca de itens. O padrão já serve para a maioria das mesas." },
   { tab: "mesa", title: "Espere os personagens", text: "Cada jogador toca em “Adicionar personagem”. Você passa a ver todos lado a lado no Painel.", done: (g, chars) => chars.length > 0 },
-  { tab: "info", title: "Reúna os links", text: "Mapa, músicas, pasta da campanha. O Discord e o Roll20 têm lugar próprio em Ajustes.", done: (g) => !!(g.links?.length || g.discordServer || g.roll20) },
+  { tab: "info", title: "Reúna os links", text: "Mapa, anotações, pasta da campanha. O Discord, o Roll20 e a playlist do Spotify têm lugar próprio em Ajustes.", done: (g) => !!(g.links?.length || g.discordServer || g.roll20 || g.spotify) },
   { tab: "npcs", title: "Prepare o mundo", text: "NPCs, lojas, classes da mesa e diário. NPCs, lojas fechadas, rascunhos e segredos ficam só com você até mostrar." },
   { tab: "painel", title: "Jogue", text: "Marque a próxima sessão, monte o roteiro, peça testes e encerre cena, descanso e sessão. O combate você abre para a mesa pelo simulador." },
 ];

@@ -498,7 +498,7 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
 html:is([data-motion="soft"], [data-motion="off"]) .aq-alert-bar { display: none; }
 @media (max-width: 639px) {
   .aq-above-dock {
-    bottom: calc(1rem + var(--aniq-dock-h, 0px));
+    bottom: calc(1rem + var(--aniq-dock-h, 0px) + var(--aniq-player-wide-h, 0px));
   }
 }
 

@@ -216,7 +216,7 @@ function Watch({ uid }) {
   return (
     <>
       {waiting && !pathname.startsWith("/combat-sim/") && (
-        <Button size="sm" className="tw fixed left-3 z-[1100] shadow-lg" style={{ bottom: "calc(0.75rem + var(--aniq-dock-left-h, 0px) + var(--aniq-corner-h, 0px))" }} onClick={() => openGroupCheck({ groupId: waiting[0] })}><Handshake /> Teste em grupo</Button>
+        <Button size="sm" className="tw fixed left-3 z-[1100] shadow-lg" style={{ bottom: "calc(0.75rem + var(--aniq-dock-left-h, 0px) + var(--aniq-player-h, 0px) + var(--aniq-corner-h, 0px))" }} onClick={() => openGroupCheck({ groupId: waiting[0] })}><Handshake /> Teste em grupo</Button>
       )}
       <Dialog open={!!group} onOpenChange={(v) => !v && openGroupCheck(null)}>
         <DialogContent className="tw max-h-[92vh] gap-3 overflow-y-auto sm:max-w-md" onOpenAutoFocus={(e) => e.preventDefault()}>
