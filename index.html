@@ -55,9 +55,10 @@
     <div id="root"></div>
     <!--
       Abertura: o cristal do logo se forma enquanto o site carrega e vai para o lugar dele no topo.
-      Fica aqui, e não no React, para começar antes de o site baixar. No navegador, só no Início, uma
-      vez por dia; nas outras visitas o logo só brilha. Para rever: /?intro=1. No app do Windows
-      (window.aniqDesktop), aparece sempre que o app abre ou a página recarrega, em qualquer tela.
+      Fica aqui, e não no React, para começar antes de o site baixar. Ao recarregar a página (F5), aparece
+      sempre, em qualquer tela. Fora isso, no navegador, só no Início, uma vez por dia; nas outras
+      visitas o logo só brilha. Para rever: /?intro=1. No app do Windows (window.aniqDesktop),
+      aparece também sempre que o app abre.
     -->
     <style>
       #intro { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; overflow: hidden; cursor: pointer; contain: strict; }
@@ -92,9 +93,11 @@
       (function () {
         try {
           // No app, a janela ainda está escondida (document.hidden) enquanto a tela de espera aparece.
-          var desk = !!window.aniqDesktop, again = desk || /[?&]intro=1\b/.test(location.search);
+          var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+          var reload = !!nav && nav.type === "reload";
+          var desk = !!window.aniqDesktop, again = desk || reload || /[?&]intro=1\b/.test(location.search);
           // No navegador, só no Início: quem abre ficha, combate ou convite (ou volta do login) vai direto.
-          if (!desk && (location.pathname !== "/" || !/^#?\/?$/.test(location.hash) || (location.search && !again) || document.hidden)) return;
+          if (!desk && !reload && (location.pathname !== "/" || !/^#?\/?$/.test(location.hash) || (location.search && !again) || document.hidden)) return;
           var level = "full", today = new Date().toDateString(), seen = null;
           try {
             level = localStorage.getItem("aniq:motion") || "full";
