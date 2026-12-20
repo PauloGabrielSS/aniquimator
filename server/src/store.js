@@ -105,6 +105,9 @@ export const SHAREABLE = ["player-personal", "npc-personal"];
 // Coleções que só o dono vê, sempre.
 export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders", "gm-tools"];
 
+// Fases de um NPC (data.forms) no documento de alias d; lista vazia se não houver.
+const FORMS = `CASE WHEN jsonb_typeof(d.data->'forms') = 'array' THEN d.data->'forms' ELSE '[]'::jsonb END`;
+
 // Condição SQL "o usuário $n pode ver este documento" (alias d).
 export function visibleSql(n) {
   // COALESCE: campo ausente vira NULL, e "NOT NULL" deixaria passar o que é dos outros.
@@ -317,6 +320,16 @@ export function createStore(pool) {
 
     /** Imagem embutida (data URL) de um grupo, usuário ou personagem. */
     async getImage(kind, id) {
+      // Retrato de uma fase do NPC: "<npc>~<fase>".
+      if (kind === "npc" && id.includes("~")) {
+        const [npc, form] = id.split("~");
+        const { rows } = await q(
+          `SELECT f->>'imgurl' AS img FROM docs d, jsonb_array_elements(${FORMS}) AS f
+           WHERE d.collection = 'npc-personal' AND d.id = $1 AND f->>'id' = $2 AND NOT d.deleted`,
+          [npc, form]
+        );
+        return rows[0]?.img || null;
+      }
       const sql =
         kind === "group"
           ? `SELECT image AS img FROM groups WHERE id = $1`
@@ -331,13 +344,17 @@ export function createStore(pool) {
       return rows[0]?.img || null;
     },
 
-    /** Retratos dos NPCs desta pessoa: { id: { hash } | { url } }. */
+    /** Retratos dos NPCs desta pessoa: { id: { hash, url, forms: { fase: { hash, url } } } }. */
     async npcImages(ids, uid) {
       if (!ids.length) return {};
       const { rows } = await q(
         `SELECT id, CASE WHEN data->>'imgurl' LIKE 'data:%' THEN left(md5(data->>'imgurl'), 16) END AS hash,
-                CASE WHEN data->>'imgurl' LIKE 'https://%' THEN left(data->>'imgurl', 2000) END AS url
-         FROM docs WHERE collection = 'npc-personal' AND owner_uid = $2 AND id = ANY($1) AND NOT deleted`,
+                CASE WHEN data->>'imgurl' LIKE 'https://%' THEN left(data->>'imgurl', 2000) END AS url,
+                (SELECT jsonb_object_agg(f->>'id', jsonb_build_object(
+                   'hash', CASE WHEN f->>'imgurl' LIKE 'data:%' THEN left(md5(f->>'imgurl'), 16) END,
+                   'url', CASE WHEN f->>'imgurl' LIKE 'https://%' THEN left(f->>'imgurl', 2000) END))
+                 FROM jsonb_array_elements(${FORMS}) AS f WHERE f->>'id' IS NOT NULL) AS forms
+         FROM docs d WHERE collection = 'npc-personal' AND owner_uid = $2 AND id = ANY($1) AND NOT deleted`,
         [ids, uid]
       );
       return Object.fromEntries(rows.map((r) => [r.id, r]));

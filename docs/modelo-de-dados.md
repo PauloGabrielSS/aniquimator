@@ -88,7 +88,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `rolls` | Rolagens das salas | Qualquer pessoa logada | `/roller/:scope` |
 | `rolls-prepared` | Rolagens guardadas para repetir | Só o dono | Sala de rolagens |
 | `pc-folders` | Pastas da galeria de personagens e de NPCs (`{ uid, name, image, kind }`; sem `kind` é de personagens) | Só o dono | Galeria de personagens |
-| `gm-tools` | Jornadas, masmorras e criações do mestre | Só o dono | `/gm`, `/generate` |
+| `gm-tools` | Jornadas, masmorras, roteiros de sessão e criações do mestre | Só o dono | `/gm`, `/generate` |
 
 As listas `SHAREABLE` e `OWNER_ONLY` em [`store.js`](../server/src/store.js) definem as regras. Uma coleção nova que não entrar em nenhuma delas fica **visível para qualquer pessoa logada**. Para dados pessoais, acrescente o nome em `OWNER_ONLY`, e também em `LOCAL_COLLECTIONS` de [`backup.js`](../src/local-db/backup.js) se ela deve ir junto no envio das fichas locais.
 
@@ -140,6 +140,8 @@ Campos mais usados pelas telas e por [`src/libs/npcs.js`](../src/libs/npcs.js):
 | `published`, `createdBy` | Publicado no compêndio |
 
 `calcHP(npc)` e as funções vizinhas em `npcs.js` calculam PV, PM, Defesa e Iniciativa a partir desses campos.
+
+`forms`: fases 2 em diante, cada uma `{ id, …ficha }` com os campos próprios da fase (veja [Frontend](frontend.md#fases-do-vilão)). `phases` é o total.
 
 ## Encontro (`encounters`)
 

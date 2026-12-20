@@ -46,6 +46,7 @@ export function cleanBattle(b = {}) {
     npcs: list(b.npcs, 30).map((n) => ({
       key: str(n.key, 160),
       npcId: str(n.npcId, 100),
+      form: str(n.form, 40) || undefined, // fase do vilão em uso
       name: str(n.name, 120) || "???",
       note: str(n.note, 50) || undefined,
       state: STATES.includes(n.state) ? n.state : "ok",

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
+import { phaseCount } from "../../../libs/npcPhases";
 
 /* Peças reaproveitadas pelos formulários do editor de NPC. */
 
@@ -205,9 +206,15 @@ export default function NpcBasicsForm({ npc, setNpc }) {
                   <option value="supreme">{t("supreme_villain")}</option>
                 </NativeSelect>
               </Field>
-              <Field label="Fases">
-                <Stepper label="fases" value={npc.phases || 0} min={0} max={10} onChange={(v) => set("phases", v)} />
-              </Field>
+              {phaseCount(npc) > 1 ? (
+                <Field label="Fases" hint="Monte e troque no topo da página.">
+                  <p className="m-0 flex h-9 items-center text-sm font-semibold">{phaseCount(npc)} fases montadas</p>
+                </Field>
+              ) : (
+                <Field label="Fases" hint="Só a etiqueta. Para dar uma ficha a cada fase, use o topo da página.">
+                  <Stepper label="fases" value={npc.phases || 0} min={0} max={10} onChange={(v) => set("phases", v)} />
+                </Field>
+              )}
               <Field label="Multiparte" hint="Links das outras partes vão bem nas notas.">
                 <Input value={npc.multipart || ""} maxLength={200} onChange={(e) => set("multipart", e.target.value)} placeholder="Ex.: Braço esquerdo" />
               </Field>

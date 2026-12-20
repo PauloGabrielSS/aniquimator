@@ -1110,6 +1110,9 @@ export function createApp({ store, groups, chat, offers, history, journal, table
         }
         data.npcs = data.npcs.map(({ npcId, ...n }) => {
           const p = pics.images[npcId];
+          const own = n.form ? p?.forms?.[n.form] : null;
+          if (own?.hash) return { ...n, img: abs(imgPath("npc", `${npcId}~${n.form}`, own.hash)) };
+          if (own?.url) return { ...n, img: own.url };
           return { ...n, img: p?.hash ? abs(imgPath("npc", npcId, p.hash)) : p?.url || undefined };
         });
         const saved = await battles.put(gid, encounterId, data, body.open === true);

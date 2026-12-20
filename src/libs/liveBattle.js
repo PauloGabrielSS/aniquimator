@@ -1,6 +1,7 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
 import { npcDefenses, npcDie } from "./combat";
+import { formsOf } from "./npcPhases";
 import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
 
 /** Título do fim de turno de quem abriu mão de agir. */
@@ -47,6 +48,8 @@ export function battleSnapshot(enc, npcs, live, side) {
         return {
           key: n.combatId,
           npcId: n.id,
+          // Qual ficha está em uso (retrato da fase). Quantas fases existem não sai daqui.
+          form: n.phaseAt ? formsOf(n)[n.phaseAt - 1]?.id : undefined,
           name: n.name || "Sem nome",
           note: n.combatStats.combatNotes || "",
           state: healthOf(hp, max),

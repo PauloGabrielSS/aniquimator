@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, ListOrdered, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, PawPrint, Search, Settings, SkipForward, Swords, Undo2, UserPlus, Zap } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, CircleHelp, ClipboardList, Clock, Dices, Download, EyeOff, Flag, Gauge, Gift, GripVertical, Hand, Heart, HeartPulse, Inbox, Layers, ListOrdered, MoreHorizontal, NotebookPen, Pencil, Radio, RotateCcw, Save, ScrollText, PawPrint, Search, Settings, SkipForward, Swords, Undo2, UserPlus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -52,6 +52,7 @@ const HELP = [
     [Check, "Turnos", "Os números à direita são os turnos do NPC na rodada. Toque quando ele agir."],
     [GripVertical, "Ordem", "Arraste pela alça para mudar a posição entre os adversários."],
     [MoreHorizontal, "Mais ações", "Subir, descer, dar a vez, esconder dos jogadores ou tirar do encontro."],
+    [Layers, "Fases", "Vilão com fases montadas na ficha vira outra criatura ao chegar a 0 PV. O botão Passar à fase aparece na hora; em Mais ações dá para ir a qualquer uma. Desfazer volta."],
     [EyeOff, "Escondido", "Os jogadores não veem esse NPC. Com a mesa aberta, quem você adiciona já entra assim. Toque no aviso para mostrar, ou use Mais ações para esconder de novo."],
     [Gauge, "Dificuldade do encontro", "Compara os NPCs com o número e o nível dos personagens. Toque para ver a conta."],
     [NotebookPen, "Anotações", "Táticas, terreno e falas do encontro. Só você vê."],

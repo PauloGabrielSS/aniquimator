@@ -1,7 +1,7 @@
 import React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, Skull, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,12 +14,17 @@ import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
 import { DefeatCracks, TurnGlow } from "../../battle/CardFx";
 import useTurnedOn from "../../../hooks/useTurnedOn";
+import useChanged from "../../../hooks/useChanged";
+import CastFlash from "../../player/spells/CastFlash";
+import { formsOf, hasNextPhase, phaseCount } from "../../../libs/npcPhases";
 import VillainAura from "../../npc/VillainAura";
 import MiniBar from "../order/MiniBar";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
 import { statusName, turnCount as turnsOf } from "../../../libs/combat";
 
+
+const phaseName = (npc, i) => (i > 0 && formsOf(npc)[i - 1]?.name ? `: ${formsOf(npc)[i - 1].name}` : "");
 
 /** Linha de um NPC no encontro: ordem, retrato, PV/PM clicáveis, turnos e ações. */
 export default function NpcListItem({
@@ -37,6 +42,7 @@ export default function NpcListItem({
   useDragAndDrop,
   live,
   onToggleHidden,
+  onPhase,
   onTheClock,
   skipped,
   onTurnOf,
@@ -50,6 +56,11 @@ export default function NpcListItem({
   const mp = npc.combatStats?.currentMp ?? maxMp;
   const down = npc.id && hp <= 0;
   const fell = useTurnedOn(!!down);
+  const phases = npc.id ? phaseCount(npc) : 1;
+  const phase = npc.phaseAt || 0;
+  const next = hasNextPhase(npc);
+  // Transformou agora: um clarão marca a criatura nova.
+  const changed = useChanged(npc.id ? phase : null);
   const crisis = !down && hp <= Math.floor(maxHp / 2);
   const done = turns.length > 0 && turns.every(Boolean);
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
@@ -75,6 +86,7 @@ export default function NpcListItem({
       {!down && <VillainAura npc={npc} />}
       {onTheClock && !down && <TurnGlow />}
       {down && <DefeatCracks live={fell} />}
+      {changed > 0 && <CastFlash key={changed} kind="arcane" strong />}
       {useDragAndDrop && (
         <span
           {...attributes}
@@ -116,6 +128,7 @@ export default function NpcListItem({
               <EyeOff className="size-3" /> Escondido
             </button>
           )}
+          {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
@@ -140,6 +153,9 @@ export default function NpcListItem({
             />
             <MiniBar icon={Droplet} label="PM" value={mp} max={maxMp} color="#0284c7" onClick={() => handleHpMpClick("MP", npc)} />
           </div>
+        )}
+        {down && next && onPhase && (
+          <Button size="sm" className="mt-1.5" onClick={(e) => (e.stopPropagation(), onPhase(npc.combatId, phase + 1))}><Layers /> Passar à fase {phase + 2}</Button>
         )}
       </div>
 
@@ -170,6 +186,12 @@ export default function NpcListItem({
                     {hidden ? <Eye /> : <EyeOff />} {hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"}
                   </DropdownMenuItem>
                 )}
+                {onPhase && phases > 1 && <DropdownMenuSeparator />}
+                {onPhase && phases > 1 && Array.from({ length: phases }, (_, i) => i).filter((i) => i !== phase).map((i) => (
+                  <DropdownMenuItem key={i} onSelect={() => onPhase(npc.combatId, i)}>
+                    <Layers /> <span className="min-w-0 truncate">{i < phase ? "Voltar à" : "Ir para a"} fase {i + 1}{phaseName(npc, i)}</span>
+                  </DropdownMenuItem>
+                ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={() => handleRemoveNPC(npc.combatId)}>
                   <Trash2 /> Tirar do encontro

@@ -1,9 +1,10 @@
 import React from "react";
-import { Crown, Droplet, Heart, HeartCrack, Minus, Plus } from "lucide-react";
+import { Crown, Droplet, Heart, HeartCrack, Layers, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NPC_STATUS } from "../../../libs/combat";
 import { calcHP, calcMP } from "../../../libs/npcs";
+import { hasNextPhase, phaseCount } from "../../../libs/npcPhases";
 import CondIcon from "../../player/playerSheet/CondIcon";
 import { CONDITION_ICON } from "../../player/playerSheet/CharacterOverview";
 
@@ -24,7 +25,7 @@ function Bar({ icon: Icon, label, now, max, color, alert, onClick, action }) {
 }
 
 /** PV, PM, condições e Pontos Ultima do NPC. */
-export default function StatsTab({ npc, onStat, onStatus, onUltima }) {
+export default function StatsTab({ npc, onStat, onStatus, onUltima, onPhase }) {
   const maxHp = calcHP(npc);
   const maxMp = calcMP(npc);
   const hp = npc.combatStats?.currentHp ?? maxHp;
@@ -32,8 +33,28 @@ export default function StatsTab({ npc, onStat, onStatus, onUltima }) {
   const crisis = hp <= Math.floor(maxHp / 2);
   const on = npc.combatStats?.statusEffects || [];
   const ultima = npc.combatStats?.ultima;
+  const phases = phaseCount(npc);
+  const phase = npc.phaseAt || 0;
   return (
     <div className="space-y-3">
+      {phases > 1 && (
+        <div className={cn("flex flex-col gap-2 rounded-xl border p-3", hp <= 0 && hasNextPhase(npc) ? "border-violet-500/60 bg-violet-500/10" : "bg-background/60")}>
+          <div className="flex items-center gap-2">
+            <Layers className="size-4 text-violet-600 dark:text-violet-400" />
+            <span className="flex-1 text-sm font-semibold">Fase {phase + 1} de {phases}</span>
+            {onPhase && (
+              <div role="group" aria-label="Trocar de fase" className="flex gap-1">
+                {Array.from({ length: phases }, (_, i) => (
+                  <button key={i} type="button" aria-pressed={i === phase} aria-label={`Fase ${i + 1}`} onClick={() => onPhase(i)} className={cn("size-8 rounded-lg border text-sm font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring", i === phase ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{i + 1}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="m-0 text-xs text-muted-foreground">
+            {hasNextPhase(npc) ? "Na próxima fase ele vira uma criatura nova: PV e PM cheios, sem condições, e pode ser estudado de novo. Entre uma e outra, o livro sugere dar uma rodada livre aos jogadores." : "Última fase: aqui ele pode ser derrotado."}
+          </p>
+        </div>
+      )}
       <Bar icon={Heart} label="PV" now={hp} max={maxHp} color={crisis ? "#e11d48" : "#16a34a"} alert={hp <= 0 ? "Caído" : crisis ? "Em crise" : ""} onClick={() => onStat("HP", npc)} action="Dano ou cura" />
       <Bar icon={Droplet} label="PM" now={mp} max={maxMp} color="#0284c7" onClick={() => onStat("MP", npc)} action="Gastar ou recuperar" />
       <div className="space-y-1.5">

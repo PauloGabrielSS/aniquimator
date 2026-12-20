@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crown, Gem, Heart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap, Droplet } from "lucide-react";
 import VillainAura from "./VillainAura";
@@ -125,7 +126,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}
               </span>
             )}
-            {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{n.phases} fase{n.phases > 1 ? "s" : ""}</span>}
+            {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{phaseCount(n) > 1 ? `Fase ${(n.phaseAt || 0) + 1} de ${phaseCount(n)}` : `${n.phases} fase${n.phases > 1 ? "s" : ""}`}</span>}
             {n.multipart && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">Multiparte: {n.multipart}</span>}
           </div>
           {n.description && !compact && !study && (

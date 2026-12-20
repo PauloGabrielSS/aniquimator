@@ -53,7 +53,7 @@ function Side({ side, round, extra, children }) {
  * Fabula os lados alternam, e quem age dentro de cada um é a mesa que decide.
  */
 export default function SelectedNpcs({
-  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, turn, onTurnOf, pcs, hitTypes,
+  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
   party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet,
 }) {
   const { groups } = useGroups();
@@ -116,6 +116,7 @@ export default function SelectedNpcs({
               useDragAndDrop={useDragAndDrop}
               live={live}
               onToggleHidden={onToggleHidden}
+              onPhase={onPhase}
               onTheClock={turn?.npc === npc.combatId}
               skipped={skipped.includes(npc.combatId)}
               onTurnOf={onTurnOf}

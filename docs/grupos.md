@@ -96,6 +96,7 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 O que existe fora do combate. Na página do grupo, a aba se chama **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e **Mesa** para os jogadores, que só a veem quando há algo nela.
 
+- **Roteiro da sessão** (só mestre): as cenas do grupo, com o que preparar e mostrar em cada uma (veja [Frontend](frontend.md#roteiro-da-sessão)).
 - **Personagens lado a lado** (só mestre): PV, PM, PI, Defesas, Iniciativa, atributos atuais, condições, afinidades, Pontos de Fabula e, ao abrir, Traços e Laços. Usa as fichas completas que o mestre já recebe e `derivePlayer`; não há rota própria.
 - **Relógios** (até 12): cada um é público ou só do mestre. Quando um público anda, os jogadores recebem um aviso.
 - **Mostrar à mesa** (até 30 itens): imagem, texto ou os dois. O item pode ficar guardado; ao mostrar (`shown_at`), abre sozinho na tela dos jogadores uma vez por aparelho, se foi mostrado há menos de 15 min. Recolher tira da tela deles.

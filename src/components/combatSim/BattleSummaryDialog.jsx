@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { hasNextPhase } from "../../libs/npcPhases";
 import { Coins, Dices, Gift, RotateCcw, Skull, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -48,8 +49,8 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
   const heroes = party.map((m) => ({ ...m, group: groups.find((g) => g.id === m.groupId && g.isOwner) })).map((m) => ({ ...m, pc: m.group?.characters?.find((c) => c.id === m.id) })).filter((m) => m.pc);
   const level = Math.max(5, ...heroes.map((m) => Number(m.pc.lvl) || 5));
   const r = reward(level, Math.max(2, heroes.length));
-  const fallen = npcs.filter((n) => n.id && n.combatStats.currentHp <= 0);
-  const standing = npcs.filter((n) => n.id && n.combatStats.currentHp > 0);
+  const fallen = npcs.filter((n) => n.id && n.combatStats.currentHp <= 0 && !hasNextPhase(n));
+  const standing = npcs.filter((n) => n.id && (n.combatStats.currentHp > 0 || hasNextPhase(n)));
   const bonus = 5 - (enc.round || 1); // regra opcional Blitz
   const [budget, setBudget] = useState("");
   const [items, setItems] = useState([]); // { it, to }

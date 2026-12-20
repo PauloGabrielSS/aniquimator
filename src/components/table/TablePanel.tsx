@@ -18,7 +18,7 @@ export interface TableState { v: string; clocks: TableClock[]; handouts: Handout
 
 const MAX_CLOCKS = 12;
 const run = (p: Promise<unknown>) => p.catch((e: Error) => toast.error(e.message));
-const nameOf = (h: Handout) => h.title || (h.image ? "Imagem" : h.text.slice(0, 40));
+export const handoutName = (h: Handout) => h.title || (h.image ? "Imagem" : h.text.slice(0, 40));
 
 /** O que o mestre mostrou, em tamanho grande. */
 export function HandoutViewer({ handout, from, onClose }: { handout: Handout | null; from?: string; onClose: () => void }) {
@@ -30,7 +30,7 @@ export function HandoutViewer({ handout, from, onClose }: { handout: Handout | n
     <Dialog open={!!handout} onOpenChange={(v) => !v && onClose()}>
       <DialogContent bottomSheet={false} className="tw max-h-[94vh] w-fit min-w-[min(92vw,360px)] max-w-[min(96vw,1100px)] gap-3 overflow-y-auto p-4 sm:max-w-[min(96vw,1100px)]">
         <DialogHeader className="pr-8 text-left">
-          <DialogTitle className="break-words">{h ? nameOf(h) : ""}</DialogTitle>
+          <DialogTitle className="break-words">{h ? handoutName(h) : ""}</DialogTitle>
           <DialogDescription>{from || "Só você vê até mostrar à mesa."}</DialogDescription>
         </DialogHeader>
         {h?.image && (
@@ -44,7 +44,7 @@ export function HandoutViewer({ handout, from, onClose }: { handout: Handout | n
   );
 }
 
-function HandoutForm({ groupId, editing, open, onClose }: { groupId: string; editing: Handout | null; open: boolean; onClose: () => void }) {
+export function HandoutForm({ groupId, editing, open, onClose, onAdded }: { groupId: string; editing: Handout | null; open: boolean; onClose: () => void; onAdded?: (h: Handout) => void }) {
   const [title, setTitle] = React.useState("");
   const [text, setText] = React.useState("");
   const [image, setImage] = React.useState("");
@@ -60,7 +60,10 @@ function HandoutForm({ groupId, editing, open, onClose }: { groupId: string; edi
     setBusy(true);
     try {
       if (editing) await setHandout(groupId, editing.id, { title, text });
-      else await addHandout(groupId, { title, text, image: image || null, show });
+      else {
+        const table = (await addHandout(groupId, { title, text, image: image || null, show })) as TableState;
+        onAdded?.(table.handouts[table.handouts.length - 1]); // o novo vem no fim
+      }
       toast.success(editing ? "Alterações salvas" : show ? "Na tela da mesa" : "Guardado para depois");
       onClose();
     } catch (e) {
@@ -104,7 +107,7 @@ function Handouts({ groupId, list, master, masterName }: { groupId: string; list
   const [form, setForm] = React.useState<{ editing: Handout | null } | null>(null);
   const [view, setView] = React.useState<string | null>(null);
   const sorted = [...list].reverse().sort((a, b) => (b.shownAt || 0) - (a.shownAt || 0));
-  const del = async (h: Handout) => (await globalConfirm(`Excluir “${nameOf(h)}”? Some também para os jogadores.`)) && run(removeHandout(groupId, h.id));
+  const del = async (h: Handout) => (await globalConfirm(`Excluir “${handoutName(h)}”? Some também para os jogadores.`)) && run(removeHandout(groupId, h.id));
   return (
     <section aria-label="Mostrar à mesa" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -115,12 +118,12 @@ function Handouts({ groupId, list, master, masterName }: { groupId: string; list
         <ul className="m-0 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2">
           {sorted.map((h) => (
             <li key={h.id} className={cn("flex list-none items-center gap-3 rounded-xl border bg-background/60 p-2", h.shownAt && master && "border-emerald-500/50 bg-emerald-500/5")}>
-              <button type="button" onClick={() => setView(h.id)} aria-label={`Abrir ${nameOf(h)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => setView(h.id)} aria-label={`Abrir ${handoutName(h)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
                   {h.image ? <img src={h.image} alt="" loading="lazy" className="size-full object-cover" /> : <ScrollText className="size-5" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{nameOf(h)}</span>
+                  <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{handoutName(h)}</span>
                   <span className={cn("block text-xs", h.shownAt && master ? "font-medium text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>
                     {master ? (h.shownAt ? "A mesa vê" : "Só você vê") : h.image ? "Imagem" : "Texto"}
                   </span>
@@ -129,12 +132,12 @@ function Handouts({ groupId, list, master, masterName }: { groupId: string; list
               {master && (
                 <span className="flex shrink-0 items-center">
                   {h.shownAt ? (
-                    <Button size="icon-sm" variant="ghost" title="Recolher: os jogadores deixam de ver" aria-label={`Recolher ${nameOf(h)}`} onClick={() => run(setHandout(groupId, h.id, { show: false }))}><EyeOff /></Button>
+                    <Button size="icon-sm" variant="ghost" title="Recolher: os jogadores deixam de ver" aria-label={`Recolher ${handoutName(h)}`} onClick={() => run(setHandout(groupId, h.id, { show: false }))}><EyeOff /></Button>
                   ) : (
-                    <Button size="icon-sm" variant="ghost" title="Mostrar à mesa" aria-label={`Mostrar ${nameOf(h)} à mesa`} className="text-primary" onClick={() => run(setHandout(groupId, h.id, { show: true }).then(() => toast.success("Na tela da mesa")))}><MonitorUp /></Button>
+                    <Button size="icon-sm" variant="ghost" title="Mostrar à mesa" aria-label={`Mostrar ${handoutName(h)} à mesa`} className="text-primary" onClick={() => run(setHandout(groupId, h.id, { show: true }).then(() => toast.success("Na tela da mesa")))}><MonitorUp /></Button>
                   )}
-                  <Button size="icon-sm" variant="ghost" title="Editar" aria-label={`Editar ${nameOf(h)}`} onClick={() => setForm({ editing: h })}><Pencil /></Button>
-                  <Button size="icon-sm" variant="ghost" title="Excluir" aria-label={`Excluir ${nameOf(h)}`} className="hover:text-destructive" onClick={() => del(h)}><Trash2 /></Button>
+                  <Button size="icon-sm" variant="ghost" title="Editar" aria-label={`Editar ${handoutName(h)}`} onClick={() => setForm({ editing: h })}><Pencil /></Button>
+                  <Button size="icon-sm" variant="ghost" title="Excluir" aria-label={`Excluir ${handoutName(h)}`} className="hover:text-destructive" onClick={() => del(h)}><Trash2 /></Button>
                 </span>
               )}
             </li>

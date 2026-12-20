@@ -47,6 +47,7 @@ const send = async (gid, method, sub, body) => {
   try {
     const r = await api(method, path(gid) + sub, body);
     put(gid, r.table);
+    return r.table;
   } catch (e) {
     load(gid);
     throw e;

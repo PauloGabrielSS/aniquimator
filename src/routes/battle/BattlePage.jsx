@@ -17,6 +17,8 @@ import { ProgressClock } from "@/components/player/informations/EditPlayerNotes"
 import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
 import KnownProfile from "@/components/battle/KnownProfile";
 import SuperiorityBar from "@/components/battle/SuperiorityBar";
+import useChanged from "@/hooks/useChanged";
+import CastFlash from "@/components/player/spells/CastFlash";
 import MyActions from "@/components/battle/MyActions";
 import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
@@ -84,11 +86,13 @@ function Enemy({ n, turn, i }) {
   const [openInfo, setOpenInfo] = useState(false);
   const down = n.state === "down";
   const fell = useTurnedOn(down);
+  const changed = useChanged(n.form || ""); // o vilão mudou de fase
   const pct = n.hp ? (n.hp[0] / n.hp[1]) * 100 : rough;
   return (
-    <motion.li {...anim} layoutDependency={i} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>
+    <motion.li {...anim} layoutDependency={i} animate={{ opacity: down ? 0.7 : 1, scale: 1 }} className={cn("relative isolate flex list-none flex-col gap-2.5 rounded-2xl border bg-card p-3", n.state === "crisis" && "border-rose-500/50", down && "aq-defeated", fell && "aq-defeated-live", turn && !down && onTurn)}>
       {turn && !down && <TurnGlow />}
       {down && <DefeatCracks live={fell} />}
+      {changed > 0 && <CastFlash key={changed} kind="arcane" strong />}
       <div className="flex gap-3">
       <Portrait img={n.img} name={n.name} down={n.state === "down"} hp={n.hp ? n.hp[0] : null} worse={n.hp ? null : WORSE[n.state] ?? null} className="size-16" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

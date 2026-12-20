@@ -17,7 +17,7 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting }) {
   const [tab, setTab] = useState("sheet");
   const [study, setStudy] = useState(0);
   const [last, setLast] = useState(null);
@@ -115,7 +115,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
             <NpcSheet npc={npc} ref={sheetRef} study={study} />
           </div>
         )}
-        {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} />}
+        {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} onPhase={onPhase} />}
         {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} />}
         {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}

@@ -143,6 +143,12 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 - [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
+### Fases do vilão
+
+[`libs/npcPhases.js`](../src/libs/npcPhases.js): a fase 1 é o próprio NPC e as outras ficam em `npc.forms`, cada uma com a ficha inteira (até 5 no total). `phaseNpc(npc, i)` devolve o NPC como ele é na fase, no formato de sempre, e `writePhase` grava de volta. Por isso os formulários, a ficha e as contas não sabem que fases existem: no editor, [`PhaseBar.jsx`](../src/components/npc/PhaseBar.jsx) troca o NPC que eles recebem. `npc.phases` acompanha o total; sem `forms`, é só uma etiqueta.
+
+No combate, a fase fica em `combatStats.phase`. `phaseStats` dá PV e PM cheios, tira as condições e zera o Estudo; turnos já feitos e Pontos Ultima continuam. Aos jogadores vai só `form`, a ficha em uso, nunca quantas fases há.
+
 ## Compêndio
 
 `/npc-compedium` ([`routes/npc-compedium/`](../src/routes/npc-compedium)) tem duas abas:
@@ -170,6 +176,10 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 - As preferências do simulador ficam num store Zustand ([`stores/combatSimSettingsStore.js`](../src/stores/combatSimSettingsStore.js)).
 - Medidor de dificuldade ([`DifficultyMeter.jsx`](../src/components/combatSim/DifficultyMeter.jsx)), dano em vários NPCs de uma vez, resumo do fim do combate com recompensas ([`BattleSummaryDialog.jsx`](../src/components/combatSim/BattleSummaryDialog.jsx)) e botão de ajuda ([`CombatHelp.jsx`](../src/components/combatSim/CombatHelp.jsx)).
 - Pode ser aberto para a mesa (veja [Grupos](grupos.md#combate-da-mesa)).
+
+## Roteiro da sessão
+
+[`SessionPlan.jsx`](../src/components/gm/SessionPlan.jsx), na página Mestre e no Painel do grupo. Cada roteiro é um documento `gm-tools` com `kind: "session"` ([`libs/sessionPlan.js`](../src/libs/sessionPlan.js)), que só o dono lê. As cenas guardam **ligações** para NPCs, combate e itens da mesa, não cópias. Um relógio da cena posto na mesa passa a ser o relógio do grupo de mesmo nome e tamanho.
 
 ## Tradução
 

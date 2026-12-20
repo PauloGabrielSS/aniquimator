@@ -1,11 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { removeDocs } from "@/lib/undoRemove";
-import { addDoc, collection, doc, query, updateDoc, where } from "@local-db/firestore";
-import { useAuthState } from "@local-db/hooks-auth";
-import { useCollectionData } from "@local-db/hooks-firestore";
 import { Castle, Coins, Copy, Dices, Footprints, Gem, Lightbulb, Plus, RefreshCw, Rocket, Save, Sparkles, Trash2, Undo2, Wand2 } from "lucide-react";
-import { auth, firestore } from "../../firebase";
 import Layout from "../../components/Layout";
+import SessionPlan from "../../components/gm/SessionPlan";
+import useGmDocs from "../../hooks/useGmDocs";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,21 +33,6 @@ const copy = (text) =>
 export const CopyButton = ({ text, label = "Copiar" }) => (
   <Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy /> {label}</Button>
 );
-
-/** Guarda na conta do mestre (só ele vê): jornadas e masmorras. */
-function useGmDocs() {
-  const [user] = useAuthState(auth);
-  const q = useMemo(() => (user ? query(collection(firestore, "gm-tools"), where("uid", "==", user.uid)) : null), [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [docs, loading] = useCollectionData(q, { idField: "id" });
-  const run = (p) => p.catch((e) => toast.error(e.message || "Não foi possível salvar"));
-  return {
-    docs: docs || [],
-    loading,
-    add: (data) => run(addDoc(collection(firestore, "gm-tools"), { uid: user.uid, createdAt: Date.now(), ...data })),
-    update: (id, patch) => run(updateDoc(doc(firestore, "gm-tools", id), patch)),
-    remove: (id, label) => run(removeDocs(doc(firestore, "gm-tools", id), label || "registro")),
-  };
-}
 
 /** Texto que só grava ao sair do campo. */
 function NoteField({ value, onSave, label, rows = 2, placeholder }) {
@@ -339,17 +321,18 @@ function OptionalRules() {
   );
 }
 
-const TABS = [["travel", "Viagem"], ["dungeon", "Masmorras"], ["reward", "Recompensas"], ["ideas", "Ideias"], ["rules", "Regras opcionais"]];
+const TABS = [["session", "Roteiros"], ["travel", "Viagem"], ["dungeon", "Masmorras"], ["reward", "Recompensas"], ["ideas", "Ideias"], ["rules", "Regras opcionais"]];
 
 /** Ferramentas do mestre. */
 export default function GmTools() {
-  const [tab, setTab] = useState("travel");
+  const [tab, setTab] = useState("session");
   const gm = useGmDocs();
   return (
     <Layout>
       <div className="tw">
-        <PageHeader title="Mestre" description="Viagem, masmorras, recompensas e ideias para a mesa. Os textos são resumos; a página indicada leva à regra completa." />
+        <PageHeader title="Mestre" description="Roteiros de sessão, viagem, masmorras, recompensas e ideias para a mesa. Os textos são resumos; a página indicada leva à regra completa." />
         <div className="mb-4"><Pills label="Ferramenta" value={tab} onChange={setTab} options={TABS} /></div>
+        {tab === "session" && <SessionPlan />}
         {tab === "travel" && <Travel gm={gm} />}
         {tab === "dungeon" && <Dungeons gm={gm} />}
         {tab === "reward" && <Rewards />}

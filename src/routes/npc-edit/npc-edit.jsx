@@ -19,6 +19,8 @@ import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
 import NpcSheet from "../../components/npc/NpcSheet";
+import PhaseBar from "../../components/npc/PhaseBar";
+import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
 import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
 import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
@@ -100,6 +102,7 @@ export default function NpcEdit() {
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
+  const [phase, setPhase] = useState(location.state?.phase || 0); // fase aberta no editor
   // Ao sair, o "Desfazer" desta ficha não vale mais.
   useEffect(() => () => dismissScope("sheet"), []);
   // Cada NPC aberto vira uma aba no topo.
@@ -158,6 +161,11 @@ export default function NpcEdit() {
   if (!npcTemp) {
     return null;
   }
+
+  // O editor inteiro trabalha sobre a fase aberta, como se ela fosse o NPC.
+  const at = clampPhase(npcTemp, phase);
+  const shown = phaseNpc(npcTemp, at);
+  const setShown = (next) => setNpcTemp((p) => writePhase(p, at, typeof next === "function" ? next(phaseNpc(p, at)) : next));
 
   // Function to publish NPC
   const publish = () => {
@@ -255,12 +263,14 @@ export default function NpcEdit() {
             </div>
           </div>
 
+          <PhaseBar npc={npcTemp} value={at} onChange={setPhase} setNpc={user && user.uid === npc.uid ? setNpcTemp : null} />
+
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
-              <NpcSheet npc={npcTemp} ref={prettyRef} />
+              <NpcSheet npc={shown} ref={prettyRef} />
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">
-              <NpcSkillMeter npc={npcTemp} />
+              <NpcSkillMeter npc={shown} />
               <EditPublish
                   npc={npcTemp}
                   setNpc={setNpcTemp}
@@ -298,40 +308,40 @@ export default function NpcEdit() {
                 ))}
               </nav>
 
-              <div className="space-y-4 pb-24">
+              <div key={at} className="space-y-4 pb-24">
                 <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
-                  <NpcBasicsForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcBasicsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
                 <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
-                  <NpcAffinitiesForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcAffinitiesForm npc={shown} setNpc={setShown} />
                   <div className="mt-5 border-t pt-4">
-                    <NpcExtraForm npc={npcTemp} setNpc={setNpcTemp} />
+                    <NpcExtraForm npc={shown} setNpc={setShown} />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Ataques básicos e com armas">
-                  <NpcAttacksForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcAttacksForm npc={shown} setNpc={setShown} />
                   <div className="mt-5 border-t pt-4">
-                    <NpcWeaponAttacksForm npc={npcTemp} setNpc={setNpcTemp} />
+                    <NpcWeaponAttacksForm npc={shown} setNpc={setShown} />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-magias" icon={Sparkles} title="Magias">
-                  <NpcSpellsForm npc={npcTemp} setNpc={setNpcTemp} />
+                  <NpcSpellsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
                 <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="Outras ações, regras especiais, equipamento raro e notas">
                   <div className="grid gap-6 lg:grid-cols-2">
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} cost field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} cost field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="raregear" title="Equipamento raro" addLabel="Item" namePlaceholder="Ex.: Lâmina rúnica" empty="Nenhum equipamento raro." />
-                    <NpcTextListForm npc={npcTemp} setNpc={setNpcTemp} field="notes" title="Notas" addLabel="Nota" namePlaceholder="Ex.: Táticas" empty="Nenhuma nota." />
+                    <NpcTextListForm npc={shown} setNpc={setShown} cost field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
+                    <NpcTextListForm npc={shown} setNpc={setShown} cost field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
+                    <NpcTextListForm npc={shown} setNpc={setShown} field="raregear" title="Equipamento raro" addLabel="Item" namePlaceholder="Ex.: Lâmina rúnica" empty="Nenhum equipamento raro." />
+                    <NpcTextListForm npc={shown} setNpc={setShown} field="notes" title="Notas" addLabel="Nota" namePlaceholder="Ex.: Táticas" empty="Nenhuma nota." />
                   </div>
                 </NpcSection>
 
                 <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Simule a precisão contra uma defesa">
-                  <NpcHitChance npc={npcTemp} />
+                  <NpcHitChance npc={shown} />
                 </NpcSection>
               </div>
             </>

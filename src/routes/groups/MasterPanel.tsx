@@ -1,9 +1,10 @@
 import * as React from "react";
-import { ChevronDown, ExternalLink, Heart, Link2, Shield, Sparkles, UsersRound } from "lucide-react";
+import { ChevronDown, ClipboardList, ExternalLink, Heart, Link2, Shield, Sparkles, UsersRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { initials } from "@/components/shell/AccountMenu";
 import TablePanel from "@/components/table/TablePanel";
+import SessionPlan from "@/components/gm/SessionPlan";
 import { TypeIcon } from "@/components/types";
 import { cn } from "@/lib/utils";
 import { ATTRS, derivePlayer } from "@/libs/playerDerived";
@@ -20,6 +21,7 @@ const AFF_CLS: Record<string, string> = {
   im: "border-violet-500/40 bg-violet-500/12 text-violet-700 dark:text-violet-300",
   ab: "border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
 };
+const PLAN_KEY = "aniq.masterPanel.plan";
 const OPEN_KEY = "aniq.masterPanel.more";
 
 function Label({ children }: { children: React.ReactNode }) {
@@ -130,7 +132,7 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
   );
 }
 
-/** Painel do mestre: relógios, itens para mostrar e os personagens lado a lado. */
+/** Painel do mestre: roteiro, relógios, itens para mostrar e os personagens lado a lado. */
 export default function MasterPanel({ group, characters, ownerName, statusOf, iconsOf, onOpen }: {
   group: any;
   characters: any[];
@@ -150,8 +152,21 @@ export default function MasterPanel({ group, characters, ownerName, statusOf, ic
     const range = (v: number[]) => (Math.min(...v) === Math.max(...v) ? `${v[0]}` : `${Math.min(...v)} a ${Math.max(...v)}`);
     return d.length ? { def: range(d.map((x) => x.def.value)), mdef: range(d.map((x) => x.mdef.value)), crisis: d.filter((x) => x.crisis).length, fabula: characters.reduce((t, c) => t + fabulaPoints(c), 0) } : null;
   }, [characters]);
+  const [plan, setPlanState] = React.useState(() => localStorage.getItem(PLAN_KEY) !== "0");
+  const setPlan = (v: boolean) => {
+    setPlanState(v);
+    localStorage.setItem(PLAN_KEY, v ? "1" : "0");
+  };
   return (
     <div className="flex flex-col gap-6">
+      <section aria-label="Roteiro da sessão" className="flex flex-col gap-3">
+        <h2 className="m-0 text-sm font-semibold">
+          <button type="button" aria-expanded={plan} onClick={() => setPlan(!plan)} className="flex min-h-8 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ClipboardList className="size-4 text-primary" /> Roteiro da sessão <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", plan && "rotate-180")} />
+          </button>
+        </h2>
+        {plan && <SessionPlan groupId={group.id} />}
+      </section>
       <div className="grid gap-4 lg:grid-cols-2 [&>div]:contents [&_section]:rounded-2xl [&_section]:border [&_section]:bg-card [&_section]:p-4">
         <TablePanel groupId={group.id} master />
       </div>

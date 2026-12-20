@@ -6,7 +6,7 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
-import { toast } from "@/components/shell/toast";
+import { dismissScope, toast } from "@/components/shell/toast";
 import { answerAction, cancelHit, closeBattle, publishBattle, useBattle } from "@local-db/battles";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
@@ -30,12 +30,13 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, villainUltima } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount } from "../../libs/combat";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
 import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
+import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
 import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
 import { t } from "../../translation/translate";
@@ -64,6 +65,7 @@ const Loading = () => (
 function mergeNpc(ref, data) {
   const stats = ref.combatStats || {};
   if (!data) return { id: undefined, combatId: ref.combatId, combatStats: stats };
+  data = phaseNpc(data, stats.phase);
   const maxHp = calcHP(data);
   const maxMp = calcMP(data);
   return {
@@ -235,9 +237,8 @@ function CombatSim({ id, user, onDirty }) {
       toast.error(`O encontro aceita até ${MAX_NPCS} NPCs`);
       return;
     }
-    const ultima = villainUltima(npc.villain);
     // Com a mesa olhando, o NPC entra escondido: o mestre mostra quando quiser.
-    const combatStats = { notes: "", currentHp: calcHP(npc), currentMp: calcMP(npc), turns: Array(turnCount(npc.rank)).fill(false), statusEffects: [], ...(ultima !== null && { ultima }), ...(enc.live && { hidden: true }) };
+    const combatStats = { ...freshStats(npc), ...(enc.live && { hidden: true }) };
     act(`${npc.name} entrou`, () => {
       change((e) => {
         const list = [...(e.selectedNPCs || [])];
@@ -358,11 +359,30 @@ function CombatSim({ id, user, onDirty }) {
     if (delta < 0 && !hp && s.logNpcUsedMp) addLog("combat_sim_log_npc_used_mp", name, n);
     if (delta < 0 && hp && damage && s.logNpcDamage) addLog("combat_sim_log_npc_damage", name, n, damage);
     if (delta < 0 && hp && !damage && s.logNpcDamageNoType) addLog("combat_sim_log_npc_damage_no_type", name, n);
-    if (hp && after === 0 && before > 0) {
+    if (hp && after === 0 && before > 0 && hasNextPhase(npc)) {
+      // Só é derrotado na última fase: aqui ele se transforma.
+      const to = (npc.phaseAt || 0) + 1;
+      addLog(`${name} chegou a 0 PV na fase ${to}`);
+      toast(`${npc.name} chegou a 0 PV`, "info", 12000, { scope: `phase:${npc.combatId}`, action: { label: `Ir para a fase ${to + 1}`, run: () => phaseRef.current(npc.combatId, to) } });
+    } else if (hp && after === 0 && before > 0) {
       if (s.logNpcFainted) addLog("combat_sim_log_npc_fainted", name);
       if (s.autoRemoveNPCFaint) removeNpc(npc.combatId, true);
     }
   };
+  /** Transforma o NPC: a ficha passa a ser a da fase escolhida, com PV e PM cheios. */
+  const goToPhase = (combatId, to) => {
+    const npc = npcs.find((n) => n.combatId === combatId);
+    const base = (source || []).find((n) => n.id === npc?.id);
+    if (!base || readOnly || clampPhase(base, to) === (npc.phaseAt || 0)) return;
+    dismissScope(`phase:${combatId}`);
+    act(`fase de ${npc.name}`, () => {
+      patchNpc(combatId, phaseStats(base, to, npc.combatStats.turns));
+      const next = phaseNpc(base, to).name || "Sem nome";
+      addLog(`${npcLabel(npc)} ${next === npc.name ? "mudou" : `virou ${next}`}: fase ${to + 1}`);
+    });
+  };
+  const phaseRef = useRef(null); // o aviso pode ser tocado depois de outras mudanças
+  phaseRef.current = goToPhase;
   const toggleStatus = (npc, status) => act(`condição de ${npc.name}`, () => {
     const list = npc.combatStats.statusEffects || [];
     const on = list.includes(status);
@@ -559,9 +579,9 @@ function CombatSim({ id, user, onDirty }) {
     });
   };
 
-  // Cópias do mesmo NPC têm o mesmo perfil: o que se descobre vale para todas.
+  // Cópias do mesmo NPC, na mesma fase, têm o mesmo perfil: o que se descobre vale para todas.
   const setKnown = (npc, known) =>
-    act(`Estudo de ${npc.name}`, () => change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.id === npc.id ? { ...r, combatStats: { ...r.combatStats, known } } : r)) })));
+    act(`Estudo de ${npc.name}`, () => change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.id === npc.id && (r.combatStats?.phase || 0) === (npc.phaseAt || 0) ? { ...r, combatStats: { ...r.combatStats, known } } : r)) })));
   const applyStudy = async (a, npc, level) => {
     if (!(await answer(a, "done", {}, level ? `Descobriu: ${STUDY_GIVES[level].toLowerCase()}` : "Não descobriu nada de novo"))) return;
     if (level > (npc.combatStats.known || 0)) setKnown(npc, level);
@@ -651,7 +671,7 @@ function CombatSim({ id, user, onDirty }) {
       if (s.autosaveEnabled) await save(enc);
       else if (!(await globalConfirm("Há alterações não salvas. Sair mesmo assim?"))) return;
     }
-    navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}` } });
+    navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}`, phase: selected.phaseAt || 0 } });
   };
   const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={(npcId) => addNpc(npcId)} loading={loadingNpcs} />;
 
@@ -732,6 +752,7 @@ function CombatSim({ id, user, onDirty }) {
             onNotes={() => setNotesOpen(true)}
             live={!!enc.live}
             onToggleHidden={readOnly ? null : toggleHidden}
+            onPhase={readOnly ? null : goToPhase}
             turn={enc.turn}
             party={party}
             first={enc.first}
@@ -778,6 +799,7 @@ function CombatSim({ id, user, onDirty }) {
           onPatch={(patch) => ("currentMp" in patch ? act(`PM de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
           onStat={openStat}
           onStatus={toggleStatus}
+          onPhase={readOnly ? null : (to) => goToPhase(selected.combatId, to)}
           onUltima={changeUltima}
           targets={party.flatMap((m) => {
             const pet = states[m.id]?.p; // companheiro do Andarilho na luta, com a mesa aberta
