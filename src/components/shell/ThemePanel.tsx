@@ -13,6 +13,7 @@ import { STYLES, styleOf, type StyleKind } from "@/theme/styles";
 import { Scene } from "./ThemeScene";
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
+import { useLiveColor } from "./useLiveColor";
 import { revealTheme } from "./revealTheme";
 import { playSfx, setSfxOn, setSfxVolume, useSfxOn, useSfxVolume, volumeLocked } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
@@ -311,7 +312,9 @@ export function CustomSwatch({ selected, color, onSelect, size = 36 }: { selecte
   );
 }
 
-export function CustomColorEditor({ value: customColor, onChange: setCustomColor }: { value: string; onChange: (hex: string) => void }) {
+/** `preview`: pinta a página enquanto a pessoa arrasta; `onChange` só vem quando ela solta. */
+export function CustomColorEditor({ value, onChange, preview, hint = "Todo o resto (fundos, bordas, modo escuro) é calculado a partir desta cor." }: { value: string; onChange: (hex: string) => void; preview?: (hex: string) => void; hint?: string }) {
+  const [customColor, setCustomColor] = useLiveColor(value, onChange, preview);
   const [draft, setDraft] = React.useState(customColor);
   React.useEffect(() => setDraft(customColor), [customColor]);
   const lum = luminance(customColor);
@@ -350,7 +353,7 @@ export function CustomColorEditor({ value: customColor, onChange: setCustomColor
           />
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">Todo o resto (fundos, bordas, modo escuro) é calculado a partir desta cor.</p>
+      <p className="text-[11px] text-muted-foreground">{hint}</p>
       {warn && <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">{warn}</p>}
     </div>
   );
@@ -364,10 +367,12 @@ const BG_PRESETS = {
 
 /** Aparência avançada: cor de fundo própria, uma para o claro e outra para o escuro. */
 function AdvancedAppearance() {
-  const { customBg, setCustomBg, isDarkMode } = useThemeContext();
+  const { customBg, setCustomBg, isDarkMode, previewColor } = useThemeContext();
   const [open, setOpen] = React.useState(() => !!(customBg.light || customBg.dark));
   const which: "light" | "dark" = isDarkMode ? "dark" : "light";
-  const value = customBg[which];
+  const saved = customBg[which];
+  const [live, setLive] = useLiveColor(saved || "", (hex) => setCustomBg(which, hex), (hex) => previewColor(hex, true));
+  const value = live || null;
   const [draft, setDraft] = React.useState(value || "");
   React.useEffect(() => setDraft(value || ""), [value]);
   return (
@@ -384,7 +389,7 @@ function AdvancedAppearance() {
             <span className="text-xs font-medium">Cor do fundo</span>
             <span className="text-[11px] text-muted-foreground">modo {which === "dark" ? "escuro" : "claro"}</span>
           </div>
-          <BackgroundPicker key={which} dark={isDarkMode} value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={(hex) => setCustomBg(which, hex)} />
+          <BackgroundPicker key={which} dark={isDarkMode} value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={setLive} />
           <div className="flex items-center gap-2">
             <span className="size-9 shrink-0 rounded-lg border shadow-sm" style={{ background: value || "var(--background)" }} aria-hidden="true" />
             <input
@@ -509,7 +514,7 @@ function SoundSwitch() {
 }
 
 export default function ThemePanel() {
-  const { palette, setPalette, customColor, setCustomColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes } =
+  const { palette, setPalette, customColor, setCustomColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes, previewColor } =
     useThemeContext();
   const current = getPalette(palette);
   // Paleta que está passando na frente da pessoal agora, se houver.
@@ -560,7 +565,7 @@ export default function ThemePanel() {
             {over && <p className="m-0 text-xs text-muted-foreground">Agora vale <strong className="text-foreground">{getPalette(over.id).name}</strong>, a cor {over.who}. Toque em uma cor para usar a sua.</p>}
           </div>
 
-          {!over && palette === "custom" && <CustomColorEditor value={customColor} onChange={setCustomColor} />}
+          {!over && palette === "custom" && <CustomColorEditor value={customColor} onChange={setCustomColor} preview={previewColor} />}
 
           <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <span className="space-y-0.5">

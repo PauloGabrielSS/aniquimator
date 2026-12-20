@@ -152,7 +152,7 @@ export default function PlayerEdit() {
 
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
-  useCharacterTheme(playerTemp?.palette);
+  useCharacterTheme(playerTemp);
   const [openTab, setOpenTab] = useState(() => getCharTabSection(`pc:${params.playerId}`));
   // Cada ficha aberta vira uma aba no topo e lembra a seção em que estava.
   useEffect(() => {

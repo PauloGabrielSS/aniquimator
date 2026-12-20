@@ -45,7 +45,7 @@ export default function CharacterSheet() {
     }
   }, [playerData]);
 
-  useCharacterTheme(player?.palette);
+  useCharacterTheme(player);
 
   const [imagesLoaded, setImagesLoaded] = useState(false);
   const [fullCharacterSheet, setFullCharacterSheet] = useState(true);

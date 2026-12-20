@@ -33,6 +33,18 @@ export const PALETTES: PalettePreset[] = [
   { id: "grafite", name: "Grafite", hint: "Neutro", base: "#2b2b30" },
 ];
 
+/** Sugestões para a cor da ficha enquanto o personagem está em crise. */
+export const CRISIS_COLORS = [
+  { name: "Sangue", base: "#a3122a" },
+  { name: "Brasa", base: "#b8400c" },
+  { name: "Fúria", base: "#c2185b" },
+  { name: "Veneno", base: "#4d7c0f" },
+  { name: "Gelo", base: "#0e7490" },
+  { name: "Maldição", base: "#6b21a8" },
+  { name: "Trevas", base: "#1e1b3a" },
+  { name: "Cinzas", base: "#3f3f46" },
+];
+
 export const DEFAULT_PALETTE: PaletteId = "esmeralda";
 
 // Cor personalizada (definida pelo ThemeContext a partir do que a pessoa escolheu).

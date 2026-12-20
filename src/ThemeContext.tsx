@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -22,6 +23,7 @@ import {
 } from "./theme/palettes";
 import { safeBackground } from "./theme/safeBackground";
 import { isStyle, styleOf, type ThemeStyle } from "./theme/styles";
+import { fadeTheme } from "./lib/fadeTheme";
 import { cssVars, mix, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
@@ -55,6 +57,8 @@ interface ThemeContextProps {
   /** Paleta da ficha que está aberta (null se a ficha não tiver uma própria). */
   charPalette: CharPaletteId | null;
   setCharPalette: (id: CharPaletteId | null) => void;
+  /** Pinta a tela sem gravar nem redesenhar (enquanto a pessoa arrasta uma cor). `bg` só muda o fundo. */
+  previewColor: (hex: string, bg?: boolean) => void;
 
   // Compatibilidade com as telas antigas
   selectedTheme: PersonalPaletteId;
@@ -116,6 +120,16 @@ function initialMode(): ThemeMode {
   if (legacy === "true") return "dark";
   if (legacy === "false") return "light";
   return "system";
+}
+
+/** Escreve as variáveis CSS da paleta no <html>. */
+function paint(paletteId: string, dark: boolean, black: boolean, style: ThemeStyle) {
+  const root = document.documentElement;
+  const t = tokens(paletteId, dark, black);
+  for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
+  // Sobre uma cena animada, o texto secundário precisa de mais contraste.
+  if (styleOf(style).kind === "animated") root.style.setProperty("--muted-foreground", mix(t.mutedForeground, t.foreground, 0.4));
+  return t;
 }
 
 const systemDark = () =>
@@ -215,10 +229,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const root = document.documentElement;
     setCustomBase(customColor);
     setCustomBackground(customBg);
-    const t = tokens(activePalette, isDarkMode, isBlack);
-    for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
-    // Sobre uma cena animada, o texto secundário precisa de mais contraste.
-    if (styleOf(themeStyle).kind === "animated") root.style.setProperty("--muted-foreground", mix(t.mutedForeground, t.foreground, 0.4));
+    const t = paint(activePalette, isDarkMode, isBlack, themeStyle);
     root.classList.toggle("dark", isDarkMode);
     root.classList.toggle("black", isBlack);
     root.style.colorScheme = isDarkMode ? "dark" : "light";
@@ -230,6 +241,14 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
     meta.setAttribute("content", t.background);
   }, [activePalette, isDarkMode, isBlack, customColor, customBg, themeStyle]);
+
+  const previewColor = useCallback(
+    (hex: string, bg?: boolean) => {
+      if (bg) setCustomBackground({ ...customBg, [isDarkMode ? "dark" : "light"]: safeBackground(hex, isDarkMode) });
+      paint(bg ? activePalette : hex, isDarkMode, isBlack, themeStyle);
+    },
+    [customBg, activePalette, isDarkMode, isBlack, themeStyle]
+  );
 
   const value = useMemo<ThemeContextProps>(
     () => ({
@@ -254,6 +273,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setFollowCharThemes,
       charPalette,
       setCharPalette,
+      previewColor,
       selectedTheme: palette,
       setTheme,
       toggleDarkMode,
@@ -278,6 +298,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       followCharThemes,
       setFollowCharThemes,
       charPalette,
+      previewColor,
       setTheme,
       toggleDarkMode,
     ]
@@ -310,11 +331,29 @@ export function useGroupTheme(paletteId: string | null | undefined) {
  * Enquanto o componente estiver na tela, usa a paleta própria da ficha (se
  * ela tiver uma definida), por cima da paleta do grupo e da pessoal. Ao
  * sair, volta ao que estava em uso antes.
+ * Em crise, vale `crisisPalette` (se houver), e a troca é gradual.
  */
-export function useCharacterTheme(paletteId: string | null | undefined) {
+export function useCharacterTheme(character: { palette?: string | null; crisisPalette?: string | null; stats?: any } | null | undefined) {
   const { setCharPalette } = useThemeContext();
+  const ready = !!character;
+  const crisis = inCrisis(character);
+  const own = character?.palette;
+  const hurt = character?.crisisPalette;
+  const target = crisis && isCharPalette(hurt) ? hurt : isCharPalette(own) ? own : null;
+  const before = useRef<boolean | null>(null); // null: a ficha ainda não carregou
   useEffect(() => {
-    setCharPalette(isCharPalette(paletteId) ? paletteId : null);
-    return () => setCharPalette(null);
-  }, [paletteId, setCharPalette]);
+    const flipped = before.current !== null && before.current !== crisis;
+    before.current = ready ? crisis : null;
+    if (flipped && isCharPalette(hurt)) fadeTheme(() => setCharPalette(target));
+    else setCharPalette(target);
+    // `hurt` só importa na hora da virada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, crisis, ready, setCharPalette]);
+  useEffect(() => () => setCharPalette(null), [setCharPalette]);
 }
+
+/** PV na metade ou menos. */
+export const inCrisis = (character: any) => {
+  const hp = character?.stats?.hp;
+  return hp?.max > 0 && hp.current <= hp.max / 2;
+};

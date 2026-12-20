@@ -712,6 +712,14 @@ html[data-style-kind="animated"] .legacy-cards .MuiPaper-root > .MuiTypography-h
   z-index: 2;
 }
 
+/* Entrar e sair da crise (lib/fadeTheme.ts): as cores se desfazem uma na outra. */
+html.aq-theme-fade::view-transition { pointer-events: none; }
+/* A antiga fica inteira por baixo: se as duas fossem transparentes, a tela clarearia no meio. */
+html.aq-theme-fade::view-transition-old(root) { animation: none; opacity: 1; }
+html.aq-theme-fade::view-transition-new(root) { animation: aq-fade-in 1.1s ease-in-out both; }
+/* Arrastando uma cor: transições em cada elemento travariam a prévia. */
+html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transition: none !important; }
+
 /* ---------- Recursos baixos (AnimatedStatBar kind=hp|mp|ip) ---------- */
 /* PV: batimento cardíaco vermelho em volta da barra e no ícone. */
 @keyframes aq-heartbeat {
