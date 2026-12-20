@@ -63,6 +63,7 @@ import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
 import FabulaCard from "./FabulaCard";
+import { DefenseCard, ExpCard, ZenitCard } from "./ResourceInfo";
 import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
 
@@ -221,16 +222,9 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can }) {
           <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">Fabula</span>
           <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
       </FabulaCard>
-      <Hint
-        title="Experiência"
-        lines={[
-          (level ?? 0) >= 50 ? "Nível máximo alcançado." : ready ? "Pronto para subir de nível! Suba na aba Informações." : `Faltam ${10 - exp} EXP para o nível ${(level ?? 0) + 1}.`,
-          "Com 10 EXP você sobe de nível (os 10 são gastos).",
-        ]}
-      >
-        <div tabIndex={0} className={cn(row, "flex-wrap gap-y-1", ready && "border-amber-500/60 bg-amber-500/10")}>
+        <ExpCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer flex-wrap gap-y-1 hover:border-amber-500/60 hover:no-underline", ready && "border-amber-500/60 bg-amber-500/10")}>
           <Star className={cn("size-3.5 shrink-0", ready ? "fill-amber-400 text-amber-500" : "text-amber-500")} />
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">EXP</span>
+          <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">EXP</span>
           <b className="tabular-nums">
             {exp}
             <span className="font-normal text-muted-foreground">/10</span>
@@ -243,15 +237,12 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can }) {
               transition={{ type: "spring", stiffness: 320, damping: 34 }}
             />
           </span>
-        </div>
-      </Hint>
-      <Hint title="Zênites" lines={["Dinheiro do personagem."]}>
-        <div tabIndex={0} className={row}>
-          <Coins className="size-3.5 shrink-0 text-amber-500" />
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">Zênites</span>
-          <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b>
-        </div>
-      </Hint>
+        </ExpCard>
+      <ZenitCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer hover:border-amber-500/60 hover:no-underline")}>
+        <Coins className="size-3.5 shrink-0 text-amber-500" />
+        <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">Zênites</span>
+        <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b>
+      </ZenitCard>
     </div>
   );
 }
@@ -701,7 +692,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                 </p>
               )}
             </div>
-            <LevelBadge level={player.lvl} exp={info.exp ?? 0} />
+            <ExpCard player={player} setPlayer={setPlayer} can={isEditMode} className="shrink-0 hover:no-underline"><LevelBadge level={player.lvl} exp={info.exp ?? 0} /></ExpCard>
           </div>
 
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
@@ -1156,12 +1147,16 @@ function InitiativeTile({ d, sizes, player }) {
 export function DefenseTiles({ d, sizes, player }) {
   return (
     <>
-      <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor."]}>
-        <Tile label="DEF" icon={Shield} value={d.def.value} />
+      <DefenseCard kind="def" value={d.def.value} parts={d.def.parts}>{(btn) => (
+      <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
+        <Tile label="DEF" icon={Shield} value={d.def.value} {...btn} />
       </Hint>
-      <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor."]}>
-        <Tile label="DEF M." icon={Sparkles} value={d.mdef.value} />
+      )}</DefenseCard>
+      <DefenseCard kind="mdef" value={d.mdef.value} parts={d.mdef.parts}>{(btn) => (
+      <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
+        <Tile label="DEF M." icon={Sparkles} value={d.mdef.value} {...btn} />
       </Hint>
+      )}</DefenseCard>
       {sizes && player ? (
         <InitiativeTile d={d} sizes={sizes} player={player} />
       ) : (

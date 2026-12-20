@@ -158,6 +158,7 @@ Em Feitiços, **Organizar** ([`OrganizeSpells.jsx`](../src/components/player/spe
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
 - **Efeitos aplicados:** abaixo da ficha, no editor, ficam os efeitos de grupo sobre este NPC nas mesas em que o mestre o pôs ([`NpcGroupEffects.jsx`](../src/components/npc/NpcGroupEffects.jsx)), com Remover.
+- **Cards da ficha:** Zênites, Nível/EXP e DEF/DEF M. abrem um card ao clicar ([`ResourceInfo.jsx`](../src/components/player/playerSheet/ResourceInfo.jsx)), como os Pontos de Fabula: como ganhar e gastar, correção do valor e transferência de zênites.
 - **Condições na ficha:** a página e a galeria usam [`NpcInPlay.jsx`](../src/components/npc/NpcInPlay.jsx), que procura o NPC nos combates da pessoa (`selectedNPCs[].combatStats`) e mostra a ficha com as condições e os dados já reduzidos. Nada é gravado no NPC: quem põe e tira é o combate.
 - **Teste de atributo:** tocar nos dados da ficha (`NpcSheet`) monta um teste com modificador, na galeria, no editor e no compêndio ([`useNpcTest.jsx`](../src/components/npc/useNpcTest.jsx)). Não vai para o Discord. Os **Aumentos** ([`DieBoosts.jsx`](../src/components/npc/DieBoosts.jsx)) sobem e descem cada dado em passos: na ficha, só para os testes dela; no combate, ficam em `combatStats.dice` e mudam também as defesas. No combate, o toque alimenta a barra de atributos do painel, que usa os dados com as condições e escreve no registro.
 
