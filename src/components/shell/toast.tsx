@@ -1,6 +1,6 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleCheck, CircleAlert, Info } from "lucide-react";
+import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Kind = "info" | "success" | "error";
@@ -14,38 +14,100 @@ interface Toast extends Options {
   id: number;
   text: string;
   kind: Kind;
+  /** Tempo total na tela. */
+  ms: number;
+  /** Quantas vezes o mesmo aviso chegou enquanto estava na tela. */
+  count: number;
+  paused: boolean;
 }
 
+const MAX = 3;
 let items: Toast[] = [];
 let nextId = 1;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((fn) => fn());
-
-/** Mostra um aviso curto no canto da tela. */
-export function toast(text: string, kind: Kind = "info", ms = 3500, options: Options = {}) {
-  const id = nextId++;
-  items = [...items.slice(-2), { id, text, kind, ...options }];
+const patch = (id: number, data: Partial<Toast>) => {
+  items = items.map((t) => (t.id === id ? { ...t, ...data } : t));
   emit();
-  schedule(id, ms);
-}
+};
 
-const timers = new Map<number, number>();
+// Contagem de cada aviso. `holds`: motivos para ficar parada (ponteiro em cima, foco).
+interface Timer {
+  left: number;
+  since: number;
+  timeout?: number;
+  holds: Set<string>;
+}
+const timers = new Map<number, Timer>();
+const tabHidden = () => typeof document !== "undefined" && document.hidden;
+
+function sync(id: number) {
+  const timer = timers.get(id);
+  if (!timer) return;
+  const paused = timer.holds.size > 0 || tabHidden();
+  if (paused && timer.timeout !== undefined) {
+    window.clearTimeout(timer.timeout);
+    timer.timeout = undefined;
+    timer.left -= Date.now() - timer.since;
+  } else if (!paused && timer.timeout === undefined) {
+    timer.since = Date.now();
+    timer.timeout = window.setTimeout(() => dismiss(id), Math.max(0, timer.left));
+  }
+  if (items.some((t) => t.id === id && t.paused !== paused)) patch(id, { paused });
+}
+function start(id: number, ms: number) {
+  const holds = timers.get(id)?.holds ?? new Set<string>();
+  window.clearTimeout(timers.get(id)?.timeout);
+  timers.set(id, { left: ms, since: Date.now(), holds });
+  sync(id);
+}
+function hold(id: number, reason: string, on: boolean) {
+  const holds = timers.get(id)?.holds;
+  if (!holds) return;
+  if (on) holds.add(reason);
+  else holds.delete(reason);
+  sync(id);
+}
+// Aba escondida: os avisos esperam a pessoa voltar.
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => timers.forEach((_, id) => sync(id)));
+
 function dismiss(id: number) {
-  window.clearTimeout(timers.get(id));
+  window.clearTimeout(timers.get(id)?.timeout);
   timers.delete(id);
   items = items.filter((t) => t.id !== id);
   emit();
 }
-function schedule(id: number, ms: number) {
-  window.clearTimeout(timers.get(id));
-  timers.set(id, window.setTimeout(() => dismiss(id), ms));
+
+/** Texto comprido fica mais tempo na tela. */
+const readingTime = (text: string, min: number) => Math.min(10000, Math.max(min, 1500 + text.length * 55));
+
+/** Mostra um aviso curto no canto da tela. */
+export function toast(text: string, kind: Kind = "info", ms = readingTime(text, 3500), options: Options = {}) {
+  // O mesmo aviso de novo só recomeça a contagem (cada "Desfazer" é um aviso próprio).
+  const same = !options.action && items.find((t) => !t.action && t.text === text && t.kind === kind && t.scope === options.scope);
+  if (same) {
+    patch(same.id, { count: same.count + 1, ms });
+    start(same.id, ms);
+    return;
+  }
+  const id = nextId++;
+  // Sem espaço, sai primeiro o mais antigo sem botão, para não perder um "Desfazer".
+  if (items.length >= MAX) dismiss((items.find((t) => !t.action) ?? items[0]).id);
+  items = [...items, { id, text, kind, ms, count: 1, paused: false, ...options }];
+  emit();
+  start(id, ms);
 }
+
 /** Tira os avisos de uma tela que fechou (o Desfazer deles não valeria mais). */
 export const dismissScope = (scope: string) => items.filter((t) => t.scope === scope).forEach((t) => dismiss(t.id));
 toast.success = (text: string) => toast(text, "success");
-toast.error = (text: string) => toast(text, "error", 6000);
+toast.error = (text: string) => toast(text, "error", readingTime(text, 6000));
 
-const icons = { info: Info, success: CircleCheck, error: CircleAlert };
+const styles = {
+  info: { Icon: Info, badge: "bg-muted text-muted-foreground", bar: "bg-muted-foreground/40" },
+  success: { Icon: CircleCheck, badge: "bg-primary/15 text-primary", bar: "bg-primary" },
+  error: { Icon: CircleAlert, badge: "bg-destructive/15 text-destructive", bar: "bg-destructive" },
+};
 
 export function Toaster() {
   const list = React.useSyncExternalStore(
@@ -57,35 +119,45 @@ export function Toaster() {
   );
   return (
     <div
-      className="aq-above-dock pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,380px)] -translate-x-1/2 flex-col gap-2"
+      className="aq-above-dock pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,400px)] -translate-x-1/2 flex-col gap-2"
       role="status"
       aria-live="polite"
     >
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="popLayout">
         {list.map((t) => {
-          const Icon = icons[t.kind];
+          const { Icon, badge, bar } = styles[t.kind];
           return (
             <motion.div
               key={t.id}
               layout
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
               transition={{ type: "spring", stiffness: 840, damping: 46 }}
+              // Arrastar para o lado dispensa.
+              drag="x"
+              dragSnapToOrigin
+              dragElastic={0.6}
+              dragConstraints={{ left: 0, right: 0 }}
+              onDragEnd={(_, info) => Math.abs(info.offset.x) > 90 && dismiss(t.id)}
               data-slot="toast"
-              onPointerEnter={t.action ? () => window.clearTimeout(timers.get(t.id)) : undefined}
-              onPointerLeave={t.action ? () => schedule(t.id, 3000) : undefined}
-              className="pointer-events-auto flex items-start gap-2.5 rounded-xl border bg-popover px-3.5 py-2.5 text-sm text-popover-foreground shadow-lg"
+              role={t.kind === "error" ? "alert" : undefined}
+              onPointerEnter={() => hold(t.id, "pointer", true)}
+              onPointerLeave={() => hold(t.id, "pointer", false)}
+              onFocus={() => hold(t.id, "focus", true)}
+              onBlur={() => hold(t.id, "focus", false)}
+              className={cn(
+                "pointer-events-auto relative flex touch-pan-y items-center gap-2.5 overflow-hidden rounded-xl border bg-popover py-2.5 pl-3 pr-2 text-sm text-popover-foreground shadow-lg",
+                t.kind === "error" && "border-destructive/40"
+              )}
             >
-              <Icon
-                className={cn(
-                  "mt-0.5 size-4 shrink-0",
-                  t.kind === "success" && "text-primary",
-                  t.kind === "error" && "text-destructive",
-                  t.kind === "info" && "text-muted-foreground"
-                )}
-              />
-              <span className="min-w-0 flex-1 break-words leading-snug">{t.text}</span>
+              <span className={cn("flex size-7 shrink-0 items-center justify-center self-start rounded-full", badge)}>
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 break-words leading-snug">
+                {t.text}
+                {t.count > 1 && <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs font-semibold tabular-nums text-muted-foreground">×{t.count}</span>}
+              </span>
               {t.action && (
                 <button
                   type="button"
@@ -93,11 +165,25 @@ export function Toaster() {
                     dismiss(t.id);
                     t.action!.run();
                   }}
-                  className="-my-1 -mr-1.5 min-h-8 shrink-0 rounded-md px-2 font-semibold text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-8 shrink-0 rounded-md px-2 font-semibold text-primary outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t.action.label}
                 </button>
               )}
+              <button
+                type="button"
+                aria-label="Fechar aviso"
+                onClick={() => dismiss(t.id)}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="size-4" />
+              </button>
+              <span
+                key={t.count}
+                aria-hidden
+                className={cn("aq-alert-bar absolute inset-x-0 bottom-0 h-0.5 origin-left", bar)}
+                style={{ animationDuration: `${t.ms}ms`, animationPlayState: t.paused ? "paused" : "running" }}
+              />
             </motion.div>
           );
         })}

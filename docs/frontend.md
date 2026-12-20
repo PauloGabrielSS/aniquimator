@@ -77,7 +77,7 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 - [`Folders.jsx`](../src/components/shell/Folders.jsx): pastas das galerias de personagens e de NPCs (coleção `pc-folders`, campo `kind`).
 - [`lib/undoRemove.js`](../src/lib/undoRemove.js): excluir com "Desfazer" por alguns segundos.
 - [`lib/motionPref.ts`](../src/lib/motionPref.ts): preferência de movimento reduzido; o `MotionConfig` da raiz respeita.
-- [`toast.tsx`](../src/components/shell/toast.tsx) mostra avisos curtos. `globalConfirm` ([`utility/globalConfirm.js`](../src/utility/globalConfirm.js)) pede confirmação.
+- [`toast.tsx`](../src/components/shell/toast.tsx) mostra avisos curtos (até 3 por vez): o tempo cresce com o texto, a contagem para com o ponteiro, o foco ou a aba escondida, o mesmo aviso repetido vira um contador, e dá para fechar no X ou arrastando para o lado. Use ele para avisos, não o `Snackbar` do MUI. `globalConfirm` ([`utility/globalConfirm.js`](../src/utility/globalConfirm.js)) pede confirmação.
 
 ### Abas abertas
 

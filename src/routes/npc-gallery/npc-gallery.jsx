@@ -21,7 +21,8 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
 
-import { Typography, Snackbar, Paper } from "@mui/material";
+import { Typography, Paper } from "@mui/material";
+import { toast } from "@/components/shell/toast";
 import PageSkeleton from "@/components/shell/PageSkeleton";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
@@ -306,16 +307,12 @@ function Personal({ user }) {
     };
   };
 
-  const [open, setOpen] = useState(false);
-
-  const handleClose = () => {
-    setOpen(false);
-  };
-
   const shareNpc = async (id) => {
     const fullUrl = appUrl(`/npc-gallery/${id}`);
-    await navigator.clipboard.writeText(fullUrl);
-    setOpen(true);
+    await navigator.clipboard.writeText(fullUrl).then(
+      () => toast.success(t("Copied to Clipboard!")),
+      () => toast.error("Não foi possível copiar")
+    );
   };
 
   const isMobile = window.innerWidth < 900;
@@ -626,14 +623,6 @@ function Personal({ user }) {
       )}
       </section>
       </div>
-
-      <Snackbar
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-        open={open}
-        autoHideDuration={2000}
-        onClose={handleClose}
-        message={t("Copied to Clipboard!")}
-      />
     </div>
   );
 }
