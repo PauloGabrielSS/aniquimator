@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, HeartCrack, Palette, Play } from "lucide-react";
+import { Check, ChevronDown, HeartCrack, Palette, Play, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fadeTheme } from "@/lib/fadeTheme";
 import { SectionCard } from "./EditPlayerBasics";
-import { CustomColorEditor, CustomSwatch, Swatch } from "../../shell/ThemePanel";
+import { CustomColorEditor, CustomSwatch, StyleList, Swatch } from "../../shell/ThemePanel";
 import { inCrisis, useThemeContext } from "../../../ThemeContext";
 import { CRISIS_COLORS, PALETTES, getPalette, isCharPalette, isHexColor } from "../../../theme/palettes";
+import { isStyle, styleOf } from "../../../theme/styles";
 
 const TEST_MS = 3200;
 
@@ -31,7 +32,7 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
   };
 
   return (
-    <SectionCard icon={Palette} title="Aparência da ficha" subtitle="Cores só para este personagem">
+    <SectionCard icon={Palette} title="Aparência da ficha" subtitle="Cores e tema só para este personagem">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -58,8 +59,37 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
           </p>
         </div>
         <CrisisColor player={player} setPlayer={setPlayer} crisis={crisis} />
+        <SheetStyle player={player} setPlayer={setPlayer} />
       </div>
     </SectionCard>
+  );
+}
+
+/** Tema da ficha: some da tela quando ela fecha, como a cor. */
+function SheetStyle({ player, setPlayer }) {
+  const { setFollowCharThemes } = useThemeContext();
+  const [open, setOpen] = useState(false);
+  const value = isStyle(player.themeStyle) ? player.themeStyle : null;
+  const pick = (id) => {
+    setFollowCharThemes(true);
+    setPlayer((p) => {
+      const { themeStyle: old, ...rest } = p;
+      return id === old ? rest : { ...rest, themeStyle: id };
+    });
+  };
+  return (
+    <div className="flex flex-col gap-2 border-t pt-4">
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Sparkles className="size-3.5" /> Tema da ficha</span>
+      <div className="max-w-xl rounded-lg border">
+        <button type="button" aria-expanded={open} aria-label="Escolher o tema da ficha" onClick={() => setOpen(!open)} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex-1 font-medium">{value ? styleOf(value).name : "Nenhum"}</span>
+          <span className="text-xs text-muted-foreground">{value ? styleOf(value).hint : "usa o tema de quem abre"}</span>
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
+        {open && <StyleList value={value} onPick={pick} className="border-t p-3" />}
+      </div>
+      <p className="m-0 text-xs text-muted-foreground">Quem abrir esta ficha vê este tema. Clique de novo no tema escolhido para voltar ao de cada um.</p>
+    </div>
   );
 }
 

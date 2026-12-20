@@ -115,6 +115,7 @@ Campos principais:
 |---|---|
 | `uid`, `name`, `lvl`, `folder` | Dono, nome, nível (começa em 5) e pasta da galeria |
 | `palette` | Paleta da ficha: id de `PALETTES` ou uma cor `#rrggbb` (muda as cores enquanto ela está aberta) |
+| `themeStyle` | Tema visual da ficha: id de `STYLES` em `theme/styles.ts` (ausente = o de quem abre) |
 | `spotify` | Playlist ou álbum do personagem, `{ type, id }` (ausente = nenhuma) |
 | `playtest` | `true` libera o material de teste nos seletores da ficha (ausente = desligado) |
 | `info` | Identidade, tema, origem, descrição, idade/altura/peso, `bonds` (laços), `fabulapoints`, `exp`, `zenit`, `imgurl` |

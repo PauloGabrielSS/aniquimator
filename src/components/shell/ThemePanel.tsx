@@ -108,12 +108,10 @@ const KINDS: { id: StyleKind; label: string; icon: React.ElementType }[] = [
   { id: "animated", label: "Animados", icon: Sparkles },
 ];
 
-/** Escolha do tema visual (detalhes), independente das cores. */
-function StylePicker() {
-  const { themeStyle, setThemeStyle } = useThemeContext();
-  const [open, setOpen] = React.useState(false);
-  const current = styleOf(themeStyle);
-  const [kind, setKind] = React.useState(current.kind);
+/** Lista de temas, em estáticos e animados. Usada aqui e na aparência da ficha (`value` null = nenhum escolhido). */
+export function StyleList({ value, onPick, className }: { value: string | null; onPick: (id: string) => void; className?: string }) {
+  const current = value ? styleOf(value) : null;
+  const [kind, setKind] = React.useState<StyleKind>(current?.kind || "static");
   const calm = useReducedMotion();
   // A lista rola por dentro, para o menu não crescer. Abre com o tema em uso à vista.
   const grid = React.useRef<HTMLDivElement>(null);
@@ -121,7 +119,7 @@ function StylePicker() {
     const el = grid.current;
     const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (el) el.scrollTop = on ? on.offsetTop - el.offsetTop - (el.clientHeight - on.offsetHeight) / 2 : 0;
-  }, [open, kind]);
+  }, [kind]);
   // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
   const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
     arcano: {
@@ -210,15 +208,7 @@ function StylePicker() {
     },
   };
   return (
-    <div className="rounded-lg border">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
-        <Palette className="size-4 text-muted-foreground" />
-        <span className="flex-1 text-sm font-medium">Tema</span>
-        <span className="text-xs text-muted-foreground">{current.name}</span>
-        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-      <div className="space-y-3 border-t p-3">
+      <div className={cn("space-y-3", className)}>
       <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo de tema">
         {KINDS.map((k) => (
           <button
@@ -232,17 +222,17 @@ function StylePicker() {
           </button>
         ))}
       </div>
-      {kind === "animated" && calm && <p className="mx-0 mt-0 mb-3 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, mais abaixo.</p>}
-      {kind === "animated" && !calm && "play" in current && <p className="mx-0 mt-0 mb-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><strong className="text-foreground">{current.name}:</strong> {current.play} Vale no fundo, fora dos botões.</p>}
-      <div ref={grid} role="group" aria-label="Temas" tabIndex={-1} className="-mr-1.5 grid max-h-[17rem] grid-cols-3 gap-2 overflow-y-auto overscroll-contain p-0.5 pr-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+      {kind === "animated" && calm && <p className="mx-0 mt-0 mb-3 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, no menu Aparência.</p>}
+      {kind === "animated" && !calm && current && "play" in current && <p className="mx-0 mt-0 mb-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><strong className="text-foreground">{current.name}:</strong> {current.play} Vale no fundo, fora dos botões.</p>}
+      <div ref={grid} role="group" aria-label="Temas" tabIndex={-1} className="-mr-1.5 grid max-h-[17rem] grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2 overflow-y-auto overscroll-contain p-0.5 pr-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {STYLES.filter((o) => o.kind === kind).map((o) => {
-          const on = themeStyle === o.id;
+          const on = value === o.id;
           return (
             <button
               key={o.id}
               type="button"
               aria-pressed={on}
-              onClick={() => setThemeStyle(o.id)}
+              onClick={() => onPick(o.id)}
               className={cn(
                 "flex flex-col overflow-hidden rounded-lg border text-left transition-colors",
                 on ? "border-primary ring-2 ring-primary/30" : "hover:border-foreground/30"
@@ -278,6 +268,32 @@ function StylePicker() {
         })}
       </div>
       </div>
+  );
+}
+
+/** Tema da pessoa, independente das cores. */
+function StylePicker() {
+  const { activeStyle, charStyle, setThemeStyle, followCharThemes, setFollowCharThemes } = useThemeContext();
+  const [open, setOpen] = React.useState(false);
+  const over = followCharThemes && !!charStyle;
+  return (
+    <div className="rounded-lg border">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+        <Palette className="size-4 text-muted-foreground" />
+        <span className="flex-1 text-sm font-medium">Tema</span>
+        <span className="text-xs text-muted-foreground">{styleOf(activeStyle).name}{over && ", desta ficha"}</span>
+        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <StyleList
+          value={activeStyle}
+          className="border-t p-3"
+          // Como nas cores: escolher aqui sempre muda a tela, e o da ficha deixa de valer.
+          onPick={(id) => {
+            setThemeStyle(id);
+            if (over) setFollowCharThemes(false);
+          }}
+        />
       )}
     </div>
   );
@@ -592,8 +608,8 @@ export default function ThemePanel() {
 
           <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <span className="space-y-0.5">
-              <span className="block text-sm font-medium">Usar a cor das fichas</span>
-              <span className="block text-xs text-muted-foreground">Fichas com cor própria, escolhida em Informações, abrem com ela.</span>
+              <span className="block text-sm font-medium">Usar a aparência das fichas</span>
+              <span className="block text-xs text-muted-foreground">Fichas com cor ou tema próprios, escolhidos em Informações, abrem com eles.</span>
             </span>
             <Switch checked={followCharThemes} onCheckedChange={setFollowCharThemes} />
           </label>

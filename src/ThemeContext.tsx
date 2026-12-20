@@ -46,13 +46,18 @@ interface ThemeContextProps {
   setMode: (mode: ThemeMode) => void;
   themeStyle: ThemeStyle;
   setThemeStyle: (s: ThemeStyle) => void;
+  /** Tema em uso agora: o da ficha aberta, se ela tiver um, ou o da pessoa. */
+  activeStyle: ThemeStyle;
+  /** Tema próprio da ficha aberta. */
+  charStyle: ThemeStyle | null;
+  setCharStyle: (s: ThemeStyle | null) => void;
   isDarkMode: boolean;
   /** Paleta do grupo que está aberto (null fora de um grupo). */
   groupPalette: PaletteId | null;
   setGroupPalette: (id: PaletteId | null) => void;
   followGroupThemes: boolean;
   setFollowGroupThemes: (v: boolean) => void;
-  /** Usa a paleta própria das fichas que têm uma. */
+  /** Usa a cor e o tema próprios das fichas que têm. */
   followCharThemes: boolean;
   setFollowCharThemes: (v: boolean) => void;
   /** Paleta da ficha que está aberta (null se a ficha não tiver uma própria). */
@@ -161,6 +166,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   );
   const [followCharThemes, setFollowCharState] = useState<boolean>(() => read("aniq.followCharThemes") !== "false");
   const [charPalette, setCharPalette] = useState<CharPaletteId | null>(null);
+  const [charStyle, setCharStyle] = useState<ThemeStyle | null>(null);
+  const activeStyle = (followCharThemes ? charStyle : null) ?? themeStyle;
 
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -198,9 +205,9 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.style = themeStyle;
-    document.documentElement.dataset.styleKind = styleOf(themeStyle).kind;
-  }, [themeStyle]);
+    document.documentElement.dataset.style = activeStyle;
+    document.documentElement.dataset.styleKind = styleOf(activeStyle).kind;
+  }, [activeStyle]);
 
   const setFollowCharThemes = useCallback((v: boolean) => {
     setFollowCharState(v);
@@ -230,7 +237,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     const root = document.documentElement;
     setCustomBase(customColor);
     setCustomBackground(customBg);
-    const t = paint(activePalette, isDarkMode, isBlack, themeStyle);
+    const t = paint(activePalette, isDarkMode, isBlack, activeStyle);
     root.classList.toggle("dark", isDarkMode);
     root.classList.toggle("black", isBlack);
     root.style.colorScheme = isDarkMode ? "dark" : "light";
@@ -241,14 +248,14 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", t.background);
-  }, [activePalette, isDarkMode, isBlack, customColor, customBg, themeStyle]);
+  }, [activePalette, isDarkMode, isBlack, customColor, customBg, activeStyle]);
 
   const previewColor = useCallback(
     (hex: string, bg?: boolean) => {
       if (bg) setCustomBackground({ ...customBg, [isDarkMode ? "dark" : "light"]: safeBackground(hex, isDarkMode) });
-      paint(bg ? activePalette : hex, isDarkMode, isBlack, themeStyle);
+      paint(bg ? activePalette : hex, isDarkMode, isBlack, activeStyle);
     },
-    [customBg, activePalette, isDarkMode, isBlack, themeStyle]
+    [customBg, activePalette, isDarkMode, isBlack, activeStyle]
   );
 
   const value = useMemo<ThemeContextProps>(
@@ -265,6 +272,9 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setMode,
       themeStyle,
       setThemeStyle,
+      activeStyle,
+      charStyle,
+      setCharStyle,
       isDarkMode,
       groupPalette,
       setGroupPalette,
@@ -292,6 +302,9 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setMode,
       themeStyle,
       setThemeStyle,
+      activeStyle,
+      charStyle,
+      setCharStyle,
       isDarkMode,
       groupPalette,
       followGroupThemes,
@@ -329,13 +342,16 @@ export function useGroupTheme(paletteId: string | null | undefined) {
 }
 
 /**
- * Enquanto o componente estiver na tela, usa a paleta própria da ficha (se
+ * Enquanto o componente estiver na tela, usa o tema e a paleta próprios da ficha (se
  * ela tiver uma definida), por cima da paleta do grupo e da pessoal. Ao
  * sair, volta ao que estava em uso antes.
  * Em crise, vale `crisisPalette` (se houver), e a troca é gradual.
  */
-export function useCharacterTheme(character: { palette?: string | null; crisisPalette?: string | null; stats?: any } | null | undefined) {
-  const { setCharPalette } = useThemeContext();
+export function useCharacterTheme(character: { palette?: string | null; themeStyle?: string | null; crisisPalette?: string | null; stats?: any } | null | undefined) {
+  const { setCharPalette, setCharStyle } = useThemeContext();
+  const ownStyle = character?.themeStyle;
+  useEffect(() => setCharStyle(isStyle(ownStyle) ? ownStyle : null), [ownStyle, setCharStyle]);
+  useEffect(() => () => setCharStyle(null), [setCharStyle]);
   const ready = !!character;
   const crisis = inCrisis(character);
   const own = character?.palette;

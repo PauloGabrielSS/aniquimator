@@ -40,7 +40,7 @@ export function Scene({ id, className, zoom, fps, interactive }: { id: string; c
 
 /** Fundo da página inteira. Fica fora do #root, atrás de tudo. */
 export default function ThemeScene() {
-  const { themeStyle } = useThemeContext();
-  if (styleOf(themeStyle).kind !== "animated") return null;
-  return createPortal(<Scene key={themeStyle} id={themeStyle} interactive className="aq-theme-backdrop" />, document.body);
+  const { activeStyle } = useThemeContext();
+  if (styleOf(activeStyle).kind !== "animated") return null;
+  return createPortal(<Scene key={activeStyle} id={activeStyle} interactive className="aq-theme-backdrop" />, document.body);
 }
