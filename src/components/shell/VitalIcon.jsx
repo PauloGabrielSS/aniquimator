@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * - PV: coração cheio; em crise (metade ou menos) ele racha, e as metades se
  *   afastam mais com ¼ ou menos. Sem PV, fica partido e apagado.
  * - PM: a gota esvazia conforme o PM cai.
- * - PI: três caixas; com ⅔ ou menos some a de cima, com ⅓ ou menos sobra uma,
+ * - PI: três caixas cheias (as arestas de dentro em claro, para separar as faces); com ⅔ ou menos some a de cima, com ⅓ ou menos sobra uma,
  *   e sem PI só fica o contorno tracejado.
  */
 const HEART = "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5";
@@ -95,7 +95,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
             strokeDasharray={on ? undefined : "1.5 2"}
             style={{ ...ease, transform: on ? "none" : "translateY(-1.5px)" }}
           >
-            {paths.map((d, j) => (j === 0 ? <path key={j} d={d} fill={on ? color : "none"} fillOpacity={0.4} /> : on ? <path key={j} d={d} /> : null))}
+            {paths.map((d, j) => (j === 0 ? <path key={j} d={d} fill={on ? color : "none"} /> : on ? <path key={j} d={d} stroke="#fff" strokeOpacity={0.7} strokeWidth={1.4} /> : null))}
           </g>
         );
       })}
