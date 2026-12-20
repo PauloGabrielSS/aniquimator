@@ -3,7 +3,7 @@ import { ExternalLink, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SpotifyField from "@/components/shell/SpotifyField";
 import { toast } from "@/components/shell/toast";
-import { openSpotify, SpotifyIcon, spotifyLink, useSpotify, type SpotifyItem } from "@/components/shell/SpotifyPlayer";
+import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, spotifyLink, useSpotify, type SpotifyItem } from "@/components/shell/SpotifyPlayer";
 import { updateGroup } from "@local-db/groups";
 
 /** Playlist da mesa, na aba Mesa. Todos veem. O player só é carregado quando a pessoa pede. */
@@ -17,11 +17,11 @@ export function SpotifyCard({ group }: { group: any }) {
       <SpotifyIcon big />
       <span className="min-w-36 flex-1">
         <span className="block text-sm font-semibold">{s.type === "album" ? "Álbum da mesa" : "Playlist da mesa"}</span>
-        <span className="block text-xs text-muted-foreground">{on ? "O player está no canto da tela e continua tocando nas outras páginas." : "Cada pessoa ouve no próprio aparelho. Ao tocar, o player do Spotify é carregado."}</span>
+        <span className="block text-xs text-muted-foreground">{on ? "O player está no canto da tela e continua tocando nas outras páginas." : SPOTIFY_OUTSIDE ? "No app, ela abre no seu navegador, com a sua conta e a música inteira." : "Cada pessoa ouve no próprio aparelho. Ao tocar, o player do Spotify é carregado."}</span>
       </span>
       <span className="flex flex-wrap gap-1.5">
-        <Button asChild size="sm" variant="ghost"><a href={spotifyLink(s)} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink /> Abrir no Spotify</a></Button>
-        <Button size="sm" variant={on ? "outline" : "default"} onClick={() => openSpotify(on ? null : s)}>{on ? "Fechar o player" : <><Play /> Ouvir aqui</>}</Button>
+        {!SPOTIFY_OUTSIDE && <Button asChild size="sm" variant="ghost"><a href={spotifyLink(s)} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink /> Abrir no Spotify</a></Button>}
+        <Button size="sm" variant={on ? "outline" : "default"} onClick={() => openSpotify(on ? null : s)}>{on ? "Fechar o player" : SPOTIFY_OUTSIDE ? <><ExternalLink /> Ouvir no Spotify</> : <><Play /> Ouvir aqui</>}</Button>
       </span>
     </section>
   );

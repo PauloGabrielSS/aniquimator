@@ -2,8 +2,10 @@ import * as React from "react";
 import { FaSpotify } from "react-icons/fa";
 import { ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { desktop } from "@/lib/desktop";
 import { cn } from "@/lib/utils";
 import InfoTip from "./InfoTip";
+import { toast } from "./toast";
 
 /*
  * Regras do Spotify (developer.spotify.com/documentation/embeds/terms e /design):
@@ -23,8 +25,18 @@ export const SpotifyIcon = ({ big }: { big?: boolean }) => <FaSpotify aria-hidde
 /* O player fica fora das telas, para a música seguir enquanto a pessoa troca de página. */
 let now: SpotifyItem | null = null;
 const listeners = new Set<() => void>();
+/**
+ * O app para Windows só tocaria trechos: a música inteira é protegida (Widevine), e o
+ * Electron comum não traz esse componente. Lá, a playlist abre no navegador da pessoa.
+ */
+export const SPOTIFY_OUTSIDE = !!desktop;
 /** Abre o player com esta playlist (null fecha). Só um clique da pessoa deve chamar: antes dele nada é carregado do Spotify. */
 export function openSpotify(item: SpotifyItem | null) {
+  if (item && SPOTIFY_OUTSIDE) {
+    window.open(spotifyLink(item), "_blank", "noopener"); // o app entrega ao navegador padrão
+    toast.success("Playlist aberta no seu navegador");
+    return;
+  }
   now = item;
   listeners.forEach((fn) => fn());
 }

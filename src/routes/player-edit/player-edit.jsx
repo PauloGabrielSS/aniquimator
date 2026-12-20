@@ -41,7 +41,7 @@ import EditPlayerNotes from "../../components/player/informations/EditPlayerNote
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import RuleGate from "../../components/player/RuleGate";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
-import { openSpotify, SpotifyIcon, useSpotify } from "@/components/shell/SpotifyPlayer";
+import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify } from "@/components/shell/SpotifyPlayer";
 import { savedSpotify } from "../../libs/spotify";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
 import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
@@ -524,7 +524,7 @@ export default function PlayerEdit() {
           {(canEdit || isMaster) && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />}
           {isOwner && !simulation && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
           {savedSpotify(playerTemp?.spotify) && (
-            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.spotify.id} onClick={() => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify))} title="Abrir ou fechar o player da playlist deste personagem">
+            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.spotify.id} onClick={() => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify))} title={SPOTIFY_OUTSIDE ? "Abrir a playlist deste personagem no navegador" : "Abrir ou fechar o player da playlist deste personagem"}>
               <SpotifyIcon /> Música
             </UiButton>
           )}
