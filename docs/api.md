@@ -108,6 +108,8 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |
 | GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden, v }`, sem ir ao banco. `v` muda quando a lista de grupos precisa ser buscada de novo |
+| GET | `/api/groups/:id/table` | membro | `{ table: { v, clocks, handouts } }`, da memória. Jogadores recebem só o que é público |
+| POST, PATCH, DELETE | `/api/groups/:id/table/clocks[/:id]`, `/handouts[/:id]` | mestre | Cria, altera ou exclui; devolve a mesa. Em `handouts`, `show: true` mostra e `false` recolhe |
 
 ### Chat
 
@@ -178,6 +180,7 @@ O que vive só no processo da API e é perdido ao reiniciar (o que é aceitável
 | `memberCache`, `hideCache` (até `groupsRev` mudar) | `app.js` | Membros e funções de cada grupo |
 | `rosterRev` | `charstate.js` | Versão da lista de personagens e pessoas de cada grupo: muda quando o resumo de uma ficha, um nome ou uma foto muda |
 | `imageCache` (300 itens) | `app.js` | Imagens decodificadas de `/api/img` |
+| `tables` | `table.js` | Relógios e itens mostrados de cada grupo. Lidos do banco uma vez; as imagens ficam só no banco |
 | `seen` | `seen.js` | "Visto por último" ainda não gravado |
 | `presence` (100 s sem sinal = offline; 5 min se ausente) | `presence.js` | Online/ausente/offline |
 | `views` (30 s) | `views.js` | Quem está com a ficha aberta |

@@ -12,6 +12,7 @@
 // Sincronização: a cada poucos segundos, busca o que o resto do grupo mudou.
 
 import { noteChecks } from "./checks";
+import { noteTables } from "./table";
 import { api, getSession, onSessionChange } from "./session";
 import { serialize, deserialize } from "./serialize";
 import { merge3, same } from "./merge";
@@ -388,6 +389,7 @@ async function poll() {
       more = res.more;
       checkGroupsKey(res.groupsKey);
       noteChecks(res.checks);
+      noteTables(res.tables);
     }
     touched.forEach(notify);
   } catch (e) {

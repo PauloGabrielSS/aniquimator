@@ -92,6 +92,16 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 **EXP do fim da sessão:** o mestre encerra por [`EndSession.jsx`](../src/routes/groups/EndSession.jsx), que soma 5 + Pontos de Ultima gastos + Fabula da mesa ÷ personagens (`sessionExp` em [`libs/fabula.js`](../src/libs/fabula.js)). Os gastos vêm das horas guardadas em `ficha.fabulaLog` e `encounters.ultimaLog`, contando só as posteriores à última sessão. A entrega vai para `groups.moments.awards` (as 8 mais recentes, `{ at, exp: { ficha: n } }`), e cada ficha soma as dela uma vez só, pela marca `momentsDone[grupo].award`.
 
+## Mesa e painel do mestre
+
+O que existe fora do combate. Na página do grupo, a aba se chama **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e **Mesa** para os jogadores, que só a veem quando há algo nela.
+
+- **Personagens lado a lado** (só mestre): PV, PM, PI, Defesas, Iniciativa, atributos atuais, condições, afinidades, Pontos de Fabula e, ao abrir, Traços e Laços. Usa as fichas completas que o mestre já recebe e `derivePlayer`; não há rota própria.
+- **Relógios** (até 12): cada um é público ou só do mestre. Quando um público anda, os jogadores recebem um aviso.
+- **Mostrar à mesa** (até 30 itens): imagem, texto ou os dois. O item pode ficar guardado; ao mostrar (`shown_at`), abre sozinho na tela dos jogadores uma vez por aparelho, se foi mostrado há menos de 15 min. Recolher tira da tela deles.
+- **Em qualquer tela:** [`TableLive.tsx`](../src/components/table/TableLive.tsx) abre o item, avisa dos relógios e põe um botão no topo enquanto houver algo na mesa.
+- **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
+
 ## Teste em grupo
 
 Um líder e quem apoia, cada um no próprio aparelho ([`GroupCheck.jsx`](../src/components/battle/GroupCheck.jsx), [`local-db/checks.js`](../src/local-db/checks.js)). Na API, [`checks.js`](../server/src/checks.js) guarda só em memória: um teste por grupo, 30 min aberto ou 5 min depois do resultado. `/api/changes` e `/api/chat/summary` levam o resumo (`checks`), e só com um teste aberto o site pergunta o andamento a cada 3 s. A conta final (`groupCheckResult` em `libs/combat.js`) é a mesma da Iniciativa.

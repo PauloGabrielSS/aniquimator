@@ -32,6 +32,7 @@ import BattleInbox from "./components/battle/BattleInbox";
 import Alerts from "./components/shell/Alerts";
 import CommandPalette from "./components/shell/CommandPalette";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
+import TableLive from "./components/table/TableLive";
 import ErrorBoundary from "./ErrorBoundary";
 import LoginGate from "./components/auth/LoginGate";
 import LoadingPage from "./components/common/LoadingPage";
@@ -115,6 +116,7 @@ const App = () => {
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
           <LiveBattleNotice />
+          <TableLive />
           <Suspense fallback={null}><GroupCheck /></Suspense>
           <CommandPalette />
           <BattleInbox />

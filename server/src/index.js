@@ -19,6 +19,7 @@ import { createChat } from "./chat.js";
 import { createOffers } from "./offers.js";
 import { createHistory } from "./history.js";
 import { createJournal } from "./journal.js";
+import { createTables } from "./table.js";
 import { createSeen } from "./seen.js";
 
 const {
@@ -52,6 +53,8 @@ const history = createHistory(pool);
 await history.ensureSchema();
 const journal = createJournal(pool);
 await journal.ensureSchema();
+const tables = createTables(pool);
+await tables.ensureSchema();
 const seen = createSeen(pool);
 // Cada consulta pega uma conexão do pool: é o sinal de que o banco está acordado.
 pool.on("acquire", () => seen.dbInUse());
@@ -63,7 +66,7 @@ const auth = createAuth({
   allowedEmails,
 });
 
-const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, journal, auth, allowedOrigin: ALLOWED_ORIGIN }));
+const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, journal, tables, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
   const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);

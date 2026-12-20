@@ -78,7 +78,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
           aria-label="Escolher imagem do computador"
         >
           {value ? (
-            <img src={value} alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={value} alt="" className={cn("absolute inset-0 size-full", cfg.whole ? "object-contain" : "object-cover")} />
           ) : (
             <span className="flex flex-col items-center gap-1 p-2 text-center text-[11px]">
               <ImagePlus className="size-5" />
@@ -117,7 +117,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
               ? `Imagem anexada e comprimida: ${formatBytes(dataUrlBytes(value))}.`
               : value
               ? "Usando imagem de um link (não ocupa espaço no banco)."
-              : `Imagens enviadas são reduzidas para ${cfg.width}×${cfg.height} e comprimidas (até ~${Math.round(cfg.maxBytes / 1024)} KB).`}
+              : `Imagens enviadas são ${cfg.whole ? `reduzidas para até ${cfg.width} px, sem recorte,` : `reduzidas para ${cfg.width}×${cfg.height}`} e comprimidas (até ~${Math.round(cfg.maxBytes / 1024)} KB).`}
           </p>
           {error && <p className="text-xs font-medium text-destructive">{error}</p>}
         </div>

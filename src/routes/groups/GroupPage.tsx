@@ -18,6 +18,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  PanelsTopLeft,
   Plus,
   RefreshCw,
   Trash2,
@@ -92,6 +93,9 @@ import GroupRules, { TableRulesCard } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
 import EndSession from "./EndSession";
+import MasterPanel from "./MasterPanel";
+import TablePanel from "@/components/table/TablePanel";
+import { tableHasContent, useTable } from "@local-db/table";
 import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
@@ -323,6 +327,7 @@ export default function GroupPage() {
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, user?.uid);
   const livePresence = useGroupPresence(groupId);
+  const table = useTable(groupId);
   const battle = (useLiveBattles() as { groupId: string; title: string; encounterId?: string }[]).find((b) => b.groupId === groupId);
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
@@ -531,6 +536,7 @@ export default function GroupPage() {
           <TabsTrigger value="characters">
             Personagens <span className="ml-1 text-muted-foreground">{allChars.length}</span>
           </TabsTrigger>
+          {(group.isOwner || tableHasContent(table)) && <TabsTrigger value="table" className="gap-1.5"><PanelsTopLeft className="size-3.5" /> {group.isOwner ? "Painel" : "Mesa"}</TabsTrigger>}
           <TabsTrigger value="members">
             Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
           </TabsTrigger>
@@ -549,6 +555,14 @@ export default function GroupPage() {
         <TabsContent value="chat" className="pt-4">
           {user && (
             <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={showPresence ? statusOf : () => ""} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="table" className="pt-4">
+          {group.isOwner ? (
+            <MasterPanel group={group} characters={characters} ownerName={(uid) => (uid === user?.uid ? "você" : memberName(uid))} statusOf={statusOf} iconsOf={iconsOf} onOpen={openCharacter} />
+          ) : (
+            <TablePanel groupId={group.id} master={false} masterName={memberName(group.ownerUid)} />
           )}
         </TabsContent>
 

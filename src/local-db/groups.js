@@ -7,6 +7,7 @@ import { CLOUD } from "./config";
 import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
 import { noteChecks } from "./checks";
+import { noteTables } from "./table";
 import { blockInSimulation, simulating } from "./simulation";
 
 export const GROUPS_AVAILABLE = CLOUD;
@@ -368,6 +369,7 @@ export function refreshFeed() {
       // Nem toda tela consulta as mudanças: aqui a lista de grupos se renova em qualquer uma.
       if (feed.uid === uid && feed.key !== res.groupsKey) refreshGroups().catch(() => {});
       noteChecks(res.checks);
+      noteTables(res.tables);
       feed = { uid, key: res.groupsKey, threads: res.threads || [], gifts: res.gifts || [], loaded: true };
       feedListeners.forEach((fn) => fn());
     })

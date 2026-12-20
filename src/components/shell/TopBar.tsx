@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CLOUD_AVAILABLE } from "@local-db/config";
 import ThemePanel from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
+import { TableButton } from "@/components/table/TableLive";
 import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
@@ -53,9 +54,10 @@ export const NAV: NavItem[] = [
 
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link to="/" aria-label="Aniquimator" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <img src="/aniquimator-emblem.svg" alt="" className="size-7" />
-      <span className="text-[15px] font-semibold tracking-tight">Aniquimator</span>
+      {/* No celular, com o botão da mesa no topo, só o emblema cabe. */}
+      <span className="text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden">Aniquimator</span>
     </Link>
   );
 }
@@ -79,7 +81,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
   return (
     <header
       data-slot="topbar"
-      className="tw fixed inset-x-0 top-0 z-[1100] border-b border-border/70 bg-background/80 text-foreground backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
+      className="tw group/bar fixed inset-x-0 top-0 z-[1100] border-b border-border/70 bg-background/80 text-foreground backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
     >
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:px-5">
         {showBack && (
@@ -135,6 +137,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           </Tooltip>
           <GuestBadge />
           <ThemePanel />
+          <TableButton />
           <NotificationBell />
           <AccountMenu />
           <Sheet open={open} onOpenChange={setOpen}>

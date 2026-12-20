@@ -30,6 +30,7 @@
 //   POST   /api/views/:ficha                  -> avisa que está com a ficha aberta e recebe quem mais está
 //   POST   /api/groups/:id/effects             -> { targetId, title, text, ... } efeito num personagem
 //   POST   /api/groups/:id/moment              -> { kind: scene|rest|session, exp?: { ficha: n } } o mestre encerra para a mesa
+//   GET    /api/groups/:id/table               -> relógios e o que o mestre mostra; /clocks e /handouts (mestre)
 //   GET    /api/groups/:id/check               -> teste em grupo aberto (memória)
 //   POST   /api/groups/:id/check[/support|/lead] -> chamar, apoiar, resolver; DELETE encerra
 //   GET    /api/groups/:id/journal             -> diário da campanha; POST cria, PUT/DELETE /:entrada
@@ -63,6 +64,7 @@ import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { createChecks } from "./checks.js";
+import { TABLE_LIMITS } from "./table.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 
@@ -228,7 +230,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, journal, tables, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
@@ -236,6 +238,12 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
   const charStates = createCharStates();
   const battles = createBattles(groups);
   const checks = createChecks();
+  /** Versões das mesas destes grupos. Da memória, depois da primeira leitura. */
+  const tablesOf = async (ids) => {
+    if (!tables || !ids?.length) return [];
+    await tables.load();
+    return tables.brief(ids);
+  };
   const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
   // Memórias que valem enquanto nenhum grupo muda (groupsRev). A versão é lida
   // antes da consulta: se algo mudar no meio dela, a resposta já nasce vencida.
@@ -535,6 +543,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
         await loadGroup(id, user, { owner: true });
         await groups.remove(id);
         battles.forget(id);
+        tables?.forget(id);
         return send(res, 200, { ok: true }, cors);
       }
     }
@@ -904,7 +913,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "user", "char", "npc"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "user", "char", "npc", "handout"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;
@@ -1110,6 +1119,41 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       if (method === "DELETE") return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
     }
 
+    // /api/groups/:id/table  -> relógios e o que o mestre mostra, fora do combate.
+    // Também fora de groupRoutes: mexer num relógio não deve recarregar os grupos.
+    //   GET; POST|PATCH|DELETE /clocks[/:rid] e /handouts[/:hid] (mestre)
+    if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
+      const gid = checkName(parts[2], "Grupo");
+      if (!(await membersOf(gid)).includes(user.uid)) {
+        memberCache.delete(gid);
+        throw httpError(404, "Grupo não encontrado.");
+      }
+      const master = (await groupHide(gid)).owner === user.uid;
+      const table = async () => {
+        const t = await tables.get(gid, master);
+        return { ...t, handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })) };
+      };
+      if (parts.length === 4 && method === "GET") return send(res, 200, { table: await table() }, cors);
+      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      const [, , , , what, item] = parts;
+      const clocks = what === "clocks";
+      if (!clocks && what !== "handouts") throw httpError(404, "Rota não encontrada.");
+      const body = method === "DELETE" ? {} : await readJson(req);
+      const image = !clocks && method === "POST" ? cleanImage(body.image) : null;
+      let done;
+      try {
+        if (method === "POST" && !item) done = await (clocks ? tables.addClock(gid, body) : tables.addHandout(gid, body, image));
+        else if (method === "PATCH" && item) done = await (clocks ? tables.setClock(gid, item, body) : tables.setHandout(gid, item, body));
+        else if (method === "DELETE" && item) done = await (clocks ? tables.removeClock(gid, item) : tables.removeHandout(gid, item));
+        else throw httpError(404, "Rota não encontrada.");
+      } catch (e) {
+        throw e.status || e.code ? e : httpError(400, e.message);
+      }
+      if (!done && method === "POST") throw httpError(400, clocks ? `Dá para ter até ${TABLE_LIMITS.clocks} relógios. Tire algum antigo.` : `Dá para guardar até ${TABLE_LIMITS.handouts} itens. Exclua algum antigo.`);
+      if (!done) throw httpError(404, "Isso não existe mais. A lista foi atualizada.");
+      return send(res, 200, { table: await table() }, cors);
+    }
+
     // /api/groups/:id/check  -> teste em grupo. Só memória, e fora de groupRoutes pelo
     // mesmo motivo do combate.
     if (parts[1] === "groups" && parts[3] === "check" && parts.length <= 5) {
@@ -1291,7 +1335,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       const hint = store.seqHint ? store.seqHint() : null;
       const cachedKey = keyCache.get(user.uid);
       if (hint !== null && since >= hint && cachedKey && cachedKey.rev === groupsRev) {
-        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key, checks: checks.brief(cachedKey.ids || []) }, cors);
+        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key, checks: checks.brief(cachedKey.ids || []), tables: await tablesOf(cachedKey.ids) }, cors);
       }
       const snapshot = hint ?? (await store.maxSeq());
       const changes = await store.changesSince(since, user.uid, limit);
@@ -1299,7 +1343,7 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       const lastSeqSeen = changes.length ? changes[changes.length - 1].seq : since;
       const seq = more ? lastSeqSeen : Math.max(lastSeqSeen, Math.min(snapshot, (store.seqHint ? store.seqHint() : null) ?? snapshot), since);
       const { key, ids } = await groupsKeyOf(user.uid);
-      return send(res, 200, { seq, changes, more, groupsKey: key, checks: checks.brief(ids || []) }, cors);
+      return send(res, 200, { seq, changes, more, groupsKey: key, checks: checks.brief(ids || []), tables: await tablesOf(ids) }, cors);
     }
 
     if (parts[1] === "import" && method === "POST") {
@@ -1331,10 +1375,10 @@ export function createApp({ store, groups, chat, offers, history, journal, auth,
       const gifts = (await offers?.forUser?.(user.uid)) || [];
       const sig = `${groupsRev}|` + ids.map((g) => `${g}:${chatRev.get(g) || 0}`).join(",");
       const hit = summaryCache.get(user.uid);
-      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads, gifts, groupsKey, checks: checks.brief(ids) }, cors);
+      if (hit && hit.sig === sig) return send(res, 200, { threads: hit.threads, gifts, groupsKey, checks: checks.brief(ids), tables: await tablesOf(ids) }, cors);
       const threads = await visibleThreads(await chat.summaryAll(user.uid), user.uid);
       summaryCache.set(user.uid, { sig, threads });
-      return send(res, 200, { threads, gifts, groupsKey, checks: checks.brief(ids) }, cors);
+      return send(res, 200, { threads, gifts, groupsKey, checks: checks.brief(ids), tables: await tablesOf(ids) }, cors);
     }
 
     // /api/offers?charId=  GET  ·  /api/offers/:id/(accept|decline|cancel|returned)  POST

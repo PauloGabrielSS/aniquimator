@@ -149,6 +149,7 @@ Estes só funcionam no modo nuvem e chamam a API diretamente com `api()`:
 |---|---|
 | [`groups.js`](../src/local-db/groups.js) | Lista de grupos com cache compartilhada (`useGroups`, `useGroup`), criar/editar/entrar/sair, convites, efeitos, momentos, rolagens no Discord, chat, presença do grupo |
 | [`battles.js`](../src/local-db/battles.js) | Combate da mesa: publicar, encerrar, responder ações e golpes, acompanhar (`useBattle`, uma consulta por grupo dividida entre as telas) |
+| [`table.js`](../src/local-db/table.js) | Mesa fora do combate: relógios e itens que o mestre mostra (`useTable`), buscados quando a versão muda |
 | [`presence.js`](../src/local-db/presence.js) | Batida de presença (online, ausente após 5 min parado, offline ao fechar) |
 | [`views.js`](../src/local-db/views.js) | Quem mais está com a ficha aberta |
 | [`offers.js`](../src/local-db/offers.js) | Ofertas de itens e zênites |

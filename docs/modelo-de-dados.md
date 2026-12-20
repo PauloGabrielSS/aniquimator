@@ -9,6 +9,7 @@ O esquema é criado quando a API sobe, com `CREATE … IF NOT EXISTS` e `ALTER T
 | `SCHEMA_SQL` em [`server/src/store.js`](../server/src/store.js) | `users`, `docs`, `groups`, `group_members`, `group_messages`, `group_invites` |
 | `OFFERS_SCHEMA` em [`server/src/offers.js`](../server/src/offers.js) | `item_offers` |
 | `JOURNAL_SCHEMA` em [`server/src/journal.js`](../server/src/journal.js) | `group_journal` |
+| `TABLE_SCHEMA` em [`server/src/table.js`](../server/src/table.js) | `group_handouts` e a coluna `groups.table_clocks` |
 | `HISTORY_SCHEMA` em [`server/src/history.js`](../server/src/history.js) | `sheet_versions` |
 
 As datas da aplicação são `BIGINT` em milissegundos (`Date.now()`). Só `users.created_at` e `users.last_login` são `TIMESTAMPTZ`.
@@ -72,6 +73,8 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 **`item_offers`**: `id`, `group_id`, `from_char`/`from_uid`/`from_name`, `to_char`/`to_uid`/`to_name`, `kind` (`weapon`, `custom`, `armor`, `shield`, `accessory`, `item`, `zenit`), `item` JSONB, `amount`, `status` (`pending`, `accepted`, `declined`, `cancelled`, `returned`).
 
 **`group_journal`**: `id`, `group_id`, `kind` (`world`, `place`, `npc`, `villain`, `mystery`, `session`), `title`, `body`, `secret`, `data` (números da sessão), `author_uid`, `created_at`, `updated_at`.
+
+**`group_handouts`**: `id`, `group_id`, `title`, `body`, `image` (data URL ou link), `shown_at` (nulo = só o mestre vê), `created_at`. Os relógios da mesa ficam em `groups.table_clocks`: `[{ id, name, sections, filled, public }]`.
 
 **`sheet_versions`**: `id`, `char_id`, `owner_uid`, `data` (imagens embutidas trocadas por `"__img__"`), `at` (o `updated_at` da versão), `saved_at`.
 

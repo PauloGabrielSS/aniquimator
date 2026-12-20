@@ -11,6 +11,8 @@ export const PRESETS = {
   // Foto de perfil da conta: quadrada.
   avatar: { width: 256, height: 256, maxBytes: 40 * 1024, focusY: 0.35 },
   // Capa do grupo: faixa larga.
+  // O que o mestre mostra à mesa: a imagem inteira, sem recorte.
+  handout: { width: 1600, height: 1600, maxBytes: 380 * 1024, focusY: 0.5, whole: true },
   groupCover: { width: 1200, height: 400, maxBytes: 160 * 1024, focusY: 0.5 },
 };
 
@@ -49,7 +51,11 @@ export async function compressImage(file, preset = PRESETS.portrait) {
   if (file.size > MAX_INPUT) throw new Error("Imagem grande demais (máximo 25 MB antes de comprimir).");
 
   const img = await loadImage(file);
-  const { width: W, height: H, maxBytes, focusY } = preset;
+  const { maxBytes, focusY, whole } = preset;
+  // `whole`: cabe no quadro mantendo a proporção. Senão, o quadro manda e a imagem é recortada.
+  const fit = Math.min(1, preset.width / img.naturalWidth, preset.height / img.naturalHeight);
+  const W = whole ? Math.max(1, Math.round(img.naturalWidth * fit)) : preset.width;
+  const H = whole ? Math.max(1, Math.round(img.naturalHeight * fit)) : preset.height;
 
   // Recorte tipo "cover": preenche o quadro sem distorcer.
   const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
@@ -78,7 +84,18 @@ export async function compressImage(file, preset = PRESETS.portrait) {
     quality -= 0.08;
     dataUrl = canvas.toDataURL(type, quality);
   }
-  return { dataUrl, bytes: dataUrlBytes(dataUrl), width: outW, height: outH };
+  // Mapa muito detalhado: ainda não coube, então diminui a imagem.
+  while (whole && dataUrlBytes(dataUrl) > maxBytes && canvas.width > 400) {
+    const w = Math.round(canvas.width * 0.85);
+    canvas.height = Math.round((w / outW) * outH);
+    canvas.width = w;
+    ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL(type, 0.6);
+  }
+  return { dataUrl, bytes: dataUrlBytes(dataUrl), width: canvas.width, height: canvas.height };
 }
 
 /** Confere se um link aponta para uma imagem que abre. */
