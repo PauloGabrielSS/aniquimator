@@ -18,6 +18,7 @@ import { useAutoSave } from "../../hooks/useAutoSave";
 import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
+import NpcGroupEffects from "../../components/npc/NpcGroupEffects";
 import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
 import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
@@ -292,6 +293,7 @@ export default function NpcEdit() {
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
               <NpcInPlay npc={shown} encounters={encounters} ref={prettyRef} />
+              <NpcGroupEffects npcId={npc.id} />
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">
               <NpcSkillMeter npc={shown} />

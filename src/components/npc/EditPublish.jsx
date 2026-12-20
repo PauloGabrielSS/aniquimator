@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpenCheck, CheckCircle2, CircleAlert, CircleDashed, Globe2, ScrollText, Undo2, Upload, UserPen } from "lucide-react";
+import { BookOpenCheck, ChevronDown, CheckCircle2, CircleAlert, CircleDashed, Globe2, ScrollText, Undo2, Upload, UserPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,6 +36,22 @@ export default function EditPublish({
   isUpdated,
 }) {
   const { t } = useTranslate();
+  // Recolhido ou não: lembrado neste aparelho.
+  const [open, setOpenState] = React.useState(() => {
+    try {
+      return localStorage.getItem("aniq.publishOpen") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const setOpen = (v) => {
+    setOpenState(v);
+    try {
+      localStorage.setItem("aniq.publishOpen", v ? "1" : "0");
+    } catch {
+      /* só não lembra */
+    }
+  };
   const isOwner = !!user && user.uid === npc.uid;
   if (!isOwner && !isModerator) return null;
   const modOnly = !!user && isModerator && !isOwner;
@@ -45,7 +61,7 @@ export default function EditPublish({
 
   return (
     <section className="tw overflow-hidden rounded-2xl border bg-card">
-      <header className="flex items-center gap-2.5 border-b bg-primary/10 px-4 py-3">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cn("flex w-full items-center gap-2.5 bg-primary/10 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", open && "border-b")}>
         <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
           <BookOpenCheck className="size-4" />
         </span>
@@ -54,9 +70,11 @@ export default function EditPublish({
           <p className="text-xs text-muted-foreground">{npc.published ? "Publicado para a comunidade." : "Compartilhe seu NPC pronto com todos."}</p>
         </div>
         {npc.published && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Publicado</span>}
-      </header>
+        {!open && !npc.published && <span className="text-xs tabular-nums text-muted-foreground">{reqs.length - missing.length}/{reqs.length}</span>}
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
 
-      <div className="space-y-3 p-4">
+      {open && <div className="space-y-3 p-4">
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <UserPen className="size-3.5" /> Criado por
@@ -143,7 +161,7 @@ export default function EditPublish({
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       <Dialog open={!!rulesDialogOpen} onOpenChange={(v) => !v && handleDialogClose()}>
         <DialogContent className="tw max-h-[88vh] overflow-y-auto sm:max-w-2xl">
