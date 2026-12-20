@@ -47,6 +47,9 @@ interface ThemeContextProps {
   setGroupPalette: (id: PaletteId | null) => void;
   followGroupThemes: boolean;
   setFollowGroupThemes: (v: boolean) => void;
+  /** Usa a paleta própria das fichas que têm uma. */
+  followCharThemes: boolean;
+  setFollowCharThemes: (v: boolean) => void;
   /** Paleta da ficha que está aberta (null se a ficha não tiver uma própria). */
   charPalette: PaletteId | null;
   setCharPalette: (id: PaletteId | null) => void;
@@ -139,6 +142,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [followGroupThemes, setFollowState] = useState<boolean>(
     () => read("aniq.followGroupThemes") !== "false"
   );
+  const [followCharThemes, setFollowCharState] = useState<boolean>(() => read("aniq.followCharThemes") !== "false");
   const [charPalette, setCharPalette] = useState<PaletteId | null>(null);
 
   useEffect(() => {
@@ -152,7 +156,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const isDarkMode = mode === "dark" || mode === "black" || (mode === "system" && prefersDark);
   const isBlack = mode === "black";
   const activePalette: PersonalPaletteId =
-    charPalette ?? (followGroupThemes && groupPalette ? groupPalette : palette);
+    (followCharThemes ? charPalette : null) ?? (followGroupThemes && groupPalette ? groupPalette : palette);
 
   const setPalette = useCallback((id: PersonalPaletteId) => {
     setPaletteState(id);
@@ -180,6 +184,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     document.documentElement.dataset.style = themeStyle;
     document.documentElement.dataset.styleKind = styleOf(themeStyle).kind;
   }, [themeStyle]);
+
+  const setFollowCharThemes = useCallback((v: boolean) => {
+    setFollowCharState(v);
+    write("aniq.followCharThemes", String(v));
+  }, []);
 
   const setFollowGroupThemes = useCallback((v: boolean) => {
     setFollowState(v);
@@ -239,6 +248,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setGroupPalette,
       followGroupThemes,
       setFollowGroupThemes,
+      followCharThemes,
+      setFollowCharThemes,
       charPalette,
       setCharPalette,
       selectedTheme: palette,
@@ -262,6 +273,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       groupPalette,
       followGroupThemes,
       setFollowGroupThemes,
+      followCharThemes,
+      setFollowCharThemes,
       charPalette,
       setTheme,
       toggleDarkMode,

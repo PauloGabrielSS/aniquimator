@@ -110,7 +110,7 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 - **Tema visual** (lista em [`theme/styles.ts`](../src/theme/styles.ts)) só acrescenta detalhes. As cores não mudam. São dois tipos:
   - **estáticos** (`arcano`, `masmorra`, `celeste`…): texturas em `tailwind.css`, por `html[data-style]`;
   - **animados** (`aurora`, `abissal`, `automato`…): cenas em canvas 2D em [`theme/scenes.ts`](../src/theme/scenes.ts), desenhadas atrás da página por [`ThemeScene.tsx`](../src/components/shell/ThemeScene.tsx). Cada cena é função só do tempo e do tamanho, sem estado entre quadros. Rodam a até 30 quadros por segundo, param com a aba oculta, baixam a qualidade em aparelho lento e ficam paradas com as animações suaves ou desligadas. Cena nova: entrada em `STYLES` e em `SCENES`, com opacidade baixa (o texto fica por cima) e sem piscar.
-- **Cores por contexto:** `useCharacterTheme(ficha.palette)` aplica a paleta da ficha enquanto ela está aberta, e `useGroupTheme(grupo.theme)` faz o mesmo com a do grupo. As paletas dos grupos são as mesmas de `PALETTES` em `server/src/groups.js`.
+- **Cores por contexto:** `useCharacterTheme(ficha.palette)` aplica a paleta da ficha enquanto ela está aberta, e `useGroupTheme(grupo.theme)` faz o mesmo com a do grupo. Cada uma pode ser desligada em Aparência (`followCharThemes`, `followGroupThemes`), e escolher uma cor no painel desliga a que estiver por cima, para a escolha aparecer na tela. As paletas dos grupos são as mesmas de `PALETTES` em `server/src/groups.js`.
 - A escolha de tema fica em [`ThemePanel.tsx`](../src/components/shell/ThemePanel.tsx).
 
 ## Ficha do personagem

@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { PALETTES, getPalette, type PaletteId } from "@/theme/palettes";
+import { PALETTES, getPalette, type PaletteId, type PersonalPaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
 import { useThemeContext, type ThemeMode } from "@/ThemeContext";
 import { STYLES, styleOf, type StyleKind } from "@/theme/styles";
@@ -482,9 +482,17 @@ function SoundSwitch() {
 }
 
 export default function ThemePanel() {
-  const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes } =
+  const { palette, setPalette, customColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes } =
     useThemeContext();
   const current = getPalette(palette);
+  // Paleta que está passando na frente da pessoal agora, se houver.
+  const over = followCharThemes && charPalette ? { id: charPalette, who: "desta ficha" } : followGroupThemes && groupPalette ? { id: groupPalette, who: "do grupo aberto" } : null;
+  // Escolher uma cor sempre muda a tela: a da ficha e a do grupo aberto deixam de valer.
+  const pick = (id: PersonalPaletteId) => {
+    setPalette(id);
+    if (charPalette) setFollowCharThemes(false);
+    if (groupPalette) setFollowGroupThemes(false);
+  };
 
   return (
     <Popover>
@@ -513,18 +521,27 @@ export default function ThemePanel() {
             <div className="flex items-baseline justify-between">
               <span className="text-xs font-medium text-muted-foreground">Paleta</span>
               <span className="text-xs text-muted-foreground">
-                {current.name} · {current.hint}
+                {over ? `${getPalette(over.id).name}, ${over.who}` : `${current.name} · ${current.hint}`}
               </span>
             </div>
             <div className="grid grid-cols-5 gap-3 px-1 py-1">
               {PALETTES.map((p) => (
-                <Swatch key={p.id} id={p.id} selected={palette === p.id} onSelect={setPalette} />
+                <Swatch key={p.id} id={p.id} selected={!over && palette === p.id} onSelect={pick} />
               ))}
-              <CustomSwatch selected={palette === "custom"} color={customColor} onSelect={() => setPalette("custom")} />
+              <CustomSwatch selected={!over && palette === "custom"} color={customColor} onSelect={() => pick("custom")} />
             </div>
+            {over && <p className="m-0 text-xs text-muted-foreground">Agora vale <strong className="text-foreground">{getPalette(over.id).name}</strong>, a cor {over.who}. Toque em uma cor para usar a sua.</p>}
           </div>
 
-          {palette === "custom" && <CustomColorEditor />}
+          {!over && palette === "custom" && <CustomColorEditor />}
+
+          <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium">Usar a cor das fichas</span>
+              <span className="block text-xs text-muted-foreground">Fichas com cor própria, escolhida em Informações, abrem com ela.</span>
+            </span>
+            <Switch checked={followCharThemes} onCheckedChange={setFollowCharThemes} />
+          </label>
 
           <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <span className="space-y-0.5">

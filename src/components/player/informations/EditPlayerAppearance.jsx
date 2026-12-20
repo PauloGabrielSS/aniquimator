@@ -2,6 +2,7 @@ import React from "react";
 import { Palette } from "lucide-react";
 import { SectionCard } from "./EditPlayerBasics";
 import { Swatch } from "../../shell/ThemePanel";
+import { useThemeContext } from "../../../ThemeContext";
 import { PALETTES, getPalette } from "../../../theme/palettes";
 
 /**
@@ -11,10 +12,14 @@ import { PALETTES, getPalette } from "../../../theme/palettes";
  */
 export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) {
   const current = player.palette || null;
+  const { setFollowCharThemes } = useThemeContext();
 
   if (!isEditMode) return null;
 
-  const pick = (id) => setPlayer((p) => ({ ...p, palette: p.palette === id ? null : id }));
+  const pick = (id) => {
+    setFollowCharThemes(true); // senão a escolha não apareceria na tela
+    setPlayer((p) => ({ ...p, palette: p.palette === id ? null : id }));
+  };
 
   return (
     <SectionCard icon={Palette} title="Aparência da ficha" subtitle="Uma paleta de cores só para este personagem">
