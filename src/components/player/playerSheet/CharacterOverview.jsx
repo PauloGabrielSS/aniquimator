@@ -19,7 +19,6 @@ import {
   Dices,
   Heart,
   Droplet,
-  Backpack,
   Feather,
   Star,
   Coins,
@@ -32,6 +31,7 @@ import {
   Crown,
   Gem,
   Music,
+  Boxes,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -740,7 +740,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
           </ResourceCard>
           <ResourceCard kind="ip" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="ip" label="PI" icon={Backpack} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
+            <AnimatedStatBar kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
           </ResourceCard>
           {counters.map((c) => {
             const CIcon = counterIcon(player, c.key);

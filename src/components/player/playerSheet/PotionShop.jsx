@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Backpack, Check } from "lucide-react";
+import { Check, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -123,7 +123,7 @@ export default function PotionShop({ player, setPlayer, only }) {
 
             <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
               <span className="flex items-center gap-2 text-muted-foreground">
-                <Backpack className="size-4 text-emerald-600" /> Custo
+                <Boxes className="size-4 text-emerald-600" /> Custo
               </span>
               <span className="tabular-nums">
                 <b>{potion.cost} PI</b>

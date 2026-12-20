@@ -1,7 +1,7 @@
 import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Backpack, BedDouble, Coins, Droplet, Feather, Heart, Info, Minus, Plus, Swords } from "lucide-react";
+import { BedDouble, Coins, Droplet, Feather, Heart, Info, Minus, Plus, Swords, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ import { playSfx } from "@/lib/sfx";
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
   { key: "mp", label: "PM", name: "Pontos de Mente", icon: Droplet, color: "#0284c7", steps: [20, 10, 5, 2, 1] },
-  { key: "ip", label: "PI", name: "Pontos de Inventário", icon: Backpack, color: "#059669", steps: [3, 2, 1] },
+  { key: "ip", label: "PI", name: "Pontos de Inventário", icon: Boxes, color: "#059669", steps: [3, 2, 1] },
 ];
 
 function Step({ value, onClick, label }) {

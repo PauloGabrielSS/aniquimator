@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Backpack, Ban, CircleDashed, CircleHelp, Clock, Droplet, Flag, Flower2, Layers, Repeat2, Shovel, Sparkles, Sprout, Swords, TrendingUp, UserRound } from "lucide-react";
+import { Ban, CircleDashed, CircleHelp, Clock, Droplet, Flag, Flower2, Layers, Repeat2, Shovel, Sparkles, Sprout, Swords, TrendingUp, UserRound, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ const HELP = {
     title: "Como funciona o Simbolista",
     intro: "Você marca criaturas com símbolos. Cada um dá um efeito a quem o carrega, até ser destruído.",
     steps: [
-      [Backpack, "Criar custa 2 PI", "Use a ação Inventário e gaste 2 Pontos de Inventário. Com “Gastar PI” ligado, a ficha desconta sozinha."],
+      [Boxes, "Criar custa 2 PI", "Use a ação Inventário e gaste 2 Pontos de Inventário. Com “Gastar PI” ligado, a ficha desconta sozinha."],
       [UserRound, "Em você ou num aliado", "O símbolo entra direto, sem teste. O aliado precisa estar à sua vista."],
       [Swords, "Em inimigos", "Faça um ataque livre com uma arma equipada. Ele não causa dano, mas cada inimigo atingido recebe uma cópia do símbolo. O custo continua sendo 2 PI."],
       [Layers, "Limite de ativos", "Você mantém até NP de Simbolismo + 1. Cada cópia conta. No limite, destrua algum antes de criar outro."],

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Backpack, ChevronDown, Dices, Info, Lock, LockOpen, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ChevronDown, Dices, Info, Lock, LockOpen, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Boxes } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -195,7 +195,7 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
 const RESOURCES = [
   { key: "hp", label: "Pontos de Vida", short: "PV", icon: Heart, color: "#e11d48", trail: "rgba(244,63,94,0.35)" },
   { key: "mp", label: "Pontos de Mente", short: "PM", icon: Droplet, color: "#0284c7", trail: "rgba(14,165,233,0.35)" },
-  { key: "ip", label: "Pontos de Inventário", short: "PI", icon: Backpack, color: "#059669", trail: "rgba(16,185,129,0.35)" },
+  { key: "ip", label: "Pontos de Inventário", short: "PI", icon: Boxes, color: "#059669", trail: "rgba(16,185,129,0.35)" },
 ];
 
 function ResourcesCard({ player, setPlayer, isEditMode, d }) {

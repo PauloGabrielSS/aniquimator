@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
-import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap } from "lucide-react";
+import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,
 const RESOURCES = [
   { key: "hp", label: "PV", icon: Heart, color: "#e11d48" },
   { key: "mp", label: "PM", icon: Droplet, color: "#0284c7" },
-  { key: "ip", label: "PI", icon: Backpack, color: "#059669" },
+  { key: "ip", label: "PI", icon: Boxes, color: "#059669" },
 ];
 
 /** PV, PM ou PI: valor editável, − e + e uma barra fina. */

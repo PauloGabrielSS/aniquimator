@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Backpack, Check, Crosshair, Droplet, Heart, Plus, Search, Shield, Sparkles, Sword } from "lucide-react";
+import { Check, Crosshair, Droplet, Heart, Plus, Search, Shield, Sparkles, Sword, Boxes } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import classList from "../../../libs/classes";
@@ -12,7 +12,7 @@ export function quickBenefits(b = {}) {
   return [
     b.hpplus && { icon: Heart, text: `PV +${b.hpplus}` },
     b.mpplus && { icon: Droplet, text: `PM +${b.mpplus}` },
-    b.ipplus && { icon: Backpack, text: `PI +${b.ipplus}` },
+    b.ipplus && { icon: Boxes, text: `PI +${b.ipplus}` },
     (b.rituals?.ritualism || b.rituals?.arcanism || b.rituals?.elementalism) && { icon: Sparkles, text: "Rituais" },
     b.martials?.melee && { icon: Sword, text: "Marcial c/c" },
     b.martials?.ranged && { icon: Crosshair, text: "Marcial dist." },

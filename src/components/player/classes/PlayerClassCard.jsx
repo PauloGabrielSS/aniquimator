@@ -4,7 +4,6 @@ import ReactMarkdown from "react-markdown";
 import { styled } from "@mui/system";
 import { useTranslate } from "../../../translation/translate";
 import {
-  Backpack,
   Check,
   ChevronDown,
   Crosshair,
@@ -24,6 +23,7 @@ import {
   Trash2,
   TriangleAlert,
   WandSparkles,
+  Boxes,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -363,7 +363,7 @@ export default function PlayerClassCard({
   const benefitChips = [
     fixedHp !== 0 && { icon: Heart, text: `PV máx. +${fixedHp}`, tone: "text-rose-600 dark:text-rose-400" },
     fixedMp !== 0 && { icon: Droplet, text: `PM máx. +${fixedMp}`, tone: "text-sky-600 dark:text-sky-400" },
-    (b.ipplus || 0) !== 0 && { icon: Backpack, text: `PI máx. +${b.ipplus}`, tone: "text-emerald-600 dark:text-emerald-400" },
+    (b.ipplus || 0) !== 0 && { icon: Boxes, text: `PI máx. +${b.ipplus}`, tone: "text-emerald-600 dark:text-emerald-400" },
     b.rituals?.ritualism && { icon: Sparkles, text: "Rituais de Ritualismo" },
     b.rituals?.arcanism && { icon: Sparkles, text: "Rituais de Arcanismo" },
     b.rituals?.elementalism && { icon: Sparkles, text: "Rituais de Elementalismo" },

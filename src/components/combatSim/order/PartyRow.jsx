@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Backpack, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -93,7 +93,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             <div className="mt-1 flex flex-wrap gap-x-1">
               <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={crisis || down ? "#e11d48" : "#16a34a"} alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""} />
               <MiniBar className="min-w-[5.75rem]" icon={Droplet} label="PM" value={mp.current} max={mp.max} color="#0284c7" />
-              <MiniBar className="min-w-[5.75rem]" icon={Backpack} label="PI" value={ip.current} max={ip.max} color="#b7791f" />
+              <MiniBar className="min-w-[5.75rem]" icon={Boxes} label="PI" value={ip.current} max={ip.max} color="#b7791f" />
             </div>
           </>
         )}

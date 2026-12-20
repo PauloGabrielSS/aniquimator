@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Backpack, BedDouble, Coins, Droplet, Heart, HeartCrack, Minus, Plus, Tent } from "lucide-react";
+import { BedDouble, Coins, Droplet, Heart, HeartCrack, Minus, Plus, Tent, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -50,7 +50,7 @@ const INFO = {
     ],
   },
   ip: {
-    short: "PI", name: "Pontos de Inventário", icon: Backpack, color: "#059669", page: 104, potions: ["elixir", "remedy", "tonic"],
+    short: "PI", name: "Pontos de Inventário", icon: Boxes, color: "#059669", page: 104, potions: ["elixir", "remedy", "tonic"],
     what: "Uma reserva de itens úteis que você carrega sem precisar listar. Na hora em que precisa, o item sai da mochila.",
     how: [
       ["Usar um item", "Gaste os PI e o item é usado na hora; não dá para guardar. Em conflito, isso é a ação Inventário."],

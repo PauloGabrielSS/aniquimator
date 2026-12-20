@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Backpack, Check, Droplet, Eye, FileText, Heart, HeartCrack, PawPrint, Skull, Swords, WifiOff } from "lucide-react";
+import { Check, Droplet, Eye, FileText, Heart, HeartCrack, PawPrint, Skull, Swords, WifiOff, Boxes } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -124,7 +124,7 @@ function Enemy({ n, turn, i }) {
   );
 }
 
-const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Backpack, "#059669"]];
+const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Boxes, "#059669"]];
 
 function Ally({ m, c, onOpen, turn, i }) {
   const v = m.state?.v;
