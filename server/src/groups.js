@@ -85,7 +85,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules, g.classes_rev, g.join_mode, g.npcs,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.roll20, g.rules, g.classes_rev, g.join_mode, g.npcs,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -145,6 +145,7 @@ const SQL = {
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRules: `UPDATE groups SET rules = rules || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setDiscordServer: `UPDATE groups SET discord_server = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
+  setRoll20: `UPDATE groups SET roll20 = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setHideStatuses: `UPDATE groups SET hide_statuses = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   hideStatuses: `SELECT owner_uid, hide_statuses, features FROM groups WHERE id = $1`,
   setFeatures: `UPDATE groups SET features = features || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -253,7 +254,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
     q(docsSql.unshareGroup, [groupId, ownerUid, now()]);
 
   return {
-    async listForUser(uid) {
+    /** Os grupos de `uid`. `as` monta a resposta como outra pessoa a veria ("Ver como jogador"). */
+    async listForUser(uid, as = uid) {
       const [{ rows: groups }, { rows: members }, { rows: invites }, { rows: roster }] = await Promise.all([
         q(SQL.myGroups, [uid]),
         q(SQL.membersOfMyGroups, [uid]),
@@ -266,7 +268,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
       const npcIds = [...new Set(groups.flatMap((g) => listOf(g.npcs).filter((n) => n.npcId && (n.shown || g.owner_uid === uid)).map((n) => n.npcId)))];
       const npcDocs = npcIds.length ? Object.fromEntries((await q(SQL.npcDocs, [npcIds])).rows.map((r) => [r.id, { name: r.name, img: r.hash ? imgPath("npc", r.id, r.hash) : r.url || undefined }])) : {};
       return groups.map((g) => {
-        const isOwner = g.owner_uid === uid;
+        const isOwner = g.owner_uid === as;
         const npcs = viewNpcs(g.npcs, npcDocs, isOwner);
         return limitForPlayer({
           id: g.id,
@@ -274,7 +276,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           description: g.description,
           theme: g.theme,
           ownerUid: g.owner_uid,
-          role: g.role,
+          role: as === uid ? g.role : "player",
           isOwner,
           // Só o mestre vê o código e os e-mails (para gerenciar convites).
           inviteCode: isOwner ? g.invite_code : null,
@@ -301,6 +303,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           moments: g.moments || {},
           links: Array.isArray(g.links) ? g.links : [],
           discordServer: g.discord_server || null,
+          roll20: g.roll20 || null,
           createdAt: Number(g.created_at),
           updatedAt: Number(g.updated_at),
           members: members
@@ -316,7 +319,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
             })),
           // Personagens do grupo (resumo). Ocultos: só para o dono e o mestre.
           characters: roster
-            .filter((c) => c.group_id === g.id && (!c.hidden || isOwner || c.owner_uid === uid))
+            .filter((c) => c.group_id === g.id && (!c.hidden || isOwner || c.owner_uid === as))
             .map((c) => ({
               id: c.id,
               uid: c.owner_uid,
@@ -335,7 +338,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
                     .filter((k) => k && k.name)
                     .map((k) => ({
                       name: String(k.name),
-                      lvl: isOwner || c.owner_uid === uid ? Number(k.lvl) || undefined : undefined,
+                      lvl: isOwner || c.owner_uid === as ? Number(k.lvl) || undefined : undefined,
                     }))
                 : [],
               groupHidden: !!c.hidden,
@@ -343,7 +346,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           invites: isOwner
             ? invites.filter((i) => i.group_id === g.id).map((i) => i.email)
             : [],
-        }, uid);
+        }, as);
       });
     },
 
@@ -513,6 +516,10 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
 
     async setDiscordServer(groupId, server) {
       await q(SQL.setDiscordServer, [groupId, server ? JSON.stringify(server) : null, now()]);
+    },
+
+    async setRoll20(groupId, campaign) {
+      await q(SQL.setRoll20, [groupId, campaign ? JSON.stringify(campaign) : null, now()]);
     },
 
     async setHideStatuses(groupId, hide) {

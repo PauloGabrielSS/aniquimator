@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
 import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
+import { usePlayerView } from "./playerView";
 import { noteChecks } from "./checks";
 import { noteTables } from "./table";
 import { blockInSimulation, simulating } from "./simulation";
@@ -87,6 +88,8 @@ export function useGroups() {
 
 export function useGroup(id) {
   const { groups, loaded, loading, error, reload } = useGroups();
+  const view = usePlayerView();
+  if (view?.groupId === id) return { group: view.group, loaded: true, loading, error: null, reload };
   return { group: groups.find((g) => g.id === id) || null, loaded, loading, error, reload };
 }
 
@@ -279,7 +282,8 @@ export async function unlinkDiscordBot(id) {
 
 /* ---------- Diário da campanha ---------- */
 
-export const listJournal = async (groupId) => (await api("GET", `/api/groups/${enc(groupId)}/journal`)).entries || [];
+/** `asPlayer`: o mestre vê o que os jogadores veem. */
+export const listJournal = async (groupId, asPlayer = false) => (await api("GET", `/api/groups/${enc(groupId)}/journal${asPlayer ? "?as=player" : ""}`)).entries || [];
 /** Cria (sem id) ou salva. `base` é a versão aberta: se outra pessoa gravou antes, a API recusa. */
 export async function saveEntry(groupId, entry) {
   const path = `/api/groups/${enc(groupId)}/journal`;
@@ -343,13 +347,14 @@ function checkListVersion(groupId, v) {
 
 /** Presença dos membros do grupo, atualizada a cada 12 s com a página visível. */
 export function useGroupPresence(groupId, ms = 12000) {
+  const asPlayer = !!usePlayerView();
   const [map, setMap] = useState(null);
   useEffect(() => {
     if (!GROUPS_AVAILABLE || !groupId) return undefined;
     let alive = true;
     const load = () =>
       document.visibilityState === "visible" &&
-      api("GET", `/api/groups/${enc(groupId)}/presence`, undefined, { timeoutMs: 15000 })
+      api("GET", `/api/groups/${enc(groupId)}/presence${asPlayer ? "?as=player" : ""}`, undefined, { timeoutMs: 15000 })
         .then((r) => {
           if (!alive) return;
           setMap({ presence: r.presence || {}, last: r.last || {}, states: r.states || {}, statesHidden: !!r.statesHidden });
@@ -368,7 +373,7 @@ export function useGroupPresence(groupId, ms = 12000) {
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [groupId, ms]);
+  }, [groupId, ms, asPlayer]);
   return map;
 }
 

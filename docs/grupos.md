@@ -193,6 +193,18 @@ A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vincul
 
 O mestre cola um convite (`discord.gg/…`) em Ajustes, e os membros veem o nome, o ícone e o botão para entrar ([`DiscordServer.tsx`](../src/routes/groups/DiscordServer.tsx)). É só um link: não usa o bot nem muda quem entra no grupo. Fica em `groups.discord_server`; convite vencido some para os jogadores.
 
+## Campanha no Roll20
+
+Funciona como o servidor do Discord: o mestre cola o *Player Join Link* (`app.roll20.net/join/<id>/<código>`) em Ajustes, e os membros veem o botão para entrar em Informações e na linha de links da Mesa ([`Roll20.tsx`](../src/routes/groups/Roll20.tsx), [`roll20.js`](../server/src/roll20.js)). Fica em `groups.roll20`. O Roll20 não tem consulta pública do convite, então o nome é escrito pelo mestre e o site não sabe se o link ainda vale. O desenho é um d20 comum: o logotipo deles exige autorização.
+
+## Ver como jogador
+
+O botão na página do grupo abre `?ver=jogador`: a mesma tela, com os dados que a API daria a um jogador **sem personagens** na mesa (`?as=player`, com o id `~jogador`). Quem filtra é o servidor, pelas mesmas funções usadas para os jogadores de verdade.
+
+- [`playerView.js`](../src/local-db/playerView.js) busca os dados e os entrega por contexto: dentro dele, `useGroup`, `useTable`, `useGroupClasses`, `useGroupPresence` e `useAuthState` respondem como jogador. Tela nova do grupo que busque dados próprios deve olhar `usePlayerView()`.
+- Enquanto está aberto, `api()` recusa qualquer gravação no grupo (`blockWrites`).
+- O chat fica de fora, e a barra do topo continua sendo do mestre.
+
 ## Combate da mesa
 
 O mestre abre um encontro do simulador para os jogadores de um grupo acompanharem ao vivo e mandarem ações.

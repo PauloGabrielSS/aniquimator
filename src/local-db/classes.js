@@ -5,6 +5,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { refreshGroups, useGroups } from "./groups";
 import { api } from "./session";
+import { usePlayerView } from "./playerView";
 
 let state = {}; // groupId -> { rev, list }
 const listeners = new Set();
@@ -35,7 +36,9 @@ export function useGroupClasses(groupIds) {
   useEffect(() => {
     tables.forEach((g) => all[g.id]?.rev !== g.classesRev && load(g.id, g.classesRev));
   }, [tables, all]);
-  return useMemo(() => (tables.some((g) => !all[g.id]) ? null : tables.flatMap((g) => all[g.id].list.map((c) => ({ ...c, groupId: g.id, groupName: g.name })))), [tables, all]);
+  const view = usePlayerView();
+  const list = useMemo(() => (tables.some((g) => !all[g.id]) ? null : tables.flatMap((g) => all[g.id].list.map((c) => ({ ...c, groupId: g.id, groupName: g.name })))), [tables, all]);
+  return view ? view.classes : list;
 }
 
 const done = async (p) => {

@@ -59,6 +59,8 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `features` | JSONB: funções que o mestre liga e desliga (só as alteradas; o resto usa o padrão) |
 | `moments` | JSONB: `{ scene, rest, session }` com a hora da última marcação |
 | `links` | JSONB: links úteis da mesa, `[{ id, title, url, note }]`, editados só pelo mestre |
+| `discord_server` | JSONB: convite do servidor, `{ code, name, icon, expiresAt }` |
+| `roll20` | JSONB: convite da campanha, `{ id, code, name }` |
 | `hide_statuses` | Esconde os ícones de status dos personagens dos outros (ajuste antigo) |
 | `discord_webhook` | Webhook do canal (segredo, só o mestre vê) |
 | `discord_code`, `discord_code_expires`, `discord_token_hash`, `discord_channel` | Vínculo com o bot DRolling |

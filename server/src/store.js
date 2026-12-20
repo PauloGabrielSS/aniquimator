@@ -95,6 +95,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_channel JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'::jsonb;
 -- Convite do servidor do Discord: { code, name, icon, expiresAt }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
+-- Convite da campanha do Roll20: { id, code, name }.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS roll20 JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- NPCs que o mestre pôs no grupo: [{ id, npcId, name, alias, note, status, shown }].
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS npcs JSONB;

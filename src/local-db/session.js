@@ -44,8 +44,19 @@ export class ApiError extends Error {
   }
 }
 
+// Endereços que só podem ser lidos agora ("Ver como jogador").
+let readOnly = null; // { prefix, message }
+export function blockWrites(prefix, message) {
+  const mine = { prefix, message };
+  readOnly = mine;
+  return () => {
+    if (readOnly === mine) readOnly = null;
+  };
+}
+
 // status 0 = sem resposta (sem internet ou servidor acordando)
 export async function api(method, path, body, { auth = true, timeoutMs = 90000, keepalive = false } = {}) {
+  if (readOnly && method !== "GET" && `${path}/`.startsWith(`${readOnly.prefix}/`)) throw new ApiError(403, readOnly.message);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res;

@@ -31,6 +31,8 @@ import {
   X,
 } from "lucide-react";
 import Layout from "@/components/Layout";
+import PlayerViewShell from "./PlayerViewShell";
+import { PlayerView, usePlayerView, usePlayerViewData } from "@local-db/playerView";
 import PageHeader, { EmptyState } from "@/components/shell/PageHeader";
 import CharacterCard, { type CharacterLike } from "@/components/shell/CharacterCard";
 import { initials } from "@/components/shell/AccountMenu";
@@ -93,6 +95,7 @@ import GroupFeatures from "./GroupFeatures";
 import GroupLinks, { QuickLinks } from "./GroupLinks";
 import GroupRules, { GroupBooks, TableRulesCard, hasTableRules } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
+import { D20Icon, Roll20Card, Roll20Form } from "./Roll20";
 import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
 import GroupNpcs from "./GroupNpcs";
@@ -119,6 +122,7 @@ import { useTranslate } from "@/translation/translate";
 import { iconsFromPlayer, iconsFromSummary } from "@/libs/groupStatusIcons";
 
 type Character = CharacterLike & { groups?: string[]; groupHidden?: boolean };
+const NO_SHEETS: Character[] = [];
 
 function useCopy() {
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -332,7 +336,36 @@ function ShareDialog({
 
 const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, painel: PanelsTopLeft, mundo: Globe2, chat: MessageCircle, grupo: Settings2 };
 
+/** O mestre pode abrir a página com ?ver=jogador: os mesmos componentes, com os dados que um jogador recebe. */
 export default function GroupPage() {
+  const { groupId = "" } = useParams();
+  const [params] = useSearchParams();
+  const { group } = useGroup(groupId);
+  return group?.isOwner && params.get("ver") === "jogador" ? <AsPlayer group={group} /> : <GroupScreen />;
+}
+
+function AsPlayer({ group }: { group: any }) {
+  const { v } = useTable(group.id) as { v: string };
+  const { view, error } = usePlayerViewData(group, v);
+  const navigate = useNavigate();
+  if (view)
+    return (
+      <PlayerView.Provider value={view}>
+        <GroupScreen />
+      </PlayerView.Provider>
+    );
+  return (
+    <Layout>
+      {error ? (
+        <EmptyState icon={Eye} title="Não foi possível ver como jogador" description={error} action={<Button variant="outline" onClick={() => navigate(`/groups/${group.id}`, { replace: true })}>Voltar a mestre</Button>} />
+      ) : (
+        <div className="tw space-y-4"><Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-10 w-64" /><Skeleton className="h-36 rounded-2xl" /></div>
+      )}
+    </Layout>
+  );
+}
+
+function GroupScreen() {
   const { t } = useTranslate();
   const { groupId = "" } = useParams();
   const navigate = useNavigate();
@@ -341,10 +374,13 @@ export default function GroupPage() {
   useGroupTheme(group?.theme);
   const [params, setParams] = useSearchParams();
   const asked = params.get("aba") || "mesa";
-  const setTab = React.useCallback((next: string) => setParams(next === "mesa" ? {} : { aba: next }, { replace: true }), [setParams]);
+  const view = !!usePlayerView();
+  const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== "mesa" && { aba: next }) } as any, { replace: true }), [setParams, view]);
+  const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== "mesa" && { aba: asked }) } as any, { replace: true });
+  const exitView = () => setView(false);
   const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
-  const chatSummaryState = useChatSummary(groupId, user?.uid);
+  const chatSummaryState = useChatSummary(groupId, view ? undefined : user?.uid);
   const livePresence = useGroupPresence(groupId);
   const table = useTable(groupId);
   const battle = (useLiveBattles() as { groupId: string; title: string; encounterId?: string }[]).find((b) => b.groupId === groupId);
@@ -362,7 +398,9 @@ export default function GroupPage() {
     () => (user ? query(collection(firestore, "player-personal"), where("uid", "==", user.uid)) : null),
     [user]
   );
-  const [characters = [], charsLoading] = useCollectionData(groupQuery) as [Character[] | undefined, boolean];
+  // O mestre recebe as fichas completas; na visão de jogador, só vale o resumo do grupo.
+  const [sheets = [], charsLoading] = useCollectionData(groupQuery) as [Character[] | undefined, boolean];
+  const characters = view ? NO_SHEETS : sheets;
   const [mine = []] = useCollectionData(mineQuery) as [Character[] | undefined, boolean];
 
   const [sharing, setSharing] = React.useState(false);
@@ -379,17 +417,18 @@ export default function GroupPage() {
   // O grupo também é uma aba do topo, e lembra a tela em que estava.
   const gone = loaded && !group && !error;
   React.useEffect(() => {
+    if (view) return; // a aba continua sendo a do mestre
     if (gone) closeCharTab(tabKey("group", groupId));
     if (!group?.id) return;
     openCharTab({ type: "group", id: group.id, name: group.name, img: group.image || "" });
     setCharTabSection(tabKey("group", group.id), asked === "mesa" ? 0 : asked);
-  }, [gone, groupId, group?.id, group?.name, group?.image, asked]);
+  }, [gone, groupId, group?.id, group?.name, group?.image, asked, view]);
 
   if (!GROUPS_AVAILABLE) return <Navigate to="/groups" replace />;
 
   if (!loaded) {
     return (
-      <Layout>
+      <PlayerViewShell onExit={exitView}>
         <div className="tw space-y-4">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-5 w-96 max-w-full" />
@@ -399,13 +438,13 @@ export default function GroupPage() {
             ))}
           </div>
         </div>
-      </Layout>
+      </PlayerViewShell>
     );
   }
 
   if (!group) {
     return (
-      <Layout>
+      <PlayerViewShell onExit={exitView}>
         <EmptyState
           icon={UsersRound}
           title={error ? "Não foi possível carregar o grupo" : "Grupo não encontrado"}
@@ -416,7 +455,7 @@ export default function GroupPage() {
             </Button>
           }
         />
-      </Layout>
+      </PlayerViewShell>
     );
   }
 
@@ -532,7 +571,7 @@ export default function GroupPage() {
   const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, membros: group.members.length };
 
   return (
-    <Layout>
+    <PlayerViewShell onExit={exitView}>
       {group.image && (
         <div className="tw mb-4 overflow-hidden rounded-2xl border">
           <img src={group.image} alt="" className="h-32 w-full object-cover sm:h-44" />
@@ -546,6 +585,7 @@ export default function GroupPage() {
           </span>
         }
         title={group.name}
+        actions={group.isOwner && <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>}
         description={
           <span className="flex flex-col gap-1">
             {group.description && <span>{group.description}</span>}
@@ -564,7 +604,7 @@ export default function GroupPage() {
       {battle && (
         <button
           type="button"
-          onClick={() => navigate(battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}`)}
+          onClick={() => view ? toast("Aqui o jogador entra no combate da mesa.") : navigate(battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}`)}
           className="tw mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-left transition-colors hover:bg-emerald-500/15"
         >
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-5" /></span>
@@ -572,7 +612,7 @@ export default function GroupPage() {
             <span className="block break-words text-sm font-semibold">{battle.title}</span>
             <span className="block text-xs text-muted-foreground">Combate acontecendo agora</span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId ? "Voltar ao combate" : "Entrar"}</span>
+          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId && !view ? "Voltar ao combate" : "Entrar"}</span>
         </button>
       )}
 
@@ -608,7 +648,8 @@ export default function GroupPage() {
         )}
 
         <TabsContent value="chat" className="pt-4">
-          {user && (
+          {view && <EmptyState icon={MessageCircle} title="O chat fica de fora desta visão" description={groupAllows(group, "tableChat") ? `Os jogadores veem a mesma conversa da mesa que você${groupAllows(group, "privateChat") ? ", e cada um vê as próprias conversas particulares." : ", e só podem conversar em particular com você."}` : "Você desligou o chat da mesa para os jogadores. Eles ainda podem conversar com você."} />}
+          {user && !view && (
             <GroupChat group={group as any} me={user.uid} summary={chatSummaryState} initialPeer={chatPeer} statusOf={showPresence ? statusOf : () => ""} />
           )}
         </TabsContent>
@@ -649,8 +690,9 @@ export default function GroupPage() {
         <TabsContent value="info" className="pt-4">
           <GroupLinks group={group as any} />
           <DiscordServerCard group={group} />
+          <Roll20Card group={group} />
           <TableRulesCard group={group} />
-          {!group.isOwner && !(group as any).links?.length && !(group as any).discordServer && !hasTableRules(group) && <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">O mestre ainda não pôs links, servidor do Discord nem regras próprias. A mesa joga com as regras dos livros.</p>}
+          {!group.isOwner && !(group as any).links?.length && !(group as any).discordServer && !(group as any).roll20 && !hasTableRules(group) && <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">O mestre ainda não pôs links, servidor do Discord, campanha do Roll20 nem regras próprias. A mesa joga com as regras dos livros.</p>}
         </TabsContent>
 
         <TabsContent value="lojas" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
@@ -726,7 +768,8 @@ export default function GroupPage() {
                           aria-label={`Mandar mensagem para ${memberName(c.uid) || "o jogador"}`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            openChatWindow(group.id, c.uid);
+                            if (view) toast("Aqui o jogador abre uma conversa particular.");
+                            else openChatWindow(group.id, c.uid);
                           }}
                         >
                           <MessageCircle />
@@ -979,6 +1022,7 @@ export default function GroupPage() {
                 <Separator />
                 <DiscordSettings group={group} />
               </Fold>
+              <Fold icon={D20Icon} title="Roll20" hint="Convite da campanha"><Roll20Form group={group} /></Fold>
               <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1030,6 +1074,6 @@ export default function GroupPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Layout>
+    </PlayerViewShell>
   );
 }

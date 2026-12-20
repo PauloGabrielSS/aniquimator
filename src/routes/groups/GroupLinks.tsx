@@ -8,6 +8,7 @@ import { CardMenu } from "@/components/shell/CardMenu";
 import { toast } from "@/components/shell/toast";
 import { toastUndo } from "@/lib/undoRemove";
 import { cn } from "@/lib/utils";
+import { D20Icon, roll20Link } from "./Roll20";
 import { refreshGroups, updateGroup } from "@local-db/groups";
 
 export interface GroupLink {
@@ -43,6 +44,7 @@ export function QuickLinks({ group }: { group: any }) {
   const s = group.discordServer;
   const list: { key: string; url: string; title: string; note?: string }[] = [
     ...(s?.code && !(s.expiresAt && s.expiresAt < Date.now()) ? [{ key: "discord", url: `https://discord.gg/${encodeURIComponent(s.code)}`, title: s.name ? `${s.name} no Discord` : "Discord", note: "Servidor do Discord da mesa" }] : []),
+    ...(group.roll20?.code ? [{ key: "roll20", url: roll20Link(group.roll20), title: group.roll20.name ? `${group.roll20.name} no Roll20` : "Roll20", note: "Campanha da mesa no Roll20" }] : []),
     ...((group.links || []) as GroupLink[]).map((l) => ({ key: l.id || l.url, ...l })),
   ];
   if (!list.length) return null;
@@ -50,7 +52,7 @@ export function QuickLinks({ group }: { group: any }) {
     <nav aria-label="Links da mesa" className="mb-4 flex flex-wrap gap-1.5">
       {list.map((l) => (
         <a key={l.key} href={l.url} target="_blank" rel="noopener noreferrer nofollow" title={l.note || l.url} className="inline-flex min-h-8 max-w-56 items-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium text-foreground no-underline outline-none transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring">
-          {l.key === "discord" ? <DiscordIcon className="size-3.5" /> : <ExternalLink className="size-3 shrink-0 text-muted-foreground" />} <span className="truncate">{l.title}</span>
+          {l.key === "discord" ? <DiscordIcon className="size-3.5" /> : l.key === "roll20" ? <D20Icon className="size-3.5 text-pink-700 dark:text-pink-400" /> : <ExternalLink className="size-3 shrink-0 text-muted-foreground" />} <span className="truncate">{l.title}</span>
         </a>
       ))}
     </nav>

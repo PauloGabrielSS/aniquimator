@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { usePlayerView } from "@local-db/playerView";
 import { groupAllows, listJournal, removeEntry, saveEntry } from "@local-db/groups";
 import { globalConfirm } from "../../utility/globalConfirm";
 
@@ -130,6 +131,7 @@ function EntryForm({ entry, isMaster, entries, onClose, onSaved, groupId }) {
 /** Diário da campanha: o que a mesa inventou e viveu. Segredos só aparecem para o mestre. */
 export default function Journal({ group, me }) {
   const isMaster = group.isOwner;
+  const asPlayer = !!usePlayerView();
   const canWrite = groupAllows(group, "journalWrite");
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState("");
@@ -141,11 +143,11 @@ export default function Journal({ group, me }) {
   // Qualquer mudança no diário muda a data do grupo, e aí a lista se renova.
   useEffect(() => {
     let alive = true;
-    listJournal(group.id).then((l) => alive && (setEntries(l), setError("")), (e) => alive && setError(e.message));
+    listJournal(group.id, asPlayer).then((l) => alive && (setEntries(l), setError("")), (e) => alive && setError(e.message));
     return () => {
       alive = false;
     };
-  }, [group.id, group.updatedAt]);
+  }, [group.id, group.updatedAt, asPlayer]);
   const list = useMemo(() => {
     const words = plain(q).split(/\s+/).filter(Boolean);
     const hit = (entries || []).filter((e) => (kind === "all" || e.kind === kind) && words.every((w) => plain(`${e.title} ${e.body}`).includes(w)));

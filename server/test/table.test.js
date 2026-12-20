@@ -110,6 +110,16 @@ test("loja: só abre quando o mestre quer, e o estoque vale para todos", async (
   s.close();
 });
 
+test("ver como jogador: o mestre recebe só o liberado; para os outros não muda nada", async () => {
+  const s = setup();
+  await s.call("mestre", "POST", `${T}/clocks`, { name: "Secreto", sections: 4 });
+  await s.call("mestre", "POST", `${T}/clocks`, { name: "Fuga", sections: 6, public: true });
+  assert.deepEqual((await s.call("mestre", "GET", `${T}?as=player`)).table, (await s.call("ana", "GET", T)).table);
+  assert.equal((await s.call("mestre", "GET", T)).table.clocks.length, 2);
+  assert.deepEqual((await s.call("ana", "GET", `${T}?as=player`)).table.clocks.map((c) => c.name), ["Fuga"]);
+  s.close();
+});
+
 test("próxima sessão: mudar a data pede nova confirmação", async () => {
   const s = setup();
   const at = Date.now() + 86400000;

@@ -5,6 +5,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { api } from "./session";
+import { usePlayerView } from "./playerView";
 import { blockInSimulation } from "./simulation";
 
 const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/table`;
@@ -114,10 +115,11 @@ const subscribe = (fn) => {
 export const useTables = () => useSyncExternalStore(subscribe, () => state);
 export function useTable(gid) {
   const all = useTables();
+  const view = usePlayerView();
   useEffect(() => {
     if (gid && !state[gid]) load(gid);
   }, [gid]);
-  return all[gid] || EMPTY;
+  return view?.groupId === gid ? view.table : all[gid] || EMPTY;
 }
 /** Lojas que os jogadores podem usar (abertas e com algo à venda). */
 export const openShops = (t) => (t?.shops || []).filter((s) => s.open && s.items.length > 0);

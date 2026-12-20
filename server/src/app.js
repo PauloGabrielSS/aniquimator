@@ -69,10 +69,16 @@ import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
 import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName } from "./group-npcs.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
+import { cleanRoll20 } from "./roll20.js";
 import { createChecks } from "./checks.js";
 import { TABLE_LIMITS } from "./table.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
+
+// "Ver como jogador": o mestre pede um GET com ?as=player e recebe o que um jogador sem
+// personagens na mesa receberia. Para os outros, o parâmetro não muda nada.
+const PLAYER_VIEW = "~jogador";
+const asPlayer = (req, master) => master && req.method === "GET" && new URL(req.url, "http://x").searchParams.get("as") === "player";
 
 const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
 const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -390,8 +396,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       npcs: (g.npcs || []).map((n) => ({ ...n, img: abs(n.img) })),
     };
 
-  async function myGroup(id, uid) {
-    return withPresence((await groups.listForUser(uid)).find((g) => g.id === id) || null);
+  async function myGroup(id, uid, as = uid) {
+    return withPresence((await groups.listForUser(uid, as)).find((g) => g.id === id) || null);
   }
 
   // Pedidos dos jogadores e golpes do mestre no combate aberto.
@@ -520,8 +526,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     // /api/groups/:id
     if (p.length === 1) {
       if (method === "GET") {
-        await loadGroup(id, user);
-        return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+        const { owner_uid } = await loadGroup(id, user);
+        return send(res, 200, { group: await myGroup(id, user.uid, asPlayer(req, owner_uid === user.uid) ? PLAYER_VIEW : user.uid) }, cors);
       }
       if (method === "PATCH") {
         const group = await loadGroup(id, user, { owner: true });
@@ -547,6 +553,14 @@ export function createApp({ store, groups, chat, offers, history, journal, class
             throw httpError(400, e.message);
           }
         }
+        let roll20 = null;
+        if (body.roll20) {
+          try {
+            roll20 = cleanRoll20(body.roll20);
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+        }
         let join = null;
         if (body.join) {
           if (!JOIN_MODES.includes(body.join.mode)) throw httpError(400, "Forma de entrar desconhecida.");
@@ -559,6 +573,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         await groups.update(id, fields);
         if (join) await groups.setJoin(id, ...join);
         if ("discordInvite" in body) await groups.setDiscordServer(id, server);
+        if ("roll20" in body) await groups.setRoll20(id, roll20);
         if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));
@@ -724,7 +739,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (p[1] === "classes" && p.length <= 3 && classes) {
       const group = await loadGroup(id, user);
       const master = group.owner_uid === user.uid;
-      if (p.length === 2 && method === "GET") return send(res, 200, { classes: await classes.list(id, master) }, cors);
+      if (p.length === 2 && method === "GET") return send(res, 200, { classes: await classes.list(id, master && !asPlayer(req, master)) }, cors);
       if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
       if (p.length === 3 && method === "DELETE") {
         await classes.remove(id, checkName(p[2], "Classe"));
@@ -751,7 +766,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const master = group.owner_uid === user.uid;
       const f = fullFeatures(group.features);
       if (!master && !f.journal) throw httpError(403, "O mestre desligou o diário para os jogadores.");
-      if (p.length === 2 && method === "GET") return send(res, 200, { entries: await journal.list(id, master) }, cors);
+      if (p.length === 2 && method === "GET") return send(res, 200, { entries: await journal.list(id, master && !asPlayer(req, master)) }, cors);
       if (!master && !f.journalWrite) throw httpError(403, "Só o mestre escreve neste diário.");
       const read = async () => {
         const body = await readJson(req);
@@ -1248,7 +1263,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       }
       const master = (await groupHide(gid)).owner === user.uid;
       const table = async () => {
-        const t = await tables.get(gid, master, user.uid);
+        const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW) : await tables.get(gid, master, user.uid);
         return { ...t, handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })) };
       };
       if (parts.length === 4 && method === "GET") return send(res, 200, { table: await table() }, cors);
@@ -1368,7 +1383,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         memberCache.delete(parts[2]);
         throw httpError(404, "Grupo não encontrado.");
       }
-      const { states, hidden, seesPresence } = await statesOf(parts[2], user.uid);
+      const { states, hidden, seesPresence } = await statesOf(parts[2], asPlayer(req, (await groupHide(parts[2])).owner === user.uid) ? PLAYER_VIEW : user.uid);
       const { key } = await groupsKeyOf(user.uid);
       const shown = seesPresence ? uids : [user.uid];
       return send(

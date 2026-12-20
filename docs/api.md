@@ -92,8 +92,8 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/requests/:uid` | mestre | `{ accept }`: aprova ou recusa quem pediu para entrar |
 | POST · PATCH, DELETE | `/api/groups/:id/npcs` · `/:npc` | mestre | `{ npcIds }` ou `{ name }` · `{ status, shown, alias, note, name }`. Ver [NPCs do grupo](grupos.md#npcs-do-grupo) |
 | GET · POST · PUT, DELETE | `/api/groups/:id/classes` · `/:classe` | membro · mestre | Classes da mesa. Jogadores recebem só as publicadas |
-| GET | `/api/groups/:id` | membro | `{ group }` |
-| PATCH | `/api/groups/:id` | mestre | Campos, `image`, `discordWebhook`, `hideStatuses`, `features`, `discordInvite` (convite do servidor; nome e ícone lidos por [`discord-invite.js`](../server/src/discord-invite.js) ao salvar), `links` (links úteis da mesa: até 30, só `http(s)`, validados por `cleanLinks`) |
+| GET | `/api/groups/:id` | membro | `{ group }`. Com `?as=player`, o mestre recebe o que um jogador sem personagens receberia; vale também em `/table`, `/classes`, `/journal` e `/presence` (veja [Ver como jogador](grupos.md#ver-como-jogador)) |
+| PATCH | `/api/groups/:id` | mestre | Campos, `image`, `discordWebhook`, `hideStatuses`, `features`, `discordInvite` (convite do servidor; nome e ícone lidos por [`discord-invite.js`](../server/src/discord-invite.js) ao salvar), `links` (links úteis da mesa: até 30, só `http(s)`, validados por `cleanLinks`), `roll20` (`{ url, name }` ou `null`; convite conferido por [`roll20.js`](../server/src/roll20.js)) |
 | DELETE | `/api/groups/:id` | mestre | Exclui e tira o grupo das fichas |
 | POST | `/api/groups/:id/code` | mestre | Novo código de convite |
 | POST | `/api/groups/:id/invites` | mestre | `{ email }`: adiciona quem já tem conta ou guarda convite (até 40 pendentes) |
