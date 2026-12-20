@@ -32,6 +32,7 @@ import BattleInbox from "./components/battle/BattleInbox";
 import Alerts from "./components/shell/Alerts";
 import MomentAsk from "./components/shell/MomentAsk";
 import CommandPalette from "./components/shell/CommandPalette";
+import MainMenu from "./components/shell/MainMenu";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import TableLive from "./components/table/TableLive";
 import ErrorBoundary from "./ErrorBoundary";
@@ -120,6 +121,7 @@ const App = () => {
           <TableLive />
           <Suspense fallback={null}><GroupCheck /></Suspense>
           <CommandPalette />
+          <MainMenu />
           <BattleInbox />
           <Alerts />
           <MomentAsk />

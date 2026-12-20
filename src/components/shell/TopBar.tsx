@@ -14,13 +14,6 @@ import { Compass,
   Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { CLOUD_AVAILABLE } from "@local-db/config";
 import ThemePanel from "./ThemePanel";
@@ -30,6 +23,7 @@ import AccountMenu from "./AccountMenu";
 import SaveStatus from "./SaveStatus";
 import { GuestBadge } from "./AccountMode";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { openMenu } from "./MainMenu";
 import { openSearch, SEARCH_KEYS } from "./CommandPalette";
 
 export interface NavItem {
@@ -53,7 +47,7 @@ export const NAV: NavItem[] = [
 ];
 
 /** `mark`: só o emblema, para dar lugar às abas abertas. */
-function Brand({ mark }: { mark?: boolean }) {
+export function Brand({ mark }: { mark?: boolean }) {
   return (
     <Link to="/" aria-label="Aniquimator" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <img src="/aniquimator-emblem.svg" alt="" className="size-7" />
@@ -74,10 +68,7 @@ export interface TopBarProps {
 
 export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps) {
   const { pathname } = useLocation();
-  const [open, setOpen] = React.useState(false);
   const active = NAV.find((n) => n.match.test(pathname))?.to;
-
-  React.useEffect(() => setOpen(false), [pathname]);
 
   return (
     <header
@@ -142,52 +133,9 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           <TableButton />
           <NotificationBell />
           <AccountMenu />
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className={cn(!extra && "xl:hidden")} aria-label="Menu">
-                <Menu className="size-[18px]" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="tw w-[280px] gap-0 p-0">
-              <SheetHeader className="border-b px-4 py-3">
-                <SheetTitle asChild>
-                  <div>
-                    <Brand />
-                  </div>
-                </SheetTitle>
-              </SheetHeader>
-              <nav className="flex flex-col gap-0.5 p-2" aria-label="Principal">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    openSearch();
-                  }}
-                  className="mb-1 flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <Search className="size-4" /> Buscar
-                </button>
-                {NAV.map((item) => {
-                  const isActive = active === item.to;
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      )}
-                    >
-                      <item.icon className="size-4" />
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-            </SheetContent>
-          </Sheet>
+          <Button variant="ghost" size="icon" className={cn(!extra && "xl:hidden")} aria-label="Menu" aria-haspopup="dialog" onClick={openMenu}>
+            <Menu className="size-[18px]" />
+          </Button>
         </div>
       </div>
     </header>
