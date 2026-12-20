@@ -1,3 +1,4 @@
+import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import { BedDouble, Coins, Droplet, Heart, HeartCrack, Minus, Plus, Tent, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -103,7 +104,6 @@ export default function ResourceCard({ kind, player, setPlayer, can, className, 
   const r = INFO[kind];
   const { current = 0, max = 0 } = player.stats?.[kind] || {};
   const d = derivePlayer(player);
-  const Icon = r.icon;
   const pct = max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
   const set = (v) => setPlayer((p) => ({ ...p, stats: { ...p.stats, [kind]: { ...p.stats[kind], current: Math.max(0, Math.min(p.stats[kind].max, v)) } } }));
   const { t } = useTranslate();
@@ -141,7 +141,7 @@ export default function ResourceCard({ kind, player, setPlayer, can, className, 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw max-h-[90vh] gap-3 overflow-y-auto sm:max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Icon className="size-5" style={{ color: r.color }} /> {r.name} ({r.short})</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><VitalIcon kind={kind} value={current} max={max} color={r.color} className="size-5" /> {r.name} ({r.short})</DialogTitle>
             <DialogDescription>{r.what}</DialogDescription>
           </DialogHeader>
 

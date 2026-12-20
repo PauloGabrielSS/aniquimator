@@ -1,3 +1,4 @@
+import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useEffect, useState } from "react";
 import { ChevronDown, Dices, Info, Lock, LockOpen, Droplet, Heart, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Boxes } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -213,7 +214,7 @@ function ResourcesCard({ player, setPlayer, isEditMode, d }) {
             <div key={r.key} className="flex flex-col gap-3 rounded-xl border bg-background/40 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-sm font-semibold">
-                  <r.icon className="size-4" style={{ color: r.color }} />
+                  <VitalIcon kind={r.key} value={s.current} max={s.max} color={r.color} className="size-4" />
                   {r.label}
                 </span>
                 <Tooltip>
@@ -230,7 +231,7 @@ function ResourcesCard({ player, setPlayer, isEditMode, d }) {
                 </Tooltip>
               </div>
               <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={isEditMode} className="w-full hover:bg-muted/50">
-                <AnimatedStatBar label={r.short} icon={r.icon} value={s.current} max={s.max} color={r.color} trail={r.trail} />
+                <AnimatedStatBar kind={r.key} label={r.short} icon={r.icon} value={s.current} max={s.max} color={r.color} trail={r.trail} />
               </ResourceCard>
               {isEditMode && (
                 <div className="flex items-center gap-2">

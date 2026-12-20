@@ -1,3 +1,4 @@
+import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap, Boxes } from "lucide-react";
@@ -50,7 +51,7 @@ function Resource({ r, stat, can, onSet, player, setPlayer }) {
     <div className="min-w-0 rounded-xl border bg-background/60 p-1.5">
       <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={can} className="flex min-h-6 w-full items-center justify-between whitespace-nowrap rounded px-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
           <span className="flex items-center gap-1">
-            <r.icon className={cn("size-3.5", max > 0 && pct <= 25 && "animate-pulse")} style={{ color: r.color }} /> {r.label}
+            <VitalIcon kind={r.key} value={cur} max={max} color={r.color} className={cn("size-3.5", max > 0 && pct <= 25 && "animate-pulse")} /> {r.label}
           </span>
           <span className="tabular-nums"><span className="hidden sm:inline">máx. </span><span className="sm:hidden">/</span>{max}</span>
       </ResourceCard>

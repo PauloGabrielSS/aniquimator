@@ -1,3 +1,4 @@
+import VitalIcon from "@/components/shell/VitalIcon";
 import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
@@ -114,7 +115,7 @@ export default function PlayerControls({ player, setPlayer }) {
             <div key={s.key} className="grid gap-3 px-4 py-3 sm:px-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-center">
               <div className="flex items-center gap-3">
                 <ResourceCard kind={s.key} player={player} setPlayer={setPlayer} can className="flex min-h-8 w-14 items-center gap-1.5 px-0.5 text-sm font-semibold decoration-dotted underline-offset-4 hover:underline">
-                  <s.icon className="size-4" style={{ color: s.color }} />
+                  <VitalIcon kind={s.key} value={st.current} max={st.max} color={s.color} className="size-4" />
                   {s.label}
                 </ResourceCard>
                 <NumberField
