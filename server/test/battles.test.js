@@ -74,6 +74,8 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
 
     const open = (await call("ana", "POST", "/api/presence", { state: "online" })).battles;
     assert.deepEqual(open.map((b) => [b.groupId, b.title, b.encounterId]), [["g1", "Ponte", undefined]]);
+    assert.deepEqual(open[0].chars, ["c1"], "indicador nos cartões: oculto e de fora não aparecem");
+    assert.deepEqual((await call("mestre", "POST", "/api/presence", {})).battles[0].chars, ["c1", "c2"]);
     assert.deepEqual((await call("x", "POST", "/api/presence", {})).battles, []);
 
     assert.equal((await call("mestre", "DELETE", `${P}?encounter=e2`)).ok, false, "outro encontro não encerra este");

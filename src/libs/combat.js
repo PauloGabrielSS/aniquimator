@@ -62,11 +62,13 @@ export function turnCount(rank) {
 export const villainUltima = (villain) => ({ minor: 5, major: 10, supreme: 15 })[villain] ?? null;
 
 const ATTR_STATUS = { dexterity: ["Slow", "Enraged"], insight: ["Dazed", "Enraged"], might: ["Weak", "Poisoned"], will: ["Shaken", "Poisoned"] };
-/** Dado atual de um atributo do NPC, com as condições aplicadas. */
+/** Até quantos passos um dado sobe ou desce à mão. */
+export const DIE_STEPS = 3;
+/** Dado atual de um atributo do NPC, com as condições e os aumentos (`combatStats.dice`, em passos). */
 export function npcDie(npc, attr) {
   const base = npc?.attributes?.[attr] || 6;
   const hit = ATTR_STATUS[attr].filter((s) => npc?.combatStats?.statusEffects?.includes(s)).length;
-  return Math.max(6, Math.min(12, base - 2 * hit));
+  return Math.max(6, Math.min(12, base - 2 * hit + 2 * (npc?.combatStats?.dice?.[attr] || 0)));
 }
 
 export const NPC_ATTRS = [["dexterity", "DES", "DEX"], ["insight", "AST", "INS"], ["might", "VIG", "MIG"], ["will", "VON", "WLP"]];

@@ -129,7 +129,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
         {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}
       </div>
-      <AttributeBar npc={npc} pick={pick} onTap={tapAttr} onClear={clearTest} mod={mod} onMod={setMod} onRoll={() => { standard(pick[0], pick[1]); clearTest(); }} />
+      <AttributeBar npc={npc} onDice={readOnly ? undefined : (dice) => onPatch({ dice })} pick={pick} onTap={tapAttr} onClear={clearTest} mod={mod} onMod={setMod} onRoll={() => { standard(pick[0], pick[1]); clearTest(); }} />
     </>
   );
 

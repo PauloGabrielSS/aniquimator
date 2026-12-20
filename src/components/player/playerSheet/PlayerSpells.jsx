@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { spellOwners } from "../../../libs/spellCategories";
+import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
@@ -379,15 +379,16 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
 
   const groups = useMemo(() => {
     const out = [];
-    spellOwners(player).forEach((c) => {
+    spellOwnersInOrder(player).forEach((c) => {
       const spells = (c.spells || [])
         .map((s, i) => ({ ...s, _key: `${c.name}-${i}` }))
         .filter((s) => s && (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
-      if (spells.length) out.push({ cls: c, spells: spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName))) });
+      // A–Z até a pessoa escolher a ordem em "Organizar".
+      if (spells.length) out.push({ cls: c, spells: c.spellsOrdered ? spells : spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName))) });
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [player.classes, player.spellCategories]);
+  }, [player.classes, player.spellCategories, player.spellOrder]);
 
   const total = groups.reduce((n, g) => n + g.spells.length, 0);
   if (!total) return null;

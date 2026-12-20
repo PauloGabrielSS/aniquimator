@@ -797,7 +797,7 @@ function CombatSim({ id, user, onDirty }) {
           width={`${width}%`}
           readOnly={readOnly}
           onClose={() => setSelectedId(null)}
-          onPatch={(patch) => ("currentMp" in patch ? act(`PM de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
+          onPatch={(patch) => ("currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
           onStat={openStat}
           onStatus={toggleStatus}
           onPhase={readOnly ? null : (to) => goToPhase(selected.combatId, to)}

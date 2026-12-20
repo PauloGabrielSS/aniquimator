@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { EyeOff, Lock } from "lucide-react";
+import { EyeOff, Lock, Swords } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +11,7 @@ import { useTranslate } from "@/translation/translate";
 import { initials } from "./AccountMenu";
 import { physicalParts } from "@/libs/playerInfo";
 import StatusDialog from "@/components/player/playerSheet/StatusDialog";
+import { useBattleOf } from "@local-db/battles";
 import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
 
 type Stat = { current?: number; max?: number } | undefined;
@@ -97,6 +98,7 @@ export default function CharacterCard({
 }) {
   const c = character;
   const { t } = useTranslate();
+  const battle = useBattleOf(c.id) as { title?: string } | undefined;
   const [zoom, setZoom] = React.useState(false);
   const [statusKey, setStatusKey] = React.useState<string | null>(null);
   const img = c.info?.imgurl;
@@ -143,6 +145,11 @@ export default function CharacterCard({
               </AvatarFallback>
             </Avatar>
           </button>
+          {battle && (
+            <span role="img" data-slot="in-battle" aria-label="Em conflito" title={`Em conflito: ${battle.title || "combate"}`} className="pointer-events-auto absolute -left-1.5 -top-1.5 z-20 grid size-5 place-items-center rounded-full border-2 border-card bg-rose-600 text-white">
+              <Swords className="size-2.5" strokeWidth={2.5} />
+            </span>
+          )}
           {status && (
             <span
               className={cn("pointer-events-none absolute -bottom-0.5 -right-0.5 z-20 size-3.5 rounded-full border-2 border-card", STATUS_DOT[status])}

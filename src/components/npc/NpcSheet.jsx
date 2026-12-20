@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDefenses } from "../../libs/combat";
+import { npcDefenses, npcDie } from "../../libs/combat";
+import DieBoosts from "./DieBoosts";
 import { RANK_LABEL } from "./NpcCard";
 import useNpcTest from "./useNpcTest";
 
@@ -63,7 +64,7 @@ function Md({ children }) {
 }
 
 /** Dado de um atributo: toque para pôr num teste. */
-const AttrDie = ({ short, size, count, onClick }) => (
+const AttrDie = ({ short, size, base, count, onClick }) => (
   <button
     type="button"
     aria-pressed={count > 0}
@@ -76,7 +77,7 @@ const AttrDie = ({ short, size, count, onClick }) => (
     )}
   >
     <span className="block text-[9px] font-bold tracking-wider text-muted-foreground">{short}</span>
-    <span className="block text-sm font-bold tabular-nums">d{size}</span>
+    <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-600 dark:text-emerald-400", size < base && "text-rose-600 dark:text-rose-400")}>d{size}</span>
     {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">×{count}</span>}
   </button>
 );
@@ -137,6 +138,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
   const [inDialog, setInDialog] = useState(null);
   const test = useNpcTest(n, inDialog);
+  if (!onPick && Object.keys(test.dice).length) n.combatStats = { ...n.combatStats, dice: test.dice };
   const hp = safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
   const sees = (level) => !study || study >= level;
@@ -203,7 +205,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           <AttrDie
             key={k}
             short={s}
-            size={n.attributes[k]}
+            size={npcDie(n, k)}
+            base={n.attributes[k] || 6}
             count={(onPick ? pick : test.selection).filter((x) => x === (onPick ? k : s)).length}
             onClick={(e) => {
               if (onPick) return onPick(k);
@@ -227,6 +230,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </div>
         ))}
       </div>
+
+      {!onPick && sees(2) && (test.selection.length > 0 || Object.keys(test.dice).length > 0) && <DieBoosts value={test.dice} onChange={test.setDice} className="border-b px-4 py-2" />}
 
       {/* Afinidades e imunidades */}
       {sees(2) && <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">

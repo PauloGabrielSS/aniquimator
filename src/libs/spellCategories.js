@@ -2,11 +2,28 @@
 // Para quem lê ou edita feitiços elas aparecem como "classes" só de feitiços, no fim da lista;
 // fora daqui não contam como classe (nível, PV, habilidades).
 
-const toClass = (c) => ({ id: c.id, name: c.name, spells: c.spells || [], skills: [], lvl: 0, benefits: { spellClasses: ["default"] }, _category: true });
-const fromClass = ({ id, name, spells }) => ({ id, name, spells: spells || [] });
+const toClass = (c) => ({ id: c.id, name: c.name, spells: c.spells || [], skills: [], lvl: 0, benefits: { spellClasses: ["default"] }, _category: true, ...(c.spellsOrdered && { spellsOrdered: true }) });
+const fromClass = ({ id, name, spells, spellsOrdered }) => ({ id, name, spells: spells || [], ...(spellsOrdered && { spellsOrdered }) });
 
 /** Classes da ficha + categorias próprias, para listar feitiços. */
 export const spellOwners = (player) => [...(player?.classes || []), ...(player?.spellCategories || []).map(toClass)];
+
+/** Listas dentro de um feitiço de classe que também podem mudar de ordem. */
+export const SPELL_PARTS = { symbols: "Símbolos", dances: "Danças", gifts: "Dons", therioforms: "Terioformas", vehicles: "Veículos", magiseeds: "Magissementes", keys: "Escalas", tones: "Tons" };
+
+export const ownerKey = (c) => (c._category ? c.id : c.name);
+/**
+ * Classes e categorias na ordem escolhida em "Organizar" (`player.spellOrder`).
+ * As novas ficam no fim. Serve só para mostrar: não muda a ordem das classes da ficha.
+ */
+export function orderByOwner(player, owners) {
+  const order = player?.spellOrder;
+  if (!order?.length) return owners;
+  const at = (c) => (order.includes(ownerKey(c)) ? order.indexOf(ownerKey(c)) : order.length);
+  return [...owners].sort((a, b) => at(a) - at(b));
+}
+/** Para as telas que mostram os feitiços. */
+export const spellOwnersInOrder = (player) => orderByOwner(player, spellOwners(player));
 
 /** Ficha com as categorias no meio das classes (só para o editor de feitiços). */
 export const foldCategories = (player) => ({ ...player, classes: spellOwners(player) });

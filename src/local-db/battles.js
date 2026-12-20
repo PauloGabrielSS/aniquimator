@@ -8,7 +8,7 @@ const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/battle`;
 
 /* ---------- Combates abertos nos meus grupos (vêm com o sinal de presença) ---------- */
 
-let live = []; // [{ groupId, title, openedAt, encounterId? }]
+let live = []; // [{ groupId, title, openedAt, chars, encounterId? }]
 const listeners = new Set();
 export function setLiveBattles(list) {
   const next = Array.isArray(list) ? list : [];
@@ -28,11 +28,14 @@ export function useLiveBattles() {
   );
 }
 
+/** O personagem está num combate aberto para a mesa? Devolve o combate. */
+export const useBattleOf = (charId) => useLiveBattles().find((b) => b.chars?.includes(charId));
+
 /* ---------- Mestre ---------- */
 
 export async function publishBattle(groupId, encounterId, battle, open = false) {
   const res = await api("PUT", path(groupId), { encounterId, battle, open }, { timeoutMs: 20000 });
-  patchLive(groupId, { title: battle.title, openedAt: res.openedAt, encounterId });
+  patchLive(groupId, { title: battle.title, openedAt: res.openedAt, chars: (battle.party || []).map((m) => m.id), encounterId });
   return res;
 }
 

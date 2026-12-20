@@ -7,10 +7,11 @@ import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
-import { BookOpen, Pencil, Plus, Trash2, WandSparkles } from "lucide-react";
+import { ArrowUpDown, BookOpen, Pencil, Plus, Trash2, WandSparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CardMenu } from "@/components/shell/CardMenu";
-import { categoryNameError, categorySetter, foldCategories, newCategory } from "../../../libs/spellCategories";
+import { categoryNameError, categorySetter, foldCategories, newCategory, orderByOwner } from "../../../libs/spellCategories";
+import OrganizeSpells, { movableIn } from "./OrganizeSpells";
 import CategoryDialog from "./CategoryDialog";
 import SpellErrataNotice from "./SpellErrataNotice";
 import SpellBookPicker, { bookSpellsFor, isMagisphereClass } from "./SpellBookPicker";
@@ -87,6 +88,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   // Aqui as categorias próprias entram na lista como se fossem classes.
   const player = useMemo(() => foldCategories(sheet), [sheet]);
   const setPlayer = useMemo(() => categorySetter(setSheet), [setSheet]);
+  const [organizing, setOrganizing] = useState(false);
   const [categoryDialog, setCategoryDialog] = useState(null); // null | "new" | categoria
   const { t } = useTranslate();
   const theme = useTheme();
@@ -1187,6 +1189,8 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
 
   const casterClasses = player.classes.filter((cls) => cls.benefits?.spellClasses?.length > 0);
   const totalSpells = player.classes.reduce((n, c) => n + (c.spells?.length || 0), 0);
+  const withSpells = player.classes.filter((c) => c.spells?.length);
+  const canOrganize = withSpells.length > 1 || withSpells.some((c) => movableIn(c, SPELL_TYPE_LABELS).length > 0);
   const typeLabel = (k) => SPELL_TYPE_LABELS[k] || k;
   const isCategory = (name) => !!player.classes.find((c) => c.name === name)?._category;
   const saveCategory = (name) => {
@@ -1241,6 +1245,11 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           icon={WandSparkles}
           title="Feitiços"
           subtitle={totalSpells ? `${totalSpells} no total · escolha onde adicionar` : "Escolha onde adicionar"}
+          action={
+            canOrganize && !organizing && (
+              <UIButton size="sm" variant="outline" onClick={() => setOrganizing(true)}><ArrowUpDown /> Organizar</UIButton>
+            )
+          }
         >
             <div className="space-y-3">
               {casterClasses.length === 0 && (
@@ -1380,13 +1389,16 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
             </div>
         </SectionCard>
       )}
+      {isEditMode && organizing && canOrganize && (
+        <OrganizeSpells player={player} setPlayer={setPlayer} setSheet={setSheet} labels={SPELL_TYPE_LABELS} onDone={() => setOrganizing(false)} />
+      )}
       {totalSpells === 0 && !sheet.spellCategories?.length && (
         <div className="rounded-2xl border border-dashed bg-card/50 px-4 py-10 text-center">
           <WandSparkles className="mx-auto mb-2 size-8 text-muted-foreground/60" />
           <p className="text-sm font-medium">Nenhum feitiço ainda</p>
         </div>
       )}
-      {player.classes
+      {orderByOwner(player, player.classes)
         .filter((cls) => cls._category || (cls.spells && cls.spells.length > 0))
         .filter(
           (cls) =>

@@ -140,13 +140,17 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 | `equipment/` | Inventário, armas (normais e personalizadas), armaduras, escudos, acessórios, itens raros, projetos, tecnosferas, transferências entre personagens |
 | `playerSheet/` | Partes da ficha em modo de leitura e jogo: cartão do personagem, barras animadas de PV/PM/PI, rolagens de atributo, momentos, oportunidades, acampamento, poder zero, formas mágicas, constelações, efeitos recebidos, sobreposição de crise |
 
+### Ordem dos feitiços
+
+Em Feitiços, **Organizar** ([`OrganizeSpells.jsx`](../src/components/player/spells/OrganizeSpells.jsx)) muda a ordem dos feitiços de um mesmo tipo, das partes deles (`SPELL_PARTS`: símbolos, danças, dons…) e dos cartões de cada classe. A ordem é a da própria lista. `spellsOrdered` na classe (ou categoria) diz que a pessoa escolheu, e aí a ficha deixa de usar A–Z. `spellOrder` guarda a ordem dos cartões, sem mexer na ordem das classes.
+
 ## NPCs
 
 - O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
 - [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
-- **Teste de atributo:** tocar nos dados da ficha (`NpcSheet`) monta um teste com modificador, na galeria, no editor e no compêndio ([`useNpcTest.jsx`](../src/components/npc/useNpcTest.jsx)). Não vai para o Discord. No combate, o toque alimenta a barra de atributos do painel, que usa os dados com as condições e escreve no registro.
+- **Teste de atributo:** tocar nos dados da ficha (`NpcSheet`) monta um teste com modificador, na galeria, no editor e no compêndio ([`useNpcTest.jsx`](../src/components/npc/useNpcTest.jsx)). Não vai para o Discord. Os **Aumentos** ([`DieBoosts.jsx`](../src/components/npc/DieBoosts.jsx)) sobem e descem cada dado em passos: na ficha, só para os testes dela; no combate, ficam em `combatStats.dice` e mudam também as defesas. No combate, o toque alimenta a barra de atributos do painel, que usa os dados com as condições e escreve no registro.
 
 ### Fases do vilão
 

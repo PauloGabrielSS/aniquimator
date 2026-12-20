@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { spellOwners } from "../../../../libs/spellCategories";
+import { spellOwnersInOrder } from "../../../../libs/spellCategories";
 import { Paper, Typography, Box, Table, TableBody, TableCell, TableContainer, TableRow, Collapse, IconButton, Tooltip } from "@mui/material";
 import { KeyboardArrowDown, KeyboardArrowUp, MoreVert } from "@mui/icons-material";
 import { styled } from "@mui/system";
@@ -96,7 +96,7 @@ export default function PlayerSpellsFull({ player, setPlayer, isCharacterSheet, 
     }
   };
 
-  const owners = spellOwners(player);
+  const owners = spellOwnersInOrder(player);
   if (!owners.length) return null;
 
   return (

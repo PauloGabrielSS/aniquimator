@@ -1,5 +1,5 @@
 import React from "react";
-import { spellOwners } from "../../../libs/spellCategories";
+import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import { Paper, Typography, Grid } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
 import SpellDefault from "../spells/SpellDefault";
@@ -24,7 +24,7 @@ export default function PlayerSpellsFull({ player, isCharacterSheet }) {
   const custom = useCustomTheme();
   const primary = custom.primary;
   const secondary = custom.secondary;
-  const owners = spellOwners(player);
+  const owners = spellOwnersInOrder(player);
 
   return (
     <>

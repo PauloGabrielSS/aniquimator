@@ -56,7 +56,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator |
 | POST | `/api/profile/discord/code` | Código de 8 caracteres (15 min) para `/aniquimator conta` no Discord |
 | DELETE | `/api/profile/discord` | Desvincula a conta do Discord |
-| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa) |
+| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, com os ids de quem está na luta em `chars`) |
 
 ### Documentos e sincronização
 

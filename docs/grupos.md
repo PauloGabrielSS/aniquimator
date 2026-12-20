@@ -244,7 +244,7 @@ sequenceDiagram
   - Ele age uma vez por rodada: `companionCombat.acted` guarda `abertura:rodada`. A guarda dura até começar a vez do dono.
   - O golpe do mestre nele não passa por `sendHit`: o `HitPlayersDialog` grava direto em `companionCombat`, com afinidades, guarda e imunidades já na conta (`companionHit`). O alvo tem o id `<ficha>:pet`, também usado no sorteio de alvo.
 - **Persistência:** o combate fica em memória e em `groups.battle`, para sobreviver a um reinício da API. Fica guardado o histórico das 60 ações e 60 golpes mais recentes, sem nunca descartar pendentes. Some sozinho depois de 12 h sem uso.
-- **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador.
+- **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador. Com `chars`, o [`CharacterCard`](../src/components/shell/CharacterCard.tsx) mostra as espadas no retrato de quem está na luta, em Personagens e no grupo.
 
 Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/BattlePage.jsx`](../src/routes/battle/BattlePage.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
 
