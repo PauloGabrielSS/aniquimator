@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, HeartCrack, Palette, Play } from "lucide-react";
+import { Check, ChevronDown, HeartCrack, Palette, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fadeTheme } from "@/lib/fadeTheme";
@@ -18,6 +18,8 @@ const TEST_MS = 3200;
 export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) {
   const current = player.palette || null;
   const { setFollowCharThemes, activePalette, previewColor } = useThemeContext();
+
+  const [open, setOpen] = useState(false); // abre ao escolher uma cor própria; depois fica como a pessoa deixar
 
   if (!isEditMode) return null;
 
@@ -43,13 +45,13 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
               <Swatch key={p.id} id={p.id} size={32} selected={current === p.id} onSelect={pick} />
             ))}
             {/* Começa da cor que está na tela, para a pessoa só ajustar. */}
-            <CustomSwatch size={32} selected={custom} color={custom ? current : "#2f6b5b"} onSelect={() => pick(custom ? current : getPalette(current || activePalette).base)} />
+            <CustomSwatch size={32} selected={custom} color={custom ? current : "#2f6b5b"} onSelect={() => (setOpen(!custom), pick(custom ? current : getPalette(current || activePalette).base))} />
           </div>
           {custom && (
-            <div className="max-w-sm">
+            <FoldedEditor label="Ajustar a cor da ficha" value={current} open={open} onToggle={() => setOpen(!open)}>
               {/* Em crise, a tela está com a outra cor: a prévia confundiria. */}
               <CustomColorEditor value={current} onChange={(hex) => setPlayer((p) => ({ ...p, palette: hex.toLowerCase() }))} preview={crisis && player.crisisPalette ? undefined : previewColor} />
-            </div>
+            </FoldedEditor>
           )}
           <p className="m-0 text-xs text-muted-foreground">
             Quem abrir esta ficha vê esta cor, no lugar da paleta geral de cada um. Clique de novo na cor escolhida para voltar ao padrão.
@@ -61,12 +63,28 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
   );
 }
 
+/** O seletor de cor é alto: fica recolhido numa linha com a cor atual. */
+function FoldedEditor({ label, value, open, onToggle, children }) {
+  return (
+    <div className="max-w-sm">
+      <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg border px-3 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="size-5 shrink-0 rounded-full border" style={{ background: value }} aria-hidden="true" />
+        <span className="flex-1 font-medium">{open ? "Recolher" : "Ajustar cor"}</span>
+        <span className="font-mono text-xs uppercase text-muted-foreground">{value}</span>
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <div className="mt-2">{children}</div>}
+    </div>
+  );
+}
+
 function CrisisColor({ player, setPlayer, crisis }) {
   const { setFollowCharThemes, setCharPalette, previewColor } = useThemeContext();
   const value = isCharPalette(player.crisisPalette) ? player.crisisPalette : null;
   const preset = CRISIS_COLORS.find((c) => c.base === value);
   const custom = !!value && !preset;
   const [testing, setTesting] = useState(false);
+  const [open, setOpen] = useState(false);
   const timer = useRef(null);
   const set = (hex) => {
     if (hex) setFollowCharThemes(true);
@@ -129,7 +147,10 @@ function CrisisColor({ player, setPlayer, crisis }) {
           role="radio"
           aria-checked={custom}
           // Um tom a partir da escolha atual: igual a um pronto, ele é que apareceria marcado.
-          onClick={() => !custom && set(value ? nudge(value) : "#b91c1c")}
+          onClick={() => {
+            if (!custom) set(value ? nudge(value) : "#b91c1c");
+            setOpen(!custom || !open);
+          }}
           className={cn("inline-flex min-h-9 items-center gap-2 rounded-full border pl-1.5 pr-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", custom ? "border-primary bg-primary/10" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
         >
           <span className="grid size-6 place-items-center rounded-full text-white" style={{ background: custom ? value : "conic-gradient(#ef4444, #f59e0b, #84cc16, #10b981, #06b6d4, #6366f1, #d946ef, #ef4444)" }}>{custom && <Check className="size-3.5" strokeWidth={3} />}</span>
@@ -137,9 +158,9 @@ function CrisisColor({ player, setPlayer, crisis }) {
         </button>
       </div>
       {custom && (
-        <div className="max-w-sm">
+        <FoldedEditor label="Ajustar a cor em crise" value={value} open={open} onToggle={() => setOpen(!open)}>
           <CustomColorEditor value={value} onChange={set} preview={crisis ? previewColor : undefined} hint="Só aparece enquanto o personagem estiver em crise." />
-        </div>
+        </FoldedEditor>
       )}
       <p className="m-0 text-xs text-muted-foreground">
         {crisis ? "O personagem está em crise: a cor já vale agora." : "Com os PV na metade ou menos, a ficha muda aos poucos para esta cor, e volta quando ele se recupera."}

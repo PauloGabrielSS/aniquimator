@@ -115,6 +115,13 @@ function StylePicker() {
   const current = styleOf(themeStyle);
   const [kind, setKind] = React.useState(current.kind);
   const calm = useReducedMotion();
+  // A lista rola por dentro, para o menu não crescer. Abre com o tema em uso à vista.
+  const grid = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = grid.current;
+    const on = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el) el.scrollTop = on ? on.offsetTop - el.offsetTop - (el.clientHeight - on.offsetHeight) / 2 : 0;
+  }, [open, kind]);
   // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
   const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
     arcano: {
@@ -227,7 +234,7 @@ function StylePicker() {
       </div>
       {kind === "animated" && calm && <p className="mx-0 mt-0 mb-3 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, mais abaixo.</p>}
       {kind === "animated" && !calm && "play" in current && <p className="mx-0 mt-0 mb-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><strong className="text-foreground">{current.name}:</strong> {current.play} Vale no fundo, fora dos botões.</p>}
-      <div className="grid grid-cols-3 gap-2">
+      <div ref={grid} role="group" aria-label="Temas" tabIndex={-1} className="-mr-1.5 grid max-h-[17rem] grid-cols-3 gap-2 overflow-y-auto overscroll-contain p-0.5 pr-2 [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {STYLES.filter((o) => o.kind === kind).map((o) => {
           const on = themeStyle === o.id;
           return (

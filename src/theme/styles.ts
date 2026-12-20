@@ -32,7 +32,10 @@ export const STYLES = list(
   { id: "nevoa", name: "Névoa", hint: "Montanhas encobertas", kind: "animated", play: "O ponteiro leva uma lanterna e abre a névoa; role para separar as montanhas." },
   { id: "automato", name: "Autômato", hint: "Engrenagens em movimento", kind: "animated", play: "Role a página para mover a máquina; clique para soltar faíscas." },
   { id: "lanternas", name: "Lanternas", hint: "Festival no céu", kind: "animated", play: "Clique para acender e soltar uma lanterna." },
-  { id: "dados", name: "Dados", hint: "Do d4 ao d20 flutuando", kind: "animated", play: "Clique perto dos dados para rolar; role a página para girar." }
+  { id: "dados", name: "Dados", hint: "Do d4 ao d20 flutuando", kind: "animated", play: "Clique perto dos dados para rolar; role a página para girar." },
+  { id: "dragao", name: "Dragão", hint: "Serpente entre as nuvens", kind: "animated", play: "O dragão maior vem atrás do ponteiro; clique para acender uma pérola e as escamas dele." },
+  { id: "forja", name: "Forja", hint: "Lava, rochas e brasas", kind: "animated", play: "O ponteiro abana as brasas; clique para espirrar lava e agitar o lago." },
+  { id: "grimorios", name: "Grimórios", hint: "Livros que batem asas", kind: "animated", play: "Os livros se assustam com o ponteiro e as letras se acendem; clique para soltar páginas." }
 );
 
 /** Só o `blotch` fica fora da lista: está desativado, mas o CSS continua no projeto. */

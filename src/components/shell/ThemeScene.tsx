@@ -8,8 +8,17 @@ import { styleOf } from "@/theme/styles";
 export function Scene({ id, className, zoom, fps, interactive }: { id: string; className?: string; zoom?: number; fps?: number; interactive?: boolean }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
+  // Prévia fora da área visível da lista não gasta nada.
+  const [seen, setSeen] = React.useState(!!interactive);
+  React.useEffect(() => {
+    if (interactive || !ref.current) return undefined;
+    const eye = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: "40px" });
+    eye.observe(ref.current);
+    return () => eye.disconnect();
+  }, [interactive]);
   const { activePalette, isDarkMode, isBlack, customColor, customBg } = useThemeContext();
   React.useEffect(() => {
+    if (!seen) return undefined;
     let stop: (() => void) | undefined;
     let gone = false;
     // As cenas só são baixadas por quem usa um tema animado ou abre a lista deles.
@@ -25,7 +34,7 @@ export function Scene({ id, className, zoom, fps, interactive }: { id: string; c
       gone = true;
       stop?.();
     };
-  }, [id, still, zoom, fps, interactive, activePalette, isDarkMode, isBlack, customColor, customBg]);
+  }, [id, seen, still, zoom, fps, interactive, activePalette, isDarkMode, isBlack, customColor, customBg]);
   return <canvas ref={ref} aria-hidden="true" className={className} />;
 }
 
