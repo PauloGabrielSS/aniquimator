@@ -6,9 +6,9 @@ import classList from "../../../libs/classes";
 import { useBooks } from "../../../libs/tableBooks";
 import { ClassBadge } from "../../../libs/classIcons";
 
-const BOOK_ORDER = ["core", "rework", "codex", "high", "techno", "natural", "homebrew"];
+const BOOK_ORDER = ["table", "core", "rework", "codex", "high", "techno", "natural", "homebrew"];
 
-function quickBenefits(b = {}) {
+export function quickBenefits(b = {}) {
   return [
     b.hpplus && { icon: Heart, text: `PV +${b.hpplus}` },
     b.mpplus && { icon: Droplet, text: `PM +${b.mpplus}` },
@@ -20,13 +20,14 @@ function quickBenefits(b = {}) {
   ].filter(Boolean);
 }
 
-/** Janela para escolher uma classe: busca, filtro por livro e um resumo dos benefícios de cada uma. */
-export default function ClassPicker({ open, onOpenChange, owned, onPick, playtest = false, t }) {
+const NONE = [];
+/** Janela para escolher uma classe, inclusive as da mesa (`own`): busca, filtro por livro e um resumo dos benefícios de cada uma. */
+export default function ClassPicker({ open, onOpenChange, owned, onPick, playtest = false, own = NONE, t }) {
   const [query, setQuery] = useState("");
   const [book, setBook] = useState("all");
 
   const allowed = useBooks();
-  const all = useMemo(() => classList.filter((c) => (playtest || c.book !== "rework") && allowed(c.book)), [playtest, allowed]);
+  const all = useMemo(() => [...own.map((c) => ({ ...c, book: "table" })), ...classList.filter((c) => (playtest || c.book !== "rework") && allowed(c.book))], [own, playtest, allowed]);
   const books = useMemo(() => {
     const set = [...new Set(all.map((c) => c.book))];
     return set.sort((a, b) => BOOK_ORDER.indexOf(a) - BOOK_ORDER.indexOf(b));
@@ -40,6 +41,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
       .sort((a, b) => {
         if (a.name === "Blank Class") return 1;
         if (b.name === "Blank Class") return -1;
+        if (!a.groupId !== !b.groupId) return a.groupId ? -1 : 1; // as da mesa primeiro
         return (t(a.name) || "").localeCompare(t(b.name) || "", "pt-BR");
       });
   }, [all, query, book, t]);
@@ -80,7 +82,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
                   book === bk ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
                 )}
               >
-                {bk === "all" ? "Todos os livros" : (t(bk) || bk).trim()}
+                {bk === "all" ? "Todos os livros" : bk === "table" ? "Desta mesa" : (t(bk) || bk).trim()}
               </button>
             ))}
           </div>
@@ -96,7 +98,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
                 const blank = c.name === "Blank Class";
                 const chips = quickBenefits(c.benefits);
                 return (
-                  <li key={`${c.book}-${c.name}`}>
+                  <li key={c.id || `${c.book}-${c.name}`}>
                     <button
                       type="button"
                       disabled={has}
@@ -111,10 +113,10 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
                       )}
                     >
                       <span className="flex items-start justify-between gap-2">
-                        <ClassBadge name={c.name} size="md" />
+                        <ClassBadge name={c.name} look={c.look} size="md" />
                         <span className="min-w-0 flex-1">
                           <span className="block break-words sm:truncate text-sm font-semibold">{blank ? "Classe em branco" : t(c.name)}</span>
-                          <span className="block break-words sm:truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : (t(c.book) || c.book).trim()}</span>
+                          <span className="block break-words sm:truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : c.groupId ? `Só em ${c.groupName}` : (t(c.book) || c.book).trim()}</span>
                         </span>
                         {has ? (
                           <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-primary">

@@ -20,7 +20,8 @@
 //   DELETE /api/groups/:id                     -> exclui (só o mestre)
 //   POST   /api/groups/:id/code                -> gera novo código de convite (mestre)
 //   GET    /api/groups/join/:code              -> prévia do grupo pelo código
-//   POST   /api/groups/join/:code              -> entra no grupo
+//   POST   /api/groups/join/:code              -> { password? } entra no grupo ou pede para entrar; DELETE desiste do pedido
+//   POST   /api/groups/:id/requests/:uid       -> { accept } responde a um pedido (mestre)
 //   POST   /api/groups/:id/invites             -> { email } adiciona/convida (mestre)
 //   DELETE /api/groups/:id/invites/:email      -> cancela convite (mestre)
 //   DELETE /api/groups/:id/members/:uid        -> remove alguém (mestre) ou sai (você)
@@ -33,6 +34,7 @@
 //   GET    /api/groups/:id/table               -> relógios e o que o mestre mostra; /clocks e /handouts (mestre)
 //   GET    /api/groups/:id/check               -> teste em grupo aberto (memória)
 //   POST   /api/groups/:id/check[/support|/lead] -> chamar, apoiar, resolver; DELETE encerra
+//   GET    /api/groups/:id/classes             -> classes da mesa (jogadores: só as publicadas); POST cria, PUT/DELETE /:classe (mestre)
 //   GET    /api/groups/:id/journal             -> diário da campanha; POST cria, PUT/DELETE /:entrada
 //   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
 //   PUT    /api/groups/:id/battle              -> { encounterId, open?, battle } (mestre)
@@ -61,6 +63,8 @@ import { cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js"
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
+import { CLASS_LIMITS, cleanClass } from "./classes.js";
+import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { createChecks } from "./checks.js";
@@ -161,6 +165,7 @@ function cleanWebhook(value) {
 }
 
 const rollLimiter = new Map(); // uid -> último envio (ms)
+const passTries = createTries(); // erros de senha ao entrar em grupo
 const chatLimiter = new Map(); // uid -> última mensagem (ms)
 
 // Rolagem como o bot recebe (só dados simples e com tamanho limitado).
@@ -230,7 +235,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, tables, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, journal, classes, tables, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
@@ -477,11 +482,28 @@ export function createApp({ store, groups, chat, offers, history, journal, table
       const preview = await groups.preview(p[1]);
       if (!preview) throw httpError(404, "Código de convite inválido ou trocado pelo mestre.");
       const already = Boolean(await groups.role(preview.id, user.uid));
-      if (method === "GET") return send(res, 200, { group: preview, member: already }, cors);
+      const asked = !already && preview.join === "approval" ? await groups.requestState(preview.id, user.uid) : null;
+      if (method === "GET") return send(res, 200, { group: preview, member: already, asked }, cors);
+      if (method === "DELETE") {
+        await groups.cancelAsk(preview.id, user.uid);
+        return send(res, 200, { ok: true }, cors);
+      }
       if (method === "POST") {
         if (!already) {
           if ((await groups.countMembers(preview.id)) >= LIMITS.members) {
             throw httpError(400, "Este grupo está cheio.");
+          }
+          if (preview.join === "password") {
+            const key = `${preview.id}:${user.uid}`;
+            if (passTries.blocked(key)) throw httpError(429, "Muitas tentativas. Espere 10 minutos ou peça a senha ao mestre.");
+            passTries.count(key);
+            if (!(await passMatches((await readJson(req)).password, await groups.joinPass(preview.id)))) throw httpError(403, "Senha errada. Confira com o mestre.");
+            passTries.clear(key);
+          }
+          if (preview.join === "approval") {
+            if (asked === "denied") throw httpError(403, "O mestre recusou o seu pedido. Fale com ele para entrar.");
+            if (!asked && !(await groups.ask(preview.id, user.uid))) throw httpError(400, "Este grupo tem pedidos demais esperando. Tente mais tarde.");
+            return send(res, 200, { asked: "pending" }, cors);
           }
           await groups.join(preview.id, user.uid);
         }
@@ -521,7 +543,17 @@ export function createApp({ store, groups, chat, offers, history, journal, table
             throw httpError(400, e.message);
           }
         }
+        let join = null;
+        if (body.join) {
+          if (!JOIN_MODES.includes(body.join.mode)) throw httpError(400, "Forma de entrar desconhecida.");
+          try {
+            join = [body.join.mode, body.join.mode === "password" ? await hashPass(body.join.password) : null];
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+        }
         await groups.update(id, fields);
+        if (join) await groups.setJoin(id, ...join);
         if ("discordInvite" in body) await groups.setDiscordServer(id, server);
         if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
@@ -551,6 +583,7 @@ export function createApp({ store, groups, chat, offers, history, journal, table
     // /api/groups/:id/code
     if (p[1] === "code" && p.length === 2 && method === "POST") {
       await loadGroup(id, user, { owner: true });
+      await groups.clearDenied(id); // com o código novo, quem foi recusado pode pedir de novo
       return send(res, 200, { inviteCode: await groups.regenerateCode(id) }, cors);
     }
 
@@ -572,6 +605,18 @@ export function createApp({ store, groups, chat, offers, history, journal, table
         await groups.cancelInvite(id, normalizeEmail(p[2]));
         return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
       }
+    }
+
+    // /api/groups/:id/requests/:uid  POST { accept } -> o mestre responde a quem pediu para entrar
+    if (p[1] === "requests" && p.length === 3 && method === "POST") {
+      await loadGroup(id, user, { owner: true });
+      const { accept } = await readJson(req);
+      if (accept === true) {
+        if ((await groups.requestState(id, p[2])) !== "pending") throw httpError(404, "Este pedido não existe mais.");
+        if ((await groups.countMembers(id)) >= LIMITS.members) throw httpError(400, "Este grupo está cheio.");
+        await groups.join(id, p[2]);
+      } else if (!(await groups.denyAsk(id, p[2]))) throw httpError(404, "Este pedido não existe mais.");
+      return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
     }
 
     // /api/groups/:id/transfer
@@ -635,6 +680,30 @@ export function createApp({ store, groups, chat, offers, history, journal, table
       const awards = kind === "session" ? addAward(group.moments, exp, at) : null;
       await groups.setMoment(id, { [kind]: at, ...(awards && { awards }) }, list.filter((e) => !endsAt(e.duration, kind)));
       return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
+    }
+
+    // /api/groups/:id/classes[/:classe]  -> classes que o mestre cria para esta mesa
+    if (p[1] === "classes" && p.length <= 3 && classes) {
+      const group = await loadGroup(id, user);
+      const master = group.owner_uid === user.uid;
+      if (p.length === 2 && method === "GET") return send(res, 200, { classes: await classes.list(id, master) }, cors);
+      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      if (p.length === 3 && method === "DELETE") {
+        await classes.remove(id, checkName(p[2], "Classe"));
+        return send(res, 200, { ok: true }, cors);
+      }
+      if ((p.length === 2 && method === "POST") || (p.length === 3 && method === "PUT")) {
+        const body = await readJson(req);
+        let data;
+        try {
+          data = cleanClass(body);
+        } catch (e) {
+          throw httpError(400, e.message);
+        }
+        const saved = p.length === 2 ? await classes.create(id, data, body.published === true) : await classes.update(id, checkName(p[2], "Classe"), data, body.published === true);
+        if (!saved) throw p.length === 2 ? httpError(400, `Cabem até ${CLASS_LIMITS.classes} classes por mesa. Exclua alguma.`) : httpError(404, "Esta classe não existe mais.");
+        return send(res, 200, { class: saved }, cors);
+      }
     }
 
     // /api/groups/:id/journal[/:entrada]  -> diário da campanha. O mestre escreve tudo;

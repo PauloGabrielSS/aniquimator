@@ -96,6 +96,16 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '[]'::j
 -- Convite do servidor do Discord: { code, name, icon, expiresAt }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- O que o link de convite exige: 'link', 'password' ou 'approval'. join_pass é só o resumo da senha.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_mode TEXT NOT NULL DEFAULT 'link';
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_pass TEXT;
+CREATE TABLE IF NOT EXISTS group_requests (
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  uid TEXT NOT NULL,
+  denied BOOLEAN NOT NULL DEFAULT false,
+  created_at BIGINT NOT NULL,
+  PRIMARY KEY (group_id, uid)
+);
 -- Combate que o mestre abriu para a mesa (só o que os jogadores podem ver).
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS battle JSONB;
 `;

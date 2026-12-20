@@ -311,7 +311,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
         if (c.heroic?.name) {
           skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, known: HEROIC_NAMES.has(c.heroic.name), isHomebrew: true });
         }
-        return { key: c.name, name: t(c.name), lvl: c.lvl, mastered: c.lvl >= 10, skills };
+        return { key: c.name, look: c.look, name: t(c.name), lvl: c.lvl, mastered: c.lvl >= 10, skills };
       })
       .filter((g) => g.skills.length > 0);
   }, [player.classes, t]);
@@ -371,7 +371,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
         {filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <ClassBadge name={g.key} size="sm" mastered={g.mastered} />
+              <ClassBadge name={g.key} look={g.look} size="sm" mastered={g.mastered} />
               <span className="text-sm normal-case tracking-normal text-foreground">{g.name}</span>
               <span className="rounded-md bg-muted px-1.5 py-px text-[10px] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />

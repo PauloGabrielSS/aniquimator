@@ -131,11 +131,21 @@ export async function previewInvite(code) {
   return api("GET", `/api/groups/join/${enc(code)}`);
 }
 
-export async function joinGroup(code) {
-  const res = await api("POST", `/api/groups/join/${enc(code)}`);
+/** Entra e devolve o grupo. Se o mestre precisa aprovar, só registra o pedido e devolve null. */
+export async function joinGroup(code, password) {
+  const res = await api("POST", `/api/groups/join/${enc(code)}`, { password });
+  if (!res.group) return null;
   upsertLocal(res.group);
   groupsChanged();
   return res.group;
+}
+
+/** Desiste do pedido para entrar. */
+export const cancelRequest = (code) => api("DELETE", `/api/groups/join/${enc(code)}`);
+/** O mestre aprova ou recusa quem pediu para entrar. */
+export async function answerRequest(id, uid, accept) {
+  const res = await api("POST", `/api/groups/${enc(id)}/requests/${enc(uid)}`, { accept });
+  upsertLocal(res.group);
 }
 
 export async function inviteByEmail(id, email) {

@@ -79,6 +79,7 @@ export default function PlayerClassCard({
   player,
   isHomebrew,
   playtest: wanted = false,
+  tableClasses = [],
 }) {
   const playtest = useBooks()("playtest") && wanted;
   const { t } = useTranslate();
@@ -384,7 +385,7 @@ export default function PlayerClassCard({
         {justMastered && <CastFlash kind="arcane" color="#f59e0b" strong />}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className={cn("relative", justMastered && "aq-mastered")}>
-            <ClassBadge name={classItem.name} size="lg" mastered={mastered} className="shadow-md" />
+            <ClassBadge name={classItem.name} look={classItem.look} size="lg" mastered={mastered} className="shadow-md" />
             {mastered && (
               <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-white shadow ring-2 ring-card">
                 <Crown className="size-3" />
@@ -744,6 +745,7 @@ export default function PlayerClassCard({
         setHeroic={setHeroic}
         classKey={classItem.name}
         playtest={playtest}
+        tableClasses={tableClasses}
         masteredClasses={(allClasses || [])
           .filter((c) => c.lvl >= 10)
           .map((c) => c.name)}

@@ -1,20 +1,22 @@
 import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { Ticket, UsersRound } from "lucide-react";
+import { Hourglass, KeyRound, Ticket, UsersRound } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GROUPS_AVAILABLE, formatCode, joinGroup, previewInvite } from "@local-db/groups";
+import { GROUPS_AVAILABLE, cancelRequest, formatCode, joinGroup, previewInvite, useGroups } from "@local-db/groups";
 import { getPalette } from "@/theme/palettes";
 import { mix } from "@/theme/build";
 import { useGroupTheme } from "@/ThemeContext";
 
 type Preview = {
-  group: { id: string; name: string; description: string; theme: string | null; ownerName: string; members: number };
+  group: { id: string; name: string; description: string; theme: string | null; ownerName: string; members: number; join?: "link" | "password" | "approval" };
   member: boolean;
+  asked?: "pending" | "denied" | null;
 };
 
 export default function JoinGroup() {
@@ -22,6 +24,7 @@ export default function JoinGroup() {
   const navigate = useNavigate();
   const [state, setState] = React.useState<{ data?: Preview; error?: string }>({});
   const [busy, setBusy] = React.useState(false);
+  const [pass, setPass] = React.useState("");
   useGroupTheme(state.data?.group.theme);
 
   React.useEffect(() => {
@@ -31,10 +34,32 @@ export default function JoinGroup() {
       .catch((e: Error) => setState({ error: e.message }));
   }, [code]);
 
-  const join = async () => {
+  // O mestre aprovou com esta página aberta.
+  const { groups } = useGroups() as { groups: { id: string; name: string }[] };
+  const asked = state.data?.asked;
+  const mine = asked === "pending" && groups.find((g) => g.id === state.data?.group.id);
+  React.useEffect(() => {
+    if (!mine) return;
+    toast.success(`Você entrou em ${mine.name}`);
+    navigate(`/groups/${mine.id}`, { replace: true });
+  }, [mine, navigate]);
+  const setAsked = (asked: Preview["asked"]) => setState((s) => (s.data ? { data: { ...s.data, asked } } : s));
+  const giveUp = async () => {
+    setBusy(true);
+    await cancelRequest(code).then(() => setAsked(null), (e: Error) => toast.error(e.message));
+    setBusy(false);
+  };
+
+  const join = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setBusy(true);
     try {
-      const g = await joinGroup(code);
+      const g = await joinGroup(code, pass || undefined);
+      if (!g) {
+        setAsked("pending");
+        setBusy(false);
+        return;
+      }
       toast.success(`Você entrou em ${g.name}`);
       navigate(`/groups/${g.id}`, { replace: true });
     } catch (e) {
@@ -91,13 +116,26 @@ export default function JoinGroup() {
                 <Button className="w-full" onClick={() => navigate(`/groups/${g.id}`)}>
                   Você já está neste grupo — abrir
                 </Button>
+              ) : asked === "pending" ? (
+                <div className="space-y-3 rounded-2xl bg-muted/60 p-4">
+                  <p className="m-0 flex items-center justify-center gap-2 text-sm font-semibold"><Hourglass className="size-4 text-primary" /> Pedido enviado</p>
+                  <p className="m-0 text-sm text-muted-foreground">Você entra assim que {g.ownerName} aprovar. Pode sair desta página.</p>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={giveUp}>Desistir do pedido</Button>
+                </div>
+              ) : asked === "denied" ? (
+                <p className="m-0 rounded-2xl bg-muted/60 p-4 text-sm">{g.ownerName} recusou o seu pedido. Fale com quem mestra para entrar.</p>
+              ) : g.join === "password" ? (
+                <form onSubmit={join} className="space-y-3 text-left">
+                  <label className="block space-y-1 text-sm font-medium">Senha da mesa<Input type="password" autoComplete="off" autoFocus value={pass} maxLength={64} placeholder="Quem mandou o link sabe" onChange={(e) => setPass(e.target.value)} /></label>
+                  <Button type="submit" className="w-full" size="lg" disabled={busy || !pass.trim()}><KeyRound /> {busy ? "Entrando…" : "Entrar no grupo"}</Button>
+                </form>
               ) : (
-                <Button className="w-full" size="lg" disabled={busy} onClick={join}>
-                  Entrar no grupo
+                <Button className="w-full" size="lg" disabled={busy} onClick={() => join()}>
+                  {g.join === "approval" ? "Pedir para entrar" : "Entrar no grupo"}
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">
-                Ao entrar, você vê os personagens da mesa. Só o dono e o mestre podem editar cada ficha.
+                {g.join === "approval" && !asked ? "O mestre recebe o seu nome e e-mail e decide. " : ""}Ao entrar, você vê os personagens da mesa. Só o dono e o mestre podem editar cada ficha.
               </p>
             </div>
           </motion.div>

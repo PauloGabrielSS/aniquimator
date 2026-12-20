@@ -129,6 +129,12 @@ function Watch({ uid }: { uid: string }) {
       const people = (g.members || []).filter((m: any) => isNew(`member:${m.uid}`));
       if (people.length && g.isOwner)
         popAlert({ key: `members:${g.id}`, icon: UserPlus, picture: people[0].picture, title: people.length > 1 ? `${people.length} pessoas entraram em ${g.name}` : `${people[0].name} entrou em ${g.name}`, open: () => navigate(`/groups/${g.id}`) });
+      const asks = (g.requests || []).filter((r: any) => isNew(`ask:${r.uid}:${r.at}`));
+      if (asks.length)
+        popAlert({ key: `asks:${g.id}`, icon: UserPlus, picture: asks[0].picture, title: asks.length > 1 ? `${asks.length} pessoas querem entrar em ${g.name}` : `${asks[0].name} quer entrar em ${g.name}`, text: "Aprove ou recuse em Membros.", ms: 9000, open: () => navigate(`/groups/${g.id}`) });
+      // Aprovado pelo mestre ou adicionado por e-mail.
+      if (was && !seen && !g.isOwner && !pathname.startsWith("/join/") && pathname !== `/groups/${g.id}`)
+        popAlert({ key: `joined:${g.id}`, icon: UserPlus, title: `Você entrou em ${g.name}`, text: "Toque para ver a mesa.", open: () => navigate(`/groups/${g.id}`) });
       now.set(g.id, marks);
     });
     known.current.groups = now;

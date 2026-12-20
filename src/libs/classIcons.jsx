@@ -146,9 +146,14 @@ export function ClassIcon({ name, className, iconClassName }) {
   return <Icon className={cn(iconClassName || className)} aria-hidden="true" />;
 }
 
+/** Ícones que o mestre pode dar a uma classe da mesa. */
+export const CLASS_ICONS = Object.keys(CLASS_COLORS).filter((k) => k !== "Arcanist-Rework");
+
 /** Ícone já dentro de uma "medalha" com a cor da classe. */
-export function ClassBadge({ name, size = "md", mastered = false, className }) {
-  const color = classColor(name);
+export function ClassBadge({ name: key, look, size = "md", mastered = false, className }) {
+  // Classes da mesa usam o ícone de outra classe e cor própria.
+  const name = look?.icon || key;
+  const color = look?.color || classColor(name);
   const dims = { sm: "size-7 rounded-lg", md: "size-9 rounded-xl", lg: "size-14 rounded-2xl" }[size];
   const icon = { sm: "size-[18px]", md: "size-6", lg: "size-9" }[size];
   return (

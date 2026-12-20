@@ -458,7 +458,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
               <div key={cls.name} className="flex flex-col gap-1">
                 {groups.length > 1 && (
                   <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <ClassBadge name={cls.name} size="sm" />
+                    <ClassBadge name={cls.name} look={cls.look} size="sm" />
                     {t(cls.name)}
                     <span className="h-px flex-1 bg-border" />
                   </p>

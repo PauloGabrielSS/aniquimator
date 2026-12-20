@@ -250,7 +250,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
               <div className="flex flex-wrap gap-1">
                 {(player.classes || []).map((c, i) => (
                   <span key={`${c.name}-${i}`} className="inline-flex items-center gap-1 rounded-md border bg-muted/40 py-px pl-0.5 pr-1.5 text-[11px] font-medium">
-                    <ClassBadge name={c.name} size="sm" mastered={c.lvl >= 10} /> {t(c.name)} <b className="tabular-nums">{c.lvl}</b>
+                    <ClassBadge name={c.name} look={c.look} size="sm" mastered={c.lvl >= 10} /> {t(c.name)} <b className="tabular-nums">{c.lvl}</b>
                   </span>
                 ))}
               </div>

@@ -1,7 +1,6 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Hourglass, LayoutGrid, List, Sparkles, Trash2 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ChevronDown, LayoutGrid, List, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { initials } from "@/components/shell/AccountMenu";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -11,10 +10,48 @@ const OPEN_KEY = "aniq.tableEffects";
 const VIEW_KEY = "aniq.tableEffects.view";
 const VIEWS = [["grid", LayoutGrid, "Galeria"], ["list", List, "Lista"]] as const;
 
-/** Efeitos ativos na mesa, em lista ou em galeria (com o retrato de quem está sob o efeito). */
-export default function TableEffects({ effects, characters, canRemove, onRemove }: {
+const Face = ({ img, name, className }: { img?: string; name?: string; className?: string }) =>
+  img ? <img src={img} alt="" loading="lazy" className={cn("absolute inset-y-0 h-full object-cover", className)} /> : <span className={cn("absolute inset-y-0 grid place-items-center bg-primary/20 text-xs font-bold text-primary", className)}>{initials(name)}</span>;
+
+/** Retratos de quem aplicou e de quem recebeu, um se desfazendo no outro. */
+function Faces({ from, to, names }: { from?: string; to?: string; names: [string, string] | [string] }) {
+  return (
+    <span aria-hidden="true" className="relative block h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+      {names.length === 1 ? <Face img={to} name={names[0]} className="left-0 w-full" /> : (
+        <>
+          <Face img={from} name={names[0]} className="left-0 w-[66%]" />
+          <span className="absolute inset-y-0 right-0 w-[66%] [mask-image:linear-gradient(100deg,transparent_4%,black_48%)]"><Face img={to} name={names[1]} className="left-0 w-full" /></span>
+        </>
+      )}
+    </span>
+  );
+}
+
+function EffectCard({ e, characters, members, onRemove }: { e: any; characters: any[]; members: any[]; onRemove?: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const target = characters.find((c) => c.id === e.targetId);
+  // O efeito guarda o nome de quem aplicou: o personagem da mesma pessoa com esse nome; senão, a foto da conta.
+  const caster = characters.find((c) => c.uid === e.fromUid && c.name === e.fromName);
+  const self = caster && caster.id === e.targetId;
+  const from = caster ? caster.info?.imgurl : members.find((m) => m.uid === e.fromUid)?.picture;
+  return (
+    <li className="group flex list-none items-start gap-2.5 rounded-xl border bg-muted/30 p-1.5 pr-1">
+      <Faces from={from} to={target?.info?.imgurl} names={self ? [e.targetName] : [e.fromName, e.targetName]} />
+      <button type="button" aria-expanded={open} disabled={!e.text} onClick={() => setOpen(!open)} className="min-w-0 flex-1 self-center rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className={cn("block text-[13px] font-semibold leading-tight", open ? "break-words" : "truncate")}>{e.title}</span>
+        <span className={cn("block text-[11px] leading-snug text-muted-foreground", open ? "break-words" : "truncate")}>{self ? e.targetName : `${e.fromName} em ${e.targetName}`}</span>
+        {(e.duration || e.text) && <span className={cn("block text-[11px] leading-snug text-muted-foreground/80", open ? "whitespace-pre-line break-words" : "truncate")}>{[e.duration, e.text].filter(Boolean).join(open ? "\n" : " · ")}</span>}
+      </button>
+      {onRemove && <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground/60 hover:text-destructive" title="Remover" aria-label={`Remover ${e.title} de ${e.targetName}`} onClick={onRemove}><Trash2 /></Button>}
+    </li>
+  );
+}
+
+/** Efeitos ativos na mesa, em lista ou em galeria (com os retratos de quem aplicou e de quem recebeu). */
+export default function TableEffects({ effects, characters, members, canRemove, onRemove }: {
   effects: any[];
   characters: any[];
+  members: any[];
   canRemove: (e: any) => boolean;
   onRemove: (e: any) => void;
 }) {
@@ -54,30 +91,8 @@ export default function TableEffects({ effects, characters, canRemove, onRemove 
         {open && (
           <motion.div className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: calm ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}>
             {view === "grid" ? (
-              <ul className="m-0 mt-2 grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {effects.map((e) => {
-                  const img = characters.find((c) => c.id === e.targetId)?.info?.imgurl;
-                  return (
-                    <li key={e.id} className="flex list-none flex-col gap-2.5 rounded-xl border bg-muted/40 p-3 text-sm">
-                      <div className="flex items-center gap-2.5">
-                        <Avatar className="size-11 shrink-0 rounded-xl">
-                          {img && <AvatarImage src={img} alt="" className="object-cover" />}
-                          <AvatarFallback className="rounded-xl text-xs font-semibold">{initials(e.targetName)}</AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="m-0 break-words text-sm font-semibold leading-tight">{e.title}</h3>
-                          <p className="m-0 break-words text-xs text-muted-foreground">em {e.targetName}</p>
-                        </div>
-                        {canRemove(e) && <Button variant="ghost" size="icon-sm" className="shrink-0 self-start text-muted-foreground hover:text-destructive" title="Remover" aria-label={`Remover ${e.title} de ${e.targetName}`} onClick={() => onRemove(e)}><Trash2 /></Button>}
-                      </div>
-                      {e.text && <p className="m-0 line-clamp-4 break-words text-xs leading-relaxed" title={e.text}>{e.text}</p>}
-                      <p className="m-0 mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        {e.duration && <span className="inline-flex items-center gap-1 font-medium text-foreground"><Hourglass className="size-3" /> {e.duration}</span>}
-                        <span>por {e.fromName}</span>
-                      </p>
-                    </li>
-                  );
-                })}
+              <ul className="m-0 mt-2 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {effects.map((e) => <EffectCard key={e.id} e={e} characters={characters} members={members} onRemove={canRemove(e) ? () => onRemove(e) : undefined} />)}
               </ul>
             ) : (
               <ul className="m-0 mt-2 flex flex-col gap-1.5 p-0">

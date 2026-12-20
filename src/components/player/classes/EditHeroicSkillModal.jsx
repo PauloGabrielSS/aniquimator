@@ -42,6 +42,7 @@ export default function EditHeroicSkillModal({
   classKey,
   masteredClasses = [],
   playtest = false,
+  tableClasses = [],
 }) {
   const { t } = useTranslate();
   const [onlyAvailable, setOnlyAvailable] = useState(true);
@@ -53,7 +54,7 @@ export default function EditHeroicSkillModal({
 
   // Playtest desligado ou livro fora da mesa: some da lista, menos o que a ficha já tem.
   const allowed = useBooks();
-  const catalog = useMemo(() => heroicSkills.filter((s) => s.name === heroic.name || ((playtest || s.book !== "playtest") && allowed(s.book))), [playtest, heroic.name, allowed]);
+  const catalog = useMemo(() => [...tableClasses.flatMap((c) => c.heroics.map((h) => ({ ...h, own: true, book: "table", classes: [c.name] }))), ...heroicSkills.filter((s) => s.name === heroic.name || ((playtest || s.book !== "playtest") && allowed(s.book)))], [tableClasses, playtest, heroic.name, allowed]);
 
   const options = useMemo(() => {
     const available = (s) => mastered.some((c) => isHeroicForClass(s, c)) || !s.classes.length;
@@ -72,16 +73,16 @@ export default function EditHeroicSkillModal({
       ? "Para qualquer personagem"
       : mastered.some((c) => needsClass(s, c))
       ? "De outras classes que você domina"
-      : heroicBooks[s.book];
+      : s.own ? "Desta mesa" : heroicBooks[s.book];
 
-  const selected = heroicSkills.find((s) => s.name === heroic.name) || null;
+  const selected = catalog.find((s) => s.name === heroic.name) || null;
 
   const pick = (skill) => {
     if (!skill) return;
     setHeroic({
       ...heroic,
       name: skill.name,
-      description: heroicFullDescription(skill, (c) => t(c)),
+      description: skill.own ? skill.description : heroicFullDescription(skill, (c) => t(c)),
     });
   };
 
@@ -126,7 +127,7 @@ export default function EditHeroicSkillModal({
                   {o.name}
                 </Typography>
                 <Typography variant="caption" color="text.secondary" component="div">
-                  {heroicRequirementText(o, (c) => t(c))} · {heroicBooks[o.book]}, p. {o.page}
+                  {o.own ? `Criado pelo mestre para ${o.classes[0]}` : <>{heroicRequirementText(o, (c) => t(c))} · {heroicBooks[o.book]}, p. {o.page}</>}
                 </Typography>
               </Box>
             </li>
@@ -141,7 +142,7 @@ export default function EditHeroicSkillModal({
         />
         {selected && (
           <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Chip size="small" label={`${heroicBooks[selected.book]}, p. ${selected.page}`} />
+            <Chip size="small" label={selected.own ? "Desta mesa" : `${heroicBooks[selected.book]}, p. ${selected.page}`} />
             {selected.classes.length > 0 &&
               !mastered.some((c) => needsClass(selected, c)) && (
                 <Chip size="small" color="warning" label="Requisito de classe não cumprido" />

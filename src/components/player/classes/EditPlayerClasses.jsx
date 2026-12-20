@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import {
@@ -20,12 +20,26 @@ import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
 import classList from "../../../libs/classes";
 import PlayerClassCard from "./PlayerClassCard";
+import { useGroupClasses } from "@local-db/classes";
+import { refreshSheetClass, toSheetClass } from "../../../libs/groupClasses";
 import ClassPicker from "./ClassPicker";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
 import { CircleCheck, GraduationCap, Plus, TriangleAlert, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useUploadJSON from "../../../hooks/useUploadJSON";
+
+/** O mestre mudou a classe depois que ela entrou nesta ficha. */
+function ClassUpdate({ cls, from, show, onUse }) {
+  const c = show && cls.groupClass && from.find((x) => x.id === cls.groupClass.id && x.updatedAt > (cls.groupClass.rev || 0));
+  if (!c) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm">
+      <span className="min-w-0 flex-1">O mestre mudou a classe <b>{c.name}</b>. Os níveis e os feitiços do personagem continuam.</span>
+      <UIButton type="button" size="sm" onClick={() => onUse(c)}>Atualizar</UIButton>
+    </div>
+  );
+}
 
 export default function EditPlayerClasses({
   player,
@@ -369,6 +383,9 @@ export default function EditPlayerClasses({
     setPlayer(updatedPlayer);
   };
 
+  // Classes que o mestre criou para as mesas deste personagem.
+  const published = useGroupClasses(player.groups);
+  const tableClasses = useMemo(() => (published || []).filter((c) => c.published), [published]);
   const { t } = useTranslate();
   const theme = useTheme();
   const secondary = theme.palette.secondary.main;
@@ -463,12 +480,16 @@ export default function EditPlayerClasses({
       <ClassPicker
         open={pickerOpen}
         playtest={!!player.playtest}
+        own={tableClasses}
         onOpenChange={setPickerOpen}
         owned={classes.map((c) => c.name.toLowerCase())}
         t={t}
         onPick={(cls) => {
           setPickerOpen(false);
-          if (cls.name === "Blank Class") {
+          if (cls.groupId) {
+            setPlayer((p) => ({ ...p, classes: [...(p.classes || []), toSheetClass(cls)] }));
+            updateMaxStats();
+          } else if (cls.name === "Blank Class") {
             setSelectedClass(cls);
             setDialogOpen(true);
           } else {
@@ -480,7 +501,12 @@ export default function EditPlayerClasses({
       {player.classes &&
         player.classes.map((cls, index) => (
           <React.Fragment key={index}>
+            <ClassUpdate cls={cls} from={tableClasses} show={isEditMode} onUse={(c) => {
+              setPlayer((p) => ({ ...p, classes: p.classes.map((x, i) => (i === index ? refreshSheetClass(x, c) : x)) }));
+              updateMaxStats();
+            }} />
             <PlayerClassCard
+              tableClasses={tableClasses}
               player={player}
               allClasses={player.classes}
               classItem={{ ...cls, name: cls.name }}

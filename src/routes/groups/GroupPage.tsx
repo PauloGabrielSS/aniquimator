@@ -16,6 +16,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  GraduationCap,
   PanelsTopLeft,
   Store,
   Plus,
@@ -90,6 +91,8 @@ import GroupLinks from "./GroupLinks";
 import GroupRules, { GroupBooks, TableRulesCard } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
+import { JoinRequests, JoinSettings } from "./JoinSettings";
+import GroupClasses from "./GroupClasses";
 import TableEffects from "./TableEffects";
 import EndSession from "./EndSession";
 import MasterPanel from "./MasterPanel";
@@ -534,8 +537,10 @@ export default function GroupPage() {
           </TabsTrigger>
           {(group.isOwner || tableHasPanel(table)) && <TabsTrigger value="table" className="gap-1.5"><PanelsTopLeft className="size-3.5" /> {group.isOwner ? "Painel" : "Mesa"}</TabsTrigger>}
           {(group.isOwner || openShops(table).length > 0) && <TabsTrigger value="shops" className="gap-1.5"><Store className="size-3.5" /> Lojas{table.shops.length > 0 && <span className="text-muted-foreground">{table.shops.length}</span>}</TabsTrigger>}
+          {(group.isOwner || (group as any).classesRev > 0) && <TabsTrigger value="classes" className="gap-1.5"><GraduationCap className="size-3.5" /> Classes</TabsTrigger>}
           <TabsTrigger value="members">
             Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
+            {((group as any).requests || []).length > 0 && <span aria-label={`${(group as any).requests.length} querem entrar`} className="ml-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">{(group as any).requests.length}</span>}
           </TabsTrigger>
           <TabsTrigger value="chat" className="gap-1.5">
             Chat
@@ -564,6 +569,8 @@ export default function GroupPage() {
         </TabsContent>
 
         <TabsContent value="shops" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
+
+        <TabsContent value="classes" className="pt-4"><GroupClasses group={group} characters={allChars} /></TabsContent>
 
         <TabsContent value="journal" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
@@ -600,6 +607,7 @@ export default function GroupPage() {
           <TableEffects
             effects={effects}
             characters={allChars}
+            members={group.members}
             canRemove={(e) => group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid}
             onRemove={(e) =>
               ask(`Remover “${e.title}”?`, `O efeito sai da ficha de ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`, async () => {
@@ -696,6 +704,7 @@ export default function GroupPage() {
         </TabsContent>
 
         <TabsContent value="members" className="space-y-6 pt-4">
+          <JoinRequests group={group} />
           <div className="divide-y rounded-2xl border bg-card">
             {group.members.map((m) => {
               const isMe = m.uid === user?.uid;
@@ -718,7 +727,7 @@ export default function GroupPage() {
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {m.email ? `${m.email} · ` : ""}
-                      {count} personagem{count === 1 ? "" : "s"}
+                      {count} {count === 1 ? "personagem" : "personagens"}
                       {!isMe && statusOf(m.uid) !== "online" && seenOf(m.uid) ? ` · visto por último ${seenOf(m.uid)}` : ""}
                     </p>
                   </div>
@@ -773,11 +782,12 @@ export default function GroupPage() {
 
           {group.isOwner && (
             <div className="grid gap-4 md:grid-cols-2">
+              <JoinSettings group={group} />
               <section className="space-y-3 rounded-2xl border bg-card p-4">
                 <div>
                   <h2 className="text-sm font-semibold">Link de convite</h2>
                   <p className="text-xs text-muted-foreground">
-                    Quem abrir o link (ou digitar o código) e fizer login entra como jogador.
+                    {{ password: "Quem abrir o link (ou digitar o código) entra como jogador ao acertar a senha.", approval: "Quem abrir o link (ou digitar o código) pode pedir para entrar, e você decide." }[(group as any).joinMode as string] || "Quem abrir o link (ou digitar o código) e fizer login entra como jogador."}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

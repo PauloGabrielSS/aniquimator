@@ -84,7 +84,7 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
-           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules,
+           g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.rules, g.classes_rev, g.join_mode,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
     ORDER BY lower(g.name), g.id`,
@@ -118,6 +118,13 @@ const SQL = {
     ) AS g(gid)
     WHERE d.collection = 'player-personal' AND NOT d.deleted
       AND g.gid IN (SELECT group_id FROM group_members WHERE uid = $1)`,
+
+  requestsOfMyGroups: `
+    SELECT r.group_id, r.uid, r.created_at, COALESCE(u.display_name, u.name) AS name, u.email,
+           CASE WHEN COALESCE(u.avatar, u.picture) LIKE 'data:%' THEN NULL ELSE COALESCE(u.avatar, u.picture) END AS picture
+    FROM group_requests r JOIN groups g ON g.id = r.group_id LEFT JOIN users u ON u.uid = r.uid
+    WHERE g.owner_uid = $1 AND NOT r.denied
+    ORDER BY r.created_at`,
 
   invitesOfMyGroups: `
     SELECT i.group_id, i.email, i.created_at
@@ -167,7 +174,7 @@ const SQL = {
       AND jsonb_typeof(data->'groups') = 'array' AND data->'groups' ? $2::text`,
 
   byCode: `
-    SELECT g.id, g.name, g.description, g.theme, COALESCE(u.display_name, u.name) AS owner_name,
+    SELECT g.id, g.name, g.description, g.theme, g.join_mode, COALESCE(u.display_name, u.name) AS owner_name,
            (SELECT count(*) FROM group_members m WHERE m.group_id = g.id)::int AS members
     FROM groups g LEFT JOIN users u ON u.uid = g.owner_uid
     WHERE g.invite_code = $1`,
@@ -246,6 +253,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
         q(SQL.invitesOfMyGroups, [uid]),
         q(SQL.rosterOfMyGroups, [uid]),
       ]);
+      // Só quem mestra um grupo com autorização tem pedidos para ver.
+      const requests = groups.some((g) => g.owner_uid === uid && g.join_mode === "approval") ? (await q(SQL.requestsOfMyGroups, [uid])).rows : [];
       return groups.map((g) => {
         const isOwner = g.owner_uid === uid;
         return limitForPlayer({
@@ -258,6 +267,10 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           isOwner,
           // Só o mestre vê o código e os e-mails (para gerenciar convites).
           inviteCode: isOwner ? g.invite_code : null,
+          joinMode: isOwner ? g.join_mode || "link" : undefined,
+          requests: isOwner
+            ? requests.filter((r) => r.group_id === g.id).map((r) => ({ uid: r.uid, name: r.name || (r.email ? r.email.split("@")[0] : "Jogador"), email: r.email || undefined, picture: r.picture || undefined, at: Number(r.created_at) }))
+            : undefined,
           // Imagens enviadas (base64) viram um link curto com cache (/api/img/...).
           image: g.image_hash ? imgPath("group", g.id, g.image_hash) : g.image || null,
           // O link do webhook é segredo: só o mestre vê; os outros só sabem se está ligado.
@@ -270,6 +283,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
           hideStatuses: !!g.hide_statuses,
           features: fullFeatures(g.features),
           rules: fullRules(g.rules),
+          // Classes da mesa: só a versão; a lista vem de /classes quando o site precisa.
+          classesRev: Number(g.classes_rev) || 0,
           // Última vez que o mestre marcou fim da cena, descanso e fim da sessão.
           moments: g.moments || {},
           links: Array.isArray(g.links) ? g.links : [],
@@ -344,6 +359,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
             theme: r.theme,
             ownerName: r.owner_name || "Mestre",
             members: Number(r.members),
+            join: r.join_mode || "link",
           }
         : null;
     },
@@ -398,9 +414,47 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
 
     async join(groupId, uid) {
       const { rows } = await q(SQL.addMember, [groupId, uid, "player", now()]);
+      await q(`DELETE FROM group_requests WHERE group_id = $1 AND uid = $2`, [groupId, uid]);
       if (rows.length) await touch(groupId);
       return rows.length > 0;
     },
+
+    /** Forma de entrar pelo link. Sem autorização, os pedidos abertos deixam de valer. */
+    async setJoin(groupId, mode, pass = null) {
+      await q(`UPDATE groups SET join_mode = $2, join_pass = $3, updated_at = $4 WHERE id = $1`, [groupId, mode, mode === "password" ? pass : null, now()]);
+      if (mode !== "approval") await q(`DELETE FROM group_requests WHERE group_id = $1`, [groupId]);
+    },
+    async joinPass(groupId) {
+      const { rows } = await q(`SELECT join_pass FROM groups WHERE id = $1`, [groupId]);
+      return rows[0]?.join_pass || null;
+    },
+    /** "pending", "denied" ou null. */
+    async requestState(groupId, uid) {
+      const { rows } = await q(`SELECT denied FROM group_requests WHERE group_id = $1 AND uid = $2`, [groupId, uid]);
+      return rows[0] ? (rows[0].denied ? "denied" : "pending") : null;
+    },
+    /** false = há pedidos demais esperando. */
+    async ask(groupId, uid) {
+      const { rows } = await q(
+        `INSERT INTO group_requests (group_id, uid, created_at) SELECT $1, $2, $3
+         WHERE (SELECT count(*) FROM group_requests WHERE group_id = $1 AND NOT denied) < ${LIMITS.invites}
+         ON CONFLICT (group_id, uid) DO NOTHING RETURNING uid`,
+        [groupId, uid, now()]
+      );
+      if (rows.length) await touch(groupId);
+      return rows.length > 0;
+    },
+    async cancelAsk(groupId, uid) {
+      const { rows } = await q(`DELETE FROM group_requests WHERE group_id = $1 AND uid = $2 AND NOT denied RETURNING uid`, [groupId, uid]);
+      if (rows.length) await touch(groupId);
+    },
+    /** A recusa fica guardada: a pessoa só pede de novo com um código novo. */
+    async denyAsk(groupId, uid) {
+      const { rows } = await q(`UPDATE group_requests SET denied = true WHERE group_id = $1 AND uid = $2 AND NOT denied RETURNING uid`, [groupId, uid]);
+      if (rows.length) await touch(groupId);
+      return rows.length > 0;
+    },
+    clearDenied: (groupId) => q(`DELETE FROM group_requests WHERE group_id = $1 AND denied`, [groupId]),
 
     async removeMember(groupId, uid) {
       const { rows } = await q(SQL.removeMember, [groupId, uid]);

@@ -13,7 +13,8 @@ Grupos só existem no modo nuvem. O servidor está em [`server/src/groups.js`](.
 | Forma | Como funciona |
 |---|---|
 | Código / link | `invite_code` de 8 caracteres (mostrado como `ABCD-EF23`). O link é `/#/join/<código>`. O mestre pode gerar um código novo, o que invalida o antigo |
-| E-mail | Se já existe conta com o e-mail, a pessoa entra direto. Senão, fica um convite em `group_invites`, aceito automaticamente no primeiro login com aquele e-mail |
+| O que o link exige | O mestre escolhe em Membros (`groups.join_mode`): `link` (entra na hora), `password` (senha, guardada só como resumo scrypt em `join_pass`; 5 erros bloqueiam a pessoa por 10 min, em memória) ou `approval` (pedido em `group_requests`, que o mestre aprova ou recusa). A recusa vale até ele gerar um código novo. Código em [`join.js`](../server/src/join.js) |
+| E-mail | Sempre direto, sem senha nem pedido. Se já existe conta com o e-mail, a pessoa entra direto. Senão, fica um convite em `group_invites`, aceito automaticamente no primeiro login com aquele e-mail |
 
 Limites: 30 grupos criados por pessoa, 40 membros e 40 convites pendentes por grupo.
 
@@ -108,6 +109,14 @@ O que existe fora do combate. Na página do grupo, a aba se chama **Painel** par
 - **Próxima sessão:** data, recado e presença (`yes`, `maybe`, `no`), no alto da página do grupo ([`NextSession.jsx`](../src/components/table/NextSession.jsx)). Mudar a data apaga as respostas; mudar só o recado, não.
 - **Em qualquer tela:** [`TableLive.tsx`](../src/components/table/TableLive.tsx) abre o item, avisa dos relógios e põe um botão no topo enquanto houver algo na mesa.
 - **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`; a loja e a próxima sessão dividem `groups.table_extra`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
+
+## Classes da mesa
+
+O mestre cria classes que só existem neste grupo, na aba Classes ([`GroupClasses.jsx`](../src/routes/groups/GroupClasses.jsx), [`ClassEditor.jsx`](../src/routes/groups/ClassEditor.jsx)): em branco, a partir de uma classe dos livros ou de uma que está numa ficha do grupo. Ficam em `group_classes` (até 20), como rascunho ou publicadas; os jogadores só recebem as publicadas.
+
+- `/api/groups` leva só `classesRev`; a lista vem de `/api/groups/:id/classes` quando alguma tela precisa ([`local-db/classes.js`](../src/local-db/classes.js)).
+- Na ficha, a classe entra como **cópia** (`isHomebrew: true`, com `look` e `groupClass: { groupId, id, rev }`). Se o mestre muda o conteúdo, a ficha oferece atualizar, mantendo níveis, feitiços, poder heroico e a escolha de PV ou PM (`refreshSheetClass` em [`libs/groupClasses.js`](../src/libs/groupClasses.js)). Recolher ou excluir não mexe em quem já tem.
+- Os poderes heroicos da classe aparecem na escolha da Habilidade Heroica enquanto ela estiver publicada.
 
 ## Teste em grupo
 

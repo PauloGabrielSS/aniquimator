@@ -85,7 +85,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
               <li key={`${c.name}-${i}`} className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
-                    <ClassBadge name={c.name} size="sm" mastered={mastered} />
+                    <ClassBadge name={c.name} look={c.look} size="sm" mastered={mastered} />
                     <span className="break-words sm:truncate text-sm font-semibold">{t(c.name)}</span>
                   </span>
                   {mastered ? (
