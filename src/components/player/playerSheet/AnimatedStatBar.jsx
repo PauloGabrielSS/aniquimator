@@ -1,4 +1,4 @@
-import { vitalFill } from "@/lib/vitalIcon";
+import VitalIcon, { isVital } from "@/components/shell/VitalIcon";
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -131,7 +131,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
   if (compact) {
     return (
       <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined}>
-        {Icon && <Icon className={cn("size-3 shrink-0", low && low.icon)} style={{ color }} {...vitalFill(Icon, color)} />}
+        {isVital(kind) ? <VitalIcon kind={kind} value={value} max={max} color={color} className={cn("size-3", low && low.icon)} /> : Icon && <Icon className={cn("size-3 shrink-0", low && low.icon)} style={{ color }} />}
         <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-8 sm:flex-1">{bar("h-1 sm:h-1.5")}</div>
         <span className="relative shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
           {display}
@@ -146,7 +146,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     <div className={cn("relative", className)} data-slot="stat-bar" data-low={lowState || undefined}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground">
-          {Icon && <Icon className={cn("size-3.5", low && low.icon)} style={{ color }} {...vitalFill(Icon, color)} />}
+          {isVital(kind) ? <VitalIcon kind={kind} value={value} max={max} color={color} className={cn("size-3.5", low && low.icon)} /> : Icon && <Icon className={cn("size-3.5", low && low.icon)} style={{ color }} />}
           {label}
           <AnimatePresence>
             {low && (

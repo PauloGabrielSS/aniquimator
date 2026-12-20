@@ -1,4 +1,4 @@
-import { vitalFill } from "@/lib/vitalIcon";
+import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -144,9 +144,9 @@ function Ally({ m, c, onOpen, turn, i }) {
       </div>
       {v && (
         <div className="flex flex-col gap-1">
-          {VITALS.filter(([k]) => v[k]).map(([k, label, Icon, color]) => (
+          {VITALS.filter(([k]) => v[k]).map(([k, label, , color]) => (
             <div key={k} className="flex items-center gap-1.5 text-xs" title={label}>
-              <Icon className="size-3.5 shrink-0" style={{ color }} {...vitalFill(Icon, color)} />
+              <VitalIcon kind={k} value={v[k][0]} max={v[k][1]} color={color} className="size-3.5" />
               <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                 <TrailFill pct={(v[k][0] / v[k][1]) * 100} color={color} />
               </span>
