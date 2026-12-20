@@ -1,6 +1,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
+import { playSfx } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
 type Kind = "info" | "success" | "error";
@@ -90,6 +91,7 @@ export function toast(text: string, kind: Kind = "info", ms = readingTime(text, 
     start(same.id, ms);
     return;
   }
+  if (kind !== "info") playSfx(kind === "error" ? "error" : "notice");
   const id = nextId++;
   // Sem espaço, sai primeiro o mais antigo sem botão, para não perder um "Desfazer".
   if (items.length >= MAX) dismiss((items.find((t) => !t.action) ?? items[0]).id);

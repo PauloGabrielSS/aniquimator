@@ -619,9 +619,9 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const accessory = equipped.find((e) => e.kind === "accessory");
 
   const toggle = (entry) => {
-    playSfx("equip");
     const { kind, index, item } = entry;
     const want = !item.isEquipped;
+    playSfx(want ? "equip" : "stow");
     const swapped = [];
     setPlayer((p) => {
       const next = { ...p };

@@ -1,3 +1,4 @@
+import { playSfx } from "@/lib/sfx";
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
@@ -23,6 +24,7 @@ export default function MainMenu() {
     const show = () => {
       back.current = document.activeElement as HTMLElement | null;
       setOpen(true);
+      playSfx("tap");
     };
     listeners.add(show);
     return () => void listeners.delete(show);

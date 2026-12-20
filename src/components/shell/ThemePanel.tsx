@@ -15,7 +15,7 @@ import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { useLiveColor } from "./useLiveColor";
 import { revealTheme } from "./revealTheme";
-import { HAS_YODGUARD, playSfx, setSfxOn, setSfxVolume, useSfxOn, useSfxVolume, volumeLocked } from "@/lib/sfx";
+import { playSfx, setSfxOn, setSfxVolume, setUiSfxOn, useSfxOn, useSfxVolume, useUiSfxOn, volumeLocked } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
@@ -469,6 +469,7 @@ function MotionPicker() {
 
 function SoundSwitch() {
   const on = useSfxOn();
+  const uiOn = useUiSfxOn();
   const volume = useSfxVolume();
   const [locked] = React.useState(volumeLocked);
   return (
@@ -476,7 +477,7 @@ function SoundSwitch() {
       <label className="flex items-start justify-between gap-3">
         <span className="space-y-0.5">
           <span className="block text-sm font-medium">Efeitos sonoros</span>
-          <span className="block text-xs text-muted-foreground">{HAS_YODGUARD ? "Poções, cartas, plantas, moedas, críticos, crise e outros momentos." : "Poções, cartas do Carteador e plantas do Floralista."}</span>
+          <span className="block text-xs text-muted-foreground">Moedas, itens, poções, cartas, nível, críticos, crise e outros momentos.</span>
         </span>
         <Switch
           checked={on}
@@ -509,6 +510,21 @@ function SoundSwitch() {
             <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums">{volume}%</span>
           </div>
         ))}
+      {on && (
+        <label className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
+          <span>
+            <span className="block text-xs font-medium">Sons da interface</span>
+            <span className="block text-[11px] text-muted-foreground">Ao trocar de seção, nos avisos e nos erros.</span>
+          </span>
+          <Switch
+            checked={uiOn}
+            onCheckedChange={(v) => {
+              setUiSfxOn(v);
+              playSfx("notice");
+            }}
+          />
+        </label>
+      )}
     </div>
   );
 }

@@ -75,6 +75,7 @@ import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
 import PlayerSkills from "../../components/player/playerSheet/PlayerSkills";
+import { playSfx } from "@/lib/sfx";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
 import { useTranslate } from "../../translation/translate";
 import { styled } from "@mui/system";
@@ -322,6 +323,7 @@ export default function PlayerEdit() {
   };
 
   const handleTabChange = (event, newTab) => {
+    if (newTab !== openTab) playSfx("tap");
     if (newTab !== openTab && window.scrollY > 90) window.scrollTo({ top: 0, behavior: "smooth" });
     setOpenTab(newTab);
     updateMaxStats();
