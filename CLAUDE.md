@@ -84,6 +84,7 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 
 - Duração dos efeitos: `server/src/moments.js` ↔ `src/libs/moments.js`.
 - Funções do grupo: `server/src/features.js` (`FEATURE_DEFAULTS`) ↔ `src/routes/groups/GroupFeatures.tsx`.
+- Link do Spotify: `server/src/spotify.js` ↔ começo de `src/libs/spotify.js`.
 - Regras opcionais da mesa: `server/src/rules.js` (`RULE_DEFAULTS`) ↔ `src/libs/tableRules.js`.
 - Campos da ficha lidos pelo servidor (`groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `classes[].spells`): alimentam `charstate.js` e o roster em `groups.js`.
 - Combate da mesa: o que sai para os jogadores é montado por `src/libs/liveBattle.js` e conferido campo a campo por `cleanBattle` em `server/src/battles.js`.

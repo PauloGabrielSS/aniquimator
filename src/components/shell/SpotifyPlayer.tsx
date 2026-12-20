@@ -1,8 +1,9 @@
 import * as React from "react";
 import { FaSpotify } from "react-icons/fa";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import InfoTip from "./InfoTip";
 
 /*
  * Regras do Spotify (developer.spotify.com/documentation/embeds/terms e /design):
@@ -32,12 +33,28 @@ export const useSpotify = () => React.useSyncExternalStore(subscribe, () => now)
 
 const SMALL = 80; // alturas que o Spotify oferece
 const TALL = 352;
+const WIDTH = 280; // largura mínima deles: menos que isso corta o player
 const NARROW = 700; // abaixo disto, o player ocupa a largura e os avisos da direita também sobem
+const OPEN_MS = 250; // só passar por cima não abre
+const CLOSE_MS = 500;
 
 export default function SpotifyPlayer() {
   const item = useSpotify();
-  const [tall, setTall] = React.useState(false);
+  const [pinned, setPinned] = React.useState(false); // lista aberta pelo botão
+  const [hover, setHover] = React.useState(false);
+  const timer = React.useRef(0);
   const ref = React.useRef<HTMLElement | null>(null);
+  const tall = pinned || hover;
+  const point = (on: boolean) => (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return; // no toque, quem abre é o botão
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setHover(on), on ? OPEN_MS : CLOSE_MS);
+  };
+  React.useEffect(() => {
+    setPinned(false);
+    setHover(false);
+    return () => window.clearTimeout(timer.current);
+  }, [item?.id]);
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
@@ -62,24 +79,32 @@ export default function SpotifyPlayer() {
   return (
     <section
       ref={ref}
-      aria-label="Música da mesa"
+      aria-label="Player de música"
       data-slot="spotify-player"
+      onPointerEnter={point(true)}
+      onPointerLeave={point(false)}
       style={{ bottom: "calc(0.5rem + var(--aniq-dock-left-h, 0px))" }}
-      className="tw fixed left-2 z-[1095] flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-1 rounded-2xl border bg-card p-1.5 text-card-foreground shadow-lg"
+      className="tw fixed left-2 z-[1095] flex items-start gap-0.5 rounded-2xl border bg-card p-1 text-card-foreground shadow-lg"
     >
-      <div className="flex items-center gap-1 pl-1.5">
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">Música da mesa</span>
-        <Button size="icon-sm" variant="ghost" aria-expanded={tall} aria-label={tall ? "Mostrar só o player" : "Mostrar a lista de músicas"} onClick={() => setTall(!tall)}>{tall ? <ChevronDown /> : <ChevronUp />}</Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Fechar a música" onClick={() => openSpotify(null)}><X /></Button>
-      </div>
       <iframe
         key={item.id}
         title="Player do Spotify"
         src={`https://open.spotify.com/embed/${item.type}/${encodeURIComponent(item.id)}`}
+        width={WIDTH}
         height={tall ? TALL : SMALL}
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-        className="w-full rounded-xl border-0"
+        className="rounded-xl border-0"
       />
+      {/* Ao lado, e não por cima: cobrir o player vai contra as regras deles. */}
+      <div className="flex flex-col">
+        <Button size="icon-sm" variant="ghost" className="size-[26px]" aria-label="Fechar o player" title="Fechar" onClick={() => openSpotify(null)}><X /></Button>
+        <Button size="icon-sm" variant="ghost" className="size-[26px]" aria-pressed={pinned} aria-label={pinned ? "Diminuir o player" : "Manter a lista de músicas aberta"} title={pinned ? "Diminuir" : "Manter aberto"} onClick={() => (setPinned(!pinned), setHover(false))}>{pinned ? <ChevronDown /> : <ChevronUp />}</Button>
+        <InfoTip label="Volume e conta" align="start" className="size-[26px] rounded-md">
+          <p className="m-0 text-muted-foreground"><b className="text-foreground">Volume:</b> o Spotify não deixa outros sites mudarem o volume do player. Use o do aparelho (no Windows, o Misturador de volume separa o navegador do resto) ou ouça pelo aplicativo deles, que tem controle próprio.</p>
+          <p className="m-0 text-muted-foreground"><b className="text-foreground">Só toca um trecho?</b> Entre em open.spotify.com neste navegador e aperte o play aqui de novo. Se o navegador perguntar, permita que o Spotify use os cookies dele: assim a conta continua conectada.</p>
+          <Button asChild size="sm" variant="outline" className="self-start"><a href={spotifyLink(item)} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink /> Abrir no Spotify</a></Button>
+        </InfoTip>
+      </div>
     </section>
   );
 }

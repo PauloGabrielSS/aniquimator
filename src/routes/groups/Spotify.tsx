@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ExternalLink, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import SpotifyField from "@/components/shell/SpotifyField";
 import { toast } from "@/components/shell/toast";
 import { openSpotify, SpotifyIcon, spotifyLink, useSpotify, type SpotifyItem } from "@/components/shell/SpotifyPlayer";
 import { updateGroup } from "@local-db/groups";
@@ -29,37 +29,10 @@ export function SpotifyCard({ group }: { group: any }) {
 
 /** O mestre cola o link da playlist (aba Ajustes). */
 export function SpotifyForm({ group }: { group: any }) {
-  const s = group.spotify as SpotifyItem | null;
-  const saved = s ? spotifyLink(s) : "";
-  const [url, setUrl] = React.useState(saved);
-  const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => setUrl(saved), [saved]);
-  const save = async (value: { url: string } | null) => {
-    setBusy(true);
-    try {
-      const g: any = await updateGroup(group.id, { spotify: value } as any);
-      if (value && !g?.spotify) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
-      toast.success(value ? "Playlist ligada ao grupo" : "Playlist removida do grupo");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  const save = async (url: string | null) => {
+    const g: any = await updateGroup(group.id, { spotify: url ? { url } : null } as any);
+    if (url && !g?.spotify) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
+    toast.success(url ? "Playlist ligada ao grupo" : "Playlist removida do grupo");
   };
-  return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save({ url: url.trim() });
-      }}
-    >
-      <p className="m-0 text-xs text-muted-foreground">Cole o link de uma playlist ou de um álbum, e a mesa ganha um player na aba Mesa. No Spotify: ⋯ → Compartilhar → Copiar link da playlist. Ela precisa ser pública.</p>
-      <div className="flex flex-wrap gap-2">
-        <Input value={url} inputMode="url" autoComplete="off" maxLength={1000} aria-label="Link da playlist no Spotify" placeholder="https://open.spotify.com/playlist/…" className="min-w-48 flex-1" onChange={(e) => setUrl(e.target.value)} />
-        <Button type="submit" disabled={busy || !url.trim() || url.trim() === saved}>{busy ? "Salvando…" : s ? "Atualizar" : "Ligar playlist"}</Button>
-        {s && <Button type="button" variant="ghost" disabled={busy} onClick={() => save(null)}>Remover</Button>}
-      </div>
-    </form>
-  );
+  return <SpotifyField item={group.spotify} onSave={save} hint="Cole o link de uma playlist ou de um álbum, e a mesa ganha um player na aba Mesa." />;
 }

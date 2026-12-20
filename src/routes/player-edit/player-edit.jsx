@@ -41,6 +41,9 @@ import EditPlayerNotes from "../../components/player/informations/EditPlayerNote
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import RuleGate from "../../components/player/RuleGate";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
+import { openSpotify, SpotifyIcon, useSpotify } from "@/components/shell/SpotifyPlayer";
+import { savedSpotify } from "../../libs/spotify";
+import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
 import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
 import EditPlayerSettings from "../../components/player/informations/EditPlayerSettings";
 import EditPlayerAffinities from "../../components/player/stats/EditPlayerAffinities";
@@ -154,6 +157,7 @@ export default function PlayerEdit() {
   const [showScrollTop, setShowScrollTop] = useState(true);
   const [playerTemp, setPlayerTemp] = useState(player);
   useCharacterTheme(playerTemp);
+  const playing = useSpotify();
   const [openTab, setOpenTab] = useState(() => getCharTabSection(`pc:${params.playerId}`));
   // Cada ficha aberta vira uma aba no topo e lembra a seção em que estava.
   useEffect(() => {
@@ -519,6 +523,11 @@ export default function PlayerEdit() {
         <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
           {(canEdit || isMaster) && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />}
           {isOwner && !simulation && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
+          {savedSpotify(playerTemp?.spotify) && (
+            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.spotify.id} onClick={() => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify))} title="Abrir ou fechar o player da playlist deste personagem">
+              <SpotifyIcon /> Música
+            </UiButton>
+          )}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
           </UiButton>
@@ -655,6 +664,12 @@ export default function PlayerEdit() {
           <div style={{ height: 12 }} />
           <RuleGate rule="zeroPower" player={playerTemp} inUse={!!playerTemp.zeroPower}><EditZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
           <RuleGate rule="camp" player={playerTemp} inUse={!!playerTemp.camp?.picks}><EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+          {canEdit && (
+            <>
+              <EditPlayerMusic player={playerTemp} setPlayer={setPlayerTemp} />
+              <div style={{ height: 12 }} />
+            </>
+          )}
           <EditPlayerAppearance
             player={playerTemp}
             setPlayer={setPlayerTemp}

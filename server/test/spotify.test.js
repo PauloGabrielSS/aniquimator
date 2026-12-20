@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { cleanSpotify, spotifyItem } from "../src/spotify.js";
 
 const id = "37i9dQZF1DX0XUsuxWHRQd";
@@ -15,4 +16,10 @@ test("recusa o que não é playlist do Spotify", () => {
   assert.throws(() => cleanSpotify({ url: `https://open.spotify.com/track/${id}` }), /playlist ou de um álbum/);
   assert.throws(() => cleanSpotify({ url: "https://spotify.link/AbC" }), /link curto/);
   assert.throws(() => cleanSpotify({ url: "https://youtube.com/x" }), /Cole o link/);
+});
+
+test("a cópia do site é igual à do servidor", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const ours = read("../src/spotify.js");
+  assert.ok(read("../../src/libs/spotify.js").includes(ours.slice(ours.indexOf("const ID"))));
 });

@@ -1,5 +1,5 @@
 // Playlist da mesa no Spotify. Guardamos só o tipo e o id: o endereço é sempre
-// montado por nós, então nada além do Spotify entra no player.
+// montado por nós, então nada além do Spotify entra no player. Cópia em src/libs/spotify.js.
 
 const ID = /^[A-Za-z0-9]{22}$/;
 const KINDS = ["playlist", "album"];
