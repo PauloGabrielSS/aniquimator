@@ -19,14 +19,10 @@ import {
   type PersonalPaletteId,
 } from "./theme/palettes";
 import { safeBackground } from "./theme/safeBackground";
-import { cssVars, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
+import { isStyle, styleOf, type ThemeStyle } from "./theme/styles";
+import { cssVars, mix, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
-/** Tema visual: só acrescenta detalhes (texturas, títulos), não muda as cores. */
-export type ThemeStyle = "default" | "blotch" | "arcano" | "masmorra" | "celeste" | "draconico" | "tapecaria" | "cartas" | "runico" | "mare" | "floresta" | "nevasca" | "engrenagens" | "circuito" | "cristais" | "brasas";
-// Blotch está desativado por enquanto (o CSS continua no projeto para voltar depois).
-export const THEME_STYLES: ThemeStyle[] = ["default", "arcano", "masmorra", "celeste", "draconico", "tapecaria", "cartas", "runico", "mare", "floresta", "nevasca", "engrenagens", "circuito", "cristais", "brasas"];
-
 interface ThemeContextProps {
   /** Paleta escolhida pela pessoa. */
   palette: PersonalPaletteId;
@@ -136,7 +132,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => {
     const saved = read("aniq.style");
-    return (THEME_STYLES as string[]).includes(saved || "") ? (saved as ThemeStyle) : "default";
+    return isStyle(saved) ? saved : "default";
   });
   const [prefersDark, setPrefersDark] = useState<boolean>(systemDark);
   const [groupPalette, setGroupPalette] = useState<PaletteId | null>(null);
@@ -182,6 +178,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   useLayoutEffect(() => {
     document.documentElement.dataset.style = themeStyle;
+    document.documentElement.dataset.styleKind = styleOf(themeStyle).kind;
   }, [themeStyle]);
 
   const setFollowGroupThemes = useCallback((v: boolean) => {
@@ -209,6 +206,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setCustomBackground(customBg);
     const t = tokens(activePalette, isDarkMode, isBlack);
     for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
+    // Sobre uma cena animada, o texto secundário precisa de mais contraste.
+    if (styleOf(themeStyle).kind === "animated") root.style.setProperty("--muted-foreground", mix(t.mutedForeground, t.foreground, 0.4));
     root.classList.toggle("dark", isDarkMode);
     root.classList.toggle("black", isBlack);
     root.style.colorScheme = isDarkMode ? "dark" : "light";
@@ -219,7 +218,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", t.background);
-  }, [activePalette, isDarkMode, isBlack, customColor, customBg]);
+  }, [activePalette, isDarkMode, isBlack, customColor, customBg, themeStyle]);
 
   const value = useMemo<ThemeContextProps>(
     () => ({

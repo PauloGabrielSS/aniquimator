@@ -685,6 +685,23 @@ html:is([data-style="arcano"], [data-style="masmorra"], [data-style="celeste"], 
   opacity: 0.3;
 }
 
+/* Temas animados (theme/scenes.ts): a cena fica atrás de tudo, e os títulos dos cards ganham um brilho da paleta. */
+.aq-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media print { .aq-scene { display: none; } }
+html[data-style-kind="animated"]
+  :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"])
+  > header,
+html[data-style-kind="animated"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first-child {
+  background-image: linear-gradient(to left, color-mix(in oklab, var(--primary) 20%, transparent), transparent 75%) !important;
+}
+
 /* Theme Toggler: o tema novo aparece por um círculo (animado em revealTheme.ts). */
 ::view-transition-old(root),
 ::view-transition-new(root) {

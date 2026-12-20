@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion } from "motion/react";
-import { Check, ChevronDown, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sun } from "lucide-react";
+import { Check, ChevronDown, ImageIcon, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sparkles, Sun } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { PALETTES, getPalette, type PaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
-import { useThemeContext, type ThemeMode, type ThemeStyle } from "@/ThemeContext";
+import { useThemeContext, type ThemeMode } from "@/ThemeContext";
+import { STYLES, styleOf, type StyleKind } from "@/theme/styles";
+import { Scene } from "./ThemeScene";
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { revealTheme } from "./revealTheme";
 import { playSfx, setSfxOn, useSfxOn } from "@/lib/sfx";
-import { setMotionPref, systemReduces, useMotionPref, type MotionLevel } from "@/lib/motionPref";
+import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "light", label: "Claro", hint: "Fundo claro", icon: Sun },
@@ -100,27 +102,18 @@ function ModeSwitch() {
   );
 }
 
+const KINDS: { id: StyleKind; label: string; icon: React.ElementType }[] = [
+  { id: "static", label: "Estáticos", icon: ImageIcon },
+  { id: "animated", label: "Animados", icon: Sparkles },
+];
+
 /** Escolha do tema visual (detalhes), independente das cores. */
 function StylePicker() {
   const { themeStyle, setThemeStyle } = useThemeContext();
   const [open, setOpen] = React.useState(false);
-  const options: { id: ThemeStyle; name: string; hint: string }[] = [
-    { id: "default", name: "Padrão", hint: "Limpo, sem textura" },
-    { id: "arcano", name: "Arcano", hint: "Colmeia e losangos" },
-    { id: "masmorra", name: "Masmorra", hint: "Pedras e tijolos" },
-    { id: "celeste", name: "Celeste", hint: "Estrelas e constelações" },
-    { id: "draconico", name: "Dracônico", hint: "Escamas sobrepostas" },
-    { id: "tapecaria", name: "Tapeçaria", hint: "Losangos costurados" },
-    { id: "cartas", name: "Cartas", hint: "Naipes de baralho" },
-    { id: "runico", name: "Rúnico", hint: "Runas entalhadas" },
-    { id: "mare", name: "Maré", hint: "Ondas do mar" },
-    { id: "floresta", name: "Floresta", hint: "Folhas e ramos" },
-    { id: "nevasca", name: "Nevasca", hint: "Flocos de neve" },
-    { id: "engrenagens", name: "Engrenagens", hint: "Máquinas e latão" },
-    { id: "circuito", name: "Circuito", hint: "Trilhas de energia" },
-    { id: "cristais", name: "Cristais", hint: "Gemas lapidadas" },
-    { id: "brasas", name: "Brasas", hint: "Chamas e fagulhas" },
-  ];
+  const current = styleOf(themeStyle);
+  const [kind, setKind] = React.useState(current.kind);
+  const calm = useReducedMotion();
   // Mesmos desenhos do CSS (máscaras), para a prévia seguir o tema.
   const preview: Record<string, { bg: string; size: string; head: string; headSize: string }> = {
     arcano: {
@@ -213,12 +206,27 @@ function StylePicker() {
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
         <Palette className="size-4 text-muted-foreground" />
         <span className="flex-1 text-sm font-medium">Tema</span>
-        <span className="text-xs text-muted-foreground">{options.find((o) => o.id === themeStyle)?.name}</span>
+        <span className="text-xs text-muted-foreground">{current.name}</span>
         <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-      <div className="grid grid-cols-3 gap-2 border-t p-3">
-        {options.map((o) => {
+      <div className="space-y-3 border-t p-3">
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo de tema">
+        {KINDS.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            aria-pressed={kind === k.id}
+            onClick={() => setKind(k.id)}
+            className={cn("flex min-h-8 items-center justify-center gap-1.5 rounded-md px-1 text-xs font-medium transition-colors", kind === k.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          >
+            <k.icon className="size-3.5" /> {k.label}
+          </button>
+        ))}
+      </div>
+      {kind === "animated" && calm && <p className="m-0 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, mais abaixo.</p>}
+      <div className="grid grid-cols-3 gap-2">
+        {STYLES.filter((o) => o.kind === kind).map((o) => {
           const on = themeStyle === o.id;
           return (
             <button
@@ -227,18 +235,19 @@ function StylePicker() {
               aria-pressed={on}
               onClick={() => setThemeStyle(o.id)}
               className={cn(
-                "overflow-hidden rounded-lg border text-left transition-colors",
+                "flex flex-col overflow-hidden rounded-lg border text-left transition-colors",
                 on ? "border-primary ring-2 ring-primary/30" : "hover:border-foreground/30"
               )}
             >
-              <span className="relative block h-12 overflow-hidden bg-muted">
+              <span className="relative block h-12 w-full shrink-0 overflow-hidden bg-muted">
+                {o.kind === "animated" && <Scene id={o.id} zoom={0.3} fps={20} className="absolute inset-0 size-full" />}
                 {preview[o.id] && (
                   <span
                     className="absolute inset-0 bg-foreground opacity-[0.16]"
                     style={{ WebkitMaskImage: preview[o.id].bg, maskImage: preview[o.id].bg, WebkitMaskSize: preview[o.id].size, maskSize: preview[o.id].size }}
                   />
                 )}
-                <span className="absolute inset-x-2 bottom-2 flex h-5 items-center overflow-hidden rounded-md border bg-card px-1.5">
+                {o.kind === "static" && <span className="absolute inset-x-2 bottom-2 flex h-5 items-center overflow-hidden rounded-md border bg-card px-1.5">
                   {preview[o.id] && (
                     <span
                       className="absolute inset-0 bg-primary opacity-40"
@@ -246,18 +255,19 @@ function StylePicker() {
                     />
                   )}
                   <span className="relative h-1.5 w-10 rounded-full bg-primary/60" />
-                </span>
+                </span>}
               </span>
-              <span className="block px-2 py-1.5">
-                <span className="flex items-center justify-between text-xs font-semibold">
+              <span className="block w-full px-1.5 py-1.5">
+                <span className="flex items-center justify-between text-[11px] font-semibold">
                   {o.name}
-                  {on && <Check className="size-3.5 text-primary" />}
+                  {on && <Check className="size-3 shrink-0 text-primary" />}
                 </span>
                 <span className="block text-[10px] text-muted-foreground">{o.hint}</span>
               </span>
             </button>
           );
         })}
+      </div>
       </div>
       )}
     </div>

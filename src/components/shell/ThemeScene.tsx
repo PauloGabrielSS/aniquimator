@@ -1,0 +1,37 @@
+import * as React from "react";
+import { createPortal } from "react-dom";
+import { useThemeContext } from "@/ThemeContext";
+import { useReducedMotion } from "@/lib/motionPref";
+import { styleOf } from "@/theme/styles";
+
+/** Um tema animado num canvas. Com as animações suaves ou desligadas, fica parado. */
+export function Scene({ id, className, zoom, fps }: { id: string; className?: string; zoom?: number; fps?: number }) {
+  const ref = React.useRef<HTMLCanvasElement>(null);
+  const still = useReducedMotion();
+  const { activePalette, isDarkMode, isBlack, customColor, customBg } = useThemeContext();
+  React.useEffect(() => {
+    let stop: (() => void) | undefined;
+    let gone = false;
+    // As cenas só são baixadas por quem usa um tema animado ou abre a lista deles.
+    import("@/theme/scenes")
+      .then(({ runScene }) => {
+        if (gone || !ref.current) return;
+        const css = getComputedStyle(document.documentElement);
+        const v = (k: string) => css.getPropertyValue(k);
+        stop = runScene(ref.current, id, { primary: v("--primary"), foreground: v("--foreground"), background: v("--background"), dark: isDarkMode }, { still, zoom, fps });
+      })
+      .catch(() => {}); // sem rede: fica só a cor de fundo
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [id, still, zoom, fps, activePalette, isDarkMode, isBlack, customColor, customBg]);
+  return <canvas ref={ref} aria-hidden="true" className={className} />;
+}
+
+/** Fundo da página inteira. Fica fora do #root, atrás de tudo. */
+export default function ThemeScene() {
+  const { themeStyle } = useThemeContext();
+  if (styleOf(themeStyle).kind !== "animated") return null;
+  return createPortal(<Scene key={themeStyle} id={themeStyle} className="aq-scene" />, document.body);
+}

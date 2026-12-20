@@ -32,6 +32,7 @@ import BattleInbox from "./components/battle/BattleInbox";
 import Alerts from "./components/shell/Alerts";
 import MomentAsk from "./components/shell/MomentAsk";
 import CommandPalette from "./components/shell/CommandPalette";
+import ThemeScene from "./components/shell/ThemeScene";
 import MainMenu from "./components/shell/MainMenu";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import TableLive from "./components/table/TableLive";
@@ -112,6 +113,7 @@ const App = () => {
       <AnimateUIProvider tempo={0.7}>
       <ThemeProvider theme={currentTheme}>
         <CssBaseline />
+        <ThemeScene />
         <TooltipProvider delayDuration={300}>
         <LoginGate>
         <HashRouter>
