@@ -33,5 +33,5 @@ export function Scene({ id, className, zoom, fps }: { id: string; className?: st
 export default function ThemeScene() {
   const { themeStyle } = useThemeContext();
   if (styleOf(themeStyle).kind !== "animated") return null;
-  return createPortal(<Scene key={themeStyle} id={themeStyle} className="aq-scene" />, document.body);
+  return createPortal(<Scene key={themeStyle} id={themeStyle} className="aq-theme-backdrop" />, document.body);
 }

@@ -686,7 +686,7 @@ html:is([data-style="arcano"], [data-style="masmorra"], [data-style="celeste"], 
 }
 
 /* Temas animados (theme/scenes.ts): a cena fica atrás de tudo, e os títulos dos cards ganham um brilho da paleta. */
-.aq-scene {
+.aq-theme-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -694,7 +694,7 @@ html:is([data-style="arcano"], [data-style="masmorra"], [data-style="celeste"], 
   height: 100%;
   pointer-events: none;
 }
-@media print { .aq-scene { display: none; } }
+@media print { .aq-theme-backdrop { display: none; } }
 html[data-style-kind="animated"]
   :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"])
   > header,
