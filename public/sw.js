@@ -43,7 +43,17 @@ async function page(request) {
   net.catch(() => {});
   try {
     const res = await Promise.race([net, new Promise((_, no) => setTimeout(() => no(new Error("demorou")), wait))]);
-    return res.status >= 500 ? copy : res;
+    return res.status >= 500 ? marked(copy) : res;
+  } catch {
+    return marked(copy);
+  }
+}
+
+/** A cópia leva uma marca, para a página saber que veio dela (src/pwa/version.js). */
+async function marked(copy) {
+  try {
+    const html = (await copy.clone().text()).replace("<head>", '<head><meta name="aniq-copy" content="1">');
+    return new Response(html, { status: 200, headers: copy.headers });
   } catch {
     return copy;
   }
@@ -135,11 +145,13 @@ async function keepSite(fonts) {
   }
 
   const before = await shell.match("/offline.json", MATCH).then((r) => r?.json()).catch(() => null);
-  if (before && Date.now() - before.at < DAY) return;
 
+  // A lista é pequena e diz qual é a versão publicada. Saiu versão nova: a cópia é
+  // trocada já, senão uma rede lenta abriria o site antigo até o dia seguinte.
   const list = await fetch("/offline.json", { cache: "no-store" });
   if (!list.ok || isHtml(list)) return;
   const { entry, files } = await list.json();
+  if (before && before.entry === entry && Date.now() - before.at < DAY) return;
   const html = await fetch("/", { cache: "no-store" });
   // No meio de uma publicação, a página e a lista podem ser de versões diferentes.
   if (!html.ok || !(await html.clone().text()).includes(entry)) return;

@@ -4,8 +4,11 @@
 import { dismissScope, toast } from "@/components/shell/toast";
 
 const KEY = "aniq:reloadedTo";
+const COPY_TRIES = 2;
 const EVERY = 10 * 60 * 1000;
 const JUST_OPENED = 20000;
+// A página veio da cópia do service worker porque a rede demorou (public/sw.js).
+const fromCopy = () => !!document.querySelector('meta[name="aniq-copy"]');
 const mine = () => document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute("src")?.replace(/^.*\/(?=assets\/)/, "");
 
 /** A próxima abertura espera mais pela rede, para não cair de novo na cópia. */
@@ -24,9 +27,12 @@ async function check() {
     const res = await fetch("/version.json", { cache: "no-store" });
     const { entry: newest } = await res.json();
     if (!newest || newest === entry || newest === told) return;
-    // Acabou de abrir e ninguém mexeu: troca sozinho, uma vez por versão.
-    if (performance.now() < JUST_OPENED && !navigator.userActivation?.hasBeenActive && sessionStorage.getItem(KEY) !== newest) {
-      sessionStorage.setItem(KEY, newest);
+    // Acabou de abrir e ninguém mexeu: troca sozinho. Uma vez por versão; se a página
+    // veio da cópia (rede lenta ao recarregar), tenta mais vezes, esperando mais pela rede.
+    const tries = Number(sessionStorage.getItem(`${KEY}:${newest}`) || 0);
+    const limit = fromCopy() ? COPY_TRIES : 1;
+    if (performance.now() < JUST_OPENED && !navigator.userActivation?.hasBeenActive && tries < limit) {
+      sessionStorage.setItem(`${KEY}:${newest}`, String(tries + 1));
       return reload();
     }
     told = newest;
