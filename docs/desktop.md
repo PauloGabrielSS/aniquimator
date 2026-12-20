@@ -12,6 +12,7 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | [`src/login.cjs`](../desktop/src/login.cjs) | Login pelo navegador (segredo + desafio, link de volta) |
 | [`src/discord.cjs`](../desktop/src/discord.cjs) | Discord Rich Presence pelo canal local do Discord (named pipe), sem dependências |
 | [`src/offline.html`](../desktop/src/offline.html) | Página mostrada quando o site não carrega; tenta de novo a cada 15 s |
+| [`src/splash.html`](../desktop/src/splash.html) | Tela de espera: janela sem moldura e transparente com o emblema no meio da tela, aberta junto com o app. Fecha quando a janela principal aparece (`ready-to-show`, ou 20 s no máximo). Não roda JavaScript. A abertura animada do site (`index.html`) continua a partir dela e, no app, aparece sempre que o app abre ou a página recarrega |
 | [`test/desktop.test.cjs`](../desktop/test/desktop.test.cjs) | Testes com `node --test` (decodificação do Discord, limites da atividade, login, links) |
 | `build/icon.png` | Ícone do instalador |
 

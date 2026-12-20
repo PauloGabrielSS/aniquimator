@@ -11,6 +11,7 @@ const SITE = (!app.isPackaged && process.env.ANIQ_SITE) || "https://aniquimator.
 const ORIGIN = new URL(SITE).origin;
 const SMOKE = process.argv.includes("--smoke-test");
 const OFFLINE = path.join(__dirname, "offline.html");
+const SPLASH = path.join(__dirname, "splash.html");
 const CHECK_EVERY = 4 * 60 * 60 * 1000;
 
 app.setAppUserModelId("com.aniquimator.desktop");
@@ -134,6 +135,45 @@ function reloadPage() {
   else loadSite();
 }
 
+/* ---------- Tela de espera: o emblema no meio da tela enquanto o site carrega ---------- */
+let splash = null;
+function openSplash() {
+  if (SMOKE || splash) return;
+  splash = new BrowserWindow({
+    width: 240,
+    height: 240,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    resizable: false,
+    movable: true,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: false,
+    alwaysOnTop: true,
+    center: true,
+    show: false,
+    title: "Aniquimator",
+    icon: path.join(__dirname, "icon.png"),
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false },
+  });
+  splash.once("ready-to-show", () => splash?.show());
+  splash.on("closed", () => (splash = null));
+  splash.loadFile(SPLASH).catch(() => {});
+}
+function closeSplash() {
+  if (splash && !splash.isDestroyed()) splash.destroy();
+  splash = null;
+}
+
+/** Mostra a janela principal (no máximo uma vez) e fecha a tela de espera. */
+function reveal() {
+  if (!win || SMOKE) return closeSplash();
+  if (!win.isVisible()) win.show();
+  closeSplash();
+}
+
 function createWindow() {
   win = new BrowserWindow({
     ...savedBounds(),
@@ -148,9 +188,13 @@ function createWindow() {
   });
   if (prefs.maximized) win.maximize();
   const wc = win.webContents;
-  win.once("ready-to-show", () => !SMOKE && win.show());
+  win.once("ready-to-show", reveal);
+  setTimeout(reveal, 20000); // o site não desenhou nada a tempo: mostra o que houver
   win.on("close", () => savePrefs({ maximized: win.isMaximized(), bounds: win.getNormalBounds() }));
-  win.on("closed", () => (win = null));
+  win.on("closed", () => {
+    win = null;
+    closeSplash();
+  });
 
   wc.setWindowOpenHandler(({ url }) => {
     openOutside(url);
@@ -213,6 +257,7 @@ function focusWindow() {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+  closeSplash();
 }
 
 function handleLink(link) {
@@ -264,6 +309,7 @@ app.whenReady().then(() => {
       { label: "Exibir", submenu: [{ label: "Recarregar", accelerator: "CommandOrControl+R", click: reloadPage }, { label: "Recarregar", accelerator: "F5", visible: false, click: reloadPage }, { ...role("resetZoom"), label: "Tamanho normal" }, { ...role("zoomIn"), label: "Aumentar" }, { ...role("zoomIn", "CommandOrControl+="), visible: false }, { ...role("zoomOut"), label: "Diminuir" }, { type: "separator" }, { ...role("togglefullscreen"), label: "Tela cheia" }, { ...role("toggleDevTools"), label: "Ferramentas do desenvolvedor" }] },
     ])
   );
+  openSplash();
   createWindow();
   if (SMOKE) {
     setTimeout(() => finishSmoke(false, "demorou demais"), 90000);

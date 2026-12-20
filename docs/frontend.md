@@ -87,6 +87,8 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 
 ## Animações
 
+A abertura (o cristal do logo se formando) fica num script dentro de [`index.html`](../index.html), para começar antes do site baixar. No navegador, aparece só no Início e uma vez por dia (`/?intro=1` mostra de novo); no app do Windows, sempre que o app abre ou a página recarrega, em qualquer tela. A intensidade "nenhuma" ou "reduzir movimento" do sistema a desliga.
+
 O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo={0.7}` em `src/index.jsx` cuida das abas, menus, popovers e afins. As transições próprias (`motion`) já são escritas curtas: entradas de 0,14 a 0,21 s e molas rígidas. A intensidade escolhida pela pessoa (completa, suave ou nenhuma) fica em [`lib/motionPref.ts`](../src/lib/motionPref.ts).
 
 Para as animações não se sobreporem:
