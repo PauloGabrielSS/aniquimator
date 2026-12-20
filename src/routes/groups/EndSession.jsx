@@ -11,9 +11,10 @@ import { auth, firestore } from "@/firebase";
 import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useAuthState } from "@local-db/hooks-auth";
-import { listJournal, markMoment, saveEntry, updateGroup } from "@local-db/groups";
+import { listJournal, markMoment, rewardsSince, saveEntry, updateGroup } from "@local-db/groups";
 import { ruleOn } from "../../libs/tableRules";
 import { sessionExp, spentSince } from "../../libs/fabula";
+import { sessionSummary, summarySince } from "../../libs/sessionSummary";
 import { Stepper } from "../../components/npc/forms/NpcBasicsForm";
 
 const Line = ({ label, hint, children }) => (
@@ -44,6 +45,8 @@ export default function EndSession({ open, onClose, group, characters }) {
   const [user] = useAuthState(auth);
   const since = Number(group.moments?.session) || 0;
   const [encounters = []] = useCollectionData(useMemo(() => (open && user ? query(collection(firestore, "encounters"), where("uid", "==", user.uid)) : null), [open, user]), { idField: "id" });
+  const [npcs = []] = useCollectionData(useMemo(() => (open && user ? query(collection(firestore, "npc-personal"), where("uid", "==", user.uid)) : null), [open, user]), { idField: "id" });
+  const [tools = []] = useCollectionData(useMemo(() => (open && user ? query(collection(firestore, "gm-tools"), where("uid", "==", user.uid)) : null), [open, user]), { idField: "id" });
   const list = useMemo(() => [...characters].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR")), [characters]);
   // Só os encontros com personagens deste grupo: o mestre pode ter outras mesas.
   const ids = new Set(list.map((c) => c.id));
@@ -51,17 +54,20 @@ export default function EndSession({ open, onClose, group, characters }) {
   const ultimaFound = fights.reduce((n, e) => n + spentSince(e.ultimaLog, since), 0);
   const [f, setF] = useState(null); // o que o mestre mudou à mão
   const [title, setTitle] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(null); // null: ainda o rascunho automático
+  const [rewards, setRewards] = useState([]);
   const [keep, setKeep] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
     setF({ embodiment: [], mvp: [], away: [], bonus: {}, base: 5, ultima: null, fabula: null });
-    setNotes("");
+    setNotes(null);
+    setRewards([]);
+    rewardsSince(group.id, summarySince(since)).then(setRewards, () => {});
     setKeep(true);
     setTitle("Sessão");
     listJournal(group.id).then((l) => setTitle((t) => (t === "Sessão" ? `Sessão ${l.filter((e) => e.kind === "session").length + 1}` : t)), () => {});
-  }, [open, group.id]);
+  }, [open, group.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!f) return null;
   const here = list.filter((c) => !f.away.includes(c.id));
   const spentOf = (c) => spentSince(c.fabulaLog, since);
@@ -79,6 +85,15 @@ export default function EndSession({ open, onClose, group, characters }) {
     ["Destaque", rule("mvp") && f.mvp.includes(c.id) ? 2 : 0],
   ].filter(([, n]) => n);
   const expOf = (c) => Math.max(0, each + (f.bonus[c.id] || 0) + extrasOf(c).reduce((n, [, v]) => n + v, 0));
+  const draft = sessionSummary({
+    encounters: fights,
+    npcs: npcs || [],
+    plans: (tools || []).filter((d) => d.kind === "session" && d.groupId === group.id),
+    rewards,
+    levels: here.filter((c) => (Number(c.info?.exp) || 0) + expOf(c) >= 10 && (c.lvl || 0) < 50).map((c) => c.name || "Sem nome"),
+    since: summarySince(since),
+  });
+  const text0 = notes ?? draft;
   const submit = async () => {
     setBusy(true);
     try {
@@ -94,11 +109,11 @@ export default function EndSession({ open, onClose, group, characters }) {
     let text = here.length ? `Sessão encerrada: ${each} EXP para ${here.length === 1 ? "1 personagem" : `${here.length} personagens`}` : "Sessão encerrada";
     if (keep && title.trim()) {
       try {
-        await saveEntry(group.id, { kind: "session", title, body: notes, secret: false, data: { exp: each, fabula, ultima, players: here.length } });
+        await saveEntry(group.id, { kind: "session", title, body: text0, secret: false, data: { exp: each, fabula, ultima, players: here.length } });
         text += ", e o resumo está no diário";
       } catch (e) {
         // A EXP já foi: não se repete. O texto vai para a área de transferência.
-        navigator.clipboard?.writeText(notes).catch(() => {});
+        navigator.clipboard?.writeText(text0).catch(() => {});
         toast.error(`A EXP foi entregue, mas o resumo não foi salvo: ${e.message}`);
       }
     }
@@ -156,7 +171,8 @@ export default function EndSession({ open, onClose, group, characters }) {
           {keep && (
             <>
               <Input value={title} maxLength={120} aria-label="Título do resumo" onChange={(e) => setTitle(e.target.value)} />
-              <Textarea value={notes} maxLength={8000} rows={4} aria-label="Resumo da sessão" placeholder="O que aconteceu? O que ficou em aberto? A mesa vai ler." onChange={(e) => setNotes(e.target.value)} />
+              <Textarea value={text0} maxLength={8000} rows={Math.min(12, Math.max(4, text0.split("\n").length + 1))} aria-label="Resumo da sessão" placeholder="O que aconteceu? O que ficou em aberto? A mesa vai ler." onChange={(e) => setNotes(e.target.value)} />
+              {draft && <p className="m-0 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">{notes === null ? "Preenchido com o que aconteceu no site. Complete com a história; a mesa vai ler." : <button type="button" className="min-h-8 rounded-md font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setNotes(null)}>Voltar ao resumo automático</button>}</p>}
             </>
           )}
         </section>

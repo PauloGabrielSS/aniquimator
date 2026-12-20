@@ -168,7 +168,7 @@ export default function MasterPanel({ group, characters, ownerName, statusOf, ic
         {plan && <SessionPlan groupId={group.id} />}
       </section>
       <div className="grid gap-4 lg:grid-cols-2 [&>div]:contents [&_section]:rounded-2xl [&_section]:border [&_section]:bg-card [&_section]:p-4">
-        <TablePanel groupId={group.id} master />
+        <TablePanel group={group} master />
       </div>
       <section aria-label="Personagens lado a lado" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

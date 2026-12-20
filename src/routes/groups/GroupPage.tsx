@@ -95,6 +95,7 @@ import Journal from "./Journal";
 import EndSession from "./EndSession";
 import MasterPanel from "./MasterPanel";
 import TablePanel from "@/components/table/TablePanel";
+import NextSession from "@/components/table/NextSession";
 import { tableHasContent, useTable } from "@local-db/table";
 import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
@@ -527,6 +528,7 @@ export default function GroupPage() {
 
       {group.isOwner && <EndSession open={ending} onClose={() => setEnding(false)} group={group} characters={characters} />}
 
+      <NextSession group={group} me={user?.uid} />
       <DiscordServerCard group={group} />
       <GroupLinks group={group as any} />
       <TableRulesCard group={group} />
@@ -562,7 +564,7 @@ export default function GroupPage() {
           {group.isOwner ? (
             <MasterPanel group={group} characters={characters} ownerName={(uid) => (uid === user?.uid ? "você" : memberName(uid))} statusOf={statusOf} iconsOf={iconsOf} onOpen={openCharacter} />
           ) : (
-            <TablePanel groupId={group.id} master={false} masterName={memberName(group.ownerUid)} />
+            <TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} />
           )}
         </TabsContent>
 

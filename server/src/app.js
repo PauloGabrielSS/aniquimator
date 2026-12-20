@@ -800,6 +800,13 @@ export function createApp({ store, groups, chat, offers, history, journal, table
       return send(res, 200, { ok: true, seq: result.seq ?? null, group: await myGroup(id, user.uid) }, cors);
     }
 
+    // /api/groups/:id/rewards?since=  GET -> recompensas entregues (mestre, para o resumo da sessão)
+    if (p[1] === "rewards" && p.length === 2 && method === "GET" && offers) {
+      await loadGroup(id, user, { owner: true });
+      const since = Math.max(0, Number(new URL(req.url, "http://localhost").searchParams.get("since")) || 0);
+      return send(res, 200, { rewards: await offers.rewardsSince(id, since) }, cors);
+    }
+
     // /api/groups/:id/offers  POST {fromCharId, toCharId, kind, item?, amount?}
     // Dar um item (o outro aceita) ou zênites para outro personagem do grupo.
     if (p[1] === "offers" && p.length === 2 && method === "POST" && offers) {
@@ -1124,7 +1131,8 @@ export function createApp({ store, groups, chat, offers, history, journal, table
 
     // /api/groups/:id/table  -> relógios e o que o mestre mostra, fora do combate.
     // Também fora de groupRoutes: mexer num relógio não deve recarregar os grupos.
-    //   GET; POST|PATCH|DELETE /clocks[/:rid] e /handouts[/:hid] (mestre)
+    //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid] e /goods[/:id]; PATCH /shop; PUT /next; POST|DELETE /call (mestre)
+    //   POST /buy, /rsvp e /roll (qualquer membro)
     if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
       const gid = checkName(parts[2], "Grupo");
       if (!(await membersOf(gid)).includes(user.uid)) {
@@ -1133,12 +1141,58 @@ export function createApp({ store, groups, chat, offers, history, journal, table
       }
       const master = (await groupHide(gid)).owner === user.uid;
       const table = async () => {
-        const t = await tables.get(gid, master);
+        const t = await tables.get(gid, master, user.uid);
         return { ...t, handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })) };
       };
       if (parts.length === 4 && method === "GET") return send(res, 200, { table: await table() }, cors);
-      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
       const [, , , , what, item] = parts;
+      const step = async (p) => {
+        try {
+          return await p;
+        } catch (e) {
+          throw e.status || e.code ? e : httpError(400, e.message);
+        }
+      };
+      // O que os jogadores fazem: comprar, confirmar presença e rolar o teste pedido.
+      if (method === "POST" && !item && ["buy", "rsvp", "roll"].includes(what)) {
+        const body = await readJson(req);
+        if (what === "rsvp") {
+          if (!(await step(tables.answer(gid, user.uid, body.answer)))) throw httpError(409, "Não há sessão marcada.");
+          return send(res, 200, { table: await table() }, cors);
+        }
+        if (what === "roll") {
+          if (!(await step(tables.rollCall(gid, user.uid, body)))) throw httpError(409, "Este teste já acabou ou você já rolou.");
+          return send(res, 200, { table: await table() }, cors);
+        }
+        await statesOf(gid, user.uid); // garante os personagens do grupo na memória
+        const char = charStates.ofGroup(gid).find((c) => c.id === body.charId);
+        if (!char || char.owner !== user.uid) throw httpError(403, "Só dá para comprar com um personagem seu que esteja no grupo.");
+        const sold = await step(tables.buy(gid, { id: body.id, qty: body.qty, price: body.price, name: body.name }));
+        return send(res, 200, { sold, table: await table() }, cors);
+      }
+      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      if (["shop", "goods", "next", "call"].includes(what)) {
+        const body = method === "DELETE" ? {} : await readJson(req);
+        let ok;
+        if (what === "shop" && method === "PATCH" && !item) ok = await step(tables.setShop(gid, body));
+        else if (what === "goods" && method === "POST" && !item) {
+          ok = await step(tables.addGood(gid, body));
+          if (!ok) throw httpError(400, `A loja aceita até ${TABLE_LIMITS.goods} itens. Tire algum.`);
+        } else if (what === "goods" && method === "PATCH" && item) ok = await step(tables.setGood(gid, item, body));
+        else if (what === "goods" && method === "DELETE" && item) ok = await step(tables.removeGood(gid, item));
+        else if (what === "next" && method === "PUT" && !item) ok = await step(tables.setNext(gid, body));
+        else if (what === "call" && method === "DELETE" && !item) ok = (await tables.closeCall(gid)) || true;
+        else if (what === "call" && method === "POST" && !item) {
+          const ids = [...new Set((Array.isArray(body.charIds) ? body.charIds : []).map(String))].filter((x) => NAME_RE.test(x)).slice(0, 12);
+          const found = await Promise.all(ids.map((x) => groups.charInGroup(x, gid)));
+          await statesOf(gid, user.uid);
+          const hidden = new Set(charStates.ofGroup(gid).filter((c) => c.hidden).map((c) => c.id));
+          const targets = found.flatMap((c, i) => (c ? [{ id: ids[i], uid: c.owner_uid, name: String(c.name || "Personagem").slice(0, 80), hidden: hidden.has(ids[i]) }] : []));
+          ok = await step(tables.startCall(gid, body, targets));
+        } else throw httpError(404, "Rota não encontrada.");
+        if (!ok) throw httpError(404, "Isso não existe mais. A lista foi atualizada.");
+        return send(res, 200, { table: await table() }, cors);
+      }
       const clocks = what === "clocks";
       if (!clocks && what !== "handouts") throw httpError(404, "Rota não encontrada.");
       const body = method === "DELETE" ? {} : await readJson(req);

@@ -217,6 +217,9 @@ export function isMasterOf(groups, character) {
  * que tenha um canal configurado. Silencioso quando não há grupo/canal.
  * roll: { title, text?, dice?: [{attr,size,value}], total?, totalLabel?, extra?, extraLabel?, critSuccess?, critFail? }
  */
+/** Recompensas que o mestre entregou desde `since` (para o resumo da sessão). */
+export const rewardsSince = (groupId, since) => api("GET", `/api/groups/${enc(groupId)}/rewards?since=${since}`).then((r) => r.rewards);
+
 export async function shareRoll(character, roll) {
   if (!GROUPS_AVAILABLE || !character || simulating()) return;
   if (character.discordRolls === false) return;

@@ -147,6 +147,8 @@ Componentes em [`components/player/`](../src/components/player) (cerca de 200 ar
 
 [`libs/npcPhases.js`](../src/libs/npcPhases.js): a fase 1 é o próprio NPC e as outras ficam em `npc.forms`, cada uma com a ficha inteira (até 5 no total). `phaseNpc(npc, i)` devolve o NPC como ele é na fase, no formato de sempre, e `writePhase` grava de volta. Por isso os formulários, a ficha e as contas não sabem que fases existem: no editor, [`PhaseBar.jsx`](../src/components/npc/PhaseBar.jsx) troca o NPC que eles recebem. `npc.phases` acompanha o total; sem `forms`, é só uma etiqueta.
 
+**Outro nível:** [`LevelDialog.jsx`](../src/components/npc/LevelDialog.jsx) cria uma cópia do NPC em outro nível (`levelNpc` em [`libs/npcLevel.js`](../src/libs/npcLevel.js)). Os números saem das contas de sempre; só os atributos mudam, um dado a cada 20 níveis. As outras fases andam a mesma diferença.
+
 No combate, a fase fica em `combatStats.phase`. `phaseStats` dá PV e PM cheios, tira as condições e zera o Estudo; turnos já feitos e Pontos Ultima continuam. Aos jogadores vai só `form`, a ficha em uso, nunca quantas fases há.
 
 ## Compêndio

@@ -19,6 +19,7 @@ import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
 import NpcSheet from "../../components/npc/NpcSheet";
+import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
 import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
@@ -34,6 +35,7 @@ import {
   Download as DownloadIcon,
   ListChecks,
   Percent,
+  ChevronsUpDown,
   ScrollText,
   Share2,
   ShieldHalf,
@@ -102,6 +104,7 @@ export default function NpcEdit() {
   const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
+  const [leveling, setLeveling] = useState(false);
   const [phase, setPhase] = useState(location.state?.phase || 0); // fase aberta no editor
   // Ao sair, o "Desfazer" desta ficha não vale mais.
   useEffect(() => () => dismissScope("sheet"), []);
@@ -216,6 +219,20 @@ export default function NpcEdit() {
       });
   };
 
+  // Cópia em outro nível, já aberta no editor.
+  const createAtLevel = async ({ id: _id, publishedAt: _at, ...data }) => {
+    try {
+      const made = await addDoc(collection(firestore, "npc-personal"), { ...data, uid: user.uid, published: false });
+      setLeveling(false);
+      toast.success(`Cópia criada no nível ${data.lvl}`);
+      goTo(`/npc-gallery/${made.id}`);
+      return true;
+    } catch (e) {
+      toast.error(e.message);
+      return false;
+    }
+  };
+
   // Function to share NPC link
   const shareNpc = async () => {
     const url = new URL(window.location.href);
@@ -254,6 +271,11 @@ export default function NpcEdit() {
               <Button variant="outline" size="sm" onClick={() => shareNpc(npc.id)}>
                 <Share2 /> Copiar link
               </Button>
+              {user && !["companion", "groupvehicle"].includes(npcTemp.rank) && (
+                <Button variant="outline" size="sm" onClick={() => setLeveling(true)}>
+                  <ChevronsUpDown /> Outro nível
+                </Button>
+              )}
               <Export name={`${npc.name}`} dataType="npc" data={npc} />
               {user && user.uid !== npc.uid && (
                 <Button size="sm" onClick={() => copyNpc(npcTemp)}>
@@ -263,6 +285,7 @@ export default function NpcEdit() {
             </div>
           </div>
 
+          {user && <LevelDialog npc={npcTemp} open={leveling} onClose={() => setLeveling(false)} onCreate={createAtLevel} />}
           <PhaseBar npc={npcTemp} value={at} onChange={setPhase} setNpc={user && user.uid === npc.uid ? setNpcTemp : null} />
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">

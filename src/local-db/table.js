@@ -1,20 +1,28 @@
-// Mesa do grupo fora do combate: relógios e o que o mestre mostra aos jogadores.
+// Mesa do grupo fora do combate: relógios, itens mostrados, loja, próxima sessão e testes pedidos.
 // As consultas periódicas trazem só a versão de cada mesa; o conteúdo é buscado
 // de novo quando ela muda. O mestre recebe tudo; os jogadores, o que foi liberado.
 
 import { useEffect, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { api } from "./session";
+import { blockInSimulation } from "./simulation";
 
 const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/table`;
-const EMPTY = { v: "", clocks: [], handouts: [] };
-let state = {}; // groupId -> { v, clocks, handouts }
+const EMPTY = { v: "", clocks: [], handouts: [], shop: null, next: null, call: null };
+let state = {}; // groupId -> { v, clocks, handouts, shop, next, call }
+let timer = null; // com um teste pedido em aberto, o andamento é conferido a cada 4 s
 const listeners = new Set();
 const loading = new Map(); // groupId -> promessa
 let atStart = null; // mesas que já tinham conteúdo quando o site abriu
 const emit = () => listeners.forEach((fn) => fn());
 const put = (gid, table) => {
-  state = { ...state, [gid]: table };
+  state = { ...state, [gid]: { ...EMPTY, ...table } };
+  const busy = Object.values(state).some((t) => t.call && t.call.targets.some((c) => !t.call.rolls[c.id]));
+  if (busy && !timer) timer = setInterval(() => document.visibilityState === "visible" && Object.keys(state).forEach((g) => state[g].call && load(g)), 4000);
+  if (!busy && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
   emit();
 };
 
@@ -35,7 +43,7 @@ export function noteTables(list) {
   atStart ||= new Set(list.map((t) => t.groupId));
   list.forEach((t) => state[t.groupId]?.v !== t.v && load(t.groupId));
   // Sumiu da lista: saiu do grupo, ou a API reiniciou com a mesa vazia.
-  const gone = Object.keys(state).filter((gid) => (state[gid].clocks.length || state[gid].handouts.length) && !list.some((t) => t.groupId === gid));
+  const gone = Object.keys(state).filter((gid) => state[gid].v && !list.some((t) => t.groupId === gid));
   if (gone.length) {
     state = { ...state, ...Object.fromEntries(gone.map((gid) => [gid, EMPTY])) };
     emit();
@@ -47,7 +55,7 @@ const send = async (gid, method, sub, body) => {
   try {
     const r = await api(method, path(gid) + sub, body);
     put(gid, r.table);
-    return r.table;
+    return r;
   } catch (e) {
     load(gid);
     throw e;
@@ -70,6 +78,31 @@ export const removeHandout = (gid, id) => send(gid, "DELETE", `/handouts/${id}`)
 /** A mesa já tinha algo quando o site abriu? Se não, o que aparecer é novidade. */
 export const tableWasThere = (gid) => atStart?.has(gid) ?? true;
 
+/* ---------- Loja ---------- */
+/** { name?, open? } */
+export const setShop = (gid, fields) => send(gid, "PATCH", "/shop", fields);
+/** { kind, item, name, price, stock } (stock null = sem limite) */
+export const addGood = (gid, good) => send(gid, "POST", "/goods", good);
+export const setGood = (gid, id, fields) => send(gid, "PATCH", `/goods/${id}`, fields);
+export const removeGood = (gid, id) => send(gid, "DELETE", `/goods/${id}`);
+/** Baixa o estoque e devolve { kind, item, qty, total } para pôr na ficha. */
+export const buyGood = (gid, body) => {
+  blockInSimulation();
+  return send(gid, "POST", "/buy", body).then((r) => r.sold);
+};
+
+/* ---------- Próxima sessão ---------- */
+/** { at, note } ou { at: null } para desmarcar. */
+export const setNextSession = (gid, body) => send(gid, "PUT", "/next", body);
+/** "yes" | "maybe" | "no" */
+export const answerSession = (gid, answer) => send(gid, "POST", "/rsvp", { answer });
+
+/* ---------- Pedir teste ---------- */
+/** { attrs: ["DES", "AST"], dl, showDl, text, charIds } */
+export const startCall = (gid, body) => send(gid, "POST", "/call", body);
+export const rollCall = (gid, body) => send(gid, "POST", "/roll", body);
+export const closeCall = (gid) => send(gid, "DELETE", "/call");
+
 const subscribe = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -83,4 +116,5 @@ export function useTable(gid) {
   }, [gid]);
   return all[gid] || EMPTY;
 }
-export const tableHasContent = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0);
+/** Tem algo para abrir na Mesa (a data da próxima sessão fica na página do grupo). */
+export const tableHasContent = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0 || !!t.shop?.items?.length || !!t.call);

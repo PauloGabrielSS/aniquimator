@@ -92,6 +92,8 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 **EXP do fim da sessão:** o mestre encerra por [`EndSession.jsx`](../src/routes/groups/EndSession.jsx), que soma 5 + Pontos de Ultima gastos + Fabula da mesa ÷ personagens (`sessionExp` em [`libs/fabula.js`](../src/libs/fabula.js)). Os gastos vêm das horas guardadas em `ficha.fabulaLog` e `encounters.ultimaLog`, contando só as posteriores à última sessão. A entrega vai para `groups.moments.awards` (as 8 mais recentes, `{ at, exp: { ficha: n } }`), e cada ficha soma as dela uma vez só, pela marca `momentsDone[grupo].award`.
 
+**Resumo automático:** o texto do diário já vem com cenas concluídas do roteiro, combates e derrotados, recompensas entregues e quem sobe de nível desde a última sessão ([`libs/sessionSummary.js`](../src/libs/sessionSummary.js)). Adversário escondido não aparece. Depois que o mestre digita, o rascunho não mexe mais no texto.
+
 ## Mesa e painel do mestre
 
 O que existe fora do combate. Na página do grupo, a aba se chama **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e **Mesa** para os jogadores, que só a veem quando há algo nela.
@@ -100,8 +102,11 @@ O que existe fora do combate. Na página do grupo, a aba se chama **Painel** par
 - **Personagens lado a lado** (só mestre): PV, PM, PI, Defesas, Iniciativa, atributos atuais, condições, afinidades, Pontos de Fabula e, ao abrir, Traços e Laços. Usa as fichas completas que o mestre já recebe e `derivePlayer`; não há rota própria.
 - **Relógios** (até 12): cada um é público ou só do mestre. Quando um público anda, os jogadores recebem um aviso.
 - **Mostrar à mesa** (até 30 itens): imagem, texto ou os dois. O item pode ficar guardado; ao mostrar (`shown_at`), abre sozinho na tela dos jogadores uma vez por aparelho, se foi mostrado há menos de 15 min. Recolher tira da tela deles.
+- **Pedir teste:** o mestre escolhe dois atributos, a dificuldade (que pode ficar só com ele) e quem rola, até 12. Abre sozinho na tela de quem rola ([`RollCall.jsx`](../src/components/table/RollCall.jsx)). Fica só na memória da API e some em 30 min; enquanto falta alguém rolar, o site consulta a mesa a cada 4 s. É diferente do teste em grupo, que tem líder e apoio.
+- **Loja** (até 40 itens): equipamento básico, itens raros, criações do mestre ou item livre, com preço e estoque (nulo = sem limite). Os jogadores só recebem a loja aberta. Na compra, a API confere o preço e baixa o estoque, e o site de quem comprou desconta os zênites e guarda o item na ficha (`purchasePatch` em [`libs/shop.js`](../src/libs/shop.js)). As últimas 40 vendas ficam só para o mestre.
+- **Próxima sessão:** data, recado e presença (`yes`, `maybe`, `no`), no alto da página do grupo ([`NextSession.jsx`](../src/components/table/NextSession.jsx)). Mudar a data apaga as respostas; mudar só o recado, não.
 - **Em qualquer tela:** [`TableLive.tsx`](../src/components/table/TableLive.tsx) abre o item, avisa dos relógios e põe um botão no topo enquanto houver algo na mesa.
-- **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
+- **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`; a loja e a próxima sessão dividem `groups.table_extra`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
 
 ## Teste em grupo
 

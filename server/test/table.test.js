@@ -15,6 +15,8 @@ function setup() {
     key: async () => ({ key: "g1:1", ids: ["g1"] }),
     memberUids: async () => ["mestre", "ana"],
     hideStatuses: async () => ({ owner: "mestre", hide: false, features: {} }),
+    charStates: async () => [{ id: "c1", owner: "ana", data: { groups: ["g1"] } }, { id: "c2", owner: "mestre", data: { groups: ["g1"], groupHidden: true } }],
+    charInGroup: async (id) => ({ c1: { owner_uid: "ana", name: "Kaito" }, c2: { owner_uid: "mestre", name: "Oculto" } })[id] || null,
   };
   const store = { maxSeq: async () => 1, seqHint: () => 1, changesSince: async () => [] };
   const auth = { readSession: (x) => ({ uid: x, email: "a@b.c" }) };
@@ -77,5 +79,58 @@ test("acompanhar a mesa não vai ao banco, e a versão muda com as alterações"
   assert.equal((await s.call("mestre", "DELETE", `${T}/clocks/${id}`)).status, 404);
   assert.equal((await changes()).length, 1, "a mesa que esvaziou ainda avisa");
   assert.equal((await s.call("mestre", "POST", `${T}/clocks`, {})).status, 400);
+  s.close();
+});
+
+test("loja: só abre quando o mestre quer, e o estoque vale para todos", async () => {
+  const s = setup();
+  await s.call("mestre", "POST", `${T}/goods`, { kind: "item", name: "Poção", item: { name: "Poção" }, price: 50, stock: 2 });
+  assert.equal((await s.call("mestre", "POST", `${T}/goods`, { kind: "x", item: {} })).status, 400);
+  assert.equal((await s.call("ana", "GET", T)).table.shop, null);
+  const { table } = await s.call("mestre", "PATCH", `${T}/shop`, { name: "Empório", open: true });
+  const id = table.shop.items[0].id;
+  const buy = (over = {}) => s.call("ana", "POST", `${T}/buy`, { id, qty: 1, price: 50, charId: "c1", name: "Kaito", ...over });
+  assert.equal((await buy({ charId: "c2" })).status, 403, "personagem de outra pessoa");
+  assert.match((await buy({ price: 1 })).error, /preço mudou/);
+  // Três compras ao mesmo tempo com duas no estoque: uma fica de fora.
+  const all = await Promise.all([buy(), buy(), buy()]);
+  assert.deepEqual(all.map((r) => r.status).sort(), [200, 200, 400]);
+  const ana = (await s.call("ana", "GET", T)).table.shop;
+  assert.equal(ana.items[0].stock, 0);
+  assert.equal("sales" in ana, false);
+  assert.equal((await s.call("mestre", "GET", T)).table.shop.sales.length, 2);
+  assert.equal((await s.call("ana", "PATCH", `${T}/goods/${id}`, { price: 1 })).status, 403);
+  s.close();
+});
+
+test("próxima sessão: mudar a data pede nova confirmação", async () => {
+  const s = setup();
+  const at = Date.now() + 86400000;
+  assert.equal((await s.call("ana", "POST", `${T}/rsvp`, { answer: "yes" })).status, 409);
+  await s.call("mestre", "PUT", `${T}/next`, { at, note: "Online" });
+  assert.equal((await s.call("ana", "PUT", `${T}/next`, { at })).status, 403);
+  assert.deepEqual((await s.call("ana", "POST", `${T}/rsvp`, { answer: "yes" })).table.next.rsvp, { ana: "yes" });
+  assert.deepEqual((await s.call("mestre", "PUT", `${T}/next`, { at, note: "Na casa do Zé" })).table.next.rsvp, { ana: "yes" });
+  assert.deepEqual((await s.call("mestre", "PUT", `${T}/next`, { at: at + 1000 })).table.next.rsvp, {});
+  assert.equal((await s.call("mestre", "PUT", `${T}/next`, { at: 5 })).status, 400);
+  assert.equal((await s.call("mestre", "PUT", `${T}/next`, { at: null })).table.next, null);
+  s.close();
+});
+
+test("pedir teste: dificuldade escondida, cada um rola o seu, uma vez", async () => {
+  const s = setup();
+  const before = s.sql.length;
+  const { table } = await s.call("mestre", "POST", `${T}/call`, { attrs: ["DES", "AST"], dl: 10, text: "Perceber a armadilha", charIds: ["c1", "c2", "nada"] });
+  assert.equal(table.call.dl, 10);
+  assert.equal(table.call.targets.length, 2);
+  const ana = (await s.call("ana", "GET", T)).table.call;
+  assert.equal(ana.dl, null);
+  assert.deepEqual(ana.targets.map((c) => c.name), ["Kaito"], "o oculto não aparece");
+  const roll = (uid, charId) => s.call(uid, "POST", `${T}/roll`, { id: ana.id, charId, total: 12 });
+  assert.equal((await roll("ana", "c2")).status, 409);
+  assert.equal((await roll("ana", "c1")).table.call.rolls.c1.total, 12);
+  assert.equal((await roll("ana", "c1")).status, 409);
+  assert.equal((await s.call("mestre", "DELETE", `${T}/call`)).table.call, null);
+  assert.ok(s.sql.slice(before).every((q) => !/UPDATE|INSERT/.test(q)), "nada é gravado no banco");
   s.close();
 });

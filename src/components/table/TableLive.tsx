@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Clock3, PanelsTopLeft } from "lucide-react";
+import { CalendarClock, Clock3, Dices, PanelsTopLeft, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -7,6 +7,10 @@ import { firstTime, popAlert } from "@/components/shell/alertStore";
 import { NativeSelect } from "@/components/npc/forms/NpcBasicsForm";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { tableHasContent, tableWasThere, useTables } from "@local-db/table";
+import { whenText } from "./NextSession";
+import { auth } from "@/firebase";
+import { goTo } from "@/lib/appUrl";
+import { useAuthState } from "@local-db/hooks-auth";
 import TablePanel, { HandoutViewer, type Handout, type TableState } from "./TablePanel";
 
 const FRESH_MS = 15 * 60 * 1000; // mostrado há mais tempo: fica só no botão da mesa
@@ -34,9 +38,9 @@ export function TableButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button data-table-button="" variant="ghost" size="icon" aria-label="Mesa: relógios e itens mostrados" onClick={() => openTable({})}><PanelsTopLeft className="size-[18px]" /></Button>
+        <Button data-table-button="" variant="ghost" size="icon" aria-label="Mesa: relógios, itens, testes e loja" onClick={() => openTable({})}><PanelsTopLeft className="size-[18px]" /></Button>
       </TooltipTrigger>
-      <TooltipContent>Mesa: relógios e itens mostrados</TooltipContent>
+      <TooltipContent>Mesa: relógios, itens, testes e loja</TooltipContent>
     </Tooltip>
   );
 }
@@ -45,6 +49,8 @@ export function TableButton() {
 export default function TableLive() {
   const { tables, groups, active } = useActive();
   const open = useView();
+  const [user] = useAuthState(auth);
+  const shops = React.useRef(new Map<string, boolean>());
   const [showing, setShowing] = React.useState<{ groupId: string; id: string } | null>(null);
   const clocks = React.useRef(new Map<string, string>());
   const known = React.useRef(new Set<string>());
@@ -52,11 +58,25 @@ export default function TableLive() {
   React.useEffect(() => {
     groups.forEach((g) => {
       const t = tables[g.id];
-      if (!t || g.isOwner) return;
+      if (!t) return;
+      if (g.isOwner) {
+        // Todos rolaram: o mestre fica sabendo onde estiver.
+        if (t.call?.targets.length > 0 && t.call.targets.every((c: any) => t.call.rolls[c.id]) && firstTime(`called:${t.call.id}`)) {
+          popAlert({ key: `call:${g.id}`, icon: Dices, title: t.call.text || "Teste pedido", text: `Todos rolaram · ${g.name}`, open: () => openTable({ groupId: g.id }) });
+        }
+        return;
+      }
+      if (t.call?.targets.some((c: any) => c.uid === user?.uid && !t.call.rolls[c.id]) && firstTime(`call:${t.call.id}`)) openTable({ groupId: g.id });
+      if (t.next && t.next.at > Date.now() && !t.next.rsvp[user?.uid || ""] && firstTime(`next:${g.id}:${t.next.at}`)) {
+        popAlert({ key: `next:${g.id}`, icon: CalendarClock, title: whenText(t.next.at), text: `Próxima sessão de ${g.name}. Você vai?`, open: () => goTo(`/groups/${g.id}`) });
+      }
       const fresh = [...t.handouts].filter((h) => h.shownAt && Date.now() - h.shownAt < FRESH_MS).sort((a, b) => a.shownAt! - b.shownAt!);
       fresh.forEach((h) => firstTime(`handout:${h.id}:${h.shownAt}`) && setShowing({ groupId: g.id, id: h.id }));
       const first = !known.current.has(g.id) && tableWasThere(g.id);
       known.current.add(g.id);
+      const isOpen = !!t.shop?.items.length;
+      if (isOpen && !first && !shops.current.get(g.id)) popAlert({ key: `shop:${g.id}`, icon: Store, title: t.shop.name || "Loja aberta", text: `Já dá para comprar · ${g.name}`, open: () => openTable({ groupId: g.id }) });
+      shops.current.set(g.id, isOpen);
       t.clocks.forEach((c) => {
         const mark = `${c.filled}/${c.sections}`;
         const was = clocks.current.get(c.id);
@@ -71,7 +91,7 @@ export default function TableLive() {
         });
       });
     });
-  }, [tables, groups]);
+  }, [tables, groups, user?.uid]);
 
   if (!GROUPS_AVAILABLE) return null;
   const g = groups.find((x) => x.id === showing?.groupId);
@@ -84,12 +104,12 @@ export default function TableLive() {
         <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Mesa</DialogTitle>
-            <DialogDescription>{current?.isOwner ? `Relógios e itens de ${current.name}.` : `O que está em jogo em ${current?.name || "seu grupo"}.`}</DialogDescription>
+            <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e loja de ${current.name}.` : `O que está em jogo em ${current?.name || "seu grupo"}.`}</DialogDescription>
           </DialogHeader>
           {active.length > 1 && (
             <NativeSelect aria-label="Grupo" value={current?.id} onChange={(id: string) => openTable({ groupId: id })} className="">{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
           )}
-          {current && <TablePanel groupId={current.id} master={!!current.isOwner} masterName={masterOf(current)} />}
+          {current && <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} />}
         </DialogContent>
       </Dialog>
     </>

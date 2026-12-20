@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Clock3, Eye, EyeOff, ImageIcon, MonitorUp, Pencil, Plus, ScrollText, Trash2 } from "lucide-react";
+import { Clock3, Dices, Eye, EyeOff, ImageIcon, MonitorUp, Pencil, Plus, ScrollText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -7,14 +7,16 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { toast } from "@/components/shell/toast";
+import CallCard, { CallDialog } from "./RollCall";
+import Shop from "./Shop";
 import { cn } from "@/lib/utils";
 import { globalConfirm } from "@/utility/globalConfirm";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
-import { addClock, addHandout, removeClock, removeHandout, setClock, setHandout, useTable } from "@local-db/table";
+import { addClock, addHandout, removeClock, removeHandout, setClock, setHandout, tableHasContent, useTable } from "@local-db/table";
 
 export interface TableClock { id: string; name: string; sections: number; filled: number; public?: boolean }
 export interface Handout { id: string; title: string; text: string; image: string | null; shownAt: number | null }
-export interface TableState { v: string; clocks: TableClock[]; handouts: Handout[] }
+export interface TableState { v: string; clocks: TableClock[]; handouts: Handout[]; shop: any; next: any; call: any }
 
 const MAX_CLOCKS = 12;
 const run = (p: Promise<unknown>) => p.catch((e: Error) => toast.error(e.message));
@@ -61,7 +63,7 @@ export function HandoutForm({ groupId, editing, open, onClose, onAdded }: { grou
     try {
       if (editing) await setHandout(groupId, editing.id, { title, text });
       else {
-        const table = (await addHandout(groupId, { title, text, image: image || null, show })) as TableState;
+        const { table } = (await addHandout(groupId, { title, text, image: image || null, show })) as { table: TableState };
         onAdded?.(table.handouts[table.handouts.length - 1]); // o novo vem no fim
       }
       toast.success(editing ? "Alterações salvas" : show ? "Na tela da mesa" : "Guardado para depois");
@@ -226,14 +228,25 @@ function Clocks({ groupId, list, master }: { groupId: string; list: TableClock[]
   );
 }
 
-/** Relógios e itens mostrados de um grupo. O mestre edita; os jogadores acompanham. */
-export default function TablePanel({ groupId, master, masterName }: { groupId: string; master: boolean; masterName?: string }) {
+/** Teste pedido, relógios, itens mostrados e loja de um grupo. O mestre edita; os jogadores acompanham. */
+export default function TablePanel({ group, master, masterName }: { group: any; master: boolean; masterName?: string }) {
+  const groupId = group.id;
   const t = useTable(groupId) as TableState;
-  if (!master && !t.clocks.length && !t.handouts.length) return <p className="m-0 py-6 text-center text-sm text-muted-foreground">O mestre ainda não colocou nada na mesa.</p>;
+  const [asking, setAsking] = React.useState(false);
+  if (!master && !tableHasContent(t)) return <p className="m-0 py-6 text-center text-sm text-muted-foreground">O mestre ainda não colocou nada na mesa.</p>;
   return (
     <div className="flex flex-col gap-6">
+      {t.call ? <CallCard key={t.call.id} call={t.call} groupId={groupId} master={master} /> : master && (
+        <section aria-label="Teste pedido" className="flex flex-wrap content-start items-center gap-3">
+          <h3 className="m-0 flex flex-1 items-center gap-2 text-sm font-semibold"><Dices className="size-4 text-primary" /> Testes</h3>
+          <Button size="sm" variant="outline" onClick={() => setAsking(true)}><Dices /> Pedir teste</Button>
+          <p className="m-0 w-full text-sm text-muted-foreground">Escolha os atributos e quem rola. O pedido abre na tela dos jogadores, e os resultados chegam juntos aqui.</p>
+        </section>
+      )}
       {(master || t.clocks.length > 0) && <Clocks groupId={groupId} list={t.clocks} master={master} />}
       {(master || t.handouts.length > 0) && <Handouts groupId={groupId} list={t.handouts} master={master} masterName={masterName} />}
+      {(master || t.shop) && <Shop groupId={groupId} shop={t.shop} master={master} />}
+      {master && <CallDialog group={group} open={asking} onClose={() => setAsking(false)} />}
     </div>
   );
 }

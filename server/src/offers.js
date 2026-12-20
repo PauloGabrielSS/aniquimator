@@ -96,6 +96,16 @@ export function createOffers(pool) {
       return list;
     },
 
+    /** Recompensas que o mestre entregou no grupo desde `since` (resumo da sessão). */
+    async rewardsSince(groupId, since) {
+      const { rows } = await q(
+        `SELECT to_name, kind, item->>'name' AS name, (item->>'quantity')::text AS quantity, amount FROM item_offers
+         WHERE group_id = $1 AND from_char = '' AND created_at > $2 AND status IN ('pending', 'accepted') ORDER BY id LIMIT 100`,
+        [groupId, since]
+      );
+      return rows.map((r) => ({ to: r.to_name, kind: r.kind, name: r.name, quantity: Number(r.quantity) || 1, amount: r.amount == null ? null : Number(r.amount) }));
+    },
+
     /** Muda o estado se a pessoa puder (devolve null se não pôde ou já mudou). */
     async transition(id, uid, from, to, who) {
       const col = who === "to" ? "to_uid" : "from_uid";

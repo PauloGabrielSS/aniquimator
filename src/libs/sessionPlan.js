@@ -19,14 +19,14 @@ export const currentScene = (s) => scenesOf(s).find((x) => x.id === s.current) |
 /** Conclui a cena e aponta para a próxima por fazer (primeiro as de baixo). */
 export function finishScene(s, sceneId) {
   const i = scenesOf(s).findIndex((x) => x.id === sceneId);
-  const scenes = scenesOf(s).map((x, j) => (j === i ? { ...x, done: true } : x));
+  const scenes = scenesOf(s).map((x, j) => (j === i ? { ...x, done: true, doneAt: Date.now() } : x));
   const next = scenes.slice(i + 1).find((x) => !x.done) || scenes.find((x) => !x.done);
   return { scenes, current: next?.id || sceneId };
 }
 
 /** A mesma história para outra mesa, ou de novo: nada feito e relógios zerados. */
 export function copySession({ id: _id, uid: _uid, createdAt: _at, ...s }) {
-  const scenes = scenesOf(s).map((x) => ({ ...x, id: id(), done: false, clocks: (x.clocks || []).map((c) => ({ ...c, state: Array(c.sections).fill(false) })) }));
+  const scenes = scenesOf(s).map((x) => ({ ...x, id: id(), done: false, doneAt: 0, clocks: (x.clocks || []).map((c) => ({ ...c, state: Array(c.sections).fill(false) })) }));
   return { ...s, name: `${s.name} (cópia)`.slice(0, 80), scenes, current: scenes[0]?.id || "" };
 }
 
