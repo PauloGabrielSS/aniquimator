@@ -15,7 +15,7 @@ import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { useLiveColor } from "./useLiveColor";
 import { revealTheme } from "./revealTheme";
-import { playSfx, setSfxOn, setSfxVolume, useSfxOn, useSfxVolume, volumeLocked } from "@/lib/sfx";
+import { HAS_YODGUARD, playSfx, setSfxOn, setSfxVolume, useSfxOn, useSfxVolume, volumeLocked } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
@@ -476,7 +476,7 @@ function SoundSwitch() {
       <label className="flex items-start justify-between gap-3">
         <span className="space-y-0.5">
           <span className="block text-sm font-medium">Efeitos sonoros</span>
-          <span className="block text-xs text-muted-foreground">Poções, cartas do Carteador e plantas do Floralista.</span>
+          <span className="block text-xs text-muted-foreground">{HAS_YODGUARD ? "Poções, cartas, plantas, moedas, críticos, crise e outros momentos." : "Poções, cartas do Carteador e plantas do Floralista."}</span>
         </span>
         <Switch
           checked={on}

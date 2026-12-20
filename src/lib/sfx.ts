@@ -8,8 +8,16 @@ import plant from "@/assets/sfx/plant.mp3";
 import remedy from "@/assets/sfx/remedy.mp3"; // a clássica, de tom médio
 import tonic from "@/assets/sfx/tonic.mp3"; // a mais curta e aguda
 
-const FILES = { alchemy, card, elixir, plant, remedy, tonic };
-export type Sfx = keyof typeof FILES;
+/** Momentos com som de Yodguard (Pixabay). Só tocam os que têm arquivo: veja o LEIA-ME.md da pasta. */
+const MOMENTS = ["coin", "pickup", "equip", "levelup", "quest", "crit", "fumble", "crisis"] as const;
+const found = import.meta.glob("../assets/sfx/yodguard/*.mp3", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const yodguard = Object.fromEntries(MOMENTS.flatMap((m) => (found[`../assets/sfx/yodguard/${m}.mp3`] ? [[m, found[`../assets/sfx/yodguard/${m}.mp3`]]] : [])));
+/** Há sons de Yodguard no site? Se sim, o crédito aparece. */
+export const HAS_YODGUARD = Object.keys(yodguard).length > 0;
+export const YODGUARD_URL = "https://pixabay.com/users/yodguard-12455005/";
+
+const FILES: Record<string, string> = { alchemy, card, elixir, plant, remedy, tonic, ...yodguard };
+export type Sfx = "alchemy" | "card" | "elixir" | "plant" | "remedy" | "tonic" | (typeof MOMENTS)[number];
 
 const KEY = "aniq:sfx";
 const VOLUME_KEY = "aniq:sfxVolume";
@@ -37,10 +45,10 @@ function player(name: Sfx) {
 }
 
 /** Deixa o som baixado, para tocar sem atraso. */
-export const warmSfx = (name: Sfx) => void (on && player(name).load());
+export const warmSfx = (name: Sfx) => void (on && FILES[name] && player(name).load());
 
 export function playSfx(name: Sfx) {
-  if (!on || !volume) return;
+  if (!on || !volume || !FILES[name]) return;
   const a = player(name);
   // Ainda tocando: o novo som sai por cima, sem cortar o anterior.
   const free = a.paused || a.ended ? a : (a.cloneNode() as HTMLAudioElement);

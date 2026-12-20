@@ -11,6 +11,7 @@ import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { getPalette } from "../theme/palettes";
 import { useTranslate } from "../translation/translate";
 import powered_by_fu from "./powered_by_fu.png";
+import { HAS_YODGUARD, YODGUARD_URL } from "@/lib/sfx";
 
 const DESCRIPTIONS: Record<string, string> = {
   "/pc-gallery": "Fichas dos personagens jogadores",
@@ -188,6 +189,15 @@ export default function Home() {
               </a>
               .
             </p>
+            {HAS_YODGUARD && (
+              <p>
+                Efeitos sonoros:{" "}
+                <a className="underline underline-offset-2 hover:text-foreground" href={YODGUARD_URL} target="_blank" rel="noreferrer">
+                  Yodguard
+                </a>
+                , no Pixabay.
+              </p>
+            )}
             <p className="flex flex-wrap gap-x-3 gap-y-1">
               <Link to="/books" className="underline underline-offset-2 hover:text-foreground">
                 Livros de referência

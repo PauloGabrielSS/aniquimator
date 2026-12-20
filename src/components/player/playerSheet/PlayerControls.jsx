@@ -15,6 +15,7 @@ import { applyMoment } from "../../../libs/moments";
 import { useTranslate } from "../../../translation/translate";
 import { momentDetails } from "../../../libs/momentDetails";
 import { askMoment } from "@/components/shell/MomentAsk";
+import { playSfx } from "@/lib/sfx";
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
@@ -75,6 +76,7 @@ export default function PlayerControls({ player, setPlayer }) {
   const changeZenit = (sign) => {
     const amount = parseInt(zenit, 10);
     if (!amount) return;
+    playSfx("coin");
     setPlayer((p) => ({
       ...p,
       info: { ...p.info, zenit: Math.max(0, Math.min(99999999, (p.info.zenit || 0) + sign * amount)) },

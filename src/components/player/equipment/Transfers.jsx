@@ -8,6 +8,7 @@ import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import AllyPicker from "../playerSheet/AllyPicker";
 import { actOnOffer, createOffer, refreshOffers, useCharOffers } from "@local-db/offers";
+import { playSfx } from "@/lib/sfx";
 
 export const LIST_OF = { weapon: "weapons", custom: "customWeapons", armor: "armor", shield: "shields", accessory: "accessories", item: "items" };
 const KIND_LABEL = { weapon: "arma", custom: "arma", armor: "armadura", shield: "escudo", accessory: "acessório", item: "item", zenit: "zênites" };
@@ -75,6 +76,7 @@ export function OffersPanel({ player, setPlayer, isEditMode }) {
       await actOnOffer(o.id, action, player.id);
       if (action === "accept") {
         addToSheet(setPlayer, o);
+        playSfx("pickup");
         toast.success(`${itemName(o)} agora é seu`);
       } else if (action === "cancel") {
         addToSheet(setPlayer, o);

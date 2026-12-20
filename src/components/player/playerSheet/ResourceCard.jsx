@@ -13,6 +13,7 @@ import { useTranslate } from "../../../translation/translate";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
 import NumberField from "./NumberField";
 import PotionShop from "./PotionShop";
+import { playSfx } from "@/lib/sfx";
 
 const ZENIT_PER_IP = 10;
 const TENT = 4;
@@ -82,6 +83,7 @@ function BuyIp({ player, setPlayer }) {
         onClick={() => {
           setPlayer((p) => ({ ...p, stats: { ...p.stats, ip: { ...p.stats.ip, current: Math.min(p.stats.ip.max, p.stats.ip.current + n) } }, info: { ...p.info, zenit: Math.max(0, (Number(p.info?.zenit) || 0) - n * ZENIT_PER_IP) } }));
           setWant(null);
+          playSfx("coin");
           toast.success(`+${n} PI por ${n * ZENIT_PER_IP} zênites`);
         }}
       >

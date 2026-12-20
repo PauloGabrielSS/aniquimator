@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
 import LevelInfo from "./LevelInfo";
 import FabulaCard from "../playerSheet/FabulaCard";
+import { playSfx } from "@/lib/sfx";
 
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
@@ -255,6 +256,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
     updateMaxStats?.();
     setLevelUpOpen(false);
     setCelebrate(true);
+    playSfx("levelup");
     if (motionNow !== "off") navigator.vibrate?.([40, 60, 40, 60, 140]);
   };
   const newLevel = player.lvl;

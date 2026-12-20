@@ -56,6 +56,7 @@ import { useBooks } from "../../../libs/tableBooks";
 import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Export from "../../Export";
+import { playSfx } from "@/lib/sfx";
 
 const CHOICE_BONUS = 5;
 const isHpMpChoice = (text) =>
@@ -355,6 +356,7 @@ export default function PlayerClassCard({
   const noSkills = !classItem.skills.length && bookClass?.skills.length > 0;
   const mastered = lvl >= 10;
   const justMastered = useTurnedOn(mastered);
+  useEffect(() => void (justMastered && playSfx("levelup")), [justMastered]);
   const skillSum = classItem.skills.reduce((acc, sk) => acc + (sk.currentLvl || 0), 0);
   const skillsOk = skillSum === lvl;
   const b = classItem.benefits || {};

@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motionLevel, useMotionLevel } from "@/lib/motionPref";
+import { playSfx } from "@/lib/sfx";
 
 const SPARKS = Array.from({ length: 12 }, (_, i) => {
   const a = (i / 12) * Math.PI * 2 + 0.2;
@@ -17,6 +18,7 @@ export default function RollVerdict({ crit, fumble, live = true, feel = true, cl
   const ref = useRef(null);
   const full = useMotionLevel() === "full";
   useEffect(() => {
+    if (live && feel && (crit || fumble)) playSfx(crit ? "crit" : "fumble");
     if (!live || motionLevel() === "off") return;
     if (feel) navigator.vibrate?.(crit ? [40, 50, 90] : 260);
     if (fumble && motionLevel() === "full") {

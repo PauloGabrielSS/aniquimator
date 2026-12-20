@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import NotesMarkdown from "../../common/NotesMarkdown";
 import MarkdownField from "../../shell/MarkdownField";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
+import { playSfx } from "@/lib/sfx";
 
 const COLORS = {
   default: { dot: "bg-muted-foreground/40", card: "", bar: "var(--color-muted-foreground)" },
@@ -54,6 +55,7 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) 
   };
   const done = filled === n;
   const completed = useTurnedOn(done);
+  useEffect(() => void (completed && playSfx("quest")), [completed]);
   // De quantas fatias a animação parte: as novas entram uma depois da outra.
   const from = useRef(filled);
   useEffect(() => {

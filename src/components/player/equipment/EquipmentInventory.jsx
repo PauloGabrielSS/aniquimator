@@ -25,6 +25,7 @@ import RareItemPicker from "./RareItemPicker";
 import { derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
+import { playSfx } from "@/lib/sfx";
 
 export const KINDS = {
   weapon: { label: "Arma", plural: "Armas", icon: Sword, list: "weapons" },
@@ -618,6 +619,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const accessory = equipped.find((e) => e.kind === "accessory");
 
   const toggle = (entry) => {
+    playSfx("equip");
     const { kind, index, item } = entry;
     const want = !item.isEquipped;
     const swapped = [];

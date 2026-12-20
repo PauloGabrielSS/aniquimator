@@ -238,7 +238,7 @@ Veja [App para Windows](desktop.md).
 
 **Discord:** o que usa o Discord leva [`DiscordIcon`](../src/components/shell/DiscordIcon.jsx), o símbolo oficial, sempre perto da palavra "Discord" e só em #5865F2, branco ou preto ([diretrizes](https://discord.com/branding)). Não risque, recolora ou mude a forma para indicar "desligado": use texto.
 
-**Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho).
+**Sons:** `src/lib/sfx.ts` toca os arquivos de `src/assets/sfx/` (rolhas das poções em `PotionShop.jsx` e da alquimia em `SpellTinkererAlchemy.jsx`; cartas em `SpellDeck.jsx` e `DeckHand.jsx`; plantio em `floralistParts.jsx`). Use `playSfx(nome)`, que já respeita a opção "Efeitos sonoros" do painel Aparência (`aniq:sfx`, por aparelho). Os momentos (zênites, nível, crítico, crise…) usam sons de Yodguard em `src/assets/sfx/yodguard/`: o [`LEIA-ME.md`](../src/assets/sfx/yodguard/LEIA-ME.md) diz o nome de cada arquivo. Os que faltam ficam em silêncio, e o crédito aparece no início quando há algum.
 
 **Efeitos nos cards do combate:** `components/battle/CardFx.jsx`, usado pelo painel do mestre e pela tela dos jogadores: `TurnGlow` (luz na borda de quem está com a vez) e `DefeatCracks` (adversário com 0 PV racha e perde a cor; a animação só toca para quem caiu com a tela aberta, por `hooks/useTurnedOn`). `npc/VillainAura` marca os vilões só nas telas do mestre: o jogador não deve descobrir por ela.
 

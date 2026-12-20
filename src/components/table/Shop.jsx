@@ -19,6 +19,7 @@ import { purchasePatch, shopCatalog } from "../../libs/shop";
 import { useTranslate } from "../../translation/translate";
 import { NativeSelect } from "../npc/forms/NpcBasicsForm";
 import { Pills, norm } from "../player/informations/QuirkPicker";
+import { playSfx } from "@/lib/sfx";
 
 const ICON = { weapon: Sword, custom: Wrench, armor: Shirt, shield: ShieldHalf, accessory: Gem, item: Package };
 const run = (p) => p.catch((e) => toast.error(e.message));
@@ -132,6 +133,7 @@ function BuyDialog({ good, groupId, chars, onClose }) {
     try {
       const sold = await buyGood(groupId, { id: x.id, qty, price: x.price, charId: char.id, name: char.name });
       await updateDoc(doc(firestore, "player-personal", char.id), purchasePatch(char, sold));
+      playSfx("coin");
       toast.success(`${x.name} foi para a ficha de ${char.name || "seu personagem"}`);
       onClose();
     } catch (e) {

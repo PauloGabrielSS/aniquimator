@@ -25,6 +25,7 @@ import { safeBackground } from "./theme/safeBackground";
 import { isStyle, styleOf, type ThemeStyle } from "./theme/styles";
 import { fadeTheme } from "./lib/fadeTheme";
 import { cssVars, mix, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
+import { playSfx } from "./lib/sfx";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
 interface ThemeContextProps {
@@ -344,6 +345,7 @@ export function useCharacterTheme(character: { palette?: string | null; crisisPa
   useEffect(() => {
     const flipped = before.current !== null && before.current !== crisis;
     before.current = ready ? crisis : null;
+    if (flipped && ready && crisis) playSfx("crisis");
     if (flipped && isCharPalette(hurt)) fadeTheme(() => setCharPalette(target));
     else setCharPalette(target);
     // `hurt` só importa na hora da virada.

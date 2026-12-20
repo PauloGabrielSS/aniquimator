@@ -20,6 +20,7 @@ import { ruleOn } from "../../libs/tableRules";
 import { sessionExp, spentSince } from "../../libs/fabula";
 import { sessionSummary, summarySince } from "../../libs/sessionSummary";
 import { Stepper } from "../../components/npc/forms/NpcBasicsForm";
+import { playSfx } from "@/lib/sfx";
 
 const Line = ({ label, hint, children }) => (
   <div className="flex items-center justify-between gap-3 px-3 py-2">
@@ -122,6 +123,7 @@ export default function EndSession({ open, onClose, group, characters }) {
         toast.error(`A EXP foi entregue, mas o resumo não foi salvo: ${e.message}`);
       }
     }
+    playSfx("quest");
     toast.success(text);
     setBusy(false);
     onClose();
