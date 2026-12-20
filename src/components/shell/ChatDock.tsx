@@ -11,6 +11,9 @@ import { memberStatus, STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 import { Conversation, type Member } from "@/routes/groups/GroupChat";
 import { initials } from "./AccountMenu";
 
+/** Largura do canto esquerdo usada pelo botão do Discord aberto e pelo do teste em grupo. */
+const LEFT_CORNER = 272;
+
 /** Mini chats flutuantes no rodapé do site (todas as páginas). */
 export default function ChatDock() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
@@ -19,20 +22,30 @@ export default function ChatDock() {
   const dockRef = React.useRef<HTMLDivElement | null>(null);
 
   // Altura ocupada pelos mini chats: a barra de rolagem e outros avisos sobem acima dela.
+  // Os botões do canto esquerdo usam a segunda medida: só sobem se os chats chegarem até lá.
   React.useLayoutEffect(() => {
-    const root = document.documentElement;
+    const set = (h: number, left: number) => {
+      document.documentElement.style.setProperty("--aniq-dock-h", `${h}px`);
+      document.documentElement.style.setProperty("--aniq-dock-left-h", `${left}px`);
+    };
     const el = dockRef.current;
     if (!el) {
-      root.style.setProperty("--aniq-dock-h", "0px");
+      set(0, 0);
       return undefined;
     }
-    const update = () => root.style.setProperty("--aniq-dock-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      const h = Math.round(r.height);
+      set(h, r.left < LEFT_CORNER ? h : 0);
+    };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
+    window.addEventListener("resize", update);
     return () => {
       ro.disconnect();
-      root.style.setProperty("--aniq-dock-h", "0px");
+      window.removeEventListener("resize", update);
+      set(0, 0);
     };
   });
 

@@ -43,7 +43,7 @@ export default function DiscordRolls({ player, setPlayer, floating, className })
         setWide(true);
         setPlayer((p) => ({ ...p, discordRolls: p.discordRolls === false }));
       }}
-      style={floating ? { bottom: "calc(0.75rem + var(--aniq-dock-h, 0px))" } : undefined}
+      style={floating ? { bottom: "calc(0.75rem + var(--aniq-dock-left-h, 0px))" } : undefined}
       className={cn(
         "tw group inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-[11px] text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
         floating && "fixed left-3 z-[1090] shadow-lg",
