@@ -18,6 +18,15 @@ const CARD = {
   ab: "border-emerald-500/50 bg-emerald-500/5",
 };
 
+/** O que cada espécie já traz, e o que falta escolher aqui. */
+const SPECIES_TIP = {
+  Construct: "Construto já vem imune a veneno e resistente a terra, sem gastar pontos.",
+  Demon: "Demônio é resistente a dois tipos de dano à sua escolha, sem gastar pontos: marque os dois aqui.",
+  Elemental: "Elemental já vem imune a veneno e ganha mais uma imunidade à sua escolha, sem gastar pontos: marque aqui.",
+  Plant: "Planta é vulnerável a um destes, à sua escolha: ar, raio, fogo ou gelo. Essa vulnerabilidade não dá pontos.",
+  Undead: "Morto-vivo já vem imune a trevas e veneno e vulnerável a luz. Essa vulnerabilidade não dá pontos.",
+};
+
 /** Afinidades do NPC: um cartão por tipo de dano com escolha rápida. */
 export default function NpcAffinitiesForm({ npc, setNpc }) {
   const { t } = useTranslate();
@@ -41,6 +50,10 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
           </span>
         ))}
       </div>
+      <p className="m-0 text-xs text-muted-foreground">
+        Vulnerabilidade dá 1 ponto de habilidade (2 se for a dano físico). Resistência custa meio ponto, imunidade 1 e absorção 2.
+        {SPECIES_TIP[npc.species] && <b className="mt-1 block font-semibold text-foreground">{SPECIES_TIP[npc.species]}</b>}
+      </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {TYPES.map((type) => {
           const v = aff[type] || "";

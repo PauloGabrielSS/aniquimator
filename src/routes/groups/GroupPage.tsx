@@ -100,6 +100,8 @@ import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
 import GroupNpcs from "./GroupNpcs";
 import Fold from "./Fold";
+import MasterGuide from "./MasterGuide";
+import { FOLD_HELP } from "@/libs/groupHelp";
 import { closeCharTab, openCharTab, setCharTabSection, tabKey } from "@/libs/charTabs";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { momentDetails } from "@/libs/momentDetails";
@@ -620,7 +622,8 @@ function GroupScreen() {
 
       <NextSession group={group} me={user?.uid} />
 
-      <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className="tw">
+      <div className="tw flex items-center gap-2">
+      <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className="tw min-w-0">
         <TabsList className="max-w-full">
           {sections.map((x) => {
             const Icon = SECTION_ICON[x.id];
@@ -634,6 +637,8 @@ function GroupScreen() {
           })}
         </TabsList>
       </Tabs>
+      {group.isOwner && <MasterGuide group={group} characters={allChars} tab={tab} onGo={setTab} />}
+      </div>
 
       <Tabs value={tab} onValueChange={setTab} className="tw">
         {section.tabs.length > 1 && (
@@ -990,7 +995,7 @@ function GroupScreen() {
         {group.isOwner && fields && (
           <TabsContent value="ajustes" className="pt-4">
             <div className="max-w-2xl space-y-3">
-              <Fold icon={Pencil} title="Dados do grupo" hint="Nome, descrição, cores e imagem" start>
+              <Fold icon={Pencil} title="Dados do grupo" help={FOLD_HELP.dados} hint="Nome, descrição, cores e imagem" start>
             <form onSubmit={saveSettings} className="space-y-5">
               <GroupForm value={fields} onChange={setFields} />
               <div className="space-y-1.5">
@@ -1014,15 +1019,15 @@ function GroupScreen() {
               </div>
             </form>
               </Fold>
-              <Fold icon={Eye} title="Jogadores" hint="O que eles veem dos outros e o que podem fazer"><GroupFeatures group={group as any} /></Fold>
-              <Fold icon={BookOpenText} title="Livros" hint="De quais livros a mesa usa conteúdo"><GroupBooks group={group} characters={characters} /></Fold>
-              <Fold icon={ScrollText} title="Regras opcionais" hint="Regras dos livros que a mesa adotou"><GroupRules group={group} /></Fold>
-              <Fold icon={DiscordIcon} title="Discord" hint="Convite do servidor e canal das rolagens">
+              <Fold icon={Eye} title="Jogadores" help={FOLD_HELP.jogadores} hint="O que eles veem dos outros e o que podem fazer"><GroupFeatures group={group as any} /></Fold>
+              <Fold icon={BookOpenText} title="Livros" help={FOLD_HELP.livros} hint="De quais livros a mesa usa conteúdo"><GroupBooks group={group} characters={characters} /></Fold>
+              <Fold icon={ScrollText} title="Regras opcionais" help={FOLD_HELP.regras} hint="Regras dos livros que a mesa adotou"><GroupRules group={group} /></Fold>
+              <Fold icon={DiscordIcon} title="Discord" help={FOLD_HELP.discord} hint="Convite do servidor e canal das rolagens">
                 <DiscordServerForm group={group} />
                 <Separator />
                 <DiscordSettings group={group} />
               </Fold>
-              <Fold icon={D20Icon} title="Roll20" hint="Convite da campanha"><Roll20Form group={group} /></Fold>
+              <Fold icon={D20Icon} title="Roll20" help={FOLD_HELP.roll20} hint="Convite da campanha"><Roll20Form group={group} /></Fold>
               <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>

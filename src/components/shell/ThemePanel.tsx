@@ -1,6 +1,6 @@
 import * as React from "react";
 import { motion } from "motion/react";
-import { Check, ChevronDown, ImageIcon, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sparkles, Sun } from "lucide-react";
+import { Check, ChevronDown, ImageIcon, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Scene } from "./ThemeScene";
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
 import { revealTheme } from "./revealTheme";
-import { playSfx, setSfxOn, useSfxOn } from "@/lib/sfx";
+import { playSfx, setSfxOn, setSfxVolume, useSfxOn, useSfxVolume, volumeLocked } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
@@ -464,20 +464,47 @@ function MotionPicker() {
 
 function SoundSwitch() {
   const on = useSfxOn();
+  const volume = useSfxVolume();
+  const [locked] = React.useState(volumeLocked);
   return (
-    <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
-      <span className="space-y-0.5">
-        <span className="block text-sm font-medium">Efeitos sonoros</span>
-        <span className="block text-xs text-muted-foreground">Poções, cartas do Carteador e plantas do Floralista.</span>
-      </span>
-      <Switch
-        checked={on}
-        onCheckedChange={(v) => {
-          setSfxOn(v);
-          if (v) playSfx("remedy");
-        }}
-      />
-    </label>
+    <div className="rounded-lg border p-3">
+      <label className="flex items-start justify-between gap-3">
+        <span className="space-y-0.5">
+          <span className="block text-sm font-medium">Efeitos sonoros</span>
+          <span className="block text-xs text-muted-foreground">Poções, cartas do Carteador e plantas do Floralista.</span>
+        </span>
+        <Switch
+          checked={on}
+          onCheckedChange={(v) => {
+            setSfxOn(v);
+            if (v) playSfx("remedy");
+          }}
+        />
+      </label>
+      {on &&
+        (locked ? (
+          <p className="m-0 mt-2 text-xs text-muted-foreground">Neste aparelho, o volume é o dos botões laterais.</p>
+        ) : (
+          <div className="mt-3 flex items-center gap-2.5">
+            {volume ? <Volume2 className="size-4 shrink-0 text-muted-foreground" /> : <VolumeX className="size-4 shrink-0 text-muted-foreground" />}
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volume}
+              aria-label="Volume dos efeitos sonoros"
+              aria-valuetext={`${volume}%`}
+              onChange={(e) => setSfxVolume(Number(e.target.value))}
+              // Ao soltar, toca um exemplo no volume escolhido.
+              onPointerUp={() => playSfx("remedy")}
+              onKeyUp={(e) => /^(Arrow|Home|End|Page)/.test(e.key) && playSfx("remedy")}
+              className="h-6 min-w-0 flex-1 cursor-pointer accent-primary"
+            />
+            <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums">{volume}%</span>
+          </div>
+        ))}
+    </div>
   );
 }
 

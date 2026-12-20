@@ -27,7 +27,7 @@ export const STYLES = list(
   { id: "cosmos", name: "Cosmos", hint: "Galáxia que gira", kind: "animated", play: "Role a página para girar a galáxia; clique para lançar uma estrela." },
   { id: "petalas", name: "Pétalas", hint: "Flores ao vento", kind: "animated", play: "O ponteiro sopra as pétalas, e um clique abre uma flor." },
   { id: "eter", name: "Éter", hint: "Correntes de energia", kind: "animated", play: "As correntes se abrem no ponteiro e vibram com o clique." },
-  { id: "abissal", name: "Abissal", hint: "Águas-vivas e bolhas", kind: "animated", play: "As águas-vivas fogem do ponteiro, e um clique solta bolhas." },
+  { id: "abissal", name: "Abissal", hint: "Águas-vivas e bolhas", kind: "animated", play: "As águas-vivas se afastam de leve do ponteiro, e um clique solta bolhas." },
   { id: "circulo", name: "Círculo mágico", hint: "Selos em rotação", kind: "animated", play: "Clique para conjurar um selo; role a página para girar os outros." },
   { id: "nevoa", name: "Névoa", hint: "Montanhas encobertas", kind: "animated", play: "O ponteiro leva uma lanterna e abre a névoa; role para separar as montanhas." },
   { id: "automato", name: "Autômato", hint: "Engrenagens em movimento", kind: "animated", play: "Role a página para mover a máquina; clique para soltar faíscas." },

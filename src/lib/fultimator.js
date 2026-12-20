@@ -9,7 +9,7 @@ import { formsOf, phaseCount, phaseNpc } from "../libs/npcPhases";
 import { t } from "../translation/translate";
 
 const PLAYER_FIELDS = ["name", "lvl", "info", "attributes", "stats", "statuses", "immunities", "classes", "weapons", "customWeapons", "armor", "shields", "accessories", "notes", "modifiers", "quirk", "affinities"];
-const NPC_FIELDS = ["name", "species", "lvl", "rank", "attributes", "affinities", "immunities", "extra", "attacks", "weaponattacks", "spells", "actions", "special", "notes", "raregear", "traits", "description", "imgurl", "armor", "shield", "villain", "phases", "multipart", "tags", "language", "companionlvl", "companionpclvl"];
+const NPC_FIELDS = ["name", "species", "lvl", "rank", "attributes", "affinities", "immunities", "extra", "attacks", "weaponattacks", "spells", "actions", "special", "notes", "raregear", "traits", "description", "imgurl", "armor", "shield", "villain", "phases", "multipart", "sizes", "tags", "language", "companionlvl", "companionpclvl"];
 const CONDITIONS = ["slow", "dazed", "enraged", "weak", "shaken", "poisoned"];
 const BOOSTS = ["dexUp", "insUp", "migUp", "wlpUp"];
 const MODIFIERS = ["hp", "mp", "ip", "def", "mdef", "init", "meleePrec", "rangedPrec", "magicPrec"];

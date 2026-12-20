@@ -22,6 +22,9 @@ interface Ink {
 export interface Play {
   x: number;
   y: number;
+  /** O mesmo ponteiro, bem mais lento: para o que reage com preguiça. */
+  lx: number;
+  ly: number;
   /** Presença do ponteiro, de 0 a 1: some aos poucos quando ele para. */
   on: number;
   /** Rolagem da página suavizada, em px, e o embalo dela, de -1 a 1. */
@@ -498,10 +501,12 @@ const abissal: Scene = {
         const span = h + j.s * 6;
         let y = h + j.s * 2 - mod(j.y + t * j.v + beat * 5 + play.scroll * 0.12, span);
         let x = j.x + sin(t * 0.21 + j.ph) * j.s * 0.6;
-        const shy = near(play, x, y, 210); // a água-viva foge do ponteiro
-        const gap = max(20, hypot(x - play.x, y - play.y));
-        x += ((x - play.x) / gap) * shy * 110;
-        y += ((y - play.y) / gap) * shy * 110;
+        // Perto do ponteiro, a água-viva só se afasta um pouco, sem pressa. Dividir por
+        // (distância + folga) evita o salto de um lado para o outro quando ele passa por cima.
+        const gap = hypot(x - play.lx, y - play.ly);
+        const shy = play.on * Math.exp(-((gap / 230) ** 2));
+        x += ((x - play.lx) / (gap + 70)) * shy * 46;
+        y += ((y - play.ly) / (gap + 70)) * shy * 34;
         const rx = j.s * (0.82 + 0.13 * beat);
         const ry = j.s * (0.78 - 0.12 * beat);
         const color = [ink.p, ink.a, ink.z][j.tint];
@@ -946,7 +951,7 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
   let frame = 0;
   let last = 0;
   let cost = 0;
-  const play: Play = { x: 0, y: 0, on: 0, scroll: interactive ? window.scrollY : 0, push: 0, taps: [] };
+  const play: Play = { x: 0, y: 0, lx: 0, ly: 0, on: 0, scroll: interactive ? window.scrollY : 0, push: 0, taps: [] };
   const pointer = { x: 0, y: 0, at: -1e9 };
   const ends = new AbortController();
   if (interactive && !still) {
@@ -956,6 +961,7 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
       Object.assign(pointer, { x: e.clientX, y: e.clientY, at: performance.now() });
       // Voltou depois de um tempo parado: aparece no lugar novo, sem atravessar a tela.
       if (play.on < 0.05 || hypot(e.clientX - x, e.clientY - y) > 600) Object.assign(play, { x: e.clientX, y: e.clientY });
+      if (play.on < 0.05) Object.assign(play, { lx: e.clientX, ly: e.clientY });
     };
     window.addEventListener("pointermove", move, opt);
     window.addEventListener(
@@ -973,6 +979,9 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
     const k = 1 - Math.exp(-dt * 7);
     play.x += (pointer.x - play.x) * k;
     play.y += (pointer.y - play.y) * k;
+    const slow = 1 - Math.exp(-dt * 1.3);
+    play.lx += (pointer.x - play.lx) * slow;
+    play.ly += (pointer.y - play.ly) * slow;
     play.on += ((now - pointer.at < 2500 ? 1 : 0) - play.on) * (1 - Math.exp(-dt * 3));
     const gap = window.scrollY - play.scroll;
     const step = max(-2600 * dt, min(2600 * dt, gap * k)); // trocar de página não dá um tranco

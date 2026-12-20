@@ -380,7 +380,7 @@ export function NpcSpellsForm({ npc, setNpc }) {
                       【{short(s.attr1)} + {short(s.attr2)}】{magic > 0 ? ` +${magic}` : ""}
                     </Chip>
                   )}
-                  {off && (
+                  {off && s.damagetype !== "nodmg" && (
                     <Chip>
                       <TypeIcon type={s.damagetype} /> {t(s.damagetype)}
                     </Chip>
@@ -405,10 +405,10 @@ export function NpcSpellsForm({ npc, setNpc }) {
                   <Stepper label="alvos" value={Number(s.maxTargets) || 0} min={0} max={10} onChange={(v) => update(i, { maxTargets: v || null })} />
                 </Field>
                 <Field label="Alvo">
-                  <Input value={s.target || ""} onChange={(e) => update(i, { target: e.target.value })} placeholder="Uma criatura" />
+                  <Input list="npc-spell-targets" value={s.target || ""} onChange={(e) => update(i, { target: e.target.value })} placeholder="Uma criatura" />
                 </Field>
                 <Field label="Duração">
-                  <Input value={s.duration || ""} onChange={(e) => update(i, { duration: e.target.value })} placeholder="Instantânea" />
+                  <Input list="npc-spell-durations" value={s.duration || ""} onChange={(e) => update(i, { duration: e.target.value })} placeholder="Instantânea" />
                 </Field>
               </div>
               {off && (
@@ -417,7 +417,7 @@ export function NpcSpellsForm({ npc, setNpc }) {
                     <AttrPair a1={s.attr1} a2={s.attr2} onChange={(p) => update(i, p)} />
                   </Field>
                   <Field label="Tipo de dano">
-                    <DamageSelect value={s.damagetype || "physical"} t={t} onChange={(v) => update(i, { damagetype: v })} />
+                    <DamageSelect value={s.damagetype || "physical"} allowNone t={t} onChange={(v) => update(i, { damagetype: v })} />
                   </Field>
                 </div>
               )}
@@ -428,6 +428,9 @@ export function NpcSpellsForm({ npc, setNpc }) {
           );
         })}
       </ListShell>
+      {/* Sugestões: dá para escolher ou escrever outra coisa. */}
+      <datalist id="npc-spell-targets">{["Você", "Uma criatura", "Até duas criaturas", "Até três criaturas", "Até quatro criaturas", "Até cinco criaturas", "Uma arma equipada", "Especial"].map((x) => <option key={x} value={x} />)}</datalist>
+      <datalist id="npc-spell-durations">{["Cena", "Instantânea", "Especial"].map((x) => <option key={x} value={x} />)}</datalist>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="spell" open={compendium} onClose={() => setCompendium(false)} />
     </>
   );

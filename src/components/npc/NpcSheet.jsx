@@ -4,6 +4,7 @@ import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crown, Gem, Heart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap, Droplet } from "lucide-react";
 import VillainAura from "./VillainAura";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
@@ -52,11 +53,40 @@ const DmgIcon = ({ type }) => (
 function Md({ children }) {
   if (!children) return null;
   return (
-    <span className="[&_p]:inline [&_strong]:font-semibold [&_strong]:text-foreground">
-      <ReactMarkdown allowedElements={["p", "strong", "em", "br"]} unwrapDisallowed>
+    <span className="whitespace-pre-line [&_li]:my-0 [&_ol]:my-0 [&_ol]:pl-5 [&_p]:inline [&_ul]:my-0 [&_ul]:pl-5 [&_strong]:font-semibold [&_strong]:text-foreground">
+      <ReactMarkdown allowedElements={["p", "strong", "em", "br", "ul", "ol", "li"]} unwrapDisallowed>
         {String(children)}
       </ReactMarkdown>
     </span>
+  );
+}
+
+/** Efeitos de um ataque. Fichas antigas guardavam um texto solto. */
+const effectsOf = (a) => (Array.isArray(a.special) ? a.special : a.special ? [String(a.special)] : []).filter(Boolean);
+const hands = (w) => (w?.hands === 2 ? "2 mãos" : w?.hands === 1 ? "1 mão" : "");
+
+/** O que a espécie dá e não aparece nos números da ficha. */
+export const SPECIES_RULE = {
+  Construct: ["Construto", "Imune a dano de **veneno** e a ficar envenenado; resistente a dano de **terra**."],
+  Elemental: ["Elemental", "Imune a dano de **veneno**, a ficar envenenado e a mais um tipo de dano à escolha de quem criou."],
+  Plant: ["Planta", "Não fica atordoada, abalada nem furiosa."],
+  Undead: ["Morto-vivo", "Não fica envenenado. Se um efeito fosse curar seus PV, quem controla o efeito pode fazê-lo **perder metade** desse valor."],
+};
+const SIZE = { small: "pequeno", medium: "médio", large: "grande" };
+
+/** Armadura ou escudo: como entra na Defesa, na Def. Mágica e na Iniciativa. */
+function Gear({ kind, item }) {
+  const signed = (v) => (v > 0 ? `+${v}` : v);
+  const die = kind === "Armadura" && !item.def;
+  return (
+    <li className="text-sm">
+      <b>{item.name}</b>
+      <span className="text-muted-foreground"> ({kind.toLowerCase()}{item.martial ? ", marcial" : ""})
+        {" "}◆ DEF {die ? `DES${item.defbonus ? ` ${signed(item.defbonus)}` : ""}` : kind === "Armadura" ? item.def : signed((item.def || 0) + (item.defbonus || 0)) || 0}
+        {" "}◆ DEF M {kind === "Armadura" ? `AST${item.mdefbonus ? ` ${signed(item.mdefbonus)}` : ""}` : signed(item.mdefbonus || 0)}
+        {item.init ? ` ◆ INIC ${signed(item.init)}` : ""}
+      </span>
+    </li>
   );
 }
 
@@ -81,6 +111,7 @@ function Section({ icon: Icon, title, count, children }) {
 export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0 }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
   const hp = safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
@@ -90,6 +121,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const champion = String(n.rank || "").startsWith("champion");
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);
+  const worn = [["Armadura", n.armor], ["Escudo", n.shield]].filter(([, x]) => x?.name && (x.cost > 0 || x.def || x.defbonus || x.mdefbonus));
+  const species = SPECIES_RULE[n.species];
   const counts = [
     [n.attacks?.length + (n.weaponattacks?.length || 0), "ataque", "ataques"],
     [n.spells?.length, "magia", "magias"],
@@ -104,7 +137,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         {champion && <VillainAura npc={n} />}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
           {n.imgurl ? (
-            <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${n.imgurl}")` }} />
+            <button type="button" aria-label={`Ampliar a imagem de ${n.name || "NPC"}`} onClick={() => setZoom(true)} className="absolute inset-0 cursor-zoom-in bg-cover bg-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" style={{ backgroundImage: `url("${n.imgurl}")` }} />
           ) : (
             <span className="grid size-full place-items-center text-muted-foreground/50">
               <Skull className="size-8" />
@@ -118,6 +151,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t(n.species || "Beast")} · {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
+            {n.rank === "groupvehicle" && SIZE[n.sizes] ? ` ${SIZE[n.sizes]}` : ""}
             {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -148,17 +182,17 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           </div>
         ))}
         {[
-          ["PV", hp, Heart, "text-rose-600 dark:text-rose-400", typeof hp === "number" ? `Crise ${Math.floor(hp / 2)}` : null],
+          ["PV", hp, Heart, "text-rose-600 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
           ["PM", mp, Droplet, "text-sky-600 dark:text-sky-400"],
           ["INIC", safe(() => calcInit(n)), Zap, ""],
           ["DEF", def, Shield, ""],
           ["DEF M", mdef, Sparkles, ""],
         ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
-          <div key={k} className={cn("bg-card px-1 py-1.5", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub || undefined}>
+          <div key={k} className={cn("bg-card px-1 py-1.5", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
             <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
               <Icon className="size-2.5" /> {k}
             </div>
-            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}</div>
+            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[10px] font-semibold text-muted-foreground"> · {sub}</span>}</div>
           </div>
         ))}
       </div>
@@ -215,10 +249,10 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                         </>
                       )}
                     </span>
-                    {a.special?.length > 0 && (
+                    {effectsOf(a).length > 0 && (
                       <span className="text-muted-foreground">
                         {" "}
-                        ◆ <Md>{a.special.join(" ")}</Md>
+                        ◆ <Md>{effectsOf(a).join(" ")}</Md>
                       </span>
                     )}
                   </li>
@@ -227,15 +261,15 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                   <li key={`w${i}`} className="text-sm">
                     <span className="mr-1">{a.weapon?.range === "distance" ? "🏹" : "🗡️"}</span>
                     <b>{a.name || a.weapon?.name}</b>
-                    {a.weapon?.name && <span className="text-muted-foreground"> ({a.weapon.name})</span>}{" "}
+                    {a.weapon?.name && <span className="text-muted-foreground"> ({[a.weapon.name, hands(a.weapon), a.weapon.martial && "marcial"].filter(Boolean).join(", ")})</span>}{" "}
                     <span className="text-muted-foreground">
                       ◆ 【{SHORT[a.weapon?.att1]} + {SHORT[a.weapon?.att2]}】{safe(() => calcPrecision(a, n)) > 0 ? ` +${safe(() => calcPrecision(a, n))}` : ""} ◆{" "}
-                      <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type || a.weapon?.type} /> {t(a.type || a.weapon?.type)}
+                      {(a.type || a.weapon?.type) === "nodmg" ? "sem dano" : <><b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type || a.weapon?.type} /> {t(a.type || a.weapon?.type)}</>}
                     </span>
-                    {a.special?.length > 0 && (
+                    {effectsOf(a).length > 0 && (
                       <span className="text-muted-foreground">
                         {" "}
-                        ◆ <Md>{a.special.join(" ")}</Md>
+                        ◆ <Md>{effectsOf(a).join(" ")}</Md>
                       </span>
                     )}
                   </li>
@@ -264,15 +298,16 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 ))}
               </Section>
             )}
+            {!study && worn.length > 0 && <Section icon={Shield} title="Equipamento" count={worn.length}>{worn.map(([kind, item]) => <Gear key={kind} kind={kind} item={item} />)}</Section>}
             {[
               ["actions", ListChecks, "Outras ações"],
               ["special", Swords, "Regras especiais"],
               ["raregear", Gem, "Equipamento raro"],
               ["notes", NotebookPen, "Notas"],
             ].map(([key, Icon, title]) =>
-              !study && n[key]?.length ? (
-                <Section key={key} icon={Icon} title={title} count={n[key].length}>
-                  {n[key].map((it, i) => (
+              !study && (n[key]?.length || (key === "special" && species)) ? (
+                <Section key={key} icon={Icon} title={title} count={(n[key]?.length || 0) + (key === "special" && species ? 1 : 0)}>
+                  {[...(n[key] || []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
                     <li key={i} className="text-sm">
                       <b>{it.name}</b>
                       {it.effect && (
@@ -293,6 +328,14 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             )}
           </motion.div>
         </AnimatePresence>
+      )}
+      {zoom && (
+        <Dialog open onOpenChange={setZoom}>
+          <DialogContent bottomSheet={false} className="tw w-fit max-w-[94vw] p-3 sm:max-w-3xl">
+            <DialogHeader className="pr-8"><DialogTitle>{n.name || "NPC"}</DialogTitle><DialogDescription className="sr-only">Imagem ampliada</DialogDescription></DialogHeader>
+            <img src={n.imgurl} alt={n.name || "NPC"} className="max-h-[78vh] max-w-full rounded-lg object-contain" />
+          </DialogContent>
+        </Dialog>
       )}
     </article>
   );

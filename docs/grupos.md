@@ -44,6 +44,10 @@ Uma ficha entra no grupo quando o dono põe o id do grupo no campo `groups` da f
 
 O filtro dos jogadores é `limitForPlayer` em [`features.js`](../server/src/features.js). O resumo de estado (ícones e PV/PM/PI) sai de `statesOf` em `app.js`, a partir de `charstate.js`.
 
+## Ajuda do mestre
+
+O (i) ao lado das abas explica a aba aberta e abre o guia de configuração ([`MasterGuide.tsx`](../src/routes/groups/MasterGuide.tsx)). Em Ajustes, cada parte e cada função têm o seu ([`InfoTip.tsx`](../src/components/shell/InfoTip.tsx)). Os textos ficam em [`libs/groupHelp.js`](../src/libs/groupHelp.js): função nova ou alterada, mude lá também.
+
 ## Funções que o mestre liga e desliga
 
 `FEATURE_DEFAULTS` em [`server/src/features.js`](../server/src/features.js). A tela é [`GroupFeatures.tsx`](../src/routes/groups/GroupFeatures.tsx), que usa as mesmas chaves.

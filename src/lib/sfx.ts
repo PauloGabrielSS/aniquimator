@@ -12,12 +12,15 @@ const FILES = { alchemy, card, elixir, plant, remedy, tonic };
 export type Sfx = keyof typeof FILES;
 
 const KEY = "aniq:sfx";
-const VOLUME = 0.4;
+const VOLUME_KEY = "aniq:sfxVolume";
 const players = new Map<Sfx, HTMLAudioElement>();
 const listeners = new Set<() => void>();
 let on = true;
+let volume = 40; // 0 a 100
 try {
   on = localStorage.getItem(KEY) !== "off";
+  const saved = localStorage.getItem(VOLUME_KEY);
+  if (saved !== null && Number.isFinite(Number(saved))) volume = Math.max(0, Math.min(100, Number(saved)));
 } catch {
   /* sem armazenamento: começa ligado */
 }
@@ -27,7 +30,7 @@ function player(name: Sfx) {
   if (!a) {
     a = new Audio(FILES[name]);
     a.preload = "auto";
-    a.volume = VOLUME;
+    a.volume = volume / 100;
     players.set(name, a);
   }
   return a;
@@ -37,11 +40,11 @@ function player(name: Sfx) {
 export const warmSfx = (name: Sfx) => void (on && player(name).load());
 
 export function playSfx(name: Sfx) {
-  if (!on) return;
+  if (!on || !volume) return;
   const a = player(name);
   // Ainda tocando: o novo som sai por cima, sem cortar o anterior.
   const free = a.paused || a.ended ? a : (a.cloneNode() as HTMLAudioElement);
-  free.volume = VOLUME;
+  free.volume = volume / 100;
   free.currentTime = 0;
   free.play().catch(() => {}); // o navegador pode recusar; a ação continua valendo
 }
@@ -61,8 +64,26 @@ export function setSfxOn(next: boolean) {
   listeners.forEach((fn) => fn());
 }
 
+/** De 0 a 100. Vale para os próximos sons. */
+export function setSfxVolume(next: number) {
+  volume = Math.max(0, Math.min(100, Math.round(next)));
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    /* vale só até fechar a página */
+  }
+  listeners.forEach((fn) => fn());
+}
+/** No iPhone e no iPad, só os botões do aparelho mudam o volume de um site. */
+export const volumeLocked = () => {
+  const a = new Audio();
+  a.volume = 0.5;
+  return a.volume !== 0.5;
+};
+
 const subscribe = (fn: () => void) => {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 };
+export const useSfxVolume = () => useSyncExternalStore(subscribe, () => volume);
 export const useSfxOn = () => useSyncExternalStore(subscribe, () => on);
