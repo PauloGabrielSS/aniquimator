@@ -1131,7 +1131,7 @@ export function createApp({ store, groups, chat, offers, history, journal, table
 
     // /api/groups/:id/table  -> relógios e o que o mestre mostra, fora do combate.
     // Também fora de groupRoutes: mexer num relógio não deve recarregar os grupos.
-    //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid] e /goods[/:id]; PATCH /shop; PUT /next; POST|DELETE /call (mestre)
+    //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid], /shops[/:id] e /goods[/:id]; PUT /next; POST|DELETE /call (mestre)
     //   POST /buy, /rsvp e /roll (qualquer membro)
     if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
       const gid = checkName(parts[2], "Grupo");
@@ -1171,14 +1171,14 @@ export function createApp({ store, groups, chat, offers, history, journal, table
         return send(res, 200, { sold, table: await table() }, cors);
       }
       if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
-      if (["shop", "goods", "next", "call"].includes(what)) {
+      if (["shops", "goods", "next", "call"].includes(what)) {
         const body = method === "DELETE" ? {} : await readJson(req);
         let ok;
-        if (what === "shop" && method === "PATCH" && !item) ok = await step(tables.setShop(gid, body));
-        else if (what === "goods" && method === "POST" && !item) {
-          ok = await step(tables.addGood(gid, body));
-          if (!ok) throw httpError(400, `A loja aceita até ${TABLE_LIMITS.goods} itens. Tire algum.`);
-        } else if (what === "goods" && method === "PATCH" && item) ok = await step(tables.setGood(gid, item, body));
+        if (what === "shops" && method === "POST" && !item) ok = await step(tables.addShop(gid, body));
+        else if (what === "shops" && method === "PATCH" && item) ok = await step(tables.setShop(gid, item, body));
+        else if (what === "shops" && method === "DELETE" && item) ok = await step(tables.removeShop(gid, item));
+        else if (what === "goods" && method === "POST" && !item) ok = await step(tables.addGood(gid, body));
+        else if (what === "goods" && method === "PATCH" && item) ok = await step(tables.setGood(gid, item, body));
         else if (what === "goods" && method === "DELETE" && item) ok = await step(tables.removeGood(gid, item));
         else if (what === "next" && method === "PUT" && !item) ok = await step(tables.setNext(gid, body));
         else if (what === "call" && method === "DELETE" && !item) ok = (await tables.closeCall(gid)) || true;

@@ -3,6 +3,7 @@ import { Backpack, Check, Crosshair, Droplet, Heart, Plus, Search, Shield, Spark
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import classList from "../../../libs/classes";
+import { useBooks } from "../../../libs/tableBooks";
 import { ClassBadge } from "../../../libs/classIcons";
 
 const BOOK_ORDER = ["core", "rework", "codex", "high", "techno", "natural", "homebrew"];
@@ -24,7 +25,8 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
   const [query, setQuery] = useState("");
   const [book, setBook] = useState("all");
 
-  const all = useMemo(() => classList.filter((c) => playtest || c.book !== "rework"), [playtest]);
+  const allowed = useBooks();
+  const all = useMemo(() => classList.filter((c) => (playtest || c.book !== "rework") && allowed(c.book)), [playtest, allowed]);
   const books = useMemo(() => {
     const set = [...new Set(all.map((c) => c.book))];
     return set.sort((a, b) => BOOK_ORDER.indexOf(a) - BOOK_ORDER.indexOf(b));

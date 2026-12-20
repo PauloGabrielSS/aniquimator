@@ -8,15 +8,15 @@ import { Textarea } from "@/components/ui/textarea";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { toast } from "@/components/shell/toast";
 import CallCard, { CallDialog } from "./RollCall";
-import Shop from "./Shop";
+import Shops from "./Shop";
 import { cn } from "@/lib/utils";
 import { globalConfirm } from "@/utility/globalConfirm";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
-import { addClock, addHandout, removeClock, removeHandout, setClock, setHandout, tableHasContent, useTable } from "@local-db/table";
+import { addClock, addHandout, removeClock, removeHandout, setClock, setHandout, openShops, tableHasContent, tableHasPanel, useTable } from "@local-db/table";
 
 export interface TableClock { id: string; name: string; sections: number; filled: number; public?: boolean }
 export interface Handout { id: string; title: string; text: string; image: string | null; shownAt: number | null }
-export interface TableState { v: string; clocks: TableClock[]; handouts: Handout[]; shop: any; next: any; call: any }
+export interface TableState { v: string; clocks: TableClock[]; handouts: Handout[]; shops: any[]; next: any; call: any }
 
 const MAX_CLOCKS = 12;
 const run = (p: Promise<unknown>) => p.catch((e: Error) => toast.error(e.message));
@@ -228,12 +228,12 @@ function Clocks({ groupId, list, master }: { groupId: string; list: TableClock[]
   );
 }
 
-/** Teste pedido, relógios, itens mostrados e loja de um grupo. O mestre edita; os jogadores acompanham. */
-export default function TablePanel({ group, master, masterName }: { group: any; master: boolean; masterName?: string }) {
+/** Teste pedido, relógios, itens mostrados e, com `shops`, as lojas abertas de um grupo. O mestre edita; os jogadores acompanham. */
+export default function TablePanel({ group, master, masterName, shops }: { group: any; master: boolean; masterName?: string; shops?: boolean }) {
   const groupId = group.id;
   const t = useTable(groupId) as TableState;
   const [asking, setAsking] = React.useState(false);
-  if (!master && !tableHasContent(t)) return <p className="m-0 py-6 text-center text-sm text-muted-foreground">O mestre ainda não colocou nada na mesa.</p>;
+  if (!master && !(shops ? tableHasContent(t) : tableHasPanel(t))) return <p className="m-0 py-6 text-center text-sm text-muted-foreground">O mestre ainda não colocou nada na mesa.</p>;
   return (
     <div className="flex flex-col gap-6">
       {t.call ? <CallCard key={t.call.id} call={t.call} groupId={groupId} master={master} /> : master && (
@@ -245,7 +245,7 @@ export default function TablePanel({ group, master, masterName }: { group: any; 
       )}
       {(master || t.clocks.length > 0) && <Clocks groupId={groupId} list={t.clocks} master={master} />}
       {(master || t.handouts.length > 0) && <Handouts groupId={groupId} list={t.handouts} master={master} masterName={masterName} />}
-      {(master || t.shop) && <Shop groupId={groupId} shop={t.shop} master={master} />}
+      {shops && openShops(t).length > 0 && <Shops groupId={groupId} master={master} onlyOpen />}
       {master && <CallDialog group={group} open={asking} onClose={() => setAsking(false)} />}
     </div>
   );

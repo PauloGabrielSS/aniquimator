@@ -74,7 +74,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 
 **`group_journal`**: `id`, `group_id`, `kind` (`world`, `place`, `npc`, `villain`, `mystery`, `session`), `title`, `body`, `secret`, `data` (números da sessão), `author_uid`, `created_at`, `updated_at`.
 
-**`group_handouts`**: `id`, `group_id`, `title`, `body`, `image` (data URL ou link), `shown_at` (nulo = só o mestre vê), `created_at`. Os relógios da mesa ficam em `groups.table_clocks`: `[{ id, name, sections, filled, public }]`. `groups.table_extra` guarda `{ shop: { name, open, items: [{ id, kind, name, item, price, stock }], sales }, next: { at, note, rsvp: { uid: resposta } } }`.
+**`group_handouts`**: `id`, `group_id`, `title`, `body`, `image` (data URL ou link), `shown_at` (nulo = só o mestre vê), `created_at`. Os relógios da mesa ficam em `groups.table_clocks`: `[{ id, name, sections, filled, public }]`. `groups.table_extra` guarda `{ shops: [{ id, name, open, items: [{ id, kind, name, item, price, stock }], sales }], next: { at, note, rsvp: { uid: resposta } } }` (a chave `shop`, de quando havia uma loja só, é convertida na leitura).
 
 **`sheet_versions`**: `id`, `char_id`, `owner_uid`, `data` (imagens embutidas trocadas por `"__img__"`), `at` (o `updated_at` da versão), `saved_at`.
 

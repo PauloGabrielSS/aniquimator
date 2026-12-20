@@ -22,7 +22,7 @@ export function shopCatalog(t) {
   const basic = [["weapon", weapons], ["armor", armor], ["shield", shields]].flatMap(([kind, list]) =>
     list.filter((b) => b.cost > 0).map((b) => ({ key: `b:${kind}:${b.name}`, kind, name: t(b.name), price: b.cost, group: "basic", item: () => fromBase(kind, b, t) }))
   );
-  const rare = rareItems.filter((x) => LIST_OF[x.kind]).map((x) => ({ key: `r:${x.id}`, kind: x.kind, name: x.name, price: x.cost, group: "rare", item: () => toSheetItem(x) }));
+  const rare = rareItems.filter((x) => LIST_OF[x.kind]).map((x) => ({ key: `r:${x.id}`, kind: x.kind, name: x.name, price: x.cost, group: "rare", book: x.book, item: () => toSheetItem(x) }));
   return [...basic, ...rare];
 }
 

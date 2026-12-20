@@ -51,6 +51,7 @@ import CastFlash from "../spells/CastFlash";
 import useTurnedOn from "../../../hooks/useTurnedOn";
 import spellClasses from "../../../libs/spellClasses";
 import classList from "../../../libs/classes";
+import { useBooks } from "../../../libs/tableBooks";
 import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Export from "../../Export";
@@ -77,8 +78,9 @@ export default function PlayerClassCard({
   onUseBook,
   player,
   isHomebrew,
-  playtest = false,
+  playtest: wanted = false,
 }) {
+  const playtest = useBooks()("playtest") && wanted;
   const { t } = useTranslate();
   const theme = useTheme();
   const secondary = theme.palette.secondary.main;

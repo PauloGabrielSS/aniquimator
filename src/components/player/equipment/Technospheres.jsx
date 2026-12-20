@@ -9,6 +9,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import { damageType } from "../../../libs/damageTypes";
+import { useBooks } from "../../../libs/tableBooks";
 import classList from "../../../libs/classes";
 import heroicSkills from "../../../libs/heroicSkills";
 import { HOPLOSPHERES, MNEMO_CLASSES, TECH_MODES, TECH_SLOTS, activeMnemo, coagulated, hoplo, itemSpheres, mnemoLevel, mnemoValue, randomHoplo, selfMnemoLimit } from "../../../libs/technospheres";
@@ -30,11 +31,12 @@ const hosts = (player) => [
 
 function MnemoEditor({ sphere, onClose, onSave, playtest, t }) {
   const [m, setM] = useState(sphere);
+  const allowed = useBooks();
   const lvl = mnemoLevel(m);
   const skills = sphereSkills(m.className);
   const lv = (s) => m.skills.find((x) => x.skillName === s)?.lvl || 0;
   const setLv = (s, n) => setM((o) => ({ ...o, skills: [...o.skills.filter((x) => x.skillName !== s), ...(n > 0 ? [{ skillName: s, lvl: n }] : [])] }));
-  const heroics = heroicSkills.filter((h) => (playtest || h.book !== "playtest" || h.name === m.heroic) && (!h.classes?.length || h.classes.includes(m.className)));
+  const heroics = heroicSkills.filter((h) => (h.name === m.heroic || ((playtest || h.book !== "playtest") && allowed(h.book))) && (!h.classes?.length || h.classes.includes(m.className)));
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw flex max-h-[90vh] flex-col gap-4 sm:max-w-lg">
@@ -46,7 +48,7 @@ function MnemoEditor({ sphere, onClose, onSave, playtest, t }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <Labeled label="Classe">
               <select aria-label="Classe da mnemosfera" className={cn(selectCls, "h-9 w-full")} value={m.className} onChange={(e) => setM({ ...m, className: e.target.value, skills: [], heroic: "" })}>
-                {MNEMO_CLASSES.map((k) => <option key={k} value={k}>{t(k)}</option>)}
+                {MNEMO_CLASSES.filter((k) => k === m.className || allowed(classOf(k)?.book)).map((k) => <option key={k} value={k}>{t(k)}</option>)}
               </select>
             </Labeled>
             <Labeled label="Nome" hint="opcional"><Input value={m.name} maxLength={50} placeholder={t(m.className)} onChange={(e) => setM({ ...m, name: e.target.value })} /></Labeled>

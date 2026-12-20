@@ -53,7 +53,7 @@ O filtro dos jogadores é `limitForPlayer` em [`features.js`](../server/src/feat
 | `showClasses` | ligado | Classes dos outros |
 | `showProfile` | ligado | Identidade, idade, altura e peso |
 | `showVitals` | **desligado** | PV, PM e PI dos outros |
-| `showEffects` | ligado | Lista "Efeitos ativos na mesa" |
+| `showEffects` | ligado | "Efeitos ativos na mesa", em lista ou galeria ([`TableEffects.tsx`](../src/routes/groups/TableEffects.tsx)) |
 | `showPresence` | ligado | Quem está online, e quem está com uma ficha aberta |
 | `tableChat` | ligado | Chat da mesa |
 | `privateChat` | ligado | Conversas particulares entre jogadores (com o mestre sempre pode) |
@@ -72,6 +72,7 @@ O mestre liga em Ajustes as regras opcionais dos livros. O servidor só guarda a
 
 - Tudo começa desligado, menos os sistemas da ficha (`quirks`, `zeroPower`, `camp`, `technospheres`). Desligar um deles não apaga nada: [`RuleGate`](../src/components/player/RuleGate.jsx) esconde de quem não usa e avisa quem usa.
 - Na ficha vale a soma dos grupos dela: ligada em um, vale (`useTableRules`). No combate, vale o grupo da mesa aberta ou o dos personagens do encontro.
+- **Livros da mesa:** `bookHigh`, `bookNatural`, `bookTechno`, `bookCodex` e `bookPlaytest` (ligados por padrão; o Livro Básico vale sempre). [`libs/tableBooks.jsx`](../src/libs/tableBooks.jsx) põe a escolha em volta da ficha, e os seletores (classes, poderes heroicos, Arcanos, peculiaridades, itens raros, mnemosferas) perguntam a `useBooks()`. Seletor novo com `book` deve fazer o mesmo. Nada sai da ficha; nos Ajustes o mestre vê quem já usa um livro desligado. Um sistema da ficha sai junto com o livro dele (`noBookFor`).
 - `rules.last` guarda quem ganhou a última Personificação e o último Destaque, para não ganhar duas vezes seguidas.
 - Combate: `encounters.surprise` (lado que age sozinho na rodada), `encounters.superiority` (-5 a 5, positivo para os jogadores) e `encounters.blitzLog` (`{ at, n, ids }`, somado no Fim da sessão). Os dois primeiros saem no retrato da mesa.
 
@@ -103,7 +104,7 @@ O que existe fora do combate. Na página do grupo, a aba se chama **Painel** par
 - **Relógios** (até 12): cada um é público ou só do mestre. Quando um público anda, os jogadores recebem um aviso.
 - **Mostrar à mesa** (até 30 itens): imagem, texto ou os dois. O item pode ficar guardado; ao mostrar (`shown_at`), abre sozinho na tela dos jogadores uma vez por aparelho, se foi mostrado há menos de 15 min. Recolher tira da tela deles.
 - **Pedir teste:** o mestre escolhe dois atributos, a dificuldade (que pode ficar só com ele) e quem rola, até 12. Abre sozinho na tela de quem rola ([`RollCall.jsx`](../src/components/table/RollCall.jsx)). Fica só na memória da API e some em 30 min; enquanto falta alguém rolar, o site consulta a mesa a cada 4 s. É diferente do teste em grupo, que tem líder e apoio.
-- **Loja** (até 40 itens): equipamento básico, itens raros, criações do mestre ou item livre, com preço e estoque (nulo = sem limite). Os jogadores só recebem a loja aberta. Na compra, a API confere o preço e baixa o estoque, e o site de quem comprou desconta os zênites e guarda o item na ficha (`purchasePatch` em [`libs/shop.js`](../src/libs/shop.js)). As últimas 40 vendas ficam só para o mestre.
+- **Lojas** (até 12, com 40 itens cada), na aba Lojas e na janela Mesa ([`Shop.jsx`](../src/components/table/Shop.jsx)): cada uma abre e fecha sozinha. Vendem equipamento básico, itens raros, criações do mestre ou item livre, com preço e estoque (nulo = sem limite). Os jogadores só recebem as lojas abertas. Na compra, a API confere o preço e baixa o estoque, e o site de quem comprou desconta os zênites e guarda o item na ficha (`purchasePatch` em [`libs/shop.js`](../src/libs/shop.js)). As últimas 40 vendas de cada loja ficam só para o mestre.
 - **Próxima sessão:** data, recado e presença (`yes`, `maybe`, `no`), no alto da página do grupo ([`NextSession.jsx`](../src/components/table/NextSession.jsx)). Mudar a data apaga as respostas; mudar só o recado, não.
 - **Em qualquer tela:** [`TableLive.tsx`](../src/components/table/TableLive.tsx) abre o item, avisa dos relógios e põe um botão no topo enquanto houver algo na mesa.
 - **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`; a loja e a próxima sessão dividem `groups.table_extra`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.

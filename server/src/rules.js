@@ -23,6 +23,12 @@ export const RULE_DEFAULTS = {
   zeroPower: true,
   camp: true,
   technospheres: true,
+  // livros permitidos (o Livro Básico vale sempre)
+  bookHigh: true,
+  bookNatural: true,
+  bookTechno: true,
+  bookCodex: true,
+  bookPlaytest: true,
 };
 const VOTES = ["embodiment", "mvp"];
 

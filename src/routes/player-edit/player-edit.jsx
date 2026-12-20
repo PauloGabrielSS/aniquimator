@@ -31,6 +31,7 @@ import { TabsList as BaseTabsList } from "@mui/base/TabsList";
 import { TabPanel as BaseTabPanel } from "@mui/base/TabPanel";
 import { Tab as BaseTab, tabClasses } from "@mui/base/Tab";
 import Layout from "../../components/Layout";
+import { TableBooks } from "../../libs/tableBooks";
 import PageSkeleton from "../../components/shell/PageSkeleton";
 import { EmptyState } from "../../components/shell/PageHeader";
 import PlayerCard from "../../components/player/playerSheet/PlayerCard";
@@ -474,6 +475,7 @@ export default function PlayerEdit() {
   ));
 
   return (
+    <TableBooks groupIds={playerTemp?.groups}>
     <Layout unsavedChanges={isUpdated}>
       <SheetTabs
         value={openTab}
@@ -712,6 +714,7 @@ export default function PlayerEdit() {
         <Box sx={{ height: "15vh" }} />
       {snackbar}
     </Layout>
+    </TableBooks>
   );
 }
 

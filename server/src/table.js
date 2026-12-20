@@ -1,11 +1,11 @@
 // Mesa do grupo fora do combate: relógios, o que o mestre mostra aos jogadores
-// (imagem, carta, mapa ou texto), a loja, a próxima sessão e os testes que ele pede. O banco é lido uma vez, quando a API sobe, e
+// (imagem, carta, mapa ou texto), as lojas, a próxima sessão e os testes que ele pede. O banco é lido uma vez, quando a API sobe, e
 // depois só recebe gravações do mestre: acompanhar a mesa não o acorda. As
 // imagens não ficam na memória; saem por /api/img/handout, com cache longo.
 
 import { createHash, randomBytes } from "node:crypto";
 
-export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, goods: 40, goodBytes: 6000, sales: 40, note: 300 };
+export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, shops: 12, goods: 40, goodBytes: 6000, sales: 40, note: 300 };
 const CALL_MS = 30 * 60 * 1000; // pedido de teste esquecido aberto some sozinho
 export const ANSWERS = ["yes", "maybe", "no"];
 const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item"];
@@ -81,7 +81,7 @@ export function createTables(pool, now = Date.now) {
   const q = (text, params) => pool.query(text, params);
   let loading = null;
   const of = (gid) => {
-    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shop: null, next: null, call: null, n: 0 });
+    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shops: [], next: null, call: null, n: 0 });
     return live.get(gid);
   };
   const changed = (t) => void t.n++;
@@ -96,7 +96,9 @@ export function createTables(pool, now = Date.now) {
       ]);
       clocks.forEach((r) => {
         if (Array.isArray(r.table_clocks)) of(r.id).clocks = r.table_clocks;
-        of(r.id).shop = r.table_extra?.shop || null;
+        // Antes havia uma loja só, em `shop`: vira a primeira da lista.
+        const old = r.table_extra?.shop;
+        of(r.id).shops = r.table_extra?.shops || (old?.items?.length ? [{ id: `s-${r.id}`, sales: [], ...old, name: old.name || "Loja" }] : []);
         of(r.id).next = r.table_extra?.next || null;
       });
       handouts.forEach((r) =>
@@ -123,15 +125,16 @@ export function createTables(pool, now = Date.now) {
     changed(t);
   };
 
-  /** Loja e próxima sessão dividem uma coluna. */
+  /** Lojas e próxima sessão dividem uma coluna. */
   const saveExtra = async (gid, patch) => {
     const t = of(gid);
-    const { shop, next } = { shop: t.shop, next: t.next, ...patch };
-    await q(`UPDATE groups SET table_extra = $2::jsonb WHERE id = $1`, [gid, shop || next ? JSON.stringify({ shop, next }) : null]);
-    Object.assign(t, { shop, next });
+    const { shops, next } = { shops: t.shops, next: t.next, ...patch };
+    await q(`UPDATE groups SET table_extra = $2::jsonb WHERE id = $1`, [gid, shops.length || next ? JSON.stringify({ shops, next }) : null]);
+    Object.assign(t, { shops, next });
     changed(t);
   };
-  const shopOf = (t) => t.shop || { name: "", open: false, items: [], sales: [] };
+  const putShop = (gid, shop) => saveExtra(gid, { shops: of(gid).shops.map((s) => (s.id === shop.id ? shop : s)) });
+  const shopWith = (gid, goodId) => of(gid).shops.find((s) => s.items.some((x) => x.id === goodId));
   /** Pedido de teste em andamento; o esquecido sai da mesa. */
   const callOf = (t) => {
     if (t?.call && now() - t.call.at > CALL_MS) {
@@ -144,7 +147,7 @@ export function createTables(pool, now = Date.now) {
     const targets = call.targets.filter((c) => master || !c.hidden || c.uid === uid).map(({ hidden: _h, ...c }) => c);
     return { ...call, dl: master || call.showDl ? call.dl : null, targets, rolls: Object.fromEntries(targets.filter((c) => call.rolls[c.id]).map((c) => [c.id, call.rolls[c.id]])) };
   };
-  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shop || t.next || t.call);
+  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shops.length || t.next || t.call);
 
   return {
     async ensureSchema() {
@@ -156,14 +159,14 @@ export function createTables(pool, now = Date.now) {
     /** O mestre vê tudo; os jogadores, só o que ele liberou. */
     async get(gid, master, uid = null) {
       await load();
-      const t = live.get(gid) || { clocks: [], handouts: [], n: 0 };
+      const t = live.get(gid) || { clocks: [], handouts: [], shops: [], n: 0 };
       const call = callOf(t);
-      const { sales: _s, ...shop } = t.shop || {};
       return {
         v: `${boot}.${t.n}`,
         clocks: master ? t.clocks : t.clocks.filter((c) => c.public).map(({ public: _p, ...c }) => c),
         handouts: master ? t.handouts : t.handouts.filter((h) => h.shownAt).map(({ createdAt: _c, ...h }) => h),
-        shop: master ? t.shop || null : t.shop?.open ? shop : null,
+        // Jogador: só as abertas, sem o registro de vendas.
+        shops: master ? t.shops : t.shops.filter((s) => s.open).map(({ sales: _s, ...s }) => s),
         next: t.next || null,
         // A dificuldade só sai se o mestre quis; personagem oculto, só para o dono.
         call: call && callFor(call, master, uid),
@@ -232,45 +235,63 @@ export function createTables(pool, now = Date.now) {
         changed(t);
         return true;
       }),
-    /* ---------- Loja ---------- */
-    setShop: (gid, body) =>
+    /* ---------- Lojas ---------- */
+    addShop: (gid, body) =>
       inOrder(gid, async () => {
         await load();
-        const shop = shopOf(of(gid));
-        await saveExtra(gid, { shop: { ...shop, ...(body.name !== undefined && { name: line(body.name, 60) }), ...(typeof body.open === "boolean" && { open: body.open }) } });
+        const { shops } = of(gid);
+        const name = line(body.name, 60);
+        if (!name) throw new Error("Dê um nome à loja.");
+        if (shops.length >= TABLE_LIMITS.shops) throw new Error(`Cabem até ${TABLE_LIMITS.shops} lojas. Exclua alguma.`);
+        await saveExtra(gid, { shops: [...shops, { id: newId("s"), name, open: false, items: [], sales: [] }] });
+        return true;
+      }),
+    setShop: (gid, id, body) =>
+      inOrder(gid, async () => {
+        await load();
+        const shop = of(gid).shops.find((s) => s.id === id);
+        if (!shop) return false;
+        await putShop(gid, { ...shop, ...(line(body.name, 60) && { name: line(body.name, 60) }), ...(typeof body.open === "boolean" && { open: body.open }) });
+        return true;
+      }),
+    removeShop: (gid, id) =>
+      inOrder(gid, async () => {
+        await load();
+        const { shops } = of(gid);
+        if (!shops.some((s) => s.id === id)) return false;
+        await saveExtra(gid, { shops: shops.filter((s) => s.id !== id) });
         return true;
       }),
     addGood: (gid, body) =>
       inOrder(gid, async () => {
         await load();
-        const shop = shopOf(of(gid));
-        if (shop.items.length >= TABLE_LIMITS.goods) return false;
-        await saveExtra(gid, { shop: { ...shop, items: [...shop.items, { id: newId("g"), ...cleanGood(body) }] } });
+        const shop = of(gid).shops.find((s) => s.id === body.shopId);
+        if (!shop) return false;
+        if (shop.items.length >= TABLE_LIMITS.goods) throw new Error(`Cada loja aceita até ${TABLE_LIMITS.goods} itens. Tire algum.`);
+        await putShop(gid, { ...shop, items: [...shop.items, { id: newId("g"), ...cleanGood(body) }] });
         return true;
       }),
     setGood: (gid, id, body) =>
       inOrder(gid, async () => {
         await load();
-        const shop = shopOf(of(gid));
-        const was = shop.items.find((x) => x.id === id);
-        if (!was) return false;
-        const next = { id, ...cleanGood(body, was) };
-        await saveExtra(gid, { shop: { ...shop, items: shop.items.map((x) => (x === was ? next : x)) } });
+        const shop = shopWith(gid, id);
+        if (!shop) return false;
+        await putShop(gid, { ...shop, items: shop.items.map((x) => (x.id === id ? { id, ...cleanGood(body, x) } : x)) });
         return true;
       }),
     removeGood: (gid, id) =>
       inOrder(gid, async () => {
         await load();
-        const shop = shopOf(of(gid));
-        if (!shop.items.some((x) => x.id === id)) return false;
-        await saveExtra(gid, { shop: { ...shop, items: shop.items.filter((x) => x.id !== id) } });
+        const shop = shopWith(gid, id);
+        if (!shop) return false;
+        await putShop(gid, { ...shop, items: shop.items.filter((x) => x.id !== id) });
         return true;
       }),
     /** Compra: baixa o estoque e anota a venda. Quem compra põe na própria ficha. Lança Error se não der. */
     buy: (gid, { id, qty, price, name }) =>
       inOrder(gid, async () => {
         await load();
-        const { shop } = of(gid);
+        const shop = shopWith(gid, id);
         const x = shop?.open && shop.items.find((i) => i.id === id);
         if (!x) throw new Error("Este item não está mais à venda.");
         const n = int(qty, 1, 99);
@@ -278,7 +299,7 @@ export function createTables(pool, now = Date.now) {
         if (x.stock !== null && x.stock < n) throw new Error(x.stock ? `Só ${x.stock === 1 ? "resta 1" : `restam ${x.stock}`}.` : "Acabou.");
         const items = shop.items.map((i) => (i === x && i.stock !== null ? { ...i, stock: i.stock - n } : i));
         const sales = [...(shop.sales || []), { at: now(), char: line(name, 80), item: x.name, qty: n, total: n * x.price }].slice(-TABLE_LIMITS.sales);
-        await saveExtra(gid, { shop: { ...shop, items, sales } });
+        await putShop(gid, { ...shop, items, sales });
         return { kind: x.kind, item: x.item, qty: n, total: n * x.price };
       }),
     /* ---------- Próxima sessão ---------- */

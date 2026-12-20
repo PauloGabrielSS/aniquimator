@@ -15,6 +15,7 @@ import {
 import { useTranslate } from "../../../translation/translate";
 import CustomTextarea from "../../common/CustomTextarea";
 import { Close } from "@mui/icons-material";
+import { useBooks } from "../../../libs/tableBooks";
 import arcanaCatalog, { arcanaBooks } from "../../../libs/arcana";
 
 export default function SpellArcanistModal({
@@ -37,12 +38,14 @@ export default function SpellArcanistModal({
     setEditedSpell((prev) => ({ ...prev, [field]: value }));
   };
 
+  const allowed = useBooks();
   // Os Arcanos com pulso são do Arcanista revisado; para ele, vêm primeiro. Os outros pedem um pulso inventado.
   const options = useMemo(() => {
-    const withPulse = arcanaCatalog.filter((a) => a.pulseDesc);
-    const others = arcanaCatalog.filter((a) => !a.pulseDesc && (playtest || isRework || a.book !== "playtest"));
+    const list = arcanaCatalog.filter((a) => allowed(a.book) || a.name === spell?.name);
+    const withPulse = list.filter((a) => a.pulseDesc);
+    const others = list.filter((a) => !a.pulseDesc && (playtest || isRework || a.book !== "playtest"));
     return isRework ? [...withPulse, ...others] : others;
-  }, [isRework, playtest]);
+  }, [isRework, playtest, allowed, spell?.name]);
 
   // Preenche os campos com um Arcano dos livros (resumo das regras).
   const loadFromBook = (arcanum) => {

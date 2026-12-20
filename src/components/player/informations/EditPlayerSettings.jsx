@@ -2,14 +2,16 @@ import React from "react";
 import { Settings2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { SectionCard } from "./EditPlayerBasics";
+import { useBooks } from "../../../libs/tableBooks";
 import { PLAYTEST_LABEL, playtestInUse } from "../../../libs/playtest";
 import { useTranslate } from "../../../translation/translate";
 
 /** Configurações que valem só para esta ficha. */
 export default function EditPlayerSettings({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
+  const allowed = useBooks()("playtest");
   if (!isEditMode) return null;
-  const on = !!player.playtest;
+  const on = allowed && !!player.playtest;
   const using = playtestInUse(player, t);
   return (
     <SectionCard icon={Settings2} title="Configurações da ficha" subtitle="Valem só para este personagem">
@@ -19,8 +21,9 @@ export default function EditPlayerSettings({ player, setPlayer, isEditMode }) {
           <span className="mt-0.5 block text-xs text-muted-foreground">
             {PLAYTEST_LABEL}: Arcanista revisado, Arcanos com pulso, poderes heroicos, variantes de habilidades e regras revisadas de equipamento. São regras ainda em teste; combine com o mestre.
           </span>
+          {!allowed && <span className="mt-1 block text-xs font-medium text-amber-700 dark:text-amber-300">A mesa deste personagem não usa o material de teste.</span>}
         </span>
-        <Switch className="mt-0.5" aria-label="Conteúdo de playtest" checked={on} onCheckedChange={(v) => setPlayer((p) => ({ ...p, playtest: v }))} />
+        <Switch className="mt-0.5" aria-label="Conteúdo de playtest" checked={on} disabled={!allowed} onCheckedChange={(v) => setPlayer((p) => ({ ...p, playtest: v }))} />
       </label>
       <label className="mt-3 flex cursor-pointer items-start justify-between gap-4 border-t pt-3">
         <span className="min-w-0">

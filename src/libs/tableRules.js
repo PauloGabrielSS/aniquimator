@@ -45,9 +45,17 @@ export const TABLE_RULES = [
   },
 ];
 
+/** Livros que o mestre pode tirar da mesa, com a chave de cada um em `rules`. */
+export const BOOK_KEYS = { high: "bookHigh", natural: "bookNatural", techno: "bookTechno", codex: "bookCodex", playtest: "bookPlaytest" };
+export const bookOn = (group, book) => group?.rules?.[BOOK_KEYS[book]] !== false;
+// Sistemas da ficha e os livros de onde vêm: sem nenhum deles, o sistema sai junto.
+const SYSTEM_BOOKS = { quirks: ["high", "natural", "techno", "codex"], zeroPower: ["high"], camp: ["natural"], technospheres: ["techno"] };
+/** O livro do sistema está fora da mesa. */
+export const noBookFor = (group, key) => !!SYSTEM_BOOKS[key] && !SYSTEM_BOOKS[key].some((b) => bookOn(group, b));
+
 const isDefaultOn = (key) => SHEET_SYSTEMS.includes(key);
 /** Valor em vigor num grupo. Sem resposta da API nova, vale o padrão. */
-export const ruleOn = (group, key) => !!group && (group.rules?.[key] ?? isDefaultOn(key));
+export const ruleOn = (group, key) => !!group && !noBookFor(group, key) && (group.rules?.[key] ?? isDefaultOn(key));
 
 /**
  * Regras que valem para uma ficha: as de todos os grupos dela. Ligada em um, vale.

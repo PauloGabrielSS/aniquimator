@@ -6,6 +6,7 @@ import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import { damageType } from "../../../libs/damageTypes";
 import { attrShort } from "../../../libs/playerEquipment";
+import { bookOptions, useBooks } from "../../../libs/tableBooks";
 import rareItems, { RARE_BOOKS, RARE_KINDS, rareSource, toSheetItem, toVehicleModule } from "../../../libs/rareItems";
 import { consumeMaterials, craftLimit, materialsValue } from "../../../libs/projects";
 import { Switch } from "@/components/ui/switch";
@@ -66,13 +67,14 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
   const matValue = materialsValue(player, mats);
   const feeOf = (it) => (artisan ? Math.ceil(it.cost / 10) : 0);
 
+  const allowed = useBooks();
   const list = useMemo(
     () =>
       rareItems
-        .filter((x) => (kind === "all" || x.kind === kind) && (book === "all" || x.book === book) && (price === "0" || x.cost <= Number(price)))
+        .filter((x) => allowed(x.book) && (kind === "all" || x.kind === kind) && (book === "all" || x.book === book) && (price === "0" || x.cost <= Number(price)))
         .filter((x) => !q || norm(`${x.name} ${x.category ? t(x.category) : ""} ${x.quality} ${damageType(x.type)?.label || ""}`).includes(norm(q)))
         .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, "pt-BR")),
-    [q, kind, book, price, t]
+    [q, kind, book, price, t, allowed]
   );
 
   const give = (it, buy, made) => {
@@ -107,7 +109,7 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
         <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome, tipo ou efeito" />
         <div className="flex flex-col gap-1.5">
           <Pills label="Tipo de item" value={kind} onChange={setKind} options={[["all", "Tudo"], ...Object.entries(RARE_KINDS)]} />
-          <Pills label="Livro" value={book} onChange={setBook} options={[["all", "Todos os livros"], ...Object.entries(RARE_BOOKS)]} />
+          <Pills label="Livro" value={book} onChange={setBook} options={[["all", "Todos os livros"], ...bookOptions(RARE_BOOKS, allowed)]} />
           <Pills label="Preço" value={price} onChange={setPrice} options={PRICES} />
         </div>
         <label className="flex items-center gap-2 text-sm font-medium">

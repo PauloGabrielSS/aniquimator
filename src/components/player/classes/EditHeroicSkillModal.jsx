@@ -15,6 +15,7 @@ import {
   Chip,
 } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
+import { useBooks } from "../../../libs/tableBooks";
 import CustomTextarea from "../../common/CustomTextarea";
 import { Close } from "@mui/icons-material";
 import heroicSkills, {
@@ -50,8 +51,9 @@ export default function EditHeroicSkillModal({
     [classKey, masteredClasses]
   );
 
-  // Playtest desligado: some da lista, menos o que a ficha já tem.
-  const catalog = useMemo(() => heroicSkills.filter((s) => playtest || s.book !== "playtest" || s.name === heroic.name), [playtest, heroic.name]);
+  // Playtest desligado ou livro fora da mesa: some da lista, menos o que a ficha já tem.
+  const allowed = useBooks();
+  const catalog = useMemo(() => heroicSkills.filter((s) => s.name === heroic.name || ((playtest || s.book !== "playtest") && allowed(s.book))), [playtest, heroic.name, allowed]);
 
   const options = useMemo(() => {
     const available = (s) => mastered.some((c) => isHeroicForClass(s, c)) || !s.classes.length;

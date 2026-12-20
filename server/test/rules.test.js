@@ -26,3 +26,8 @@ test("combate: superioridade fica entre -5 e 5 e só aparece com a regra", () =>
   assert.equal(cleanBattle({ surprise: "pc" }).surprise, "pc");
   assert.equal(cleanBattle({ surprise: "x" }).surprise, undefined);
 });
+
+test("livros da mesa: todos valem até o mestre tirar", () => {
+  assert.equal(fullRules(null).bookCodex, true);
+  assert.equal(fullRules(cleanRules({ bookCodex: false })).bookCodex, false);
+});

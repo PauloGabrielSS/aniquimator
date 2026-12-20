@@ -108,8 +108,8 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |
 | GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden, v }`, sem ir ao banco. `v` muda quando a lista de grupos precisa ser buscada de novo |
-| GET | `/api/groups/:id/table` | membro | `{ table: { v, clocks, handouts, shop, next, call } }`, da memória. Jogadores recebem só o que é público |
-| PATCH · POST, PATCH, DELETE · PUT · POST, DELETE | `/api/groups/:id/table/shop` · `/goods[/:id]` · `/next` · `/call` | mestre | Loja, mercadorias, próxima sessão e teste pedido |
+| GET | `/api/groups/:id/table` | membro | `{ table: { v, clocks, handouts, shops, next, call } }`, da memória. Jogadores recebem só o que é público |
+| POST, PATCH, DELETE · POST, PATCH, DELETE · PUT · POST, DELETE | `/api/groups/:id/table/shops[/:id]` · `/goods[/:id]` · `/next` · `/call` | mestre | Lojas, mercadorias (`shopId` ao criar), próxima sessão e teste pedido |
 | POST | `/api/groups/:id/table/buy` · `/rsvp` · `/roll` | membro | Compra (só com ficha sua no grupo), presença e rolagem do teste pedido |
 | GET | `/api/groups/:id/rewards?since=` | mestre | Recompensas entregues, para o resumo da sessão |
 | POST, PATCH, DELETE | `/api/groups/:id/table/clocks[/:id]`, `/handouts[/:id]` | mestre | Cria, altera ou exclui; devolve a mesa. Em `handouts`, `show: true` mostra e `false` recolhe |

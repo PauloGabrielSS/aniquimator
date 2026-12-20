@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { firstTime, popAlert } from "@/components/shell/alertStore";
 import { NativeSelect } from "@/components/npc/forms/NpcBasicsForm";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
-import { tableHasContent, tableWasThere, useTables } from "@local-db/table";
+import { openShops, tableHasContent, tableWasThere, useTables } from "@local-db/table";
 import { whenText } from "./NextSession";
 import { auth } from "@/firebase";
 import { goTo } from "@/lib/appUrl";
@@ -38,9 +38,9 @@ export function TableButton() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button data-table-button="" variant="ghost" size="icon" aria-label="Mesa: relógios, itens, testes e loja" onClick={() => openTable({})}><PanelsTopLeft className="size-[18px]" /></Button>
+        <Button data-table-button="" variant="ghost" size="icon" aria-label="Mesa: relógios, itens, testes e lojas" onClick={() => openTable({})}><PanelsTopLeft className="size-[18px]" /></Button>
       </TooltipTrigger>
-      <TooltipContent>Mesa: relógios, itens, testes e loja</TooltipContent>
+      <TooltipContent>Mesa: relógios, itens, testes e lojas</TooltipContent>
     </Tooltip>
   );
 }
@@ -50,7 +50,7 @@ export default function TableLive() {
   const { tables, groups, active } = useActive();
   const open = useView();
   const [user] = useAuthState(auth);
-  const shops = React.useRef(new Map<string, boolean>());
+  const shops = React.useRef(new Map<string, string[]>());
   const [showing, setShowing] = React.useState<{ groupId: string; id: string } | null>(null);
   const clocks = React.useRef(new Map<string, string>());
   const known = React.useRef(new Set<string>());
@@ -74,9 +74,10 @@ export default function TableLive() {
       fresh.forEach((h) => firstTime(`handout:${h.id}:${h.shownAt}`) && setShowing({ groupId: g.id, id: h.id }));
       const first = !known.current.has(g.id) && tableWasThere(g.id);
       known.current.add(g.id);
-      const isOpen = !!t.shop?.items.length;
-      if (isOpen && !first && !shops.current.get(g.id)) popAlert({ key: `shop:${g.id}`, icon: Store, title: t.shop.name || "Loja aberta", text: `Já dá para comprar · ${g.name}`, open: () => openTable({ groupId: g.id }) });
-      shops.current.set(g.id, isOpen);
+      const opened = openShops(t) as any[];
+      const before = shops.current.get(g.id) || [];
+      if (!first) opened.filter((x) => !before.includes(x.id)).forEach((x) => popAlert({ key: `shop:${x.id}`, icon: Store, title: x.name || "Loja", text: `Abriu, já dá para comprar · ${g.name}`, open: () => openTable({ groupId: g.id }) }));
+      shops.current.set(g.id, opened.map((x) => x.id));
       t.clocks.forEach((c) => {
         const mark = `${c.filled}/${c.sections}`;
         const was = clocks.current.get(c.id);
@@ -104,12 +105,12 @@ export default function TableLive() {
         <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Mesa</DialogTitle>
-            <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e loja de ${current.name}.` : `O que está em jogo em ${current?.name || "seu grupo"}.`}</DialogDescription>
+            <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e lojas abertas de ${current.name}.` : `O que está em jogo em ${current?.name || "seu grupo"}.`}</DialogDescription>
           </DialogHeader>
           {active.length > 1 && (
             <NativeSelect aria-label="Grupo" value={current?.id} onChange={(id: string) => openTable({ groupId: id })} className="">{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
           )}
-          {current && <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} />}
+          {current && <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />}
         </DialogContent>
       </Dialog>
     </>

@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
+import { bookOptions, useBooks } from "../../../libs/tableBooks";
 import quirks, { QUIRK_BOOKS, quirkSource } from "../../../libs/quirks";
 
 export const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -41,7 +42,9 @@ export default function QuirkPicker({ open, onOpenChange, current, onPick }) {
   const [q, setQ] = useState("");
   const [book, setBook] = useState("all");
   const [openName, setOpenName] = useState(null);
+  const allowed = useBooks();
   const list = quirks
+    .filter((x) => x.name === current || Object.keys(x.at).some(allowed))
     .filter((x) => book === "all" || x.at[book])
     .filter((x) => !q || norm(`${x.name} ${x.about} ${x.effect}`).includes(norm(q)))
     .sort((a, b) => a.name.replace(/^\(/, "").localeCompare(b.name.replace(/^\(/, ""), "pt-BR"));
@@ -53,7 +56,7 @@ export default function QuirkPicker({ open, onOpenChange, current, onPick }) {
           <DialogDescription>Cada personagem tem só uma, e ela não se repete no grupo. Os textos são resumos; a página leva à regra completa.</DialogDescription>
         </DialogHeader>
         <SearchBox value={q} onChange={setQ} placeholder="Buscar por nome ou efeito" />
-        <Pills label="Livro" value={book} onChange={setBook} options={[["all", "Todos"], ...Object.entries(QUIRK_BOOKS)]} />
+        <Pills label="Livro" value={book} onChange={setBook} options={[["all", "Todos"], ...bookOptions(QUIRK_BOOKS, allowed)]} />
         <ul className="-mx-1 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1">
           {list.map((x) => {
             const on = openName === x.name;

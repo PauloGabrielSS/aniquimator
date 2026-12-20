@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import weapons from "../../../libs/weapons";
 import armorList from "../../../libs/armor";
+import { useBooks } from "../../../libs/tableBooks";
 import { isReworkBase } from "../../../libs/playtest";
 import shieldList from "../../../libs/shields";
 import weaponCategories from "../../../libs/weaponCategories";
@@ -268,7 +269,8 @@ function initialState(kind, item, t) {
  * Janela única para criar/editar armas, armaduras, escudos e acessórios.
  * Mantém os mesmos campos salvos pelas janelas antigas.
  */
-export default function GearEditor({ kind, open, item, preset, onClose, onSave, onDelete, playtest = false }) {
+export default function GearEditor({ kind, open, item, preset, onClose, onSave, onDelete, playtest: wanted = false }) {
+  const playtest = useBooks()("playtest") && wanted;
   // Quem já tem a peça com as regras revisadas continua podendo desligá-las.
   const showRework = playtest || !!item?.rework;
   const { t } = useTranslate();

@@ -8,8 +8,8 @@ import { api } from "./session";
 import { blockInSimulation } from "./simulation";
 
 const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/table`;
-const EMPTY = { v: "", clocks: [], handouts: [], shop: null, next: null, call: null };
-let state = {}; // groupId -> { v, clocks, handouts, shop, next, call }
+const EMPTY = { v: "", clocks: [], handouts: [], shops: [], next: null, call: null };
+let state = {}; // groupId -> { v, clocks, handouts, shops, next, call }
 let timer = null; // com um teste pedido em aberto, o andamento é conferido a cada 4 s
 const listeners = new Set();
 const loading = new Map(); // groupId -> promessa
@@ -79,9 +79,12 @@ export const removeHandout = (gid, id) => send(gid, "DELETE", `/handouts/${id}`)
 export const tableWasThere = (gid) => atStart?.has(gid) ?? true;
 
 /* ---------- Loja ---------- */
+/** { name } */
+export const addShop = (gid, fields) => send(gid, "POST", "/shops", fields);
 /** { name?, open? } */
-export const setShop = (gid, fields) => send(gid, "PATCH", "/shop", fields);
-/** { kind, item, name, price, stock } (stock null = sem limite) */
+export const setShop = (gid, id, fields) => send(gid, "PATCH", `/shops/${id}`, fields);
+export const removeShop = (gid, id) => send(gid, "DELETE", `/shops/${id}`);
+/** { shopId, kind, item, name, price, stock } (stock null = sem limite) */
 export const addGood = (gid, good) => send(gid, "POST", "/goods", good);
 export const setGood = (gid, id, fields) => send(gid, "PATCH", `/goods/${id}`, fields);
 export const removeGood = (gid, id) => send(gid, "DELETE", `/goods/${id}`);
@@ -116,5 +119,9 @@ export function useTable(gid) {
   }, [gid]);
   return all[gid] || EMPTY;
 }
+/** Lojas que os jogadores podem usar (abertas e com algo à venda). */
+export const openShops = (t) => (t?.shops || []).filter((s) => s.open && s.items.length > 0);
+/** Testes, relógios ou itens mostrados: o que a aba Mesa traz. As lojas têm aba própria. */
+export const tableHasPanel = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0 || !!t.call);
 /** Tem algo para abrir na Mesa (a data da próxima sessão fica na página do grupo). */
-export const tableHasContent = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0 || !!t.shop?.items?.length || !!t.call);
+export const tableHasContent = (t) => tableHasPanel(t) || openShops(t).length > 0;

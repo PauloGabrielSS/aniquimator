@@ -1,8 +1,7 @@
 import * as React from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import {
-  ChevronDown,
   Check,
   Copy,
   Crown,
@@ -13,12 +12,12 @@ import {
   Handshake,
   Clapperboard,
   Eye,
-  Sparkles,
   Swords,
   LogOut,
   Mail,
   MessageCircle,
   PanelsTopLeft,
+  Store,
   Plus,
   RefreshCw,
   Trash2,
@@ -58,7 +57,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { useReducedMotion } from "@/lib/motionPref";
 import { firestore, auth } from "@/firebase";
 import { collection, doc, query, updateDoc, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
@@ -89,14 +87,16 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
 import GroupLinks from "./GroupLinks";
-import GroupRules, { TableRulesCard } from "./GroupRules";
+import GroupRules, { GroupBooks, TableRulesCard } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import Journal from "./Journal";
+import TableEffects from "./TableEffects";
 import EndSession from "./EndSession";
 import MasterPanel from "./MasterPanel";
 import TablePanel from "@/components/table/TablePanel";
+import Shops from "@/components/table/Shop";
 import NextSession from "@/components/table/NextSession";
-import { tableHasContent, useTable } from "@local-db/table";
+import { openShops, tableHasPanel, useTable } from "@local-db/table";
 import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
@@ -335,7 +335,6 @@ export default function GroupPage() {
     setTab("chat");
   };
   const { copied, copy } = useCopy();
-  const calm = useReducedMotion();
 
   const groupQuery = React.useMemo(
     () => query(collection(firestore, "player-personal"), where("groups", "array-contains", groupId)),
@@ -350,11 +349,6 @@ export default function GroupPage() {
 
   const [sharing, setSharing] = React.useState(false);
   const [ending, setEnding] = React.useState(false);
-  const [effectsOpen, setEffectsOpenState] = React.useState(() => localStorage.getItem("aniq.tableEffects") !== "0");
-  const setEffectsOpen = (v: boolean) => {
-    setEffectsOpenState(v);
-    localStorage.setItem("aniq.tableEffects", v ? "1" : "0");
-  };
   const [email, setEmail] = React.useState("");
   const [inviting, setInviting] = React.useState(false);
   const [fields, setFields] = React.useState<GroupFields | null>(null);
@@ -538,7 +532,8 @@ export default function GroupPage() {
           <TabsTrigger value="characters">
             Personagens <span className="ml-1 text-muted-foreground">{allChars.length}</span>
           </TabsTrigger>
-          {(group.isOwner || tableHasContent(table)) && <TabsTrigger value="table" className="gap-1.5"><PanelsTopLeft className="size-3.5" /> {group.isOwner ? "Painel" : "Mesa"}</TabsTrigger>}
+          {(group.isOwner || tableHasPanel(table)) && <TabsTrigger value="table" className="gap-1.5"><PanelsTopLeft className="size-3.5" /> {group.isOwner ? "Painel" : "Mesa"}</TabsTrigger>}
+          {(group.isOwner || openShops(table).length > 0) && <TabsTrigger value="shops" className="gap-1.5"><Store className="size-3.5" /> Lojas{table.shops.length > 0 && <span className="text-muted-foreground">{table.shops.length}</span>}</TabsTrigger>}
           <TabsTrigger value="members">
             Membros <span className="ml-1 text-muted-foreground">{group.members.length}</span>
           </TabsTrigger>
@@ -567,6 +562,8 @@ export default function GroupPage() {
             <TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} />
           )}
         </TabsContent>
+
+        <TabsContent value="shops" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
 
         <TabsContent value="journal" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
@@ -600,63 +597,17 @@ export default function GroupPage() {
               ))}
             </section>
           )}
-          {effects.length > 0 && (
-            <section className="mb-4 rounded-2xl border bg-card p-4">
-              <h2 className="m-0 text-sm font-semibold">
-                <button type="button" aria-expanded={effectsOpen} onClick={() => setEffectsOpen(!effectsOpen)} className="flex min-h-8 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <Sparkles className="size-4 text-primary" /> Efeitos ativos na mesa
-                  <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{effects.length}</span>
-                  <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", effectsOpen && "rotate-180")} />
-                </button>
-              </h2>
-              <AnimatePresence initial={false}>
-              {effectsOpen && (
-              <motion.div
-                className="overflow-hidden"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: calm ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}
-              >
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {effects.map((e) => {
-                  const can = group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid;
-                  return (
-                    <li key={e.id} className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                      <div className="min-w-0 flex-1">
-                        <span className="font-semibold">{e.title}</span>
-                        <span className="text-muted-foreground"> em {e.targetName}</span>
-                        <span className="text-xs text-muted-foreground"> · por {e.fromName}{e.duration ? ` · ${e.duration}` : ""}</span>
-                        {e.text && <p className="line-clamp-2 text-xs text-muted-foreground">{e.text}</p>}
-                      </div>
-                      {can && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 shrink-0 px-2 text-muted-foreground hover:text-destructive"
-                          onClick={() =>
-                            ask(
-                              `Remover “${e.title}”?`,
-                              `O efeito sai da ficha de ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`,
-                              async () => {
-                                await removeGroupEffect(group.id, e.id);
-                                toast.success("Efeito removido");
-                              }
-                            )
-                          }
-                        >
-                          <Trash2 /> Remover
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              </motion.div>
-              )}
-              </AnimatePresence>
-            </section>
-          )}
+          <TableEffects
+            effects={effects}
+            characters={allChars}
+            canRemove={(e) => group.isOwner || e.fromUid === user?.uid || e.targetOwner === user?.uid}
+            onRemove={(e) =>
+              ask(`Remover “${e.title}”?`, `O efeito sai da ficha de ${e.targetName || "quem recebeu"} e da lista da mesa para todo mundo.`, async () => {
+                await removeGroupEffect(group.id, e.id);
+                toast.success("Efeito removido");
+              })
+            }
+          />
           {charsLoading && !allChars.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
@@ -946,6 +897,8 @@ export default function GroupPage() {
               </div>
               <Separator />
               <GroupFeatures group={group as any} />
+              <Separator />
+              <GroupBooks group={group} characters={characters} />
               <Separator />
               <GroupRules group={group} />
               <Separator />
