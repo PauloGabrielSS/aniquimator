@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { dismissScope, toast } from "@/components/shell/toast";
 import { setSimulating } from "@local-db/simulation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import DiscordRolls from "../../components/player/playerSheet/DiscordRolls";
 import SimulationBar, { SimulationOverlay } from "../../components/player/playerSheet/SimulationBar";
 import { useParams } from "react-router-dom";
@@ -264,6 +265,7 @@ export default function PlayerEdit() {
   useEffect(() => setMasterEdit(false), [params.playerId]);
   // Modo simulação: a tela se solta do banco e tudo volta ao que está salvo ao sair.
   const [simulation, setSimulation] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [simRun, setSimRun] = useState(0); // cada entrada, recomeço e saída remonta os painéis
   const realEdit = isOwner || (isMaster && masterEdit);
   const canEdit = realEdit || (isMaster && simulation);
@@ -489,19 +491,30 @@ export default function PlayerEdit() {
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
           <>
-          {simulation && <SimulationBar onReset={resetSimulation} onExit={() => changeSimulation(false)} />}
+          <SimulationBar show={simulation} onReset={resetSimulation} onExit={() => changeSimulation(false)} />
           {openTab !== 0 ? (
             hideStats ? null :
             <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />
-          ) : pastFirstCard || pastModeToggle ? (
+          ) : (
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
-              <div className="absolute inset-x-0 top-0">
-                {!hideStats && <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
-                {pastModeToggle && <SheetModePill battleMode={battleMode} onSwitch={switchMode} />}
-              </div>
+              <AnimatePresence>
+                {(pastFirstCard || pastModeToggle) && (
+                  <motion.div
+                    key="floating-status"
+                    className="absolute inset-x-0 top-0"
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.98 }}
+                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -16, scale: 0.98 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {!hideStats && <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
+                    {pastModeToggle && <SheetModePill battleMode={battleMode} onSwitch={switchMode} />}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          ) : null}
+          )}
           </>
         }
       />
