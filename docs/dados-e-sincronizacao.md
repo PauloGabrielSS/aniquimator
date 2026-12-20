@@ -95,6 +95,19 @@ A fila também é enviada quando a aba volta a ficar visível, quando a conexão
 - **`groupsKey`:** toda resposta de `/api/changes` traz uma chave que muda quando a pessoa entra ou sai de um grupo, ou quando um grupo dela é editado. Se a chave mudou, o motor recarrega todas as coleções abertas (`resyncAll`), porque mudar de grupo altera quais fichas antigas a pessoa pode ver, e avisa quem assinou `subscribeGroups`. As telas de grupo chamam `groupsChanged()` depois de entrar, sair ou editar.
 - Ao sair da conta, a cópia em memória é apagada. A fila fica guardada até a pessoa entrar de novo.
 
+### Sem internet
+
+O modo nuvem continua abrindo e aceitando edições quando a API não responde. O site em si abre pelo service worker (veja [frontend.md](frontend.md#sem-internet)); os dados vêm daqui:
+
+- **Coleções:** cada coleção aberta tem uma cópia no IndexedDB ([`offline-store.js`](../src/local-db/offline-store.js), banco `aniquimator-offline`, chave `docs|<uid>|<coleção>`), gravada até 5 s depois de cada mudança e ao esconder a aba. Na primeira leitura, se a API falhar ou passar de 4 s, vale a cópia. O pedido continua tentando e, quando responde, `putFresh` troca a coleção inteira, mantendo o que está na fila.
+- **Versão de partida:** a cópia de `player-personal` guarda o `seq` de cada ficha. Uma edição feita sem internet ainda é juntada com a do mestre quando a conexão volta.
+- **Baixar antes:** 20 s depois de abrir, `warmCopies` carrega as coleções pessoais que não têm cópia do último dia, para as telas nunca abertas também funcionarem.
+- **Grupos:** `api()` guarda as leituras de `KEPT` (lista de grupos, classes e diário) e devolve a cópia quando não há resposta. Mesa, combate, chat e presença ficam de fora: uma cópia velha enganaria.
+- **Fila grande:** se `aniquimator.pending` não couber no `localStorage`, vai inteira para o IndexedDB (chave `pending`).
+- **Sair da conta** apaga as cópias. A fila fica até a pessoa entrar de novo.
+
+[`connection.js`](../src/local-db/connection.js) resume o estado em `null`, `"net"` (sem internet) ou `"server"` (há internet, a API não responde), a partir das chamadas de `api()`. Só enquanto está em `"server"`, consulta `/health` a cada 15 s (não vai ao banco). `onBack` avisa quando a conexão volta.
+
 ### Status de salvamento
 
 Os dois motores expõem `getSaveStatus()` e `subscribeSaveStatus(fn)` com `{ state, savedAt, error }`. `state` vale `idle`, `saving`, `saved`, `offline` ou `error`. O indicador [`SaveStatus.tsx`](../src/components/shell/SaveStatus.tsx) mostra isso no canto da tela.

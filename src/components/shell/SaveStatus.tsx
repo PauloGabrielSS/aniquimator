@@ -2,6 +2,7 @@ import * as React from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, CloudOff, LoaderCircle, TriangleAlert } from "lucide-react";
 import { getSaveStatus, subscribeSaveStatus } from "@local-db/engine";
+import { useDown } from "@local-db/connection";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,7 @@ const time = (ms: number | null) =>
 /** Indicador discreto do auto-save (some alguns segundos depois de salvar). */
 export default function SaveStatus() {
   const [status, setStatus] = React.useState<Status>(getSaveStatus());
+  const down = useDown();
   const [visible, setVisible] = React.useState(false);
 
   React.useEffect(() => subscribeSaveStatus(setStatus), []);
@@ -28,14 +30,14 @@ export default function SaveStatus() {
     saving: { label: "Salvando", icon: LoaderCircle, tone: "text-muted-foreground", spin: true },
     saved: { label: "Salvo", icon: Check, tone: "text-primary", spin: false },
     error: { label: "Erro ao salvar", icon: TriangleAlert, tone: "text-destructive", spin: false },
-    offline: { label: "Aguardando servidor", icon: CloudOff, tone: "text-amber-600 dark:text-amber-400", spin: false },
+    offline: { label: down === "net" ? "Guardado no aparelho" : "Aguardando servidor", icon: CloudOff, tone: "text-amber-600 dark:text-amber-400", spin: false },
   }[status.state as "saving" | "saved" | "error" | "offline"];
 
   const tip =
     status.state === "error"
       ? `Não foi possível salvar: ${status.error}`
       : status.state === "offline"
-      ? "Sem resposta do servidor (pode estar acordando). Suas alterações estão guardadas neste aparelho e serão enviadas sozinhas."
+      ? `${down === "net" ? "Sem internet." : "Sem resposta do servidor (pode estar acordando)."} Suas alterações estão guardadas neste aparelho e serão enviadas sozinhas.`
       : status.savedAt
       ? `Salvo às ${time(status.savedAt)}`
       : "Salvando suas alterações";

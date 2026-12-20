@@ -9,27 +9,37 @@
 // Fichas de personagem podem ser editadas pelo dono e pelo mestre ao mesmo tempo:
 // cada gravação leva a versão de onde partiu e, se a ficha mudou, as edições são juntadas.
 //
+// Sem internet: cada coleção aberta tem uma cópia no IndexedDB. Se o servidor não
+// responde, a tela abre com a cópia e a coleção é recarregada assim que ele voltar.
+//
 // Sincronização: a cada poucos segundos, busca o que o resto do grupo mudou.
 
 import { noteChecks } from "./checks";
 import { noteTables } from "./table";
-import { api, getSession, onSessionChange } from "./session";
+import { api, getSession, noReply, onSessionChange, takeMissed } from "./session";
+import { noteFail, onBack } from "./connection";
+import { dropCopies, dropCopy, getCopy, putCopy } from "./offline-store";
 import { serialize, deserialize } from "./serialize";
 import { merge3, same } from "./merge";
 
 const MERGED = "player-personal";
 const PENDING_KEY = "aniquimator.pending";
+const SPILL_KEY = "pending";
 const FLUSH_DELAY_MS = 600;
 const POLL_MS = 5000;
+const COPY_WAIT_MS = 4000; // espera pelo servidor antes de usar a cópia do aparelho
+const COPY_DELAY_MS = 5000;
 
-const collections = new Map(); // nome -> { promise, docs: Map<id, json string> }
+const collections = new Map(); // nome -> { promise, ready, docs: Map<id, json string> }
 const listeners = new Set();
 const statusListeners = new Set();
 let status = { state: "idle", savedAt: null, error: null };
 
 const bases = new Map(); // ficha -> { seq, json } como o servidor tinha quando a edição começou
+let spilled = false;
 let pending = loadPending(); // chave "coleção/id" -> { collection, id, type, json }
-const inflight = new Set(); // chaves sendo enviadas agora
+const inflight = new Map(); // chave -> alteração sendo enviada agora
+const sent = new Map(); // chave -> { seq, item }: nossa última gravação confirmada
 const ackSeq = new Map(); // chave -> seq da nossa última gravação confirmada
 let lastSeq = 0;
 let flushTimer = null;
@@ -64,11 +74,34 @@ function savePending() {
       // Fichas enormes vão sem a cópia de partida, para caber no aparelho.
       out[key] = base ? { ...item, base: { seq: base.seq, ...(base.json?.length < 200000 && { json: base.json }) } } : item;
     });
-    localStorage.setItem(PENDING_KEY, JSON.stringify(out));
+    try {
+      localStorage.setItem(PENDING_KEY, JSON.stringify(out));
+      if (spilled) dropCopy(SPILL_KEY);
+      spilled = false;
+    } catch (e) {
+      // Não coube no localStorage: a fila inteira vai para o IndexedDB.
+      localStorage.removeItem(PENDING_KEY);
+      spilled = true;
+      putCopy(SPILL_KEY, out);
+    }
   } catch (e) {
     console.warn("Não foi possível guardar a fila de salvamento:", e);
   }
 }
+
+// Fila que não coube no localStorage da última vez.
+const restored = getCopy(SPILL_KEY).then((saved) => {
+  if (!saved) return;
+  spilled = true;
+  Object.entries(saved).forEach(([key, { base, ...item }]) => {
+    if (pending[key]) return;
+    if (base) bases.set(key, base);
+    pending[key] = item;
+  });
+});
+
+/** Quantas alterações ainda não chegaram ao servidor. */
+export const pendingCount = () => new Set([...Object.keys(pending), ...inflight.keys()]).size;
 
 /* ---------------- Status ---------------- */
 
@@ -123,48 +156,139 @@ function applyPendingTo(name, docs) {
 
 // A API do plano gratuito dorme quando parada; enquanto acorda (até ~1 min)
 // as chamadas falham sem resposta ou com 502/503. Tenta de novo por até 2 min.
-async function getWithWakeRetry(path) {
+async function getWithWakeRetry(path, keepTrying = () => false) {
   const deadline = Date.now() + 120000;
   let delay = 2000;
   for (;;) {
     try {
       return await api("GET", path);
     } catch (e) {
-      const waking = e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504;
-      if (!waking || Date.now() + delay > deadline) throw e;
+      if (!noReply(e) || (Date.now() + delay > deadline && !keepTrying())) throw e;
       setStatus({ state: "offline", error: null });
       await new Promise((r) => setTimeout(r, delay));
-      delay = Math.min(delay * 1.5, 8000);
+      delay = Math.min(delay * 1.5, keepTrying() ? 20000 : 8000);
     }
   }
+}
+
+/** Troca os documentos da coleção pelos que vieram do servidor (`seq`: de quando é a resposta). */
+function putFresh(name, entry, { docs: list, seq }) {
+  const docs = new Map();
+  list.forEach((d) => {
+    const json = JSON.stringify(d.data);
+    docs.set(d.id, json);
+    if ((ackSeq.get(keyOf(name, d.id)) || 0) <= d.seq) setBase(name, d.id, d.seq, json);
+  });
+  // O que confirmamos depois dessa resposta, ou ainda estamos enviando, não aparece nela.
+  const apply = (item) => {
+    if (item.collection !== name) return;
+    if (item.type === "put") docs.set(item.id, item.json);
+    else docs.delete(item.id);
+  };
+  sent.forEach((s) => s.seq > seq && apply(s.item));
+  inflight.forEach(apply);
+  applyPendingTo(name, docs);
+  entry.docs = docs;
+  entry.ready = true;
+  keepCopy(name);
+}
+
+async function loadFresh(name, entry) {
+  const res = await getWithWakeRetry(`/api/docs/${encodeURIComponent(name)}`, () => entry.fromCopy && collections.get(name) === entry);
+  // Servidor acordou: tira o aviso "Aguardando servidor".
+  if (status.state === "offline" && !Object.keys(pending).length) setStatus({ state: "saved", savedAt: status.savedAt });
+  if (collections.get(name) !== entry) return;
+  putFresh(name, entry, res);
+  if (!lastSeq) lastSeq = res.seq;
+  startPolling();
+  if (entry.fromCopy) notify(name); // a tela já estava aberta com a cópia
+  entry.fromCopy = false;
+}
+
+async function loadFirst(name, entry) {
+  let failure = null;
+  const fresh = loadFresh(name, entry).then(
+    () => "ok",
+    (e) => {
+      failure = e;
+      return "failed";
+    }
+  );
+  await restored;
+  const copy = await getCopy(copyKey(name));
+  if (copy) {
+    const wait = navigator.onLine === false ? 300 : COPY_WAIT_MS;
+    const first = await Promise.race([fresh, new Promise((r) => setTimeout(() => r("slow"), wait))]);
+    if (first === "slow" || (first === "failed" && noReply(failure))) {
+      useCopyOf(name, entry, copy);
+      noteFail();
+      return;
+    }
+  }
+  if ((await fresh) === "failed") throw failure;
 }
 
 function ensureCollection(name) {
   let entry = collections.get(name);
   if (!entry) {
-    entry = { docs: new Map(), promise: null };
-    entry.promise = getWithWakeRetry(`/api/docs/${encodeURIComponent(name)}`)
-      .then((res) => {
-        // Servidor acordou: tira o aviso "Aguardando servidor".
-        if (status.state === "offline" && !Object.keys(pending).length) {
-          setStatus({ state: "saved", savedAt: status.savedAt });
-        }
-        res.docs.forEach((d) => {
-          const json = JSON.stringify(d.data);
-          entry.docs.set(d.id, json);
-          setBase(name, d.id, d.seq, json);
-        });
-        applyPendingTo(name, entry.docs);
-        if (!lastSeq) lastSeq = res.seq;
-        startPolling();
-      })
-      .catch((e) => {
-        collections.delete(name); // tenta de novo na próxima leitura
-        throw e;
-      });
+    entry = { docs: new Map(), promise: null, ready: false, fromCopy: false };
     collections.set(name, entry);
+    entry.promise = loadFirst(name, entry).catch((e) => {
+      if (collections.get(name) === entry) collections.delete(name); // tenta de novo na próxima leitura
+      throw e;
+    });
   }
   return entry.promise.then(() => entry);
+}
+
+/* ---------------- Cópia no aparelho ---------------- */
+
+const copyKey = (name) => `docs|${getSession()?.user?.uid}|${name}`;
+const copyTimers = new Map();
+
+/** Agenda a gravação da cópia: as edições seguidas viram uma gravação só. */
+function keepCopy(name) {
+  if (!copyTimers.has(name)) copyTimers.set(name, setTimeout(() => writeCopy(name), COPY_DELAY_MS));
+}
+
+function writeCopy(name) {
+  clearTimeout(copyTimers.get(name));
+  copyTimers.delete(name);
+  const entry = collections.get(name);
+  if (!entry?.ready || !getSession()) return;
+  // Versão de partida de cada ficha, para juntar edições. Só guarda o texto quando ele difere.
+  const from = {};
+  if (name === MERGED) {
+    entry.docs.forEach((json, id) => {
+      const base = bases.get(keyOf(name, id));
+      if (base) from[id] = base.json === json ? { seq: base.seq } : base;
+    });
+  }
+  putCopy(copyKey(name), { at: Date.now(), docs: [...entry.docs], from });
+}
+
+function useCopyOf(name, entry, copy) {
+  const docs = new Map(copy.docs);
+  docs.forEach((json, id) => {
+    const base = copy.from[id];
+    if (base) setBase(name, id, base.seq, base.json ?? json);
+  });
+  applyPendingTo(name, docs);
+  entry.docs = docs;
+  entry.ready = true;
+  entry.fromCopy = true;
+}
+
+// O que o site promete sem internet precisa já ter sido baixado: uma vez por dia,
+// carrega as coleções que a pessoa não abriu.
+const PROMISED = ["player-personal", "npc-personal", "encounters", "gm-tools", "pc-folders", "rolls-prepared"];
+async function warmCopies() {
+  for (const name of PROMISED) {
+    if (!getSession() || collections.has(name)) continue;
+    const copy = await getCopy(copyKey(name));
+    if (copy && Date.now() - copy.at < 86400000) continue;
+    await ensureCollection(name).catch(() => {});
+  }
 }
 
 export async function readCollection(name) {
@@ -185,6 +309,7 @@ function setLocal(name, id, json) {
   if (!entry) return;
   if (json === null) entry.docs.delete(id);
   else entry.docs.set(id, json);
+  keepCopy(name);
 }
 
 function enqueue(item) {
@@ -259,14 +384,17 @@ export async function flush() {
     for (const key of Object.keys(pending)) {
       const item = pending[key];
       delete pending[key];
-      inflight.add(key);
+      inflight.set(key, item);
       const path = `/api/docs/${encodeURIComponent(item.collection)}/${encodeURIComponent(item.id)}`;
       try {
         const res =
           item.type === "put"
             ? await api("PUT", path, { data: JSON.parse(item.json), base: bases.get(key)?.seq })
             : await api("DELETE", path);
-        if (res?.seq) ackSeq.set(key, res.seq);
+        if (res?.seq) {
+          ackSeq.set(key, res.seq);
+          sent.set(key, { seq: res.seq, item });
+        }
         if (item.collection === MERGED) {
           if (item.type === "put" && res?.seq) bases.set(key, { seq: res.seq, json: item.json });
           else bases.delete(key);
@@ -332,19 +460,7 @@ async function resyncAll() {
       const res = await api("GET", `/api/docs/${encodeURIComponent(name)}`);
       const entry = collections.get(name);
       if (!entry) continue;
-      const docs = new Map();
-      res.docs.forEach((d) => {
-        const json = JSON.stringify(d.data);
-        docs.set(d.id, json);
-        setBase(name, d.id, d.seq, json);
-      });
-      // O que está sendo enviado agora ainda não aparece na resposta.
-      inflight.forEach((key) => {
-        const id = key.slice(name.length + 1);
-        if (key === keyOf(name, id) && entry.docs.has(id)) docs.set(id, entry.docs.get(id));
-      });
-      applyPendingTo(name, docs);
-      entry.docs = docs;
+      putFresh(name, entry, res);
       notify(name);
     } catch (e) {
       /* fica com o que tem; a próxima mudança tenta de novo */
@@ -409,9 +525,20 @@ if (typeof window !== "undefined") {
       flush();
     }
   });
+  const leave = () => [...copyTimers.keys()].forEach(writeCopy);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leave());
+  window.addEventListener("pagehide", leave);
   window.addEventListener("online", () => flush());
+  onBack(() => {
+    retryDelay = 2000;
+    flush();
+    // Grupos, classes ou diário vieram da cópia (ou nem vieram): busca de novo.
+    if (takeMissed()) groupsChanged();
+  });
+  setTimeout(() => navigator.onLine !== false && warmCopies(), 20000);
   // Envia o que ficou na fila de uma sessão anterior.
-  setTimeout(() => {
+  setTimeout(async () => {
+    await restored;
     if (Object.keys(pending).length) {
       setStatus({ state: "saving" });
       flush();
@@ -425,8 +552,12 @@ onSessionChange((s) => {
     return;
   }
   // Saiu: limpa a cópia em memória (a fila fica guardada até entrar de novo).
+  copyTimers.forEach((t) => clearTimeout(t));
+  copyTimers.clear();
+  dropCopies("docs|");
   collections.clear();
   bases.clear();
+  sent.clear();
   lastSeq = 0;
   groupsKey = null;
   notifyAll();

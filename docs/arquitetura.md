@@ -101,7 +101,7 @@ Boa parte do desenho existe para que o Neon possa desligar quando ninguém está
 - **"Visto por último" de carona.** A hora fica em memória e só é gravada quando outra consulta já acordou o banco (`seen.js`), para uma aba esquecida não manter o Neon ligado.
 - **Estado efêmero só em memória:** presença, quem está com cada ficha aberta, resumo de condições dos personagens, fila de rolagens do bot. Isso se perde quando a API reinicia, e não tem problema.
 - **Imagens servidas à parte.** Imagens em base64 dentro dos documentos saem nas listas como um link curto `/api/img/<tipo>/<id>/<hash>`, servido com cache de 1 ano. Assim a lista de grupos não carrega megabytes de retratos.
-- **Esperar o servidor acordar.** O site tenta de novo por até 2 minutos quando a API responde 502/503/504 ou não responde (status 0), e mostra *Aguardando servidor…*. A tela de login faz o mesmo e "acorda" a API assim que o app abre.
+- **Esperar o servidor acordar.** O site tenta de novo por até 2 minutos quando a API responde 502/503/504 ou não responde (status 0), e mostra o aviso *Servidor sem resposta*. Quem já usou o site neste aparelho abre na hora com a cópia guardada (veja [dados-e-sincronizacao.md](dados-e-sincronizacao.md#sem-internet)). A tela de login faz o mesmo e "acorda" a API assim que o app abre.
 - **Imagens comprimidas no navegador** ([`src/lib/compressImage.js`](../src/lib/compressImage.js)): recorte, redimensionamento e WebP antes de salvar.
 
 ## Quem pode ver o quê

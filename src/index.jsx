@@ -45,6 +45,8 @@ import { LocalUploadPrompt } from "./components/shell/AccountMode";
 import { desktop } from "./lib/desktop";
 import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
+import { startOffline } from "./pwa/offline";
+import OfflineNotice from "./components/shell/OfflineNotice";
 
 window.addEventListener("vite:preloadError", (event) => {
   if (reloadForNewBuild()) event.preventDefault();
@@ -286,6 +288,7 @@ const App = () => {
           </ErrorBoundary>
         </HashRouter>
         </LoginGate>
+        <OfflineNotice />
         <Toaster />
         </TooltipProvider>
       </ThemeProvider>
@@ -303,6 +306,7 @@ const Root = () => (
 
 upgradeLegacyUrl();
 startAutoBackup();
+startOffline();
 const root = document.getElementById("root");
 const rootElement = ReactDOM.createRoot(root);
 rootElement.render(<Root />);

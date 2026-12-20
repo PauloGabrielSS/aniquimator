@@ -4,6 +4,16 @@ import tailwindcss from "@tailwindcss/vite";
 import svgr from "vite-plugin-svgr";
 import path from "path";
 
+// Lista de arquivos do build, para o service worker (public/sw.js) guardar o site inteiro.
+const offlineList = () => ({
+  name: "aniq-offline-list",
+  generateBundle(_, bundle) {
+    const entry = Object.values(bundle).find((f) => f.isEntry).fileName;
+    const files = Object.keys(bundle).filter((f) => f.startsWith("assets/")).map((f) => `/${f}`);
+    this.emitFile({ type: "asset", fileName: "offline.json", source: JSON.stringify({ entry, files }) });
+  },
+});
+
 export default defineConfig({
   plugins: [
     react(),
@@ -14,6 +24,7 @@ export default defineConfig({
         icon: true,
       },
     }),
+    offlineList(),
   ],
   server: {
     port: 3000,

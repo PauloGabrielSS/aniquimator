@@ -204,6 +204,14 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 
 Veja [App para Windows](desktop.md).
 
+## Sem internet
+
+- [`public/sw.js`](../public/sw.js) é o service worker, ligado por [`src/pwa/offline.js`](../src/pwa/offline.js) só no build. A página vem sempre da rede; a cópia entra se a rede falhar ou passar de 6 s. `/assets/*` vem do cache, porque o nome muda com o conteúdo. Fontes do Google e imagens de `/api/img/` (até 300) também ficam guardadas.
+- O build gera `offline.json` com a lista de arquivos (`offlineList` em `vite.config.js`). Oito segundos depois de abrir, a página pede ao service worker para baixar o que falta (cerca de 2,7 MB comprimidos na primeira vez), no máximo uma vez por dia e nunca com a economia de dados ligada. A versão guardada só é trocada quando a nova chegou inteira.
+- [`OfflineNotice`](../src/components/shell/OfflineNotice.tsx) mostra o aviso, quantas mudanças esperam envio e o que continua funcionando. Os dados estão em [dados-e-sincronizacao.md](dados-e-sincronizacao.md#sem-internet).
+- Arquivos novos em `public/` que precisem abrir sem internet entram em `LOOSE`, no `sw.js`.
+- Para desligar numa emergência, publique um `sw.js` que chame `self.registration.unregister()` e apague os caches `aniq-*`.
+
 ## Utilidades
 
 | Arquivo | Uso |

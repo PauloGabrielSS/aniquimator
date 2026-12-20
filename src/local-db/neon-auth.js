@@ -45,5 +45,6 @@ export function authErrorMessage(error) {
   if (code.includes("password_too_short") || /too short/i.test(msg)) return "A senha precisa ter pelo menos 8 caracteres.";
   if (code.includes("invalid_otp") || /otp/i.test(msg)) return "Código inválido ou expirado.";
   if (code.includes("too_many") || /too many/i.test(msg)) return "Muitas tentativas. Espere um pouco e tente de novo.";
+  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(msg)) return "Sem conexão. Para entrar é preciso internet; sem conta, dá para usar agora mesmo.";
   return msg || "Não foi possível entrar. Tente de novo.";
 }

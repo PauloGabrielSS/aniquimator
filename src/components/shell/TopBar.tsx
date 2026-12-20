@@ -15,7 +15,7 @@ import { Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { CLOUD_AVAILABLE } from "@local-db/config";
+import { CLOUD_AVAILABLE, GUEST } from "@local-db/config";
 import ThemePanel from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
 import { TableButton } from "@/components/table/TableLive";
@@ -51,8 +51,8 @@ export function Brand({ mark }: { mark?: boolean }) {
   return (
     <Link to="/" aria-label="Aniquimator" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <img src="/aniquimator-emblem.svg" alt="" className="size-7" />
-      {/* No celular, com o botão da mesa no topo, só o emblema cabe. */}
-      {!mark && <span className="text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden">Aniquimator</span>}
+      {/* No celular, com o botão da mesa ou o de entrar no topo, só o emblema cabe. */}
+      {!mark && <span className={cn("text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden", GUEST && "max-[480px]:hidden")}>Aniquimator</span>}
     </Link>
   );
 }

@@ -14,6 +14,9 @@ export const flush = (...a) => impl.flush(...a);
 export const getSaveStatus = (...a) => impl.getSaveStatus(...a);
 export const subscribeSaveStatus = (...a) => impl.subscribeSaveStatus(...a);
 
+/** Alterações que ainda não chegaram ao servidor (no modo local, nenhuma). */
+export const pendingCount = () => impl.pendingCount?.() ?? 0;
+
 // Grupos só existem no modo nuvem; no modo local estas funções não fazem nada.
 export const subscribeGroups = (fn) => (impl.subscribeGroups ? impl.subscribeGroups(fn) : () => {});
 export const groupsChanged = () => impl.groupsChanged?.();

@@ -1,6 +1,8 @@
 // Sessão de login (modo nuvem) e chamadas autenticadas à API.
 
 import { API_URL } from "./config";
+import { noteFail, noteOk } from "./connection";
+import { dropCopies, getCopy, putCopy } from "./offline-store";
 
 const KEY = "aniquimator.session";
 const listeners = new Set();
@@ -27,6 +29,11 @@ export function onSessionChange(fn) {
 
 function setSession(next) {
   session = next;
+  if (!next) {
+    // Saiu da conta: nada dela fica neste aparelho.
+    lastKept.clear();
+    dropCopies("get|");
+  }
   try {
     if (next) localStorage.setItem(KEY, JSON.stringify(next));
     else localStorage.removeItem(KEY);
@@ -54,8 +61,46 @@ export function blockWrites(prefix, message) {
   };
 }
 
+// Leituras que também ficam guardadas no aparelho e valem quando não há resposta.
+// Nada que mude a cada instante (mesa, combate, chat): uma cópia velha enganaria.
+const KEPT = /^\/api\/groups(\/[^/?]+\/(classes|journal))?$/;
+const keptKey = (path) => `get|${session?.user?.uid}|${path}`;
+const lastKept = new Map(); // chave -> última resposta guardada
+let missed = false;
+
+/** Alguma leitura guardada falhou desde a última vez? (zera ao perguntar) */
+export function takeMissed() {
+  const was = missed;
+  missed = false;
+  return was;
+}
+
+/** O servidor não respondeu: sem internet, ou a API do plano gratuito acordando. */
+export const noReply = (e) => [0, 502, 503, 504].includes(e?.status);
+
+export async function api(method, path, body, opts) {
+  const kept = method === "GET" && session && opts?.auth !== false && KEPT.test(path) ? keptKey(path) : null;
+  try {
+    const data = await send(method, path, body, opts);
+    if (kept) {
+      const json = JSON.stringify(data);
+      if (lastKept.get(kept) !== json) {
+        lastKept.set(kept, json);
+        putCopy(kept, json);
+      }
+    }
+    return data;
+  } catch (e) {
+    if (!kept || !noReply(e)) throw e;
+    missed = true;
+    const copy = await getCopy(kept);
+    if (!copy) throw e;
+    return JSON.parse(copy);
+  }
+}
+
 // status 0 = sem resposta (sem internet ou servidor acordando)
-export async function api(method, path, body, { auth = true, timeoutMs = 90000, keepalive = false } = {}) {
+async function send(method, path, body, { auth = true, timeoutMs = 90000, keepalive = false } = {}) {
   if (readOnly && method !== "GET" && `${path}/`.startsWith(`${readOnly.prefix}/`)) throw new ApiError(403, readOnly.message);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -72,10 +117,13 @@ export async function api(method, path, body, { auth = true, timeoutMs = 90000, 
       keepalive,
     });
   } catch (e) {
+    if (document.visibilityState !== "hidden") noteFail();
     throw new ApiError(0, "Sem conexão com o servidor.");
   } finally {
     clearTimeout(timer);
   }
+  if (noReply(res)) noteFail();
+  else noteOk();
   let data = null;
   try {
     data = await res.json();
