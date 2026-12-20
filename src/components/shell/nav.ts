@@ -15,7 +15,7 @@ export interface NavItem {
 const BOTH: Role[] = ["player", "master"];
 export const NAV: NavItem[] = [
   { to: "/pc-gallery", label: "Personagens", icon: UserRound, match: /^\/(pc-gallery|character-sheet)/, roles: ["player"] },
-  ...(CLOUD_AVAILABLE ? [{ to: "/groups", label: "Grupos", icon: UsersRound, match: /^\/(groups|join)/, roles: BOTH }] : []),
+  ...(CLOUD_AVAILABLE ? [{ to: "/groups", label: "Mesas", icon: UsersRound, match: /^\/(groups|join)/, roles: BOTH }] : []),
   { to: "/npc-gallery", label: "NPC's", icon: Skull, match: /^\/npc-gallery/, roles: ["master"] },
   { to: "/npc-compedium", label: "Compêndio", icon: BookOpen, match: /^\/npc-compedium/, roles: ["master"] },
   { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/, roles: ["master"] },

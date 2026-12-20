@@ -89,7 +89,7 @@ export default function ProfileDialog({
         <form onSubmit={save} className="space-y-5">
           <DialogHeader>
             <DialogTitle>Meu perfil</DialogTitle>
-            <DialogDescription>Seu nome e foto aparecem para a mesa nos grupos e nas rolagens.</DialogDescription>
+            <DialogDescription>Seu nome e foto aparecem nas suas mesas e nas rolagens.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="profile-name">Nome</Label>

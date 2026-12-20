@@ -32,7 +32,7 @@ export function SpotifyForm({ group }: { group: any }) {
   const save = async (url: string | null) => {
     const g: any = await updateGroup(group.id, { spotify: url ? { url } : null } as any);
     if (url && !g?.spotify) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
-    toast.success(url ? "Playlist ligada ao grupo" : "Playlist removida do grupo");
+    toast.success(url ? "Playlist ligada à mesa" : "Playlist removida da mesa");
   };
   return <SpotifyField item={group.spotify} onSave={save} hint="Cole o link de uma playlist ou de um álbum, e a mesa ganha um player na aba Mesa." />;
 }

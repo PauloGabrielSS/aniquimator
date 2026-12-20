@@ -10,10 +10,11 @@ export const PRESETS = {
   folder: { width: 256, height: 256, maxBytes: 24 * 1024, focusY: 0.5 },
   // Foto de perfil da conta: quadrada.
   avatar: { width: 256, height: 256, maxBytes: 40 * 1024, focusY: 0.35 },
-  // Capa do grupo: faixa larga.
   // O que o mestre mostra à mesa: a imagem inteira, sem recorte.
   handout: { width: 1600, height: 1600, maxBytes: 380 * 1024, focusY: 0.5, whole: true },
-  groupCover: { width: 1200, height: 400, maxBytes: 160 * 1024, focusY: 0.5 },
+  // Mesa: perfil quadrado (também vai para o Discord, que pede 512 ou mais) e banner 5:1.
+  groupIcon: { width: 512, height: 512, maxBytes: 80 * 1024, focusY: 0.5 },
+  groupCover: { width: 1500, height: 300, maxBytes: 160 * 1024, focusY: 0.5 },
 };
 
 const MAX_INPUT = 25 * 1024 * 1024; // arquivos maiores que isso nem são lidos

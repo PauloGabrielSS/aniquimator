@@ -271,7 +271,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             <span className="text-xs font-semibold">
               {result.chosen == null ? "Toque no resultado que você quer usar:" : "Resultado escolhido"}
             </span>
-            {result.chosen != null && result.rolls.length > 1 && <span className="text-[11px] text-muted-foreground">Enviado para o grupo</span>}
+            {result.chosen != null && result.rolls.length > 1 && <span className="text-[11px] text-muted-foreground">Enviado para a mesa</span>}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {result.rolls.map((r, i) => {

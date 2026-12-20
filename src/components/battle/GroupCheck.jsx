@@ -44,7 +44,7 @@ function Start({ group, mine, charId }) {
       setBusy(false);
     }
   };
-  if (!options.length) return <p className="m-0 text-sm text-muted-foreground">Coloque um personagem no grupo para chamar um teste.</p>;
+  if (!options.length) return <p className="m-0 text-sm text-muted-foreground">Coloque um personagem na mesa para chamar um teste.</p>;
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <label className="block space-y-1 text-sm font-medium">O que vocês tentam?

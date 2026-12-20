@@ -89,7 +89,7 @@ export default function NotificationBell() {
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-1">
           {!list.length ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhuma mensagem nos seus grupos ainda.</p>
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhuma mensagem nas suas mesas ainda.</p>
           ) : (
             list.map((t) => {
               const g: any = groupOf(t.groupId);

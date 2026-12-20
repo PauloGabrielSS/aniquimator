@@ -5,7 +5,7 @@ export const SECTIONS = [
   { id: "painel", label: "Painel", tabs: ["painel"] },
   { id: "mundo", label: "Mundo", tabs: ["npcs", "lojas", "classes", "diario"] },
   { id: "chat", label: "Chat", tabs: ["chat"] },
-  { id: "grupo", label: "Grupo", tabs: ["membros", "info", "ajustes"] },
+  { id: "grupo", label: "Sobre", tabs: ["membros", "info", "ajustes"] },
 ] as const;
 
 export const TAB_LABEL: Record<string, string> = { npcs: "NPCs", lojas: "Lojas", classes: "Classes", diario: "Diário", membros: "Membros", info: "Informações", ajustes: "Ajustes" };

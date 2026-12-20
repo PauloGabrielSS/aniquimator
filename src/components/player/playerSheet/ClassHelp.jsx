@@ -39,6 +39,7 @@ const HELP = {
       [Sparkles, "O que é o T", "T é o número de seções cheias do relógio. Só vale o efeito do T atual: os de antes e os de depois não contam."],
       [CircleDashed, "T0: relógio vazio", "Vale assim que você planta, sem esperar o fim do turno. Quando a 1ª seção enche, o T0 acaba e começa o T1. Por isso ele costuma durar só o turno em que você plantou. Nem toda magissemente tem T0."],
       [Sprout, "T1, T2 e T3", "Cada um começa no fim de um turno seu, quando o relógio avança, e vale até o relógio avançar de novo. Se o texto disser “no fim do seu turno”, o efeito acontece nesse momento."],
+      [Sparkles, "Enviar para a mesa", "Se o efeito vale para aliados ou inimigos, escolha quem recebe e toque em “Enviar efeito”. O que dura enquanto a planta está no jardim muda junto com o relógio e acaba quando ela sai."],
       [Flag, "Na 4ª seção", "A magissemente sai do jardim e o relógio volta a zero. Aí você pode plantar de novo."],
       [Shovel, "Fim da cena", "O jardim é esvaziado, e o relógio começa zerado na cena seguinte."],
       [TrendingUp, "Nível 30 ou mais", "Efeitos de dano ganham +5. Os que fazem perder ou recuperar PV e PM ganham +10."],

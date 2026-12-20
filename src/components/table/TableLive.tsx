@@ -105,10 +105,10 @@ export default function TableLive() {
         <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Mesa</DialogTitle>
-            <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e lojas abertas de ${current.name}.` : `O que está em jogo em ${current?.name || "seu grupo"}.`}</DialogDescription>
+            <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e lojas abertas de ${current.name}.` : `O que está em jogo em ${current?.name || "sua mesa"}.`}</DialogDescription>
           </DialogHeader>
           {active.length > 1 && (
-            <NativeSelect aria-label="Grupo" value={current?.id} onChange={(id: string) => openTable({ groupId: id })} className="">{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
+            <NativeSelect aria-label="Mesa" value={current?.id} onChange={(id: string) => openTable({ groupId: id })} className="">{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
           )}
           {current && <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />}
         </DialogContent>

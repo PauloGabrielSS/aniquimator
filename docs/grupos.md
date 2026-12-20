@@ -2,6 +2,10 @@
 
 Grupos só existem no modo nuvem. O servidor está em [`server/src/groups.js`](../server/src/groups.js) e nas rotas `/api/groups` de [`app.js`](../server/src/app.js). No site, as chamadas ficam em [`src/local-db/groups.js`](../src/local-db/groups.js) e as telas em [`src/routes/groups/`](../src/routes/groups).
 
+**Nome:** na interface, grupo se chama **mesa** (a página é "Mesas"). No código, na API e nesta documentação continua "grupo" (`groups`). Nos textos, "grupo" fica só para o conjunto dos personagens jogadores, como nos livros.
+
+**Imagens:** `avatar` é a de perfil, quadrada (512 × 512), servida em `/api/img/groupicon/…`; `image` é o banner, 5:1 (1500 × 300). Os tamanhos ficam em `PRESETS` de [`compressImage.js`](../src/lib/compressImage.js). Onde não há perfil, os ícones pequenos usam o banner.
+
 ## Papéis
 
 - Quem cria o grupo é o **mestre** (`groups.owner_uid` e `group_members.role = 'master'`). Os outros são **jogadores** (`player`).
@@ -104,7 +108,7 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 ## Abas da página
 
-Sem `?aba=` no endereço, o mestre cai no Painel e o jogador, na Mesa. São cinco seções, com subabas quando há mais de uma tela ([`groupTabs.ts`](../src/routes/groups/groupTabs.ts)): **Mesa** (links, efeitos, personagens), **Painel** (só mestre: encerrar cena, descanso e sessão, roteiro, testes, relógios, itens), **Mundo** (NPCs, Lojas, Classes, Diário), **Chat** e **Grupo** (Membros, Informações, Ajustes). A aba fica no endereço (`?aba=npcs`): avisos e links usam `groupTab(id, aba)`. O que a pessoa não pode abrir não aparece, e uma seção vazia some. Acima das abas ficam só o nome, o combate aberto e a próxima sessão: conteúdo novo entra em uma aba.
+Sem `?aba=` no endereço, o mestre cai no Painel e o jogador, na Mesa. São cinco seções, com subabas quando há mais de uma tela ([`groupTabs.ts`](../src/routes/groups/groupTabs.ts)): **Mesa** (links, efeitos, personagens), **Painel** (só mestre: encerrar cena, descanso e sessão, roteiro, testes, relógios, itens), **Mundo** (NPCs, Lojas, Classes, Diário), **Chat** e **Sobre** (id `grupo`: Membros, Informações, Ajustes). A aba fica no endereço (`?aba=npcs`): avisos e links usam `groupTab(id, aba)`. O que a pessoa não pode abrir não aparece, e uma seção vazia some. Acima das abas ficam só o nome, o combate aberto e a próxima sessão: conteúdo novo entra em uma aba.
 
 ## NPCs do grupo
 

@@ -172,7 +172,7 @@ function BuyDialog({ good, groupId, chars, onClose }) {
             </DialogFooter>
           </>
         ) : (
-          <p className="m-0 text-sm text-muted-foreground">Para comprar, coloque um personagem seu neste grupo.</p>
+          <p className="m-0 text-sm text-muted-foreground">Para comprar, coloque um personagem seu nesta mesa.</p>
         )}
       </DialogContent>
     </Dialog>

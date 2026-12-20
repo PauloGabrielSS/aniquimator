@@ -60,7 +60,7 @@ function Entry({ mix, allies, player, setPlayer }) {
         <div className="flex flex-wrap items-center gap-2 border-t border-dashed pt-2">
           <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Para" self={{ img: player.info?.imgurl }} />
           <Button size="sm" className="ml-auto" disabled={busy || !ids.length} onClick={send}>{busy ? "Enviando…" : "Aplicar poção"}</Button>
-          {!allies.length && <p className="m-0 basis-full text-xs text-muted-foreground">Para enviar a outra pessoa, o personagem precisa estar num grupo.</p>}
+          {!allies.length && <p className="m-0 basis-full text-xs text-muted-foreground">Para enviar a outra pessoa, o personagem precisa estar numa mesa.</p>}
         </div>
       )}
     </li>

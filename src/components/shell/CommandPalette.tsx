@@ -75,7 +75,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       extra: [c.info?.identity, c.folder, ...(c.classes || []).map((k: any) => t(k?.name || ""))].join(" "),
     });
     // Dos outros jogadores, só as fichas que o mestre pode abrir.
-    const table = groups.filter((g) => g.isOwner).flatMap((g) => (g.characters || []).filter((c: any) => !own.has(c.id)).map((c: any) => pc(c, `Grupo ${g.name}`)));
+    const table = groups.filter((g) => g.isOwner).flatMap((g) => (g.characters || []).filter((c: any) => !own.has(c.id)).map((c: any) => pc(c, `Mesa ${g.name}`)));
     const heroes = [...(pcs || []).map((c: any) => pc(c, `Nível ${c.lvl ?? 5}`)), ...new Map(table.map((x) => [x.key, x])).values()];
     const prep = [
       ...(npcs || []).map((n: any): Item => ({
@@ -87,7 +87,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     const nav = navFor(role);
     return [
       ...(role === "master" ? [...prep, ...heroes] : [...heroes, ...prep]), // com a mesma pontuação, vem primeiro o do modo atual
-      ...groups.map((g): Item => ({ key: `group:${g.id}`, section: "Grupos", label: g.name, hint: g.isOwner ? "Você é o mestre" : "Jogador", to: `/groups/${g.id}`, icon: UsersRound, img: g.image })),
+      ...groups.map((g): Item => ({ key: `group:${g.id}`, section: "Mesas", label: g.name, hint: g.isOwner ? "Você é o mestre" : "Jogador", to: `/groups/${g.id}`, icon: UsersRound, img: g.avatar || g.image })),
       ...[...nav.main, ...nav.more].map((n): Item => ({ key: n.to, section: "Páginas", label: n.label, to: n.to, icon: n.icon, extra: PAGE_WORDS[n.to] })),
       { key: "/books", section: "Páginas", label: "Livros de referência", to: "/books", icon: BookOpenText, extra: "fontes creditos codex atlas basico playtest" } as Item,
     ];
@@ -104,7 +104,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     const open = tabs
       .filter((x) => tabPath(x).split("?")[0] !== pathname)
       .map((x) => ({ ...(byKey.get(x.key) || { key: x.key, label: x.name || "Sem nome", to: tabPath(x), icon: UserRound, img: x.img }), section: "Abertos" }) as Item);
-    return [...open, ...items.filter((x) => x.section === "Grupos").slice(0, 4), ...items.filter((x) => x.section === "Páginas")];
+    return [...open, ...items.filter((x) => x.section === "Mesas").slice(0, 4), ...items.filter((x) => x.section === "Páginas")];
   }, [items, text, tabs, pathname]);
 
   const current = Math.min(at, found.length - 1);
@@ -145,7 +145,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           aria-controls="aq-search-list"
           aria-activedescendant={found.length ? `aq-search-${current}` : undefined}
           aria-label="Buscar"
-          placeholder="Buscar fichas, NPCs, grupos, combates…"
+          placeholder="Buscar fichas, NPCs, mesas, combates…"
           autoComplete="off"
           spellCheck={false}
           className="h-[52px] min-w-0 flex-1 border-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
@@ -199,7 +199,7 @@ const PAGE_WORDS: Record<string, string> = {
   "/npc-compedium": "publicados comunidade biblioteca regras livros classes poderes heroicos feiticos itens raros arcanos peculiaridades condicoes oportunidades",
   "/npc-gallery": "inimigos viloes bestiario",
   "/pc-gallery": "fichas pastas",
-  "/groups": "mesa campanha convite",
+  "/groups": "grupo campanha convite",
 };
 
 /** Busca rápida do site inteiro. Fica montada uma vez, fora das páginas. */

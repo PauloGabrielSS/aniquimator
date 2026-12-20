@@ -99,6 +99,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS roll20 JSONB;
 -- Playlist da mesa no Spotify: { type, id }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS spotify JSONB;
+-- Imagem quadrada de perfil da mesa (a coluna image é o banner).
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS avatar TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- NPCs que o mestre pôs no grupo: [{ id, npcId, name, alias, note, status, shown }].
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS npcs JSONB;
@@ -349,6 +351,8 @@ export function createStore(pool) {
       const sql =
         kind === "group"
           ? `SELECT image AS img FROM groups WHERE id = $1`
+          : kind === "groupicon"
+          ? `SELECT avatar AS img FROM groups WHERE id = $1`
           : kind === "user"
           ? `SELECT COALESCE(avatar, picture) AS img FROM users WHERE uid = $1`
           : kind === "handout"

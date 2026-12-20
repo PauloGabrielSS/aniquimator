@@ -189,7 +189,7 @@ function DiscordSettings({ group }: { group: any }) {
       ) : (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            Gere um código e use o comando abaixo no canal do Discord onde o bot DRolling está. As rolagens das fichas deste grupo passam a aparecer lá.
+            Gere um código e use o comando abaixo no canal do Discord onde o bot DRolling está. As rolagens das fichas desta mesa passam a aparecer lá.
           </p>
           {code ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -274,7 +274,7 @@ function ShareDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="tw sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Seus personagens neste grupo</DialogTitle>
+          <DialogTitle>Seus personagens nesta mesa</DialogTitle>
           <DialogDescription>
             Marque quem participa desta mesa. Os outros membros veem o resumo; só você e o mestre abrem e editam a ficha. Use o olho para deixar um personagem oculto (só você e o mestre veem).
           </DialogDescription>
@@ -369,6 +369,13 @@ function AsPlayer({ group }: { group: any }) {
   );
 }
 
+const GroupTitle = ({ group }: { group: any }) => (
+  <span className="inline-flex items-center gap-3">
+    {group.avatar && <img src={group.avatar} alt="" className="size-12 shrink-0 rounded-xl border object-cover" />}
+    <span className="min-w-0">{group.name}</span>
+  </span>
+);
+
 function GroupScreen() {
   const { t } = useTranslate();
   const { groupId = "" } = useParams();
@@ -425,9 +432,9 @@ function GroupScreen() {
     if (view) return; // a aba continua sendo a do mestre
     if (gone) closeCharTab(tabKey("group", groupId));
     if (!group?.id) return;
-    openCharTab({ type: "group", id: group.id, name: group.name, img: group.image || "" });
+    openCharTab({ type: "group", id: group.id, name: group.name, img: (group as any).avatar || group.image || "" });
     setCharTabSection(tabKey("group", group.id), asked === base ? 0 : asked);
-  }, [gone, groupId, group?.id, group?.name, group?.image, asked, base, view]);
+  }, [gone, groupId, group?.id, group?.name, (group as any)?.avatar, group?.image, asked, base, view]);
 
   if (!GROUPS_AVAILABLE) return <Navigate to="/groups" replace />;
 
@@ -452,11 +459,11 @@ function GroupScreen() {
       <PlayerViewShell onExit={exitView}>
         <EmptyState
           icon={UsersRound}
-          title={error ? "Não foi possível carregar o grupo" : "Grupo não encontrado"}
+          title={error ? "Não foi possível carregar a mesa" : "Mesa não encontrada"}
           description={error || "Talvez você tenha saído dele, ou o mestre o excluiu."}
           action={
             <Button variant="outline" onClick={() => (error ? reload() : navigate("/groups"))}>
-              {error ? "Tentar de novo" : "Ver meus grupos"}
+              {error ? "Tentar de novo" : "Ver minhas mesas"}
             </Button>
           }
         />
@@ -503,7 +510,7 @@ function GroupScreen() {
   const openCharacter = (c: Character) =>
     canOpen(c)
       ? navigate(`/pc-gallery/${c.id}`, { state: { from: groupTab(group.id, tab) } })
-      : toast("Só o mestre do grupo pode abrir a ficha de outros jogadores.");
+      : toast("Só o mestre da mesa pode abrir a ficha de outros jogadores.");
 
   const ask = (title: string, text: string, action: () => Promise<void>) => setConfirm({ title, text, action });
   const endForTable = async (kind: "scene" | "rest", label: string, text: string) => {
@@ -529,9 +536,9 @@ function GroupScreen() {
     try {
       const status = await inviteByEmail(group.id, email.trim());
       const msg = {
-        added: "Pessoa adicionada ao grupo",
-        "already-member": "Essa pessoa já está no grupo",
-        invited: "Convite guardado: entra no grupo ao fazer login com esse e-mail",
+        added: "Pessoa adicionada à mesa",
+        "already-member": "Essa pessoa já está na mesa",
+        invited: "Convite guardado: entra na mesa ao fazer login com esse e-mail",
         "already-invited": "Esse e-mail já estava convidado",
       }[status as string] || "Pronto";
       toast.success(msg);
@@ -548,7 +555,7 @@ function GroupScreen() {
     if (!fields) return;
     try {
       await updateGroup(group.id, fields);
-      toast.success("Grupo atualizado");
+      toast.success("Mesa atualizada");
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -579,17 +586,17 @@ function GroupScreen() {
     <PlayerViewShell onExit={exitView}>
       {group.image && (
         <div className="tw mb-4 overflow-hidden rounded-2xl border">
-          <img src={group.image} alt="" className="h-32 w-full object-cover sm:h-44" />
+          <img src={group.image} alt="" className="aspect-[5/1] min-h-28 w-full object-cover" />
         </div>
       )}
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-1.5">
             {group.isOwner ? <Crown className="size-3.5" /> : <UsersRound className="size-3.5" />}
-            {group.isOwner ? "Você é o mestre" : "Grupo"}
+            {group.isOwner ? "Você é o mestre" : "Mesa"}
           </span>
         }
-        title={group.name}
+        title={<GroupTitle group={group} />}
         actions={group.isOwner && <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>}
         description={
           <span className="flex flex-col gap-1">
@@ -669,7 +676,7 @@ function GroupScreen() {
                 <section className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
                   <div className="min-w-48 flex-1">
                     <h2 className="text-sm font-semibold">Encerrar para a mesa</h2>
-                    <p className="text-xs text-muted-foreground">Vale para todas as fichas do grupo. Cada jogador confirma na própria ficha, ou quando abrir.</p>
+                    <p className="text-xs text-muted-foreground">Vale para todas as fichas da mesa. Cada jogador confirma na própria ficha, ou quando abrir.</p>
                   </div>
                   {(
                     [
@@ -738,7 +745,7 @@ function GroupScreen() {
           ) : !allChars.length ? (
             <EmptyState
               icon={UserRound}
-              title="Nenhum personagem no grupo ainda"
+              title="Nenhum personagem na mesa ainda"
               description="Cada jogador adiciona os próprios personagens. Todos veem quem está na mesa; a ficha completa só abre para o dono e o mestre."
               action={
                 <Button onClick={() => setSharing(true)}>
@@ -789,18 +796,18 @@ function GroupScreen() {
                           variant="ghost"
                           size="icon-sm"
                           className="text-muted-foreground hover:text-destructive"
-                          title="Tirar do grupo"
-                          aria-label={`Tirar ${c.name || "personagem"} do grupo`}
+                          title="Tirar da mesa"
+                          aria-label={`Tirar ${c.name || "personagem"} da mesa`}
                           onClick={(e) => {
                             e.stopPropagation();
                             ask(
-                              `Tirar ${c.name || "este personagem"} do grupo?`,
+                              `Tirar ${c.name || "este personagem"} da mesa?`,
                               c.uid === user?.uid
                                 ? "A ficha continua sua, só deixa de aparecer para a mesa. Você pode colocá-la de volta quando quiser."
-                                : `A ficha continua com ${memberName(c.uid) || "o jogador"}; só sai deste grupo. O dono pode colocá-la de volta.`,
+                                : `A ficha continua com ${memberName(c.uid) || "o jogador"}; só sai desta mesa. O dono pode colocá-la de volta.`,
                               async () => {
                                 await removeCharacterFromGroup(group.id, c.id);
-                                toast.success(`${c.name || "Personagem"} saiu do grupo`);
+                                toast.success(`${c.name || "Personagem"} saiu da mesa`);
                               }
                             );
                           }}
@@ -863,7 +870,7 @@ function GroupScreen() {
                       onClick={() =>
                         ask(
                           `Tornar ${m.name} o mestre?`,
-                          "Você vira jogador e deixa de gerenciar o grupo (convites, ajustes, exclusão). Só o novo mestre poderá devolver o posto.",
+                          "Você vira jogador e deixa de gerenciar a mesa (convites, ajustes, exclusão). Só o novo mestre poderá devolver o posto.",
                           async () => {
                             await transferMaster(group.id, m.uid);
                             toast.success(`${m.name} agora é o mestre`);
@@ -880,7 +887,7 @@ function GroupScreen() {
                       onClick={() =>
                         ask(
                           `Remover ${m.name}?`,
-                          "Os personagens dessa pessoa saem do grupo. Ela pode voltar com um novo convite.",
+                          "Os personagens dessa pessoa saem da mesa. Ela pode voltar com um novo convite.",
                           () => removeMember(group.id, m.uid)
                         )
                       }
@@ -927,7 +934,7 @@ function GroupScreen() {
                     onClick={() =>
                       ask(
                         "Gerar um código novo?",
-                        "O link e o código atuais deixam de funcionar. Quem já está no grupo continua nele.",
+                        "O link e o código atuais deixam de funcionar. Quem já está na mesa continua nela.",
                         async () => {
                           await regenerateInviteCode(group.id);
                           toast.success("Novo código gerado");
@@ -985,13 +992,13 @@ function GroupScreen() {
               variant="outline"
               className="text-destructive hover:text-destructive"
               onClick={() =>
-                ask("Sair do grupo?", "Seus personagens saem do grupo e você deixa de ver os dos outros.", async () => {
+                ask("Sair da mesa?", "Seus personagens saem da mesa e você deixa de ver os dos outros.", async () => {
                   await removeMember(group.id, user!.uid, { self: true });
                   navigate("/groups");
                 })
               }
             >
-              <LogOut /> Sair do grupo
+              <LogOut /> Sair da mesa
             </Button>
           )}
         </TabsContent>
@@ -999,25 +1006,32 @@ function GroupScreen() {
         {group.isOwner && fields && (
           <TabsContent value="ajustes" className="pt-4">
             <div className="max-w-2xl space-y-3">
-              <Fold icon={Pencil} title="Dados do grupo" help={FOLD_HELP.dados} hint="Nome, descrição, cores e imagem" start>
+              <Fold icon={Pencil} title="Dados da mesa" help={FOLD_HELP.dados} hint="Nome, descrição, cores e imagens" start>
             <form onSubmit={saveSettings} className="space-y-5">
               <GroupForm value={fields} onChange={setFields} />
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium">Imagem do grupo</p>
-                <p className="text-xs text-muted-foreground">Aparece como capa no topo do grupo e na lista de grupos.</p>
-                <ImagePicker
-                  value={group.image || ""}
-                  preset="groupCover"
-                  onChange={async (img: string) => {
-                    try {
-                      await updateGroup(group.id, { image: img || null });
-                      toast.success(img ? "Imagem do grupo salva" : "Imagem removida");
-                    } catch (err) {
-                      toast.error((err as Error).message);
-                    }
-                  }}
-                />
-              </div>
+              {(
+                [
+                  ["avatar", "groupIcon", "Imagem de perfil", "Quadrada, 512 × 512 px. Aparece no nome da mesa, nas abas, na lista e no Discord de quem usa o app para Windows."],
+                  ["image", "groupCover", "Banner", "Faixa larga, 1500 × 300 px (5 para 1). Aparece no topo da mesa e na lista. As bordas podem ser cortadas em telas estreitas: deixe o importante no centro."],
+                ] as const
+              ).map(([field, preset, title, text]) => (
+                <div key={field} className="space-y-1.5">
+                  <p className="text-sm font-medium">{title}</p>
+                  <p className="text-xs text-muted-foreground">{text}</p>
+                  <ImagePicker
+                    value={(group as any)[field] || ""}
+                    preset={preset}
+                    onChange={async (img: string) => {
+                      try {
+                        await updateGroup(group.id, { [field]: img || null } as any);
+                        toast.success(img ? `${title} salva`.replace("Banner salva", "Banner salvo") : `${title} removida`.replace("Banner removida", "Banner removido"));
+                      } catch (err) {
+                        toast.error((err as Error).message);
+                      }
+                    }}
+                  />
+                </div>
+              ))}
               <div className="flex justify-end">
                 <Button type="submit">Salvar</Button>
               </div>
@@ -1036,14 +1050,14 @@ function GroupScreen() {
               <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium">Excluir grupo</p>
-                  <p className="text-xs text-muted-foreground">As fichas continuam com os donos; só saem do grupo.</p>
+                  <p className="text-sm font-medium">Excluir mesa</p>
+                  <p className="text-xs text-muted-foreground">As fichas continuam com os donos; só saem da mesa.</p>
                 </div>
                 <Button
                   type="button"
                   variant="destructive"
                   onClick={() =>
-                    ask(`Excluir “${group.name}”?`, "Todos saem do grupo. Isso não pode ser desfeito.", async () => {
+                    ask(`Excluir “${group.name}”?`, "Todos saem da mesa. Isso não pode ser desfeito.", async () => {
                       await deleteGroup(group.id);
                       navigate("/groups");
                     })

@@ -85,7 +85,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
         <DialogContent className="tw max-h-[90vh] gap-3 overflow-y-auto sm:max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Feather className="size-5 text-sky-500" /> Pontos de Fabula</DialogTitle>
-            <DialogDescription>Gastar ajuda a mesa toda: no fim da sessão, os pontos do grupo viram EXP.</DialogDescription>
+            <DialogDescription>Gastar ajuda a mesa toda: no fim da sessão, os pontos de todos viram EXP.</DialogDescription>
           </DialogHeader>
           <div className="relative isolate grid grid-cols-2 gap-2 overflow-hidden rounded-xl border p-3 text-center">
             {flash > 0 && <CastFlash key={flash} kind="arcane" color="#38bdf8" />}

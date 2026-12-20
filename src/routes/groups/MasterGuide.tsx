@@ -15,15 +15,15 @@ export default function MasterGuide({ group, characters, tab, onGo }: { group: a
   const help = (TAB_HELP as any)[tab];
   return (
     <>
-      <InfoTip label={help ? `Aba ${help.title}` : "Este grupo"} className="size-9 border" align="start">
+      <InfoTip label={help ? `Aba ${help.title}` : "Esta mesa"} className="size-9 border" align="start">
         {help && <HelpText {...help} />}
-        <Button size="sm" variant="outline" className="w-full" onClick={() => setOpen(true)}>Guia para configurar o grupo</Button>
+        <Button size="sm" variant="outline" className="w-full" onClick={() => setOpen(true)}>Guia para configurar a mesa</Button>
       </InfoTip>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Guia do mestre</DialogTitle>
-            <DialogDescription>Nada aqui é obrigatório: um grupo novo já funciona. Use a ordem como sugestão.</DialogDescription>
+            <DialogDescription>Nada aqui é obrigatório: uma mesa nova já funciona. Use a ordem como sugestão.</DialogDescription>
           </DialogHeader>
           <ol className="m-0 flex flex-col gap-2 p-0">
             {GUIDE.map((s, i) => {

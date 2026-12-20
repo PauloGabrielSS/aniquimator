@@ -79,7 +79,7 @@ function AddDialog({ group, open, onClose }) {
           {!list.length && !loading && <li className="list-none px-3 py-6 text-center text-sm text-muted-foreground">{name ? "Nenhuma ficha sua com esse nome." : free.length ? "" : "Todos os seus NPCs já estão aqui. Escreva um nome para criar um sem ficha."}</li>}
         </ul>
         <DialogFooter className="gap-2">
-          {name && <Button variant="outline" disabled={busy} className="min-w-0 sm:mr-auto" onClick={() => add({ name }, `${name} entrou no grupo, oculto`)}><Plus /> <span className="truncate">“{name}”, sem ficha</span></Button>}
+          {name && <Button variant="outline" disabled={busy} className="min-w-0 sm:mr-auto" onClick={() => add({ name }, `${name} entrou na mesa, oculto`)}><Plus /> <span className="truncate">“{name}”, sem ficha</span></Button>}
           <Button disabled={busy || !ids.length} onClick={() => add({ npcIds: ids }, ids.length === 1 ? "NPC adicionado, oculto" : `${ids.length} NPCs adicionados, ocultos`)}>{busy ? "Adicionando…" : ids.length ? `Adicionar ${ids.length}` : "Adicionar"}</Button>
         </DialogFooter>
       </DialogContent>
@@ -116,7 +116,7 @@ function EditDialog({ group, npc, onClose }) {
         <form onSubmit={save} className="flex flex-col gap-3">
           {!npc?.npcId && <label className="block space-y-1 text-sm font-medium">Nome<Input required value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
           <label className="block space-y-1 text-sm font-medium">Nome para os jogadores<Input value={f.alias} maxLength={80} placeholder={npc?.name} onChange={(e) => setF({ ...f, alias: e.target.value })} /><span className="block text-xs font-normal text-muted-foreground">Use para esconder quem ele é. Vazio: aparece o nome de verdade.</span></label>
-          <label className="block space-y-1 text-sm font-medium">O que a mesa sabe<Textarea rows={3} value={f.note} maxLength={400} placeholder="Dono da taverna. Deve um favor ao grupo." onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+          <label className="block space-y-1 text-sm font-medium">O que a mesa sabe<Textarea rows={3} value={f.note} maxLength={400} placeholder="Dono da taverna. Deve um favor à mesa." onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
           <DialogFooter><Button type="submit" disabled={busy}>{busy ? "Salvando…" : "Salvar"}</Button></DialogFooter>
         </form>
       </DialogContent>
@@ -146,7 +146,7 @@ function ShowDialog({ group, npc, onClose }) {
           <>
             <DialogHeader>
               <DialogTitle>Mostrar aos jogadores?</DialogTitle>
-              <DialogDescription>Todos no grupo recebem um aviso e veem exatamente isto. A ficha do NPC continua só sua.</DialogDescription>
+              <DialogDescription>Todos na mesa recebem um aviso e veem exatamente isto. A ficha do NPC continua só sua.</DialogDescription>
             </DialogHeader>
             <div className="flex items-start gap-3 rounded-xl border bg-muted/40 p-3">
               <Portrait n={npc} className="size-16" />
@@ -178,7 +178,7 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
     setBusy(false);
   };
   const remove = async () => {
-    if (await globalConfirm(`Tirar ${n.name} do grupo? ${n.npcId ? "A ficha continua nos seus NPCs." : "Ele não tem ficha: o que você escreveu aqui se perde."}`)) run(removeGroupNpc(group.id, n.id), `${n.name} saiu do grupo`);
+    if (await globalConfirm(`Tirar ${n.name} da mesa? ${n.npcId ? "A ficha continua nos seus NPCs." : "Ele não tem ficha: o que você escreveu aqui se perde."}`)) run(removeGroupNpc(group.id, n.id), `${n.name} saiu da mesa`);
   };
   return (
     <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", master && !n.shown && "border-dashed")}>
@@ -195,7 +195,7 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
           <span className="-mr-1 -mt-1 flex shrink-0">
             {n.npcId && !n.gone && <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${n.name}`} onClick={() => navigate(`/npc-gallery/${n.npcId}`)}><ExternalLink /></Button>}
             <Button size="icon-sm" variant="ghost" title="Nome e descrição" aria-label={`Editar ${n.name}`} onClick={onEdit}><Pencil /></Button>
-            <Button size="icon-sm" variant="ghost" title="Tirar do grupo" className="hover:text-destructive" disabled={busy} aria-label={`Tirar ${n.name} do grupo`} onClick={remove}><Trash2 /></Button>
+            <Button size="icon-sm" variant="ghost" title="Tirar da mesa" className="hover:text-destructive" disabled={busy} aria-label={`Tirar ${n.name} da mesa`} onClick={remove}><Trash2 /></Button>
           </span>
         )}
       </div>

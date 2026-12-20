@@ -58,7 +58,7 @@ export function Roll20Form({ group }: { group: any }) {
     try {
       const g: any = await updateGroup(group.id, { roll20: value } as any);
       if (value && !g?.roll20) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
-      toast.success(value ? "Campanha do Roll20 ligada ao grupo" : "Campanha removida do grupo");
+      toast.success(value ? "Campanha do Roll20 ligada à mesa" : "Campanha removida da mesa");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -74,7 +74,7 @@ export function Roll20Form({ group }: { group: any }) {
       }}
     >
       <p className="text-xs text-muted-foreground">
-        Cole o convite da campanha, e todos os membros do grupo veem o botão para entrar. No Roll20: página do jogo → Invite Players → Player Join Link. Não use o link de GM. Se você expulsar alguém de lá, o convite muda: cole o novo aqui.
+        Cole o convite da campanha, e todos os membros da mesa veem o botão para entrar. No Roll20: página do jogo → Invite Players → Player Join Link. Não use o link de GM. Se você expulsar alguém de lá, o convite muda: cole o novo aqui.
       </p>
       <Input value={url} inputMode="url" autoComplete="off" maxLength={300} aria-label="Convite da campanha no Roll20" placeholder="https://app.roll20.net/join/…" onChange={(e) => setUrl(e.target.value)} />
       <div className="flex flex-wrap gap-2">

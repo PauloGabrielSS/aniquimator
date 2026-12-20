@@ -12,7 +12,7 @@ export const TAB_TYPES = {
   npc: { label: "NPC", path: (id) => `/npc-gallery/${id}` },
   combat: { label: "Combate", path: (id) => `/combat-sim/${id}` },
   // O grupo volta na aba em que estava (a seção é o ?aba= da página).
-  group: { label: "Grupo", path: (id, section) => `/groups/${id}${section ? `?aba=${section}` : ""}` },
+  group: { label: "Mesa", path: (id, section) => `/groups/${id}${section ? `?aba=${section}` : ""}` },
 };
 
 export const tabKey = (type, id) => `${type}:${id}`;

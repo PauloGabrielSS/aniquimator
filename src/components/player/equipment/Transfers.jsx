@@ -178,7 +178,7 @@ export function GiveItemDialog({ open, onOpenChange, entry, player, setPlayer, a
         {allies.length ? (
           <AllyPicker allies={allies} selected={ids} onChange={setIds} max={1} label="Para quem" />
         ) : (
-          <p className="text-sm text-muted-foreground">Nenhum aliado: o personagem precisa estar em um grupo com outros personagens.</p>
+          <p className="text-sm text-muted-foreground">Nenhum aliado: o personagem precisa estar em uma mesa com outros personagens.</p>
         )}
         {kind === "item" && stack > 1 && (
           <label className="flex items-center gap-2 text-sm">
@@ -241,7 +241,7 @@ export function GiveZenitDialog({ open, onOpenChange, player, setPlayer, allies 
         {allies.length ? (
           <AllyPicker allies={allies} selected={ids} onChange={setIds} max={1} label="Para quem" />
         ) : (
-          <p className="text-sm text-muted-foreground">Nenhum aliado no grupo.</p>
+          <p className="text-sm text-muted-foreground">Nenhum aliado na mesa.</p>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <Input type="number" min={1} max={zenit} value={amount || ""} placeholder="Quantia" onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-32" />

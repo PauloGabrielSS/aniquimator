@@ -70,8 +70,8 @@ export function statusInfo(raw, player) {
   }
   if (type === "group") {
     return {
-      kind: "Efeito recebido do grupo",
-      rows: [["Aplicado por", data.fromName], ["Grupo", data.groupName], ["Duração", data.duration], ["Aplicado em", when(data.createdAt)]],
+      kind: "Efeito recebido da mesa",
+      rows: [["Aplicado por", data.fromName], ["Mesa", data.groupName], ["Duração", data.duration], ["Aplicado em", when(data.createdAt)]],
       text: data.text,
     };
   }

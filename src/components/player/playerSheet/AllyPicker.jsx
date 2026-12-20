@@ -64,7 +64,7 @@ export async function applyToAllies(allies, selected, effect) {
 }
 
 /** Escolher aliados do grupo para receber um efeito. Some se não houver grupo com outros personagens. */
-export default function AllyPicker({ allies, selected, onChange, label = "Aplicar em aliados do grupo", max, self }) {
+export default function AllyPicker({ allies, selected, onChange, label = "Aplicar em aliados da mesa", max, self }) {
   const [picking, setPicking] = useState(false);
   if (!allies.length && !self) return null;
   const npcs = allies.filter((a) => a.npc);
@@ -85,7 +85,7 @@ export default function AllyPicker({ allies, selected, onChange, label = "Aplica
             key={a.id}
             type="button"
             onClick={() => toggle(a.id)}
-            title={a.groupName ? `Grupo: ${a.groupName}` : undefined}
+            title={a.groupName ? `Mesa: ${a.groupName}` : undefined}
             className={cn(
               "flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 transition-colors",
               on ? "border-violet-500 bg-violet-500/15 font-semibold text-violet-700 dark:text-violet-300" : "hover:bg-muted",

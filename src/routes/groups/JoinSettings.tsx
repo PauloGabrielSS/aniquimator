@@ -40,7 +40,7 @@ export function JoinSettings({ group }: { group: any }) {
     if (id !== mode) save({ mode: id }, id === "link" ? "O link já basta para entrar" : "Agora você aprova quem entra");
   };
   return (
-    <section aria-label="Como entrar no grupo" className="space-y-3 rounded-2xl border bg-card p-4 md:col-span-2">
+    <section aria-label="Como entrar na mesa" className="space-y-3 rounded-2xl border bg-card p-4 md:col-span-2">
       <div>
         <h2 className="text-sm font-semibold">O que o link exige</h2>
         <p className="text-xs text-muted-foreground">Quem você adiciona por e-mail entra direto, sem senha nem pedido.</p>
@@ -57,7 +57,7 @@ export function JoinSettings({ group }: { group: any }) {
         })}
       </div>
       {asking ? (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save({ mode: "password", password: pass }, mode === "password" ? "Senha trocada" : "Agora o grupo pede senha"); }}>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save({ mode: "password", password: pass }, mode === "password" ? "Senha trocada" : "Agora a mesa pede senha"); }}>
           <label className="block min-w-48 flex-1 space-y-1 text-sm font-medium">{mode === "password" ? "Senha nova" : "Senha da mesa"}
             <Input autoFocus autoComplete="off" value={pass} minLength={4} maxLength={64} placeholder="Pelo menos 4 caracteres" onChange={(e) => setPass(e.target.value)} />
           </label>
@@ -79,7 +79,7 @@ export function JoinRequests({ group }: { group: any }) {
     setBusy(r.uid);
     try {
       await answerRequest(group.id, r.uid, accept);
-      toast.success(accept ? `${r.name} entrou no grupo` : `Pedido de ${r.name} recusado`);
+      toast.success(accept ? `${r.name} entrou na mesa` : `Pedido de ${r.name} recusado`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {

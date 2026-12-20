@@ -169,7 +169,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
                 ))}
               </div>
             </div>
-            {how === "ally" && allies.length > 0 && <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado do grupo" />}
+            {how === "ally" && allies.length > 0 && <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado da mesa" />}
             {how !== "self" && !(how === "ally" && allies.length > 0) && (
               <div className="flex flex-wrap items-center gap-2">
                 <input

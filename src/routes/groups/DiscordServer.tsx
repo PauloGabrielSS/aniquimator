@@ -52,7 +52,7 @@ export function DiscordServerForm({ group }: { group: any }) {
     try {
       const g: any = await updateGroup(group.id, { discordInvite: value } as any);
       if (value && !g?.discordServer) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
-      toast.success(value ? `${g.discordServer.name || "Servidor"} ligado ao grupo` : "Servidor removido do grupo");
+      toast.success(value ? `${g.discordServer.name || "Servidor"} ligado à mesa` : "Servidor removido da mesa");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -63,7 +63,7 @@ export function DiscordServerForm({ group }: { group: any }) {
     <div className="space-y-2">
       <p className="flex items-center gap-2 text-sm font-medium"><DiscordIcon className="size-5" /> Servidor do Discord</p>
       <p className="text-xs text-muted-foreground">
-        Cole o convite do servidor, e todos os membros do grupo veem o botão para entrar. No Discord: Convidar pessoas → Editar link de convite → Expira: Nunca.
+        Cole o convite do servidor, e todos os membros da mesa veem o botão para entrar. No Discord: Convidar pessoas → Editar link de convite → Expira: Nunca.
       </p>
       <div className="flex flex-wrap gap-2">
         <Input value={url} inputMode="url" autoComplete="off" maxLength={200} aria-label="Convite do servidor do Discord" placeholder="https://discord.gg/…" className="min-w-48 flex-1" onChange={(e) => setUrl(e.target.value)} />

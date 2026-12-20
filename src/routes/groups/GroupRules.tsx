@@ -35,7 +35,7 @@ export function GroupBooks({ group, characters }: { group: any; characters: any[
     <section aria-label="Livros da mesa" className="space-y-3">
       <div>
         <h3 className="flex items-center gap-1.5 text-sm font-semibold"><BookOpenText className="size-4 text-primary" /> Livros da mesa</h3>
-        <p className="text-xs text-muted-foreground">O que for de um livro desligado deixa de aparecer para escolher nas fichas do grupo. Nada sai de quem já usa. O Livro Básico vale sempre.</p>
+        <p className="text-xs text-muted-foreground">O que for de um livro desligado deixa de aparecer para escolher nas fichas da mesa. Nada sai de quem já usa. O Livro Básico vale sempre.</p>
       </div>
       <div className="divide-y rounded-xl border">
         {TABLE_BOOKS.map((b) => {
@@ -64,7 +64,7 @@ export default function GroupRules({ group }: { group: any }) {
     <section aria-label="Regras opcionais" className="space-y-4">
       <div>
         <h3 className="text-sm font-semibold">Regras opcionais dos livros</h3>
-        <p className="text-xs text-muted-foreground">Combine com todos antes de ligar. A mesa vê a lista na página do grupo.</p>
+        <p className="text-xs text-muted-foreground">Combine com todos antes de ligar. Os jogadores veem a lista na página da mesa.</p>
       </div>
       {TABLE_RULES.map((s) => (
         <div key={s.title} className="space-y-1">

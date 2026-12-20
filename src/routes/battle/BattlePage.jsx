@@ -184,10 +184,10 @@ export default function BattlePage() {
   const { group, loaded: groupLoaded } = useGroup(groupId);
   const { battle, loaded, offline } = useBattle(groupId);
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
-  const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Ir para o grupo" : "Ver meus grupos"}</Button>;
+  const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Ir para a mesa" : "Ver minhas mesas"}</Button>;
 
   if (!GROUPS_AVAILABLE || (groupLoaded && !group))
-    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está neste grupo" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
+    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está nesta mesa" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
   if (!loaded)
     return <Layout><PageSkeleton kind="battle" /></Layout>;
   if (!battle)

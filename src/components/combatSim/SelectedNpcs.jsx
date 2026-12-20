@@ -90,7 +90,7 @@ export default function SelectedNpcs({
         </SortList>
       ) : (
         <p className="m-0 px-1 pb-1 text-xs text-muted-foreground">
-          {mastered.length ? "Adicione os personagens do seu grupo para ver PV, PM, PI e os turnos deles junto dos NPCs." : "Para trazer jogadores, você precisa ser o mestre de um grupo (aba Grupos)."}
+          {mastered.length ? "Adicione os personagens da sua mesa para ver PV, PM, PI e os turnos deles junto dos NPCs." : "Para trazer jogadores, você precisa ser o mestre de uma mesa (página Mesas)."}
         </p>
       )}
     </Side>

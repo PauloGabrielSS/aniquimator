@@ -85,6 +85,8 @@ const SQL = {
            g.created_at, g.updated_at,
            CASE WHEN g.image LIKE 'data:%' THEN NULL ELSE g.image END AS image,
            CASE WHEN g.image LIKE 'data:%' THEN left(md5(g.image), 16) END AS image_hash,
+           CASE WHEN g.avatar LIKE 'data:%' THEN NULL ELSE g.avatar END AS avatar,
+           CASE WHEN g.avatar LIKE 'data:%' THEN left(md5(g.avatar), 16) END AS avatar_hash,
            g.effects, g.discord_webhook, g.hide_statuses, g.features, g.moments, g.links, g.discord_server, g.roll20, g.spotify, g.rules, g.classes_rev, g.join_mode, g.npcs,
            g.discord_token_hash IS NOT NULL AS discord_bot, g.discord_channel, m.role
     FROM groups g JOIN group_members m ON m.group_id = g.id AND m.uid = $1
@@ -141,6 +143,7 @@ const SQL = {
 
   get: `SELECT id, owner_uid, name, description, theme, invite_code, updated_at, image, effects, features, moments, npcs FROM groups WHERE id = $1`,
 
+  setAvatar: `UPDATE groups SET avatar = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setImage: `UPDATE groups SET image = $2, updated_at = $3 WHERE id = $1 RETURNING id`,
   setLinks: `UPDATE groups SET links = $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
   setRules: `UPDATE groups SET rules = rules || $2::jsonb, updated_at = $3 WHERE id = $1 RETURNING id`,
@@ -286,7 +289,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
             ? requests.filter((r) => r.group_id === g.id).map((r) => ({ uid: r.uid, name: r.name || (r.email ? r.email.split("@")[0] : "Jogador"), email: r.email || undefined, picture: r.picture || undefined, at: Number(r.created_at) }))
             : undefined,
           // Imagens enviadas (base64) viram um link curto com cache (/api/img/...).
-          image: g.image_hash ? imgPath("group", g.id, g.image_hash) : g.image || null,
+          image: g.image_hash ? imgPath("group", g.id, g.image_hash) : g.image || null, // banner
+          avatar: g.avatar_hash ? imgPath("groupicon", g.id, g.avatar_hash) : g.avatar || null, // quadrada
           // O link do webhook é segredo: só o mestre vê; os outros só sabem se está ligado.
           discord: Boolean(g.discord_webhook || g.discord_bot),
           // Canal ligado pelo bot DRolling (/aniquimator vincular): servidor e canal.
@@ -548,6 +552,10 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
         owner: r.owner_uid,
         data: { groups: r.groups, stats: r.stats, statuses: r.statuses, selfEffects: r.self_effects, classes: r.classes, groupHidden: r.hidden },
       }));
+    },
+
+    async setAvatar(groupId, avatar) {
+      await q(SQL.setAvatar, [groupId, avatar, now()]);
     },
 
     async setImage(groupId, image) {

@@ -18,12 +18,12 @@ export default function AddParty({ party, mastered, onChange }) {
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button size="sm" variant="outline" className="h-7">
-            <UserPlus className="size-3.5" /> Adicionar do grupo
+            <UserPlus className="size-3.5" /> Adicionar da mesa
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="tw w-80 p-0">
           <div className="border-b px-3 py-2">
-            <p className="text-sm font-semibold">Grupos em que você é mestre</p>
+            <p className="text-sm font-semibold">Mesas em que você é mestre</p>
             <p className="text-[11px] text-muted-foreground">Marque quem participa deste encontro.</p>
           </div>
           <div className="max-h-80 overflow-y-auto p-1.5">
@@ -57,7 +57,7 @@ export default function AddParty({ party, mastered, onChange }) {
                     );
                   })
                 ) : (
-                  <p className="px-2 py-1 text-xs text-muted-foreground">Nenhum personagem neste grupo.</p>
+                  <p className="px-2 py-1 text-xs text-muted-foreground">Nenhum personagem nesta mesa.</p>
                 )}
               </div>
             ))}

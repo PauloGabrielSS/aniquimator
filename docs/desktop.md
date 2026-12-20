@@ -58,7 +58,7 @@ No app, a playlist abre no navegador padrão (`SPOTIFY_OUTSIDE` em [`SpotifyPlay
 
 - O Application ID **não fica no app**: vem de [`public/desktop.json`](../public/desktop.json) do site (`discordClientId`). Trocar o ID não exige versão nova.
 - Fala direto com o Discord pelo pipe `discord-ipc-N`, com o protocolo de quadros (operação + tamanho + JSON). Se o Discord estiver fechado, tenta de novo a cada 20 s. Respeita um intervalo mínimo de 4 s entre atualizações.
-- O site decide o texto ([`src/libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a imagem: a foto do personagem aberto, se a pessoa mostra nomes; nunca a de um NPC.
+- O site decide o texto ([`src/libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a imagem: a foto do personagem aberto ou a imagem da mesa aberta, se a pessoa mostra nomes; nunca a de um NPC.
 
 ## Login
 

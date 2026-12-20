@@ -93,7 +93,7 @@ export default function GroupClasses({ group, characters }) {
       ) : shown.length ? (
         <ul className="m-0 grid items-start gap-4 p-0 lg:grid-cols-2">{shown.map((c) => <ClassCard key={c.id} c={c} master={master} users={usersOf(c)} onEdit={() => setEdit(c)} />)}</ul>
       ) : (
-        <EmptyState icon={GraduationCap} title={master ? "Crie classes só desta mesa" : "Nenhuma classe da mesa"} description={master ? "Comece do zero, de uma classe dos livros ou de uma que já está em uma ficha do grupo. Enquanto for rascunho, só você vê." : "Quando o mestre publicar uma, ela aparece aqui e em “Adicionar classe”, na ficha."} action={master && <Button onClick={() => setEdit({})}><Plus /> Nova classe</Button>} />
+        <EmptyState icon={GraduationCap} title={master ? "Crie classes só desta mesa" : "Nenhuma classe da mesa"} description={master ? "Comece do zero, de uma classe dos livros ou de uma que já está em uma ficha da mesa. Enquanto for rascunho, só você vê." : "Quando o mestre publicar uma, ela aparece aqui e em “Adicionar classe”, na ficha."} action={master && <Button onClick={() => setEdit({})}><Plus /> Nova classe</Button>} />
       )}
       {master && <ClassEditor groupId={group.id} open={!!edit} editing={edit?.id ? edit : null} onClose={() => setEdit(null)} sheets={sheets} />}
     </div>

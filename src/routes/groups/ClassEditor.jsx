@@ -128,7 +128,7 @@ export default function ClassEditor({ groupId, editing, open, onClose, sheets })
             <label className="block space-y-1 text-sm font-medium">Começar de
               <NativeSelect value={from} onChange={useMold}>
                 <option value="">Em branco</option>
-                {sheets.length > 0 && <optgroup label="Criadas nas fichas do grupo">{sheets.map((s, i) => <option key={i} value={`own:${i}`}>{s.cls.name} ({s.who})</option>)}</optgroup>}
+                {sheets.length > 0 && <optgroup label="Criadas nas fichas da mesa">{sheets.map((s, i) => <option key={i} value={`own:${i}`}>{s.cls.name} ({s.who})</option>)}</optgroup>}
                 <optgroup label="Dos livros">{official.map(([k, name]) => <option key={k} value={k}>{name}</option>)}</optgroup>
               </NativeSelect>
             </label>

@@ -140,7 +140,7 @@ function ChatWindow({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-tight">{title}</span>
           <span className="block truncate text-[11px] leading-tight text-muted-foreground">
-            {other ? `${(STATUS_LABEL as any)[status || "offline"]} · ${group.name}` : "Todos do grupo"}
+            {other ? `${(STATUS_LABEL as any)[status || "offline"]} · ${group.name}` : "Todos da mesa"}
           </span>
         </span>
         {unread > 0 && win.min && (
@@ -155,8 +155,8 @@ function ChatWindow({
             e.stopPropagation();
             navigate(`/groups/${group.id}?aba=chat`);
           }}
-          aria-label="Abrir no grupo"
-          title="Abrir no grupo"
+          aria-label="Abrir na mesa"
+          title="Abrir na mesa"
         >
           <Maximize2 className="size-3.5" />
         </button>

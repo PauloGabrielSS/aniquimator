@@ -42,7 +42,7 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
       className="group relative flex w-full flex-col overflow-hidden rounded-2xl border bg-card text-left text-card-foreground outline-none transition-shadow hover:shadow-[0_8px_30px_-14px_rgb(0_0_0/0.3)] focus-visible:ring-2 focus-visible:ring-ring"
     >
       {group.image ? (
-        <img src={group.image} alt="" className="h-20 w-full object-cover" />
+        <img src={group.image} alt="" className="aspect-[5/1] w-full object-cover" />
       ) : (
         <div
           className="h-16 w-full"
@@ -55,7 +55,8 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
       )}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
+          {(group as any).avatar && <img src={(group as any).avatar} alt="" className="size-11 shrink-0 rounded-xl border object-cover" />}
+          <div className="min-w-0 flex-1">
             <h3 className="truncate text-base font-semibold">{group.name}</h3>
             <p className="mt-0.5 line-clamp-2 min-h-[2.5em] text-sm text-muted-foreground">
               {group.description || "Sem descrição."}
@@ -123,7 +124,7 @@ export function JoinByCodeDialog({ open, onOpenChange }: { open: boolean; onOpen
         <form onSubmit={go} className="space-y-4">
           <DialogHeader>
             <DialogTitle>Entrar com código</DialogTitle>
-            <DialogDescription>Peça ao mestre o código ou o link do grupo.</DialogDescription>
+            <DialogDescription>Peça ao mestre o código ou o link da mesa.</DialogDescription>
           </DialogHeader>
           <Input
             autoFocus
@@ -157,13 +158,13 @@ export default function Groups() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fields.name.trim()) return toast.error("Dê um nome ao grupo.");
+    if (!fields.name.trim()) return toast.error("Dê um nome à mesa.");
     setBusy(true);
     try {
       const g = await createGroup(fields);
       setCreating(false);
       setFields({ name: "", description: "", theme: null });
-      toast.success("Grupo criado");
+      toast.success("Mesa criada");
       navigate(`/groups/${g.id}`);
     } catch (err) {
       toast.error((err as Error).message);
@@ -175,10 +176,10 @@ export default function Groups() {
   if (!GROUPS_AVAILABLE) {
     return (
       <Layout>
-        <PageHeader title="Grupos" />
+        <PageHeader title="Mesas" />
         <EmptyState
           icon={UsersRound}
-          title="Grupos precisam de conta"
+          title="Mesas precisam de conta"
           description="Sem conta, tudo fica só no seu navegador. Para dividir personagens com a mesa, entre com uma conta: as fichas passam a ficar na nuvem."
           action={
             CLOUD_AVAILABLE ? (
@@ -193,15 +194,15 @@ export default function Groups() {
   return (
     <Layout>
       <PageHeader
-        title="Grupos"
-        description="Cada grupo é uma mesa: os personagens colocados nele aparecem para todos os participantes. Só o dono e o mestre podem editar cada ficha."
+        title="Mesas"
+        description="Os personagens colocados em uma mesa aparecem para todos os participantes. Só o dono e o mestre podem editar cada ficha."
         actions={
           <>
             <Button variant="outline" onClick={() => setJoining(true)}>
               <Ticket /> Entrar com código
             </Button>
             <Button onClick={() => setCreating(true)}>
-              <Plus /> Criar grupo
+              <Plus /> Criar mesa
             </Button>
           </>
         }
@@ -218,7 +219,7 @@ export default function Groups() {
         {error && (
           <EmptyState
             icon={UsersRound}
-            title="Não foi possível carregar os grupos"
+            title="Não foi possível carregar as mesas"
             description={error}
             action={<Button variant="outline" onClick={reload}>Tentar de novo</Button>}
           />
@@ -226,11 +227,11 @@ export default function Groups() {
         {loaded && !groups.length && (
           <EmptyState
             icon={UsersRound}
-            title="Você ainda não está em nenhum grupo"
-            description="Crie um grupo para a sua mesa ou entre com o código que o mestre passou."
+            title="Você ainda não está em nenhuma mesa"
+            description="Crie a sua mesa ou entre com o código que o mestre passou."
             action={
               <Button onClick={() => setCreating(true)}>
-                <Plus /> Criar grupo
+                <Plus /> Criar mesa
               </Button>
             }
           />
@@ -255,7 +256,7 @@ export default function Groups() {
         <DialogContent className="tw sm:max-w-md">
           <form onSubmit={submit} className="space-y-5">
             <DialogHeader>
-              <DialogTitle>Novo grupo</DialogTitle>
+              <DialogTitle>Nova mesa</DialogTitle>
               <DialogDescription>Você será o mestre. Depois é só convidar a mesa.</DialogDescription>
             </DialogHeader>
             <GroupForm value={fields} onChange={setFields} autoFocus />
@@ -264,7 +265,7 @@ export default function Groups() {
                 Cancelar
               </Button>
               <Button type="submit" disabled={busy}>
-                Criar grupo
+                Criar mesa
               </Button>
             </DialogFooter>
           </form>

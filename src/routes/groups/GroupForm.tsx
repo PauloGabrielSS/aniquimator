@@ -47,7 +47,7 @@ export default function GroupForm({
       </div>
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <Label>Tema do grupo</Label>
+          <Label>Tema da mesa</Label>
           <span className="text-xs text-muted-foreground">
             {value.theme ? `${getPalette(value.theme).name} · ${getPalette(value.theme).hint}` : "Nenhum (cada um usa o seu)"}
           </span>
@@ -64,7 +64,7 @@ export default function GroupForm({
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          Quem estiver no grupo vê esta paleta ao abri-lo (cada pessoa pode desligar isso em Aparência).
+          Quem estiver na mesa vê esta paleta ao abri-la (cada pessoa pode desligar isso em Aparência).
         </p>
       </div>
     </div>

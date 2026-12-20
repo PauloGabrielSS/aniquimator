@@ -176,7 +176,7 @@ function SceneHandouts({ scene, group, table, editing, set }) {
         <Button size="sm" variant="outline" onClick={() => setForm(true)}><Plus /> Novo</Button>
       </span>
     )}>
-      {!group && <p className="m-0 text-sm text-muted-foreground">Escolha o grupo do roteiro para preparar imagens e textos.</p>}
+      {!group && <p className="m-0 text-sm text-muted-foreground">Escolha a mesa do roteiro para preparar imagens e textos.</p>}
       {list.length > 0 && (
         <ul className="m-0 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2">
           {list.map((h) => (
@@ -310,7 +310,7 @@ function Session({ s, gm, npcs, encounters, groups, fixedGroup, onClose }) {
           <Lazy value={s.name} maxLength={80} onSave={(name) => name.trim() && update({ name: name.trim() })} />
         </label>
         {!fixedGroup && GROUPS_AVAILABLE && (
-          <label className="block w-full space-y-1 text-sm font-medium sm:w-56">Grupo
+          <label className="block w-full space-y-1 text-sm font-medium sm:w-56">Mesa
             <NativeSelect value={s.groupId || ""} onChange={(groupId) => update({ groupId })}>
               <option value="">Nenhum</option>
               {groups.filter((g) => g.isOwner).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}

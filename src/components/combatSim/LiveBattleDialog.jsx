@@ -42,17 +42,17 @@ export default function LiveBattleDialog({ open, onClose, enc, npcs, busy, onOpe
         <DialogHeader>
           <DialogTitle>{live ? "Combate aberto para a mesa" : "Abrir para a mesa"}</DialogTitle>
           <DialogDescription>
-            {live ? "Os jogadores veem cada mudança em poucos segundos." : "Os jogadores do grupo acompanham a luta pelo celular ou computador deles. Só você controla."}
+            {live ? "Os jogadores veem cada mudança em poucos segundos." : "Os jogadores da mesa acompanham a luta pelo celular ou computador deles. Só você controla."}
           </DialogDescription>
         </DialogHeader>
         {none ? (
           <p className="m-0 rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            {GROUPS_AVAILABLE ? "Você precisa ser o mestre de um grupo. Crie um na aba Grupos e convide os jogadores." : "Entre com uma conta para usar grupos e abrir o combate para os jogadores."}
+            {GROUPS_AVAILABLE ? "Você precisa ser o mestre de uma mesa. Crie uma em Mesas e convide os jogadores." : "Entre com uma conta para usar mesas e abrir o combate para os jogadores."}
           </p>
         ) : (
           <>
             {!live && mine.length > 1 && (
-              <Field label="Grupo">
+              <Field label="Mesa">
                 <NativeSelect value={v.groupId || ""} onChange={(groupId) => set({ groupId })}>
                   {mine.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                 </NativeSelect>

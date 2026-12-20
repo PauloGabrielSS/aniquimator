@@ -84,7 +84,7 @@ export function CallDialog({ group, open, onClose }) {
                 const on = !off.includes(c.id);
                 return <button key={c.id} type="button" aria-pressed={on} onClick={() => setOff(on ? [...off, c.id] : off.filter((x) => x !== c.id))} className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm", on ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground")}>{on && <Check className="size-3.5 text-primary" />}{c.name || "Sem nome"}</button>;
               })}
-              {!chars.length && <p className="m-0 text-sm text-muted-foreground">Nenhum personagem no grupo ainda.</p>}
+              {!chars.length && <p className="m-0 text-sm text-muted-foreground">Nenhum personagem na mesa ainda.</p>}
             </div>
           </fieldset>
           <Button type="submit" disabled={busy || !who.length || who.length > 12}><Send /> {busy ? "Pedindo…" : who.length > 12 ? "Escolha até 12" : "Pedir"}</Button>

@@ -73,9 +73,9 @@ export default function JoinGroup() {
       <Layout>
         <EmptyState
           icon={Ticket}
-          title={GROUPS_AVAILABLE ? "Convite inválido" : "Grupos precisam de login"}
+          title={GROUPS_AVAILABLE ? "Convite inválido" : "Mesas precisam de login"}
           description={state.error || "Abra este link no site com login."}
-          action={<Button variant="outline" onClick={() => navigate("/groups")}>Ver meus grupos</Button>}
+          action={<Button variant="outline" onClick={() => navigate("/groups")}>Ver minhas mesas</Button>}
         />
       </Layout>
     );
@@ -114,7 +114,7 @@ export default function JoinGroup() {
               </p>
               {state.data?.member ? (
                 <Button className="w-full" onClick={() => navigate(`/groups/${g.id}`)}>
-                  Você já está neste grupo — abrir
+                  Você já está nesta mesa — abrir
                 </Button>
               ) : asked === "pending" ? (
                 <div className="space-y-3 rounded-2xl bg-muted/60 p-4">
@@ -127,11 +127,11 @@ export default function JoinGroup() {
               ) : g.join === "password" ? (
                 <form onSubmit={join} className="space-y-3 text-left">
                   <label className="block space-y-1 text-sm font-medium">Senha da mesa<Input type="password" autoComplete="off" autoFocus value={pass} maxLength={64} placeholder="Quem mandou o link sabe" onChange={(e) => setPass(e.target.value)} /></label>
-                  <Button type="submit" className="w-full" size="lg" disabled={busy || !pass.trim()}><KeyRound /> {busy ? "Entrando…" : "Entrar no grupo"}</Button>
+                  <Button type="submit" className="w-full" size="lg" disabled={busy || !pass.trim()}><KeyRound /> {busy ? "Entrando…" : "Entrar na mesa"}</Button>
                 </form>
               ) : (
                 <Button className="w-full" size="lg" disabled={busy} onClick={() => join()}>
-                  {g.join === "approval" ? "Pedir para entrar" : "Entrar no grupo"}
+                  {g.join === "approval" ? "Pedir para entrar" : "Entrar na mesa"}
                 </Button>
               )}
               <p className="text-xs text-muted-foreground">

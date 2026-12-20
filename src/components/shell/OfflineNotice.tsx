@@ -81,8 +81,8 @@ export default function OfflineNotice() {
                     {!net && <p className="m-0 text-muted-foreground">Ele pode estar acordando, o que leva até um minuto.</p>}
                     <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                       <Line ok>Ver e editar suas fichas, NPCs e combates. Tudo fica guardado aqui e é enviado quando a conexão voltar.</Line>
-                      <Line ok>Ver a lista, o diário e as classes dos grupos que você já abriu.</Line>
-                      <Line ok={false}>Chat, Mesa, combate da mesa, ofertas, rolagens no Discord e mudanças no grupo.</Line>
+                      <Line ok>Ver a lista, o diário e as classes das mesas que você já abriu.</Line>
+                      <Line ok={false}>Chat, combate, ofertas, rolagens no Discord e mudanças na mesa.</Line>
                     </ul>
                     <p className="m-0 font-medium">
                       {waiting ? `${changes(waiting)} esperando para ${waiting === 1 ? "ser enviada" : "serem enviadas"}. Não saia da conta nem limpe os dados do navegador.` : "Nenhuma mudança esperando."}

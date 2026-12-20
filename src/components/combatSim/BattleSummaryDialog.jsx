@@ -191,12 +191,12 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
             <Button className="self-end" disabled={busy || (!ready.length && !each)} onClick={deliver}><Gift /> {busy ? "Entregando…" : "Entregar"}</Button>
           </section>
         ) : (
-          <p className="m-0 rounded-xl border border-dashed px-4 py-4 text-center text-xs text-muted-foreground">Para entregar recompensas, adicione à luta personagens de um grupo em que você é o mestre.</p>
+          <p className="m-0 rounded-xl border border-dashed px-4 py-4 text-center text-xs text-muted-foreground">Para entregar recompensas, adicione à luta personagens de uma mesa em que você é o mestre.</p>
         )}
 
         {heroes.length > 0 && (
           <div className="flex flex-col gap-2 border-t pt-3">
-            <Toggle checked={scene} onChange={setScene} label="Marcar fim da cena nas fichas do grupo" />
+            <Toggle checked={scene} onChange={setScene} label="Marcar fim da cena nas fichas da mesa" />
             {scene && <MomentInfo people={heroes.flatMap((m) => { const c = (sheets || []).find((x) => x.id === m.id); return c ? [{ id: c.id, name: c.name, sections: momentDetails(c, "scene", { t, effects: (m.group.effects || []).filter((e) => e.targetId === c.id) }) }] : []; })} />}
             {blitz && bonus > 0 && <Toggle checked={fast} onChange={setFast} label={`Blitz: todos os inimigos caíram ou fugiram (+${bonus} EXP para cada um no fim da sessão)`} />}
             {onEndLive && <Toggle checked={end} onChange={setEnd} label="Encerrar o combate para a mesa" />}

@@ -193,7 +193,7 @@ export default function GroupLinks({ group }: { group: { id: string; isOwner: bo
             <form onSubmit={submit} className="flex flex-col gap-4">
               <DialogHeader>
                 <DialogTitle>{form.id ? "Editar link" : "Novo link"}</DialogTitle>
-                <DialogDescription>Todos os membros do grupo veem este link.</DialogDescription>
+                <DialogDescription>Todos os membros da mesa veem este link.</DialogDescription>
               </DialogHeader>
               <label className="flex flex-col gap-1.5 text-sm font-medium">
                 Endereço

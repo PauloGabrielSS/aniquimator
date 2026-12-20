@@ -5,7 +5,7 @@
 export const TAB_HELP = {
   mesa: {
     title: "Mesa",
-    text: "A primeira tela de todos: links da mesa, efeitos ativos e os personagens do grupo.",
+    text: "A primeira tela de todos: links da mesa, efeitos ativos e os personagens da mesa.",
     tips: [
       "Cada jogador coloca os próprios personagens. Você abre e edita a ficha de qualquer um deles.",
       "Personagem oculto aparece só para você e o dono.",
@@ -50,7 +50,7 @@ export const TAB_HELP = {
   },
   membros: {
     title: "Membros",
-    text: "Quem está no grupo e como as pessoas entram.",
+    text: "Quem está na mesa e como as pessoas entram.",
     tips: [
       "O link pode deixar entrar na hora, pedir uma senha ou esperar a sua autorização.",
       "Quem você adiciona por e-mail entra direto.",
@@ -65,8 +65,8 @@ export const TAB_HELP = {
   },
   ajustes: {
     title: "Ajustes",
-    text: "Tudo o que muda o funcionamento do grupo. Só você vê esta aba.",
-    tips: ["Cada opção tem um (i) com o que acontece ligada e desligada.", "As chaves salvam na hora. Só “Dados do grupo” tem botão Salvar.", "Desligar algo não apaga nada: ao ligar de novo, tudo volta."],
+    text: "Tudo o que muda o funcionamento da mesa. Só você vê esta aba.",
+    tips: ["Cada opção tem um (i) com o que acontece ligada e desligada.", "As chaves salvam na hora. Só “Dados da mesa” tem botão Salvar.", "Desligar algo não apaga nada: ao ligar de novo, tudo volta."],
   },
 };
 
@@ -79,12 +79,12 @@ export const FEATURE_HELP = {
   showProfile: { on: "identidade, idade, altura e peso aparecem.", off: "ficam só o nome e o retrato." },
   showEffects: { on: "todos veem o quadro com os efeitos ativos na mesa.", off: "cada um vê só os efeitos que fez ou recebeu." },
   showPresence: { on: "todos veem quem está online, o “visto por último” e quem está com a ficha aberta.", off: "só você vê isso." },
-  tableChat: { on: "o grupo todo conversa na aba Chat.", off: "a conversa da mesa some para os jogadores. Eles ainda falam com você." },
+  tableChat: { on: "a mesa toda conversa na aba Chat.", off: "a conversa da mesa some para os jogadores. Eles ainda falam com você." },
   privateChat: { on: "um jogador pode mandar mensagem só para outro.", off: "os jogadores só têm conversa particular com você.", tips: ["Você não lê as conversas particulares entre jogadores."] },
   applyEffects: { on: "um jogador aplica feitiços, habilidades, danças e símbolos na ficha de um aliado ou em um NPC mostrado.", off: "só você aplica efeitos nos outros." },
   giveItems: { on: "um jogador oferece um item, e quem recebe aceita na própria ficha.", off: "só você entrega itens." },
   giveZenit: { on: "um jogador manda zênites da ficha dele para a de outro.", off: "só você entrega zênites." },
-  discordRolls: { on: "as rolagens feitas nas fichas aparecem no canal do Discord ligado ao grupo.", off: "as rolagens dos jogadores ficam só no site.", tips: ["Precisa de um canal ligado em Ajustes, Discord.", "Cada jogador também pode desligar na própria ficha."] },
+  discordRolls: { on: "as rolagens feitas nas fichas aparecem no canal do Discord ligado à mesa.", off: "as rolagens dos jogadores ficam só no site.", tips: ["Precisa de um canal ligado em Ajustes, Discord.", "Cada jogador também pode desligar na própria ficha."] },
   groupChecks: { on: "qualquer jogador com personagem na mesa chama um teste em grupo e lidera.", off: "só você chama.", tips: ["É diferente de Pedir teste, no Painel, em que cada um rola o seu."] },
   journal: { on: "os jogadores leem o diário, menos os segredos.", off: "a aba Diário some para eles. Você continua escrevendo." },
   journalWrite: { on: "cada jogador cria anotações e muda as dele.", off: "os jogadores só leem.", tips: ["Só faz diferença com “Ver o diário” ligado."] },
@@ -92,10 +92,10 @@ export const FEATURE_HELP = {
 
 /** Cada parte dos Ajustes. */
 export const FOLD_HELP = {
-  dados: { text: "O nome, a descrição e a imagem aparecem no alto do grupo e na lista de grupos.", tips: ["O tema muda as cores de quem abre o grupo. Cada pessoa pode desligar isso em Aparência."] },
+  dados: { text: "O nome, a descrição e a imagem aparecem no alto da mesa e na lista de mesas.", tips: ["O tema muda as cores de quem abre a mesa. Cada pessoa pode desligar isso em Aparência."] },
   jogadores: { text: "O que cada jogador vê dos outros e o que pode fazer. Você nunca é limitado por estas chaves.", tips: ["Toque no (i) de cada uma para saber o que muda.", "Confira o resultado em “Ver como jogador”."] },
   livros: { text: "Escolha de quais livros a mesa usa classes, poderes heroicos, Arcanos, itens e outras opções.", tips: ["O conteúdo de um livro desligado deixa de aparecer para escolher.", "Nada sai de quem já usa, e aqui você vê quem é.", "O Livro Básico vale sempre."] },
-  regras: { text: "Regras opcionais dos livros. Cada uma diz a página e o que ela muda no site.", tips: ["Combine com a mesa antes de ligar.", "Quem tem um personagem em dois grupos usa as regras dos dois."] },
+  regras: { text: "Regras opcionais dos livros. Cada uma diz a página e o que ela muda no site.", tips: ["Combine com a mesa antes de ligar.", "Quem tem um personagem em duas mesas usa as regras dos dois."] },
   discord: { text: "São duas coisas separadas: o convite do servidor, que vira um botão para todos, e o canal que recebe as rolagens.", tips: ["Para as rolagens, gere o código e use o comando no canal onde está o bot DRolling. O código vale 15 minutos.", "Sem o bot, dá para usar um webhook do canal."] },
   spotify: { text: "A playlist vira um player na aba Mesa, e a música continua quando a pessoa abre a ficha.", tips: ["Cada um aperta o play no próprio aparelho: não dá para tocar para todos ao mesmo tempo.", "Quem não entrou na conta do Spotify pode ouvir só trechos.", "A playlist precisa ser pública."] },
   roll20: { text: "O convite da campanha vira um botão para todos os membros.", tips: ["Use o Player Join Link. O link de GM daria os seus poderes a quem clicar.", "Ao expulsar alguém no Roll20, o convite muda: cole o novo aqui."] },
@@ -106,7 +106,7 @@ export const FOLD_HELP = {
  * os personagens; sem ele, o passo é opcional e não ganha marca.
  */
 export const GUIDE = [
-  { tab: "ajustes", title: "Apresente a mesa", text: "Ponha uma descrição, uma imagem e, se quiser, um tema de cores.", done: (g) => !!(g.description || g.image) },
+  { tab: "ajustes", title: "Apresente a mesa", text: "Ponha uma descrição, uma imagem e, se quiser, um tema de cores.", done: (g) => !!(g.description || g.image || g.avatar) },
   { tab: "membros", title: "Chame os jogadores", text: "Escolha o que o link exige (nada, senha ou a sua autorização) e copie o convite.", done: (g) => g.members.length > 1 },
   { tab: "ajustes", title: "Combine livros e regras", text: "Desligue os livros que a mesa não usa e ligue as regras opcionais. Os jogadores veem a lista em Informações." },
   { tab: "ajustes", title: "Decida o que os jogadores veem", text: "PV dos outros, níveis, efeitos, chat, troca de itens. O padrão já serve para a maioria das mesas." },

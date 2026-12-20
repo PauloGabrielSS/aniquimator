@@ -320,7 +320,7 @@ function LoginScreen() {
               Usar sem conta
             </Button>
             <Alert severity="warning" variant="outlined" sx={{ mt: 1, textAlign: "left" }}>
-              Sem conta, as fichas ficam <b>só {desktop ? "neste aplicativo" : "neste navegador"}</b>. Limpar os dados{desktop ? "" : " do navegador,\n              usar aba anônima"} ou trocar de aparelho pode <b>apagar tudo</b>, e grupos não ficam
+              Sem conta, as fichas ficam <b>só {desktop ? "neste aplicativo" : "neste navegador"}</b>. Limpar os dados{desktop ? "" : " do navegador,\n              usar aba anônima"} ou trocar de aparelho pode <b>apagar tudo</b>, e mesas não ficam
               disponíveis. Exporte backups com frequência. Dá para criar uma conta depois e enviar
               as fichas para ela.
             </Alert>

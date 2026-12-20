@@ -81,7 +81,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
             {folded ? <ChevronsUpDown /> : <ChevronsDownUp />} {folded ? "Expandir" : "Retrair"}
           </Button>
         }
-        subtitle={[mine.length ? `${mine.length} em si mesmo` : "", effects.length ? `${effects.length} vindo${effects.length === 1 ? "" : "s"} do grupo` : ""].filter(Boolean).join(" · ") || `${total}`}
+        subtitle={[mine.length ? `${mine.length} em si mesmo` : "", effects.length ? `${effects.length} vindo${effects.length === 1 ? "" : "s"} da mesa` : ""].filter(Boolean).join(" · ") || `${total}`}
       >
         <ul className="m-0 flex flex-wrap gap-2 p-0">
           {rows.map((e) => {
@@ -126,7 +126,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
             <AlertDialogTitle>Remover “{confirm?.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.self
-                ? "O efeito sai da sua ficha e dos ícones de status do grupo. Use quando ele tiver acabado."
+                ? "O efeito sai da sua ficha e dos ícones de status da mesa. Use quando ele tiver acabado."
                 : "O efeito some desta ficha e da lista da mesa para todo mundo. Use quando ele tiver acabado."}
             </AlertDialogDescription>
           </AlertDialogHeader>

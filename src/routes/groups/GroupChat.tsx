@@ -347,7 +347,7 @@ export function Conversation({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{other ? other.name : "Mesa"}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {other ? `${(STATUS_LABEL as any)[statusOf(other.uid)]} · só vocês dois veem` : "Todos do grupo veem"}
+            {other ? `${(STATUS_LABEL as any)[statusOf(other.uid)]} · só vocês dois veem` : "Todos da mesa veem"}
           </p>
         </div>
       </header>

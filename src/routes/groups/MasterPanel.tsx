@@ -187,7 +187,7 @@ export default function MasterPanel({ group, characters, ownerName, statusOf, ic
             {list.map((c) => <Sheet key={c.id} c={c} owner={ownerName(c.uid)} status={statusOf?.(c.uid)} icons={iconsOf(c)} more={more} onOpen={() => onOpen(c)} />)}
           </ul>
         ) : (
-          <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Quando os jogadores colocarem personagens no grupo, eles aparecem aqui, com tudo atualizado.</p>
+          <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Quando os jogadores colocarem personagens na mesa, eles aparecem aqui, com tudo atualizado.</p>
         )}
       </section>
     </div>

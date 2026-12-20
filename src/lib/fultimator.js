@@ -127,7 +127,7 @@ Use se o Aniquimator estiver fora do ar:
 4. NPCs: abra a galeria de NPCs e importe cada arquivo da pasta "npcs".
 
 O que muda la:
-- Grupos, chat, lojas, combates e companheiros nao vao.
+- Mesas, chat, lojas, combates e companheiros nao vao.
 - Itens, idade, altura, peso e Poder Zero viram a anotacao "Do Aniquimator".
 - Classes que so existem aqui vao como classe propria, com o texto em portugues.
 - NPC com varias fases vira uma ficha para cada fase.

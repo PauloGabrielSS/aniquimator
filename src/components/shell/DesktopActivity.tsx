@@ -5,6 +5,7 @@ import { useDesktopState } from "@/lib/useDesktopState";
 import { api } from "@/local-db/session";
 import { API_URL, CLOUD } from "@/local-db/config";
 import { tabFromPath, useCharTabs } from "@/libs/charTabs";
+import { useGroups } from "@/local-db/groups";
 import { activityFor } from "@/libs/desktopActivity";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
@@ -46,9 +47,14 @@ export default function DesktopActivity() {
   const tab = tabFromPath(pathname);
   const current = tab ? tabs.find((t) => t.key === tab.key) : undefined;
   const name = current?.name || "";
-  // Só personagens: a foto de um NPC pode ser surpresa do mestre.
+  // Personagens e mesas: a foto de um NPC pode ser surpresa do mestre.
   const withPhoto = !!state?.settings.discord && showName && tab?.type === "pc";
-  const image = usePhotoUrl(withPhoto ? tab.id : "", (withPhoto && current?.img) || "");
+  const photo = usePhotoUrl(withPhoto ? tab.id : "", (withPhoto && current?.img) || "");
+  // A mesa já tem endereço público. O banner serve se não houver imagem de perfil.
+  const { groups } = useGroups() as { groups: { id: string; avatar?: string; image?: string }[] };
+  const table = state?.settings.discord && showName && tab?.type === "group" ? groups.find((g) => g.id === tab.id) : undefined;
+  const face = table?.avatar || table?.image || "";
+  const image = photo || (/^https:\/\//.test(face) ? face : "");
   const { details, state: line } = activityFor(pathname, showName ? name : "");
   React.useEffect(() => {
     if (state) desktop?.setActivity({ details, state: line, image, imageText: image ? name : "" });

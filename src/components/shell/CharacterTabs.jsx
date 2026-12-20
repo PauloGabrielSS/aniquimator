@@ -19,7 +19,7 @@ const KIND = {
   pc: { icon: UserRound, label: "Personagens", one: "personagem", collection: "player-personal", cls: "" },
   npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-500 text-white" },
   combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-500 text-white" },
-  group: { icon: UsersRound, label: "Grupos", one: "grupo", cls: "bg-emerald-600 text-white" },
+  group: { icon: UsersRound, label: "Mesas", one: "mesa", cls: "bg-emerald-600 text-white" },
 };
 
 function Avatar({ type = "pc", img, name, className }) {
@@ -66,7 +66,7 @@ function DocList({ type, ...props }) {
   const [list, loading] = useCollectionData(q, { idField: "id" });
   return <PickList type={type} {...props} list={list} loading={loading} />;
 }
-const imgOf = (type, c) => (type === "pc" ? c.info?.imgurl : type === "group" ? c.image : c.imgurl) || "";
+const imgOf = (type, c) => (type === "pc" ? c.info?.imgurl : type === "group" ? c.avatar || c.image : c.imgurl) || "";
 
 function PickList({ type, openKeys, onPick, list, loading }) {
   const K = KIND[type];
@@ -387,7 +387,7 @@ export default function CharacterTabs({ activeKey }) {
           <button
             type="button"
             aria-label="Abrir outra aba"
-            title="Abrir personagem, NPC, combate ou grupo"
+            title="Abrir personagem, NPC, combate ou mesa"
             tabIndex={merged ? -1 : undefined}
             className={cn("grid h-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", merged ? "pointer-events-none -ml-1 w-0 overflow-hidden opacity-0" : "w-8")}
           >

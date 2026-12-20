@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { LAST_STAGE, advanceGermination, germination } from "../../../libs/germination";
+import { gardenEffect } from "../../../libs/gardenShare";
 import GardenPlant from "./GardenPlant";
+import GardenShare from "./GardenShare";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { magiseeds as CATALOG } from "../../../libs/floralistMagiseedData";
 
@@ -142,6 +144,10 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   const treeLvl = skillLevel(player, "TreeOfLife");
   const martialLvl = skillLevel(player, "BattleGardening");
   const [note, setNote] = React.useState(null);
+  const [gone, setGone] = React.useState(null); // a que saiu e tem efeito ao sair (T4), até enviar ou plantar outra
+  const shared = seed || gone;
+  const shareText = shared && seedEffects(shared)[seed ? T : 4];
+  const share = shared && gardenEffect(isCustom(shared) ? shareText : tx(t, shareText), { skill: skillLevel(player, "Chloromancy"), level, custom: isCustom(shared) });
   const [bloom, setBloom] = React.useState(null); // a que acabou de sair pela 4ª seção, enquanto solta as pétalas
   React.useEffect(() => {
     if (!bloom) return undefined;
@@ -160,6 +166,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
     const paid = useMp && onSpendMp;
     if (paid) onSpendMp(20);
     setBloom(null);
+    setGone(null);
     onUpdate({ currentMagiseed: s });
     playSfx("plant");
     const cost = paid ? " (−20 PM)" : "";
@@ -172,6 +179,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
   };
   const remove = () => {
     onUpdate({ currentMagiseed: null });
+    setGone(seedEffects(seed)[4] ? seed : null);
     setNote(treeLvl ? `Removida. Árvore da Vida: uma criatura em crise que você veja recupera ${5 + treeLvl * 5} PV.` : "Magissemente removida do jardim.");
   };
   const endTurn = () => {
@@ -181,6 +189,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
     onUpdate(patch);
     if (left) {
       setBloom(seed);
+      setGone(seedEffects(seed)[4] ? seed : null);
       setNote(`A 4ª seção foi preenchida: ${seedName(seed, t)} saiu do jardim e o relógio zerou.${seedEffects(seed)[4] ? " Aplique o efeito T4." : ""}`);
     } else {
       const fx = seedEffects(seed)[next];
@@ -229,6 +238,8 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
               Jardim vazio. {can ? "Plante uma magissemente abaixo (ação + 20 PM)." : ""}
             </div>
           )}
+          {/* O efeito de saída só é enviado quando ela sai. Sem nada plantado, ainda recolhe o que ficou na mesa. */}
+          {can && player?.id && <GardenShare player={player} name={shared ? seedName(shared, t) : ""} effect={seed && share?.when === "leave" ? null : share || null} />}
           {can && (
             <div className="flex flex-wrap gap-1.5">
               <Button size="sm" onClick={endTurn} disabled={!seed} className="bg-emerald-600 text-white hover:bg-emerald-700">
@@ -237,7 +248,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
               <Button size="sm" variant="outline" onClick={remove} disabled={!seed}>
                 <Shovel className="size-3.5" /> Remover
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => { onUpdate({ currentMagiseed: null, growthClock: 0 }); setNote("Fim da cena: jardim e relógio limpos."); }}>
+              <Button size="sm" variant="ghost" onClick={() => { onUpdate({ currentMagiseed: null, growthClock: 0 }); setGone(null); setNote("Fim da cena: jardim e relógio limpos."); }}>
                 <Flag className="size-3.5" /> Fim da cena
               </Button>
             </div>

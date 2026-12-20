@@ -200,7 +200,7 @@ export default function PlayerGallery() {
   }, [characters, view, search, sort]);
 
   const openGroup = view.type === "group" ? groups.find((g) => g.id === view.id) : null;
-  const viewTitle = view.type === "none" ? "Sem pasta" : view.type === "group" ? openGroup?.name || "Grupo" : "Todos os personagens";
+  const viewTitle = view.type === "none" ? "Sem pasta" : view.type === "group" ? openGroup?.name || "Mesa" : "Todos os personagens";
 
   const isLoading = loadingUser || (loading && !list);
 
@@ -223,7 +223,7 @@ export default function PlayerGallery() {
     <Layout>
       <PageHeader
         title="Personagens"
-        description={`${characters.length} ${characters.length === 1 ? "personagem" : "personagens"}. Organize em pastas e coloque nos grupos da sua mesa.`}
+        description={`${characters.length} ${characters.length === 1 ? "personagem" : "personagens"}. Organize em pastas e coloque nas suas mesas.`}
         actions={
           <>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
@@ -258,7 +258,7 @@ export default function PlayerGallery() {
             <FolderRail F={F} empty="Crie pastas para separar campanhas, personagens antigos ou rascunhos." tip="Dica: arraste um personagem para uma pasta, ou use o botão direito nele.">
               {GROUPS_AVAILABLE && groups.length > 0 && (
                 <div>
-                  <div className="mb-1 px-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground">GRUPOS</div>
+                  <div className="mb-1 px-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground">MESAS</div>
                   <div className="space-y-0.5">
                     {groups.map((g) => (
                       <SideItem
@@ -266,8 +266,8 @@ export default function PlayerGallery() {
                         active={view.type === "group" && view.id === g.id}
                         icon={UsersRound}
                         swatch={g.theme ? getPalette(g.theme).base : null}
-                        image={g.image || undefined}
-                        imageWide
+                        image={g.avatar || g.image || undefined}
+                        imageWide={!g.avatar}
                         label={g.name}
                         count={characters.filter((c) => (c.groups || []).includes(g.id)).length}
                         onClick={() => setView({ type: "group", id: g.id })}
@@ -287,7 +287,9 @@ export default function PlayerGallery() {
               title={viewTitle}
               count={visible.length}
               icon={
-                !openGroup ? null : openGroup.image ? (
+                !openGroup ? null : openGroup.avatar ? (
+                  <img src={openGroup.avatar} alt="" className="size-9 shrink-0 rounded-lg border object-cover" />
+                ) : openGroup.image ? (
                   <span aria-hidden className="block shrink-0 rounded-lg border bg-muted bg-contain bg-center bg-no-repeat" style={{ width: 54, height: 36, minWidth: 54, backgroundImage: `url("${openGroup.image}")` }} />
                 ) : (
                   <UsersRound className="size-5 text-muted-foreground" />
@@ -347,7 +349,7 @@ export default function PlayerGallery() {
                   : view.type === "folder"
                   ? "Arraste personagens para esta pasta ou use “Mover para pasta” no menu do cartão."
                   : view.type === "group"
-                  ? "Coloque personagens neste grupo pela página do grupo."
+                  ? "Coloque personagens nesta mesa pela página da mesa."
                   : undefined
               }
             />

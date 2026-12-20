@@ -239,7 +239,7 @@ function cleanGroupFields(body) {
   const theme = body.theme == null || body.theme === "" ? null : String(body.theme);
   if (theme !== null && !PALETTES.includes(theme)) throw httpError(400, "Tema inválido.");
   return {
-    name: cleanText(body.name, LIMITS.name, "o nome do grupo", true),
+    name: cleanText(body.name, LIMITS.name, "o nome da mesa", true),
     description: cleanText(body.description, LIMITS.description, "A descrição"),
     theme,
   };
@@ -378,12 +378,12 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   const charOwner = new Map(); // ficha -> dono (para /api/offers sem ir ao banco)
 
   async function loadGroup(id, user, { owner = false } = {}) {
-    checkName(id, "Grupo");
+    checkName(id, "Mesa");
     const group = await groups.get(id);
     const role = group ? await groups.role(id, user.uid) : null;
-    if (!group || !role) throw httpError(404, "Grupo não encontrado.");
+    if (!group || !role) throw httpError(404, "Mesa não encontrada.");
     if (owner && group.owner_uid !== user.uid) {
-      throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      throw httpError(403, "Só o mestre da mesa pode fazer isso.");
     }
     return group;
   }
@@ -395,6 +395,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     g && {
       ...g,
       image: abs(g.image),
+      avatar: abs(g.avatar),
       members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: g.isOwner || g.features?.showPresence !== false ? presence.status(m.uid) : undefined })),
       characters: (g.characters || []).map((c) => (c.info?.imgurl ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl) } } : c)),
       npcs: (g.npcs || []).map((n) => ({ ...n, img: abs(n.img) })),
@@ -408,7 +409,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   async function battleAction(req, res, gid, what, itemId, method, user, master) {
     if (method !== "POST" || !["actions", "hits"].includes(what)) throw httpError(404, "Rota não encontrada.");
     const b = await battles.get(gid);
-    if (!b) throw httpError(409, "Não há combate aberto neste grupo.");
+    if (!b) throw httpError(409, "Não há combate aberto nesta mesa.");
     const body = await readJson(req);
     await statesOf(gid, user.uid); // garante os personagens do grupo na memória
     const inFight = (id) => b.data.party.some((m) => m.id === id) && charStates.ofGroup(gid).find((c) => c.id === id);
@@ -484,7 +485,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (method === "POST") {
         const fields = cleanGroupFields(await readJson(req));
         if ((await groups.countOwned(user.uid)) >= LIMITS.ownedGroups) {
-          throw httpError(400, `Você pode criar até ${LIMITS.ownedGroups} grupos.`);
+          throw httpError(400, `Você pode criar até ${LIMITS.ownedGroups} mesas.`);
         }
         const id = await groups.create(user.uid, fields);
         return send(res, 201, { group: await myGroup(id, user.uid) }, cors);
@@ -505,7 +506,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (method === "POST") {
         if (!already) {
           if ((await groups.countMembers(preview.id)) >= LIMITS.members) {
-            throw httpError(400, "Este grupo está cheio.");
+            throw httpError(400, "Esta mesa está cheia.");
           }
           if (preview.join === "password") {
             const key = `${preview.id}:${user.uid}`;
@@ -516,7 +517,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           }
           if (preview.join === "approval") {
             if (asked === "denied") throw httpError(403, "O mestre recusou o seu pedido. Fale com ele para entrar.");
-            if (!asked && !(await groups.ask(preview.id, user.uid))) throw httpError(400, "Este grupo tem pedidos demais esperando. Tente mais tarde.");
+            if (!asked && !(await groups.ask(preview.id, user.uid))) throw httpError(400, "Esta mesa tem pedidos demais esperando. Tente mais tarde.");
             return send(res, 200, { asked: "pending" }, cors);
           }
           await groups.join(preview.id, user.uid);
@@ -590,6 +591,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));
+        if ("avatar" in body && !String(body.avatar || "").includes("/api/img/")) await groups.setAvatar(id, cleanImage(body.avatar));
         if ("discordWebhook" in body) await groups.setWebhook(id, cleanWebhook(body.discordWebhook));
         if ("hideStatuses" in body) {
           await groups.setHideStatuses(id, !!body.hideStatuses);
@@ -626,10 +628,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const email = normalizeEmail((await readJson(req)).email);
         if (!isEmail(email)) throw httpError(400, "E-mail inválido.");
         if ((await groups.countMembers(id)) >= LIMITS.members) {
-          throw httpError(400, "Este grupo está cheio.");
+          throw httpError(400, "Esta mesa está cheia.");
         }
         const result = await groups.inviteEmail(id, email, user.uid);
-        if (result.status === "too-many") throw httpError(400, "Convites demais pendentes neste grupo.");
+        if (result.status === "too-many") throw httpError(400, "Convites demais pendentes nesta mesa.");
         return send(res, 200, { ...result, group: await myGroup(id, user.uid) }, cors);
       }
       if (p.length === 3 && method === "DELETE") {
@@ -645,7 +647,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const { accept } = await readJson(req);
       if (accept === true) {
         if ((await groups.requestState(id, p[2])) !== "pending") throw httpError(404, "Este pedido não existe mais.");
-        if ((await groups.countMembers(id)) >= LIMITS.members) throw httpError(400, "Este grupo está cheio.");
+        if ((await groups.countMembers(id)) >= LIMITS.members) throw httpError(400, "Esta mesa está cheia.");
         await groups.join(id, p[2]);
       } else if (!(await groups.denyAsk(id, p[2]))) throw httpError(404, "Este pedido não existe mais.");
       return send(res, 200, { group: await myGroup(id, user.uid) }, cors);
@@ -656,7 +658,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const group = await loadGroup(id, user, { owner: true });
       const target = String((await readJson(req)).uid || "");
       if (!target || target === group.owner_uid) throw httpError(400, "Escolha outro membro.");
-      if (!(await groups.role(id, target))) throw httpError(400, "Essa pessoa não está no grupo.");
+      if (!(await groups.role(id, target))) throw httpError(400, "Essa pessoa não está na mesa.");
       await groups.transfer(id, group.owner_uid, target);
       hideCache.delete(id);
       bumpChat(id, 0);
@@ -672,11 +674,11 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const targetId = checkName(String(body.targetId || ""), "Personagem");
         const npc = listOf(group.npcs).find((n) => n.id === targetId && (n.shown || group.owner_uid === user.uid));
         const target = npc ? { name: publicName(npc), owner_uid: group.owner_uid } : await groups.charInGroup(targetId, id);
-        if (!target) throw httpError(400, "Esse personagem não está no grupo.");
+        if (!target) throw httpError(400, "Esse personagem não está na mesa.");
         if (group.owner_uid !== user.uid && target.owner_uid !== user.uid && !fullFeatures(group.features).applyEffects) {
-          throw httpError(403, "O mestre desligou os efeitos entre personagens neste grupo.");
+          throw httpError(403, "O mestre desligou os efeitos entre personagens nesta mesa.");
         }
-        if (list.length >= LIMITS.effects) throw httpError(400, "Efeitos demais ativos neste grupo.");
+        if (list.length >= LIMITS.effects) throw httpError(400, "Efeitos demais ativos nesta mesa.");
         const effect = {
           id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
           targetId,
@@ -715,12 +717,12 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           const ids = listOf(body.npcIds).map(String).filter((x) => NAME_RE.test(x) && !list.some((n) => n.npcId === x)).slice(0, NPC_LIMITS.npcs);
           const name = cleanText(body.name, NPC_LIMITS.name, "O nome");
           const add = name ? [{ name }] : ids.length ? await groups.ownNpcs(user.uid, ids) : [];
-          if (!add.length) throw httpError(400, "Escolha um NPC seu que ainda não esteja no grupo.");
-          if (list.length + add.length > NPC_LIMITS.npcs) throw httpError(400, `Cabem até ${NPC_LIMITS.npcs} NPCs por grupo.`);
+          if (!add.length) throw httpError(400, "Escolha um NPC seu que ainda não esteja na mesa.");
+          if (list.length + add.length > NPC_LIMITS.npcs) throw httpError(400, `Cabem até ${NPC_LIMITS.npcs} NPCs por mesa.`);
           return groups.setNpcs(id, [...list, ...add.map(newNpc)]);
         }
         const npc = p.length === 3 && list.find((n) => n.id === p[2]);
-        if (!npc) throw httpError(404, "Este NPC não está mais no grupo.");
+        if (!npc) throw httpError(404, "Este NPC não está mais na mesa.");
         if (method === "PATCH") return groups.setNpcs(id, list.map((n) => (n === npc ? patchNpc(n, body) : n)));
         if (method === "DELETE") return groups.setNpcs(id, list.filter((n) => n !== npc), listOf(group.effects).filter((e) => e.targetId !== npc.id));
         throw httpError(404, "Rota não encontrada.");
@@ -753,7 +755,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const group = await loadGroup(id, user);
       const master = group.owner_uid === user.uid;
       if (p.length === 2 && method === "GET") return send(res, 200, { classes: await classes.list(id, master && !asPlayer(req, master)) }, cors);
-      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      if (!master) throw httpError(403, "Só o mestre da mesa pode fazer isso.");
       if (p.length === 3 && method === "DELETE") {
         await classes.remove(id, checkName(p[2], "Classe"));
         return send(res, 200, { ok: true }, cors);
@@ -820,7 +822,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (group.owner_uid !== user.uid && !fullFeatures(group.features).discordRolls) throw httpError(403, "O mestre desligou as rolagens no Discord.");
       const state = await groups.discordState(id);
       const url = state.discord_webhook;
-      if (!url && !state.discord_token_hash) throw httpError(400, "Este grupo não tem canal do Discord configurado.");
+      if (!url && !state.discord_token_hash) throw httpError(400, "Esta mesa não tem canal do Discord configurado.");
       const last = rollLimiter.get(user.uid) || 0;
       if (Date.now() - last < 800) throw httpError(429, "Calma! Espere um instante entre as rolagens.");
       rollLimiter.set(user.uid, Date.now());
@@ -837,7 +839,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         signal: AbortSignal.timeout(8000),
       }).catch((e) => ({ ok: false, status: 0, e }));
       if (!r.ok) {
-        if (r.status === 404 || r.status === 401) throw httpError(400, "O webhook do Discord deste grupo não existe mais. Peça ao mestre para trocar.");
+        if (r.status === 404 || r.status === 401) throw httpError(400, "O webhook do Discord desta mesa não existe mais. Peça ao mestre para trocar.");
         throw httpError(502, "O Discord não aceitou a rolagem agora.");
       }
       return send(res, 200, { ok: true }, cors);
@@ -887,7 +889,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (p.length === 2 && method === "GET") {
         const url = new URL(req.url, "http://localhost");
         const peer = url.searchParams.get("with") || null;
-        if (peer && !(await groups.role(id, peer))) throw httpError(404, "Essa pessoa não está no grupo.");
+        if (peer && !(await groups.role(id, peer))) throw httpError(404, "Essa pessoa não está na mesa.");
         if (await chatOff(id, user.uid, peer)) return send(res, 200, { messages: [] }, cors);
         await ensureChatLast([id]);
         const messages = await chat.list(id, user.uid, peer, {
@@ -901,7 +903,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const text = cleanText(body.text, CHAT_LIMITS.text, "A mensagem", true);
         const to = body.to ? String(body.to) : null;
         if (to === user.uid) throw httpError(400, "Escolha outra pessoa.");
-        if (to && !(await groups.role(id, to))) throw httpError(400, "Essa pessoa não está no grupo.");
+        if (to && !(await groups.role(id, to))) throw httpError(400, "Essa pessoa não está na mesa.");
         if (await chatOff(id, user.uid, to)) throw httpError(403, to ? "O mestre desligou as conversas particulares entre jogadores." : "O mestre desligou o chat da mesa.");
         const last = chatLimiter.get(user.uid) || 0;
         if (Date.now() - last < 400) throw httpError(429, "Devagar! Espere um instante.");
@@ -925,7 +927,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const ch = await groups.charInGroup(charId, id);
       if (!ch) return send(res, 200, { ok: true, group: await myGroup(id, user.uid) }, cors);
       if (ch.owner_uid !== user.uid && group.owner_uid !== user.uid) {
-        throw httpError(403, "Só o dono do personagem ou o mestre podem tirá-lo do grupo.");
+        throw httpError(403, "Só o dono do personagem ou o mestre podem tirá-lo da mesa.");
       }
       const result = await store.removeDocGroup(charId, id);
       const effects = Array.isArray(group.effects) ? group.effects : [];
@@ -954,13 +956,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (fromId === toId) throw httpError(400, "Escolha outro personagem.");
       const from = gift ? { owner_uid: user.uid, name: "O mestre" } : await groups.charInGroup(fromId, id);
       const to = await groups.charInGroup(toId, id);
-      if (!from || from.owner_uid !== user.uid) throw httpError(403, "Esse personagem não é seu ou não está no grupo.");
-      if (!to) throw httpError(404, "O outro personagem não está no grupo.");
+      if (!from || from.owner_uid !== user.uid) throw httpError(403, "Esse personagem não é seu ou não está na mesa.");
+      if (!to) throw httpError(404, "O outro personagem não está na mesa.");
       const kind = String(body.kind || "");
       const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item", "zenit"];
       if (!KINDS.includes(kind)) throw httpError(400, "Tipo inválido.");
       if (group.owner_uid !== user.uid && !fullFeatures(group.features)[kind === "zenit" ? "giveZenit" : "giveItems"]) {
-        throw httpError(403, kind === "zenit" ? "O mestre desligou a troca de zênites neste grupo." : "O mestre desligou a entrega de itens neste grupo.");
+        throw httpError(403, kind === "zenit" ? "O mestre desligou a troca de zênites nesta mesa." : "O mestre desligou a entrega de itens nesta mesa.");
       }
       let item = null;
       let amount = null;
@@ -994,10 +996,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const target = p[2];
       const isSelf = target === user.uid;
       if (!isSelf && group.owner_uid !== user.uid) {
-        throw httpError(403, "Só o mestre do grupo pode remover pessoas.");
+        throw httpError(403, "Só o mestre da mesa pode remover pessoas.");
       }
       if (target === group.owner_uid) {
-        throw httpError(400, "O mestre não pode sair do próprio grupo. Exclua o grupo se quiser encerrá-lo.");
+        throw httpError(400, "O mestre não pode sair da própria mesa. Exclua a mesa se quiser encerrá-la.");
       }
       await groups.removeMember(id, target);
       return send(res, 200, { ok: true }, cors);
@@ -1055,7 +1057,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "user", "char", "npc", "handout"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "groupicon", "user", "char", "npc", "handout"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;
@@ -1086,7 +1088,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         if (code.length !== 8) throw httpError(400, "Código inválido.");
         const group = await groups.groupByDiscordCode(code);
-        if (!group) throw httpError(404, "Código inválido ou expirado. Gere outro no grupo do Aniquimator.");
+        if (!group) throw httpError(404, "Código inválido ou expirado. Gere outro na mesa do Aniquimator.");
         const token = newToken();
         const channel = {
           guildId: String(body.guildId || "").slice(0, 32),
@@ -1218,10 +1220,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     // /api/groups/:id/battle  -> combate aberto para a mesa. Fica fora de groupRoutes
     // porque muda a cada golpe e não deve fazer todo mundo recarregar os grupos.
     if (parts[1] === "groups" && parts[3] === "battle" && parts.length <= 6) {
-      const gid = checkName(parts[2], "Grupo");
+      const gid = checkName(parts[2], "Mesa");
       if (!(await membersOf(gid)).includes(user.uid)) {
         memberCache.delete(gid);
-        throw httpError(404, "Grupo não encontrado.");
+        throw httpError(404, "Mesa não encontrada.");
       }
       const master = (await groupHide(gid)).owner === user.uid;
       if (parts.length > 4) return battleAction(req, res, gid, parts[4], parts[5], method, user, master);
@@ -1242,7 +1244,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const v = crypto.createHash("md5").update(JSON.stringify(battle)).digest("hex").slice(0, 12);
         return send(res, 200, url.searchParams.get("v") === v ? { same: true } : { battle, v }, cors);
       }
-      if (!master) throw httpError(403, "Só o mestre do grupo pode abrir um combate para a mesa.");
+      if (!master) throw httpError(403, "Só o mestre pode abrir um combate para a mesa.");
       if (method === "PUT") {
         const body = await readJson(req);
         const encounterId = checkName(String(body.encounterId || ""), "Encontro");
@@ -1272,10 +1274,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid], /shops[/:id] e /goods[/:id]; PUT /next; POST|DELETE /call (mestre)
     //   POST /buy, /rsvp e /roll (qualquer membro)
     if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
-      const gid = checkName(parts[2], "Grupo");
+      const gid = checkName(parts[2], "Mesa");
       if (!(await membersOf(gid)).includes(user.uid)) {
         memberCache.delete(gid);
-        throw httpError(404, "Grupo não encontrado.");
+        throw httpError(404, "Mesa não encontrada.");
       }
       const master = (await groupHide(gid)).owner === user.uid;
       const table = async () => {
@@ -1304,11 +1306,11 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         }
         await statesOf(gid, user.uid); // garante os personagens do grupo na memória
         const char = charStates.ofGroup(gid).find((c) => c.id === body.charId);
-        if (!char || char.owner !== user.uid) throw httpError(403, "Só dá para comprar com um personagem seu que esteja no grupo.");
+        if (!char || char.owner !== user.uid) throw httpError(403, "Só dá para comprar com um personagem seu que esteja na mesa.");
         const sold = await step(tables.buy(gid, { id: body.id, qty: body.qty, price: body.price, name: body.name }));
         return send(res, 200, { sold, table: await table() }, cors);
       }
-      if (!master) throw httpError(403, "Só o mestre do grupo pode fazer isso.");
+      if (!master) throw httpError(403, "Só o mestre da mesa pode fazer isso.");
       if (["shops", "goods", "next", "call"].includes(what)) {
         const body = method === "DELETE" ? {} : await readJson(req);
         let ok;
@@ -1352,10 +1354,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     // /api/groups/:id/check  -> teste em grupo. Só memória, e fora de groupRoutes pelo
     // mesmo motivo do combate.
     if (parts[1] === "groups" && parts[3] === "check" && parts.length <= 5) {
-      const gid = checkName(parts[2], "Grupo");
+      const gid = checkName(parts[2], "Mesa");
       if (!(await membersOf(gid)).includes(user.uid)) {
         memberCache.delete(gid);
-        throw httpError(404, "Grupo não encontrado.");
+        throw httpError(404, "Mesa não encontrada.");
       }
       const c = checks.get(gid);
       if (parts.length === 4 && method === "GET") return send(res, 200, { check: c }, cors);
@@ -1370,7 +1372,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const body = await readJson(req);
         const charId = checkName(String(body.charId || ""), "Personagem");
         const char = await groups.charInGroup(charId, gid);
-        if (!char) throw httpError(404, "Esse personagem não está no grupo.");
+        if (!char) throw httpError(404, "Esse personagem não está na mesa.");
         if (parts.length === 4) {
           if (!master && features?.groupChecks === false) throw httpError(403, "O mestre desligou os testes em grupo.");
           if (!master && char.owner_uid !== user.uid) throw httpError(403, "Chame o teste com um personagem seu.");
@@ -1397,7 +1399,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const uids = await membersOf(parts[2]);
       if (!uids.includes(user.uid)) {
         memberCache.delete(parts[2]);
-        throw httpError(404, "Grupo não encontrado.");
+        throw httpError(404, "Mesa não encontrada.");
       }
       const { states, hidden, seesPresence } = await statesOf(parts[2], asPlayer(req, (await groupHide(parts[2])).owner === user.uid) ? PLAYER_VIEW : user.uid);
       const { key } = await groupsKeyOf(user.uid);

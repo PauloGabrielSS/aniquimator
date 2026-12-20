@@ -38,9 +38,9 @@ function GroupsStrip() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-foreground">Seus grupos</h2>
+        <h2 className="text-sm font-semibold text-foreground">Suas mesas</h2>
         <Link to="/groups" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-          Ver todos
+          Ver todas
         </Link>
       </div>
       {groups.length ? (
@@ -52,7 +52,9 @@ function GroupsStrip() {
               onClick={() => navigate(`/groups/${g.id}`)}
               className="flex min-w-[200px] items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
             >
-              {g.image ? (
+              {(g as any).avatar ? (
+                <img src={(g as any).avatar} alt="" className="size-9 shrink-0 rounded-lg border object-cover" />
+              ) : g.image ? (
                 <span
                   aria-hidden
                   className="block shrink-0 rounded-lg border bg-muted bg-contain bg-center bg-no-repeat"
@@ -76,7 +78,7 @@ function GroupsStrip() {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3">
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            <UsersRound className="size-4" /> Reúna a mesa num grupo para ver os personagens de todos.
+            <UsersRound className="size-4" /> Crie uma mesa e convide os jogadores para ver os personagens de todos.
           </span>
           <Button size="sm" variant="outline" onClick={() => navigate("/groups")}>
             <Plus /> Criar ou entrar

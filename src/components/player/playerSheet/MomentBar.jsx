@@ -51,7 +51,7 @@ export default function MomentBar({ player, setPlayer, effects = [], simulation,
         toast.error(`Não deu para encerrar ${e.title}. Tente removê-lo em Efeitos ativos.`);
       }
     }
-    if (names.length) parts.push(`do grupo: ${names.join(", ")}`);
+    if (names.length) parts.push(`da mesa: ${names.join(", ")}`);
     setLast({ kind, before: player, text: parts.length ? parts.join(" · ") : "nada para encerrar ou liberar" });
   };
   return (
@@ -79,7 +79,7 @@ export default function MomentBar({ player, setPlayer, effects = [], simulation,
             size="sm"
             variant="ghost"
             className="h-6 px-2 text-xs"
-            title="Devolve a ficha ao que era antes do botão. Efeitos do grupo encerrados não voltam."
+            title="Devolve a ficha ao que era antes do botão. Efeitos da mesa encerrados não voltam."
             onClick={() => {
               setPlayer((p) => undoMoment(last.exp ? { ...p, info: { ...p.info, exp: Math.max(0, (Number(p.info?.exp) || 0) - last.exp) } } : p, last.before));
               setLast(null);

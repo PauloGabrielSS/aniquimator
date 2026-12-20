@@ -14,7 +14,7 @@ function Face({ person, className }) {
   );
 }
 
-const role = (p) => `${p.isMaster ? "Mestre" : p.isOwner ? "Dono da ficha" : "Do grupo"}${p.editing ? " · editando" : ""}`;
+const role = (p) => `${p.isMaster ? "Mestre" : p.isOwner ? "Dono da ficha" : "Da mesa"}${p.editing ? " · editando" : ""}`;
 
 /** Selo com quem mais está com a ficha aberta. Some quando só você está nela. */
 export default function SheetViewers({ viewers, groups = [] }) {

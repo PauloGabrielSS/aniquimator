@@ -534,7 +534,7 @@ export default function ThemePanel() {
     useThemeContext();
   const current = getPalette(palette);
   // Paleta que está passando na frente da pessoal agora, se houver.
-  const over = followCharThemes && charPalette ? { id: charPalette, who: "desta ficha" } : followGroupThemes && groupPalette ? { id: groupPalette, who: "do grupo aberto" } : null;
+  const over = followCharThemes && charPalette ? { id: charPalette, who: "desta ficha" } : followGroupThemes && groupPalette ? { id: groupPalette, who: "da mesa aberta" } : null;
   // Escolher uma cor sempre muda a tela: a da ficha e a do grupo aberto deixam de valer.
   const pick = (id: PersonalPaletteId) => {
     setPalette(id);
@@ -593,11 +593,11 @@ export default function ThemePanel() {
 
           <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <span className="space-y-0.5">
-              <span className="block text-sm font-medium">Usar o tema do grupo</span>
+              <span className="block text-sm font-medium">Usar o tema da mesa</span>
               <span className="block text-xs text-muted-foreground">
                 {groupPalette && followGroupThemes
-                  ? `Agora: ${getPalette(groupPalette).name}, do grupo aberto.`
-                  : "Dentro de um grupo, usa a paleta que o mestre escolheu."}
+                  ? `Agora: ${getPalette(groupPalette).name}, da mesa aberta.`
+                  : "Dentro de uma mesa, usa a paleta que o mestre escolheu."}
               </span>
             </span>
             <Switch checked={followGroupThemes} onCheckedChange={setFollowGroupThemes} />

@@ -17,10 +17,12 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
   const [link, setLink] = useState("");
   const [over, setOver] = useState(false);
   const isData = String(value || "").startsWith("data:");
+  const uploaded = String(value || "").includes("/api/img/"); // enviada antes, servida pela API
+  const wide = cfg.width / cfg.height > 3; // faixa: a prévia ocupa a largura toda
 
   useEffect(() => {
-    if (!isData) setLink(value || "");
-  }, [value, isData]);
+    if (!isData) setLink(uploaded ? "" : value || "");
+  }, [value, isData, uploaded]);
 
   const fromFile = async (file) => {
     if (!file) return;
@@ -58,7 +60,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
 
   return (
     <div className={cn("tw @container space-y-3", className)} onPaste={onPaste}>
-      <div className={cn("flex gap-4", compact ? "items-center" : "flex-col @md:flex-row @md:items-start")}>
+      <div className={cn("flex gap-4", compact ? "items-center" : wide ? "flex-col" : "flex-col @md:flex-row @md:items-start")}>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
@@ -72,7 +74,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
           className={cn(
             "relative grid shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-dashed bg-muted text-muted-foreground transition-colors hover:border-primary/60",
             over && "border-primary bg-accent",
-            compact ? "w-20" : "w-36"
+            compact ? "w-20" : wide ? "w-full" : "w-36"
           )}
           style={{ aspectRatio: `${cfg.width} / ${cfg.height}` }}
           aria-label="Escolher imagem do computador"
@@ -115,6 +117,8 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
           <p className="text-xs text-muted-foreground">
             {isData
               ? `Imagem anexada e comprimida: ${formatBytes(dataUrlBytes(value))}.`
+              : uploaded
+              ? "Imagem enviada."
               : value
               ? "Usando imagem de um link (não ocupa espaço no banco)."
               : `Imagens enviadas são ${cfg.whole ? `reduzidas para até ${cfg.width} px, sem recorte,` : `reduzidas para ${cfg.width}×${cfg.height}`} e comprimidas (até ~${Math.round(cfg.maxBytes / 1024)} KB).`}
