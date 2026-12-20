@@ -5,7 +5,7 @@ import { useReducedMotion } from "@/lib/motionPref";
 import { styleOf } from "@/theme/styles";
 
 /** Um tema animado num canvas. Com as animações suaves ou desligadas, fica parado. */
-export function Scene({ id, className, zoom, fps }: { id: string; className?: string; zoom?: number; fps?: number }) {
+export function Scene({ id, className, zoom, fps, interactive }: { id: string; className?: string; zoom?: number; fps?: number; interactive?: boolean }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
   const { activePalette, isDarkMode, isBlack, customColor, customBg } = useThemeContext();
@@ -18,14 +18,14 @@ export function Scene({ id, className, zoom, fps }: { id: string; className?: st
         if (gone || !ref.current) return;
         const css = getComputedStyle(document.documentElement);
         const v = (k: string) => css.getPropertyValue(k);
-        stop = runScene(ref.current, id, { primary: v("--primary"), foreground: v("--foreground"), background: v("--background"), dark: isDarkMode }, { still, zoom, fps });
+        stop = runScene(ref.current, id, { primary: v("--primary"), foreground: v("--foreground"), background: v("--background"), dark: isDarkMode }, { still, zoom, fps, interactive });
       })
       .catch(() => {}); // sem rede: fica só a cor de fundo
     return () => {
       gone = true;
       stop?.();
     };
-  }, [id, still, zoom, fps, activePalette, isDarkMode, isBlack, customColor, customBg]);
+  }, [id, still, zoom, fps, interactive, activePalette, isDarkMode, isBlack, customColor, customBg]);
   return <canvas ref={ref} aria-hidden="true" className={className} />;
 }
 
@@ -33,5 +33,5 @@ export function Scene({ id, className, zoom, fps }: { id: string; className?: st
 export default function ThemeScene() {
   const { themeStyle } = useThemeContext();
   if (styleOf(themeStyle).kind !== "animated") return null;
-  return createPortal(<Scene key={themeStyle} id={themeStyle} className="aq-theme-backdrop" />, document.body);
+  return createPortal(<Scene key={themeStyle} id={themeStyle} interactive className="aq-theme-backdrop" />, document.body);
 }

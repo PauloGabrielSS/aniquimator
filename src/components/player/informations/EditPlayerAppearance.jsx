@@ -1,9 +1,9 @@
 import React from "react";
 import { Palette } from "lucide-react";
 import { SectionCard } from "./EditPlayerBasics";
-import { Swatch } from "../../shell/ThemePanel";
+import { CustomColorEditor, CustomSwatch, Swatch } from "../../shell/ThemePanel";
 import { useThemeContext } from "../../../ThemeContext";
-import { PALETTES, getPalette } from "../../../theme/palettes";
+import { PALETTES, getPalette, isHexColor } from "../../../theme/palettes";
 
 /**
  * Paleta de cores própria da ficha: fica salva no personagem e vale para
@@ -12,10 +12,11 @@ import { PALETTES, getPalette } from "../../../theme/palettes";
  */
 export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) {
   const current = player.palette || null;
-  const { setFollowCharThemes } = useThemeContext();
+  const { setFollowCharThemes, activePalette } = useThemeContext();
 
   if (!isEditMode) return null;
 
+  const custom = isHexColor(current);
   const pick = (id) => {
     setFollowCharThemes(true); // senão a escolha não apareceria na tela
     setPlayer((p) => ({ ...p, palette: p.palette === id ? null : id }));
@@ -34,7 +35,10 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
           {PALETTES.map((p) => (
             <Swatch key={p.id} id={p.id} size={32} selected={current === p.id} onSelect={pick} />
           ))}
+          {/* Começa da cor que está na tela, para a pessoa só ajustar. */}
+          <CustomSwatch size={32} selected={custom} color={custom ? current : "#2f6b5b"} onSelect={() => pick(custom ? current : getPalette(current || activePalette).base)} />
         </div>
+        {custom && <div className="max-w-sm"><CustomColorEditor value={current} onChange={(hex) => setPlayer((p) => ({ ...p, palette: hex.toLowerCase() }))} /></div>}
         <p className="text-xs text-muted-foreground">
           Quem abrir esta ficha vê esta cor, no lugar da paleta geral de cada um. Clique de novo na cor escolhida para voltar ao padrão.
         </p>

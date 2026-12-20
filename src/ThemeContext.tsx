@@ -11,10 +11,12 @@ import React, {
 import {
   DEFAULT_PALETTE,
   LEGACY_THEMES,
+  isCharPalette,
   isHexColor,
   isPaletteId,
   isPersonalPaletteId,
   setCustomBase,
+  type CharPaletteId,
   type PaletteId,
   type PersonalPaletteId,
 } from "./theme/palettes";
@@ -34,7 +36,7 @@ interface ThemeContextProps {
   setCustomBg: (mode: "light" | "dark", hex: string | null) => void;
   setCustomColor: (hex: string) => void;
   /** Paleta em uso agora (a do grupo aberto, se houver e estiver permitido). */
-  activePalette: PersonalPaletteId;
+  activePalette: PersonalPaletteId | CharPaletteId;
   /** Modo "Preto" (fundo preto puro). */
   isBlack: boolean;
   mode: ThemeMode;
@@ -51,8 +53,8 @@ interface ThemeContextProps {
   followCharThemes: boolean;
   setFollowCharThemes: (v: boolean) => void;
   /** Paleta da ficha que está aberta (null se a ficha não tiver uma própria). */
-  charPalette: PaletteId | null;
-  setCharPalette: (id: PaletteId | null) => void;
+  charPalette: CharPaletteId | null;
+  setCharPalette: (id: CharPaletteId | null) => void;
 
   // Compatibilidade com as telas antigas
   selectedTheme: PersonalPaletteId;
@@ -143,7 +145,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     () => read("aniq.followGroupThemes") !== "false"
   );
   const [followCharThemes, setFollowCharState] = useState<boolean>(() => read("aniq.followCharThemes") !== "false");
-  const [charPalette, setCharPalette] = useState<PaletteId | null>(null);
+  const [charPalette, setCharPalette] = useState<CharPaletteId | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -155,7 +157,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const isDarkMode = mode === "dark" || mode === "black" || (mode === "system" && prefersDark);
   const isBlack = mode === "black";
-  const activePalette: PersonalPaletteId =
+  const activePalette: PersonalPaletteId | CharPaletteId =
     (followCharThemes ? charPalette : null) ?? (followGroupThemes && groupPalette ? groupPalette : palette);
 
   const setPalette = useCallback((id: PersonalPaletteId) => {
@@ -312,7 +314,7 @@ export function useGroupTheme(paletteId: string | null | undefined) {
 export function useCharacterTheme(paletteId: string | null | undefined) {
   const { setCharPalette } = useThemeContext();
   useEffect(() => {
-    setCharPalette(isPaletteId(paletteId) ? paletteId : null);
+    setCharPalette(isCharPalette(paletteId) ? paletteId : null);
     return () => setCharPalette(null);
   }, [paletteId, setCharPalette]);
 }

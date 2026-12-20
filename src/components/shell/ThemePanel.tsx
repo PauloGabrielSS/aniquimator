@@ -224,7 +224,8 @@ function StylePicker() {
           </button>
         ))}
       </div>
-      {kind === "animated" && calm && <p className="m-0 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, mais abaixo.</p>}
+      {kind === "animated" && calm && <p className="mx-0 mt-0 mb-3 text-xs text-muted-foreground">As animações estão suaves ou desligadas, então estes temas ficam parados. Para ver o movimento, escolha Completas em Animações, mais abaixo.</p>}
+      {kind === "animated" && !calm && "play" in current && <p className="mx-0 mt-0 mb-3 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><strong className="text-foreground">{current.name}:</strong> {current.play} Vale no fundo, fora dos botões.</p>}
       <div className="grid grid-cols-3 gap-2">
         {STYLES.filter((o) => o.kind === kind).map((o) => {
           const on = themeStyle === o.id;
@@ -275,7 +276,7 @@ function StylePicker() {
 }
 
 /** Bolinha da paleta personalizada: arco-íris quando não está em uso. */
-function CustomSwatch({ selected, color, onSelect, size = 36 }: { selected: boolean; color: string; onSelect: () => void; size?: number }) {
+export function CustomSwatch({ selected, color, onSelect, size = 36 }: { selected: boolean; color: string; onSelect: () => void; size?: number }) {
   return (
     <button
       type="button"
@@ -310,8 +311,7 @@ function CustomSwatch({ selected, color, onSelect, size = 36 }: { selected: bool
   );
 }
 
-function CustomColorEditor() {
-  const { customColor, setCustomColor } = useThemeContext();
+export function CustomColorEditor({ value: customColor, onChange: setCustomColor }: { value: string; onChange: (hex: string) => void }) {
   const [draft, setDraft] = React.useState(customColor);
   React.useEffect(() => setDraft(customColor), [customColor]);
   const lum = luminance(customColor);
@@ -533,7 +533,7 @@ export default function ThemePanel() {
             {over && <p className="m-0 text-xs text-muted-foreground">Agora vale <strong className="text-foreground">{getPalette(over.id).name}</strong>, a cor {over.who}. Toque em uma cor para usar a sua.</p>}
           </div>
 
-          {!over && palette === "custom" && <CustomColorEditor />}
+          {!over && palette === "custom" && <CustomColorEditor value={customColor} onChange={setCustomColor} />}
 
           <label className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <span className="space-y-0.5">

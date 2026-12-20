@@ -18,7 +18,19 @@ interface Ink {
   k: number; // força: o claro precisa de menos tinta que o escuro
   dark: boolean;
 }
-type Draw = (c: CanvasRenderingContext2D, t: number, ink: Ink) => void;
+/** O que a pessoa está fazendo. Nas prévias e com as animações reduzidas, nada acontece. */
+export interface Play {
+  x: number;
+  y: number;
+  /** Presença do ponteiro, de 0 a 1: some aos poucos quando ele para. */
+  on: number;
+  /** Rolagem da página suavizada, em px, e o embalo dela, de -1 a 1. */
+  scroll: number;
+  push: number;
+  /** Cliques e toques recentes fora de botões e campos. `age` em segundos. */
+  taps: { x: number; y: number; age: number; seed: number }[];
+}
+type Draw = (c: CanvasRenderingContext2D, t: number, ink: Ink, play: Play) => void;
 interface Scene {
   /** Resolução do canvas. Cenas difusas usam pouca: o navegador amplia e suaviza. */
   res: number;
@@ -76,29 +88,73 @@ const disc = (c: CanvasRenderingContext2D, x: number, y: number, r: number) => {
   c.arc(x, y, r, 0, TAU);
 };
 
+/** 1 no ponteiro, caindo a quase 0 à distância `r`. */
+const near = (p: Play, x: number, y: number, r: number) => (p.on < 0.01 ? 0 : p.on * Math.exp(-((x - p.x) ** 2 + (y - p.y) ** 2) / (r * r * 0.4)));
+/** Onda que se abre a partir dos cliques: 1 na crista, 0 fora dela. */
+const wave = (p: Play, x: number, y: number, speed: number, wide: number) => p.taps.reduce((sum, k) => (k.age > 6 ? sum : sum + Math.exp(-(((hypot(x - k.x, y - k.y) - k.age * speed) / wide) ** 2) - k.age * 0.8)), 0);
+
 const aurora: Scene = {
-  res: 0.25,
+  res: 0.4,
   make(w, h) {
     const R = dice(11);
     const veils = many(4, (i) => ({ y: h * (0.3 + i * 0.16), amp: h * R(0.11, 0.05), tall: h * R(0.42, 0.28), k: R(1.5, 0.8), v: R(0.11, 0.05) * (i % 2 ? -1 : 1), ph: R(TAU) }));
-    const step = max(1, round(w / 880)) * 8; // múltiplo de 8: sem emendas na resolução baixa
-    return (c, t, ink) => {
-      veils.forEach((v, i) => {
-        const color = [ink.p, ink.a, ink.z, ink.p][i];
-        for (let x = 0; x < w; x += step) {
+    // Calcula bem pequeno, ponto a ponto, e amplia em duas etapas: sai liso, sem degraus.
+    const cell = 10;
+    const sheet = (k: number) => {
+      const el = document.createElement("canvas");
+      el.width = max(2, round((w / cell) * k));
+      el.height = max(2, round((h / cell) * k));
+      const g = el.getContext("2d")!;
+      g.imageSmoothingQuality = "high";
+      return g;
+    };
+    const low = sheet(1);
+    const mid = sheet(3);
+    const W = low.canvas.width;
+    const H = low.canvas.height;
+    const img = low.createImageData(W, H);
+    const sum = new Float32Array(W * H * 4); // cor já multiplicada pela opacidade
+    return (c, t, ink, play) => {
+      sum.fill(0);
+      const step = w / W;
+      const row = h / H;
+      for (let n = 0; n < W; n++) {
+        const x = (n + 0.5) * step;
+        // O véu sobe e brilha perto do ponteiro; o clique manda uma onda de luz para os lados.
+        const reach = near(play, x, play.y, 260);
+        const pulse = min(1.4, play.taps.reduce((q, k) => (k.age > 6 ? q : q + Math.exp(-(((abs(x - k.x) - k.age * 330) / 90) ** 2) - k.age * 0.6)), 0));
+        const edge = sin((x / w) * Math.PI) * 0.5 + 0.5;
+        veils.forEach((v, i) => {
+          const color = [ink.p, ink.a, ink.z, ink.p][i];
           const u = (x / w) * TAU * v.k;
-          const y = v.y + v.amp * (sin(u + t * v.v * 2 + v.ph) + 0.5 * sin(u * 2.3 - t * v.v * 3));
-          const ray = 0.55 + 0.45 * sin(u * 5 + t * 0.5 + v.ph + 2 * sin(u * 1.7 - t * 0.21));
-          const edge = sin((x / w) * Math.PI) * 0.5 + 0.5;
-          const tall = v.tall * (0.7 + 0.3 * ray);
-          const g = c.createLinearGradient(0, y - tall, 0, y + tall * 0.16);
-          g.addColorStop(0, rgba(color, 0));
-          g.addColorStop(0.8, rgba(color, (ink.dark ? 0.28 : 0.2) * ink.k * ray * edge));
-          g.addColorStop(1, rgba(color, 0));
-          c.fillStyle = g;
-          c.fillRect(x, y - tall, step, tall * 1.16);
-        }
-      });
+          const touch = reach * Math.exp(-(((v.y - play.y) / (h * 0.45)) ** 2));
+          const y = v.y + v.amp * (sin(u + t * v.v * 2 + v.ph) + 0.5 * sin(u * 2.3 - t * v.v * 3)) - play.scroll * (0.02 + i * 0.015) - touch * h * 0.05;
+          const ray = 0.55 + 0.45 * sin(u * 5 + t * 0.5 + v.ph + 2 * sin(u * 1.7 - t * 0.21)) + touch * 0.5 + pulse * 0.8;
+          const tall = v.tall * (0.7 + 0.3 * min(1.4, ray));
+          const top = min(0.42, (ink.dark ? 0.28 : 0.2) * ink.k * ray * edge);
+          const from = max(0, floor((y - tall) / row));
+          const to = min(H - 1, floor((y + tall * 0.24) / row));
+          for (let m = from; m <= to; m++) {
+            const q = ((m + 0.5) * row - y) / tall; // -1 no alto, 0 na barra do véu
+            const rise = q < 0 ? max(0, 1 + q) : max(0, 1 - q / 0.24);
+            const a = top * (q < 0 ? rise * rise * rise : rise * rise * (3 - 2 * rise));
+            const o = (m * W + n) * 4;
+            for (let k = 0; k < 3; k++) sum[o + k] = color[k] * a + sum[o + k] * (1 - a);
+            sum[o + 3] = a + sum[o + 3] * (1 - a);
+          }
+        });
+      }
+      const d = img.data;
+      for (let o = 0; o < sum.length; o += 4) {
+        const a = sum[o + 3];
+        d[o + 3] = a * 255;
+        if (a > 0) for (let k = 0; k < 3; k++) d[o + k] = sum[o + k] / a;
+      }
+      low.putImageData(img, 0, 0);
+      mid.clearRect(0, 0, mid.canvas.width, mid.canvas.height);
+      mid.drawImage(low.canvas, 0, 0, mid.canvas.width, mid.canvas.height);
+      c.imageSmoothingQuality = "high";
+      c.drawImage(mid.canvas, 0, 0, w, h);
     };
   },
 };
@@ -109,14 +165,14 @@ const vagalumes: Scene = {
     const R = dice(23);
     const flies = many(perArea(w, h, 24000, 12, 62), () => ({ x: R(w), y: h * R(1, 0.05), ax: R(70, 25), ay: R(45, 15), vx: R(0.28, 0.1), vy: R(0.34, 0.12), ph: R(TAU), beat: R(1.1, 0.5), s: R(2.1, 1.1) }));
     const grass = many(min(260, w / 7), () => ({ x: R(w), tall: R(1, 0.35) ** 2 * min(95, h * 0.14) + 10, lean: R(14, -14), ph: R(TAU) }));
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       const light: Rgb = ink.dark ? [255, 214, 120] : [176, 116, 10];
       c.lineCap = "round";
       c.lineWidth = 1.6;
       c.strokeStyle = rgba(ink.p, 0.24 * ink.k);
       c.beginPath();
       grass.forEach((b) => {
-        const sway = b.lean + (sin(t * 0.9 + b.x * 0.008) + 0.4 * sin(t * 2.1 + b.ph)) * b.tall * 0.13;
+        const sway = b.lean + (sin(t * 0.9 + b.x * 0.008) + 0.4 * sin(t * 2.1 + b.ph)) * b.tall * 0.13 + play.push * b.tall * 0.7 + (b.x > play.x ? 1 : -1) * near(play, b.x, h - b.tall * 0.5, 130) * b.tall * 0.55;
         c.moveTo(b.x, h + 2);
         c.quadraticCurveTo(b.x + sway * 0.2, h - b.tall * 0.6, b.x + sway, h - b.tall);
       });
@@ -124,14 +180,34 @@ const vagalumes: Scene = {
       flies.forEach((f, i) => {
         const on = max(0, sin(t * f.beat + f.ph)) ** 2;
         if (on < 0.02) return;
-        const x = f.x + f.ax * sin(t * f.vx + f.ph) + 14 * sin(t * 0.9 + f.ph * 3);
-        const y = f.y + f.ay * cos(t * f.vy + f.ph * 2);
+        let x = f.x + f.ax * sin(t * f.vx + f.ph) + 14 * sin(t * 0.9 + f.ph * 3);
+        let y = f.y + f.ay * cos(t * f.vy + f.ph * 2);
+        const pull = 0.5 * near(play, x, y, 240); // chegam mais perto do ponteiro
+        x += (play.x - x) * pull;
+        y += (play.y - y) * pull;
         const color = i % 4 ? light : ink.p;
         glow(c, x, y, f.s * 11, color, 0.42 * on * ink.k);
         c.fillStyle = rgba(color, 0.85 * on);
         c.beginPath();
         disc(c, x, y, f.s);
         c.fill();
+      });
+      // Cada clique solta um punhado deles.
+      play.taps.forEach((k) => {
+        if (k.age > 5) return;
+        const L = dice(k.seed);
+        for (let i = 0; i < 11; i++) {
+          const a = L(TAU);
+          const far = L(120, 40) * (1 - Math.exp(-k.age * 1.6));
+          const x = k.x + cos(a) * far + 8 * sin(k.age * 2 + a * 5);
+          const y = k.y + sin(a) * far * 0.8 - k.age * L(26, 9);
+          const on = min(1, k.age * 5) * (1 - k.age / 5) * (0.65 + 0.35 * sin(k.age * 5 + a * 7));
+          glow(c, x, y, 20, light, 0.45 * on * ink.k);
+          c.fillStyle = rgba(light, 0.9 * on);
+          c.beginPath();
+          disc(c, x, y, 1.7);
+          c.fill();
+        }
       });
     };
   },
@@ -144,36 +220,51 @@ const tempestade: Scene = {
     const layers = [0.55, 1].map((near) => many(perArea(w, h, 15000, 22, 100), () => ({ x: R(1.25 * w), y: R(h), v: h * near * R(1.25, 0.95), len: near * R(26, 15) })));
     const rings = many(perArea(w, h, 60000, 5, 24), () => ({ x: R(w), y: h * R(1, 0.86), every: R(2.4, 1.3), ph: R(5) }));
     const EVERY = 13;
-    return (c, t, ink) => {
+    const bolt = (c: CanvasRenderingContext2D, L: (a?: number, b?: number) => number, x: number, y: number, toX: number, toY: number) => {
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(x, y);
+      while (y < toY) {
+        const px = x;
+        const py = y;
+        y = min(toY, y + L(44, 18));
+        x = toX + (x - toX) * 0.82 + (y < toY ? L(30, -30) : 0);
+        if (y >= toY) x = toX;
+        c.lineTo(x, y);
+        if (L() > 0.72) {
+          c.moveTo(px, py);
+          c.lineTo(px + L(60, -60), py + L(80, 30));
+          c.moveTo(x, y);
+        }
+      }
+      c.stroke();
+    };
+    const fade = (s: number) => (s < 0 ? 0 : min(1, s / 0.25) * Math.exp(-max(0, s - 0.25) * 1.9));
+    return (c, t, ink, play) => {
       const n = floor(t / EVERY);
       const L = dice(n * 97 + 5);
       const since = t - n * EVERY - L(6, 2);
       // Um clarão por vez, que acende e apaga devagar: nada de piscar.
-      const flash = since < 0 ? 0 : min(1, since / 0.25) * Math.exp(-max(0, since - 0.25) * 1.9);
+      const flash = fade(since);
       if (flash > 0.01) {
         const x0 = w * L(0.9, 0.1);
         glow(c, x0, 0, max(w, h) * 0.6, ink.p, 0.2 * flash * ink.k);
         c.strokeStyle = rgba(ink.dark ? [255, 255, 255] : ink.p, 0.4 * flash);
         c.lineWidth = 1.6;
-        c.lineJoin = "round";
-        c.beginPath();
-        let x = x0;
-        let y = 0;
-        c.moveTo(x, y);
-        while (y < h * 0.5) {
-          const px = x;
-          const py = y;
-          x += L(34, -34);
-          y += L(44, 18);
-          c.lineTo(x, y);
-          if (L() > 0.72) {
-            c.moveTo(px, py);
-            c.lineTo(px + L(60, -60), py + L(80, 30));
-            c.moveTo(x, y);
-          }
-        }
-        c.stroke();
+        bolt(c, L, x0, 0, x0 + L(160, -160), h * 0.5);
       }
+      // O clique chama um raio. Só um a cada 1,5 s, para não virar pisca-pisca.
+      play.taps.forEach((k, i) => {
+        const before = play.taps[i - 1];
+        const f = fade(k.age);
+        if (f < 0.01 || (before && before.age - k.age < 1.5)) return;
+        const B = dice(k.seed);
+        glow(c, k.x, k.y, 190, ink.p, 0.22 * f * ink.k);
+        c.strokeStyle = rgba(ink.dark ? [255, 255, 255] : ink.p, 0.6 * f);
+        c.lineWidth = 1.8;
+        bolt(c, B, k.x + B(220, -220), 0, k.x, k.y);
+      });
+      const lean = 0.2 + play.push * 0.7; // a rolagem inclina a chuva
       c.lineCap = "round";
       layers.forEach((drops, i) => {
         c.strokeStyle = rgba(i ? ink.p : ink.f, (i ? 0.34 : 0.14) * ink.k);
@@ -181,9 +272,9 @@ const tempestade: Scene = {
         c.beginPath();
         drops.forEach((d) => {
           const y = mod(d.y + t * d.v, h + 60) - 40;
-          const x = d.x - y * 0.2;
+          const x = d.x - (y - h * 0.5) * lean - h * 0.1;
           c.moveTo(x, y);
-          c.lineTo(x - d.len * 0.2, y + d.len);
+          c.lineTo(x - d.len * lean, y + d.len);
         });
         c.stroke();
       });
@@ -211,13 +302,16 @@ const cosmos: Scene = {
       const r = R();
       return { r: r * far, a: (arm / 3) * TAU + r * 7 + R(0.75, -0.75) * (0.5 + r), s: R(1, 0.3) ** 2 * 1.5 + 0.55, ph: R(TAU), tint: i % 5 };
     });
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       glow(c, X, Y, far * 0.36, ink.p, 0.2 * ink.k);
       glow(c, w * 0.12, h * 0.85, far * 0.3, ink.a, 0.11 * ink.k);
       stars.forEach((s) => {
-        const a = s.a + t * 0.011;
-        const x = X + cos(a) * s.r;
-        const y = Y + sin(a) * s.r * 0.62;
+        const a = s.a + t * 0.011 + play.scroll * 0.00055; // a rolagem gira a galáxia
+        let x = X + cos(a) * s.r;
+        let y = Y + sin(a) * s.r * 0.62;
+        const bend = near(play, x, y, 130); // o ponteiro pesa como um astro
+        x += (x - play.x) * bend * 0.45;
+        y += (y - play.y) * bend * 0.45;
         if (x < -3 || y < -3 || x > w + 3 || y > h + 3) return;
         const on = 0.5 + 0.5 * sin(t * 1.1 + s.ph);
         c.fillStyle = rgba(s.tint === 0 ? ink.a : s.tint < 3 ? ink.p : ink.f, (0.28 + 0.5 * on) * ink.k);
@@ -227,10 +321,10 @@ const cosmos: Scene = {
       });
       const n = floor(t / 7);
       const L = dice(n * 31 + 9);
-      const u = (t - n * 7 - L(4)) / 1.1;
-      if (u > 0 && u < 1) {
-        const x = w * L(0.9, 0.2) - u * w * 0.3;
-        const y = h * L(0.45, 0.02) + u * w * 0.13;
+      const shoot = (u: number, x0: number, y0: number) => {
+        if (u <= 0 || u >= 1) return;
+        const x = x0 - u * w * 0.3;
+        const y = y0 + u * w * 0.13;
         const g = c.createLinearGradient(x, y, x + w * 0.1, y - w * 0.043);
         g.addColorStop(0, rgba(ink.f, 0.6 * sin(u * Math.PI)));
         g.addColorStop(1, rgba(ink.p, 0));
@@ -241,35 +335,65 @@ const cosmos: Scene = {
         c.moveTo(x, y);
         c.lineTo(x + w * 0.1, y - w * 0.043);
         c.stroke();
-      }
+      };
+      shoot((t - n * 7 - L(4)) / 1.1, w * L(0.9, 0.2), h * L(0.45, 0.02));
+      // O clique vira estrela: um brilho no ponto e uma cadente saindo dele.
+      play.taps.forEach((k) => {
+        if (k.age > 2.2) return;
+        glow(c, k.x, k.y, 14 + 46 * min(1, k.age * 2), ink.a, 0.5 * (1 - k.age / 2.2) * ink.k);
+        shoot(k.age / 1.1, k.x, k.y);
+      });
     };
   },
 };
+
+/** Pétala com a ponta entalhada, como a de cerejeira. */
+function petal(c: CanvasRenderingContext2D, x: number, y: number, s: number, angle: number, flat: number, color: string) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(1, flat);
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(-s, 0);
+  c.bezierCurveTo(-s * 0.5, -s * 0.95, s * 0.7, -s * 0.85, s, -s * 0.22);
+  c.lineTo(s * 0.72, 0);
+  c.lineTo(s, s * 0.22);
+  c.bezierCurveTo(s * 0.7, s * 0.85, -s * 0.5, s * 0.95, -s, 0);
+  c.fill();
+  c.restore();
+}
 
 const petalas: Scene = {
   res: 1,
   make(w, h) {
     const R = dice(71);
     const all = many(perArea(w, h, 27000, 12, 52), (i) => ({ x: R(w * 1.2), y: R(h + 60), s: R(9, 4.5), v: R(30, 14), sway: R(48, 18), f: R(0.75, 0.35), ph: R(TAU), spin: R(0.7, -0.7), tint: i % 3 }));
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       const wind = 24 * sin(t * 0.23) + 12 * sin(t * 0.61);
       all.forEach((p) => {
-        const y = mod(p.y + t * p.v, h + 60) - 30;
-        const x = mod(p.x + t * 7 + wind + p.sway * sin(t * p.f + p.ph), w + 60) - 30;
-        c.save();
-        c.translate(x, y);
-        c.rotate(p.ph + t * p.spin + 0.5 * sin(t * p.f * 1.7));
-        c.scale(1, 0.3 + 0.7 * abs(cos(t * p.f * 1.3 + p.ph)));
-        c.fillStyle = rgba([ink.p, ink.a, ink.z][p.tint], 0.46 * ink.k);
-        // Pétala com a ponta entalhada, como a de cerejeira.
-        c.beginPath();
-        c.moveTo(-p.s, 0);
-        c.bezierCurveTo(-p.s * 0.5, -p.s * 0.95, p.s * 0.7, -p.s * 0.85, p.s, -p.s * 0.22);
-        c.lineTo(p.s * 0.72, 0);
-        c.lineTo(p.s, p.s * 0.22);
-        c.bezierCurveTo(p.s * 0.7, p.s * 0.85, -p.s * 0.5, p.s * 0.95, -p.s, 0);
-        c.fill();
-        c.restore();
+        let y = mod(p.y + t * p.v - play.scroll * (0.05 + p.s * 0.02), h + 60) - 30;
+        let x = mod(p.x + t * 7 + wind + p.sway * sin(t * p.f + p.ph), w + 60) - 30;
+        // O ponteiro afasta as pétalas, como um sopro.
+        const gone = near(play, x, y, 150);
+        const far = max(12, hypot(x - play.x, y - play.y));
+        x += ((x - play.x) / far) * gone * 85;
+        y += ((y - play.y) / far) * gone * 85;
+        petal(c, x, y, p.s, p.ph + t * p.spin + 0.5 * sin(t * p.f * 1.7), 0.3 + 0.7 * abs(cos(t * p.f * 1.3 + p.ph)), rgba([ink.p, ink.a, ink.z][p.tint], 0.46 * ink.k));
+      });
+      // O clique abre uma flor, que se desfaz ao vento.
+      play.taps.forEach((k) => {
+        if (k.age > 6) return;
+        const L = dice(k.seed);
+        const turnBy = L(TAU);
+        const open = 1 - Math.exp(-k.age * 5);
+        const loose = max(0, k.age - 0.9);
+        for (let i = 0; i < 10; i++) {
+          const a = turnBy + (i / 5) * TAU + (i > 4 ? 0.63 : 0);
+          const s = i > 4 ? 8 : 12;
+          const d = s * open + loose * L(34, 16);
+          petal(c, k.x + cos(a) * d + loose * 16 * sin(loose + i), k.y + sin(a) * d + loose * loose * L(11, 5), s * open, a + loose * L(1.6, -1.6), 0.45 + 0.55 * abs(cos(loose * 1.7 + (loose ? i * loose : 0))), rgba([ink.p, ink.a, ink.z][i % 3], 0.62 * ink.k * min(1, (6 - k.age) / 2)));
+        }
       });
     };
   },
@@ -281,12 +405,16 @@ const eter: Scene = {
     const R = dice(89);
     const streams = many(h > w ? 5 : 4, (i, n = h > w ? 5 : 4) => ({ y: h * ((i + 0.5) / n), amp: h * R(0.13, 0.07), k: R(1.15, 0.6), v: R(0.2, 0.09) * (i % 2 ? -1 : 1), ph: R(TAU), tint: i % 3, motes: many(max(5, w / 110), () => ({ u: R(), lane: R(1, -1), v: R(0.032, 0.013), s: R(2, 0.9), ph: R(TAU) })) }));
     const LANES = 7;
-    const at = (s: (typeof streams)[number], x: number, lane: number, t: number) => {
+    const at = (s: (typeof streams)[number], x: number, lane: number, t: number, play: Play) => {
       const u = (x / w) * TAU * s.k;
-      return s.y + s.amp * (sin(u + t * s.v + s.ph) + 0.4 * sin(u * 2.1 - t * s.v * 1.6)) + lane * (16 + 13 * sin(u * 1.4 + t * 0.17 + s.ph));
+      const y = s.y + s.amp * (sin(u + t * s.v + s.ph) + 0.4 * sin(u * 2.1 - t * s.v * 1.6));
+      // As correntes se abrem em volta do ponteiro, e o clique faz todas vibrarem.
+      const open = near(play, x, y, 190);
+      const ring = min(1.2, wave(play, x, y, 420, 70));
+      return y + lane * (16 + 13 * sin(u * 1.4 + t * 0.17 + s.ph) + open * 46 + ring * 34) + ring * 16 * sin(x * 0.05);
     };
     const step = max(10, w / 70);
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       streams.forEach((s) => {
         const color = [ink.p, ink.a, ink.z][s.tint];
         c.lineWidth = 1;
@@ -294,12 +422,12 @@ const eter: Scene = {
           const lane = (i / (LANES - 1)) * 2 - 1;
           c.strokeStyle = rgba(color, (0.25 - 0.12 * abs(lane)) * ink.k);
           c.beginPath();
-          for (let x = -step; x <= w + step; x += step) c.lineTo(x, at(s, x, lane, t));
+          for (let x = -step; x <= w + step; x += step) c.lineTo(x, at(s, x, lane, t, play));
           c.stroke();
         }
         s.motes.forEach((m) => {
           const x = mod(m.u + t * m.v * (s.v > 0 ? -1 : 1), 1) * (w + 40) - 20;
-          const y = at(s, x, m.lane, t);
+          const y = at(s, x, m.lane, t, play);
           const on = 0.6 + 0.4 * sin(t * 1.3 + m.ph);
           glow(c, x, y, m.s * 7, color, 0.34 * on * ink.k);
           c.fillStyle = rgba(color, 0.7 * on);
@@ -320,7 +448,7 @@ const abissal: Scene = {
     const bubbles = many(perArea(w, h, 30000, 12, 46), () => ({ x: R(w), y: R(h + 40), s: R(1, 0.15) ** 2 * 9 + 1.5, v: R(34, 14), ph: R(TAU) }));
     const unit = min(54, max(26, min(w, h) * 0.06));
     const jellies = many(w > 700 ? 5 : 3, (i, n = w > 700 ? 5 : 3) => ({ x: w * (n === 5 ? [0.045, 0.95, 0.07, 0.93, 0.5][i] : [0.14, 0.86, 0.5][i]), y: R(h * 1.4), s: unit * R(1.15, 0.6), v: R(11, 6), beat: R(1.5, 1), ph: R(TAU), tint: i % 3 }));
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       rays.forEach((r) => {
         const x = r.x + sin(t * r.v + r.ph) * w * 0.05;
         const g = c.createLinearGradient(0, 0, 0, h * 0.85);
@@ -336,7 +464,7 @@ const abissal: Scene = {
       });
       c.lineWidth = 1;
       bubbles.forEach((b) => {
-        const y = h + 20 - mod(b.y + t * b.v, h + 40);
+        const y = h + 20 - mod(b.y + t * b.v + play.scroll * b.s * 0.05, h + 40);
         const x = b.x + sin(t * 0.8 + b.ph) * 9;
         c.strokeStyle = rgba(ink.p, 0.42 * ink.k);
         c.beginPath();
@@ -346,11 +474,34 @@ const abissal: Scene = {
         c.arc(x, y, b.s * 0.62, 3.5, 4.5);
         c.stroke();
       });
+      // O clique solta bolhas.
+      play.taps.forEach((k) => {
+        if (k.age > 5) return;
+        const L = dice(k.seed);
+        for (let i = 0; i < 13; i++) {
+          const age = k.age - i * 0.05;
+          if (age < 0) continue;
+          const s = L() ** 2 * 10 + 2;
+          const x = k.x + L(26, -26) * (1 + age * 0.5) + sin(age * 3 + i) * 7;
+          const y = k.y - age * (42 + s * 8 + L(30));
+          c.strokeStyle = rgba(ink.p, 0.7 * ink.k * min(1, (5 - k.age) / 1.5));
+          c.beginPath();
+          disc(c, x, y, s * min(1, age * 5));
+          c.stroke();
+          c.beginPath();
+          c.arc(x, y, s * 0.6 * min(1, age * 5), 3.5, 4.5);
+          c.stroke();
+        }
+      });
       jellies.forEach((j) => {
         const beat = sin(t * j.beat + j.ph);
         const span = h + j.s * 6;
-        const y = h + j.s * 2 - mod(j.y + t * j.v + beat * 5, span);
-        const x = j.x + sin(t * 0.21 + j.ph) * j.s * 0.6;
+        let y = h + j.s * 2 - mod(j.y + t * j.v + beat * 5 + play.scroll * 0.12, span);
+        let x = j.x + sin(t * 0.21 + j.ph) * j.s * 0.6;
+        const shy = near(play, x, y, 210); // a água-viva foge do ponteiro
+        const gap = max(20, hypot(x - play.x, y - play.y));
+        x += ((x - play.x) / gap) * shy * 110;
+        y += ((y - play.y) / gap) * shy * 110;
         const rx = j.s * (0.82 + 0.13 * beat);
         const ry = j.s * (0.78 - 0.12 * beat);
         const color = [ink.p, ink.a, ink.z][j.tint];
@@ -408,9 +559,12 @@ const circulo: Scene = {
       }
       c.stroke();
     };
-    return (c, t, ink) => {
-      seals.forEach((s, n) => {
-        const breath = 0.8 + 0.2 * sin(t * 0.7 + n * 2);
+    return (c, time, ink, play) => {
+      const t = time + play.scroll * 0.022; // a rolagem gira os selos
+      // O clique conjura um selo, que se abre e se apaga.
+      const cast = play.taps.filter((k) => k.age < 4).map((k) => ({ x: k.x, y: k.y, r: big * 0.36 * (1 - Math.exp(-k.age * 3.5)) + 2, dir: k.seed % 2 ? 1 : -1, sides: 4 + (k.seed % 4), runes: 12, force: min(1, (4 - k.age) / 1.6) * 1.5 }));
+      [...seals.map((s) => ({ ...s, force: 1 })), ...cast].forEach((s, n) => {
+        const breath = (0.8 + 0.2 * sin(time * 0.7 + n * 2)) * s.force;
         const { r } = s;
         c.save();
         c.translate(s.x, s.y);
@@ -438,7 +592,7 @@ const circulo: Scene = {
           c.translate(0, -r * 0.878);
           c.scale(r * 0.0105, r * 0.0105);
           c.lineWidth = 1.3;
-          c.strokeStyle = rgba(ink.p, (0.36 + 0.5 * lit) * ink.k);
+          c.strokeStyle = rgba(ink.p, (0.36 + 0.5 * lit) * ink.k * s.force);
           c.stroke(glyphs[(i * 5 + n) % glyphs.length]);
           c.restore();
         }
@@ -470,23 +624,28 @@ const nevoa: Scene = {
       });
     });
     const banks = many(15, (i) => ({ x: R(1.6 * w), y: h * (0.46 + (i % 5) * 0.125) + R(h * 0.05), r: max(w, 600) * R(0.26, 0.15), v: R(15, 6) * (i % 2 ? 1 : 0.6), layer: i % 5, ph: R(TAU) }));
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       const fog: Rgb = ink.dark ? [205, 214, 224] : [255, 255, 255];
       glow(c, w * 0.78, h * 0.2, min(w, h) * 0.42, ink.p, 0.2 * ink.k);
+      if (play.on > 0.01) glow(c, play.x, play.y, 260, ink.dark ? [255, 214, 120] : [230, 160, 40], 0.13 * play.on); // lanterna
       ridges.forEach((ys, i) => {
         c.fillStyle = rgba(ink.p, (0.055 + i * 0.012) * ink.k);
         c.beginPath();
         c.moveTo(0, h);
-        ys.forEach((y, j) => c.lineTo((j / 80) * w, y));
+        // Rolar a página separa as camadas, como numa paisagem vista em movimento.
+        const up = min(h * 0.16, play.scroll * 0.05) * (0.25 + i * 0.3);
+        ys.forEach((y, j) => c.lineTo((j / 80) * w, y - up));
         c.lineTo(w, h);
         c.fill();
         banks.forEach((b) => {
           if (b.layer !== i && !(i === 3 && b.layer === 4)) return;
-          const x = mod(b.x + t * b.v, w + b.r * 2) - b.r;
+          let x = mod(b.x + t * b.v, w + b.r * 2) - b.r;
+          const clear = min(0.85, near(play, x, b.y, b.r * 0.9) + wave(play, x, b.y, 300, 160)); // a névoa se abre
+          x += (x > play.x ? 1 : -1) * clear * b.r * 0.35;
           c.save();
           c.translate(x, b.y + sin(t * 0.2 + b.ph) * 8);
           c.scale(1, 0.3);
-          glow(c, 0, 0, b.r, fog, ink.dark ? 0.07 : 0.6);
+          glow(c, 0, 0, b.r, fog, (ink.dark ? 0.07 : 0.6) * (1 - clear));
           c.restore();
         });
       });
@@ -538,12 +697,12 @@ const automato: Scene = {
     const y = add(14, z, -62);
     add(21, y, -112);
     add(10, z, -8);
-    return (c, t, ink) => {
+    return (c, t, ink, play) => {
       const spin: number[] = [];
       all.forEach((g, i) => {
         const o = all[g.from];
         // Os dentes de uma caem nos vãos da outra.
-        spin[i] = o ? g.at + Math.PI + Math.PI / g.n + (g.at - spin[g.from]) * (o.n / g.n) : t * 0.11;
+        spin[i] = o ? g.at + Math.PI + Math.PI / g.n + (g.at - spin[g.from]) * (o.n / g.n) : t * 0.11 + play.scroll * 0.0016; // rolar a página faz a máquina girar
         c.save();
         c.translate(g.x, g.y);
         c.rotate(spin[i]);
@@ -554,17 +713,228 @@ const automato: Scene = {
         c.stroke(g.path);
         c.restore();
       });
+      // O clique solta faíscas.
+      play.taps.forEach((k) => {
+        if (k.age > 1.6) return;
+        const L = dice(k.seed);
+        const spark: Rgb = ink.dark ? [255, 196, 96] : [190, 110, 10];
+        glow(c, k.x, k.y, 60, spark, 0.3 * max(0, 1 - k.age * 2.5));
+        c.lineCap = "round";
+        c.lineWidth = 1.8;
+        for (let i = 0; i < 18; i++) {
+          const a = L(TAU);
+          const v = L(260, 90);
+          const at = (s: number) => [k.x + cos(a) * v * s * (1 - s * 0.25), k.y + sin(a) * v * s * (1 - s * 0.25) + 260 * s * s] as const;
+          const tail = at(max(0, k.age - 0.05));
+          const head = at(k.age);
+          c.strokeStyle = rgba(spark, 0.9 * (1 - k.age / 1.6) ** 1.5);
+          c.beginPath();
+          c.moveTo(tail[0], tail[1]);
+          c.lineTo(head[0], head[1]);
+          c.stroke();
+        }
+      });
     };
   },
 };
 
-export const SCENES: Record<string, Scene> = { aurora, vagalumes, tempestade, cosmos, petalas, eter, abissal, circulo, nevoa, automato };
+/** Lanterna de papel. O brilho é sempre quente; o papel segue a paleta. */
+function lantern(c: CanvasRenderingContext2D, x: number, y: number, s: number, tilt: number, paper: Rgb, warm: Rgb, a: number, flame: number) {
+  glow(c, x, y, s * 2.6, warm, 0.3 * a * flame);
+  c.save();
+  c.translate(x, y);
+  c.rotate(tilt);
+  const shape = new Path2D();
+  shape.moveTo(-s * 0.4, s * 0.62);
+  shape.bezierCurveTo(-s * 0.66, s * 0.1, -s * 0.74, -s * 0.5, -s * 0.4, -s * 0.72);
+  shape.quadraticCurveTo(0, -s * 0.9, s * 0.4, -s * 0.72);
+  shape.bezierCurveTo(s * 0.74, -s * 0.5, s * 0.66, s * 0.1, s * 0.4, s * 0.62);
+  shape.closePath();
+  const g = c.createLinearGradient(0, s * 0.62, 0, -s * 0.85);
+  g.addColorStop(0, rgba(warm, 0.8 * a * flame));
+  g.addColorStop(0.45, rgba(warm, 0.36 * a));
+  g.addColorStop(1, rgba(paper, 0.3 * a));
+  c.fillStyle = g;
+  c.fill(shape);
+  c.strokeStyle = rgba(paper, 0.55 * a);
+  c.lineWidth = max(0.8, s * 0.035);
+  c.stroke(shape);
+  c.beginPath();
+  c.moveTo(-s * 0.17, s * 0.62);
+  c.quadraticCurveTo(-s * 0.3, -s * 0.2, -s * 0.15, -s * 0.8);
+  c.moveTo(s * 0.17, s * 0.62);
+  c.quadraticCurveTo(s * 0.3, -s * 0.2, s * 0.15, -s * 0.8);
+  c.stroke();
+  c.restore();
+}
+
+const lanternas: Scene = {
+  res: 1.25,
+  make(w, h) {
+    const R = dice(151);
+    const all = many(perArea(w, h, 62000, 9, 34), (i) => {
+      const deep = R(1, 0.28); // 1 = perto
+      return { x: R(w), y: R(h * 1.3), deep, s: deep * 27, v: 5 + deep * 11, ph: R(TAU), tint: i % 3 };
+    }).sort((a, b) => a.deep - b.deep);
+    return (c, t, ink, play) => {
+      const warm: Rgb = ink.dark ? [255, 178, 84] : [226, 128, 22];
+      glow(c, w * 0.5, h * 1.1, max(w, h) * 0.55, warm, 0.1 * ink.k);
+      all.forEach((l) => {
+        const y = h + 60 - mod(l.y + t * l.v + play.scroll * l.deep * 0.22, h * 1.3 + 100);
+        let x = l.x + sin(t * 0.17 + l.ph) * 34 * l.deep + sin(t * 0.06) * 30;
+        const blow = near(play, x, y, 170); // balança com o ponteiro por perto
+        x += (x > play.x ? 1 : -1) * blow * 34;
+        const tilt = sin(t * 0.5 + l.ph) * 0.07 + (x > play.x ? 1 : -1) * blow * 0.3;
+        lantern(c, x, y, l.s, tilt, [ink.p, ink.a, ink.z][l.tint], warm, (0.28 + l.deep * 0.5) * ink.k, 0.85 + 0.15 * sin(t * 2.3 + l.ph * 5));
+      });
+      // O clique acende uma lanterna e a solta.
+      play.taps.forEach((k) => {
+        if (k.age > 15) return;
+        const rise = k.age < 0.7 ? 0 : (k.age - 0.7) * 34;
+        const pop = 1 - Math.exp(-k.age * 5);
+        lantern(c, k.x + sin(k.age * 0.6 + k.seed) * min(30, rise * 0.3), k.y - rise, 30 * pop, sin(k.age * 0.8) * 0.08, [ink.p, ink.a, ink.z][k.seed % 3], warm, 0.95 * ink.k * min(1, (15 - k.age) / 4), 0.85 + 0.15 * sin(k.age * 2.6));
+      });
+    };
+  },
+};
+
+type V3 = [number, number, number];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const unit = (a: V3): V3 => {
+  const l = hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+/** Faces de um sólido convexo a partir dos vértices: junta os que ficam no mesmo plano. */
+function solid(raw: V3[]) {
+  const far = max(...raw.map((v) => hypot(...v)));
+  const pts = raw.map((v) => v.map((x) => x / far) as V3);
+  const faces: { n: V3; mid: V3; ids: number[] }[] = [];
+  for (let i = 0; i < pts.length; i++)
+    for (let j = i + 1; j < pts.length; j++)
+      for (let k = j + 1; k < pts.length; k++) {
+        let n = unit(cross(sub(pts[j], pts[i]), sub(pts[k], pts[i])));
+        let d = dot(n, pts[i]);
+        if (d < 0) {
+          n = [-n[0], -n[1], -n[2]];
+          d = -d;
+        }
+        if (d < 0.05 || pts.some((p) => dot(n, p) > d + 0.01) || faces.some((f) => dot(f.n, n) > 0.999)) continue;
+        const ids = pts.map((_, q) => q).filter((q) => dot(n, pts[q]) > d - 0.01);
+        const mid = [0, 1, 2].map((a) => ids.reduce((s, q) => s + pts[q][a], 0) / ids.length) as V3;
+        const u = unit(sub(pts[ids[0]], mid));
+        const v = cross(n, u);
+        const angle = (q: number) => Math.atan2(dot(sub(pts[q], mid), v), dot(sub(pts[q], mid), u));
+        faces.push({ n, mid, ids: ids.sort((a, b) => angle(a) - angle(b)) });
+      }
+  return { pts, faces };
+}
+const PHI = (1 + Math.sqrt(5)) / 2;
+const signs = [-1, 1];
+/** d4, d6, d8, d10, d12 e d20. */
+const SOLIDS = (): ReturnType<typeof solid>[] => [
+  solid([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]),
+  solid(signs.flatMap((x) => signs.flatMap((y) => signs.map((z): V3 => [x, y, z])))),
+  solid(signs.flatMap((s): V3[] => [[s, 0, 0], [0, s, 0], [0, 0, s]])),
+  solid([...many(10, (i): V3 => [cos((i * Math.PI) / 5), sin((i * Math.PI) / 5), i % 2 ? 0.105573 : -0.105573]), [0, 0, 1], [0, 0, -1]]),
+  solid([...signs.flatMap((x) => signs.flatMap((y) => signs.map((z): V3 => [x, y, z]))), ...signs.flatMap((a) => signs.flatMap((b): V3[] => [[0, a / PHI, b * PHI], [a / PHI, b * PHI, 0], [a * PHI, 0, b / PHI]]))]),
+  solid(signs.flatMap((a) => signs.flatMap((b): V3[] => [[0, a, b * PHI], [a, b * PHI, 0], [a * PHI, 0, b]]))),
+];
+
+const dados: Scene = {
+  res: 1.5,
+  make(w, h) {
+    const R = dice(173);
+    const shapes = SOLIDS();
+    const size = max(24, min(50, min(w, h) * 0.055));
+    const n = round(perArea(w, h, 74000, 8, 26));
+    const spots: { x: number; y: number }[] = [];
+    const all = many(n, (i) => {
+      const deep = R(1, 0.45);
+      // A maioria fica nas laterais, que é onde o fundo aparece.
+      // Tenta lugares até achar um sem outro dado em cima.
+      let at = { x: 0, y: 0 };
+      for (let q = 0; q < 30; q++) {
+        at = { x: w * (i % 4 === 3 ? R(0.75, 0.25) : i % 2 ? R(0.2) : R(1, 0.8)), y: R(h + 140) - 70 };
+        if (!spots.some((o) => hypot(o.x - at.x, o.y - at.y) < size * 2.7)) break;
+      }
+      spots.push(at);
+      return { ...at, deep, s: size * deep * (i % 6 === 0 ? 0.85 : 1), kind: i % 6, a: R(TAU), b: R(TAU), va: R(0.26, 0.1) * (i % 2 ? -1 : 1), vb: R(0.2, 0.07), ph: R(TAU), tint: i % 3 };
+    }).sort((a, b) => a.deep - b.deep);
+    return (c, t, ink, play) => {
+      all.forEach((d) => {
+        let x = d.x + sin(t * 0.13 + d.ph) * 22;
+        let y = mod(d.y + sin(t * 0.17 + d.ph * 2) * 18 - play.scroll * d.deep * 0.16 + 70, h + 140) - 70;
+        // O clique rola os dados por perto: pulam, giram e voltam ao lugar.
+        let roll = 0;
+        play.taps.forEach((k) => {
+          const gap = hypot(x - k.x, y - k.y);
+          const force = max(0, 1 - gap / 420);
+          const age = k.age - gap / 1400;
+          if (!force || age < 0 || age > 2.4) return;
+          roll += TAU * 2 * (1 - (1 - age / 2.4) ** 3);
+          const hop = sin(min(1, age / 1.1) * Math.PI) + 0.25 * max(0, sin((age - 1.1) * 4.8)) * (age < 1.75 ? 1 : 0);
+          y -= hop * 110 * force;
+          x += ((x - k.x) / max(30, gap)) * hop * 40 * force;
+        });
+        const lit = near(play, x, y, 170);
+        const A = d.a + t * d.va + play.scroll * 0.0012 * d.deep + roll;
+        const B = d.b + t * d.vb + roll * 0.5;
+        const [ca, sa, cb, sb] = [cos(A), sin(A), cos(B), sin(B)];
+        const spin = (v: V3): V3 => {
+          const y1 = v[1] * ca - v[2] * sa;
+          const z1 = v[1] * sa + v[2] * ca;
+          return [v[0] * cb + z1 * sb, y1, z1 * cb - v[0] * sb];
+        };
+        const { pts, faces } = shapes[d.kind];
+        const p = pts.map(spin);
+        const color = [ink.p, ink.a, ink.z][d.tint];
+        const a = (0.4 + 0.6 * d.deep) * ink.k;
+        c.lineJoin = "round";
+        faces.map((f, i) => ({ f, i, n: spin(f.n) })).sort((q, r) => q.n[2] - r.n[2]).forEach(({ f, i, n }) => {
+          c.beginPath();
+          f.ids.forEach((q) => c.lineTo(x + p[q][0] * d.s, y + p[q][1] * d.s));
+          c.closePath();
+          if (n[2] <= 0) {
+            c.strokeStyle = rgba(color, 0.1 * a);
+            c.lineWidth = 1;
+            return c.stroke();
+          }
+          const shade = 0.5 + 0.5 * dot(n, [-0.45, -0.65, 0.61]);
+          c.fillStyle = rgba(color, (0.07 + 0.17 * shade + 0.14 * lit) * a);
+          c.fill();
+          c.strokeStyle = rgba(color, (0.42 + 0.35 * lit) * a);
+          c.lineWidth = 1.2;
+          c.stroke();
+          if (n[2] < 0.35 || d.s < 20) return;
+          // O número fica colado na face e gira com ela.
+          const m = spin(f.mid);
+          const u = unit(sub(p[f.ids[0]], m));
+          let v = cross(n, u);
+          if (u[0] * v[1] - u[1] * v[0] < 0) v = [-v[0], -v[1], -v[2]];
+          c.save();
+          c.translate(x + m[0] * d.s, y + m[1] * d.s);
+          c.transform(v[0], v[1], -u[0], -u[1], 0, 0);
+          c.fillStyle = rgba(color, (0.55 + 0.35 * lit) * a * n[2]);
+          c.font = `700 ${d.s * [0.5, 0.75, 0.48, 0.42, 0.46, 0.3][d.kind]}px Antonio, Inter, sans-serif`;
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(String(i + 1), 0, 0);
+          c.restore();
+        });
+      });
+    };
+  },
+};
+
+export const SCENES: Record<string, Scene> = { aurora, vagalumes, tempestade, cosmos, petalas, eter, abissal, circulo, nevoa, automato, lanternas, dados };
 
 /**
  * Liga uma cena a um canvas e devolve quem a desliga. `still` desenha um quadro só.
- * `zoom` < 1 encolhe a cena (prévias). Para sozinha com a página oculta.
+ * `interactive` reage ao ponteiro, aos cliques e à rolagem. `zoom` < 1 encolhe a cena (prévias). Para sozinha com a página oculta.
  */
-export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneColors, { still = false, zoom = 1, fps = 30 } = {}) {
+export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneColors, { still = false, zoom = 1, fps = 30, interactive = false } = {}) {
   const scene = SCENES[id];
   const c = canvas.getContext("2d");
   if (!scene || !c) return () => {};
@@ -576,6 +946,41 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
   let frame = 0;
   let last = 0;
   let cost = 0;
+  const play: Play = { x: 0, y: 0, on: 0, scroll: interactive ? window.scrollY : 0, push: 0, taps: [] };
+  const pointer = { x: 0, y: 0, at: -1e9 };
+  const ends = new AbortController();
+  if (interactive && !still) {
+    const opt = { passive: true, signal: ends.signal };
+    const move = (e: PointerEvent) => {
+      const { x, y } = pointer;
+      Object.assign(pointer, { x: e.clientX, y: e.clientY, at: performance.now() });
+      // Voltou depois de um tempo parado: aparece no lugar novo, sem atravessar a tela.
+      if (play.on < 0.05 || hypot(e.clientX - x, e.clientY - y) > 600) Object.assign(play, { x: e.clientX, y: e.clientY });
+    };
+    window.addEventListener("pointermove", move, opt);
+    window.addEventListener(
+      "click",
+      (e) => {
+        // Clique em botão, campo ou janela é da página, não da cena. `detail` 0 vem do teclado.
+        if (!e.detail || !(e.target instanceof Element) || e.target.closest("button,a,input,textarea,select,label,summary,[role=button],[role=dialog],[role=menu],[role=listbox],[role=tab],[contenteditable=true]")) return;
+        play.taps = [...play.taps, { x: e.clientX, y: e.clientY, age: 0, seed: floor(Math.random() * 1e6) }].slice(-8);
+      },
+      opt
+    );
+  }
+  /** Suaviza o que veio da pessoa, um quadro por vez. */
+  const follow = (dt: number, now: number) => {
+    const k = 1 - Math.exp(-dt * 7);
+    play.x += (pointer.x - play.x) * k;
+    play.y += (pointer.y - play.y) * k;
+    play.on += ((now - pointer.at < 2500 ? 1 : 0) - play.on) * (1 - Math.exp(-dt * 3));
+    const gap = window.scrollY - play.scroll;
+    const step = max(-2600 * dt, min(2600 * dt, gap * k)); // trocar de página não dá um tranco
+    play.scroll += step;
+    play.push += (max(-1, min(1, step / (dt * 1800))) - play.push) * k;
+    play.taps.forEach((q) => (q.age += dt));
+    if (play.taps[0]?.age > 16) play.taps = play.taps.filter((q) => q.age <= 16);
+  };
   const size = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -591,11 +996,12 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     c.setTransform(scale * zoom, 0, 0, scale * zoom, 0, 0);
-    draw(c, still ? 40 : performance.now() / 1000 + 40, ink);
+    draw(c, still ? 40 : performance.now() / 1000 + 40, ink, play);
   };
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
     if (now - last < 1000 / fps - 4) return;
+    if (interactive) follow(min(0.1, (now - last) / 1000), now);
     last = now;
     const start = performance.now();
     paint();
@@ -620,6 +1026,7 @@ export function runScene(canvas: HTMLCanvasElement, id: string, colors: SceneCol
   return () => {
     cancelAnimationFrame(frame);
     watch.disconnect();
+    ends.abort();
     document.removeEventListener("visibilitychange", wake);
   };
 }

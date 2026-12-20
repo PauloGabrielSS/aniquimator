@@ -1,9 +1,9 @@
 // Temas visuais (Aparência → Tema). Não mudam as cores: elas vêm da paleta.
 // "static": textura parada, em tailwind.css (html[data-style="…"]).
-// "animated": cena desenhada atrás da página, em scenes.ts.
+// "animated": cena desenhada atrás da página, em scenes.ts. `play` conta como mexer com ela.
 export type StyleKind = "static" | "animated";
 
-const list = <T extends { id: string; name: string; hint: string; kind: StyleKind }>(...x: T[]) => x;
+const list = <T extends { id: string; name: string; hint: string; kind: StyleKind; play?: string }>(...x: T[]) => x;
 
 export const STYLES = list(
   { id: "default", name: "Padrão", hint: "Limpo, sem textura", kind: "static" },
@@ -21,16 +21,18 @@ export const STYLES = list(
   { id: "circuito", name: "Circuito", hint: "Trilhas de energia", kind: "static" },
   { id: "cristais", name: "Cristais", hint: "Gemas lapidadas", kind: "static" },
   { id: "brasas", name: "Brasas", hint: "Chamas e fagulhas", kind: "static" },
-  { id: "aurora", name: "Aurora", hint: "Véus de luz no céu", kind: "animated" },
-  { id: "vagalumes", name: "Vaga-lumes", hint: "Luzes sobre a relva", kind: "animated" },
-  { id: "tempestade", name: "Tempestade", hint: "Chuva e clarões suaves", kind: "animated" },
-  { id: "cosmos", name: "Cosmos", hint: "Galáxia que gira", kind: "animated" },
-  { id: "petalas", name: "Pétalas", hint: "Flores ao vento", kind: "animated" },
-  { id: "eter", name: "Éter", hint: "Correntes de energia", kind: "animated" },
-  { id: "abissal", name: "Abissal", hint: "Águas-vivas e bolhas", kind: "animated" },
-  { id: "circulo", name: "Círculo mágico", hint: "Selos em rotação", kind: "animated" },
-  { id: "nevoa", name: "Névoa", hint: "Montanhas encobertas", kind: "animated" },
-  { id: "automato", name: "Autômato", hint: "Engrenagens em movimento", kind: "animated" }
+  { id: "aurora", name: "Aurora", hint: "Véus de luz no céu", kind: "animated", play: "Mova o ponteiro para avivar os véus; clique para mandar uma onda de luz." },
+  { id: "vagalumes", name: "Vaga-lumes", hint: "Luzes sobre a relva", kind: "animated", play: "Eles seguem o ponteiro, e um clique solta mais alguns." },
+  { id: "tempestade", name: "Tempestade", hint: "Chuva e clarões suaves", kind: "animated", play: "Clique para chamar um raio; role a página para inclinar a chuva." },
+  { id: "cosmos", name: "Cosmos", hint: "Galáxia que gira", kind: "animated", play: "Role a página para girar a galáxia; clique para lançar uma estrela." },
+  { id: "petalas", name: "Pétalas", hint: "Flores ao vento", kind: "animated", play: "O ponteiro sopra as pétalas, e um clique abre uma flor." },
+  { id: "eter", name: "Éter", hint: "Correntes de energia", kind: "animated", play: "As correntes se abrem no ponteiro e vibram com o clique." },
+  { id: "abissal", name: "Abissal", hint: "Águas-vivas e bolhas", kind: "animated", play: "As águas-vivas fogem do ponteiro, e um clique solta bolhas." },
+  { id: "circulo", name: "Círculo mágico", hint: "Selos em rotação", kind: "animated", play: "Clique para conjurar um selo; role a página para girar os outros." },
+  { id: "nevoa", name: "Névoa", hint: "Montanhas encobertas", kind: "animated", play: "O ponteiro leva uma lanterna e abre a névoa; role para separar as montanhas." },
+  { id: "automato", name: "Autômato", hint: "Engrenagens em movimento", kind: "animated", play: "Role a página para mover a máquina; clique para soltar faíscas." },
+  { id: "lanternas", name: "Lanternas", hint: "Festival no céu", kind: "animated", play: "Clique para acender e soltar uma lanterna." },
+  { id: "dados", name: "Dados", hint: "Do d4 ao d20 flutuando", kind: "animated", play: "Clique perto dos dados para rolar; role a página para girar." }
 );
 
 /** Só o `blotch` fica fora da lista: está desativado, mas o CSS continua no projeto. */

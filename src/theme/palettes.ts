@@ -43,13 +43,19 @@ export const setCustomBase = (hex: string) => {
 export const getCustomBase = () => customBase;
 export const isHexColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 
+/** Paleta pelo id. Uma cor (#rrggbb) também vale: é a das fichas com cor livre. */
 export const getPalette = (id?: string | null): PalettePreset =>
+  typeof id === "string" && id.startsWith("#") && isHexColor(id) ? ({ id: id as PaletteId, name: "Personalizada", hint: "Cor própria", base: id.toLowerCase() }) :
   id === "custom"
     ? ({ id: "custom" as PaletteId, name: "Personalizada", hint: "Sua cor", base: customBase } as PalettePreset)
     : PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 
 export const isPaletteId = (id: unknown): id is PaletteId =>
   typeof id === "string" && PALETTES.some((p) => p.id === id);
+
+/** Paleta de ficha: uma das prontas ou uma cor (#rrggbb). */
+export type CharPaletteId = PaletteId | `#${string}`;
+export const isCharPalette = (id: unknown): id is CharPaletteId => isPaletteId(id) || isHexColor(id);
 
 export const isPersonalPaletteId = (id: unknown): id is PersonalPaletteId => id === "custom" || isPaletteId(id);
 
