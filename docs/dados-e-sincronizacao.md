@@ -121,6 +121,7 @@ As duas telas que usam o hook são [`player-edit.jsx`](../src/routes/player-edit
 |---|---|---|
 | Arquivo `.sqlite` | Menu ☰ → Exportar/Importar backup | [`local-db/backup.js`](../src/local-db/backup.js) |
 | Google Drive | Diálogo de backup no Drive; automático a cada 5 min e ao ocultar a aba, se algo mudou | [`lib/googleDrive.js`](../src/lib/googleDrive.js) |
+| Para o Fultimator (`.zip`) | Menu ☰ → Baixar para o Fultimator; e no Drive, junto com o backup | [`lib/fultimator.js`](../src/lib/fultimator.js) |
 
 **Exportar:**
 - no modo local, o arquivo é o próprio banco do navegador;
@@ -133,9 +134,11 @@ As duas telas que usam o hook são [`player-edit.jsx`](../src/routes/player-edit
 **Google Drive:**
 - precisa de `VITE_GOOGLE_CLIENT_ID` no build. Sem ele, a opção não aparece;
 - usa o escopo `drive.file`, que só dá acesso aos arquivos criados pelo próprio app;
-- guarda um único arquivo, "Aniquimator - backup.sqlite", marcado com `appProperties`;
+- guarda dois arquivos, "Aniquimator - backup.sqlite" e "Aniquimator - para o Fultimator.zip", marcados com `appProperties`. Se o segundo falhar, o backup continua valendo;
 - o token de acesso fica no `sessionStorage`;
 - o envio vai direto do navegador ao Google, sem passar pela API.
+
+**Para o Fultimator:** um JSON por personagem e NPC, no formato que o projeto de origem importa (`src/utility/validateJson.js` de lá, conferido em 12/2026). Só os campos que ele conhece vão. `pronouns` vai vazio, porque é obrigatório; os aumentos de atributo viram verdadeiro ou falso; as classes e habilidades que só existem aqui vão com o texto em português; itens, medidas e Poder Zero viram anotação; cada fase de NPC vira uma ficha. O Firestore recusa lista dentro de lista e documento de 1 MB: a lista de dentro vira objeto, e a imagem embutida sai se não couber. Não serve para restaurar o Aniquimator.
 
 ## Do modo sem conta para a conta
 

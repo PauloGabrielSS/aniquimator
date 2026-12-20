@@ -74,6 +74,7 @@ export default function DriveBackupDialog({ open, onOpenChange }: { open: boolea
     run("save", async () => {
       const last = await saveToDrive();
       toast.success(`Backup salvo no Drive${last.count != null ? ` (${last.count} ficha(s))` : ""}`);
+      if (!last.planB) toast("O backup foi salvo, mas a cópia para o Fultimator não. Ela é enviada no próximo.");
       setRemote(await getRemoteBackup());
     });
 
@@ -117,7 +118,7 @@ export default function DriveBackupDialog({ open, onOpenChange }: { open: boolea
             {st.connected && st.email && <p className="text-center text-xs text-muted-foreground">Conta: {st.email}</p>}
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="mt-px size-3.5 shrink-0 text-primary" />
-              O Aniquimator só consegue ver o arquivo de backup que ele mesmo cria. O resto do seu Drive continua privado.
+              O Aniquimator só consegue ver os arquivos que ele mesmo cria. O resto do seu Drive continua privado.
             </p>
           </div>
         ) : (
@@ -152,6 +153,9 @@ export default function DriveBackupDialog({ open, onOpenChange }: { open: boolea
                   : remote
                     ? `Último: ${when(remote.modifiedTime)} · ${kb(remote.size)}`
                     : "Nenhum backup ainda."}
+              </p>
+              <p className="mb-0 mt-1.5 text-xs text-muted-foreground">
+                Vai junto o arquivo <b>Aniquimator - para o Fultimator.zip</b>, com as fichas prontas para importar lá se o Aniquimator sair do ar.
               </p>
             </div>
 

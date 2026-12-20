@@ -17,8 +17,8 @@ const getSQL = () => {
   return sqlPromise;
 };
 
-function downloadBytes(bytes, filename) {
-  const blob = new Blob([bytes], { type: "application/x-sqlite3" });
+function downloadBytes(bytes, filename, type = "application/x-sqlite3") {
+  const blob = new Blob([bytes], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -71,14 +71,24 @@ async function sqliteToDocs(bytes) {
   }
 }
 
-/** Monta o arquivo de backup (sem baixar). count = nº de fichas (só na nuvem). */
+/** Monta o arquivo de backup (sem baixar). count = nº de fichas (só na nuvem); docs = os documentos dele. */
 export async function buildBackup() {
   if (CLOUD) {
     const docs = await cloud.exportMine();
-    return { bytes: await docsToSqlite(docs), count: docs.length };
+    return { bytes: await docsToSqlite(docs), count: docs.length, docs };
   }
   await local.flush();
-  return { bytes: await local.exportDatabase(), count: null };
+  const bytes = await local.exportDatabase();
+  return { bytes, count: null, docs: await sqliteToDocs(bytes) };
+}
+
+/** Baixa um .zip com as fichas no formato do Fultimator. Sem ficha, não baixa nada. */
+export async function exportFultimator() {
+  const { docs } = await buildBackup();
+  const { buildFultimatorZip } = await import("@/lib/fultimator");
+  const zip = await buildFultimatorZip(docs);
+  if (zip.players || zip.npcs) downloadBytes(zip.bytes, `aniquimator-para-fultimator-${new Date().toISOString().slice(0, 10)}.zip`, "application/zip");
+  return zip;
 }
 
 export async function exportBackup() {

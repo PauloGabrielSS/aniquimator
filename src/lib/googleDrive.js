@@ -2,8 +2,9 @@
 //
 // - Usa o login do Google só para dar permissão ao Drive (escopo drive.file:
 //   o app só enxerga os arquivos que ele mesmo criou, nada mais do Drive).
-// - Guarda um único arquivo "Aniquimator - backup.sqlite" na raiz do Drive,
-//   marcado com appProperties para ser encontrado em qualquer aparelho.
+// - Guarda dois arquivos na raiz do Drive, marcados com appProperties para serem
+//   encontrados em qualquer aparelho: o backup (.sqlite) e as mesmas fichas no
+//   formato do Fultimator (.zip), para jogar se o Aniquimator sair do ar.
 // - Não passa pelo nosso servidor e não usa armazenamento pago.
 
 import { buildBackup } from "@local-db/backup";
@@ -12,8 +13,8 @@ export const DRIVE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").tri
 export const DRIVE_AVAILABLE = !!DRIVE_CLIENT_ID;
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
-const FILE_NAME = "Aniquimator - backup.sqlite";
-const MARK = "appProperties has { key='aniquimator' and value='backup' } and trashed = false";
+const BACKUP = { mark: "backup", name: "Aniquimator - backup.sqlite", mimeType: "application/x-sqlite3", description: "Backup das fichas do Aniquimator" };
+const PLAN_B = { mark: "fultimator", name: "Aniquimator - para o Fultimator.zip", mimeType: "application/zip", description: "Fichas do Aniquimator no formato do Fultimator. Leia o LEIA-ME.txt" };
 const LS = {
   connected: "aniquimator.drive.connected",
   auto: "aniquimator.drive.auto",
@@ -152,8 +153,8 @@ async function fetchEmail() {
   }
 }
 
-async function findBackupFile() {
-  const q = encodeURIComponent(MARK);
+async function findFile(kind) {
+  const q = encodeURIComponent(`appProperties has { key='aniquimator' and value='${kind.mark}' } and trashed = false`);
   const res = await api(`/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&pageSize=1&fields=files(id,name,modifiedTime,size)`);
   const { files } = await res.json();
   return files?.[0] || null;
@@ -161,42 +162,55 @@ async function findBackupFile() {
 
 /** Info do backup que está no Drive (ou null). */
 export async function getRemoteBackup() {
-  return findBackupFile();
+  return findFile(BACKUP);
 }
 
-/** Envia o backup atual para o Drive (cria ou substitui o arquivo). */
-export async function saveToDrive() {
-  const { bytes, count } = await buildBackup();
-  const existing = await findBackupFile();
-  const meta = existing
-    ? { name: FILE_NAME }
-    : { name: FILE_NAME, mimeType: "application/x-sqlite3", appProperties: { aniquimator: "backup" }, description: "Backup das fichas do Aniquimator" };
+/** Cria ou substitui um dos nossos arquivos no Drive. */
+async function upload(kind, bytes) {
+  const existing = await findFile(kind);
+  const { mark, name, mimeType, description } = kind;
+  const meta = existing ? { name } : { name, mimeType, appProperties: { aniquimator: mark }, description };
   const boundary = "aniq" + Math.random().toString(36).slice(2);
   const body = new Blob([
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
-    `--${boundary}\r\nContent-Type: application/x-sqlite3\r\n\r\n`,
+    `--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`,
     bytes,
     `\r\n--${boundary}--`,
   ]);
-  const path = existing
-    ? `/upload/drive/v3/files/${existing.id}?uploadType=multipart&fields=id,modifiedTime,size`
-    : `/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime,size`;
-  const res = await api(path, {
+  const res = await api(`/upload/drive/v3/files${existing ? `/${existing.id}` : ""}?uploadType=multipart&fields=id,modifiedTime,size`, {
     method: existing ? "PATCH" : "POST",
     headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
     body,
   });
-  const file = await res.json();
-  const last = { at: file.modifiedTime || new Date().toISOString(), size: Number(file.size) || bytes.length, count };
+  return res.json();
+}
+
+/**
+ * Envia o backup atual e a cópia para o Fultimator. A cópia é um extra: se ela
+ * falhar, o backup continua valendo e `planB` volta falso. `made` evita montar de novo.
+ */
+export async function saveToDrive(made) {
+  const { bytes, count, docs } = made || (await buildBackup());
+  const file = await upload(BACKUP, bytes);
+  let planB = false;
+  try {
+    const { buildFultimatorZip } = await import("./fultimator");
+    const zip = await buildFultimatorZip(docs);
+    if (zip.players || zip.npcs) await upload(PLAN_B, zip.bytes);
+    planB = true;
+  } catch {
+    /* tenta de novo no próximo backup */
+  }
+  const last = { at: file.modifiedTime || new Date().toISOString(), size: Number(file.size) || bytes.length, count, planB };
   write(LS.last, JSON.stringify(last));
-  lastSignature = signature(bytes);
+  lastSignature = planB ? signature(bytes) : null;
   emit();
   return last;
 }
 
 /** Baixa o backup do Drive (bytes do arquivo .sqlite). */
 export async function loadFromDrive() {
-  const file = await findBackupFile();
+  const file = await findFile(BACKUP);
   if (!file) throw new Error("Ainda não há backup no seu Google Drive.");
   const res = await api(`/drive/v3/files/${file.id}?alt=media`);
   return { bytes: new Uint8Array(await res.arrayBuffer()), file };
@@ -238,9 +252,8 @@ async function autoTick() {
   if (!st.available || !st.connected || !st.auto || !st.authorized || running) return;
   running = true;
   try {
-    const { bytes } = await buildBackup();
-    const sig = signature(bytes);
-    if (sig !== lastSignature) await saveToDrive();
+    const made = await buildBackup();
+    if (signature(made.bytes) !== lastSignature) await saveToDrive(made);
   } catch {
     /* tenta de novo na próxima vez */
   } finally {

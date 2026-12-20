@@ -6,11 +6,13 @@ import {
   UserPen,
   LogOut,
   LogIn,
+  FileArchive,
   HardDrive,
   MonitorDown,
   Settings2,
 } from "lucide-react";
 import DriveBackupDialog from "./DriveBackupDialog";
+import FultimatorDialog from "./FultimatorDialog";
 import ProfileDialog from "./ProfileDialog";
 import { syncProfile } from "@local-db/profile";
 import { startPresence } from "@local-db/presence";
@@ -56,6 +58,7 @@ export default function AccountMenu() {
   const [nameOpen, setNameOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [driveOpen, setDriveOpen] = React.useState(false);
+  const [planBOpen, setPlanBOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
     try {
@@ -147,6 +150,9 @@ export default function AccountMenu() {
           <DropdownMenuItem onSelect={handleExport}>
             <Download /> Exportar backup
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setPlanBOpen(true)}>
+            <FileArchive /> Baixar para o Fultimator
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => pick("merge")}>
             <Merge /> {CLOUD ? "Importar backup" : "Mesclar backup"}
           </DropdownMenuItem>
@@ -204,6 +210,7 @@ export default function AccountMenu() {
           }}
         />
       )}
+      <FultimatorDialog open={planBOpen} onOpenChange={setPlanBOpen} />
       <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
       {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} />}
     </>

@@ -17,6 +17,7 @@ O auto-save funciona assim:
 
 O menu ☰ tem:
 - **Exportar backup**: arquivo `.sqlite` com as suas fichas.
+- **Baixar para o Fultimator**: `.zip` com personagens e NPCs em JSON, para importar no Fultimator se o Aniquimator sair do ar.
 - **Importar backup**: envia as fichas de um `.sqlite` para a nuvem. Serve também para subir o que foi criado no modo local.
 - **Sair**.
 
