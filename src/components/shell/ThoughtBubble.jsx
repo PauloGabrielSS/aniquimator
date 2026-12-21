@@ -9,14 +9,15 @@ import { MOODS, moodOf } from "@/libs/moods";
 const EmojiGrid = lazy(() => import("./EmojiGrid"));
 
 /**
- * Balão de pensamento com a emoção, para pôr sobre o canto de um retrato
- * (o pai precisa de `relative`). `size`: "xs" na barra rápida da ficha, "sm" na mesa e na galeria, "md" maior.
+ * Balão de pensamento com a emoção (emoji e o nome em letra pequena), acima do retrato:
+ * só o canto de baixo e as bolinhas encostam na foto. O pai precisa de `relative`.
+ * `size`: "xs" (barra rápida da ficha: só o emoji, no canto), "sm" (mesa, galeria e NPC).
+ * Flutua de leve (aq-bubble em tailwind.css), parado com menos animação.
  */
 export function ThoughtBubble({ mood, size = "sm", className }) {
   const reduce = useReducedMotion();
   const m = moodOf(mood);
   if (!m) return null;
-  const big = size === "md";
   const tiny = size === "xs";
   return (
     <motion.span
@@ -28,14 +29,23 @@ export function ThoughtBubble({ mood, size = "sm", className }) {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 420, damping: 22 }}
       data-slot="thought-bubble"
-      className={cn("pointer-events-auto absolute z-20 select-none", big ? "-right-3 -top-4" : tiny ? "-right-3 -top-3" : "-right-3.5 -top-3.5", className)}
+      className={cn("pointer-events-auto absolute z-20 select-none", tiny ? "-right-3 -top-3" : "bottom-[calc(100%-4px)] left-[55%]", className)}
     >
-      <span className={cn("relative grid place-items-center rounded-full border bg-card shadow-md", big ? "size-10 text-2xl" : tiny ? "size-5 text-[11px]" : "size-7 text-base")}>
-        <span className="leading-none">{m.emoji}</span>
+      <span className="aq-bubble block">
+        {tiny ? (
+          <span className="grid size-5 place-items-center rounded-full border bg-card text-[11px] shadow-md">
+            <span className="leading-none">{m.emoji}</span>
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 whitespace-nowrap rounded-full border bg-card py-0.5 pl-1 pr-1.5 shadow-md">
+            <span className="text-sm leading-none">{m.emoji}</span>
+            {m.label && <span className="max-w-[7.5rem] truncate text-[10px] font-semibold leading-none text-foreground/80">{m.label}</span>}
+          </span>
+        )}
+        {/* Bolinhas do pensamento, descendo até o retrato */}
+        <span className={cn("aq-bubble-dot absolute rounded-full border bg-card", tiny ? "-bottom-0.5 -left-0.5 size-1.5" : "-bottom-1 left-0.5 size-1.5")} />
+        {!tiny && <span className="aq-bubble-dot absolute -bottom-2 -left-0.5 size-1 rounded-full border bg-card [animation-delay:.4s]" />}
       </span>
-      {/* Bolinhas do pensamento, descendo até o retrato */}
-      <span className={cn("absolute rounded-full border bg-card shadow-sm", big ? "-bottom-1 left-0.5 size-2.5" : tiny ? "-bottom-0.5 -left-0.5 size-1.5" : "-bottom-1 left-0 size-2")} />
-      {!tiny && <span className={cn("absolute rounded-full border bg-card", big ? "-bottom-2.5 -left-1 size-1.5" : "-bottom-2 -left-1 size-1")} />}
     </motion.span>
   );
 }

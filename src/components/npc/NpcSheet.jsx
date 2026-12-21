@@ -273,10 +273,10 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   return (
     <article ref={ref} className={cn("tw @container overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
       {/* Cabeçalho */}
-      <header className="relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
+      <header className={cn("relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3", n.mood && !study && "pt-7")}>
         {n.villain && <VillainAura npc={n} />}
         <div className="relative shrink-0">
-        {!study && <ThoughtBubble mood={n.mood} className="-right-2.5 -top-2" />}
+        {!study && <ThoughtBubble mood={n.mood} />}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
           {n.imgurl ? (
             <button type="button" aria-label={`Ampliar a imagem de ${n.name || "NPC"}`} onClick={() => setZoom(true)} className="absolute inset-0 cursor-zoom-in bg-cover bg-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" style={{ backgroundImage: `url("${n.imgurl}")` }} />

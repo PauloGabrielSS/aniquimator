@@ -773,6 +773,14 @@ html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transit
   .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 }
 
+/* Balão de pensamento da emoção (components/shell/ThoughtBubble): flutua de leve, e as bolinhas piscam. */
+.aq-bubble { animation: aq-bubble-float 3.4s ease-in-out infinite; }
+.aq-bubble-dot { animation: aq-bubble-dot 2.4s ease-in-out infinite; }
+@keyframes aq-bubble-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes aq-bubble-dot { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .aq-bubble, .aq-bubble-dot { animation: none; } }
+html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-bubble, .aq-bubble-dot) { animation: none; }
+
 /* Shine Border do Magic UI: brilho correndo na borda. Com um Arcano fundido (player-edit.jsx põe
    data-arcanum-shine e --arcanum-shine no <html>), todos os cards da ficha ganham a borda. */
 html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) {
