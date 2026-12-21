@@ -31,5 +31,6 @@ export function activeArcanum(player) {
   const cls = (player.classes || []).find((c) => c.name === key.slice(0, cut));
   const spell = cls?.spells?.[Number(key.slice(cut + 1))];
   if (!spell) return null;
-  return { name: spell.name, ...arcanaLook(spell) };
+  const icon = ARCANA_ICONS[spell.name];
+  return { name: spell.name, spell, icon: icon ? { vb: icon.vb, d: icon.d } : null, points: player.arcanum.points, ...arcanaLook(spell) };
 }

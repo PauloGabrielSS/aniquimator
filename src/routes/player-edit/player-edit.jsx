@@ -1,3 +1,4 @@
+import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useEffect, useRef, useState } from "react";
 import { dismissScope, toast } from "@/components/shell/toast";
 import { setSimulating } from "@local-db/simulation";
@@ -272,6 +273,18 @@ export default function PlayerEdit() {
   const hideStats = !!player && !isOwner && !isMaster;
   const viewers = useSheetViewers(params.playerId, !!player?.groups?.length, isMaster && masterEdit && !simulation);
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
+  // Arcano fundido: os cards da ficha ganham o Shine Border na cor dele (tailwind.css, .aq-shine).
+  const arcanumColor = activeArcanum(playerTemp)?.color || "";
+  useEffect(() => {
+    const html = document.documentElement;
+    if (!arcanumColor) return;
+    html.dataset.arcanumShine = "";
+    html.style.setProperty("--arcanum-shine", `${arcanumColor}, color-mix(in oklab, ${arcanumColor} 45%, white), ${arcanumColor}`);
+    return () => {
+      delete html.dataset.arcanumShine;
+      html.style.removeProperty("--arcanum-shine");
+    };
+  }, [arcanumColor]);
   const autoSave = useAutoSave(ref, player, playerTemp, setPlayerTemp, realEdit, simulation);
   const isUpdated = canEdit && autoSave.isUpdated;
   const clocksBefore = useRef(null);

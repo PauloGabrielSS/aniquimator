@@ -1,4 +1,3 @@
-import { ShineBorder } from "@/components/ui/shine-border";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -321,6 +320,22 @@ const AFF_CLS = {
 };
 const AFF_ORDER = ["vu", "ab", "im", "rs"];
 
+/** O Arcano fundido como item de status, com o ícone e a cor dele; ou null. */
+export function arcanumStatusItem(player) {
+  const a = activeArcanum(player);
+  if (!a) return null;
+  const Icon = a.icon ? (props) => <svg viewBox={a.icon.vb} fill="currentColor" aria-hidden="true" {...props}><path d={a.icon.d} /></svg> : Sparkles;
+  return {
+    key: "arcanum",
+    icon: Icon,
+    label: a.name,
+    hint: "Arcano fundido",
+    cls: "",
+    style: { color: a.color, borderColor: `color-mix(in oklab, ${a.color} 45%, transparent)`, background: `color-mix(in oklab, ${a.color} 13%, transparent)` },
+    raw: { type: "arcanum", data: { ...a.spell, points: a.points } },
+  };
+}
+
 /** Afinidades de dano da ficha como itens de status (ícone do tipo + sigla). */
 export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.label || x) {
   return Object.entries(player?.affinities || {})
@@ -361,6 +376,7 @@ export function selfStatusItems(list) {
 export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid }) {
   const [openKey, setOpenKey] = useState(null);
   const boosts = activeBoosts(statuses);
+  const arcanum = arcanumStatusItem(player);
   const items = [
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } })),
@@ -374,6 +390,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
         ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
         : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
     })),
+    ...(arcanum ? [arcanum] : []),
     ...selfItems,
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
     ...affinities,
@@ -633,15 +650,12 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     ["Origem", info.origin],
   ];
 
-  const arcanumLook = activeArcanum(player);
-  const arcanumShine = arcanumLook && [arcanumLook.color, `color-mix(in oklab, ${arcanumLook.color} 45%, white)`, arcanumLook.color];
   return (
     <section
       data-slot="character-overview"
-      data-arcanum={arcanumLook?.name || undefined}
+     
       className="tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground"
     >
-      {arcanumShine && <ShineBorder shineColor={arcanumShine} borderWidth={2} duration={10} />}
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">

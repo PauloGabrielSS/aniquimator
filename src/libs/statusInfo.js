@@ -36,6 +36,19 @@ function attrRows(shorts, player) {
 /** { kind, rows: [[rótulo, valor]], text, end } */
 export function statusInfo(raw, player) {
   const { type, data = {} } = raw || {};
+  if (type === "arcanum") {
+    const parts = [
+      data.mergeDesc && `**Fundir:** ${data.mergeDesc}`,
+      data.pulseDesc && `**Pulsar:** ${data.pulseDesc}`,
+      data.dismissDesc && `**Dispensar:** ${data.dismissDesc}`,
+    ].filter(Boolean);
+    return {
+      kind: "Arcano fundido",
+      rows: [["Domínios", data.domain], ["Pontos de Arcano", data.points != null ? String(data.points) : ""]],
+      text: parts.join("\n\n"),
+      end: "Acaba quando você o dispensa (no card do Arcano) ou quando a cena termina.",
+    };
+  }
   if (type === "crisis") {
     const hp = player?.stats?.hp || {};
     const limit = Math.floor((hp.max || 0) / 2);

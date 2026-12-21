@@ -773,22 +773,37 @@ html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transit
   .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 }
 
-/* Shine Border do Magic UI (components/ui/shine-border): brilho correndo na borda, ex.: Arcano fundido na ficha. */
-.aq-shine {
-  padding: var(--border-width, 1px);
+/* Shine Border do Magic UI: brilho correndo na borda. Com um Arcano fundido (player-edit.jsx põe
+   data-arcanum-shine e --arcanum-shine no <html>), todos os cards da ficha ganham a borda. */
+html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) {
+  position: relative;
+}
+html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  --border-width: 2px;
+  --duration: 10s;
+  background-image: radial-gradient(transparent, transparent, var(--arcanum-shine), transparent, transparent);
+  padding: var(--border-width);
   background-size: 300% 300%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: aq-shine var(--duration, 14s) linear infinite;
+  animation: aq-shine var(--duration) linear infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  html[data-arcanum-shine] :is(section[data-slot])::after { animation: none; }
+}
+html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot])::after { animation: none; }
 @keyframes aq-shine {
   0% { background-position: 0% 0%; }
   50% { background-position: 100% 100%; }
   100% { background-position: 0% 0%; }
 }
-@media (prefers-reduced-motion: reduce) { .aq-shine { animation: none; } }
-html[data-motion="off"] .aq-shine, html[data-motion="soft"] .aq-shine { animation: none; }
 
 /* ---------- Liquid Button (components/ui/liquid-button) ---------- */
 .aq-liquid {

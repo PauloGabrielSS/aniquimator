@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Boxes, Droplet, Eye, EyeOff, Heart, HeartCrack, Spa
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
-import { CONDITION_ICON, affinityStatusItems } from "./CharacterOverview";
+import { CONDITION_ICON, affinityStatusItems, arcanumStatusItem } from "./CharacterOverview";
 import StatusDialog from "./StatusDialog";
 import { useTranslate } from "../../../translation/translate";
 import { SELF_KIND, selfStatusList } from "../../../libs/selfEffects";
@@ -46,6 +46,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
     ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500", raw: { type: "crisis" } }] : []),
     ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500", raw: { type: "condition", data: c } })),
     ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? ArrowUp : ArrowDown, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500", raw: { type: "boost", data: b } })),
+    ...[arcanumStatusItem(player)].filter(Boolean).map((a) => ({ ...a, style: { color: a.style.color } })),
     ...selfStatusList(player, t).map((e) => ({ key: e.key, raw: { type: "self", data: e }, icon: e.icon || (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
     ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500", raw: { type: "group", data: e } })),
     ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
