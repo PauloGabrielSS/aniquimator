@@ -291,10 +291,11 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
     <Dialog open={!!roll} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{who ? `${who}: teste` : "Teste"} de {title}</DialogTitle>
+          <DialogTitle>{roll?.label ? (who ? `${who}: ${roll.label}` : roll.label) : <>{who ? `${who}: teste` : "Teste"} de {title}</>}</DialogTitle>
           <DialogDescription>
             {roll
-              ? roll.dice.map((d) => `d${d.size}`).join(" + ") +
+              ? (roll.label ? `${title}: ` : "") +
+                roll.dice.map((d) => `d${d.size}`).join(" + ") +
                 (roll.mod ? ` ${fmtMod(roll.mod)}` : "") +
                 (roll.bonds?.length ? ` + Laço ${bondsTotal(roll.bonds)}` : "")
               : ""}

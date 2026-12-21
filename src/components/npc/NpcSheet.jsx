@@ -3,14 +3,14 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crown, Gem, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
+import { ChevronDown, Crown, Dices, Gem, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDefenses, npcDie, villainUltima } from "../../libs/combat";
+import { npcDefenses, npcDie, spellDamage, villainUltima } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
 import { CONDITIONS } from "../../libs/playerDerived";
 import CondIcon from "../player/playerSheet/CondIcon";
@@ -143,6 +143,22 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
   const [inDialog, setInDialog] = useState(null);
   const test = useNpcTest(n, inDialog);
+  // Botão de rolar um ataque ou uma magia (o resultado mostra o dano com o RA).
+  const RollIt = ({ label, a1, a2, mod, vs, damage }) =>
+    onPick || !SHORT[a1] || !SHORT[a2] ? null : (
+      <button
+        type="button"
+        onClick={(e) => {
+          setInDialog(e.currentTarget.closest("[role=dialog]"));
+          test.rollAction({ label, a1: SHORT[a1], a2: SHORT[a2], mod, vs, damage });
+        }}
+        title={`Rolar ${label}`}
+        aria-label={`Rolar ${label}`}
+        className="mr-1.5 inline-flex size-6 translate-y-[3px] items-center justify-center rounded-md border bg-background text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+      >
+        <Dices className="size-3.5" />
+      </button>
+    );
   if (!onPick && Object.keys(test.dice).length) n.combatStats = { ...n.combatStats, dice: test.dice };
   const hp = maxHp ?? safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
@@ -293,6 +309,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
               <Section icon={Sword} title="Ataques" count={(n.attacks?.length || 0) + (n.weaponattacks?.length || 0)}>
                 {(n.attacks || []).map((a, i) => (
                   <li key={`a${i}`} className="text-sm">
+                    <RollIt label={a.name || "Ataque"} a1={a.attr1} a2={a.attr2} mod={safe(() => calcPrecision(a, n)) || 0} vs="DEF" damage={a.type === "nodmg" ? null : (ra) => ({ damage: ra + (safe(() => calcDamage(a, n)) || 0), type: a.type })} />
                     <span className="mr-1">{a.range === "distance" ? "🏹" : "⚔️"}</span>
                     <b>{a.name || "Ataque"}</b>{" "}
                     <span className="text-muted-foreground">
@@ -314,6 +331,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 ))}
                 {(n.weaponattacks || []).map((a, i) => (
                   <li key={`w${i}`} className="text-sm">
+                    <RollIt label={a.name || a.weapon?.name || "Ataque"} a1={a.weapon?.att1} a2={a.weapon?.att2} mod={safe(() => calcPrecision(a, n)) || 0} vs="DEF" damage={(a.type || a.weapon?.type) === "nodmg" ? null : (ra) => ({ damage: ra + (safe(() => calcDamage(a, n)) || 0), type: a.type || a.weapon?.type })} />
                     <span className="mr-1">{a.weapon?.range === "distance" ? "🏹" : "🗡️"}</span>
                     <b>{a.name || a.weapon?.name}</b>
                     {a.weapon?.name && <span className="text-muted-foreground"> ({[a.weapon.name, hands(a.weapon), a.weapon.martial && "marcial"].filter(Boolean).join(", ")})</span>}{" "}
@@ -335,6 +353,24 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
               <Section icon={Wand2} title="Magias" count={n.spells.length}>
                 {n.spells.map((s, i) => (
                   <li key={i} className="text-sm">
+                    {s.type === "offensive" && (
+                      <RollIt
+                        label={s.name || "Magia"}
+                        a1={s.attr1}
+                        a2={s.attr2}
+                        mod={safe(() => calcMagic(n)) || 0}
+                        vs="DEF M"
+                        damage={
+                          s.damagetype === "nodmg"
+                            ? null
+                            : (ra) => {
+                                if (s.damage != null && s.damage !== "") return { damage: ra + Number(s.damage), type: s.damagetype || "physical" };
+                                const d = spellDamage(s.effect, ra);
+                                return { ...d, type: d.type || (d.damage != null ? s.damagetype : null) };
+                              }
+                        }
+                      />
+                    )}
                     <b>{s.name || "Magia"}</b> {s.type === "offensive" && <span title="Ofensiva">⚡</span>}{" "}
                     <span className="text-muted-foreground">
                       {s.type === "offensive" && (
