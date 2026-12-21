@@ -58,6 +58,19 @@ export function turnCount(rank) {
   return m ? Number(m[1]) : 1;
 }
 
+/** O que a patente muda no NPC, em poucas palavras (as contas ficam em npcs.js). */
+export function rankSummary(rank) {
+  if (rank === "elite") return "2 turnos · PV ×2 · Inic +2 · vale por 2 soldados";
+  const m = String(rank || "").match(/^champion(\d)/);
+  if (m) {
+    const n = Number(m[1]);
+    return `${n} ${n === 1 ? "turno" : "turnos"}${n > 1 ? ` · PV ×${n}` : ""} · PM ×2 · Inic +${n} · vale por ${n} ${n === 1 ? "soldado" : "soldados"}`;
+  }
+  if (rank === "companion") return "Companheiro Fiel: PV pelo nível da habilidade e do dono";
+  if (rank === "groupvehicle") return "Veículo do grupo: 1 turno";
+  return "1 turno · sem multiplicadores";
+}
+
 /** Pontos Ultima de um vilão ao entrar em cena. */
 export const villainUltima = (villain) => ({ minor: 5, major: 10, supreme: 15 })[villain] ?? null;
 

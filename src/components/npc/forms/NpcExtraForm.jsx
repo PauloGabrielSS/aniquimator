@@ -9,6 +9,17 @@ import { Field, NativeSelect, Stepper, SubCard } from "./NpcBasicsForm";
 const DEFENSES = [[0, 0], [1, 2], [2, 1], [3, 3], [2, 4], [4, 2]];
 const FREE = { Construct: ["poisoned"], Elemental: ["poisoned"], Undead: ["poisoned"], Plant: ["dazed", "shaken", "enraged"] };
 
+/** O que a armadura ou o escudo muda no NPC, em poucas palavras ("DEF +2 · DEF M +1"). */
+function gearBonus(item) {
+  if (!item) return "";
+  const parts = [];
+  if (Number(item.def) > 0) parts.push(`DEF ${item.def} fixa (no lugar do dado de DES)`);
+  if (Number(item.defbonus)) parts.push(`DEF +${item.defbonus}`);
+  if (Number(item.mdefbonus)) parts.push(`DEF M +${item.mdefbonus}`);
+  if (Number(item.init)) parts.push(`Iniciativa ${item.init > 0 ? "+" : ""}${item.init}`);
+  return parts.join(" · ");
+}
+
 /** Defesas, equipamento, bônus e imunidades a condições do NPC. */
 export default function NpcExtraForm({ npc, setNpc }) {
   const extra = npc.extra || {};
@@ -23,6 +34,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
         {npc[key]?.name && !list.some((x) => x.name === npc[key].name) && <option value={npc[key].name}>{npc[key].name}</option>}
         {list.map((x) => <option key={x.name} value={x.name}>{x.name}{x.martial ? " (marcial)" : ""}</option>)}
       </NativeSelect>
+      {!fixed && gearBonus(npc[key]) && <p className="m-0 text-[11px] leading-tight text-muted-foreground">{gearBonus(npc[key])}</p>}
     </Field>
   );
   return (

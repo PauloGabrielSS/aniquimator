@@ -292,7 +292,17 @@ export default function NpcEdit() {
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
-              <NpcInPlay npc={shown} encounters={encounters} ref={prettyRef} />
+              <NpcInPlay
+                npc={shown}
+                encounters={encounters}
+                ref={prettyRef}
+                onAffinity={user && user.uid === npc.uid ? (type, value) => setShown((p) => {
+                  const next = { ...(p.affinities || {}) };
+                  if (!value) delete next[type];
+                  else next[type] = value;
+                  return { ...p, affinities: next };
+                }) : undefined}
+              />
               <NpcGroupEffects npcId={npc.id} />
             </div>
             <aside className="space-y-3 lg:sticky lg:top-20">

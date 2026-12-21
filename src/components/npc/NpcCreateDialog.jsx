@@ -1,3 +1,4 @@
+import { rankSummary } from "../../libs/combat";
 import React, { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Check, Crown, LoaderCircle, Sparkles, Swords } from "lucide-react";
@@ -280,11 +281,12 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
               </div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {RANKS.map((r) => (
-                  <Chip key={r.id} on={rank === r.id} onClick={() => (setRank(r.id), r.id === "companion" && setLvl(5))} className="text-left" title={r.hint}>
+                  <Chip key={r.id} on={rank === r.id} onClick={() => (setRank(r.id), r.id === "companion" && setLvl(5))} className="text-left" title={`${r.hint}: ${rankSummary(r.id)}`}>
                     {t(r.label)}
                   </Chip>
                 ))}
               </div>
+              <p className="text-[11px] font-medium text-foreground/80">{rankSummary(rank)}</p>
               <p className="text-[11px] text-muted-foreground">
                 Campeão (N): use o número de personagens jogadores que ele enfrenta. O companheiro do Andarilho é sempre de nível 5. Veículos ficam no editor.
               </p>

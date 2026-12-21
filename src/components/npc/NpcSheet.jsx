@@ -1,3 +1,4 @@
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -136,10 +137,100 @@ function Section({ icon: Icon, title, count, children }) {
  * Tocar nos dados dos atributos monta um teste. No combate, quem cuida dele é o
  * painel: `pick` traz os atributos escolhidos e `onPick` recebe o toque.
  */
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp }) {
+/** Ícone de afinidade que, no editor, abre a escolha (nenhuma, VU, RS, IM, AB). */
+function AffinityPicker({ d, a, value, cls, inner, onPick, t }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" title={`${t(d)}${a ? `: ${a[2]}` : ""} (mudar)`} aria-label={`Afinidade a ${t(d)}: ${a ? a[2] : "nenhuma"}. Mudar`} className={cn(cls, "outline-none transition-opacity hover:opacity-100 hover:ring-1 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring")}>
+          {inner}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw w-auto p-2">
+        <p className="mb-1.5 flex items-center gap-1 px-0.5 text-[11px] font-semibold text-muted-foreground"><TypeIcon type={d} /> Afinidade a {t(d)}</p>
+        <div className="flex gap-1">
+          {[["", "—", "", "Nenhuma"], ...Object.entries(AFF).map(([k, [s, c, l]]) => [k, s, c, l])].map(([k, s, c, l]) => (
+            <button
+              key={k || "none"}
+              type="button"
+              onClick={() => {
+                onPick(k);
+                setOpen(false);
+              }}
+              aria-pressed={value === k}
+              title={l}
+              className={cn("flex min-w-11 flex-col items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-semibold", value === k ? "border-primary bg-primary/10" : "hover:bg-muted")}
+            >
+              <span className={cn("rounded px-1 text-[11px] font-bold", c || "text-muted-foreground")}>{s}</span>
+              {l}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Como cada número da ficha foi calculado (resumo das regras de criação de NPC do Livro Básico). */
+function statBreakdown(n, key, value) {
+  const a = n.attributes || {};
+  const ex = n.extra || {};
+  const lvl = Number(n.lvl) || 0;
+  const rows = [];
+  let note = "";
+  const times = (base) => (base > 0 && value && value !== base ? Math.round((value / base) * 10) / 10 : 1);
+  if (key === "PV") {
+    rows.push(["2 × nível", 2 * lvl], ["5 × dado de VIG (d" + a.might + ")", 5 * (a.might || 0)]);
+    if (Number(ex.hp)) rows.push(["PV extras", Number(ex.hp)]);
+    const base = rows.reduce((s, r) => s + r[1], 0);
+    const m = times(base);
+    if (m !== 1) rows.push([`Patente: × ${m}`, value - base]);
+    note = `Em Crise com ${Math.floor(value / 2)} PV ou menos. Elites têm o dobro de PV; campeões multiplicam pelo número de personagens que enfrentam.`;
+  } else if (key === "PM") {
+    rows.push(["Nível", lvl], ["5 × dado de VON (d" + a.will + ")", 5 * (a.will || 0)]);
+    if (Number(ex.mp)) rows.push(["PM extras", Number(ex.mp)]);
+    const base = rows.reduce((s, r) => s + r[1], 0);
+    if (value !== base) rows.push(["Patente: campeão × 2", value - base]);
+    note = "Gastos com magias e algumas ações. Campeões têm o dobro de PM.";
+  } else if (key === "INIC") {
+    rows.push([`(d${a.dexterity} DES + d${a.insight} AST) ÷ 2`, ((a.dexterity || 0) + (a.insight || 0)) / 2]);
+    if (Number(ex.extrainit)) rows.push(["Iniciativa extra", Number(ex.extrainit)]);
+    if (ex.init) rows.push(["Bônus de habilidade", 4]);
+    if (Number(n.armor?.init)) rows.push([`Armadura (${n.armor.name})`, Number(n.armor.init)]);
+    const sum = rows.reduce((s, r) => s + r[1], 0);
+    if (value !== sum) rows.push(["Patente", value - sum]);
+    note = "Na rodada, a ordem dos lados vem do teste de Iniciativa dos personagens contra a soma dos NPCs.";
+  } else if (key === "DEF") {
+    if (ex.defOverride) rows.push(["Valor fixado no editor", value]);
+    else {
+      if (n.armor?.def > 0) rows.push([`Armadura (${n.armor.name}), no lugar do dado de DES`, n.armor.def]);
+      else rows.push([`Dado de DES (d${npcDie(n, "dexterity")})`, npcDie(n, "dexterity")]);
+      if (n.armor?.defbonus) rows.push([`Armadura (${n.armor.name})`, n.armor.defbonus]);
+      if (n.shield?.defbonus) rows.push([`Escudo (${n.shield.name})`, n.shield.defbonus]);
+      if (Number(ex.def)) rows.push(["Bônus de defesa", Number(ex.def)]);
+    }
+    note = "Ataques comuns acertam com resultado igual ou maior que a Defesa.";
+  } else if (key === "DEF M") {
+    if (ex.mDefOverride) rows.push(["Valor fixado no editor", value]);
+    else {
+      rows.push([`Dado de AST (d${npcDie(n, "insight")})`, npcDie(n, "insight")]);
+      if (n.armor?.mdefbonus) rows.push([`Armadura (${n.armor.name})`, n.armor.mdefbonus]);
+      if (n.shield?.mdefbonus) rows.push([`Escudo (${n.shield.name})`, n.shield.mdefbonus]);
+      if (Number(ex.mDef)) rows.push(["Bônus de defesa", Number(ex.mDef)]);
+    }
+    note = "Magias ofensivas acertam com resultado igual ou maior que a Defesa Mágica.";
+  }
+  return { rows, note };
+}
+
+const STAT_TITLE = { PV: "Pontos de Vida", PM: "Pontos de Mente", INIC: "Iniciativa", DEF: "Defesa", "DEF M": "Defesa Mágica" };
+
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
+  const [statInfo, setStatInfo] = useState(null); // [sigla, valor]
   const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
   const [inDialog, setInDialog] = useState(null);
   const test = useNpcTest(n, inDialog);
@@ -248,12 +339,12 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           ["DEF", def, Shield, ""],
           ["DEF M", mdef, Sparkles, ""],
         ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
-          <div key={k} className={cn("bg-card px-1 py-1.5", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
+          <button type="button" key={k} onClick={() => typeof v === "number" && setStatInfo([k, v])} aria-label={`${STAT_TITLE[k]}: ${v}. Ver como é calculado`} className={cn("bg-card px-1 py-1.5 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
             <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
               {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "#e11d48" : "#0284c7"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
             </div>
             <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[10px] font-semibold text-muted-foreground"> · {sub}</span>}</div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -272,16 +363,21 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       {sees(2) && <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
         {DAMAGE.map((d) => {
           const a = AFF[n.affinities?.[d]];
-          return (
-            <span
-              key={d}
-              title={`${t(d)}${a ? `: ${a[2]}` : ""}`}
-              className={cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[10px] font-bold", !a && "opacity-35")}
-            >
+          const chipCls = cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[10px] font-bold", !a && "opacity-35");
+          const inner = (
+            <>
               <TypeIcon type={d} />
               {a && <span className={cn("rounded px-0.5", a[1])}>{a[0]}</span>}
-            </span>
+            </>
           );
+          if (!onAffinity)
+            return (
+              <span key={d} title={`${t(d)}${a ? `: ${a[2]}` : ""}`} className={chipCls}>
+                {inner}
+              </span>
+            );
+          // No editor: tocar no ícone escolhe a afinidade daquele tipo.
+          return <AffinityPicker key={d} d={d} a={a} value={n.affinities?.[d] || ""} cls={chipCls} inner={inner} onPick={(k) => onAffinity(d, k)} t={t} />;
         })}
         {immune.length > 0 && (
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -426,6 +522,30 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         </AnimatePresence>
       )}
       {!onPick && test.ui}
+      {statInfo && (() => {
+        const [k, v] = statInfo;
+        const { rows, note } = statBreakdown(n, k, v);
+        return (
+          <Dialog open onOpenChange={(o) => !o && setStatInfo(null)}>
+            <DialogContent className="tw sm:max-w-sm">
+              <DialogHeader>
+                <DialogTitle>{STAT_TITLE[k]} ({k}): {v}</DialogTitle>
+                <DialogDescription>{n.name || "NPC"} · como chega a esse número</DialogDescription>
+              </DialogHeader>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+                {rows.map(([label, x], i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-1.5">
+                    <span className="text-muted-foreground">{label}</span>
+                    <b className="tabular-nums">{i > 0 && x >= 0 ? "+" : ""}{x}</b>
+                  </li>
+                ))}
+                <li className="flex items-center justify-between gap-3 border-t px-3 pt-2 font-semibold"><span>Total</span><span className="tabular-nums">{v}</span></li>
+              </ul>
+              {note && <p className="m-0 text-xs text-muted-foreground">{note}</p>}
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
       {zoom && (
         <Dialog open onOpenChange={setZoom}>
           <DialogContent bottomSheet={false} className="tw w-fit max-w-[94vw] p-3 sm:max-w-3xl">

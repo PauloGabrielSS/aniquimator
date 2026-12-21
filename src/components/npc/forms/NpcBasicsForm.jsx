@@ -1,3 +1,4 @@
+import { rankSummary, turnCount } from "../../../libs/combat";
 import React from "react";
 import { Crown, Minus, Plus, ShieldHalf, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -144,11 +145,12 @@ export default function NpcBasicsForm({ npc, setNpc }) {
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="Patente">
+            <Field label="Patente" hint={rankSummary(rank)}>
               <NativeSelect value={rank} onChange={(v) => set("rank", v)}>
                 {RANKS.map(([id, label]) => (
-                  <option key={id} value={id}>
+                  <option key={id} value={id} title={rankSummary(id)}>
                     {t(label)}
+                    {id === "elite" || id.startsWith("champion") ? ` · ${turnCount(id)} ${turnCount(id) === 1 ? "turno" : "turnos"}` : ""}
                   </option>
                 ))}
               </NativeSelect>

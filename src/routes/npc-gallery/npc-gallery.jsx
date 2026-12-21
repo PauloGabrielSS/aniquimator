@@ -661,23 +661,23 @@ function Npc({ npc, encounters, copyNpc, deleteNpc, shareNpc, collapseGet, editU
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="@container space-y-1.5">
       <NpcInPlay npc={npc} encounters={encounters} ref={ref} compact={!collapse} onToggle={() => setCollapse(!collapse)} />
-      <div className="tw flex flex-wrap items-center gap-1">
-        <Button variant="outline" size="sm" onClick={() => navigate(editUrl)}>
+      <div className="tw flex flex-nowrap items-center gap-0.5">
+        <Button variant="outline" size="xs" className="h-7" onClick={() => navigate(editUrl)}>
           <Pencil /> Editar
         </Button>
-        <Button variant="ghost" size="sm" onClick={copyNpc(npc)}>
+        <Button variant="ghost" size="xs" className="h-7" onClick={copyNpc(npc)}>
           <CopyIcon /> Duplicar
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => shareNpc(npc.id)}>
+        <Button variant="ghost" size="xs" className="h-7" onClick={() => shareNpc(npc.id)}>
           <Share2 /> Link
         </Button>
-        <Button variant="ghost" size="sm" onClick={expandAndDownloadImage}>
+        <Button variant="ghost" size="xs" className="h-7" onClick={expandAndDownloadImage}>
           <DownloadIcon /> Imagem
         </Button>
-        <Button variant="ghost" size="sm" className="ml-auto text-destructive hover:text-destructive" onClick={deleteNpc(npc)}>
-          <Trash2 /> Excluir
+        <Button variant="ghost" size="xs" className="ml-auto h-7 shrink-0 text-destructive hover:text-destructive" title="Excluir" aria-label={`Excluir ${npc.name || "NPC"}`} onClick={deleteNpc(npc)}>
+          <Trash2 /> <span className="hidden @[26rem]:inline">Excluir</span>
         </Button>
       </div>
     </div>
