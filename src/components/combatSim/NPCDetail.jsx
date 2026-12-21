@@ -76,7 +76,10 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
     const magic = calcMagic(npc);
     const roll = rollNpc(npc, a.attr1, a.attr2, magic);
     if (s.logSpellOffensiveRoll) addLog("combat_sim_log_spell_offensive_roll", "--isSpell--", { npcName: name, spellName: a.name, targets, dice1: roll.d1, dice2: roll.d2, extraMagic: magic ? ` + ${magic}` : "", totalHitScore: roll.total, hr: roll.high, effect });
-    const dealt = spellDamage(a.effect, roll.high);
+    // Dano fixo do editor (【RA + N】); sem ele, o dano vem do texto do efeito.
+    const fixed = a.damage != null && a.damage !== "" && a.damagetype !== "nodmg";
+    const found = fixed ? { damage: roll.high + Number(a.damage), type: a.damagetype || "physical" } : spellDamage(a.effect, roll.high);
+    const dealt = { ...found, type: found.type || (found.damage != null && a.damagetype !== "nodmg" ? a.damagetype : null) };
     return finish({ ...roll, vs: "mdef", name: a.name, type: dealt.type || null, damage: dealt.damage ?? null });
   };
   const standard = (a1, a2) => {

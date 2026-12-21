@@ -382,6 +382,7 @@ export function NpcSpellsForm({ npc, setNpc }) {
                   )}
                   {off && s.damagetype !== "nodmg" && (
                     <Chip>
+                      {s.damage != null && s.damage !== "" && <>RA + {s.damage} </>}
                       <TypeIcon type={s.damagetype} /> {t(s.damagetype)}
                     </Chip>
                   )}
@@ -419,6 +420,22 @@ export function NpcSpellsForm({ npc, setNpc }) {
                   <Field label="Tipo de dano">
                     <DamageSelect value={s.damagetype || "physical"} allowNone t={t} onChange={(v) => update(i, { damagetype: v })} />
                   </Field>
+                  {s.damagetype !== "nodmg" && (
+                    <Field label="Dano" hint="【RA + N】. Desligado, o combate procura o dano no texto do efeito." className="sm:col-span-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Switch checked={s.damage != null && s.damage !== ""} onCheckedChange={(v) => update(i, { damage: v ? 15 : null })} aria-label="Dano fixo" />
+                        {s.damage != null && s.damage !== "" ? (
+                          <>
+                            <span className="text-sm font-semibold">【RA +</span>
+                            <Stepper label="dano além do RA" value={Number(s.damage) || 0} min={0} max={99} step={5} onChange={(v) => update(i, { damage: v })} />
+                            <span className="text-sm font-semibold">】</span>
+                          </>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Sem dano fixo</span>
+                        )}
+                      </div>
+                    </Field>
+                  )}
                 </div>
               )}
               <Field label="Efeito" className="mt-2.5">

@@ -1,15 +1,16 @@
+import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crown, Gem, Heart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap, Droplet } from "lucide-react";
+import { ChevronDown, Crown, Gem, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDefenses, npcDie } from "../../libs/combat";
+import { npcDefenses, npcDie, villainUltima } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
 import { CONDITIONS } from "../../libs/playerDerived";
 import CondIcon from "../player/playerSheet/CondIcon";
@@ -148,7 +149,6 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const sees = (level) => !study || study >= level;
   // Defesa total: dado do atributo (com as condições do combate) + bônus; armadura marcial e valor fixo não usam o dado.
   const { def, mdef } = npcDefenses(n);
-  const champion = String(n.rank || "").startsWith("champion");
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);
   const worn = [["Armadura", n.armor], ["Escudo", n.shield]].filter(([, x]) => x?.name && (x.cost > 0 || x.def || x.defbonus || x.mdefbonus));
@@ -166,7 +166,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
     <article ref={ref} className={cn("tw @container overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
       {/* Cabeçalho */}
       <header className="relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
-        {champion && <VillainAura npc={n} />}
+        {n.villain && <VillainAura npc={n} />}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
           {n.imgurl ? (
             <button type="button" aria-label={`Ampliar a imagem de ${n.name || "NPC"}`} onClick={() => setZoom(true)} className="absolute inset-0 cursor-zoom-in bg-cover bg-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" style={{ backgroundImage: `url("${n.imgurl}")` }} />
@@ -187,11 +187,15 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
-            {champion && n.villain && (
+            {n.villain && (
               <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}
+                {villainUltima(n.villain) != null && <span className="ml-1 font-semibold" title="Pontos de Ultima">· {villainUltima(n.villain)} PU</span>}
               </span>
             )}
+            {!study && (n.tags || []).map((tg, i) => (
+              <span key={`tag${i}`} className="rounded-md border px-1.5 py-px text-[10px] font-semibold text-muted-foreground">{tg.name}</span>
+            ))}
             {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{phaseCount(n) > 1 ? `Fase ${(n.phaseAt || 0) + 1} de ${phaseCount(n)}` : `${n.phases} fase${n.phases > 1 ? "s" : ""}`}</span>}
             {n.multipart && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">Multiparte: {n.multipart}</span>}
           </div>
@@ -222,15 +226,15 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           />
         ))}
         {[
-          ["PV", hp, Heart, "text-rose-600 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
-          ["PM", mp, Droplet, "text-sky-600 dark:text-sky-400"],
+          ["PV", hp, "hp", "text-rose-600 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
+          ["PM", mp, "mp", "text-sky-600 dark:text-sky-400"],
           ["INIC", safe(() => calcInit(n)), Zap, ""],
           ["DEF", def, Shield, ""],
           ["DEF M", mdef, Sparkles, ""],
         ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
           <div key={k} className={cn("bg-card px-1 py-1.5", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
             <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
-              <Icon className="size-2.5" /> {k}
+              {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "#e11d48" : "#0284c7"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
             </div>
             <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[10px] font-semibold text-muted-foreground"> · {sub}</span>}</div>
           </div>
@@ -336,6 +340,11 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                       {s.type === "offensive" && (
                         <>
                           ◆ 【{SHORT[s.attr1]} + {SHORT[s.attr2]}】{safe(() => calcMagic(n)) > 0 ? ` +${safe(() => calcMagic(n))}` : ""}{" "}
+                        </>
+                      )}
+                      {s.type === "offensive" && s.damage != null && s.damage !== "" && s.damagetype !== "nodmg" && (
+                        <>
+                          ◆ <b className="text-foreground">RA + {s.damage}</b> <DmgIcon type={s.damagetype || "physical"} /> {t(s.damagetype || "physical")}{" "}
                         </>
                       )}
                       ◆ {s.mp || 0} PM{s.maxTargets ? ` × até ${s.maxTargets}` : ""} ◆ {s.target || "—"} ◆ {s.duration || "—"}

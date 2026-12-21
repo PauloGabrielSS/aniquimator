@@ -173,7 +173,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
       species,
       lvl,
       rank,
-      villain: rank.startsWith("champion") ? villain : "",
+      villain,
       ...(rank === "companion" && { companionlvl: companion?.level || 1, companionpclvl: companion?.pcLevel || 5 }),
       imgurl,
       attributes: dice,
@@ -288,7 +288,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
               <p className="text-[11px] text-muted-foreground">
                 Campeão (N): use o número de personagens jogadores que ele enfrenta. O companheiro do Andarilho é sempre de nível 5. Veículos ficam no editor.
               </p>
-              {rank.startsWith("champion") && (
+              {(
                 <div className="space-y-1.5">
                   <p className="flex items-center gap-1 text-xs font-medium">
                     <Crown className="size-3.5 text-amber-500" /> Vilão
