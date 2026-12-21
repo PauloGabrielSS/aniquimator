@@ -129,6 +129,8 @@
     - **`isOffensive`**: Boolean, Indicates if the spell is offensive.
     - **`attr1`**: String, Primary attribute used by the spell if offensive.
     - **`attr2`**: String, Secondary attribute used by the spell if offensive.
+    - **`crisisMp`**: Integer, optional. MP cost (per target) while the character is in Crisis, instead of `mp` (`src/libs/spellCost.js`).
+    - **`damage`**: Integer, optional. N in 【HR + N】 for offensive spells; without it, damage is read from the description.
     - **`index`**: Integer, Index of the spell in the list.
 
 ### `weapons`

@@ -1,3 +1,4 @@
+import { TypeIcon } from "../stats/types";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
@@ -19,7 +20,7 @@ import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
 import SendToBattle from "../../battle/SendToBattle";
-import { spellDamage } from "../../../libs/combat";
+import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
 import CastFlash, { castKind } from "../spells/CastFlash";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
@@ -73,7 +74,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const [allyIds, setAllyIds] = useState([]);
   const aims = spellTargets(spell, t);
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
-  const cost = (Number(spell.mp) || 0) * (multi ? targets : 1);
+  const { mp: each, reduced } = spellMp(spell, player);
+  const cost = each * (multi ? targets : 1);
   const mp = player.stats?.mp?.current ?? 0;
   const ip = player.stats?.ip?.current ?? 0;
   const lackMp = useMp && mp < cost;
@@ -181,6 +183,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
 
   const a1 = attributes[spell.attr1]?.shortcaps;
   const a2 = attributes[spell.attr2]?.shortcaps;
+  const dealt = result?.kind === "test" ? spellDamageOf(spell, t(spell.description), result.hr) : {};
 
   return (
     <div className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
@@ -195,7 +198,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </div>
         )}
         <span className={cn("text-xs", useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground/60")}>
-          {useMp ? <>Custa <b>{cost} PM</b> (tem {mp})</> : "Sem gastar PM"}
+          {useMp ? <>Custa <b>{cost} PM</b>{reduced ? " (custo em Crise)" : ""} (tem {mp})</> : "Sem gastar PM"}
         </span>
         {spell.isMagisphere && (
           <span className={cn("text-xs", useIp ? "text-[#059669] dark:text-emerald-400" : "text-muted-foreground/60")}>
@@ -235,6 +238,15 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             <span className="text-[10px] font-bold uppercase text-muted-foreground">RA</span>
             <span className="text-2xl font-bold tabular-nums">{result.hr}</span>
           </div>
+          {dealt.damage != null && (
+            <div className="flex flex-col items-center">
+              <span className="text-[10px] font-bold uppercase text-muted-foreground">Dano</span>
+              <span className="flex items-center gap-1 text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
+                {dealt.damage}
+                {dealt.type && <span className="flex scale-75"><TypeIcon type={dealt.type} /></span>}
+              </span>
+            </div>
+          )}
           <RollVerdict key={result.total + "-" + result.d1} crit={result.crit} fumble={result.fumble} className="w-full">
             <OpportunityButton fail={result.fumble} />
           </RollVerdict>
@@ -255,7 +267,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             title: t(spell.name) || "Feitiço",
             vs: "mdef",
             max: multi ? targets : 1,
-            ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...spellDamage(t(spell.description), result.hr) }),
+            ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...dealt }),
           }}
         />
       )}
@@ -496,6 +508,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                       isMagisphere={s.isMagisphere || false}
                       showInPlayerSheet
                       isEditMode={false}
+                      crisis={inCrisis(player)}
                       collapsible
                       action={action}
                       footer={footer}

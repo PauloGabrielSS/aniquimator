@@ -1,3 +1,4 @@
+import { spellMp } from "@/libs/spellCost";
 import React, { useEffect, useMemo, useState } from "react";
 import { spellOwners } from "../../libs/spellCategories";
 import { ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, SkipForward, Target, Wand2, X, Zap } from "lucide-react";
@@ -149,7 +150,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
                   <div className={row}>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold">{t(s.name)}</span>
-                      <span className="block text-xs text-muted-foreground">{s.mp || 0} PM{s.targetDesc ? ` · ${t(s.targetDesc)}` : ""}</span>
+                      <span className="block text-xs text-muted-foreground">{spellMp(s, player).mp} PM{s.targetDesc ? ` · ${t(s.targetDesc)}` : ""}</span>
                     </span>
                     <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} aria-label={`Lançar ${t(s.name)}`} onClick={() => setCasting(casting === s._key ? null : s._key)}>
                       {casting === s._key ? <X /> : <Wand2 />} {casting === s._key ? "Fechar" : "Lançar"}

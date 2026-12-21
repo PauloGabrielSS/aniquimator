@@ -1,3 +1,4 @@
+import { spellMp } from "@/libs/spellCost";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
@@ -493,7 +494,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                     meta={
                       <>
                         <b className="text-sky-700 dark:text-sky-300">
-                          {Number(s.mp) || 0}
+                          {gamble ? Number(s.mp) || 0 : spellMp(s, player).mp}
                           {gamble ? " × D" : (s.maxTargets ?? 1) !== 1 ? " × A" : ""} PM
                         </b>
                         {[!gamble && s.targetDesc && t(s.targetDesc), !gamble && s.duration && t(s.duration)].filter(Boolean).map((x) => ` · ${x}`)}

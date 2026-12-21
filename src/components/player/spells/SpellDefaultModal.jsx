@@ -262,6 +262,17 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
                   <Stepper value={s.maxTargets ?? 2} min={2} max={99} onChange={(v) => set("maxTargets", v)} label="máximo de alvos" />
                 </div>
               )}
+              <label className="flex items-center gap-2 text-sm">
+                <Switch checked={s.crisisMp != null && s.crisisMp !== ""} onCheckedChange={(v) => set("crisisMp", v ? Math.max(0, Math.floor((Number(s.mp) || 0) / 2)) : null)} />
+                Custo menor em <span className="font-semibold text-rose-600 dark:text-rose-400">Crise</span>
+              </label>
+              {s.crisisMp != null && s.crisisMp !== "" && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Em Crise custa</span>
+                  <Stepper value={s.crisisMp} onChange={(v) => set("crisisMp", v)} label="custo em PM em Crise" />
+                  <span className="text-xs text-muted-foreground">PM{multi ? " por alvo" : ""}</span>
+                </div>
+              )}
             </Section>
 
             <Section title="Duração">
@@ -300,6 +311,25 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
                   <AttrPicker value={s.attr2 || "will"} onChange={(v) => set("attr2", v)} label="Segundo atributo" />
                   <span className="text-xs font-medium text-muted-foreground">】</span>
                 </div>
+              </div>
+            )}
+            {s.isOffensive && (
+              <div className="flex flex-col gap-2 rounded-xl border p-3">
+                <label className="flex items-center justify-between gap-3">
+                  <span>
+                    <span className="block text-sm font-semibold">Causa dano</span>
+                    <span className="block text-xs text-muted-foreground">【RA + N】: o Resultado Alto do teste mais um valor fixo. Desligado, a ficha procura o dano no texto do efeito.</span>
+                  </span>
+                  <Switch checked={s.damage != null && s.damage !== ""} onCheckedChange={(v) => set("damage", v ? 15 : null)} />
+                </label>
+                {s.damage != null && s.damage !== "" && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-semibold">【RA +</span>
+                    <Stepper value={s.damage} onChange={(v) => set("damage", v)} label="dano além do RA" />
+                    <span className="font-semibold">】</span>
+                    <span className="text-xs text-muted-foreground">de dano do tipo escolhido abaixo</span>
+                  </div>
+                )}
               </div>
             )}
           </Section>

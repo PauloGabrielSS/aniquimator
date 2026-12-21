@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, Clock, Cog, Crosshair, Droplet, EyeOff, Pencil, Target, Zap } from "lucide-react";
+import { ChevronDown, Clock, Cog, Crosshair, Droplet, EyeOff, Pencil, Swords, Target, Zap } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import attributes from "../../../libs/attributes";
@@ -42,12 +42,17 @@ export default function SpellDefault({
   action,
   collapsible = false,
   footer,
+  crisis = false, // personagem em Crise: mostra o custo de Crise, se o feitiço tiver
 }) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(!collapsible);
   const a1 = attributes[attr1]?.shortcaps;
   const a2 = attributes[attr2]?.shortcaps;
   const name = spellName === "New Spell" ? "Novo feitiço" : spellName;
+  const crisisMp = spell?.crisisMp === "" || spell?.crisisMp == null ? null : Number(spell.crisisMp);
+  const reduced = crisis && crisisMp != null;
+  const shownMp = reduced ? crisisMp : mp ?? 0;
+  const dmg = spell?.damage === "" || spell?.damage == null ? null : Number(spell.damage);
   const damageKeys = spellDamageTypes({
     damageType: spell?.damageType,
     description: spell?.description ?? description,
@@ -140,25 +145,34 @@ export default function SpellDefault({
                 【{t(a1)} + {t(a2)}】
               </Meta>
             )}
+            {dmg != null && isOffensive && (
+              <Meta icon={Swords} label="Dano" className="bg-red-500/10">
+                【RA + {dmg}】
+              </Meta>
+            )}
           </div>
         </div>
         <Tooltip>
           <TooltipTrigger asChild>
             <span
               tabIndex={0}
-              className="ml-auto flex shrink-0 cursor-help flex-col items-center justify-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300"
+              className={cn("ml-auto flex shrink-0 cursor-help flex-col items-center justify-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300", reduced && "bg-rose-500/12 text-rose-700 ring-1 ring-rose-500/40 dark:text-rose-300")}
             >
               <span className="flex items-baseline gap-0.5 text-lg font-bold leading-none tabular-nums">
-                {mp ?? 0}
+                {reduced && <s className="mr-0.5 text-xs font-semibold opacity-60">{mp ?? 0}</s>}
+                {shownMp}
                 {maxTargets !== 1 && <span className="text-xs font-semibold">×A</span>}
               </span>
               <span className="mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
                 <Droplet className="size-2.5" /> PM
               </span>
+              {crisisMp != null && !reduced && <span className="mt-0.5 text-[9px] font-semibold leading-none text-rose-600 dark:text-rose-400">Crise: {crisisMp}</span>}
+              {reduced && <span className="mt-0.5 text-[9px] font-bold uppercase leading-none">Em Crise</span>}
             </span>
           </TooltipTrigger>
           <TooltipContent>
-            {maxTargets !== 1 ? `${mp} PM por alvo${maxTargets > 1 ? ` (até ${maxTargets} alvos)` : ""}` : `Custa ${mp} PM`}
+            {maxTargets !== 1 ? `${shownMp} PM por alvo${maxTargets > 1 ? ` (até ${maxTargets} alvos)` : ""}` : `Custa ${shownMp} PM`}
+            {crisisMp != null && (reduced ? ` (custo em Crise; fora dela, ${mp ?? 0})` : `. Em Crise: ${crisisMp} PM`)}
           </TooltipContent>
         </Tooltip>
         {action}
