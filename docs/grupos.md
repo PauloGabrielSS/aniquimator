@@ -220,6 +220,12 @@ Regras deles, que o código precisa manter ([termos dos widgets](https://develop
 - O símbolo fica em preto ou branco, com 21 px ou mais. Verde, só sobre preto ou branco puro.
 - Não sincronizar a música com cenas ou efeitos do site, nem tocar por ação do mestre.
 
+## Playlist no YouTube
+
+Igual ao Spotify, em `groups.youtube` e no campo `youtube` da ficha: o servidor guarda só `{ type: "playlist" | "video", id }` ([`server/src/youtube.js`](../server/src/youtube.js), cópia em `src/libs/youtube.js`, conferida por `server/test/youtube.test.js`). Aceita links de playlist (`list=`), de vídeo (`watch?v=`, `youtu.be`, `shorts`) e o código de incorporar. O mesmo player do canto (`SpotifyPlayer.tsx`, item com `provider: "youtube"`) mostra o player do `youtube-nocookie.com`, que toca também no app para Windows.
+
+Regras deles ([termos da API](https://developers.google.com/youtube/terms/developer-policies), [marca](https://developers.google.com/youtube/terms/branding-guidelines)): o player fica como é entregue, com pelo menos 200 × 200 px e nada por cima; o ícone (`YoutubeIcon`) vai nas cores oficiais, vermelho com o triângulo branco, sem mudar a forma; nada carrega antes do clique; e nada sugere parceria. A Política de Privacidade cita o Google.
+
 ## Ver como jogador
 
 O botão na página do grupo abre `?ver=jogador`: a mesma tela, com os dados que a API daria a um jogador **sem personagens** na mesa (`?as=player`, com o id `~jogador`). Quem filtra é o servidor, pelas mesmas funções usadas para os jogadores de verdade.

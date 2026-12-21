@@ -43,8 +43,9 @@ import EditPlayerNotes from "../../components/player/informations/EditPlayerNote
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import RuleGate from "../../components/player/RuleGate";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
-import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify } from "@/components/shell/SpotifyPlayer";
+import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
 import { savedSpotify } from "../../libs/spotify";
+import { savedYoutube } from "../../libs/youtube";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
 import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
 import EditPlayerSettings from "../../components/player/informations/EditPlayerSettings";
@@ -552,6 +553,11 @@ export default function PlayerEdit() {
           {savedSpotify(playerTemp?.spotify) && (
             <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.spotify.id} onClick={() => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify))} title={SPOTIFY_OUTSIDE ? "Abrir a playlist deste personagem no navegador" : "Abrir ou fechar o player da playlist deste personagem"}>
               <SpotifyIcon /> Música
+            </UiButton>
+          )}
+          {savedYoutube(playerTemp?.youtube) && (
+            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.youtube.id} onClick={() => openSpotify(playing?.id === playerTemp.youtube.id ? null : { provider: "youtube", ...savedYoutube(playerTemp.youtube) })} title="Abrir ou fechar o player do YouTube deste personagem">
+              <YoutubeIcon /> Música
             </UiButton>
           )}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>

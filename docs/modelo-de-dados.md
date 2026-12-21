@@ -63,6 +63,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `roll20` | JSONB: convite da campanha, `{ id, code, name }` |
 | `avatar`, `image` | Imagem de perfil (quadrada) e banner (5:1): data URL ou link |
 | `spotify` | JSONB: playlist ou álbum da mesa, `{ type, id }` |
+| `youtube` | JSONB: playlist ou vídeo da mesa no YouTube, `{ type, id }` |
 | `hide_statuses` | Esconde os ícones de status dos personagens dos outros (ajuste antigo) |
 | `discord_webhook` | Webhook do canal (segredo, só o mestre vê) |
 | `discord_code`, `discord_code_expires`, `discord_token_hash`, `discord_channel` | Vínculo com o bot DRolling |
@@ -117,6 +118,7 @@ Campos principais:
 | `palette` | Paleta da ficha: id de `PALETTES` ou uma cor `#rrggbb` (muda as cores enquanto ela está aberta) |
 | `themeStyle` | Tema visual da ficha: id de `STYLES` em `theme/styles.ts` (ausente = o de quem abre) |
 | `spotify` | Playlist ou álbum do personagem, `{ type, id }` (ausente = nenhuma) |
+| `youtube` | Playlist ou vídeo do personagem no YouTube, `{ type, id }` (ausente = nenhum) |
 | `playtest` | `true` libera o material de teste nos seletores da ficha (ausente = desligado) |
 | `info` | Identidade, tema, origem, descrição, idade/altura/peso, `bonds` (laços), `fabulapoints`, `exp`, `zenit`, `imgurl` |
 | `attributes` | `dexterity`, `insight`, `might`, `willpower` (dados 6/8/10/12) |

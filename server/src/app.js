@@ -71,6 +71,7 @@ import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { cleanRoll20 } from "./roll20.js";
 import { cleanSpotify } from "./spotify.js";
+import { cleanYoutube } from "./youtube.js";
 import { createChecks } from "./checks.js";
 import { TABLE_LIMITS } from "./table.js";
 import { createCharStates } from "./charstate.js";
@@ -576,6 +577,14 @@ export function createApp({ store, groups, chat, offers, history, journal, class
             throw httpError(400, e.message);
           }
         }
+        let youtube = null;
+        if (body.youtube) {
+          try {
+            youtube = cleanYoutube(body.youtube);
+          } catch (e) {
+            throw httpError(400, e.message);
+          }
+        }
         let join = null;
         if (body.join) {
           if (!JOIN_MODES.includes(body.join.mode)) throw httpError(400, "Forma de entrar desconhecida.");
@@ -590,6 +599,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if ("discordInvite" in body) await groups.setDiscordServer(id, server);
         if ("roll20" in body) await groups.setRoll20(id, roll20);
         if ("spotify" in body) await groups.setSpotify(id, spotify);
+        if ("youtube" in body) await groups.setYoutube(id, youtube);
         if (links) await groups.setLinks(id, links);
         // O link /api/img/... é a própria imagem já salva: não regrava.
         if ("image" in body && !String(body.image || "").includes("/api/img/")) await groups.setImage(id, cleanImage(body.image));

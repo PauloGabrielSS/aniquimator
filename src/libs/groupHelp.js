@@ -98,6 +98,7 @@ export const FOLD_HELP = {
   regras: { text: "Regras opcionais dos livros. Cada uma diz a página e o que ela muda no site.", tips: ["Combine com a mesa antes de ligar.", "Quem tem um personagem em duas mesas usa as regras dos dois."] },
   discord: { text: "São duas coisas separadas: o convite do servidor, que vira um botão para todos, e o canal que recebe as rolagens.", tips: ["Para as rolagens, gere o código e use o comando no canal onde está o bot DRolling. O código vale 15 minutos.", "Sem o bot, dá para usar um webhook do canal."] },
   spotify: { text: "A playlist vira um player na aba Mesa, e a música continua quando a pessoa abre a ficha.", tips: ["Cada um aperta o play no próprio aparelho: não dá para tocar para todos ao mesmo tempo.", "Quem não entrou na conta do Spotify pode ouvir só trechos.", "A playlist precisa ser pública."] },
+  youtube: { text: "A playlist do YouTube vira um player na aba Mesa, e continua tocando quando a pessoa abre a ficha.", tips: ["Cada um aperta o play no próprio aparelho.", "Funciona no site e no app para Windows, sem precisar de conta.", "A playlist precisa ser pública ou não listada. Um vídeo só também serve."] },
   roll20: { text: "O convite da campanha vira um botão para todos os membros.", tips: ["Use o Player Join Link. O link de GM daria os seus poderes a quem clicar.", "Ao expulsar alguém no Roll20, o convite muda: cole o novo aqui."] },
 };
 

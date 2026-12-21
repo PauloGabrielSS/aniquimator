@@ -99,6 +99,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_server JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS roll20 JSONB;
 -- Playlist da mesa no Spotify: { type, id }.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS spotify JSONB;
+-- Playlist (ou vídeo) da mesa no YouTube: { type, id }.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS youtube JSONB;
 -- Imagem quadrada de perfil da mesa (a coluna image é o banner).
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS avatar TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;

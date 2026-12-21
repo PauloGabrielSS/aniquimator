@@ -96,8 +96,8 @@ import GroupLinks, { QuickLinks } from "./GroupLinks";
 import GroupRules, { GroupBooks, TableRulesCard, hasTableRules } from "./GroupRules";
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import { D20Icon, Roll20Card, Roll20Form } from "./Roll20";
-import { SpotifyCard, SpotifyForm } from "./Spotify";
-import { SpotifyIcon } from "@/components/shell/SpotifyPlayer";
+import { SpotifyCard, SpotifyForm, YoutubeCard, YoutubeForm } from "./Spotify";
+import { SpotifyIcon, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
 import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
 import GroupNpcs from "./GroupNpcs";
@@ -721,6 +721,7 @@ function GroupScreen() {
         <TabsContent value="mesa" className="pt-4">
           <QuickLinks group={group} />
           <SpotifyCard group={group} />
+          <YoutubeCard group={group} />
           {!group.isOwner && tableHasPanel(table) && (
             <div className="mb-6 rounded-2xl border bg-card p-4"><TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} /></div>
           )}
@@ -1047,6 +1048,7 @@ function GroupScreen() {
               </Fold>
               <Fold icon={D20Icon} title="Roll20" help={FOLD_HELP.roll20} hint="Convite da campanha"><Roll20Form group={group} /></Fold>
               <Fold icon={SpotifyIcon} title="Spotify" help={FOLD_HELP.spotify} hint="Playlist da mesa"><SpotifyForm group={group} /></Fold>
+              <Fold icon={YoutubeIcon} title="YouTube" help={FOLD_HELP.youtube} hint="Playlist da mesa"><YoutubeForm group={group} /></Fold>
               <div className="rounded-2xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>

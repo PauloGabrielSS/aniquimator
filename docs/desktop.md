@@ -43,6 +43,8 @@ No site, `src/lib/desktop.ts` tipa essa ponte e `src/lib/useDesktopState.ts` a t
 
 No app, a playlist abre no navegador padrão (`SPOTIFY_OUTSIDE` em [`SpotifyPlayer.tsx`](../src/components/shell/SpotifyPlayer.tsx)). O player incorporado só tocaria trechos: a música inteira usa Widevine, que o Electron comum não traz. Há um Electron com Widevine (castLabs), que exige conta gratuita na assinatura deles (EVS), renovada todo mês no CI, e tem relatos de falha justamente com o Spotify.
 
+O YouTube não usa Widevine: o player dele toca dentro do app, como no navegador.
+
 ## Preferências
 
 `preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, tamanho e posição da janela, `maximized` e `readyVersion` (versão já baixada à espera de instalação).
