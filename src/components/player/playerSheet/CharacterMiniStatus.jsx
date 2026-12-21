@@ -1,3 +1,4 @@
+import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { STATUS_ICON } from "@/libs/statusIcons";
 import ResourceCard from "./ResourceCard";
 import AnimatedStatBar from "./AnimatedStatBar";
@@ -79,12 +80,15 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
           crisis && "border-red-500/30"
         )}
       >
-        <span data-hero={player.id} className="relative size-7 shrink-0 overflow-hidden rounded-lg bg-muted">
+        <span className="relative block shrink-0">
+        <span data-hero={player.id} className="relative block size-7 shrink-0 overflow-hidden rounded-lg bg-muted">
           {player.info?.imgurl ? (
             <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${player.info.imgurl}")` }} />
           ) : (
             <span className="grid size-full place-items-center text-[10px] font-bold">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
           )}
+        </span>
+        <ThoughtBubble mood={player.mood} size="xs" className="-right-4 -top-2.5" />
         </span>
         <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
         <div className="flex min-w-0 flex-1 items-center gap-3">

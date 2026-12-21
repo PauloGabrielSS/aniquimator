@@ -1,4 +1,4 @@
-import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
+import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
@@ -607,7 +607,6 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">
         <div className="relative">
-        <ThoughtBubble mood={player.mood} size="md" className="-right-2 -top-3" />
         <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
           <img
             src={info.imgurl || avatar_image}

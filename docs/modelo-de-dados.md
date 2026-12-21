@@ -130,7 +130,7 @@ Campos principais:
 | `quirk`, `zeroPower`, `camp`, `tech`, `magicForms`, `arcanum`, `projects`, `counters`, `locks` | Regras opcionais dos Atlas e do Codex (peculiaridade, poder zero, acampamento, tecnosferas, formas mágicas, arcanos, projetos, contadores de classe) |
 | `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
 | `selfEffects` | Efeitos que o personagem aplicou em si (viram ícones no grupo) |
-| `mood` | Emoção do momento, `{ emoji, label }` ([`libs/moods.js`](../src/libs/moods.js)): balão de pensamento no retrato (ficha, galeria e mesa). O NPC tem o mesmo campo |
+| `mood` | Emoção do momento, `{ emoji, label }` ([`libs/moods.js`](../src/libs/moods.js)): balão de pensamento no retrato (barra rápida das outras abas da ficha, galeria e mesa; o emoji pode ser qualquer um, pelo seletor do frimousse com os dados do emojibase em `public/emojibase/pt`). O NPC tem o mesmo campo |
 | `groups` | Ids dos grupos em que a ficha está. A API remove ids de grupos dos quais o dono não participa |
 | `companionCombat` | Companheiro Fiel na luta: `on`, `hp`, `mp`, `conds`, `acted` e `guard` (rodada em que agiu ou guardou), `offer` e `next` (Lado a Lado), `loss` (última perda de PV) e `name`/`maxHp` para o resumo do grupo. `companionBoost` é o Atributo escolhido no Companheiro Heroico. O NPC em si fica em `classes[].companion`. Jogador e mestre gravam no mesmo campo ([`libs/companion.js`](../src/libs/companion.js)) |
 | `alchemyLog` | Misturas do Inventor criadas na cena (até 12); some no fim da cena |

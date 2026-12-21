@@ -1,4 +1,3 @@
-import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { spellMp } from "@/libs/spellCost";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
@@ -235,7 +234,6 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
             <span className="relative shrink-0">
-            <ThoughtBubble mood={player.mood} className="-right-2.5 -top-2.5" />
             {info.imgurl ? (
               <img data-hero={player.id} src={info.imgurl} alt={`Retrato de ${player.name}`} className="h-20 w-16 shrink-0 rounded-xl bg-muted object-cover" style={{ objectPosition: "50% 20%" }} />
             ) : (
