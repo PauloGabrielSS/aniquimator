@@ -120,6 +120,8 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 
 ## Ficha do personagem
 
+Com um Arcano fundido, o cartão de cima da ficha (completa e compacta) ganha o [Shine Border](../src/components/ui/shine-border.tsx) do Magic UI na cor do Arcano (`activeArcanum` em [`arcanaLook.js`](../src/libs/arcanaLook.js)).
+
 [`player-edit.jsx`](../src/routes/player-edit/player-edit.jsx) é a tela mais complexa do app:
 
 - Lê a ficha com `useDocumentData`, edita uma cópia (`playerTemp`) e grava com `useAutoSave`. Grava o dono ou o mestre de um grupo da ficha. O mestre abre em leitura e liga a edição na faixa do topo (`MasterMode.jsx`).

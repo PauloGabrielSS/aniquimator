@@ -22,3 +22,14 @@ export function arcanaLook(arcana) {
   const type = hit(domain.replace(/luz do sol/g, "luz").split(",")) || detectDamageTypes(text).find((k) => k !== "physical") || "arcane";
   return { type, color: ARCANA_ICONS[arcana?.name]?.color || damageType(type)?.color || "var(--primary)" };
 }
+
+/** Arcano fundido agora (player.arcanum.key = "classe|índice do feitiço"), com a cor dele; ou null. */
+export function activeArcanum(player) {
+  const key = player?.arcanum?.key;
+  if (!key) return null;
+  const cut = key.lastIndexOf("|");
+  const cls = (player.classes || []).find((c) => c.name === key.slice(0, cut));
+  const spell = cls?.spells?.[Number(key.slice(cut + 1))];
+  if (!spell) return null;
+  return { name: spell.name, ...arcanaLook(spell) };
+}

@@ -1,3 +1,5 @@
+import { ShineBorder } from "@/components/ui/shine-border";
+import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -631,11 +633,15 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     ["Origem", info.origin],
   ];
 
+  const arcanumLook = activeArcanum(player);
+  const arcanumShine = arcanumLook && [arcanumLook.color, `color-mix(in oklab, ${arcanumLook.color} 45%, white)`, arcanumLook.color];
   return (
     <section
       data-slot="character-overview"
-      className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground"
+      data-arcanum={arcanumLook?.name || undefined}
+      className="tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground"
     >
+      {arcanumShine && <ShineBorder shineColor={arcanumShine} borderWidth={2} duration={10} />}
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">

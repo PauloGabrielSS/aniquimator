@@ -1,3 +1,5 @@
+import { ShineBorder } from "@/components/ui/shine-border";
+import { activeArcanum } from "@/libs/arcanaLook";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
@@ -226,10 +228,13 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
   const counters = hideStats ? [] : playerCounters(player);
   const nothing = q && ![weapons, worn, bag, spells, skills, bonds, notes].some((l) => l.length) && !showQuirk;
 
+  const arcanumLook = activeArcanum(player);
+  const arcanumShine = arcanumLook && [arcanumLook.color, `color-mix(in oklab, ${arcanumLook.color} 45%, white)`, arcanumLook.color];
   return (
     <div className="tw flex flex-col gap-2" id="character-sheet-short">
       {/* ---------- Cabeçalho: quem é e como está ---------- */}
-      <section className={cn("rounded-2xl border bg-card p-3 text-card-foreground", !hideStats && d.crisis && "border-rose-500/50")}>
+      <section data-arcanum={arcanumLook?.name || undefined} className={cn("relative rounded-2xl border bg-card p-3 text-card-foreground", !hideStats && d.crisis && "border-rose-500/50")}>
+        {arcanumShine && <ShineBorder shineColor={arcanumShine} borderWidth={2} duration={10} />}
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
             {info.imgurl ? (
