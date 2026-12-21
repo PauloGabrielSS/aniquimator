@@ -1,7 +1,7 @@
 // Efeitos que o personagem aplicou em si mesmo (feitiços, habilidades,
 // danças, símbolos). Viram ícones de status na ficha e no grupo.
 import { createElement } from "react";
-import { Dna, Tent, Music, Sparkles, Wand2, Zap, Flame } from "lucide-react";
+import { SELF_GLYPH } from "./statusIcons";
 import { SkillIcon } from "./skillIcons";
 import { SYMBOLS, symbolMeta } from "./symbolSigils";
 
@@ -9,13 +9,13 @@ const MAX = 20;
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export const SELF_KIND = {
-  spell: { icon: Wand2, label: "Feitiço", cls: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/40" },
-  skill: { icon: Zap, label: "Habilidade", cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" },
-  dance: { icon: Music, label: "Dança", cls: "bg-pink-500/12 text-pink-700 dark:text-pink-300 border-pink-500/40" },
-  symbol: { icon: Flame, label: "Símbolo", cls: "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/40" },
-  therio: { icon: Dna, label: "Terioforma", cls: "bg-lime-500/12 text-lime-700 dark:text-lime-300 border-lime-500/40" },
-  camp: { icon: Tent, label: "Acampamento", cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
-  other: { icon: Sparkles, label: "Efeito", cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" },
+  spell: { icon: SELF_GLYPH.spell, label: "Feitiço", cls: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/40" },
+  skill: { icon: SELF_GLYPH.skill, label: "Habilidade", cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40" },
+  dance: { icon: SELF_GLYPH.dance, label: "Dança", cls: "bg-pink-500/12 text-pink-700 dark:text-pink-300 border-pink-500/40" },
+  symbol: { icon: SELF_GLYPH.symbol, label: "Símbolo", cls: "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/40" },
+  therio: { icon: SELF_GLYPH.therio, label: "Terioforma", cls: "bg-lime-500/12 text-lime-700 dark:text-lime-300 border-lime-500/40" },
+  camp: { icon: SELF_GLYPH.camp, label: "Acampamento", cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
+  other: { icon: SELF_GLYPH.other, label: "Efeito", cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" },
 };
 
 /** Aplica um efeito no próprio personagem. Mesmo título substitui o anterior. */

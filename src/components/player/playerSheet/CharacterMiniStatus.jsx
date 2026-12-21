@@ -1,8 +1,9 @@
+import { STATUS_ICON } from "@/libs/statusIcons";
 import ResourceCard from "./ResourceCard";
 import AnimatedStatBar from "./AnimatedStatBar";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDown, ArrowUp, Boxes, Droplet, Eye, EyeOff, Heart, HeartCrack, Sparkles } from "lucide-react";
+import { Boxes, Droplet, Eye, EyeOff, Heart } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
@@ -43,12 +44,12 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
   const crisis = hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
   const statuses = player.statuses || {};
   const icons = [
-    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "text-red-500", raw: { type: "crisis" } }] : []),
+    ...(crisis ? [{ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "text-red-500", raw: { type: "crisis" } }] : []),
     ...CONDITIONS.filter((c) => statuses[c.key]).map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, cls: "text-amber-500", raw: { type: "condition", data: c } })),
-    ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? ArrowUp : ArrowDown, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500", raw: { type: "boost", data: b } })),
+    ...activeBoosts(statuses).map((b) => ({ key: b.key, icon: b.up ? STATUS_ICON.up : STATUS_ICON.down, label: b.name, cls: b.up ? "text-emerald-500" : "text-rose-500", raw: { type: "boost", data: b } })),
     ...[arcanumStatusItem(player)].filter(Boolean).map((a) => ({ ...a, style: { color: a.style.color } })),
     ...selfStatusList(player, t).map((e) => ({ key: e.key, raw: { type: "self", data: e }, icon: e.icon || (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
-    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, cls: "text-violet-500", raw: { type: "group", data: e } })),
+    ...effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, cls: "text-violet-500", raw: { type: "group", data: e } })),
     ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
   ];
 
@@ -62,7 +63,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
           title="Mostrar o estado do personagem"
         >
           <Eye className="size-3" /> Estado
-          {crisis && <HeartCrack className="size-3 text-red-500" />}
+          {crisis && <STATUS_ICON.crisis className="size-3 text-red-500" />}
         </button>
       </div>
     );
@@ -94,7 +95,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         {icons.length > 0 && (
           <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">
             {icons.slice(0, 8).map((it) => {
-              const Icon = it.icon || Sparkles;
+              const Icon = it.icon || STATUS_ICON.effect;
               return (
                 <Tooltip key={it.key}>
                   <TooltipTrigger asChild>

@@ -120,7 +120,7 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 
 ## Ficha do personagem
 
-Com um Arcano fundido, todos os cards da ficha ganham um brilho correndo pela borda (como o Shine Border do Magic UI) na cor do Arcano: `player-edit.jsx` põe `data-arcanum-shine` e `--arcanum-shine` no `<html>`, e a regra fica em `tailwind.css`. O Arcano também aparece como status (`arcanumStatusItem`). A cor vem de `activeArcanum` em [`arcanaLook.js`](../src/libs/arcanaLook.js).
+Com um Arcano fundido, todos os cards da ficha ganham um brilho correndo pela borda (como o Shine Border do Magic UI) na cor do Arcano: `player-edit.jsx` põe `data-arcanum-shine` e `--arcanum-shine` no `<html>`, e a regra fica em `tailwind.css`. O Arcano também aparece como status (`arcanumStatusItem`). Os ícones dos status (crise, condições, aumentos, efeitos recebidos e aplicados em si, Arcano sem ícone próprio) são do game-icons.net, pelo `react-icons/gi`, e ficam em [`statusIcons.js`](../src/libs/statusIcons.js). A cor vem de `activeArcanum` em [`arcanaLook.js`](../src/libs/arcanaLook.js).
 
 [`player-edit.jsx`](../src/routes/player-edit/player-edit.jsx) é a tela mais complexa do app:
 

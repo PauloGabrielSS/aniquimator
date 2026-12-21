@@ -1,5 +1,6 @@
+import { STATUS_ICON } from "@/libs/statusIcons";
 import React, { useEffect, useState } from "react";
-import { Sparkles, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { removeSelfStatus } from "../../../libs/selfEffects";
 import { statusInfo } from "../../../libs/statusInfo";
 
 const Glyph = ({ it, className }) => {
-  const Icon = it.icon || Sparkles;
+  const Icon = it.icon || STATUS_ICON.effect;
   return it.node || <Icon className={className} />;
 };
 

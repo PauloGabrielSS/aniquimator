@@ -1,14 +1,11 @@
+import { CONDITION_GLYPH, SELF_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Snail,
-  HeartCrack,
-  Tornado,
   Flame,
-  Biohazard,
   ArrowUp,
   ArrowDown,
   Minus,
@@ -67,43 +64,6 @@ import FabulaCard from "./FabulaCard";
 import { DefenseCard, ExpCard, ZenitCard } from "./ResourceInfo";
 import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
-
-/** Osso quebrado: o ícone Bone (lucide) partido ao meio. */
-export function BoneBroken({ className, ...props }) {
-  const id = "bb" + React.useId().replace(/[^a-zA-Z0-9]/g, "");
-  const bone =
-    "M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z";
-  const crack = "0,0 9.5,10.5 11.5,10.5 12.5,13.5 14,14 24,24";
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn("lucide", className)}
-      aria-hidden="true"
-      {...props}
-    >
-      <defs>
-        <clipPath id={`${id}a`}>
-          <polygon points={`${crack} 24,0`} />
-        </clipPath>
-        <clipPath id={`${id}b`}>
-          <polygon points={`${crack} 0,24`} />
-        </clipPath>
-      </defs>
-      <g transform="translate(1.5 -1.5)">
-        <path d={bone} clipPath={`url(#${id}a)`} />
-      </g>
-      <g transform="translate(-1.5 1.5)">
-        <path d={bone} clipPath={`url(#${id}b)`} />
-      </g>
-    </svg>
-  );
-}
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -248,14 +208,7 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can }) {
   );
 }
 
-export const CONDITION_ICON = {
-  slow: Snail,
-  dazed: Tornado,
-  weak: BoneBroken,
-  shaken: HeartCrack,
-  enraged: Flame,
-  poisoned: Biohazard,
-};
+export const CONDITION_ICON = CONDITION_GLYPH;
 
 /** Ícones do estado atual (condições, aumentos, crise e efeitos recebidos), abaixo das barras. */
 /** Ícones que o jogador pode escolher para cada ponto especial (contador de classe). */
@@ -324,7 +277,7 @@ const AFF_ORDER = ["vu", "ab", "im", "rs"];
 export function arcanumStatusItem(player) {
   const a = activeArcanum(player);
   if (!a) return null;
-  const Icon = a.icon ? (props) => <svg viewBox={a.icon.vb} fill="currentColor" aria-hidden="true" {...props}><path d={a.icon.d} /></svg> : Sparkles;
+  const Icon = a.icon ? (props) => <svg viewBox={a.icon.vb} fill="currentColor" aria-hidden="true" {...props}><path d={a.icon.d} /></svg> : STATUS_ICON.arcanum;
   return {
     key: "arcanum",
     icon: Icon,
@@ -378,11 +331,11 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
   const boosts = activeBoosts(statuses);
   const arcanum = arcanumStatusItem(player);
   const items = [
-    ...(crisis ? [{ key: "crisis", icon: HeartCrack, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
+    ...(crisis ? [{ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } })),
     ...boosts.map((b) => ({
       key: b.key,
-      icon: b.up ? ArrowUp : ArrowDown,
+      icon: b.up ? STATUS_ICON.up : STATUS_ICON.down,
       label: b.name,
       raw: { type: "boost", data: b },
       hint: b.up ? "Dado do atributo maior (máx. d12)." : "Dado do atributo menor (mín. d6).",
@@ -392,7 +345,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
     })),
     ...(arcanum ? [arcanum] : []),
     ...selfItems,
-    ...effects.map((e) => ({ key: e.id, icon: Sparkles, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
+    ...effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
     ...affinities,
   ];
   return (
@@ -401,7 +354,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
       {items.length ? (
         <div className="flex flex-wrap gap-1.5">
           {items.map((it) => {
-            const Icon = it.icon || Sparkles;
+            const Icon = it.icon || STATUS_ICON.effect;
             return (
               <Hint key={it.key} title={it.label} lines={it.hint ? [it.hint] : []}>
                 <button
