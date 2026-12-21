@@ -1,6 +1,6 @@
 import * as React from "react";
 import DiscordIcon from "@/components/shell/DiscordIcon";
-import { LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,8 @@ export default function ProfileDialog({
   const [saving, setSaving] = React.useState(false);
   const [discord, setDiscord] = React.useState<{ id: string; name?: string | null } | null>(null);
   const [code, setCode] = React.useState<string | null>(null);
+  const [until, setUntil] = React.useState(0); // quando o código vence (ms)
+  const [left, setLeft] = React.useState(0); // segundos que faltam
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -50,6 +52,22 @@ export default function ProfileDialog({
     }, 5000);
     return () => window.clearInterval(t);
   }, [open, code]);
+
+  // Contagem regressiva do código (15 min).
+  React.useEffect(() => {
+    if (!code) return;
+    const tick = () => setLeft(Math.max(0, Math.round((until - Date.now()) / 1000)));
+    tick();
+    const t = window.setInterval(tick, 1000);
+    return () => window.clearInterval(t);
+  }, [code, until]);
+  const newCode = () =>
+    createDiscordAccountCode()
+      .then((r: any) => {
+        setCode(r.code);
+        setUntil(Date.now() + (Number(r.expiresIn) || 900) * 1000);
+      })
+      .catch((err: Error) => toast.error(err.message));
 
   const command = code ? `/aniquimator conta codigo:${code}` : "";
   const copyCommand = async () => {
@@ -124,15 +142,30 @@ export default function ProfileDialog({
                 </Button>
               </div>
             ) : code ? (
-              <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">Use este comando em qualquer canal com o DRolling (vale por 15 minutos):</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <code className="rounded-lg border bg-muted px-2.5 py-1.5 font-mono text-sm">{command}</code>
-                  <Button type="button" variant="outline" size="sm" onClick={copyCommand}>
-                    {copied ? "Copiado" : "Copiar"}
-                  </Button>
-                </div>
-              </div>
+              <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm">
+                <Step n={1} title="Abra o Discord">
+                  Num servidor onde o bot <b>DRolling</b> está (o da sua mesa, por exemplo). Se ele não estiver lá, peça ao mestre ou ao dono do servidor para adicioná-lo.
+                </Step>
+                <Step n={2} title="Mande este comando">
+                  <span className="block">Em qualquer canal em que o DRolling responda. O código é só seu: não mande para outras pessoas.</span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <code className="rounded-lg border bg-muted px-2.5 py-1.5 font-mono text-[13px]">{command}</code>
+                    <Button type="button" variant="outline" size="sm" onClick={copyCommand}>
+                      {copied ? <><Check /> Copiado</> : "Copiar"}
+                    </Button>
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {left > 0 ? <>Vale por mais {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}.</> : <>Este código venceu. <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={newCode}>Gerar outro</button></>}
+                  </span>
+                </Step>
+                <Step n={3} title="Pronto">
+                  <span className="flex items-center gap-1.5 text-muted-foreground"><LoaderCircle className="size-3.5 animate-spin" /> Esperando o Discord… esta janela confirma sozinha.</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">Depois disso, as rolagens das suas fichas no canal da mesa saem com você marcado e com o seu personagem de rolagem do DRolling (nome, cor e imagem).</span>
+                </Step>
+                <li>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setCode(null)}>Vincular depois</Button>
+                </li>
+              </ol>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">
@@ -142,11 +175,7 @@ export default function ProfileDialog({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    createDiscordAccountCode()
-                      .then((r: any) => setCode(r.code))
-                      .catch((err: Error) => toast.error(err.message))
-                  }
+                  onClick={newCode}
                 >
                   <DiscordIcon /> Vincular Discord
                 </Button>
@@ -164,5 +193,18 @@ export default function ProfileDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Um passo numerado do guia de vínculo com o Discord. */
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">{n}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-xs leading-relaxed text-muted-foreground">{children}</span>
+      </span>
+    </li>
   );
 }

@@ -88,7 +88,7 @@ São dois vínculos diferentes, os dois por código de 8 caracteres válido por 
 | Canal ↔ grupo | Mestre, em `POST /api/groups/:id/discord/code` | `/aniquimator vincular` | O bot recebe um token do canal (a API guarda só o SHA-256). As rolagens do grupo passam a ir para a fila do bot |
 | Conta ↔ pessoa | Cada pessoa, em Meu perfil (`POST /api/profile/discord/code`) | `/aniquimator conta` | `users.discord_id`. O bot pode usar o personagem da pessoa. Exige `BOT_API_KEY` na API e no bot |
 
-Um Discord fica ligado a uma única conta: vincular de novo libera o vínculo anterior.
+Um Discord fica ligado a uma única conta: vincular de novo libera o vínculo anterior. Em Meu perfil, **Vincular Discord** mostra um guia em três passos (abrir o Discord onde o DRolling está, mandar o comando com o código, esperar), com o tempo que falta para o código vencer e a confirmação automática (o diálogo consulta o perfil a cada 5 s).
 
 Além do bot, o mestre pode configurar um **webhook** do canal. A API então publica as rolagens direto no Discord, como embed com o nome "DRolling".
 
