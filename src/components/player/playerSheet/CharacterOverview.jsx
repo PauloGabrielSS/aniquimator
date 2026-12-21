@@ -1,11 +1,10 @@
-import { CONDITION_GLYPH, SELF_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
+import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Flame,
   ArrowUp,
   ArrowDown,
   Minus,
@@ -23,12 +22,6 @@ import {
   TriangleAlert,
   Check,
   EyeOff,
-  Moon,
-  Sun,
-  Skull,
-  Crown,
-  Gem,
-  Music,
   Boxes,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -213,18 +206,18 @@ export const CONDITION_ICON = CONDITION_GLYPH;
 /** Ícones do estado atual (condições, aumentos, crise e efeitos recebidos), abaixo das barras. */
 /** Ícones que o jogador pode escolher para cada ponto especial (contador de classe). */
 export const COUNTER_ICONS = {
-  sparkles: { icon: Sparkles, label: "Brilho" },
-  star: { icon: Star, label: "Estrela" },
-  flame: { icon: Flame, label: "Chama" },
-  zap: { icon: Zap, label: "Raio" },
-  moon: { icon: Moon, label: "Lua" },
-  sun: { icon: Sun, label: "Sol" },
-  skull: { icon: Skull, label: "Caveira" },
-  crown: { icon: Crown, label: "Coroa" },
-  gem: { icon: Gem, label: "Gema" },
-  music: { icon: Music, label: "Nota" },
+  sparkles: { icon: COUNTER_GLYPH.sparkles, label: "Brilho" },
+  star: { icon: COUNTER_GLYPH.star, label: "Estrela" },
+  flame: { icon: COUNTER_GLYPH.flame, label: "Chama" },
+  zap: { icon: COUNTER_GLYPH.zap, label: "Raio" },
+  moon: { icon: COUNTER_GLYPH.moon, label: "Lua" },
+  sun: { icon: COUNTER_GLYPH.sun, label: "Sol" },
+  skull: { icon: COUNTER_GLYPH.skull, label: "Caveira" },
+  crown: { icon: COUNTER_GLYPH.crown, label: "Coroa" },
+  gem: { icon: COUNTER_GLYPH.gem, label: "Gema" },
+  music: { icon: COUNTER_GLYPH.music, label: "Nota" },
 };
-export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || Sparkles;
+export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || COUNTER_GLYPH.sparkles;
 
 function CounterIconPicker({ value, onChange, Icon }) {
   const [open, setOpen] = useState(false);

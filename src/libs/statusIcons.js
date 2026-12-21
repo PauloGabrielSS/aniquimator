@@ -1,7 +1,14 @@
-// Ícones dos status da ficha (crise, condições, aumentos, efeitos e Arcano), todos do
+// Ícones dos status da ficha (crise, condições, aumentos, efeitos e Arcano) e dos pontos especiais, todos do
 // game-icons.net (CC BY 3.0), pelo react-icons, como os ícones de classes e feitiços.
 import {
   GiCampfire,
+  GiCrown,
+  GiCutDiamond,
+  GiDeathSkull,
+  GiFlame,
+  GiMoon,
+  GiRoundStar,
+  GiSun,
   GiDna1,
   GiEnrage,
   GiKnockout,
@@ -47,4 +54,18 @@ export const SELF_GLYPH = {
   therio: GiDna1,
   camp: GiCampfire,
   other: GiSparkles,
+};
+
+/** Pontos especiais de classe (contadores), na ficha; as chaves são as que ficam em player.counterIcons. */
+export const COUNTER_GLYPH = {
+  sparkles: GiSparkles,
+  star: GiRoundStar,
+  flame: GiFlame,
+  zap: GiPowerLightning,
+  moon: GiMoon,
+  sun: GiSun,
+  skull: GiDeathSkull,
+  crown: GiCrown,
+  gem: GiCutDiamond,
+  music: GiMusicalNotes,
 };

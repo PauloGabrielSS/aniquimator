@@ -10,39 +10,81 @@ const OPEN_KEY = "aniq.tableEffects";
 const VIEW_KEY = "aniq.tableEffects.view";
 const VIEWS = [["grid", LayoutGrid, "Galeria"], ["list", List, "Lista"]] as const;
 
-const Face = ({ img, name, className }: { img?: string; name?: string; className?: string }) =>
-  img ? <img src={img} alt="" loading="lazy" className={cn("absolute inset-y-0 h-full object-cover", className)} /> : <span className={cn("absolute inset-y-0 grid place-items-center bg-primary/20 text-xs font-bold text-primary", className)}>{initials(name)}</span>;
-
-/** Retratos de quem aplicou e de quem recebeu, um se desfazendo no outro. */
-function Faces({ from, to, names }: { from?: string; to?: string; names: [string, string] | [string] }) {
+function Avatar({ img, name, className }: { img?: string; name?: string; className?: string }) {
   return (
-    <span aria-hidden="true" className="relative block h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
-      {names.length === 1 ? <Face img={to} name={names[0]} className="left-0 w-full" /> : (
-        <>
-          <Face img={from} name={names[0]} className="left-0 w-[66%]" />
-          <span className="absolute inset-y-0 right-0 w-[66%] [mask-image:linear-gradient(100deg,transparent_4%,black_48%)]"><Face img={to} name={names[1]} className="left-0 w-full" /></span>
-        </>
-      )}
+    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary ring-2 ring-card", className)}>
+      {img ? <img src={img} alt="" loading="lazy" className="size-full object-cover" /> : initials(name)}
     </span>
   );
 }
 
+/** Quem aplicou e quem recebeu: o efeito traz o nome de quem aplicou; acha o personagem dele, senão a foto da conta. */
+function useParties(e: any, characters: any[], members: any[]) {
+  const target = characters.find((c) => c.id === e.targetId);
+  const caster = characters.find((c) => c.uid === e.fromUid && c.name === e.fromName);
+  const self = !!caster && caster.id === e.targetId;
+  const from = caster ? caster.info?.imgurl : members.find((m) => m.uid === e.fromUid)?.picture;
+  return { self, from, to: target?.info?.imgurl as string | undefined };
+}
+
+const Who = ({ e, self }: { e: any; self: boolean }) => <>{self ? e.targetName : `${e.fromName} → ${e.targetName}`}</>;
+const Duration = ({ text }: { text?: string }) => (text ? <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold leading-4 text-foreground/80">{text}</span> : null);
+
+function RemoveButton({ e, onRemove }: { e: any; onRemove?: () => void }) {
+  if (!onRemove) return null;
+  return (
+    <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground/60 opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100" title="Remover" aria-label={`Remover ${e.title} de ${e.targetName}`} onClick={onRemove}>
+      <Trash2 />
+    </Button>
+  );
+}
+
+/** Galeria: retrato de quem recebeu com o de quem aplicou no canto, título, quem → quem, duração e o texto. */
 function EffectCard({ e, characters, members, onRemove }: { e: any; characters: any[]; members: any[]; onRemove?: () => void }) {
   const [open, setOpen] = React.useState(false);
-  const target = characters.find((c) => c.id === e.targetId);
-  // O efeito guarda o nome de quem aplicou: o personagem da mesma pessoa com esse nome; senão, a foto da conta.
-  const caster = characters.find((c) => c.uid === e.fromUid && c.name === e.fromName);
-  const self = caster && caster.id === e.targetId;
-  const from = caster ? caster.info?.imgurl : members.find((m) => m.uid === e.fromUid)?.picture;
+  const { self, from, to } = useParties(e, characters, members);
   return (
-    <li className="group flex list-none items-start gap-2.5 rounded-xl border bg-muted/30 p-1.5 pr-1">
-      <Faces from={from} to={target?.info?.imgurl} names={self ? [e.targetName] : [e.fromName, e.targetName]} />
-      <button type="button" aria-expanded={open} disabled={!e.text} onClick={() => setOpen(!open)} className="min-w-0 flex-1 self-center rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className={cn("block text-[13px] font-semibold leading-tight", open ? "break-words" : "truncate")}>{e.title}</span>
-        <span className={cn("block text-[11px] leading-snug text-muted-foreground", open ? "break-words" : "truncate")}>{self ? e.targetName : `${e.fromName} em ${e.targetName}`}</span>
-        {(e.duration || e.text) && <span className={cn("block text-[11px] leading-snug text-muted-foreground/80", open ? "whitespace-pre-line break-words" : "truncate")}>{[e.duration, e.text].filter(Boolean).join(open ? "\n" : " · ")}</span>}
+    <li className="group relative flex list-none flex-col gap-2.5 rounded-xl border bg-card p-3 shadow-xs">
+      <div className="flex items-start gap-3">
+        <span className="relative shrink-0">
+          <Avatar img={to} name={e.targetName} className="size-12 ring-0" />
+          {!self && <Avatar img={from} name={e.fromName} className="absolute -bottom-1 -right-1.5 size-6" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="m-0 truncate text-sm font-semibold leading-tight">{e.title}</p>
+          <p className="m-0 truncate text-xs text-muted-foreground"><Who e={e} self={self} /></p>
+          {e.duration && <div className="mt-1"><Duration text={e.duration} /></div>}
+        </div>
+        <RemoveButton e={e} onRemove={onRemove} />
+      </div>
+      {e.text && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cn("rounded-md text-left text-xs leading-relaxed text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring", open ? "whitespace-pre-line break-words" : "line-clamp-3")}>
+          {e.text}
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** Lista: os dois retratos lado a lado, título, quem → quem e duração numa linha; o texto abre ao clicar. */
+function EffectRow({ e, characters, members, onRemove }: { e: any; characters: any[]; members: any[]; onRemove?: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const { self, from, to } = useParties(e, characters, members);
+  return (
+    <li className="group flex list-none items-start gap-2.5 rounded-xl border bg-card px-3 py-2">
+      <span className="mt-0.5 flex shrink-0">
+        {!self && <Avatar img={from} name={e.fromName} className="size-7 ring-0" />}
+        <Avatar img={to} name={e.targetName} className={cn("size-7", !self && "-ml-2")} />
+      </span>
+      <button type="button" aria-expanded={open} disabled={!e.text} onClick={() => setOpen(!open)} className="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="text-sm font-semibold">{e.title}</span>
+          <span className="text-xs text-muted-foreground"><Who e={e} self={self} /></span>
+          <Duration text={e.duration} />
+        </span>
+        {e.text && <span className={cn("mt-0.5 block text-xs leading-relaxed text-muted-foreground", open ? "whitespace-pre-line break-words" : "truncate")}>{e.text}</span>}
       </button>
-      {onRemove && <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground/60 hover:text-destructive" title="Remover" aria-label={`Remover ${e.title} de ${e.targetName}`} onClick={onRemove}><Trash2 /></Button>}
+      <RemoveButton e={e} onRemove={onRemove} />
     </li>
   );
 }
@@ -80,7 +122,7 @@ export default function TableEffects({ effects, characters, members, canRemove, 
         {open && (
           <div className="flex shrink-0 rounded-lg border p-0.5" role="group" aria-label="Exibição">
             {VIEWS.map(([id, Icon, label]) => (
-              <button key={id} type="button" aria-pressed={view === id} aria-label={label} title={label} onClick={() => setView(id)} className={cn("flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              <button key={id} type="button" aria-pressed={view === id} aria-label={label} title={label} onClick={() => setView(id)} className={cn("flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
                 <Icon className="size-3.5" /> <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
@@ -91,22 +133,12 @@ export default function TableEffects({ effects, characters, members, canRemove, 
         {open && (
           <motion.div className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: calm ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}>
             {view === "grid" ? (
-              <ul className="m-0 mt-2 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className="m-0 mt-3 grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {effects.map((e) => <EffectCard key={e.id} e={e} characters={characters} members={members} onRemove={canRemove(e) ? () => onRemove(e) : undefined} />)}
               </ul>
             ) : (
-              <ul className="m-0 mt-2 flex flex-col gap-1.5 p-0">
-                {effects.map((e) => (
-                  <li key={e.id} className="flex list-none items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm">
-                    <div className="min-w-0 flex-1">
-                      <span className="font-semibold">{e.title}</span>
-                      <span className="text-muted-foreground"> em {e.targetName}</span>
-                      <span className="text-xs text-muted-foreground"> · por {e.fromName}{e.duration ? ` · ${e.duration}` : ""}</span>
-                      {e.text && <p className="m-0 line-clamp-2 text-xs text-muted-foreground">{e.text}</p>}
-                    </div>
-                    {canRemove(e) && <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-muted-foreground hover:text-destructive" onClick={() => onRemove(e)}><Trash2 /> Remover</Button>}
-                  </li>
-                ))}
+              <ul className="m-0 mt-3 flex flex-col gap-2 p-0">
+                {effects.map((e) => <EffectRow key={e.id} e={e} characters={characters} members={members} onRemove={canRemove(e) ? () => onRemove(e) : undefined} />)}
               </ul>
             )}
           </motion.div>
