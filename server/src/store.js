@@ -83,6 +83,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_id TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_name TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_code TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
+-- Personagens que a pessoa tem no DRolling (o bot manda): [{ id, name, color, image }].
+ALTER TABLE users ADD COLUMN IF NOT EXISTS drolling_chars JSONB;
+-- O que vai para o Discord nas rolagens: { connected, character, picture, mention, dice, text }.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_prefs JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS hide_statuses BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS features JSONB NOT NULL DEFAULT '{}'::jsonb;
@@ -157,7 +161,9 @@ export const SQL = {
       SET email = EXCLUDED.email, name = EXCLUDED.name,
           picture = EXCLUDED.picture, last_login = now()`,
 
-  getProfile: `SELECT display_name, avatar, name, picture, discord_id, discord_name FROM users WHERE uid = $1`,
+  getProfile: `SELECT display_name, avatar, name, picture, discord_id, discord_name, drolling_chars, discord_prefs FROM users WHERE uid = $1`,
+  setDrollingChars: `UPDATE users SET drolling_chars = $2::jsonb WHERE discord_id = $1 RETURNING uid`,
+  setDiscordPrefs: `UPDATE users SET discord_prefs = $2::jsonb WHERE uid = $1`,
   setDiscordCode: `UPDATE users SET discord_code = $2, discord_code_expires = $3 WHERE uid = $1`,
   byDiscordCode: `SELECT uid, COALESCE(display_name, name) AS name FROM users WHERE discord_code = $1 AND discord_code_expires > $2`,
   linkDiscordAccount: `UPDATE users SET discord_id = $2, discord_name = $3, discord_code = NULL, discord_code_expires = NULL WHERE uid = $1`,
@@ -297,6 +303,8 @@ export function createStore(pool) {
         picture: r.avatar || r.picture || null,
         custom: { name: r.display_name || null, picture: r.avatar || null },
         discord: r.discord_id ? { id: r.discord_id, name: r.discord_name || null } : null,
+        drolling: Array.isArray(r.drolling_chars) ? r.drolling_chars : [],
+        discordPrefs: cleanDiscordPrefs(r.discord_prefs),
       };
     },
 
@@ -312,6 +320,14 @@ export function createStore(pool) {
       // Um Discord fica ligado a uma conta só.
       await q(SQL.releaseDiscordId, [discordId, uid]);
       await q(SQL.linkDiscordAccount, [uid, discordId, discordName || null]);
+    },
+    /** O bot manda os personagens de quem tem este Discord. Devolve se havia conta ligada. */
+    async setDrollingChars(discordId, chars) {
+      const { rows } = await q(SQL.setDrollingChars, [discordId, JSON.stringify(chars)]);
+      return rows.length > 0;
+    },
+    async setDiscordPrefs(uid, prefs) {
+      await q(SQL.setDiscordPrefs, [uid, JSON.stringify(prefs)]);
     },
     async unlinkDiscordAccount(uid) {
       await q(SQL.unlinkDiscordAccount, [uid]);
@@ -458,4 +474,28 @@ export function createStore(pool) {
       }));
     },
   };
+}
+
+/** Preferências das rolagens no Discord, sempre completas (o que falta vale ligado). */
+export function cleanDiscordPrefs(p) {
+  const v = p && typeof p === "object" ? p : {};
+  const on = (k) => v[k] !== false;
+  return {
+    connected: on("connected"), // DRolling usa a conta e o personagem escolhido
+    character: typeof v.character === "string" && v.character ? v.character.slice(0, 64) : null,
+    picture: on("picture"), // foto e nome do personagem
+    mention: on("mention"), // marcar a pessoa
+    dice: on("dice"), // cada dado
+    text: on("text"), // texto da ação
+  };
+}
+
+/** Lista de personagens que o bot manda, limpa. */
+export function cleanDrollingChars(list) {
+  const s = (x, n) => (x == null ? "" : String(x).slice(0, n));
+  const img = (x) => (typeof x === "string" && /^https:\/\//.test(x) && x.length < 1000 ? x : null);
+  return (Array.isArray(list) ? list : [])
+    .slice(0, 50)
+    .map((c) => ({ id: s(c?.id, 64), name: s(c?.name, 80), color: /^#?[0-9a-f]{6}$/i.test(String(c?.color || "")) ? `#${String(c.color).replace("#", "")}` : null, image: img(c?.image) }))
+    .filter((c) => c.id && c.name);
 }

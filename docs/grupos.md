@@ -197,7 +197,7 @@ A API só guarda o registro e o estado da oferta. **As fichas são alteradas pel
 
 Na ficha e na tela de combate, [`DiscordRolls.jsx`](../src/components/player/playerSheet/DiscordRolls.jsx) mostra se as rolagens estão indo (`ficha.discordRolls`) e liga ou desliga. Vão testes, ataques, feitiços e rituais.
 
-A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vinculada, o `discordId`.
+A rolagem leva o nome e a foto do perfil e, se a conta do Discord estiver vinculada e a conexão com o DRolling ligada, o `discordId`. Também leva `drollingCharacter` (o personagem do DRolling escolhido, ou nada para o ativo) e `show` (`picture`, `mention`, `dice`, `text`); o texto da ação e o detalhe dos dados saem da rolagem quando a pessoa os desligou. O webhook segue as mesmas escolhas.
 
 ## Servidor do Discord
 

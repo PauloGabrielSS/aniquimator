@@ -10,7 +10,11 @@ import {
   HardDrive,
   MonitorDown,
   Settings2,
+  Database,
+  Link2,
 } from "lucide-react";
+import SettingsDialog from "./SettingsDialog";
+import ConnectedAccountsDialog from "./ConnectedAccountsDialog";
 import DriveBackupDialog from "./DriveBackupDialog";
 import FultimatorDialog from "./FultimatorDialog";
 import ProfileDialog from "./ProfileDialog";
@@ -24,6 +28,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,7 +40,6 @@ import { exportBackup, importBackup, restoreBackup } from "@local-db/backup";
 import { CLOUD, GUEST, setGuestMode } from "@local-db/config";
 import { toast } from "./toast";
 import { desktop, isWindows } from "@/lib/desktop";
-import DesktopSettings from "./DesktopSettings";
 import NameDialog from "./NameDialog";
 import { goTo } from "@/lib/appUrl";
 
@@ -56,8 +62,9 @@ export default function AccountMenu() {
   }, []);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
   const [nameOpen, setNameOpen] = React.useState(false);
-  const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [driveOpen, setDriveOpen] = React.useState(false);
+  const [prefsOpen, setPrefsOpen] = React.useState(false);
+  const [accountsOpen, setAccountsOpen] = React.useState(false);
   const [planBOpen, setPlanBOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
@@ -141,26 +148,6 @@ export default function AccountMenu() {
               <DropdownMenuSeparator />
             </>
           )}
-          {/* O login do Google Drive não funciona dentro do app. */}
-          {!desktop && (
-            <DropdownMenuItem onSelect={() => setDriveOpen(true)}>
-              <HardDrive /> Backup no Google Drive
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onSelect={handleExport}>
-            <Download /> Exportar backup
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setPlanBOpen(true)}>
-            <FileArchive /> Baixar para o Fultimator
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => pick("merge")}>
-            <Merge /> {CLOUD ? "Importar backup" : "Mesclar backup"}
-          </DropdownMenuItem>
-          {!CLOUD && (
-            <DropdownMenuItem onSelect={() => pick("replace")}>
-              <Upload /> Restaurar backup
-            </DropdownMenuItem>
-          )}
           {CLOUD && (
             <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
               <UserPen /> Meu perfil
@@ -171,9 +158,39 @@ export default function AccountMenu() {
               <UserPen /> Meu nome
             </DropdownMenuItem>
           )}
-          {desktop && (
-            <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
-              <Settings2 /> Configurações do aplicativo
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Database /> Armazenamento
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-60">
+              {/* O login do Google Drive não funciona dentro do app. */}
+              {!desktop && (
+                <DropdownMenuItem onSelect={() => setDriveOpen(true)}>
+                  <HardDrive /> Backup no Google Drive
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={handleExport}>
+                <Download /> Exportar backup
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => pick("merge")}>
+                <Merge /> {CLOUD ? "Importar backup" : "Mesclar backup"}
+              </DropdownMenuItem>
+              {!CLOUD && (
+                <DropdownMenuItem onSelect={() => pick("replace")}>
+                  <Upload /> Restaurar backup
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => setPlanBOpen(true)}>
+                <FileArchive /> Baixar para o Fultimator
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem onSelect={() => setPrefsOpen(true)}>
+            <Settings2 /> Configurações
+          </DropdownMenuItem>
+          {CLOUD && (
+            <DropdownMenuItem onSelect={() => setAccountsOpen(true)}>
+              <Link2 /> Contas conectadas
             </DropdownMenuItem>
           )}
           {isWindows && !desktop && (
@@ -198,7 +215,8 @@ export default function AccountMenu() {
         hidden
         onChange={onFile}
       />
-      {desktop && <DesktopSettings open={settingsOpen} onOpenChange={setSettingsOpen} />}
+      <SettingsDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
+      {CLOUD && <ConnectedAccountsDialog open={accountsOpen} onOpenChange={setAccountsOpen} />}
       {!CLOUD && (
         <NameDialog
           open={nameOpen}
@@ -212,7 +230,7 @@ export default function AccountMenu() {
       )}
       <FultimatorDialog open={planBOpen} onOpenChange={setPlanBOpen} />
       <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
-      {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} />}
+      {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} onOpenAccounts={() => (setProfileOpen(false), setAccountsOpen(true))} />}
     </>
   );
 }

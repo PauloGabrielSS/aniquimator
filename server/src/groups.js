@@ -120,6 +120,8 @@ const SQL = {
       CASE WHEN jsonb_typeof(d.data->'groups') = 'array' THEN d.data->'groups' ELSE '[]'::jsonb END
     ) AS g(gid)
     WHERE d.collection = 'player-personal' AND NOT d.deleted
+      -- Cópia de sessão vencida (src/libs/sessionCopy.js) some da mesa mesmo antes de o dono apagá-la.
+      AND NOT (COALESCE(d.data->>'tempUntil', '') ~ '^[0-9]{1,15}$' AND (d.data->>'tempUntil')::bigint < extract(epoch from now()) * 1000)
       AND g.gid IN (SELECT group_id FROM group_members WHERE uid = $1)`,
 
   requestsOfMyGroups: `

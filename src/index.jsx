@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Routes, Route, useParams } from "react-router-dom";
 import { upgradeLegacyUrl } from "./lib/appUrl";
+import "./lib/textSize"; // aplica o tamanho do texto escolhido antes de desenhar
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { muiTheme } from "./theme/build";

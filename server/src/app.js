@@ -52,7 +52,7 @@
 
 import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
-import { SHAREABLE } from "./store.js";
+import { SHAREABLE, cleanDiscordPrefs, cleanDrollingChars } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
@@ -183,14 +183,20 @@ const chatLimiter = new Map(); // uid -> última mensagem (ms)
 function cleanRoll(body, profile, user) {
   const s = (v, n) => (v == null ? undefined : String(v).slice(0, n));
   const pic = (v) => (typeof v === "string" && /^https:\/\//.test(v) && v.length < 1000 ? v : undefined);
+  const prefs = profile?.discordPrefs || cleanDiscordPrefs();
+  const linked = !!profile?.discord?.id && prefs.connected;
   return {
     character: s(body.character || "Personagem", 80),
     player: s(profile?.name || user.name || "Jogador", 60),
     playerPicture: pic(profile?.picture),
-    discordId: profile?.discord?.id || undefined,
+    // Conta ligada e conexão ativa: o bot usa o personagem do DRolling escolhido (ou o padrão dele).
+    discordId: linked ? profile.discord.id : undefined,
+    drollingCharacter: linked && prefs.character ? prefs.character : undefined,
+    // O que a pessoa escolheu mostrar no Discord.
+    show: { picture: prefs.picture, mention: prefs.mention, dice: prefs.dice, text: prefs.text },
     title: s(body.title || "Rolagem", 120),
-    text: s(body.text, 900),
-    dice: (Array.isArray(body.dice) ? body.dice.slice(0, 6) : []).map((d) => ({
+    text: prefs.text ? s(body.text, 900) : undefined,
+    dice: (prefs.dice && Array.isArray(body.dice) ? body.dice.slice(0, 6) : []).map((d) => ({
       attr: s(d.attr, 8) || "",
       size: Number(d.size) || 0,
       value: Number(d.value) || 0,
@@ -206,25 +212,25 @@ function cleanRoll(body, profile, user) {
 }
 
 // Monta a mensagem que aparece no Discord.
-function discordPayload(body, playerName) {
+function discordPayload(body, playerName, prefs = cleanDiscordPrefs(), discordId) {
   const s = (v, n) => String(v ?? "").slice(0, n);
-  const dice = Array.isArray(body.dice) ? body.dice.slice(0, 6) : [];
+  const dice = prefs.dice && Array.isArray(body.dice) ? body.dice.slice(0, 6) : [];
   const diceTxt = dice
     .map((d) => `${s(d.attr, 8)} d${Number(d.size) || "?"} → **${Number(d.value) || 0}**`)
     .join("  ·  ");
   const lines = [];
   if (diceTxt) lines.push(diceTxt);
-  if (body.text) lines.push(s(body.text, 900));
+  if (body.text && prefs.text) lines.push(s(body.text, 900));
   const fields = [];
   if (body.total != null) fields.push({ name: s(body.totalLabel || "Total", 40), value: `**${s(body.total, 20)}**`, inline: true });
   if (body.extra != null) fields.push({ name: s(body.extraLabel || "Dano", 40), value: s(body.extra, 80), inline: true });
   const crit = body.critSuccess ? "✨ Crítico!" : body.critFail ? "💀 Falha crítica" : "";
   return {
     username: "DRolling",
-    allowed_mentions: { parse: [] },
+    ...(prefs.mention && discordId ? { content: `<@${discordId}>`, allowed_mentions: { users: [discordId] } } : { allowed_mentions: { parse: [] } }),
     embeds: [
       {
-        author: { name: s(`${body.character || "Personagem"}${playerName ? ` (${playerName})` : ""}`, 250) },
+        author: { name: s(prefs.picture ? `${body.character || "Personagem"}${playerName ? ` (${playerName})` : ""}` : playerName || "Jogador", 250) },
         title: s(`🎲 ${body.title || "Rolagem"}${crit ? ` — ${crit}` : ""}`, 250),
         description: lines.join("\n").slice(0, 2000) || undefined,
         fields,
@@ -847,7 +853,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const r = await fetch(`${url}?wait=false`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(discordPayload(body, profile.name || user.name)),
+        body: JSON.stringify(discordPayload(body, profile.name || user.name, profile.discordPrefs, profile.discord?.id)),
         signal: AbortSignal.timeout(8000),
       }).catch((e) => ({ ok: false, status: 0, e }));
       if (!r.ok) {
@@ -1131,6 +1137,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (!target) throw httpError(404, "Código inválido ou expirado. Gere outro em Meu perfil no Aniquimator.");
         await store.linkDiscordAccount(target.uid, discordId, String(body.discordName || "").slice(0, 60));
         return send(res, 200, { ok: true, name: target.name || "Jogador" }, cors);
+      }
+      if (parts[2] === "characters" && method === "POST") {
+        // O bot manda a lista de personagens de uma pessoa (quando ela vincula ou muda algo no DRolling).
+        const key = process.env.BOT_API_KEY || "";
+        const given = String(req.headers["x-bot-key"] || "");
+        if (!key) throw httpError(503, "Vínculo de contas desligado: falta BOT_API_KEY na API.");
+        if (given.length !== key.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key))) throw httpError(401, "Chave do bot inválida.");
+        const body = await readJson(req);
+        const discordId = String(body.discordId || "");
+        if (!/^\d{5,25}$/.test(discordId)) throw httpError(400, "Discord inválido.");
+        const linked = await store.setDrollingChars(discordId, cleanDrollingChars(body.characters));
+        return send(res, 200, { ok: true, linked }, cors);
       }
       if (parts[2] === "poll" && method === "POST") {
         const body = await readJson(req);
@@ -1445,6 +1463,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const keep = String(body.picture || "").includes("/api/img/");
         const picture = "picture" in body && !keep ? (body.picture ? cleanImage(body.picture) : null) : current.picture;
         if (picture && picture.length > 120 * 1024) throw httpError(400, "Foto grande demais.");
+        if ("discordPrefs" in body) {
+          await store.setDiscordPrefs(user.uid, cleanDiscordPrefs(body.discordPrefs));
+          if (!("name" in body) && !("picture" in body)) return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);
+        }
         await store.setProfile(user.uid, { name, picture });
         charStates.bumpRoster((await groupsKeyOf(user.uid)).ids || []);
         return send(res, 200, { profile: await store.getProfile(user.uid) }, cors);

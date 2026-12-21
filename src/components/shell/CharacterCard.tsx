@@ -1,7 +1,9 @@
 import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import * as React from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
-import { EyeOff, Lock, Swords } from "lucide-react";
+import { EyeOff, Hourglass, Lock, Swords } from "lucide-react";
+// @ts-ignore módulo em JS
+import { isSessionCopy, sessionLeft } from "@/libs/sessionCopy";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -178,6 +180,11 @@ export default function CharacterCard({
             <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px] font-medium">
               Nível {c.lvl ?? 5}
             </Badge>
+            )}
+            {isSessionCopy(c) && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-300" title="Cópia de sessão: some sozinha quando vence">
+                <Hourglass className="size-3" /> Sessão · {sessionLeft(c)}
+              </span>
             )}
             {ownerName && (
               <span className="truncate text-[11px] text-muted-foreground">

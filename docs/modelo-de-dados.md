@@ -42,6 +42,8 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `display_name`, `avatar` | Nome e foto escolhidos no Aniquimator (têm prioridade) |
 | `last_seen` | "Visto por último" (gravado de carona em outras consultas, no máximo a cada 10 min) |
 | `discord_id`, `discord_name` | Conta do Discord vinculada |
+| `drolling_chars` | JSONB: personagens do DRolling da conta, enviados pelo bot (`/api/bot/characters`) |
+| `discord_prefs` | JSONB: conexão com o DRolling ligada ou não, personagem escolhido e o que aparece no Discord |
 | `discord_code`, `discord_code_expires` | Código temporário para o vínculo |
 
 ### Grupos
@@ -181,3 +183,7 @@ O SQLite do navegador usa a mesma ideia, mais simples: uma tabela `docs (collect
 ## Tipos TypeScript
 
 [`src/types/`](../src/types) tem interfaces herdadas do projeto original (`Players.ts`, `Npcs.ts`, `Equipment.ts`, `Misc.ts`). Elas estão **desatualizadas** em alguns pontos (por exemplo, `PlayerAttributes.will` contra o `willpower` usado nas fichas). Use `newPlayer.js`, os catálogos de `src/libs` e o próprio código das telas como referência do formato real.
+
+### Cópia de sessão da ficha
+
+Uma ficha de `player-personal` com `tempUntil` (ms) e `tempOf` (id da original) é uma **cópia de sessão**, criada pela galeria de personagens para jogar uma sessão avulsa noutra mesa ([`src/libs/sessionCopy.js`](../src/libs/sessionCopy.js)). Dura 12 h e começa sem mesas. Depois de vencer, some da galeria e do roster das mesas (filtro em `charStates`, `server/src/groups.js`), e a galeria do dono a apaga. "Manter como ficha" tira os dois campos.

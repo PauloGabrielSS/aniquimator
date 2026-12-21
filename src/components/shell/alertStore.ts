@@ -41,6 +41,7 @@ export function closeAlert(key: string) {
 }
 export function popAlert(alert: Alert) {
   if (!on) return;
+  systemNotify(alert);
   const ms = alert.ms || MS;
   const rest = items.filter((a) => a.key !== alert.key);
   rest.slice(0, Math.max(0, rest.length - MAX + 1)).forEach((a) => closeAlert(a.key));
@@ -84,6 +85,48 @@ export function setAlertsOn(next: boolean) {
   if (!next) items.forEach((a) => window.clearTimeout(timers.get(a.key)));
   if (!next) timers.clear();
   set(next ? [...items] : []);
+}
+
+/* ---------- Notificação do sistema, com a página em segundo plano ---------- */
+
+const SYS_KEY = "aniq:systemNotify";
+let sys = (() => {
+  try {
+    return localStorage.getItem(SYS_KEY) === "1";
+  } catch {
+    return false;
+  }
+})();
+const canNotify = () => typeof window !== "undefined" && "Notification" in window;
+export const useSystemNotifyOn = () => React.useSyncExternalStore(subscribe, () => sys && canNotify() && Notification.permission === "granted");
+/** Liga pedindo a permissão do navegador. Devolve se ficou ligado. */
+export async function setSystemNotifyOn(next: boolean) {
+  if (next && canNotify() && Notification.permission !== "granted") {
+    const got = await Notification.requestPermission().catch(() => "denied");
+    if (got !== "granted") next = false;
+  }
+  sys = next && canNotify();
+  try {
+    localStorage.setItem(SYS_KEY, sys ? "1" : "0");
+  } catch {
+    /* vale só até fechar a página */
+  }
+  set([...items]);
+  return sys;
+}
+export const systemNotifyBlocked = () => canNotify() && Notification.permission === "denied";
+function systemNotify(alert: Alert) {
+  if (!sys || !canNotify() || Notification.permission !== "granted" || !document.hidden) return;
+  try {
+    const n = new Notification(alert.title, { body: alert.text || "", icon: alert.picture || "/logo192.png", tag: alert.key });
+    n.onclick = () => {
+      window.focus();
+      alert.open?.();
+      n.close();
+    };
+  } catch {
+    /* alguns celulares só notificam pelo service worker: fica o aviso na página */
+  }
 }
 
 /* ---------- O que este aparelho já avisou ---------- */

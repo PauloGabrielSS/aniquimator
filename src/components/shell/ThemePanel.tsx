@@ -460,7 +460,7 @@ const MOTIONS: { id: MotionLevel; label: string; hint: string }[] = [
   { id: "off", label: "Desligadas", hint: "Tudo muda na hora." },
 ];
 
-function MotionPicker() {
+export function MotionPicker() {
   const pref = useMotionPref();
   const forced = systemReduces();
   return (
@@ -490,7 +490,7 @@ function MotionPicker() {
   );
 }
 
-function SoundSwitch() {
+export function SoundSwitch() {
   const on = useSfxOn();
   const uiOn = useUiSfxOn();
   const volume = useSfxVolume();

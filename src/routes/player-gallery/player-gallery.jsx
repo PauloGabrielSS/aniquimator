@@ -17,6 +17,7 @@ import {
   Upload,
   UserRound,
   UsersRound,
+  Hourglass,
 } from "lucide-react";
 import Layout from "../../components/Layout";
 import PageHeader, { EmptyState } from "@/components/shell/PageHeader";
@@ -53,7 +54,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { appUrl } from "@/lib/appUrl";
 import { firestore, auth } from "../../firebase";
-import { addDoc, collection, doc, query, where } from "@local-db/firestore";
+import { addDoc, collection, deleteDoc, doc, query, where } from "@local-db/firestore";
+import { isSessionCopy, sessionCopyOf, sessionExpired, SESSION_HOURS } from "../../libs/sessionCopy";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
@@ -96,7 +98,12 @@ export default function PlayerGallery() {
     [user]
   );
   const [list, loading] = useCollectionData(personalQuery, { idField: "id" });
-  const characters = list || [];
+  const characters = (list || []).filter((c) => !sessionExpired(c));
+  // Cópias de sessão vencidas: apaga as suas (as de outros só ficam escondidas).
+  useEffect(() => {
+    if (!user || !list) return;
+    list.filter((c) => sessionExpired(c) && c.uid === user.uid).forEach((c) => deleteDoc(doc(firestore, "player-personal", c.id)).catch(() => {}));
+  }, [user, list]);
   const { groups } = useGroups();
 
   const F = useFolders({ user, kind: "pc", items: characters });
@@ -142,6 +149,12 @@ export default function PlayerGallery() {
     delete data.id;
     const ref = await addDoc(collection(firestore, "player-personal"), data);
     toast.success("Cópia criada");
+    navigate(`/pc-gallery/${ref.id}`, { state: { from: "/pc-gallery" } });
+  };
+
+  const sessionCopy = async (c) => {
+    const ref = await addDoc(collection(firestore, "player-personal"), sessionCopyOf(c, user.uid));
+    toast.success(`Cópia de sessão criada: some sozinha em ${SESSION_HOURS} h`);
     navigate(`/pc-gallery/${ref.id}`, { state: { from: "/pc-gallery" } });
   };
 
@@ -209,6 +222,7 @@ export default function PlayerGallery() {
       <K.Item onSelect={() => open(c)}><Pencil /> Abrir ficha</K.Item>
       <K.Item onSelect={() => navigate(`/character-sheet/${c.id}`, { state: { from: "/pc-gallery" } })}><Printer /> Ficha para imprimir</K.Item>
       <K.Item onSelect={() => duplicate(c)}><Copy /> Duplicar</K.Item>
+      {!isSessionCopy(c) && <K.Item onSelect={() => sessionCopy(c)}><Hourglass /> Cópia de sessão ({SESSION_HOURS} h)</K.Item>}
       <FolderMenu K={K} F={F} item={c} />
       <K.Sep />
       <K.Item onSelect={() => copyLink(c)}><Link2 /> Copiar link</K.Item>

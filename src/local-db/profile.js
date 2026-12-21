@@ -33,3 +33,9 @@ export async function unlinkDiscordAccount() {
   const { profile } = await api("DELETE", "/api/profile/discord");
   return apply(profile);
 }
+
+/** O que vai para o Discord nas rolagens e qual personagem do DRolling usar. */
+export async function updateDiscordPrefs(discordPrefs) {
+  const { profile } = await api("PATCH", "/api/profile", { discordPrefs });
+  return apply(profile);
+}

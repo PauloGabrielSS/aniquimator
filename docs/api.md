@@ -53,7 +53,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | Método | Caminho | Observação |
 |---|---|---|
 | GET | `/api/me` | `{ user, seq, groupsKey }` |
-| GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator |
+| GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator. O GET também traz `drolling` (personagens do DRolling enviados pelo bot) e `discordPrefs`; o PATCH aceita `discordPrefs` (`connected`, `character`, `picture`, `mention`, `dice`, `text`; ver `cleanDiscordPrefs` em `store.js`) |
 | POST | `/api/profile/discord/code` | Código de 8 caracteres (15 min) para `/aniquimator conta` no Discord |
 | DELETE | `/api/profile/discord` | Desvincula a conta do Discord |
 | POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, com os ids de quem está na luta em `chars`) |
@@ -158,6 +158,7 @@ Autenticadas pelo token de cada canal (ou pela chave do bot), não pela sessão:
 |---|---|---|
 | POST | `/api/bot/link` | `{ code, guildId, guildName, channelId, channelName }` → `{ token, group }`. Guarda só o hash do token |
 | POST | `/api/bot/account` | Cabeçalho `x-bot-key` = `BOT_API_KEY`. `{ code, discordId, discordName }` vincula a conta do Discord a um usuário |
+| POST | `/api/bot/characters` | Cabeçalho `x-bot-key`. `{ discordId, characters: [{ id, name, color?, image? }] }` (até 50) guarda os personagens do DRolling dessa conta → `{ linked }` |
 | POST | `/api/bot/poll` | `{ tokens, wait }` → `{ rolls: [{ token, roll }], invalid }`. Espera até `wait` segundos (máx. 25) |
 | POST | `/api/bot/unlink` | `{ token }` desvincula o canal |
 

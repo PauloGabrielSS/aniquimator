@@ -1,3 +1,4 @@
+import { isSessionCopy, sessionExpired, sessionLeft } from "../../libs/sessionCopy";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useEffect, useRef, useState } from "react";
 import { dismissScope, toast } from "@/components/shell/toast";
@@ -123,7 +124,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { Maximize2, Minimize2, SearchX } from "lucide-react";
+import { Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -547,6 +548,19 @@ export default function PlayerEdit() {
         <SheetTabPanels key={`run-${simRun}`} value={openTab}>
         {openTab === 0 && (
         <>
+        {isSessionCopy(playerTemp) && (
+          <div role="status" className="tw mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+            <Hourglass className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="min-w-0 flex-1">
+              <b>Cópia de sessão</b> · {sessionExpired(playerTemp) ? "venceu e será apagada" : sessionLeft(playerTemp)}. A ficha original não muda.
+            </span>
+            {isOwner && !sessionExpired(playerTemp) && (
+              <UiButton size="sm" variant="outline" onClick={() => setPlayerTemp(({ tempUntil: _t, tempOf: _o, ...p }) => p)} title="A cópia passa a ser uma ficha comum, que não some">
+                Manter como ficha
+              </UiButton>
+            )}
+          </div>
+        )}
         <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
           {(canEdit || isMaster) && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />}
           {isOwner && !simulation && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
