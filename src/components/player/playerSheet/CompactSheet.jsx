@@ -1,3 +1,4 @@
+import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { spellMp } from "@/libs/spellCost";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
@@ -233,11 +234,14 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
       <section data-slot="compact-head" className={cn("relative rounded-2xl border bg-card p-3 text-card-foreground", !hideStats && d.crisis && "border-rose-500/50")}>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
+            <span className="relative shrink-0">
+            <ThoughtBubble mood={player.mood} className="-right-2.5 -top-2.5" />
             {info.imgurl ? (
               <img data-hero={player.id} src={info.imgurl} alt={`Retrato de ${player.name}`} className="h-20 w-16 shrink-0 rounded-xl bg-muted object-cover" style={{ objectPosition: "50% 20%" }} />
             ) : (
               <span data-hero={player.id} className="grid h-20 w-16 shrink-0 place-items-center rounded-xl bg-muted text-lg font-bold text-muted-foreground">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
             )}
+            </span>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 data-hero-name={player.id} className="min-w-0 break-words text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>

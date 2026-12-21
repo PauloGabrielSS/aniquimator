@@ -1,3 +1,4 @@
+import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import * as React from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { EyeOff, Lock, Swords } from "lucide-react";
@@ -24,6 +25,7 @@ export interface CharacterLike {
   info?: { imgurl?: string; identity?: string; theme?: string; age?: string; height?: string; weight?: string };
   classes?: { name?: string; lvl?: number }[];
   stats?: { hp?: Stat; mp?: Stat; ip?: Stat };
+  mood?: { emoji?: string; label?: string } | null;
 }
 
 function Meter({ label, stat, className }: { label: string; stat: Stat; className: string }) {
@@ -145,6 +147,7 @@ export default function CharacterCard({
               </AvatarFallback>
             </Avatar>
           </button>
+          <ThoughtBubble mood={(c as any).mood} />
           {battle && (
             <span role="img" data-slot="in-battle" aria-label="Em conflito" title={`Em conflito: ${battle.title || "combate"}`} className="pointer-events-auto absolute -left-1.5 -top-1.5 z-20 grid size-5 place-items-center rounded-full border-2 border-card bg-rose-600 text-white">
               <Swords className="size-2.5" strokeWidth={2.5} />

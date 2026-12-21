@@ -1,3 +1,4 @@
+import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
@@ -605,6 +606,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">
+        <div className="relative">
+        <ThoughtBubble mood={player.mood} size="md" className="-right-2 -top-3" />
         <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
           <img
             src={info.imgurl || avatar_image}
@@ -640,6 +643,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             )}
           </AnimatePresence>
         </div>
+        </div>
         <div className="hidden sm:block"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} /></div>
         </div>
 
@@ -648,6 +652,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 data-hero-name={player.id} className="w-fit max-w-full break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
+              {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} className="mt-1" />}
               {physicalParts(info).length > 0 && (
                 <p className="mt-1 flex flex-wrap gap-1">
                   {physicalParts(info).map((part) => (

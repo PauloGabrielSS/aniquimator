@@ -761,7 +761,7 @@ function GroupScreen() {
                   <CharacterCard
                     key={c.id}
                     index={i}
-                    character={!loadedIds.has(c.id) && vitalsOf(c) ? { ...c, stats: vitalsOf(c) as any } : c}
+                    character={{ ...(!loadedIds.has(c.id) && vitalsOf(c) ? { ...c, stats: vitalsOf(c) as any } : c), mood: (c as any).mood ?? (livePresence as any)?.states?.[c.id]?.m ?? null }}
                     hideLevel={c.uid !== user?.uid && !groupAllows(group, "showLevels")}
                     ownerName={c.uid === user?.uid ? "você" : memberName(c.uid)}
                     readOnly={c.uid !== user?.uid}

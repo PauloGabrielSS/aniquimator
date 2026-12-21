@@ -25,15 +25,17 @@ export function patchNpc(npc, body) {
 }
 
 export const listOf = (v) => (Array.isArray(v) ? v : []);
+/** Emoção do NPC (balão na mesa), curta e limpa. */
+export const cleanMood = (m) => (m && typeof m === "object" && (m.emoji || m.label) ? { emoji: String(m.emoji || "").slice(0, 16), label: String(m.label || "").slice(0, 30) } : undefined);
 /** Nome que aparece na mesa. */
 export const publicName = (n) => n.alias || n.name;
 
 /** A lista como a pessoa pode ver. `docs`: { npcId: { name, img } } com o que está na ficha agora. */
 export function viewNpcs(saved, docs, master) {
   return listOf(saved)
-    .map((n) => ({ ...n, name: docs[n.npcId]?.name || n.name, img: docs[n.npcId]?.img, gone: !!n.npcId && !docs[n.npcId] }))
+    .map((n) => ({ ...n, name: docs[n.npcId]?.name || n.name, img: docs[n.npcId]?.img, mood: docs[n.npcId]?.mood, gone: !!n.npcId && !docs[n.npcId] }))
     .filter((n) => master || n.shown)
-    .map((n) => (master ? n : { id: n.id, name: publicName(n), note: n.note, status: n.status, shown: true, img: n.img }));
+    .map((n) => (master ? n : { id: n.id, name: publicName(n), note: n.note, status: n.status, shown: true, img: n.img, mood: n.mood }));
 }
 
 /** Efeitos sobre NPCs: com o nome atual, e sem os de NPC que o jogador não vê. */

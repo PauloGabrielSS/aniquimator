@@ -289,9 +289,9 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     charStates.ofGroup(gid).forEach((c) => {
       if (c.hidden && !master && c.owner !== uid) return;
       const full = master || c.owner === uid;
-      const { v, p, ...status } = c.state;
+      const { v, p, m, ...status } = c.state;
       const vitals = full || features?.showVitals;
-      const state = { ...(hide && !full ? {} : status), ...(v && vitals ? { v } : {}), ...(p ? { p: vitals ? p : { n: p.n } } : {}) };
+      const state = { ...(hide && !full ? {} : status), ...(v && vitals ? { v } : {}), ...(p ? { p: vitals ? p : { n: p.n } } : {}), ...(m ? { m } : {}) };
       if (Object.keys(state).length) out[c.id] = state;
     });
     return { states: out, hidden: hide, seesPresence: master || features?.showPresence !== false };
@@ -312,6 +312,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   // Contadores em memória para responder às consultas periódicas sem ir ao banco
   // quando nada mudou (deixa o Neon dormir).
   let groupsRev = 1; // muda a cada alteração em qualquer grupo
+  const npcMoods = new Map(); // npcId -> emoção gravada por último (para avisar as mesas só quando muda)
+  let npcMoodRev = 0; // entra na chave dos grupos: o site lê as mesas de novo quando uma emoção de NPC muda
   const keyCache = new Map(); // uid -> { rev, key }
   const chatLast = new Map(); // groupId -> id da última mensagem
   const chatRev = new Map(); // groupId -> versão (envio/remoção)
@@ -334,7 +336,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (hit && hit.rev === groupsRev) return hit;
     const rev = groupsRev;
     const { key, ids } = await groups.key(uid);
-    const entry = { rev, key, ids };
+    const entry = { rev, key: npcMoodRev ? `${key}|${npcMoodRev}` : key, ids };
     keyCache.set(uid, entry);
     return entry;
   }
@@ -1505,6 +1507,15 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (history && collection === "player-personal") await history.keep(id, user.uid).catch((e) => console.warn("Histórico:", e.message));
         const result = await store.putDoc(collection, id, user.uid, data, base);
         if (!result.ok) return refuse();
+        // Emoção de NPC mudou: as mesas leem de novo (o balão aparece na lista de NPCs da mesa).
+        if (collection === "npc-personal") {
+          const sig = JSON.stringify(data?.mood || null);
+          if (npcMoods.has(id) ? npcMoods.get(id) !== sig : sig !== "null") {
+            npcMoodRev++;
+            groupsRev++;
+          }
+          npcMoods.set(id, sig);
+        }
         if (collection === "player-personal") {
           charStates.saved(id, user.uid, data);
           if (views.access(id, user.uid) && String(views.access(id, user.uid).groups) !== String(data.groups || [])) views.forget(id);

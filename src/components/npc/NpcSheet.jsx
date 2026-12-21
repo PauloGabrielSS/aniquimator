@@ -1,3 +1,4 @@
+import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
@@ -226,7 +227,7 @@ function statBreakdown(n, key, value) {
 
 const STAT_TITLE = { PV: "Pontos de Vida", PM: "Pontos de Mente", INIC: "Iniciativa", DEF: "Defesa", "DEF M": "Defesa Mágica" };
 
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity, onMood }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -274,6 +275,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       {/* Cabeçalho */}
       <header className="relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3">
         {n.villain && <VillainAura npc={n} />}
+        <div className="relative shrink-0">
+        {!study && <ThoughtBubble mood={n.mood} className="-right-2.5 -top-2" />}
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border sm:size-24">
           {n.imgurl ? (
             <button type="button" aria-label={`Ampliar a imagem de ${n.name || "NPC"}`} onClick={() => setZoom(true)} className="absolute inset-0 cursor-zoom-in bg-cover bg-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" style={{ backgroundImage: `url("${n.imgurl}")` }} />
@@ -282,6 +285,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
               <Skull className="size-8" />
             </span>
           )}
+        </div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
@@ -294,6 +298,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
+            {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[10px]" />}
             {n.villain && (
               <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}

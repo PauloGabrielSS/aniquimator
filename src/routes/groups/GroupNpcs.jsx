@@ -1,3 +1,4 @@
+import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ExternalLink, Eye, EyeOff, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
@@ -20,6 +21,17 @@ import { globalConfirm } from "../../utility/globalConfirm";
 const STATUS = Object.entries(NPC_STATUS);
 
 function Portrait({ n, className }) {
+  if (n.mood)
+    return (
+      <span className="relative shrink-0">
+        <PortraitImg n={n} className={className} />
+        <ThoughtBubble mood={n.mood} />
+      </span>
+    );
+  return <PortraitImg n={n} className={className} />;
+}
+
+function PortraitImg({ n, className }) {
   const gray = n.status === "dead" ? "grayscale" : n.status === "missing" ? "opacity-60" : "";
   return n.img ? <img src={n.img} alt="" loading="lazy" className={cn("shrink-0 rounded-xl object-cover", gray, className)} /> : <span className={cn("grid shrink-0 place-items-center rounded-xl bg-muted text-xl font-bold text-muted-foreground", className)}>{npcName(n).slice(0, 1).toUpperCase()}</span>;
 }

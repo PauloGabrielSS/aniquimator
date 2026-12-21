@@ -296,6 +296,7 @@ export default function NpcEdit() {
                 npc={shown}
                 encounters={encounters}
                 ref={prettyRef}
+                onMood={user && user.uid === npc.uid ? (mood) => setNpcTemp((p) => ({ ...p, mood: mood || null })) : undefined}
                 onAffinity={user && user.uid === npc.uid ? (type, value) => setShown((p) => {
                   const next = { ...(p.affinities || {}) };
                   if (!value) delete next[type];
