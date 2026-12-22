@@ -30,6 +30,9 @@ export interface CharacterLike {
   mood?: { emoji?: string; label?: string } | null;
 }
 
+/** Ícones de status que cabem numa linha do card; com mais, o último lugar vira "+N". */
+const STATUS_MAX = 8;
+
 function Meter({ label, stat, className }: { label: string; stat: Stat; className: string }) {
   const max = Number(stat?.max) || 0;
   const cur = Math.max(0, Math.min(Number(stat?.current) || 0, max || Infinity));
@@ -118,7 +121,7 @@ export default function CharacterCard({
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.154, delay: Math.min(index, 8) * 0.021 }}
       data-slot="character-card"
-      className="group relative flex flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
+      className="group relative flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
     >
       <button
         type="button"
@@ -164,7 +167,7 @@ export default function CharacterCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 data-hero-name={c.id} className="min-w-0 break-words text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
+            <h3 data-hero-name={c.id} title={c.name || undefined} className="min-w-0 truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
             {hidden && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
@@ -172,22 +175,25 @@ export default function CharacterCard({
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+          <p className="mt-0.5 line-clamp-2 min-h-[2lh] text-xs text-muted-foreground" title={classes || undefined}>
             {classes || c.info?.identity || (locked ? "" : "Sem classes ainda")}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 flex min-h-5 min-w-0 items-center gap-1.5 overflow-hidden">
             {!hideLevel && (
             <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px] font-medium">
               Nível {c.lvl ?? 5}
             </Badge>
             )}
             {isSessionCopy(c) && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-300" title="Cópia de sessão: some sozinha quando vence">
-                <Hourglass className="size-3" /> Sessão · {sessionLeft(c)}
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-300" title={`Cópia de sessão: ${sessionLeft(c)}`}>
+                <Hourglass className="size-3" /> Sessão
               </span>
             )}
-            {ownerName && (
-              <span className="truncate text-[11px] text-muted-foreground">
+            {meta}
+          </div>
+          {ownerName && (
+            <p className="m-0 mt-1 truncate text-[11px] text-muted-foreground">
+              <span>
                 de {ownerName}
                 {status && (
                   <span className={STATUS_TEXT[status]}>
@@ -197,14 +203,14 @@ export default function CharacterCard({
                   </span>
                 )}
               </span>
-            )}
-            {meta}
-          </div>
+            </p>
+          )}
         </div>
         {action && <div className="pointer-events-auto relative z-10">{action}</div>}
       </div>
+      <div className="mt-auto flex flex-col gap-3">
       {hideStats ? (
-        <p className="pointer-events-none flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="pointer-events-none m-0 flex min-h-[26px] items-center gap-1.5 text-[11px] text-muted-foreground">
           <EyeOff className="size-3.5" /> PV, PM e PI visíveis só para o dono e o mestre
         </p>
       ) : (
@@ -214,9 +220,10 @@ export default function CharacterCard({
           <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
         </div>
       )}
-      {statusIcons && statusIcons.length > 0 && (
-        <div className="pointer-events-auto relative z-10 flex flex-wrap gap-1" aria-label="Status">
-          {statusIcons.slice(0, 12).map((it) => {
+      {statusIcons && (
+        // Uma linha só: o que não cabe vira "+N" (abre a lista completa).
+        <div className="pointer-events-auto relative z-10 flex h-6 items-center gap-1 overflow-hidden" aria-label="Status">
+          {statusIcons.slice(0, statusIcons.length > STATUS_MAX ? STATUS_MAX - 1 : STATUS_MAX).map((it) => {
             const Icon = it.icon;
             return (
               <button
@@ -226,17 +233,28 @@ export default function CharacterCard({
                 onClick={() => setStatusKey(it.key)}
                 title={it.hint ? `${it.label} — ${it.hint}` : it.label}
                 aria-label={it.label}
-                className={cn("grid size-6 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)}
+                className={cn("grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)}
                 style={it.style}
               >
                 <Icon className="size-3.5" />
               </button>
             );
           })}
-          {statusIcons.length > 12 && <button type="button" aria-label="Ver os outros status" onClick={() => setStatusKey(statusIcons[12].key)} className="self-center text-[10px] text-muted-foreground hover:text-foreground">+{statusIcons.length - 12}</button>}
+          {statusIcons.length > STATUS_MAX && (
+            <button
+              type="button"
+              aria-label={`Mais ${statusIcons.length - STATUS_MAX + 1} status`}
+              title={statusIcons.slice(STATUS_MAX - 1).map((x) => x.label).join(", ")}
+              onClick={() => setStatusKey(statusIcons[STATUS_MAX - 1].key)}
+              className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full border bg-muted px-1.5 text-[11px] font-bold tabular-nums text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              +{statusIcons.length - STATUS_MAX + 1}
+            </button>
+          )}
           <StatusDialog items={statusIcons} openKey={statusKey} onOpenKey={setStatusKey} player={c} uid={viewerUid} setPlayer={undefined} />
         </div>
       )}
+      </div>
     {img && (
         <Dialog open={zoom} onOpenChange={setZoom}>
           <DialogContent bottomSheet={false} className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">

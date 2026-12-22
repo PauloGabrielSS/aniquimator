@@ -1457,3 +1457,12 @@ html[data-focus-ring] :focus-visible {
   box-shadow: 0 0 0 6px color-mix(in oklab, var(--background) 85%, transparent) !important;
 }
 html[data-sticky-alerts] .aq-alert-bar { display: none; }
+
+/* Segurar um botão (lib/useLongPress.js): a faixa enche até a ação acontecer. */
+.aq-hold { width: 0; animation: aq-hold 0.6s linear forwards; }
+@keyframes aq-hold { to { width: 100%; } }
+
+/* Página seguinte dentro de uma janela (evolução da arma): entra da direita. */
+.aq-page-in { animation: aq-page-in 0.22s ease-out both; }
+@keyframes aq-page-in { from { opacity: 0; translate: 24px 0; } }
+html:is([data-motion="soft"], [data-motion="off"]) .aq-page-in { animation-name: aq-fade-in; }

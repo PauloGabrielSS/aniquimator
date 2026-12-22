@@ -25,3 +25,19 @@ export function customDefense(w) {
     shield,
   };
 }
+
+/**
+ * Evolução: a arma vira outra (`evolution`, montada no editor) e guarda a anterior em
+ * `evolvedFrom` para voltar. O que se editou na forma evoluída não se perde ao voltar.
+ */
+export function evolveCustom(w) {
+  if (!w?.evolution) return w;
+  const { evolution, evolvedFrom: _old, ...before } = w;
+  return { ...evolution, isEquipped: !!w.isEquipped, evolvedFrom: { ...before, evolution } };
+}
+export function unevolveCustom(w) {
+  if (!w?.evolvedFrom) return w;
+  const { evolvedFrom, isEquipped, evolution: next, ...now } = w;
+  // A forma atual (com o que foi editado nela) volta a ser a evolução; a evolução dela continua guardada.
+  return { ...evolvedFrom, isEquipped: !!isEquipped, evolution: { ...now, ...(next ? { evolution: next } : {}) } };
+}

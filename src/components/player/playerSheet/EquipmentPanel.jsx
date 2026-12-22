@@ -5,7 +5,7 @@ import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
 import SendToBattle from "../../battle/SendToBattle";
-import { Feather } from "lucide-react";
+import { Feather, Sprout, Undo2, Wrench } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import {
@@ -29,9 +29,14 @@ import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
-import { attrShort, getEquipment, rollAttack } from "../../../libs/playerEquipment";
+import { attrShort, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
+import { allItems, applyEquip } from "../equipment/EquipmentInventory";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { playSfx } from "@/lib/sfx";
 import { spendFabula } from "../../../libs/fabula";
-import { askFabula } from "@/components/shell/ConfirmHost";
+import { askFabula, guard } from "@/components/shell/ConfirmHost";
+import { toast } from "@/components/shell/toast";
+import { evolveCustom, unevolveCustom } from "../../../libs/customWeaponForm";
 
 const plain = (text) =>
   String(text || "")
@@ -142,14 +147,75 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
         onFabula={isEditMode ? fabulaReroll : undefined}
       />
   );
-  return { doRoll, swapForm, dialog };
+  // Evolução da arma personalizada: troca pela outra (ou volta), com confirmação.
+  const evolve = (weapon, back = false) => {
+    if (!isEditMode || !weapon.original) return;
+    const w = weapon.original;
+    const to = back ? w.evolvedFrom?.name : w.evolution?.name;
+    guard({ title: back ? `Voltar para ${to || "a forma anterior"}?` : `${w.name || "A arma"} evolui para ${to || "outra arma"}?`, text: back ? "A forma evoluída fica guardada para evoluir de novo." : w.evolution?.evolveWhen || "Dá para voltar depois.", ok: back ? "Voltar" : "Evoluir" }, () => {
+      setPlayer((p) => ({ ...p, customWeapons: (p.customWeapons || []).map((x) => (x === w ? (back ? unevolveCustom(x) : evolveCustom(x)) : x)) }));
+      if (!back) toast.success(`${w.name || "A arma"} evoluiu para ${to || "outra arma"}!`);
+    });
+  };
+  return { doRoll, swapForm, evolve, dialog };
+}
+
+/**
+ * Acesso rápido: equipa uma arma (comum ou personalizada) ou escudo do inventário sem sair da ficha.
+ * Usa a mesma regra de mãos da aba Equipamento (applyEquip).
+ */
+function QuickEquip({ player, setPlayer, t }) {
+  const [open, setOpen] = useState(false);
+  const stowed = allItems(player).filter((e) => ["weapon", "custom", "shield"].includes(e.kind) && !e.item.isEquipped);
+  if (!stowed.length) return null;
+  const equip = (entry) => {
+    playSfx("equip");
+    let swapped = [];
+    setPlayer((p) => {
+      const out = applyEquip(p, entry, true);
+      swapped = out.swapped;
+      return out.next;
+    });
+    setOpen(false);
+    const name = entry.kind === "custom" ? normalizeCustom(entry.item).name : t(entry.item.name || "");
+    toast.success(`${name || "Item"} equipado${swapped.length ? `. Guardado: ${swapped.filter(Boolean).map((n) => t(n)).join(", ")}` : ""}`);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="sm" variant="outline" className="bg-background/70">
+          <Sword /> Equipar
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="tw w-72 p-1.5">
+        <p className="px-2 pb-1 pt-1 text-xs font-semibold">Do inventário</p>
+        <p className="px-2 pb-1.5 text-[11px] text-muted-foreground">Sem mãos livres, o que está nas mãos volta para o inventário.</p>
+        <div className="max-h-72 overflow-y-auto">
+          {stowed.map((e) => {
+            const w = e.kind === "custom" ? normalizeCustom(e.item) : e.item;
+            const Icon = e.kind === "shield" ? ShieldHalf : e.kind === "custom" ? Wrench : Sword;
+            const hands = e.kind === "custom" ? 2 : e.kind === "shield" ? 1 : Number(w.hands) || 1;
+            return (
+              <button key={e.key} type="button" onClick={() => equip(e)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+                <Icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{t(w.name || "") || "Sem nome"}</span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {e.kind === "shield" ? "escudo" : `${attrShort(w.att1)}+${attrShort(w.att2)}`} · {hands} {hands === 1 ? "mão" : "mãos"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /** Painel de equipamento da ficha de batalha. */
 export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
-  const { doRoll, swapForm, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
+  const { doRoll, swapForm, evolve, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
 
   const empty = !eq.weapons.length && !eq.armor.length && !eq.shields.length && !eq.accessories.length;
   const { mods } = eq;
@@ -172,6 +238,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
             <p className="text-xs text-muted-foreground">Itens equipados. Role ataques direto daqui; troque itens na aba Equipamento.</p>
           </div>
         </div>
+        {isEditMode && <QuickEquip player={player} setPlayer={setPlayer} t={t} />}
         {modChips.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {modChips.map(([label, v]) => (
@@ -185,7 +252,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
 
       {empty && (
         <p className="px-5 py-6 text-center text-sm text-muted-foreground">
-          Nada equipado. Equipe armas e armaduras na aba Equipamento.
+          Nada equipado. Use Equipar, aqui em cima, ou a aba Equipamento.
         </p>
       )}
 
@@ -266,6 +333,26 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Trocar forma</TooltipContent>
+                            </Tooltip>
+                          )}
+                          {w.original?.evolution && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" onClick={() => evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-600 dark:text-emerald-400">
+                                  <Sprout />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Evoluir para {w.original.evolution.name}</TooltipContent>
+                            </Tooltip>
+                          )}
+                          {w.original?.evolvedFrom && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" onClick={() => evolve(w, true)} aria-label={`Voltar para ${w.original.evolvedFrom.name}`}>
+                                  <Undo2 />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
                             </Tooltip>
                           )}
                           <LiquidButton onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>

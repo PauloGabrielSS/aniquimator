@@ -129,6 +129,8 @@ Campos principais:
 | `immunities`, `affinities` | Imunidades a condições e afinidades por tipo de dano |
 | `classes` | Classes com nível, benefícios, habilidades (`skills`), feitiços (`spells`) e poderes heroicos |
 | `weapons`, `customWeapons`, `armor`, `shields`, `accessories`, `items` | Equipamento (`isEquipped` marca o que está em uso) |
+| `customWeapons[].evolution` / `evolvedFrom` | Evolução da arma personalizada: a arma em que ela se transforma (com `evolveWhen`) e, depois de evoluir, a forma anterior para voltar (`evolveCustom`/`unevolveCustom` em `src/libs/customWeaponForm.js`). `accuracyCheck` aceita qualquer par de atributos |
+| `immunities` | Condições a que o personagem é imune (`slow`, `dazed`…). Na ficha, segurar a condição liga ou desliga |
 | `modifiers` | Ajustes manuais de PV, PM, PI, Defesa, Def. Mágica, Iniciativa e precisões |
 | `notes` | Anotações |
 | `quirk`, `zeroPower`, `camp`, `tech`, `magicForms`, `arcanum`, `projects`, `counters`, `locks` | Regras opcionais dos Atlas e do Codex (peculiaridade, poder zero, acampamento, tecnosferas, formas mágicas, arcanos, projetos, contadores de classe) |

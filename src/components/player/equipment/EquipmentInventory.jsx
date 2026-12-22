@@ -64,7 +64,7 @@ const saveView = (v) => {
   }
 };
 
-function handsOf(kind, item) {
+export function handsOf(kind, item) {
   if (kind === "custom") return 2;
   if (kind === "weapon") return Number(item.hands) || 1;
   if (kind === "shield") return 1;
@@ -75,13 +75,50 @@ function dualShield(player) {
   return (player.classes || []).some((c) => (c.skills || []).some((s) => s.specialSkill === "Dual Shieldbearer" && s.currentLvl === 1));
 }
 
+/**
+ * Equipa (want) ou guarda um item. Sem mãos livres, guarda o que estava nas mãos;
+ * armadura e acessório trocam o que já estava. Devolve a ficha nova e o que foi guardado.
+ */
+export function applyEquip(p, entry, want = !entry.item.isEquipped) {
+  const { kind, index, item } = entry;
+  const swapped = [];
+  const next = { ...p };
+  const setEq = (list, i, v) => {
+    next[list] = (next[list] || []).map((x, j) => (j === i ? { ...x, isEquipped: v } : x));
+  };
+  if (want) {
+    const hands = handsOf(kind, item);
+    if (hands > 0) {
+      const cur = allItems(next).filter((e) => e.item.isEquipped && handsOf(e.kind, e.item) > 0);
+      const used = cur.reduce((n, e) => n + handsOf(e.kind, e.item), 0);
+      const twoShields = kind === "shield" && dualShield(p) && cur.every((e) => e.kind === "shield");
+      if (used + hands > 2 && !twoShields) {
+        cur.forEach((e) => {
+          swapped.push(e.item.name);
+          setEq(KINDS[e.kind].list, e.index, false);
+        });
+      }
+    }
+    if (kind === "armor" || kind === "accessory") {
+      (next[KINDS[kind].list] || []).forEach((x, j) => {
+        if (x.isEquipped && j !== index) {
+          swapped.push(x.name);
+          setEq(KINDS[kind].list, j, false);
+        }
+      });
+    }
+  }
+  setEq(KINDS[kind].list, index, want);
+  return { next, swapped };
+}
+
 /** Monta a lista única de itens, com índice na lista original. */
 /**
  * Todos os itens da ficha numa lista só, na ordem escolhida pela pessoa
  * (campo `order` de cada item). Itens sem ordem vão para o fim, na ordem
  * em que foram criados.
  */
-function allItems(player) {
+export function allItems(player) {
   const out = [];
   let seq = 0;
   Object.entries(KINDS).forEach(([kind, k]) =>
@@ -619,39 +656,13 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const accessory = equipped.find((e) => e.kind === "accessory");
 
   const toggle = (entry) => {
-    const { kind, index, item } = entry;
-    const want = !item.isEquipped;
+    const want = !entry.item.isEquipped;
     playSfx(want ? "equip" : "stow");
-    const swapped = [];
+    let swapped = [];
     setPlayer((p) => {
-      const next = { ...p };
-      const setEq = (list, i, v) => {
-        next[list] = (next[list] || []).map((x, j) => (j === i ? { ...x, isEquipped: v } : x));
-      };
-      if (want) {
-        const hands = handsOf(kind, item);
-        if (hands > 0) {
-          const cur = allItems(next).filter((e) => e.item.isEquipped && handsOf(e.kind, e.item) > 0);
-          const used = cur.reduce((n, e) => n + handsOf(e.kind, e.item), 0);
-          const twoShields = kind === "shield" && dualShield(p) && cur.every((e) => e.kind === "shield");
-          if (used + hands > 2 && !twoShields) {
-            cur.forEach((e) => {
-              swapped.push(e.item.name);
-              setEq(KINDS[e.kind].list, e.index, false);
-            });
-          }
-        }
-        if (kind === "armor" || kind === "accessory") {
-          (next[KINDS[kind].list] || []).forEach((x, j) => {
-            if (x.isEquipped && j !== index) {
-              swapped.push(x.name);
-              setEq(KINDS[kind].list, j, false);
-            }
-          });
-        }
-      }
-      setEq(KINDS[kind].list, index, want);
-      return next;
+      const out = applyEquip(p, entry, want);
+      swapped = out.swapped;
+      return out.next;
     });
     setNote(want && swapped.length ? `Guardado para liberar espaço: ${swapped.filter(Boolean).join(", ")}.` : null);
   };

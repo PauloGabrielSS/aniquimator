@@ -59,6 +59,7 @@ import { DefenseCard, ExpCard, ZenitCard } from "./ResourceInfo";
 import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
+import ConditionButton, { toggleImmunity } from "./ConditionButton";
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -791,16 +792,16 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               <Hint
                 key={c.key}
                 title={`${c.name}${immune ? " (imune)" : on ? " — ativa" : ""}`}
-                lines={[c.effect, ...(on ? affected : []), immune ? "Você é imune a esta condição." : isEditMode ? (on ? "Clique para remover." : "Clique para aplicar.") : ""]}
+                lines={[c.effect, ...(on ? affected : []), immune ? "Você é imune a esta condição." : isEditMode ? (on ? "Clique para remover." : "Clique para aplicar.") : "", isEditMode ? (immune ? "Segure (ou Shift + clique) para voltar ao normal." : "Segure (ou Shift + clique) para ficar imune.") : ""]}
               >
-                <motion.button
-                  type="button"
-                  onClick={() => toggle(c.key)}
-                  aria-disabled={!isEditMode || immune}
+                <ConditionButton
+                  editable={isEditMode}
+                  immune={immune}
+                  onToggle={() => toggle(c.key)}
+                  onImmune={() => toggleImmunity(setPlayer, c.key)}
                   aria-pressed={on}
-                  whileTap={isEditMode && !immune ? { scale: 0.95 } : undefined}
                   className={cn(
-                    "relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors",
+                    "relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,scale] active:scale-[0.97]",
                     on
                       ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -823,7 +824,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                     </span>
                   )}
                   {immune && <span className="text-[10px] font-semibold uppercase">Imune</span>}
-                </motion.button>
+                </ConditionButton>
               </Hint>
             );
           })}

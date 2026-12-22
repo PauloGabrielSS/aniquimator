@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Check, ChevronDown, Coins, Shuffle, Sparkles, Trash2, Wand2, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Coins, Shuffle, Sparkles, Sprout, Trash2, Wand2, Wrench } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -38,7 +39,9 @@ const HINTS = {
 const num = (v) => parseInt(v, 10) || 0;
 const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 const has = (list, name) => list.some((c) => c.name === name);
-const checkKey = (c) => `${c?.att1}_${c?.att2}`;
+// Atributos da precisão: qualquer um dos quatro (VON é guardado como "willpower").
+const ATTS = ["dexterity", "insight", "might", "willpower"];
+const attKey = (a) => (a === "will" ? "willpower" : ATTS.includes(a) ? a : "dexterity");
 
 // Nome de cada campo salvo, na forma principal e na segunda forma.
 const FIELDS = {
@@ -84,14 +87,14 @@ const withTransforming = (form) =>
 
 const hasMods = (form) => form.overrideDamageType || MOD_KEYS.some((k) => num(form[k]) !== 0);
 
-function CustomizationPicker({ form, onToggle, second, t }) {
+function CustomizationPicker({ form, onToggle, second, noTransform, t }) {
   const used = form.customizations.reduce((s, c) => s + (c.customCost || 0), 0);
   return (
     <Section title="Personalizações" right={<span className={cn("text-[11px] font-semibold tabular-nums", used > MAX_POINTS ? "text-rose-500" : "text-muted-foreground")}>{used}/{MAX_POINTS} pontos</span>}>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {customizations.map((c) => {
           const on = has(form.customizations, c.name);
-          const locked = second && c.name === TRANSFORMING;
+          const locked = (second || noTransform) && c.name === TRANSFORMING;
           const blocked =
             !on &&
             (used + c.customCost > MAX_POINTS ||
@@ -143,7 +146,7 @@ function TypePills({ value, onChange, noPhysical }) {
 }
 
 /** Campos de uma forma da arma (a principal e a segunda usam os mesmos). */
-function FormFields({ form, setForm, second, namePlaceholder, children, t }) {
+function FormFields({ form, setForm, second, noTransform, namePlaceholder, children, t }) {
   const [showMods, setShowMods] = useState(() => hasMods(form));
   const set = (k, v) => setForm((s) => ({ ...s, [k]: v }));
   const toggle = (c) =>
@@ -180,14 +183,14 @@ function FormFields({ form, setForm, second, namePlaceholder, children, t }) {
           <Segmented value={form.range} onChange={(v) => set("range", v)} options={range.map((r) => [r, t(r)])} />
         </Section>
       </div>
-      <Section title="Atributos de precisão">
-        <Segmented
-          value={checkKey(form.accuracyCheck)}
-          onChange={(v) => set("accuracyCheck", accuracyChecks.find((c) => checkKey(c) === v))}
-          options={accuracyChecks.map((c) => [checkKey(c), `${attrShort(c.att1)} + ${attrShort(c.att2)}`])}
-        />
+      <Section title="Atributos de precisão" hint="Qualquer combinação, inclusive o mesmo atributo duas vezes. O padrão do livro é DES + AST ou DES + VIG.">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented value={attKey(form.accuracyCheck?.att1)} onChange={(v) => set("accuracyCheck", { ...form.accuracyCheck, att1: v })} options={ATTS.map((a) => [a, attrShort(a)])} />
+          <span className="text-sm font-semibold text-muted-foreground">+</span>
+          <Segmented value={attKey(form.accuracyCheck?.att2)} onChange={(v) => set("accuracyCheck", { ...form.accuracyCheck, att2: v })} options={ATTS.map((a) => [a, attrShort(a)])} />
+        </div>
       </Section>
-      <CustomizationPicker form={form} onToggle={toggle} second={second} t={t} />
+      <CustomizationPicker form={form} onToggle={toggle} second={second} noTransform={noTransform} t={t} />
       <Section title="Tipo de dano" hint={typeEnabled ? (!form.overrideDamageType && form.type === "physical" ? "Elemental pede um tipo que não seja físico. Escolha um." : null) : "Físico. Escolha Elemental, ou substitua o tipo nos modificadores extras, para mudar."}>
         {typeEnabled && (
           <TypePills noPhysical={!form.overrideDamageType} value={form.overrideDamageType ? form.customDamageType : form.type} onChange={(v) => set(form.overrideDamageType ? "customDamageType" : "type", v)} />
@@ -258,82 +261,170 @@ const initialState = (item) => ({
   selectedQuality: item?.selectedQuality || "",
 });
 
+/** A arma montada a partir de uma página do editor (a atual ou a evolução). */
+function buildDraft(state, base) {
+  const transforming = has(state.first.customizations, TRANSFORMING);
+  const second = transforming ? withTransforming(state.second) : state.second;
+  const draft = {
+    ...base,
+    ...writeForm(state.first, "first"),
+    ...writeForm(second, "second"),
+    quality: state.quality,
+    qualityCost: num(state.qualityCost),
+    selectedQuality: state.selectedQuality,
+    cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
+    hands: 2,
+    dataType: "weapon",
+  };
+  draft.martial = normalizeCustom({ ...draft, activeForm: "primary" }).martial;
+  return { draft, transforming };
+}
+
+/** Uma página do editor: a arma (com a segunda forma, se for mutável) e a qualidade. */
+function WeaponPage({ state, setState, evolution, t }) {
+  const [tab, setTab] = useState("first");
+  const transforming = has(state.first.customizations, TRANSFORMING);
+  const current = transforming ? tab : "first";
+  useEffect(() => {
+    if (!transforming) setTab("first");
+  }, [transforming]);
+  const setForm = (which) => (fn) => setState((s) => ({ ...s, [which]: fn(s[which]) }));
+  return (
+    <>
+      {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
+      {current === "first" ? (
+        <FormFields key="first" form={state.first} setForm={setForm("first")} noTransform={evolution} namePlaceholder={evolution ? "Nome da arma evoluída" : "Nome da arma"} t={t}>
+          <Section title="Qualidade" hint={transforming ? "Vale para as duas formas." : null}>
+            <QualityField
+              list={qualities}
+              selected={state.selectedQuality}
+              quality={state.quality}
+              cost={state.qualityCost}
+              onPick={(q) => setState((s) => ({ ...s, selectedQuality: q?.name || "", quality: q ? q.quality : s.quality, qualityCost: q ? q.cost : s.qualityCost }))}
+              onText={(v) => setState((s) => ({ ...s, quality: v }))}
+              onCost={(v) => setState((s) => ({ ...s, qualityCost: v }))}
+            />
+          </Section>
+        </FormFields>
+      ) : (
+        <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t} />
+      )}
+    </>
+  );
+}
+
 /** Conteúdo da janela: montado a cada abertura, então começa sempre do item. */
 function EditorBody({ item, onClose, onSave, onAskDelete }) {
   const { t } = useTranslate();
   const [f, setF] = useState(() => initialState(item));
-  const [tab, setTab] = useState("first");
-  const transforming = has(f.first.customizations, TRANSFORMING);
-  const current = transforming ? tab : "first";
-
-  useEffect(() => {
-    if (!transforming) setTab("first");
-  }, [transforming]);
-
-  const setForm = (which) => (fn) => setF((s) => ({ ...s, [which]: fn(s[which]) }));
-  const second = transforming ? withTransforming(f.second) : f.second;
-  const cost = 300 + (transforming ? 100 : 0) + num(f.qualityCost);
-
-  // Parte do item salvo para não perder a forma ativa, a ordem etc.
-  const draft = {
-    ...item,
-    ...writeForm(f.first, "first"),
-    ...writeForm(second, "second"),
-    quality: f.quality,
-    qualityCost: num(f.qualityCost),
-    selectedQuality: f.selectedQuality,
-    cost,
-    hands: 2,
-    isEquipped: !!item?.isEquipped,
-    dataType: "weapon",
+  // Evolução: a arma em que esta se transforma (outra página do editor).
+  const [evo, setEvo] = useState(() => (item?.evolution ? { ...initialState(item.evolution), when: item.evolution.evolveWhen || "" } : null));
+  const [page, setPage] = useState("base");
+  const scroller = React.useRef(null);
+  const go = (p) => {
+    setPage(p);
+    scroller.current?.scrollTo({ top: 0 });
   };
-  draft.martial = normalizeCustom({ ...draft, activeForm: "primary" }).martial;
 
-  const save = () => onSave({ ...draft, name: draft.name.trim() || "Arma personalizada" });
+  const { draft, transforming } = buildDraft(f, { ...item, isEquipped: !!item?.isEquipped });
+  const evoBuilt = evo ? buildDraft(evo, {}) : null;
+  const onEvo = page === "evo" && evo;
+
+  const startEvo = () => {
+    // Começa da arma atual, com outro nome, para só mudar o que evolui.
+    if (!evo) setEvo({ ...JSON.parse(JSON.stringify(f)), first: { ...f.first, name: "", customizations: f.first.customizations.filter((c) => c.name !== TRANSFORMING) }, when: "" });
+    go("evo");
+  };
+
+  const save = () => {
+    const out = { ...draft, name: draft.name.trim() || "Arma personalizada" };
+    if (evoBuilt) {
+      const { isEquipped: _e, evolution: _n, evolvedFrom: _f, activeForm: _a, ...e } = evoBuilt.draft;
+      out.evolution = { ...e, name: e.name.trim() || `${out.name} evoluída`, evolveWhen: (evo.when || "").trim() };
+    } else delete out.evolution;
+    onSave(out);
+  };
+
+  const shown = onEvo ? evoBuilt : { draft, transforming };
+  const quality = onEvo ? evo.quality : f.quality;
 
   return (
     <>
-      <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_280px]">
+      <div ref={scroller} className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-5 p-5">
-          {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
-          {current === "first" ? (
-            <FormFields key="first" form={f.first} setForm={setForm("first")} namePlaceholder="Nome da arma" t={t}>
-              <Section title="Qualidade" hint={transforming ? "Vale para as duas formas." : null}>
-                <QualityField
-                  list={qualities}
-                  selected={f.selectedQuality}
-                  quality={f.quality}
-                  cost={f.qualityCost}
-                  onPick={(q) => setF((s) => ({ ...s, selectedQuality: q?.name || "", quality: q ? q.quality : s.quality, qualityCost: q ? q.cost : s.qualityCost }))}
-                  onText={(v) => setF((s) => ({ ...s, quality: v }))}
-                  onCost={(v) => setF((s) => ({ ...s, qualityCost: v }))}
-                />
+          {onEvo ? (
+            <div key="evo" className="aq-page-in space-y-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={() => go("base")}>
+                  <ArrowLeft /> {f.first.name || "Arma atual"}
+                </Button>
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Página 2 · Evolução</span>
+              </div>
+              <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">
+                Monte a arma em que <b>{f.first.name || "esta arma"}</b> se transforma. Na ficha, o botão <b>Evoluir</b> troca uma pela outra, e dá para voltar.
+              </p>
+              <Section title="Quando evolui" hint="Opcional: a condição combinada com o mestre (ex.: ao derrotar o dragão, no nível 20).">
+                <Textarea value={evo.when} maxLength={300} onChange={(e) => setEvo((s) => ({ ...s, when: e.target.value }))} placeholder="Ex.: quando a lâmina beber o sangue do Rei Cinzento" className="min-h-16" />
               </Section>
-            </FormFields>
+              <WeaponPage state={evo} setState={(fn) => setEvo((s) => fn(s))} evolution t={t} />
+              <Button
+                variant="ghost"
+                className="text-muted-foreground hover:text-red-500"
+                onClick={() => {
+                  setEvo(null);
+                  go("base");
+                }}
+              >
+                <Trash2 /> Remover a evolução
+              </Button>
+            </div>
           ) : (
-            <FormFields key="second" second form={second} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${f.first.name || "Arma"} (forma 2)`} t={t} />
+            <div key="base" className="space-y-5">
+              <WeaponPage state={f} setState={(fn) => setF((s) => fn(s))} t={t} />
+              <section className="rounded-xl border border-dashed p-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Sprout className="size-5 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 text-sm font-semibold">{evo ? `Evolui para ${evoBuilt.draft.name || "outra arma"}` : "Evolução da arma"}</p>
+                    <p className="m-0 text-xs text-muted-foreground">{evo ? evo.when || "A arma pode se transformar nessa outra." : "A arma pode mudar e se tornar outra, com nome, atributos e personalizações próprios."}</p>
+                  </div>
+                  <Button variant={evo ? "outline" : "secondary"} size="sm" onClick={startEvo}>
+                    {evo ? "Editar evolução" : "Configurar evolução"} <ArrowRight />
+                  </Button>
+                </div>
+              </section>
+            </div>
           )}
         </div>
         <aside className="border-t bg-muted/20 p-5 md:border-l md:border-t-0">
           <div className="space-y-3 md:sticky md:top-0">
-            <FormPreview weapon={normalizeCustom({ ...draft, activeForm: "primary" })} quality={f.quality} label={transforming ? "Forma principal" : null} t={t} />
-            {transforming && <FormPreview weapon={normalizeCustom({ ...draft, activeForm: "secondary" })} quality={f.quality} label="Segunda forma" t={t} />}
+            <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "primary" })} quality={quality} label={onEvo ? "Evolução" : shown.transforming ? "Forma principal" : null} t={t} />
+            {shown.transforming && <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "secondary" })} quality={quality} label="Segunda forma" t={t} />}
             <div className="flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
-              <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Custo</span>
+              <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">{onEvo ? "Custo da evolução" : "Custo"}</span>
               <span className="flex items-center gap-1 text-lg font-black tabular-nums text-amber-700 dark:text-amber-300">
-                <Coins className="size-4" /> {cost} z
+                <Coins className="size-4" /> {shown.draft.cost} z
               </span>
             </div>
+            {!onEvo && evoBuilt && (
+              <button type="button" onClick={() => go("evo")} className="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs hover:bg-muted">
+                <Sprout className="size-4 text-primary" />
+                <span className="min-w-0 flex-1 truncate">
+                  Evolui para <b>{evoBuilt.draft.name || "outra arma"}</b>
+                </span>
+                <ArrowRight className="size-3.5" />
+              </button>
+            )}
           </div>
         </aside>
       </div>
       <DialogFooter className="flex-row items-center gap-2 border-t px-5 py-3">
-        {onAskDelete && (
+        {onAskDelete && page === "base" && (
           <Button variant="ghost" className="mr-auto text-muted-foreground hover:text-red-500" onClick={onAskDelete}>
             <Trash2 /> Excluir
           </Button>
         )}
-        <Button variant="ghost" onClick={onClose} className={cn(!onAskDelete && "ml-auto")}>
+        <Button variant="ghost" onClick={onClose} className={cn((!onAskDelete || page !== "base") && "ml-auto")}>
           Cancelar
         </Button>
         <Button onClick={save}>

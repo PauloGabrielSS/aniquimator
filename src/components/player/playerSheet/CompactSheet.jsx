@@ -2,7 +2,7 @@ import { spellMp } from "@/libs/spellCost";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
-import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap, Boxes } from "lucide-react";
+import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap, Boxes, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
 import { gainFabula, spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
+import ConditionButton, { toggleImmunity } from "./ConditionButton";
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
 const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -321,12 +322,13 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
             const on = !!statuses[c.key];
             const off = !isEditMode || immunities[c.key];
             return (
-              <Hint key={c.key} title={`${c.name}${immunities[c.key] ? " (imune)" : on ? " — ativa" : ""}`} lines={[c.effect]}>
-                <button
-                  type="button"
+              <Hint key={c.key} title={`${c.name}${immunities[c.key] ? " (imune)" : on ? " — ativa" : ""}`} lines={[c.effect, isEditMode ? (immunities[c.key] ? "Segure para voltar ao normal." : "Segure para ficar imune.") : ""]}>
+                <ConditionButton
+                  editable={isEditMode}
+                  immune={!!immunities[c.key]}
+                  onToggle={() => toggleCondition(c.key)}
+                  onImmune={() => toggleImmunity(setPlayer, c.key)}
                   aria-pressed={on}
-                  aria-disabled={off}
-                  onClick={() => !off && toggleCondition(c.key)}
                   className={cn(
                     "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-colors",
                     on ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "text-muted-foreground",
@@ -334,7 +336,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                   )}
                 >
                   <CondIcon icon={I} cond={c.key} on={on && !immunities[c.key]} className="size-3.5" /> {c.name}
-                </button>
+                </ConditionButton>
               </Hint>
             );
           })}
@@ -407,6 +409,16 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                           {w.isTransforming && (
                             <Button size="icon-sm" variant="ghost" onClick={() => attack.swapForm(w)} aria-label="Trocar forma da arma" title="Trocar forma">
                               <ArrowLeftRight />
+                            </Button>
+                          )}
+                          {w.original?.evolution && (
+                            <Button size="icon-sm" variant="ghost" onClick={() => attack.evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} title={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-600 dark:text-emerald-400">
+                              <Sprout />
+                            </Button>
+                          )}
+                          {w.original?.evolvedFrom && (
+                            <Button size="icon-sm" variant="ghost" onClick={() => attack.evolve(w, true)} aria-label={`Voltar para ${w.original.evolvedFrom.name}`} title={`Voltar para ${w.original.evolvedFrom.name}`}>
+                              <Undo2 />
                             </Button>
                           )}
                           <LiquidButton size="sm" onClick={() => attack.doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
