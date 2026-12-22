@@ -2,9 +2,16 @@
 // de tarefas. No navegador (e em apps antigos, sem esses membros) nada acontece.
 import { desktop } from "./desktop";
 
+const W = typeof window !== "undefined" ? window : undefined;
 /** A mini-janela do app (rota /mini): não avisa nem conta nada, quem faz isso é a janela principal. */
-export const IS_MINI = typeof window !== "undefined" && /^#\/mini(\/|\?|$)/.test(window.location.hash);
-export const hasOsNotice = !!desktop?.notify && !IS_MINI;
+export const IS_MINI = !!W && /^#\/mini(\/|\?|$)/.test(W.location.hash);
+/** Tela para os jogadores (rota /tv/:mesa): sem o resto do site. */
+export const IS_TV = !!W && /^#\/tv\//.test(W.location.hash);
+/** Outra janela do app (?janela=extra ou tv): mostra o site, mas avisos, Discord e presença ficam com a principal. */
+export const IS_AUX = !!W && /(^|[?&])janela=(extra|tv)(&|$)/.test(W.location.search.slice(1));
+/** Janela que só mostra um painel, sem menu nem barra do site. */
+export const IS_PANEL = IS_MINI || IS_TV;
+export const hasOsNotice = !!desktop?.notify && !IS_PANEL && !IS_AUX;
 
 const opens = new Map<string, () => void>();
 let wired = false;

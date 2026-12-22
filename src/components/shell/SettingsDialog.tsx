@@ -190,7 +190,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                 <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">Aplicativo do Windows</span>
-                    <span className="block text-xs text-muted-foreground">Discord Rich Presence e atualizações.</span>
+                    <span className="block text-xs text-muted-foreground">Discord, avisos do Windows, mini-janela, backup, OBS e atualizações.</span>
                   </span>
                   <Button type="button" variant="outline" size="sm" onClick={() => setAppOpen(true)}>
                     <MonitorCog /> Abrir

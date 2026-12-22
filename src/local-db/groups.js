@@ -2,6 +2,7 @@
 // Só funcionam no modo nuvem (com login).
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { noteRoll } from "@/lib/rollFeed";
 import { appUrl } from "@/lib/appUrl";
 import { CLOUD } from "./config";
 import { api, getSession } from "./session";
@@ -246,6 +247,7 @@ export function isMasterOf(groups, character) {
 export const rewardsSince = (groupId, since) => api("GET", `/api/groups/${enc(groupId)}/rewards?since=${since}`).then((r) => r.rewards);
 
 export async function shareRoll(character, roll) {
+  if (character && !simulating()) noteRoll(character, roll); // fonte do OBS no app, mesmo sem Discord
   if (!GROUPS_AVAILABLE || !character || simulating()) return;
   if (character.discordRolls === false) return;
   const ids = Array.isArray(character.groups) ? character.groups : [];

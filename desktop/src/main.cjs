@@ -1,12 +1,14 @@
 // Aniquimator para Windows: abre o site num app próprio, com atualização
 // automática, Discord Rich Presence e login pelo navegador.
-const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeImage, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, Tray, clipboard, dialog, globalShortcut, ipcMain, nativeImage, net, screen, session, shell } = require("electron");
+const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createPresence } = require("./discord.cjs");
 const { createLogin, linkFromArgs } = require("./login.cjs");
 const { contextItems } = require("./menu.cjs");
 const { cleanNotice, cleanRoute, badgeImage } = require("./notify.cjs");
+const H = require("./helpers.cjs");
 
 const SITE = (!app.isPackaged && process.env.ANIQ_SITE) || "https://aniquimator.onrender.com";
 const ORIGIN = new URL(SITE).origin;
@@ -14,6 +16,10 @@ const SMOKE = process.argv.includes("--smoke-test");
 const OFFLINE = path.join(__dirname, "offline.html");
 const SPLASH = path.join(__dirname, "splash.html");
 const CHECK_EVERY = 4 * 60 * 60 * 1000;
+const OVERLAY = path.join(__dirname, "overlay.html");
+const OBS_PORT = 47474;
+// Aberto junto com o Windows: começa escondido (na bandeja) ou minimizado.
+const HIDDEN = process.argv.includes("--oculto");
 
 app.setAppUserModelId("com.aniquimator.desktop");
 if (process.platform === "win32" && app.isPackaged) app.setAsDefaultProtocolClient("aniquimator");
@@ -22,7 +28,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) app.exit(0);
 /* ---------- Preferências (um JSON na pasta de dados do app) ---------- */
 
 const FILE = () => path.join(app.getPath("userData"), "preferencias.json");
-const DEFAULTS = { discord: true, discordName: true, discordInvite: false, notify: true, flash: true, bounds: null, maximized: false, readyVersion: null, miniBounds: null, miniPinned: true };
+const DEFAULTS = { discord: true, discordName: true, discordInvite: false, notify: true, flash: true, bounds: null, maximized: false, readyVersion: null, miniBounds: null, miniPinned: true, tray: false, rollKey: "", beta: false, backupDir: "", lastBackup: 0, obs: false };
 let prefs = { ...DEFAULTS };
 function loadPrefs() {
   try {
@@ -49,8 +55,13 @@ const discord = createPresence({ site: SITE, onState: () => publish() });
 
 const snapshot = () => ({
   version: app.getVersion(),
-  settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash },
+  settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash, tray: prefs.tray, rollKey: prefs.rollKey, beta: prefs.beta, obs: prefs.obs },
   mini: !!(mini && !mini.isDestroyed()),
+  startup: app.isPackaged && app.getLoginItemSettings({ args: ["--oculto"] }).openAtLogin,
+  shortcut: { keys: H.SHORTCUTS, ok: shortcutOk },
+  backup: { dir: prefs.backupDir, last: prefs.lastBackup },
+  obs: { url: `http://127.0.0.1:${OBS_PORT}/`, on: !!obsServer, error: obsError },
+  displays: app.isReady() ? screen.getAllDisplays().length : 1,
   discord: discord.state,
   update,
 });
@@ -75,17 +86,28 @@ function startUpdates() {
   updater = require("electron-updater").autoUpdater;
   updater.autoDownload = true;
   updater.autoInstallOnAppQuit = true; // instala ao fechar: na próxima abertura já é a nova
+  // Canal beta: também versões de teste (1.0.7-beta.1). Numa versão de teste, sempre.
+  if (!app.getVersion().includes("-")) updater.allowPrerelease = prefs.beta;
   const openedAt = Date.now();
   const set = (patch) => {
     update = { ...update, ...patch };
     publish();
   };
   updater.on("checking-for-update", () => update.status !== "ready" && set({ status: "checking" }));
+  // Barra de progresso no ícone da barra de tarefas enquanto baixa.
+  const bar = (v) => win && !win.isDestroyed() && win.setProgressBar(v);
   updater.on("update-not-available", () => set({ status: "latest", version: null }));
   updater.on("update-available", (i) => set({ status: "downloading", version: i.version, percent: 0 }));
-  updater.on("download-progress", (p) => set({ percent: Math.round(p.percent) }));
-  updater.on("error", () => update.status !== "ready" && set({ status: "error" }));
+  updater.on("download-progress", (p) => {
+    set({ percent: Math.round(p.percent) });
+    bar(Math.max(0.01, p.percent / 100));
+  });
+  updater.on("error", () => {
+    bar(-1);
+    if (update.status !== "ready") set({ status: "error" });
+  });
   updater.on("update-downloaded", (i) => {
+    bar(-1);
     set({ status: "ready", version: i.version, percent: 100 });
     // Já tinha baixado antes e não instalou (o PC foi desligado com o app
     // aberto, por exemplo): instala agora, enquanto ainda está abrindo.
@@ -139,7 +161,7 @@ function reloadPage() {
 /* ---------- Tela de espera: o emblema no meio da tela enquanto o site carrega ---------- */
 let splash = null;
 function openSplash() {
-  if (SMOKE || splash) return;
+  if (SMOKE || HIDDEN || splash) return;
   splash = new BrowserWindow({
     width: 240,
     height: 240,
@@ -169,8 +191,16 @@ function closeSplash() {
 }
 
 /** Mostra a janela principal (no máximo uma vez) e fecha a tela de espera. */
+let revealed = false;
 function reveal() {
   if (!win || SMOKE) return closeSplash();
+  if (HIDDEN && !revealed) {
+    // Aberto com o Windows: na bandeja fica escondido; sem bandeja, minimizado.
+    revealed = true;
+    if (!prefs.tray) win.minimize();
+    return closeSplash();
+  }
+  revealed = true;
   if (!win.isVisible()) win.show();
   closeSplash();
 }
@@ -190,13 +220,25 @@ function createWindow() {
   if (prefs.maximized) win.maximize();
   const wc = win.webContents;
   win.once("ready-to-show", reveal);
-  setTimeout(reveal, 20000); // o site não desenhou nada a tempo: mostra o que houver
-  win.on("close", () => savePrefs({ maximized: win.isMaximized(), bounds: win.getNormalBounds() }));
+  setTimeout(() => !revealed && reveal(), 20000); // o site não desenhou nada a tempo: mostra o que houver
+  win.on("close", (e) => {
+    savePrefs({ maximized: win.isMaximized(), bounds: win.getNormalBounds() });
+    // Com a bandeja ligada, fechar só esconde: os avisos continuam chegando.
+    if (prefs.tray && tray && !quitting) {
+      e.preventDefault();
+      win.hide();
+      if (!prefs.trayTold && Notification.isSupported()) {
+        savePrefs({ trayTold: true });
+        new Notification({ title: "O Aniquimator continua aberto", body: "Ele fica no ícone perto do relógio. Para sair, clique com o botão direito nele.", icon: appIcon() }).show();
+      }
+    }
+  });
   win.on("focus", () => win?.flashFrame(false));
   win.on("closed", () => {
     win = null;
     closeSplash();
     if (mini && !mini.isDestroyed()) mini.close(); // a mini-janela não fica sozinha
+    for (const w of extras) if (!w.isDestroyed()) w.close();
   });
 
   wc.setWindowOpenHandler(({ url }) => {
@@ -226,14 +268,17 @@ function createWindow() {
   });
   wc.on("did-finish-load", () => {
     if (SMOKE) finishSmoke(true);
-    else publish();
+    else {
+      publish();
+      if (files.length) toSite("file:ready");
+    }
   });
   wc.on("context-menu", (_e, p) => {
     const nav = wc.navigationHistory;
     const online = isSite(wc.getURL());
     const items = contextItems(
       { ...p, pageURL: wc.getURL() }, // o endereço da tela atual, mesmo com o clique dentro de um quadro
-      { canBack: online && nav.canGoBack(), canForward: online && nav.canGoForward(), fullscreen: win.isFullScreen(), online },
+      { canBack: online && nav.canGoBack(), canForward: online && nav.canGoForward(), fullscreen: win.isFullScreen(), online, siteLink: isSite(p.linkURL || "") },
       {
         spell: (w) => wc.replaceMisspelling(w),
         open: openOutside,
@@ -243,11 +288,13 @@ function createWindow() {
         back: () => nav.goBack(),
         forward: () => nav.goForward(),
         reload: reloadPage,
+        newWindow: (url) => openWindow(routeOf(url)),
       }
     );
     Menu.buildFromTemplate(items).popup({ window: win });
   });
-  loadSite();
+  const first = H.routeFromArgs(process.argv);
+  loadSite(first ? `#${first}` : "");
 }
 
 function finishSmoke(ok, why = "") {
@@ -269,14 +316,35 @@ function handleLink(link) {
   if (done) toSite("login:code", done);
 }
 
+/** Segunda abertura do app: link de login, atalho do ícone, arquivo ou mini-janela. */
+function handleArgs(argv) {
+  const route = H.routeFromArgs(argv);
+  const file = H.fileFromArgs(argv);
+  if (argv.includes("--mini")) return openMini();
+  if (argv.includes("--dados")) return openMini("dados");
+  handleLink(linkFromArgs(argv));
+  if (route) toSite("navigate", route);
+  if (file) openFile(file);
+}
+
+/** Endereço do site → rota ("/groups/x"), ou "". */
+function routeOf(url) {
+  try {
+    return isSite(url) ? cleanRoute(new URL(url).hash.slice(1)) : "";
+  } catch {
+    return "";
+  }
+}
+
 /* ---------- Mini-janela: um painel pequeno que fica por cima das outras ---------- */
 
 let mini = null;
-function openMini() {
+function openMini(tab = "") {
   if (mini && !mini.isDestroyed()) {
     if (mini.isMinimized()) mini.restore();
     mini.show();
     mini.focus();
+    if (tab) mini.webContents.send("mini:tab", tab);
     return;
   }
   mini = new BrowserWindow({
@@ -314,8 +382,189 @@ function openMini() {
     mini = null;
     publish();
   });
-  mini.loadURL(`${SITE}/#/mini`).catch(() => {});
+  mini.loadURL(`${SITE}/#/mini${tab ? `?aba=${tab}` : ""}`).catch(() => {});
   publish();
+}
+
+/* ---------- Outras janelas: uma tela do site à parte e a tela para os jogadores ---------- */
+
+const extras = new Set();
+function siteWindow(opts, url) {
+  if (extras.size >= 6) return null; // mais que isso é engano (vários cliques seguidos)
+  const w = new BrowserWindow({
+    minWidth: 360,
+    minHeight: 300,
+    show: false,
+    title: "Aniquimator",
+    icon: path.join(__dirname, "icon.png"),
+    backgroundColor: "#eff1ee",
+    autoHideMenuBar: true,
+    ...opts,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
+  });
+  const wc = w.webContents;
+  wc.setWindowOpenHandler(({ url: u }) => {
+    openOutside(u);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e, u) => {
+    if (!isSite(u)) {
+      e.preventDefault();
+      openOutside(u);
+    }
+  });
+  wc.on("will-attach-webview", (e) => e.preventDefault());
+  w.once("ready-to-show", () => w.show());
+  extras.add(w);
+  w.on("closed", () => extras.delete(w));
+  w.loadURL(url).catch(() => {});
+  return w;
+}
+
+/** Uma tela do site numa janela própria (ex.: a ficha do NPC num monitor, o combate no outro). */
+function openWindow(route) {
+  if (!route) return;
+  const b = win && !win.isDestroyed() ? win.getNormalBounds() : null;
+  const size = { width: 900, height: 760 };
+  siteWindow(b ? { ...size, x: b.x + 40, y: b.y + 40 } : size, `${SITE}/?janela=extra#${route}`);
+}
+
+/** Tela para os jogadores: em tela cheia no outro monitor, se houver. */
+function openTv(gid) {
+  if (typeof gid !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(gid)) return;
+  const here = win && !win.isDestroyed() ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  const other = screen.getAllDisplays().find((d) => d.id !== here.id);
+  const area = (other || here).bounds;
+  const w = siteWindow({ x: area.x + 40, y: area.y + 40, width: Math.min(1280, area.width - 80), height: Math.min(800, area.height - 80), title: "Aniquimator · tela da mesa", backgroundColor: "#0b0d14" }, `${SITE}/?janela=tv#/tv/${gid}`);
+  if (w && other) w.once("ready-to-show", () => w.setFullScreen(true));
+}
+
+/* ---------- Bandeja (ícone perto do relógio) ---------- */
+
+let tray = null;
+let quitting = false;
+let sfxOn = true;
+function applyTray() {
+  if (!prefs.tray) {
+    tray?.destroy();
+    tray = null;
+    return;
+  }
+  if (!tray) {
+    tray = new Tray(appIcon().resize({ width: 16, height: 16 }));
+    tray.setToolTip("Aniquimator");
+    tray.on("click", focusWindow);
+  }
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Abrir o Aniquimator", click: focusWindow },
+      { label: "Mini-janela", click: () => openMini() },
+      { label: "Dados rápidos", click: () => openMini("dados") },
+      { type: "separator" },
+      { label: "Sons do site", type: "checkbox", checked: sfxOn, click: (i) => ((sfxOn = i.checked), toSite("sfx", i.checked)) },
+      { type: "separator" },
+      {
+        label: "Sair",
+        click: () => {
+          quitting = true;
+          app.quit();
+        },
+      },
+    ])
+  );
+}
+
+/* ---------- Atalho em qualquer lugar: dados rápidos ---------- */
+
+let shortcutOk = true;
+function applyShortcut() {
+  globalShortcut.unregisterAll();
+  shortcutOk = true;
+  if (prefs.rollKey && H.SHORTCUTS.includes(prefs.rollKey)) shortcutOk = globalShortcut.register(prefs.rollKey, () => openMini("dados")); // false: outro programa já usa
+  publish();
+}
+
+/* ---------- Arquivos abertos com dois cliques (.aniq) ---------- */
+
+const files = [];
+function openFile(p) {
+  try {
+    const st = fs.statSync(p);
+    if (!st.isFile() || st.size > 5_000_000) return;
+    files.push({ name: path.basename(p), text: fs.readFileSync(p, "utf8") });
+    if (files.length > 5) files.shift();
+    focusWindow();
+    toSite("file:ready");
+  } catch {
+    /* arquivo sumiu ou sem permissão */
+  }
+}
+
+/* ---------- Backup numa pasta do PC ---------- */
+
+async function pickBackupDir() {
+  const r = await dialog.showOpenDialog(win, { title: "Pasta para os backups do Aniquimator", defaultPath: prefs.backupDir || path.join(app.getPath("documents"), "Aniquimator"), properties: ["openDirectory", "createDirectory"] });
+  if (!r.canceled && r.filePaths[0]) savePrefs({ backupDir: r.filePaths[0] });
+  publish();
+  return snapshot();
+}
+function saveBackup(bytes) {
+  if (!prefs.backupDir || !(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 200_000_000) return null;
+  try {
+    fs.mkdirSync(prefs.backupDir, { recursive: true });
+    const name = `aniquimator-backup-${new Date().toISOString().slice(0, 10)}.sqlite`;
+    fs.writeFileSync(path.join(prefs.backupDir, name), bytes);
+    // Guarda as 14 mais novas; só mexe nos arquivos que o próprio app criou.
+    for (const old of H.oldBackups(fs.readdirSync(prefs.backupDir))) fs.rmSync(path.join(prefs.backupDir, old), { force: true });
+    savePrefs({ lastBackup: Date.now() });
+    publish();
+    return name;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- Fonte para o OBS: só neste PC (127.0.0.1) ---------- */
+
+let obsServer = null;
+let obsError = false;
+let overlay = { rolls: [], battle: null };
+function applyObs() {
+  if (prefs.obs && !obsServer) {
+    obsError = false;
+    obsServer = http.createServer((req, res) => {
+      if (!H.localHost(req.headers.host, OBS_PORT)) {
+        res.writeHead(403);
+        return res.end();
+      }
+      const p = (req.url || "/").split("?")[0];
+      if (p === "/") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        return res.end(fs.readFileSync(OVERLAY));
+      }
+      if (p === "/estado") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        return res.end(JSON.stringify(overlay));
+      }
+      res.writeHead(404);
+      res.end();
+    });
+    obsServer.on("error", () => {
+      obsServer = null;
+      obsError = true; // porta ocupada
+      publish();
+    });
+    obsServer.listen(OBS_PORT, "127.0.0.1", publish);
+  } else if (!prefs.obs && obsServer) {
+    obsServer.close();
+    obsServer = null;
+    publish();
+  }
+}
+function setOverlay(data) {
+  if (!prefs.obs || !data || typeof data !== "object") return;
+  const text = JSON.stringify(data);
+  if (text.length <= 60_000) overlay = JSON.parse(text);
 }
 
 /* ---------- Avisos do Windows ---------- */
@@ -369,9 +618,17 @@ handle("login:start", () => shell.openExternal(login.start()));
 handle("state:get", () => snapshot());
 handle("settings:set", (patch) => {
   const next = {};
-  for (const k of ["discord", "discordName", "discordInvite", "notify", "flash"]) if (typeof patch?.[k] === "boolean") next[k] = patch[k];
+  for (const k of ["discord", "discordName", "discordInvite", "notify", "flash", "tray", "beta", "obs"]) if (typeof patch?.[k] === "boolean") next[k] = patch[k];
+  if (patch?.rollKey === "" || H.SHORTCUTS.includes(patch?.rollKey)) next.rollKey = patch.rollKey;
   savePrefs(next);
   if ("discord" in next) discord.configure({ enabled: next.discord });
+  if ("tray" in next) applyTray();
+  if ("rollKey" in next) applyShortcut();
+  if ("obs" in next) applyObs();
+  if ("beta" in next && updater && !app.getVersion().includes("-")) {
+    updater.allowPrerelease = next.beta;
+    updater.checkForUpdates().catch(() => {});
+  }
   publish();
   return snapshot();
 });
@@ -395,6 +652,35 @@ handle("show", (route) => {
   focusWindow();
   if (r) toSite("navigate", r);
 });
+handle("startup:set", (on) => {
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on, args: ["--oculto"] });
+  publish();
+  return snapshot();
+});
+handle("recent", (list) => {
+  if (process.platform !== "win32" || !app.isPackaged) return;
+  try {
+    app.setJumpList(H.jumpList(H.cleanRecent(list), process.execPath));
+  } catch {
+    /* a pessoa tirou um item da lista: o Windows recusa até a próxima mudança */
+  }
+});
+handle("window:open", (route) => openWindow(cleanRoute(route)));
+handle("tv:open", (gid) => openTv(gid));
+handle("sfx", (on) => {
+  sfxOn = on !== false;
+  if (tray) applyTray();
+});
+handle("file:take", () => files.shift() || null);
+handle("backup:pick", () => pickBackupDir());
+handle("backup:off", () => {
+  savePrefs({ backupDir: "" });
+  publish();
+  return snapshot();
+});
+handle("backup:open", () => prefs.backupDir && shell.openPath(prefs.backupDir));
+handle("backup:save", (bytes) => saveBackup(bytes));
+handle("overlay", (data) => setOverlay(data));
 handle("update:check", () => updater?.checkForUpdates().then(() => null, () => null));
 handle("update:install", () => {
   if (update.status === "ready") updater.quitAndInstall(true, true);
@@ -406,9 +692,13 @@ ipcMain.on("discord:activity", (e, a) => {
 /* ---------- Início ---------- */
 
 const role = (r, accelerator) => ({ role: r, ...(accelerator ? { accelerator } : {}) });
-app.on("second-instance", (_e, argv) => handleLink(linkFromArgs(argv)));
+app.on("second-instance", (_e, argv) => handleArgs(argv));
 app.on("window-all-closed", () => app.quit());
-app.on("before-quit", () => discord.stop());
+app.on("before-quit", () => {
+  quitting = true;
+  discord.stop();
+});
+app.on("will-quit", () => globalShortcut.unregisterAll());
 
 app.whenReady().then(() => {
   loadPrefs();
@@ -430,4 +720,11 @@ app.whenReady().then(() => {
   }
   loadDiscordId();
   startUpdates();
+  applyTray();
+  applyShortcut();
+  applyObs();
+  const file = H.fileFromArgs(process.argv);
+  if (file) openFile(file);
+  if (process.argv.includes("--mini")) openMini();
+  if (process.argv.includes("--dados")) openMini("dados");
 });

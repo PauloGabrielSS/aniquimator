@@ -1,4 +1,5 @@
 import * as React from "react";
+import { openTableTv } from "@/lib/tableTv";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
@@ -29,6 +30,7 @@ import {
   UserRound,
   UsersRound,
   X,
+  Tv,
 } from "lucide-react";
 import Layout from "@/components/Layout";
 import PlayerViewShell from "./PlayerViewShell";
@@ -598,7 +600,16 @@ function GroupScreen() {
           </span>
         }
         title={<GroupTitle group={group} />}
-        actions={group.isOwner && <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>}
+        actions={
+          group.isOwner && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => openTableTv(group.id)} title="Combate, o que você mostrou e os relógios liberados, para um segundo monitor ou a TV da mesa">
+                <Tv /> Tela da mesa
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>
+            </>
+          )
+        }
         description={
           <span className="flex flex-col gap-1">
             {group.description && <span>{group.description}</span>}

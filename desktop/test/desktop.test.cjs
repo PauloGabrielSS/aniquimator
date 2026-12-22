@@ -138,3 +138,45 @@ test("avisos do Windows: texto curto, foto só https e rota só do site", () => 
   assert.ok(badgeImage("data:image/png;base64,AAAA"));
   assert.equal(badgeImage("data:image/svg+xml;base64,AAAA"), null);
 });
+
+const H = require("../src/helpers.cjs");
+
+test("atalhos do ícone, argumentos e arquivos", () => {
+  assert.equal(H.routeFromArgs(["app.exe", "--abrir=/groups/abc"]), "/groups/abc");
+  assert.equal(H.routeFromArgs(["app.exe", "--abrir=https://mal"]), "");
+  const exe = "C:\\Apps\\Aniquimator.exe";
+  assert.equal(H.fileFromArgs([exe, "--oculto", "/home/a/Kaito.aniq"]), "/home/a/Kaito.aniq");
+  assert.equal(H.fileFromArgs([exe, "relativo.aniq"]), "");
+  assert.equal(H.fileFromArgs([exe, "/home/a/x.exe"]), "");
+  const rec = H.cleanRecent([{ title: " Kaito ", route: "/pc-gallery/c0" }, { title: "dup", route: "/pc-gallery/c0" }, { title: "x", route: "javascript:1" }, ...Array(20).fill(0).map((_, i) => ({ title: `t${i}`, route: `/groups/${i}` }))]);
+  assert.equal(rec.length, 8);
+  assert.deepEqual(rec[0], { title: "Kaito", route: "/pc-gallery/c0" });
+  const jl = H.jumpList(rec.slice(0, 2), exe);
+  assert.equal(jl[0].items[1].args, "--dados");
+  assert.equal(jl[1].items[0].args, "--abrir=/pc-gallery/c0");
+  assert.equal(H.jumpList([], exe).length, 1);
+});
+
+test("backups: guarda os 14 mais novos e só mexe nos do app", () => {
+  const names = Array.from({ length: 20 }, (_, i) => `aniquimator-backup-2026-12-${String(i + 1).padStart(2, "0")}.sqlite`).concat(["minhas-fotos.png", "aniquimator-backup-velho.sqlite"]);
+  const old = H.oldBackups(names);
+  assert.equal(old.length, 6);
+  assert.ok(old.includes("aniquimator-backup-2026-12-01.sqlite"));
+  assert.ok(!old.includes("aniquimator-backup-2026-12-20.sqlite"));
+  assert.ok(!old.includes("minhas-fotos.png"));
+});
+
+test("fonte do OBS só pelo endereço local", () => {
+  assert.ok(H.localHost("127.0.0.1:47474", 47474));
+  assert.ok(H.localHost("localhost:47474", 47474));
+  assert.ok(!H.localHost("mal.com:47474", 47474));
+  assert.ok(!H.localHost(undefined, 47474));
+});
+
+test("menu: link do site abre em outra janela do app", () => {
+  const items = contextItems({ linkURL: "https://s/#/npc-gallery/n1", pageURL: "https://s/#/x" }, { online: true, siteLink: true }, { open() {}, copy() {}, newWindow() {} }).map((i) => i.label);
+  assert.ok(items.includes("Abrir em outra janela do app"));
+  assert.ok(items.includes("Abrir esta tela em outra janela"));
+  const ext = contextItems({ linkURL: "https://fora.com" }, { online: false, siteLink: false }, { open() {}, copy() {}, newWindow() {} }).map((i) => i.label);
+  assert.ok(!ext.includes("Abrir em outra janela do app"));
+});

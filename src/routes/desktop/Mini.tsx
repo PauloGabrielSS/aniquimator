@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Boxes, Check, Droplet, Heart, Maximize2, Pin, PinOff, Skull, Swords } from "lucide-react";
+import { Boxes, Check, Dices, Droplet, Heart, Maximize2, Minus, Pin, PinOff, Plus, ScrollText, Skull, Swords } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { desktop } from "@/lib/desktop";
 import { auth, firestore } from "@/firebase";
@@ -7,7 +8,10 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useBattle } from "@local-db/battles";
-import { useGroups } from "@local-db/groups";
+import { shareRoll, useGroups } from "@local-db/groups";
+import { ATTRS, derivePlayer } from "@/libs/playerDerived";
+// @ts-ignore módulo em JSX
+import { cycleAttr, rollDice } from "@/components/player/playerSheet/AttributeRoller";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 import { statusName } from "@/libs/combat";
 
@@ -145,6 +149,79 @@ function Order({ battle, group, mineId }: { battle: any; group: any; mineId?: st
   );
 }
 
+const SIZES = [6, 8, 10, 12, 20];
+
+/** Dados rápidos: atributos do personagem (com as condições) ou dois dados quaisquer. */
+function QuickDice({ c }: { c?: any }) {
+  const d = React.useMemo(() => (c ? derivePlayer(c) : null), [c]);
+  const [sel, setSel] = React.useState<string[]>([]);
+  const [free, setFree] = React.useState<[number, number]>([8, 8]);
+  const [mod, setMod] = React.useState(0);
+  const [roll, setRoll] = React.useState<any>(null);
+  const btn = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => btn.current?.focus(), []);
+  React.useEffect(() => setSel([]), [c?.id]);
+  const size = (short: string) => d?.attrs?.[short]?.current || 6;
+  const go = () => {
+    const dice = d ? sel.map((s) => ({ attr: s, size: size(s) })) : free.map((n) => ({ attr: "", size: n }));
+    if (!dice.length) return;
+    const r = rollDice(dice, mod);
+    setRoll(r);
+    setMod(0);
+    if (c && sel.length) {
+      shareRoll(c, { title: `Teste de ${sel.join(" + ")}`, text: r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : undefined, dice: r.dice, total: r.total, totalLabel: "Resultado", extra: sel.length > 1 ? r.high : undefined, extraLabel: "Maior dado (MD)", critSuccess: r.critSuccess, critFail: r.critFail });
+      setSel([]);
+    }
+  };
+  return (
+    <section className="flex flex-col gap-2.5 rounded-2xl border bg-card p-3" onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && go()}>
+      {d ? (
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Atributos do teste">
+          {ATTRS.map((a) => {
+            const n = sel.filter((s) => s === a.short).length;
+            return (
+              <button key={a.short} type="button" title={`${a.name}: clique para pôr no teste, de novo para dobrar, mais uma para tirar`} aria-pressed={n > 0} onClick={() => setSel((was) => cycleAttr(was, a.short))} className={cn("flex flex-col items-center rounded-xl border py-1.5 text-xs", n ? "border-primary bg-primary/12 text-primary" : "hover:bg-muted")}>
+                <b>{a.short}{n > 1 ? " ×2" : ""}</b>
+                <span className="tabular-nums">d{size(a.short)}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex items-center justify-center gap-2 text-sm">
+          {free.map((n, i) => (
+            <select key={i} aria-label={`Dado ${i + 1}`} value={n} onChange={(e) => setFree((f) => (i ? [f[0], +e.target.value] : [+e.target.value, f[1]]))} className="h-8 rounded-lg border bg-background px-2">
+              {SIZES.map((x) => <option key={x} value={x}>d{x}</option>)}
+            </select>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Modificador</span>
+        <button type="button" aria-label="Diminuir modificador" onClick={() => setMod((m) => m - 1)} className="grid size-7 place-items-center rounded-lg border hover:bg-muted"><Minus className="size-3.5" /></button>
+        <b className="w-7 text-center tabular-nums">{mod > 0 ? `+${mod}` : mod}</b>
+        <button type="button" aria-label="Aumentar modificador" onClick={() => setMod((m) => m + 1)} className="grid size-7 place-items-center rounded-lg border hover:bg-muted"><Plus className="size-3.5" /></button>
+        <button ref={btn} type="button" disabled={!!d && !sel.length} onClick={go} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          <Dices className="size-4" /> Rolar
+        </button>
+      </div>
+      {roll && (
+        <div role="status" aria-live="polite" className={cn("flex items-center gap-3 rounded-xl border p-2.5", roll.critSuccess && "border-amber-400 bg-amber-400/10", roll.critFail && "border-rose-400 bg-rose-400/10")}>
+          <b className="text-3xl tabular-nums">{roll.total}</b>
+          <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+            {roll.dice.map((x: any) => `${x.attr ? `${x.attr} ` : ""}${x.value}/d${x.size}`).join(" + ")}
+            {roll.mod ? ` ${roll.mod > 0 ? "+" : "−"} ${Math.abs(roll.mod)}` : ""}
+            {roll.dice.length > 1 && <> · MD {roll.high}</>}
+            {roll.critSuccess && <b className="block text-amber-600 dark:text-amber-300">Crítico!</b>}
+            {roll.critFail && <b className="block text-rose-600 dark:text-rose-300">Falha crítica</b>}
+          </span>
+        </div>
+      )}
+      {c && <p className="m-0 text-[11px] text-muted-foreground">Com Discord ligado na mesa, o teste também vai para o canal, como na ficha.</p>}
+    </section>
+  );
+}
+
 export default function Mini() {
   const [user] = useAuthState(auth) as [{ uid: string } | null, boolean];
   const q = React.useMemo(() => (user ? query(collection(firestore, "player-personal"), where("uid", "==", user.uid)) : null), [user]);
@@ -153,6 +230,10 @@ export default function Mini() {
   const [pick, setPickState] = React.useState(readPick);
   const [pinned, setPinned] = React.useState(true);
   const [battles, setBattles] = React.useState<Record<string, any>>({});
+  const { search } = useLocation();
+  const [tab, setTab] = React.useState(() => (new URLSearchParams(search).get("aba") === "dados" ? "dados" : "ficha"));
+  // Atalho de teclado ou "Dados rápidos" com a mini-janela já aberta.
+  React.useEffect(() => desktop?.onMiniTab?.((t) => setTab(t === "dados" ? "dados" : "ficha")), []);
 
   React.useEffect(() => {
     document.title = "Aniquimator · mini";
@@ -197,11 +278,19 @@ export default function Mini() {
           <Maximize2 className="size-4" />
         </button>
       </header>
-      {!options.length && list && (
+      <div role="tablist" aria-label="O que mostrar" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+        {([["ficha", "Ficha e combate", ScrollText], ["dados", "Dados", Dices]] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex h-7 items-center justify-center gap-1.5 rounded-lg text-xs font-medium", tab === k ? "bg-background shadow-sm" : "text-muted-foreground")}>
+            <Icon className="size-3.5" /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === "dados" && <QuickDice key={char?.id || "livre"} c={char} />}
+      {tab === "ficha" && !options.length && list && (
         <p className="m-0 rounded-2xl border border-dashed p-4 text-center text-sm text-muted-foreground">Crie um personagem ou uma mesa para acompanhar aqui.</p>
       )}
-      {char && <MyCharacter c={char} />}
-      {battle ? (
+      {tab === "ficha" && char && <MyCharacter c={char} />}
+      {tab !== "ficha" ? null : battle ? (
         <Order battle={battle} group={groups.find((g) => g.id === gid)} mineId={char?.id} />
       ) : (
         current && <p className="m-0 text-center text-xs text-muted-foreground">{kind === "group" ? "Nenhum combate aberto nesta mesa." : "Sem combate agora. Quando o mestre abrir um, a ordem aparece aqui."}</p>

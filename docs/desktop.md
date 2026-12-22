@@ -11,11 +11,14 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | [`src/preload.cjs`](../desktop/src/preload.cjs) | Ponte mínima exposta ao site como `window.aniqDesktop` |
 | [`src/login.cjs`](../desktop/src/login.cjs) | Login pelo navegador (segredo + desafio, link de volta) |
 | [`src/notify.cjs`](../desktop/src/notify.cjs) | Confere o que o site manda para os avisos do Windows, o contador no ícone e a navegação (`cleanNotice`, `cleanRoute`, `badgeImage`) |
+| [`src/helpers.cjs`](../desktop/src/helpers.cjs) | Regras sem Electron: argumentos (`--abrir=`, arquivo `.aniq`), lista de recentes do ícone, atalhos permitidos, quais backups apagar, endereço aceito pela fonte do OBS |
+| [`src/overlay.html`](../desktop/src/overlay.html) | Página da fonte para o OBS (fundo transparente; lê `/estado` a cada segundo; só `textContent`) |
 | [`src/discord.cjs`](../desktop/src/discord.cjs) | Discord Rich Presence pelo canal local do Discord (named pipe), sem dependências |
 | [`src/offline.html`](../desktop/src/offline.html) | Página mostrada quando o site não carrega; tenta de novo a cada 15 s |
 | [`src/splash.html`](../desktop/src/splash.html) | Tela de espera: janela sem moldura e transparente com o emblema no meio da tela, aberta junto com o app. Fecha quando a janela principal aparece (`ready-to-show`, ou 20 s no máximo). Não roda JavaScript. A abertura animada do site (`index.html`) continua a partir dela e, no app, aparece sempre que o app abre ou a página recarrega |
 | [`test/desktop.test.cjs`](../desktop/test/desktop.test.cjs) | Testes com `node --test` (decodificação do Discord, limites da atividade, login, links) |
 | `build/icon.png` | Ícone do instalador |
+| `build/aniq.ico` | Ícone dos arquivos `.aniq` (associação feita pelo instalador) |
 
 ## Segurança da janela
 
@@ -23,6 +26,9 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 - Só a origem do site (`SITE`) navega dentro da janela. Outros links abrem no navegador padrão (somente `http`, `https` e `mailto`). Janelas novas e `<webview>` são bloqueadas.
 - O IPC só aceita mensagens do quadro principal com a origem do site (`trusted`).
 - Permissões liberadas para o site: área de transferência, notificações e tela cheia.
+- As outras janelas (mini-janela, "Abrir em outra janela", tela da mesa) têm as mesmas regras de navegação e fecham junto com a principal; no máximo 6 extras.
+- A fonte do OBS escuta só em `127.0.0.1:47474` e recusa pedidos com outro `Host` (protege contra páginas que se passam pelo endereço local). Só guarda o que o site mandou por último (até 60 KB).
+- Backup: o app só grava e apaga arquivos `aniquimator-backup-AAAA-MM-DD.sqlite` na pasta escolhida pela pessoa.
 - Fusíveis do Electron no build: sem `runAsNode`, sem `NODE_OPTIONS`, sem `--inspect`, com integridade do ASAR e cookies criptografados.
 
 ## Ponte com o site
@@ -42,6 +48,14 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | `setBadge(count, png)` | Contador no ícone; o site desenha a bolinha num canvas e manda o PNG (1.0.5) |
 | `openMini()` / `setMiniPinned(on)` / `miniPinned()` | Mini-janela e "fixar por cima" (1.0.5) |
 | `show(route)` / `onNavigate(fn)` | Traz a janela principal e abre a rota no site (mini-janela, clique no aviso) (1.0.5) |
+| `onMiniTab(fn)` | Muda a aba da mini-janela já aberta (atalho de dados) (1.0.6) |
+| `setStartup(on)` | Abrir junto com o Windows (`--oculto`) (1.0.6) |
+| `setRecent(list)` | Lista "Abertos recentemente" do ícone na barra de tarefas (1.0.6) |
+| `openWindow(route)` / `openTv(groupId)` | Outra janela com uma tela do site / tela da mesa (1.0.6) |
+| `setSfx(on)` / `onSfx(fn)` | "Sons do site" no menu da bandeja (1.0.6) |
+| `onFileReady(fn)` / `takeFile()` | Arquivo `.aniq` aberto com dois cliques: o site pega e importa (1.0.6) |
+| `pickBackupDir()` / `backupOff()` / `openBackupDir()` / `saveBackup(bytes)` | Backup numa pasta do PC (1.0.6) |
+| `setOverlay(data)` | O que a fonte do OBS mostra (1.0.6) |
 
 Os membros marcados com 1.0.5 não existem em apps mais velhos: o site sempre confere antes de usar (`desktop?.notify`). Em `setActivity`, a 1.0.5 também aceita `since`, `party`, `partyId` e `invite`.
 
@@ -55,7 +69,21 @@ O YouTube não usa Widevine: o player dele toca dentro do app, como no navegador
 
 ## Preferências
 
-`preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, `discordInvite`, `notify`, `flash`, tamanho e posição da janela, `maximized`, `readyVersion` (versão já baixada à espera de instalação), `miniBounds` e `miniPinned`.
+`preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, `discordInvite`, `notify`, `flash`, tamanho e posição da janela, `maximized`, `readyVersion` (versão já baixada à espera de instalação), `miniBounds`, `miniPinned`, `tray`, `trayTold`, `rollKey`, `beta`, `backupDir`, `lastBackup` e `obs`. "Abrir junto com o Windows" não fica aqui: é o registro do Windows (`setLoginItemSettings`).
+
+## Versão 1.0.6: bandeja, atalhos, janelas, arquivos, OBS e beta
+
+- **Ícone na barra de tarefas** (botão direito): tarefas "Mini-janela" (`--mini`) e "Dados rápidos" (`--dados`) e "Abertos recentemente", que são as abas abertas do site (`--abrir=/rota`). Ao baixar uma atualização, a barra de progresso aparece no ícone.
+- **"O que há de novo"**: ao abrir uma versão diferente da última vista (`aniq.desktop.seen`), o site mostra a lista de `notes[versão]` em [`public/desktop.json`](../public/desktop.json). Ponha as notas lá antes de lançar.
+- **Bandeja** (`tray`, desligada por padrão): o X esconde a janela; o ícone perto do relógio tem Abrir, Mini-janela, Dados rápidos, Sons do site e Sair. **Abrir com o Windows** passa `--oculto`: com a bandeja, abre escondido; sem ela, minimizado.
+- **Dados rápidos**: atalho global escolhido numa lista fechada (`SHORTCUTS`), desligado por padrão. Abre a mini-janela na aba Dados: atributos do personagem já com as condições (`derivePlayer`), dado duplo, modificador, crítico e falha crítica; o teste vai para o Discord da mesa como na ficha (`shareRoll`). Se outro programa já usa o atalho, a configuração avisa.
+- **Outra janela**: botão direito num link do site ("Abrir em outra janela do app") ou na tela ("Abrir esta tela em outra janela"). Abre `?janela=extra#/rota`; nessa janela o site não monta avisos, Discord, presença, backup nem player (`IS_AUX` em [`desktopNotify.ts`](../src/lib/desktopNotify.ts)).
+- **Tela da mesa** (quem mestra: página da mesa e combate aberto): `?janela=tv#/tv/:mesa`, em tela cheia no outro monitor se houver. Veja [Frontend](frontend.md).
+- **Arquivos**: no app, Exportar salva `.aniq` (o conteúdo é o mesmo JSON); o instalador associa `.aniq` ao app. Dois cliques (ou arrastar para o ícone) importam pela fila `takeFile`; arrastar `.aniq` ou `.json` para a janela também importa ([`importFile.js`](../src/lib/importFile.js)).
+- **Backup numa pasta**: o site gera o mesmo `.sqlite` de "Baixar backup" (`buildBackup`) uma vez a cada 20 h com o app aberto; o app grava e guarda os 14 mais novos.
+- **Fonte para o OBS** (`obs`, desligada): `http://127.0.0.1:47474/` (`?so=dados` ou `?so=combate`). O site manda as 5 últimas rolagens desta janela ([`rollFeed.js`](../src/lib/rollFeed.js), anotadas em `shareRoll`) e o primeiro combate aberto. Rolagens da mini-janela não entram.
+- **Beta** (`beta`): `allowPrerelease`. Desligar não volta versão (sem downgrade).
+- **Sem internet**: o service worker do site ([Frontend › Sem internet](frontend.md#sem-internet)) já funciona dentro do app: depois da primeira abertura com internet, o app abre a cópia guardada. A página `offline.html` só aparece quando ainda não há cópia.
 
 ## Avisos do Windows, ícone piscando e contador
 
@@ -113,8 +141,9 @@ O workflow [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml), 
 2. `npm ci`, `npm test`, `npm run dist`.
 3. Instala silenciosamente, abre com `--smoke-test` e confere se `aniquimator://` ficou registrado.
 4. Passa o Microsoft Defender no instalador. Se ele acusar ameaça, o job falha.
-5. Se a versão é nova, cria o Release com `Aniquimator-Setup.exe`, `.blockmap` e `latest.yml` (com o SHA-256 nas notas).
-6. Testa a atualização como no PC de quem já tem o app: desinstala, instala a versão anterior, abre, espera a nova ser baixada (`readyVersion` em `preferencias.json`), fecha e confere se atualizou sozinho.
+5. Se a versão é nova, cria o Release com `Aniquimator-Setup.exe`, `.blockmap` e o `.yml` do canal (com o SHA-256 nas notas).
+6. Versão com hífen (`1.0.7-beta.1`) sai como **pré-lançamento** (`beta.yml`), só para quem ligou "versões de teste"; o passo 7 não roda para ela.
+7. Testa a atualização como no PC de quem já tem o app: desinstala, instala a versão anterior, abre, espera a nova ser baixada (`readyVersion` em `preferencias.json`), fecha e confere se atualizou sozinho.
 
 O instalador não é assinado: o SmartScreen avisa que o editor é desconhecido.
 

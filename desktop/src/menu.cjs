@@ -4,7 +4,7 @@
 const SEP = { type: "separator" };
 
 /**
- * `p`: parâmetros do evento context-menu. `s`: { canBack, canForward, fullscreen, online }.
+ * `p`: parâmetros do evento context-menu. `s`: { canBack, canForward, fullscreen, online, siteLink }.
  * `on`: o que cada opção faz. Devolve o modelo para Menu.buildFromTemplate.
  */
 function contextItems(p, s, on) {
@@ -17,14 +17,27 @@ function contextItems(p, s, on) {
       ...(p.isEditable || p.selectionText ? [{ role: "copy", label: "Copiar", enabled: !!p.selectionText }] : []),
       ...(p.isEditable ? [{ role: "paste", label: "Colar" }, { role: "selectAll", label: "Selecionar tudo" }] : []),
     ],
-    link ? [{ label: "Abrir link no navegador", click: () => on.open(p.linkURL) }, { label: "Copiar link", click: () => on.copy(p.linkURL) }] : [],
+    link
+      ? [
+          // Link do próprio site: dá para abrir numa janela do app (ex.: a ficha num segundo monitor).
+          ...(s.siteLink && on.newWindow ? [{ label: "Abrir em outra janela do app", click: () => on.newWindow(p.linkURL) }] : []),
+          { label: "Abrir link no navegador", click: () => on.open(p.linkURL) },
+          { label: "Copiar link", click: () => on.copy(p.linkURL) },
+        ]
+      : [],
     image ? [{ label: "Copiar imagem", click: () => on.copyImage(p.x, p.y) }, { label: "Salvar imagem como…", click: () => on.saveImage(p.srcURL) }] : [],
     [
       { label: "Voltar", enabled: !!s.canBack, click: on.back },
       { label: "Avançar", enabled: !!s.canForward, click: on.forward },
       { label: "Recarregar página", accelerator: "F5", registerAccelerator: false, click: on.reload },
     ],
-    s.online ? [{ label: "Copiar link desta página", click: () => on.copy(p.pageURL) }, { label: "Abrir esta página no navegador", click: () => on.open(p.pageURL) }] : [],
+    s.online
+      ? [
+          ...(on.newWindow ? [{ label: "Abrir esta tela em outra janela", click: () => on.newWindow(p.pageURL) }] : []),
+          { label: "Copiar link desta página", click: () => on.copy(p.pageURL) },
+          { label: "Abrir esta página no navegador", click: () => on.open(p.pageURL) },
+        ]
+      : [],
     [
       { label: "Zoom", submenu: [{ role: "zoomIn", label: "Aumentar" }, { role: "zoomOut", label: "Diminuir" }, { role: "resetZoom", label: "Tamanho normal" }] },
       { role: "togglefullscreen", label: s.fullscreen ? "Sair da tela cheia" : "Tela cheia" },

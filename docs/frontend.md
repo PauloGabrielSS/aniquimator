@@ -255,10 +255,16 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 - [`DesktopActivity.tsx`](../src/components/shell/DesktopActivity.tsx) manda ao Discord a página atual (texto em [`libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a foto do personagem (`/api/photo/:ficha`). Fotos de NPC nunca vão, para não estragar surpresas do mestre;
 - [`DesktopSettings.tsx`](../src/components/shell/DesktopSettings.tsx) mostra as configurações do app e o estado da atualização;
 - [`lib/desktopNotify.ts`](../src/lib/desktopNotify.ts) leva os avisos para o Windows (`osNotify`), pisca o ícone e põe o contador de não lidas (a partir da versão 1.0.5 do app);
-- a rota `/mini` ([`routes/desktop/Mini.tsx`](../src/routes/desktop/Mini.tsx)) é a mini-janela: `index.jsx` monta só ela, sem os avisos e o resto do shell (`IS_MINI`);
+- a rota `/mini` ([`routes/desktop/Mini.tsx`](../src/routes/desktop/Mini.tsx)) é a mini-janela, com as abas Ficha e combate e Dados: `index.jsx` monta só ela, sem os avisos e o resto do shell (`IS_PANEL`);
+- [`DesktopExtras.tsx`](../src/components/shell/DesktopExtras.tsx) (app 1.0.6): recentes do ícone, sons da bandeja, arquivos `.aniq`, backup numa pasta, "O que há de novo" e a fonte do OBS;
+- numa janela extra do app (`?janela=extra`), `IS_AUX` desliga avisos, Discord, presença, backup e player: quem cuida deles é a janela principal;
 - o login com Google é feito pelo navegador.
 
 Veja [App para Windows](desktop.md).
+
+## Tela da mesa
+
+[`routes/desktop/TableTv.tsx`](../src/routes/desktop/TableTv.tsx), rota `/tv/:mesa` (fora do shell, como a mini-janela): para um segundo monitor ou a TV da mesa presencial. Quem mestra abre pelo botão **Tela da mesa** na página da mesa ou no combate aberto ([`lib/tableTv.ts`](../src/lib/tableTv.ts)): no app, janela própria em tela cheia no outro monitor; no navegador, aba nova. Mostra só o que os jogadores já veem: o combate aberto para a mesa (sem personagens ocultos da mesa), o que o mestre mostrou nos últimos 15 minutos e os relógios liberados. A mesa vem com `?as=player` (a visão de jogador da API) a cada 6 s, respondida da memória.
 
 ## Sem internet
 

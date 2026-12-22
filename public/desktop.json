@@ -1,3 +1,14 @@
 {
-  "discordClientId": "1583172314793648180"
+  "discordClientId": "1583172314793648180",
+  "notes": {
+    "1.0.6": [
+      "Botão direito no ícone da barra de tarefas: fichas, NPCs, mesas e combates abertos, mini-janela e dados rápidos.",
+      "Atalho de teclado para os dados rápidos, mesmo com outro programa na frente (escolha em Configurações do aplicativo).",
+      "Mini-janela com a aba Dados: teste de atributo com as condições do personagem.",
+      "Opção de fechar para perto do relógio e de abrir junto com o Windows.",
+      "Botão direito num link: “Abrir em outra janela”. Quem mestra ganha a Tela da mesa, em tela cheia no outro monitor.",
+      "Backup diário numa pasta do computador; fichas exportadas como .aniq abrem com dois cliques.",
+      "Fonte para o OBS com suas rolagens e o combate; barra de progresso no ícone ao baixar atualização; canal beta."
+    ]
+  }
 }

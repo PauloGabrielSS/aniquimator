@@ -69,6 +69,7 @@ import useDownloadImage from "../../hooks/useDownloadImage";
 import Export from "../../components/Export";
 import { useTranslate } from "../../translation/translate";
 import { validateNpc } from "../../utility/validateJson";
+import { sheetFileName } from "@/lib/importFile";
 import ExportAllNPCs from "../../components/common/ExportAllNPCs";
 import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
 import { ExpandLess, ExpandMore } from "@mui/icons-material";
@@ -407,7 +408,7 @@ function Personal({ user }) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${(npc.name || "npc").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "npc"}.json`;
+    a.download = sheetFileName((npc.name || "npc").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "npc");
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -453,7 +454,7 @@ function Personal({ user }) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".json"
+        accept=".json,.aniq"
         onChange={(e) => {
           const file = e.target.files[0];
           e.target.value = "";

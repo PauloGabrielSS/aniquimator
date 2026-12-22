@@ -60,6 +60,7 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
 import { validateCharacter } from "../../utility/validateJson";
+import { sheetFileName } from "@/lib/importFile";
 import { Switch } from "@/components/ui/switch";
 import { newPlayer } from "../../libs/newPlayer";
 import { guideWanted, rememberGuide } from "../../libs/creationGuide";
@@ -176,7 +177,7 @@ export default function PlayerGallery() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${c.name || "personagem"}.json`;
+    a.download = sheetFileName(c.name || "personagem");
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -252,7 +253,7 @@ export default function PlayerGallery() {
       <input
         ref={fileRef}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.aniq,application/json"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];

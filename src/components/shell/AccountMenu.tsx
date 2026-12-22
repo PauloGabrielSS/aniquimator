@@ -20,6 +20,7 @@ import FultimatorDialog from "./FultimatorDialog";
 import ProfileDialog from "./ProfileDialog";
 import { syncProfile } from "@local-db/profile";
 import { startPresence } from "@local-db/presence";
+import { IS_AUX } from "@/lib/desktopNotify";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "@/firebase";
 import {
@@ -57,7 +58,7 @@ export default function AccountMenu() {
   React.useEffect(() => {
     if (CLOUD) {
       syncProfile().catch(() => {});
-      startPresence();
+      if (!IS_AUX) startPresence(); // outra janela do app: a presença é da principal
     }
   }, []);
   const fileRef = React.useRef<HTMLInputElement | null>(null);

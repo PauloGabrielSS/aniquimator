@@ -2,9 +2,20 @@
 
 export interface DesktopState {
   version: string;
-  settings: { discord: boolean; discordName: boolean; discordInvite?: boolean; notify?: boolean; flash?: boolean };
+  settings: { discord: boolean; discordName: boolean; discordInvite?: boolean; notify?: boolean; flash?: boolean; tray?: boolean; rollKey?: string; beta?: boolean; obs?: boolean };
   /** A mini-janela está aberta. */
   mini?: boolean;
+  // A partir da 1.0.6:
+  /** Abre junto com o Windows. */
+  startup?: boolean;
+  /** Atalhos possíveis para os dados rápidos; ok = false quando outro programa já usa o escolhido. */
+  shortcut?: { keys: string[]; ok: boolean };
+  /** Pasta dos backups ("" = desligado) e quando foi o último. */
+  backup?: { dir: string; last: number };
+  /** Fonte para o OBS: endereço, se está no ar e se a porta estava ocupada. */
+  obs?: { url: string; on: boolean; error: boolean };
+  /** Quantos monitores. */
+  displays?: number;
   /** off | unconfigured | waiting | refused | connected */
   discord: string;
   /** dev | idle | checking | latest | downloading | ready | error */
@@ -24,11 +35,26 @@ export interface DesktopBridge {
   onNotifyClick?: (fn: (key: string) => void) => () => void;
   attention?: () => Promise<void>;
   setBadge?: (count: number, image: string | null) => Promise<void>;
-  openMini?: () => Promise<void>;
+  openMini?: (tab?: string) => Promise<void>;
   setMiniPinned?: (on: boolean) => Promise<boolean>;
   miniPinned?: () => Promise<boolean>;
   show?: (route: string) => Promise<void>;
   onNavigate?: (fn: (route: string) => void) => () => void;
+  // A partir da versão 1.0.6:
+  onMiniTab?: (fn: (tab: string) => void) => () => void;
+  setStartup?: (on: boolean) => Promise<DesktopState | null>;
+  setRecent?: (list: { title: string; route: string }[]) => Promise<void>;
+  openWindow?: (route: string) => Promise<void>;
+  openTv?: (groupId: string) => Promise<void>;
+  setSfx?: (on: boolean) => Promise<void>;
+  onSfx?: (fn: (on: boolean) => void) => () => void;
+  onFileReady?: (fn: () => void) => () => void;
+  takeFile?: () => Promise<{ name: string; text: string } | null>;
+  pickBackupDir?: () => Promise<DesktopState | null>;
+  backupOff?: () => Promise<DesktopState | null>;
+  openBackupDir?: () => Promise<void>;
+  saveBackup?: (bytes: Uint8Array) => Promise<string | null>;
+  setOverlay?: (data: unknown) => Promise<void>;
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
 }

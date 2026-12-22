@@ -51,7 +51,7 @@ import { startPrefsSync } from "./local-db/prefsSync";
 startPrefsSync();
 import { LocalUploadPrompt } from "./components/shell/AccountMode";
 import { desktop } from "./lib/desktop";
-import { IS_MINI } from "./lib/desktopNotify";
+import { IS_AUX, IS_PANEL } from "./lib/desktopNotify";
 import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 import { startOffline } from "./pwa/offline";
@@ -108,6 +108,8 @@ const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
 const DownloadPage = React.lazy(() => import("./routes/desktop/Download"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 const Mini = React.lazy(() => import("./routes/desktop/Mini"));
+const DesktopExtras = React.lazy(() => import("./components/shell/DesktopExtras"));
+const TableTv = React.lazy(() => import("./routes/desktop/TableTv"));
 
 
 const App = () => {
@@ -131,23 +133,34 @@ const App = () => {
         <ThemeScene />
         <TooltipProvider delayDuration={300}>
         <LoginGate>
-        {IS_MINI ? (
-          // Mini-janela do app: só o painel, sem avisos nem Discord (a janela principal cuida deles).
+        {IS_PANEL ? (
+          // Mini-janela do app e tela para os jogadores: só o painel, sem avisos nem Discord (a janela principal cuida deles).
           <HashRouter>
-            <Suspense fallback={null}><Mini /></Suspense>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/mini" element={<Mini />} />
+                <Route path="/tv/:groupId" element={<TableTv />} />
+              </Routes>
+            </Suspense>
           </HashRouter>
         ) : (
         <HashRouter>
-          <LocalUploadPrompt />
-          {desktop && <DesktopActivity />}
-          <LiveBattleNotice />
-          <TableLive />
-          <Suspense fallback={null}><GroupCheck /></Suspense>
+          {/* Em outra janela do app, quem avisa e acompanha a mesa é a janela principal. */}
+          {!IS_AUX && (
+            <>
+              <LocalUploadPrompt />
+              {desktop && <DesktopActivity />}
+              {desktop && <Suspense fallback={null}><DesktopExtras /></Suspense>}
+              <LiveBattleNotice />
+              <TableLive />
+              <Suspense fallback={null}><GroupCheck /></Suspense>
+              <BattleInbox />
+              <Alerts />
+              <MomentAsk />
+            </>
+          )}
           <CommandPalette />
           <MainMenu />
-          <BattleInbox />
-          <Alerts />
-          <MomentAsk />
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />
@@ -316,8 +329,8 @@ const App = () => {
         </HashRouter>
         )}
         </LoginGate>
-        {!IS_MINI && <OfflineNotice />}
-        {!IS_MINI && <SpotifyPlayer />}
+        {!IS_PANEL && <OfflineNotice />}
+        {!IS_PANEL && !IS_AUX && <SpotifyPlayer />}
         <Toaster />
         <ConfirmHost />
         <Shortcuts />
@@ -336,7 +349,7 @@ const Root = () => (
 );
 
 upgradeLegacyUrl();
-if (!IS_MINI) startAutoBackup();
+if (!IS_PANEL && !IS_AUX) startAutoBackup();
 startOffline();
 watchVersion();
 const root = document.getElementById("root");
