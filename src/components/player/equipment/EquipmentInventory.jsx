@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { removeAt } from "@/lib/undoRemove";
 import { Reorder, useDragControls } from "motion/react";
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, Check, GripVertical, LayoutGrid, List, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
+  ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, GripVertical, LayoutGrid, List, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -422,6 +422,77 @@ function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
   );
 }
 
+/* Descrições recolhidas na galeria (escolha guardada neste aparelho). */
+const DESC_KEY = "aniq.inv.descClosed";
+const readDescClosed = () => {
+  try {
+    return localStorage.getItem(DESC_KEY) !== "0";
+  } catch {
+    return true;
+  }
+};
+const descListeners = new Set();
+let descClosed = readDescClosed();
+function setDescClosed(v) {
+  descClosed = v;
+  try {
+    localStorage.setItem(DESC_KEY, v ? "1" : "0");
+  } catch {
+    /* sem armazenamento */
+  }
+  descListeners.forEach((fn) => fn());
+}
+const useDescClosed = () =>
+  React.useSyncExternalStore(
+    (fn) => (descListeners.add(fn), () => void descListeners.delete(fn)),
+    () => descClosed
+  );
+
+/**
+ * Descrição do item: recolhida em poucas linhas quando é comprida, com "Ver tudo" / "Recolher".
+ * Segue a escolha geral (botão Descrições), e cada card ainda abre ou fecha sozinho.
+ */
+function ItemDescription({ text }) {
+  const closedAll = useDescClosed();
+  const [open, setOpen] = useState(!closedAll);
+  const [long, setLong] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => setOpen(!closedAll), [closedAll]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setLong(el.scrollHeight > 104);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
+  const clamp = long && !open;
+  return (
+    <div className="rounded-lg bg-muted/40 px-2 py-1.5 text-xs">
+      <div className="flex gap-1.5">
+        <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+        <div
+          ref={ref}
+          className={cn("min-w-0 flex-1 overflow-hidden", clamp && "max-h-24 [mask-image:linear-gradient(#000_60%,transparent)]")}
+        >
+          <Markdown className="min-w-0 text-xs">{text}</Markdown>
+        </div>
+      </div>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          {open ? "Recolher" : "Ver tudo"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
   const { kind, item } = entry;
   const K = KINDS[kind];
@@ -483,12 +554,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
       <div className="flex flex-wrap gap-1">
         <ItemStats kind={kind} item={item} t={t} />
       </div>
-      {quality && (
-        <div className="flex gap-1.5 rounded-lg bg-muted/40 px-2 py-1.5 text-xs">
-          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
-          <Markdown className="min-w-0 text-xs">{qualityRaw}</Markdown>
-        </div>
-      )}
+      {quality && <ItemDescription text={qualityRaw} />}
       {isEditMode && (
         <div className="mt-auto flex justify-end gap-1 border-t border-dashed pt-2">
           {onGive && (
@@ -604,6 +670,16 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
  * a lista de todos os itens com equipar/guardar, editar e remover.
  * Equipar troca automaticamente o que estiver ocupando as mãos ou o espaço.
  */
+/** Botão geral: recolher ou abrir as descrições de todos os cards. */
+function DescToggle() {
+  const closed = useDescClosed();
+  return (
+    <Button size="sm" variant="ghost" aria-pressed={!closed} onClick={() => setDescClosed(!closed)} title={closed ? "Mostrar as descrições inteiras" : "Recolher as descrições compridas"} className="h-7 px-2 text-xs">
+      <ChevronsUpDown className="size-3.5" /> {closed ? "Abrir descrições" : "Recolher descrições"}
+    </Button>
+  );
+}
+
 export default function EquipmentInventory({ player, setPlayer, isEditMode, onAdd, onEdit, onDelete, onUpload }) {
   const { t } = useTranslate();
   const [filter, setFilter] = useState("all");
@@ -786,6 +862,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           <label className="flex items-center gap-1.5 text-xs">
             <Switch checked={onlyEquipped} onCheckedChange={setOnlyEquipped} /> Só equipados
           </label>
+          <DescToggle />
           <div className="ml-auto flex rounded-lg border p-0.5" role="group" aria-label="Exibição">
             {[
               ["grid", LayoutGrid, "Galeria"],

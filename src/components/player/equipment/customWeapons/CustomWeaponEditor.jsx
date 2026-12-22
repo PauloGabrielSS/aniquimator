@@ -259,7 +259,91 @@ const initialState = (item) => ({
   quality: item?.quality || "",
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
+  spell: item?.spell || null,
 });
+
+const SPELL_ATTRS = ["dexterity", "insight", "might", "will"];
+const EMPTY_SPELL = { name: "", mp: 10, crisisMp: "", isOffensive: false, attr1: "insight", attr2: "will", damage: "", damageType: "", targetDesc: "Uma criatura", maxTargets: 1, duration: "Instantânea", description: "" };
+
+/** Feitiço preso à arma: o mesmo formato dos feitiços comuns (CastPanel lança direto da ficha). */
+function WeaponSpell({ spell, onChange }) {
+  const [open, setOpen] = useState(!!spell);
+  const s = spell || EMPTY_SPELL;
+  const set = (k, v) => onChange({ ...s, [k]: v });
+  const field = "h-9 w-full rounded-md border bg-background px-2 text-sm outline-none focus:border-primary";
+  return (
+    <section className="rounded-xl border">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
+        <Sparkles className="size-4 text-primary" /> Feitiço da arma
+        {spell?.name && <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">· {spell.name}</span>}
+        <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t p-3">
+          {!spell ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="m-0 min-w-0 flex-1 text-xs text-muted-foreground">A arma pode lançar um feitiço próprio. Na ficha de combate ele aparece com o botão Lançar, com custo, teste e dano.</p>
+              <Button size="sm" variant="secondary" onClick={() => onChange({ ...EMPTY_SPELL })}>
+                <Sparkles /> Adicionar feitiço
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_90px_110px]">
+                <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                  Nome
+                  <Input value={s.name} maxLength={60} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Pressão Espiritual" />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                  PM
+                  <Input type="number" min={0} value={s.mp} onChange={(e) => set("mp", e.target.value === "" ? "" : Number(e.target.value))} />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-muted-foreground" title="Custo enquanto o personagem está em Crise (vazio = o mesmo)">
+                  PM em Crise
+                  <Input type="number" min={0} value={s.crisisMp ?? ""} placeholder="igual" onChange={(e) => set("crisisMp", e.target.value === "" ? "" : Number(e.target.value))} />
+                </label>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                  Alvo
+                  <Input value={s.targetDesc || ""} maxLength={100} onChange={(e) => set("targetDesc", e.target.value)} placeholder="Ex.: Todos na cena" />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                  Duração
+                  <Input value={s.duration || ""} maxLength={50} onChange={(e) => set("duration", e.target.value)} placeholder="Ex.: Instantânea" />
+                </label>
+              </div>
+              <Toggle checked={!!s.isOffensive} onChange={(v) => set("isOffensive", v)} label="Ofensivo" hint="Pede um teste de magia contra a DEF M do alvo." />
+              {s.isOffensive && (
+                <div className="space-y-3 rounded-lg bg-muted/30 p-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-muted-foreground">Teste</span>
+                    <Segmented value={s.attr1} onChange={(v) => set("attr1", v)} options={SPELL_ATTRS.map((a) => [a, attrShort(a)])} />
+                    <span className="text-sm font-semibold text-muted-foreground">+</span>
+                    <Segmented value={s.attr2} onChange={(v) => set("attr2", v)} options={SPELL_ATTRS.map((a) => [a, attrShort(a)])} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-muted-foreground">Dano 【RA +</span>
+                    <Input type="number" value={s.damage ?? ""} placeholder="sem" onChange={(e) => set("damage", e.target.value === "" ? "" : Number(e.target.value))} className="h-8 w-20" />
+                    <span className="text-xs font-semibold text-muted-foreground">】</span>
+                  </div>
+                  {s.damage !== "" && s.damage != null && <TypePills value={s.damageType || "physical"} onChange={(v) => set("damageType", v)} />}
+                </div>
+              )}
+              <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+                Efeito
+                <Textarea value={s.description || ""} maxLength={1500} onChange={(e) => set("description", e.target.value)} placeholder="O que o feitiço faz" className="min-h-20 text-sm font-normal text-foreground" />
+              </label>
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500" onClick={() => onChange(null)}>
+                <Trash2 /> Tirar o feitiço
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /** A arma montada a partir de uma página do editor (a atual ou a evolução). */
 function buildDraft(state, base) {
@@ -272,6 +356,7 @@ function buildDraft(state, base) {
     quality: state.quality,
     qualityCost: num(state.qualityCost),
     selectedQuality: state.selectedQuality,
+    spell: state.spell ? { ...state.spell, name: (state.spell.name || "").trim() || "Feitiço da arma", maxTargets: 1, spellType: "default" } : undefined,
     cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
     hands: 2,
     dataType: "weapon",
@@ -306,7 +391,9 @@ function WeaponPage({ state, setState, evolution, t }) {
             />
           </Section>
         </FormFields>
-      ) : (
+      ) : null}
+      {current === "first" && <WeaponSpell spell={state.spell} onChange={(spell) => setState((s) => ({ ...s, spell }))} />}
+      {current !== "first" && (
         <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t} />
       )}
     </>

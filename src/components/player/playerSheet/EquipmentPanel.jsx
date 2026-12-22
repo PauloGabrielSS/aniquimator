@@ -5,7 +5,9 @@ import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll } from "./AttributeRoller";
 import SendToBattle from "../../battle/SendToBattle";
-import { Feather, Sprout, Undo2, Wrench } from "lucide-react";
+import { Feather, Sparkles, Sprout, Undo2, Wand2, Wrench } from "lucide-react";
+import { CastPanel } from "./PlayerSpells";
+import { spellMp } from "@/libs/spellCost";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import {
@@ -211,6 +213,41 @@ function QuickEquip({ player, setPlayer, t }) {
   );
 }
 
+/** Feitiço preso à arma personalizada: custo, alvo e efeito, e o botão Lançar abre o mesmo painel dos feitiços. */
+function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
+  const [casting, setCasting] = useState(false);
+  const { mp, reduced } = spellMp(spell, player);
+  return (
+    <div className="mt-2 border-t pt-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Sparkles className="size-4 shrink-0 text-primary" />
+        <span className="text-sm font-semibold">{spell.name}</span>
+        <Badge variant="secondary" className={cn("text-[11px]", reduced && "text-amber-700 dark:text-amber-300")} title={reduced ? "Custo reduzido em Crise" : undefined}>
+          {mp} PM{reduced ? " · Crise" : ""}
+        </Badge>
+        {spell.isOffensive && (
+          <Badge variant="outline" className="text-[11px]">
+            {attrShort(spell.attr1)} + {attrShort(spell.attr2)}
+            {spell.damage !== "" && spell.damage != null ? ` · RA ${signed(Number(spell.damage))}` : ""}
+          </Badge>
+        )}
+        <span className="text-[11px] text-muted-foreground">{[spell.targetDesc, spell.duration].filter(Boolean).join(" · ")}</span>
+        {isEditMode && (
+          <Button size="sm" variant={casting ? "secondary" : "outline"} className="ml-auto" onClick={() => setCasting((v) => !v)}>
+            <Wand2 /> {casting ? "Fechar" : "Lançar"}
+          </Button>
+        )}
+      </div>
+      {spell.description && <Markdown className="mt-1 text-xs text-muted-foreground">{String(spell.description)}</Markdown>}
+      {casting && (
+        <div className="mt-2">
+          <CastPanel spell={spell} player={player} setPlayer={setPlayer} onClose={() => setCasting(false)} useMp useIp={false} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Painel de equipamento da ficha de batalha. */
 export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
@@ -362,6 +399,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                       )}
                     </div>
                     {plain(w.quality) && <Markdown className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
+                    {w.original?.spell && <WeaponSpellRow spell={w.original.spell} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />}
                   </motion.div>
                 );
               })}
