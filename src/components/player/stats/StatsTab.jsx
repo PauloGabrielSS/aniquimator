@@ -194,9 +194,9 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
 /* ------------------------------------------------------------------ */
 
 const RESOURCES = [
-  { key: "hp", label: "Pontos de Vida", short: "PV", icon: Heart, color: "#e11d48", trail: "rgba(244,63,94,0.35)" },
-  { key: "mp", label: "Pontos de Mente", short: "PM", icon: Droplet, color: "#0284c7", trail: "rgba(14,165,233,0.35)" },
-  { key: "ip", label: "Pontos de Inventário", short: "PI", icon: Boxes, color: "#059669", trail: "rgba(16,185,129,0.35)" },
+  { key: "hp", label: "Pontos de Vida", short: "PV", icon: Heart, color: "var(--aq-hp, #e11d48)", trail: "color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" },
+  { key: "mp", label: "Pontos de Mente", short: "PM", icon: Droplet, color: "var(--aq-mp, #0284c7)", trail: "color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" },
+  { key: "ip", label: "Pontos de Inventário", short: "PI", icon: Boxes, color: "var(--aq-ip, #059669)", trail: "color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" },
 ];
 
 function ResourcesCard({ player, setPlayer, isEditMode, d }) {

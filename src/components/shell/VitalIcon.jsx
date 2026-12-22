@@ -32,7 +32,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
     xmlns: "http://www.w3.org/2000/svg",
     viewBox: "0 0 24 24",
     fill: "none",
-    stroke: color,
+    stroke: "currentColor",
     strokeWidth: 2,
     strokeLinecap: "round",
     strokeLinejoin: "round",
@@ -52,7 +52,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
         clipPath={`url(#${id}${side})`}
         style={{ ...ease, transformOrigin: "12px 21px", transform: `translateX(${side === "l" ? -gap : gap}px) rotate(${side === "l" ? -tilt : tilt}deg)` }}
       >
-        <path d={HEART} fill={color} fillOpacity={empty ? 0.25 : 1} />
+        <path d={HEART} style={{ fill: color }} fillOpacity={empty ? 0.25 : 1} />
       </g>
     );
     return (
@@ -61,7 +61,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
           <clipPath id={`${id}l`}><polygon points={`-2,-2 12,-2 ${CRACK} 12,26 -2,26`} /></clipPath>
           <clipPath id={`${id}r`}><polygon points={`26,-2 12,-2 ${CRACK} 12,26 26,26`} /></clipPath>
         </defs>
-        {cracked ? <>{half("l")}{half("r")}</> : <path d={HEART} fill={color} />}
+        {cracked ? <>{half("l")}{half("r")}</> : <path d={HEART} style={{ fill: color }} />}
       </svg>
     );
   }
@@ -75,7 +75,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
           <clipPath id={`${id}d`}><path d={DROP} /></clipPath>
         </defs>
         <g clipPath={`url(#${id}d)`}>
-          <rect x="0" y={top} width="24" height="24" fill={color} stroke="none" style={{ transition: "y .5s ease" }} />
+          <rect x="0" y={top} width="24" height="24" stroke="none" style={{ fill: color, transition: "y .5s ease" }} />
         </g>
         <path d={DROP} strokeOpacity={empty ? 0.45 : 1} />
       </svg>
@@ -95,7 +95,7 @@ export default function VitalIcon({ kind, value = 0, max = 0, color, className, 
             strokeDasharray={on ? undefined : "1.5 2"}
             style={{ ...ease, transform: on ? "none" : "translateY(-1.5px)" }}
           >
-            {paths.map((d, j) => (j === 0 ? <path key={j} d={d} fill={on ? color : "none"} /> : on ? <path key={j} d={d} stroke="#fff" strokeOpacity={0.7} strokeWidth={1.4} /> : null))}
+            {paths.map((d, j) => (j === 0 ? <path key={j} d={d} style={{ fill: on ? color : "none" }} /> : on ? <path key={j} d={d} stroke="#fff" strokeOpacity={0.7} strokeWidth={1.4} /> : null))}
           </g>
         );
       })}

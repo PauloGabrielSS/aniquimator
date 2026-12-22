@@ -39,9 +39,9 @@ const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
 const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const RESOURCES = [
-  { key: "hp", label: "PV", icon: Heart, color: "#e11d48" },
-  { key: "mp", label: "PM", icon: Droplet, color: "#0284c7" },
-  { key: "ip", label: "PI", icon: Boxes, color: "#059669" },
+  { key: "hp", label: "PV", icon: Heart, color: "var(--aq-hp, #e11d48)" },
+  { key: "mp", label: "PM", icon: Droplet, color: "var(--aq-mp, #0284c7)" },
+  { key: "ip", label: "PI", icon: Boxes, color: "var(--aq-ip, #059669)" },
 ];
 
 /** PV, PM ou PI: valor editável, − e + e uma barra fina. */

@@ -10,6 +10,7 @@ import { Labeled } from "../player/playerSheet/PlayerMagicForms";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Toggle } from "../player/equipment/GearEditor";
 import { selectCls } from "../gm/MaterialGenerator";
+import { diceOf } from "../../libs/charLook";
 
 const DICE = [4, 6, 8, 10, 12, 20];
 const SHAPE = {
@@ -23,11 +24,36 @@ const SHAPE = {
 const MAX = 20;
 
 /** Dado desenhado: a forma muda com o número de lados. */
-export function Die({ size, value, className, tone }) {
+export function Die({ size, value, className, tone, skin }) {
+  // skin: estilo dos dados do personagem (libs/charLook.js); crítico e falha continuam com as cores de sempre.
+  const dice = !tone || tone === "high" ? diceOf(skin) : null;
+  const fillOf = (p) => `color-mix(in oklab, ${dice.color} ${p}%, transparent)`;
+  const skinStyle = dice
+    ? dice.look === "outline"
+      ? { fill: "transparent", stroke: dice.color }
+      : dice.look === "gem"
+        ? { fill: `url(#gem-${dice.color.slice(1)})`, stroke: dice.color }
+        : { fill: fillOf(tone === "high" ? 45 : 28), stroke: dice.color }
+    : undefined;
   return (
     <span className={cn("relative grid size-12 shrink-0 place-items-center", className)}>
       <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
-        <polygon points={SHAPE[size] || SHAPE[20]} strokeLinejoin="round" strokeWidth="6" className={cn(tone === "crit" ? "fill-emerald-500/20 stroke-emerald-500" : tone === "fumble" ? "fill-rose-500/20 stroke-rose-500" : tone === "high" ? "fill-primary/20 stroke-primary" : "fill-primary/5 stroke-primary/45")} />
+        {dice?.look === "gem" && (
+          <defs>
+            <linearGradient id={`gem-${dice.color.slice(1)}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
+              <stop offset="0.45" stopColor={dice.color} stopOpacity="0.55" />
+              <stop offset="1" stopColor={dice.color} stopOpacity="0.95" />
+            </linearGradient>
+          </defs>
+        )}
+        <polygon
+          points={SHAPE[size] || SHAPE[20]}
+          strokeLinejoin="round"
+          strokeWidth={dice?.look === "outline" ? 8 : 6}
+          style={skinStyle}
+          className={cn(!dice && (tone === "crit" ? "fill-emerald-500/20 stroke-emerald-500" : tone === "fumble" ? "fill-rose-500/20 stroke-rose-500" : tone === "high" ? "fill-primary/20 stroke-primary" : "fill-primary/5 stroke-primary/45"))}
+        />
       </svg>
       <span className={cn("relative font-bold leading-none tabular-nums", size === 4 && "translate-y-[15%]")}>{value}</span>
     </span>

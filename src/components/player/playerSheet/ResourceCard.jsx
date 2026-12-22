@@ -22,7 +22,7 @@ const TENT = 4;
 // Resumos próprios do Livro Básico; a página indicada leva à regra completa.
 const INFO = {
   hp: {
-    short: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", page: 84, potions: ["remedy"],
+    short: "PV", name: "Pontos de Vida", icon: Heart, color: "var(--aq-hp, #e11d48)", page: 84, potions: ["remedy"],
     what: "Fôlego, espírito de luta e resistência. Perder PV nem sempre é se ferir: eles são o que segura o golpe decisivo.",
     how: [
       ["Crise", "Com metade dos PV máximos ou menos, você está em crise. Alguns poderes só funcionam assim."],
@@ -37,7 +37,7 @@ const INFO = {
     ],
   },
   mp: {
-    short: "PM", name: "Pontos de Mana", icon: Droplet, color: "#0284c7", page: 85, potions: ["elixir"],
+    short: "PM", name: "Pontos de Mana", icon: Droplet, color: "var(--aq-mp, #0284c7)", page: 85, potions: ["elixir"],
     what: "Concentração e força interior. É com PM que se lançam feitiços e se usam várias habilidades.",
     how: [
       ["Gastar PM", "Só dá para pagar o custo inteiro: com 9 PM, um feitiço de 10 não sai. Gastar não conta como perder."],
@@ -51,7 +51,7 @@ const INFO = {
     ],
   },
   ip: {
-    short: "PI", name: "Pontos de Inventário", icon: Boxes, color: "#059669", page: 104, potions: ["elixir", "remedy", "tonic"],
+    short: "PI", name: "Pontos de Inventário", icon: Boxes, color: "var(--aq-ip, #059669)", page: 104, potions: ["elixir", "remedy", "tonic"],
     what: "Uma reserva de itens úteis que você carrega sem precisar listar. Na hora em que precisa, o item sai da mochila.",
     how: [
       ["Usar um item", "Gaste os PI e o item é usado na hora; não dá para guardar. Em conflito, isso é a ação Inventário."],

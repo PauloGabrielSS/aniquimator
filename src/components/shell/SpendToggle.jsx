@@ -3,9 +3,9 @@ import { Droplet, Heart, Boxes } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const KIND = {
-  mp: { color: "#0284c7", icon: Droplet, unit: "PM" },
-  ip: { color: "#059669", icon: Boxes, unit: "PI" },
-  hp: { color: "#e11d48", icon: Heart, unit: "PV" },
+  mp: { color: "var(--aq-mp, #0284c7)", icon: Droplet, unit: "PM" },
+  ip: { color: "var(--aq-ip, #059669)", icon: Boxes, unit: "PI" },
+  hp: { color: "var(--aq-hp, #e11d48)", icon: Heart, unit: "PV" },
 };
 
 /**

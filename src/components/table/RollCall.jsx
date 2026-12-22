@@ -131,7 +131,7 @@ function MyRoll({ call, char, groupId }) {
         <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />
         <Button size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
       </div>
-      <RollResultDialog roll={roll} onClose={() => setRoll(null)} onReroll={doRoll} fp={fabulaPoints(char)} onFabula={fabula} bonds={bonds} onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))} extra={<Button className="w-full" disabled={busy} onClick={submit}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>} />
+      <RollResultDialog skin={char?.diceStyle} roll={roll} onClose={() => setRoll(null)} onReroll={doRoll} fp={fabulaPoints(char)} onFabula={fabula} bonds={bonds} onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))} extra={<Button className="w-full" disabled={busy} onClick={submit}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>} />
     </div>
   );
 }

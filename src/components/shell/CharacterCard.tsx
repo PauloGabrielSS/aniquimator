@@ -5,6 +5,8 @@ import { EyeOff, Hourglass, Lock, Swords } from "lucide-react";
 // @ts-ignore módulo em JS
 import { isSessionCopy, sessionLeft } from "@/libs/sessionCopy";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+// @ts-ignore módulo em JS
+import PortraitFrame from "./PortraitFrame";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -145,12 +147,14 @@ export default function CharacterCard({
             aria-label={img ? `Ver retrato de ${c.name || "personagem"}` : undefined}
             tabIndex={img ? 0 : -1}
           >
-            <Avatar className="size-12 rounded-xl" data-hero={c.id}>
-              {img && <AvatarImage src={img} alt="" className="object-cover" />}
-              <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
-                {initials(c.name)}
-              </AvatarFallback>
-            </Avatar>
+            <PortraitFrame frame={(c as any).portraitFrame} emblemSize="size-4">
+              <Avatar className="size-12 rounded-xl" data-hero={c.id}>
+                {img && <AvatarImage src={img} alt="" className="object-cover" />}
+                <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">
+                  {initials(c.name)}
+                </AvatarFallback>
+              </Avatar>
+            </PortraitFrame>
           </button>
           <ThoughtBubble mood={(c as any).mood} />
           {battle && (

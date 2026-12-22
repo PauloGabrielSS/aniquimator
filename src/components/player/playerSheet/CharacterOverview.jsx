@@ -61,6 +61,7 @@ import { spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
 import ConditionButton, { toggleImmunity } from "./ConditionButton";
 import { counterLook } from "@/libs/counterLooks";
+import { emblemIcon, frameOf, frameShadow } from "@/libs/charLook";
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -225,6 +226,18 @@ export const COUNTER_ICONS = {
 export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || counterLook(key)?.icon || COUNTER_GLYPH.sparkles;
 /** Cor do contador: a própria da classe, ou a da ficha nos contadores personalizados. */
 export const counterColor = (key) => counterLook(key)?.color || "var(--brand)";
+
+/** Emblema da moldura no canto do retrato grande da ficha. */
+function frameEmblem(frame) {
+  const fr = frameOf(frame);
+  const E = fr && emblemIcon(fr.emblem);
+  if (!E) return null;
+  return (
+    <span aria-hidden="true" className="absolute -bottom-2 -left-2 z-20 grid size-8 place-items-center rounded-full border-2 border-card text-white shadow" style={{ background: fr.color }}>
+      <E className="size-5" />
+    </span>
+  );
+}
 
 /** − / + de um ponto especial direto na ficha (os pontos gastos caem da barra). */
 function CounterStep({ c, setPlayer }) {
@@ -579,6 +592,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
       />
       <RollResultDialog
         roll={roll}
+        skin={player?.diceStyle}
         onClose={() => setRoll(null)}
         onReroll={() => roll && doRoll(roll.selection, roll.mod, (roll.bonds || []).map((b) => b.name))}
         bonds={bondList}
@@ -637,11 +651,19 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
      
       className="tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground"
     >
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]">
+      {info.banner && (
+        // Capa da ficha (Informações > Capa da ficha): uma faixa que some no card.
+        <div aria-hidden="true" className="relative h-24 overflow-hidden sm:h-32">
+          <img src={info.banner} alt="" className="size-full object-cover" />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 15%, color-mix(in oklab, var(--card) 70%, transparent) 50%, var(--card) 78%)" }} />
+        </div>
+      )}
+      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">
         <div className="relative">
-        <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220" }}>
+        {frameEmblem(player.portraitFrame)}
+        <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
           <img
             src={info.imgurl || avatar_image}
             alt={info.imgurl ? `Retrato de ${player.name}` : ""}
@@ -738,13 +760,13 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           ) : (
           <>
           <ResourceCard kind="hp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" />
+            <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" />
           </ResourceCard>
           <ResourceCard kind="mp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" />
+            <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="var(--aq-mp, #0284c7)" trail="color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" />
           </ResourceCard>
           <ResourceCard kind="ip" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" />
+            <AnimatedStatBar kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="var(--aq-ip, #059669)" trail="color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" />
           </ResourceCard>
           {counters.map((c) => {
             const CIcon = counterIcon(player, c.key);

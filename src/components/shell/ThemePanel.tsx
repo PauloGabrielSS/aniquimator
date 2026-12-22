@@ -1,4 +1,4 @@
-import { BODY_FONTS, CARD_LOOKS, DENSITIES, RADII, TITLE_FONTS, setLayoutPref, setLayoutPrefs, useLayoutPrefs, type LayoutKey } from "@/lib/layoutPrefs";
+import { BODY_FONTS, CARD_LOOKS, DENSITIES, RADII, RESOURCE_COLORS, TITLE_FONTS, setLayoutPref, setLayoutPrefs, useLayoutPrefs, type LayoutKey } from "@/lib/layoutPrefs";
 import { CLOUD } from "@local-db/config";
 import { toast } from "./toast";
 import { Input } from "@/components/ui/input";
@@ -572,7 +572,7 @@ const PRESETS: Preset[] = [
 ];
 
 const CODE_PREFIX = "AQT1.";
-const STORE_KEYS = { titleFont: 1, bodyFont: 1, radius: 1, density: 1, cards: 1 };
+const STORE_KEYS = { titleFont: 1, bodyFont: 1, radius: 1, density: 1, cards: 1, hpColor: 1, mpColor: 1, ipColor: 1 };
 const encodeTheme = (o: object) => CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
 function decodeTheme(code: string) {
   const c = code.trim();
@@ -682,6 +682,22 @@ function SiteStyle() {
           <Chips label="Cantos" items={RADII} value={lp.radius} onPick={(v) => setLayoutPref("radius", v)} />
           <Chips label="Espaçamento" items={DENSITIES} value={lp.density} onPick={(v) => setLayoutPref("density", v)} />
           <Chips label="Cards sobre o fundo" items={CARD_LOOKS} value={lp.cards} onPick={(v) => setLayoutPref("cards", v)} />
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">Cores de PV, PM e PI</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {RESOURCE_COLORS.map((r) => (
+                <label key={r.key} className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold">
+                  <input type="color" value={lp[r.key] || r.def} onChange={(e) => setLayoutPref(r.key, e.target.value)} className="size-5 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={`Cor de ${r.label}`} />
+                  {r.label}
+                </label>
+              ))}
+              {RESOURCE_COLORS.some((r) => lp[r.key]) && (
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setLayoutPrefs({ hpColor: "", mpColor: "", ipColor: "" })}>
+                  <RotateCcw /> As de sempre
+                </Button>
+              )}
+            </div>
+          </div>
           <div className="space-y-1.5 border-t pt-3">
             <span className="text-xs font-medium text-muted-foreground">Compartilhar</span>
             <p className="m-0 text-[11px] text-muted-foreground">O código leva cor, fundo, fontes, cantos, espaçamento e cards. O modo claro/escuro fica de cada um.</p>

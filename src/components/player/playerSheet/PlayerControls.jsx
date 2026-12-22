@@ -20,9 +20,9 @@ import { playSfx } from "@/lib/sfx";
 import { askFabula } from "@/components/shell/ConfirmHost";
 
 const STATS = [
-  { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
-  { key: "mp", label: "PM", name: "Pontos de Mente", icon: Droplet, color: "#0284c7", steps: [20, 10, 5, 2, 1] },
-  { key: "ip", label: "PI", name: "Pontos de Inventário", icon: Boxes, color: "#059669", steps: [3, 2, 1] },
+  { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "var(--aq-hp, #e11d48)", steps: [20, 10, 5, 2, 1] },
+  { key: "mp", label: "PM", name: "Pontos de Mente", icon: Droplet, color: "var(--aq-mp, #0284c7)", steps: [20, 10, 5, 2, 1] },
+  { key: "ip", label: "PI", name: "Pontos de Inventário", icon: Boxes, color: "var(--aq-ip, #059669)", steps: [3, 2, 1] },
 ];
 
 function Step({ value, onClick, label }) {

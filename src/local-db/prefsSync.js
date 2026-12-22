@@ -37,6 +37,10 @@ const EXACT = new Set([
   "aniq.radius",
   "aniq.density",
   "aniq.cards",
+  "aniq.color.hp",
+  "aniq.color.mp",
+  "aniq.color.ip",
+  "aniq.sheetLayout",
 ]);
 const PREFIXES = ["aniq:a11y:"];
 export const isSyncedPref = (k) => typeof k === "string" && (EXACT.has(k) || PREFIXES.some((p) => k.startsWith(p)));

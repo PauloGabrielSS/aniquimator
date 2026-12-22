@@ -13,6 +13,7 @@ import CastFlash from "../spells/CastFlash";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { cn } from "@/lib/utils";
 import { SumResult, useSumField } from "@/lib/sumField";
+import { diceOf } from "../../../libs/charLook";
 
 export const MAX_DICE = 4;
 
@@ -262,7 +263,8 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
 }
 
 /** Resultado: dados girando por um instante, depois total e rolagem alta. */
-export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, bonds, onAddBond, extra }) {
+export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, bonds, onAddBond, extra, skin }) {
+  const dice = diceOf(skin);
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([]);
@@ -329,6 +331,7 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                       : { rotate: 0, y: picked.includes(i) ? -4 : 0 }
                   }
                   transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { type: "spring", stiffness: 400, damping: 18 }}
+                  style={dice ? { borderColor: dice.color, background: dice.look === "outline" ? undefined : dice.look === "gem" ? `linear-gradient(135deg, color-mix(in oklab, white 70%, ${dice.color}), color-mix(in oklab, ${dice.color} 45%, transparent))` : `color-mix(in oklab, ${dice.color} 18%, var(--background))` } : undefined}
                   className={cn(
                     "relative grid size-16 place-items-center rounded-2xl border-2 bg-background text-2xl font-bold tabular-nums shadow-sm disabled:cursor-default",
                     canFabula && !spinning && "cursor-pointer hover:border-amber-400/70",

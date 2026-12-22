@@ -92,9 +92,9 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         </span>
         <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="#e11d48" trail="rgba(244,63,94,0.35)" /></ResourceCard>
-          <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="#0284c7" trail="rgba(14,165,233,0.35)" /></ResourceCard>
-          <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="#059669" trail="rgba(16,185,129,0.35)" /></ResourceCard>
+          <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" /></ResourceCard>
+          <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="var(--aq-mp, #0284c7)" trail="color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" /></ResourceCard>
+          <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="var(--aq-ip, #059669)" trail="color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" /></ResourceCard>
         </div>
         {icons.length > 0 && (
           <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">

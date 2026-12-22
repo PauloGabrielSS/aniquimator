@@ -12,6 +12,15 @@ import { fullRules } from "./rules.js";
  * Playlists de uma ficha ({ type, id } guardados por src/components/player/informations/EditPlayerMusic.jsx),
  * conferidas de novo: só tipo e id válidos saem (o endereço é montado pelo site). undefined sem nenhuma.
  */
+/** Moldura do retrato (mesmas regras de src/libs/charLook.js, frameOf): estilo, cor e emblema conhecidos. */
+const FRAME_STYLES = ["simple", "double", "glow", "ornate"];
+const FRAME_EMBLEMS = ["crown", "laurel", "star", "sun", "moon", "flame", "heart", "shield", "swords", "skull", "dragon", "paw", "feather", "orb", "wings", "bat"];
+export function cleanFrame(f) {
+  if (!f || typeof f !== "object" || !FRAME_STYLES.includes(f.style)) return undefined;
+  const color = /^#[0-9a-f]{6}$/i.test(String(f.color)) ? String(f.color).toLowerCase() : "#d4a017";
+  return { style: f.style, color, emblem: FRAME_EMBLEMS.includes(f.emblem) ? f.emblem : undefined };
+}
+
 export function musicOf(spotify, youtube) {
   const sp = spotify && ["playlist", "album"].includes(spotify.type) && /^[A-Za-z0-9]{22}$/.test(String(spotify.id)) ? { type: spotify.type, id: spotify.id } : undefined;
   const yt =
@@ -127,7 +136,7 @@ const SQL = {
            d.data->'info'->>'weight' AS weight,
            d.data->'lvl' AS lvl,
            d.data->'classes' AS classes,
-           d.data->'spotify' AS spotify, d.data->'youtube' AS youtube,
+           d.data->'spotify' AS spotify, d.data->'youtube' AS youtube, d.data->'portraitFrame' AS frame,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
     FROM docs d
     CROSS JOIN LATERAL jsonb_array_elements_text(
@@ -367,6 +376,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
                 : [],
               // Playlists do personagem: aparecem para a mesa ao tocar no personagem.
               music: musicOf(c.spotify, c.youtube),
+              portraitFrame: cleanFrame(c.frame),
               groupHidden: !!c.hidden,
             })),
           invites: isOwner

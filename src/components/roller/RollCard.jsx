@@ -69,7 +69,7 @@ export default function RollCard({ roll, index, mine, big, now, onReroll, onRemo
         <div className="flex min-w-0 flex-wrap items-start gap-1.5">
           {r.values.map((v, i) => {
             const size = Number(roll.dice[i].slice(1));
-            const face = <Die size={size} value={spinning ? faces[i] : v} tone={tone || (!spinning && r.test && v === r.high ? "high" : null)} className={big ? "size-16 text-2xl" : "size-11 text-base"} />;
+            const face = <Die skin={roll.skin} size={size} value={spinning ? faces[i] : v} tone={tone || (!spinning && r.test && v === r.high ? "high" : null)} className={big ? "size-16 text-2xl" : "size-11 text-base"} />;
             const under = <span className="block text-center text-[10px] font-semibold text-muted-foreground">{roll.attrs?.[i] ? `${roll.attrs[i]} ` : ""}{roll.dice[i]}</span>;
             return mine ? (
               <button key={i} type="button" aria-pressed={pick.includes(i)} title="Escolher para rolar de novo" aria-label={`${roll.dice[i]}: ${v}. Escolher para rolar de novo`} onClick={() => toggle(i)} className={cn("rounded-xl p-0.5 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", pick.includes(i) && "bg-amber-500/20 ring-2 ring-amber-500")}>

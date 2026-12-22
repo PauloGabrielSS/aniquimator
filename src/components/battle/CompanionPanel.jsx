@@ -175,7 +175,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
           </p>
           {/* Mesma barra de PV da ficha: vermelha, com o coração que racha e os efeitos de quando cai. */}
           <div className="mt-1 flex min-h-7 items-center text-xs" title={c.hpLines.join(" · ")}>
-            <AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={c.hp} max={c.maxHp} color="#e11d48" trail="rgba(244,63,94,0.35)" />
+            <AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={c.hp} max={c.maxHp} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" />
           </div>
         </div>
         {can && (

@@ -76,6 +76,8 @@ import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/ch
 import { InfoBondsCard, InfoClassesCard, InfoNotesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
+import SheetLayoutButton from "../../components/player/playerSheet/SheetLayoutDialog";
+import { arrange, useSheetLayout } from "../../lib/sheetLayout";
 import SheetModePill from "../../components/player/playerSheet/SheetModePill";
 import useScrolledPast from "../../hooks/useScrolledPast";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
@@ -477,6 +479,9 @@ export default function PlayerEdit() {
   };
 
 
+  // Ordem e cards escondidos da ficha (Organizar), nos dois modos.
+  const battleLayout = useSheetLayout("battle");
+  const infoLayout = useSheetLayout("info");
   if (!playerTemp) {
     return (
       <Layout loading>
@@ -622,60 +627,48 @@ export default function PlayerEdit() {
                   battleMode={battleMode}
                   setBattleMode={setBattleMode}
                 />
+                <div className="tw mt-1 flex justify-end">
+                  <SheetLayoutButton mode={battleMode ? "battle" : "info"} />
+                </div>
               </div>
               <div ref={setModeToggleEnd} aria-hidden="true" style={{ height: 1 }} />
               <SheetModeStack mode={battleMode ? "battle" : "info"} onSwapped={onModeSwapped}>
-              {!battleMode && (
-                <>
-                  <InfoProfileCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
-                  <InfoClassesCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />
-                  <InfoBondsCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
-                  <InfoQuirkCard player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />
-                  <PlayerRituals
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={canEdit}
-                    clockSections={ritualClockSections}
-                    setClockSections={setRitualClockSections}
-                    clockState={ritualClockState}
-                    setClockState={setRitualClockState}
-                  />
-                  <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-                  <PlayerCompanion player={playerTemp} isEditMode={canEdit} />
-                  <InfoNotesCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />
-                </>
-              )}
-              {canEdit && battleMode ? (
-                <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} />
-              ) : null}
-              {battleMode && (
-                <>
-                  <div style={{ marginTop: 12 }}>
-                    <EquipmentPanel
+              {!battleMode &&
+                arrange(infoLayout, {
+                  profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
+                  classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />,
+                  bonds: <InfoBondsCard key="bonds" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
+                  quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
+                  rituals: (
+                    <PlayerRituals
+                      key="rituals"
                       player={playerTemp}
                       setPlayer={setPlayerTemp}
                       isEditMode={canEdit}
+                      clockSections={ritualClockSections}
+                      setClockSections={setRitualClockSections}
+                      clockState={ritualClockState}
+                      setClockState={setRitualClockState}
                     />
-                  </div>
-                  <PlayerCockpit
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={canEdit}
-                  />
-                  <PlayerSkills
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={canEdit}
-                  />
-                  <PlayerSpells
-                    player={playerTemp}
-                    setPlayer={setPlayerTemp}
-                    isEditMode={canEdit}
-                  />
-                  {companionPanel}
-              {classPanels}
-                </>
-              )}
+                  ),
+                  camp: <PlayerCamp key="camp" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  companion: <PlayerCompanion key="companion" player={playerTemp} isEditMode={canEdit} />,
+                  notes: <InfoNotesCard key="notes" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />,
+                })}
+              {battleMode &&
+                arrange(battleLayout, {
+                  controls: canEdit ? <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} /> : null,
+                  equipment: (
+                    <div key="equipment" style={{ marginTop: 12 }}>
+                      <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+                    </div>
+                  ),
+                  cockpit: <PlayerCockpit key="cockpit" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  skills: <PlayerSkills key="skills" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  spells: <PlayerSpells key="spells" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  companion: companionPanel,
+                  classes: <React.Fragment key="classes">{classPanels}</React.Fragment>,
+                })}
               </SheetModeStack>
             </div>
           )}

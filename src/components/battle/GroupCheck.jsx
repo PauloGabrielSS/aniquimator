@@ -116,6 +116,7 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
       {lead && <p className="m-0 text-xs text-muted-foreground">{helpers ? `${helpers} já ${helpers === 1 ? "rolou" : "rolaram"}.` : "Ninguém apoiou ainda."} Seu envio encerra os apoios.</p>}
       <RollResultDialog
         roll={roll}
+        skin={char?.diceStyle}
         onClose={() => setRoll(null)}
         onReroll={doRoll}
         fp={fabulaPoints(char)}

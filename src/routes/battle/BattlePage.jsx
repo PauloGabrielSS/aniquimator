@@ -125,7 +125,7 @@ function Enemy({ n, turn, i }) {
   );
 }
 
-const VITALS = [["hp", "PV", Heart, "#e11d48"], ["mp", "PM", Droplet, "#0284c7"], ["ip", "PI", Boxes, "#059669"]];
+const VITALS = [["hp", "PV", Heart, "var(--aq-hp, #e11d48)"], ["mp", "PM", Droplet, "var(--aq-mp, #0284c7)"], ["ip", "PI", Boxes, "var(--aq-ip, #059669)"]];
 
 function Ally({ m, c, onOpen, turn, i }) {
   const v = m.state?.v;
@@ -159,7 +159,7 @@ function Ally({ m, c, onOpen, turn, i }) {
       {m.state?.p && (
         <p className="m-0 flex items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1 text-xs" title="Companheiro">
           <PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="min-w-0 flex-1 break-words font-semibold">{m.state.p.n}</span>
-          {m.state.p.hp && (m.state.p.hp[0] > 0 ? <><span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><TrailFill pct={(m.state.p.hp[0] / m.state.p.hp[1]) * 100} color={m.state.p.hp[0] <= m.state.p.hp[1] / 2 ? "#e11d48" : "#16a34a"} /></span><span className="font-semibold tabular-nums">{m.state.p.hp[0]}<span className="font-normal text-muted-foreground">/{m.state.p.hp[1]}</span></span></> : <span className="text-muted-foreground">Fugiu da cena</span>)}
+          {m.state.p.hp && (m.state.p.hp[0] > 0 ? <><span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><TrailFill pct={(m.state.p.hp[0] / m.state.p.hp[1]) * 100} color={m.state.p.hp[0] <= m.state.p.hp[1] / 2 ? "var(--aq-hp, #e11d48)" : "#16a34a"} /></span><span className="font-semibold tabular-nums">{m.state.p.hp[0]}<span className="font-normal text-muted-foreground">/{m.state.p.hp[1]}</span></span></> : <span className="text-muted-foreground">Fugiu da cena</span>)}
         </p>
       )}
       {m.mine && <Button size="sm" variant="outline" onClick={onOpen}><FileText /> Abrir a ficha</Button>}

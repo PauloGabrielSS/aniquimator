@@ -46,13 +46,23 @@ export const CARD_LOOKS = [
   { id: "glass", name: "Vidro", hint: "Transparentes, com desfoque" },
 ] as const;
 
-export type LayoutKey = "titleFont" | "bodyFont" | "radius" | "density" | "cards";
+/** Cores de PV, PM e PI (vazio = as de sempre). Viram --aq-hp, --aq-mp e --aq-ip no <html>. */
+export const RESOURCE_COLORS = [
+  { key: "hpColor", label: "PV", def: "#e11d48", css: "--aq-hp" },
+  { key: "mpColor", label: "PM", def: "#0284c7", css: "--aq-mp" },
+  { key: "ipColor", label: "PI", def: "#059669", css: "--aq-ip" },
+] as const;
+
+export type LayoutKey = "titleFont" | "bodyFont" | "radius" | "density" | "cards" | "hpColor" | "mpColor" | "ipColor";
 const STORE: Record<LayoutKey, string> = {
   titleFont: "aniq.fontTitle",
   bodyFont: "aniq.fontBody",
   radius: "aniq.radius",
   density: "aniq.density",
   cards: "aniq.cards",
+  hpColor: "aniq.color.hp",
+  mpColor: "aniq.color.mp",
+  ipColor: "aniq.color.ip",
 };
 const read = (k: LayoutKey) => {
   try {
@@ -92,6 +102,11 @@ function apply() {
   attr("data-radius", state.radius);
   attr("data-density", state.density);
   attr("data-cards", state.cards);
+  for (const r of RESOURCE_COLORS) {
+    const v = state[r.key];
+    if (/^#[0-9a-f]{6}$/i.test(v)) root.style.setProperty(r.css, v);
+    else root.style.removeProperty(r.css);
+  }
 }
 
 export const layoutPref = (k: LayoutKey) => state[k];

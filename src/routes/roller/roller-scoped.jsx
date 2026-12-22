@@ -21,6 +21,7 @@ import { SectionCard } from "../../components/player/informations/EditPlayerBasi
 import RollBuilder from "../../components/roller/RollBuilder";
 import RollCard, { toMs } from "../../components/roller/RollCard";
 import { randomRoom, rememberRoom, roomTitle } from "../../components/roller/room";
+import { diceOf } from "../../libs/charLook";
 
 const PAGE = 20;
 const read = (k) => {
@@ -118,7 +119,9 @@ function Room({ user }) {
 
   const roll = (r) => {
     const timestamp = new Date();
-    const data = { uid: user.uid, username: who, scope, ...r, attempts: [{ timestamp, attempt: r.dice.map(random) }], timestamp };
+    // Estilo dos dados do personagem escolhido (todos na sala veem os dados dele com essa cor).
+    const skin = diceOf(pc?.diceStyle);
+    const data = { uid: user.uid, username: who, scope, ...r, ...(skin ? { skin } : {}), attempts: [{ timestamp, attempt: r.dice.map(random) }], timestamp };
     setNow(Date.now());
     if (secret) setHidden((h) => [{ ...data, id: `s${timestamp.getTime()}-${h.length}`, secret: true }, ...h]);
     else addDoc(collection(firestore, "rolls"), data).catch(fail);

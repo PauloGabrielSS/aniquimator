@@ -121,6 +121,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
       </div>
       <RollResultDialog
         roll={roll}
+        skin={player?.diceStyle}
         onClose={() => setRoll(null)}
         onReroll={doRoll}
         fp={fp}

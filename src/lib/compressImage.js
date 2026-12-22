@@ -15,6 +15,8 @@ export const PRESETS = {
   // Mesa: perfil quadrado (também vai para o Discord, que pede 512 ou mais) e banner 5:1.
   groupIcon: { width: 512, height: 512, maxBytes: 80 * 1024, focusY: 0.5 },
   groupCover: { width: 1500, height: 300, maxBytes: 160 * 1024, focusY: 0.5 },
+  // Capa da ficha (faixa no topo, 4:1): leve, porque vai junto com a ficha.
+  sheetCover: { width: 1200, height: 300, maxBytes: 90 * 1024, focusY: 0.5 },
 };
 
 const MAX_INPUT = 25 * 1024 * 1024; // arquivos maiores que isso nem são lidos
