@@ -62,7 +62,8 @@ export function normalizeCustom(w) {
     name: secondary ? w.secondWeaponName || `${w.name} (forma 2)` : w.name,
     category: secondary ? w.secondSelectedCategory || "weapon_category_brawling" : w.category || "weapon_category_brawling",
     melee: range === "weapon_range_melee",
-    hands: 2,
+    // Personalizada é de duas mãos, a não ser que a pessoa escolha uma (`hands: 1`).
+    hands: Number(w.hands) === 1 ? 1 : 2,
     martial: s.martial,
     att1: check.att1 === "willpower" ? "will" : check.att1,
     att2: check.att2 === "willpower" ? "will" : check.att2,

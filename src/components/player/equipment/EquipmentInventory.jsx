@@ -65,7 +65,7 @@ const saveView = (v) => {
 };
 
 export function handsOf(kind, item) {
-  if (kind === "custom") return 2;
+  if (kind === "custom") return Number(item.hands) === 1 ? 1 : 2;
   if (kind === "weapon") return Number(item.hands) || 1;
   if (kind === "shield") return 1;
   return 0;
@@ -307,7 +307,7 @@ export function ItemStats({ kind, item, t }) {
         <Stat label="Precisão">【{attrShort(w.att1)} + {attrShort(w.att2)}】{signed(Number(w.prec) || 0)}</Stat>
         <Stat label="Dano">【RA {signed(Number(w.damage) || 0) || "+0"}】</Stat>
         <TypeChip type={w.type || "physical"} />
-        <Stat label="">{w.hands === 2 || kind === "custom" ? "Duas mãos" : "Uma mão"}</Stat>
+        <Stat label="">{w.hands === 2 ? "Duas mãos" : "Uma mão"}</Stat>
         <Stat label="">{w.melee ? "Corpo a corpo" : "À distância"}</Stat>
         {d?.def ? <Stat label="DEF">{signed(d.def)}</Stat> : null}
         {d?.mdef ? <Stat label="DEF M">{signed(d.mdef)}</Stat> : null}

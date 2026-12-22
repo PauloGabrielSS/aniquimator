@@ -129,7 +129,7 @@ Campos principais:
 | `immunities`, `affinities` | Imunidades a condições e afinidades por tipo de dano |
 | `classes` | Classes com nível, benefícios, habilidades (`skills`), feitiços (`spells`) e poderes heroicos |
 | `weapons`, `customWeapons`, `armor`, `shields`, `accessories`, `items` | Equipamento (`isEquipped` marca o que está em uso) |
-| `customWeapons[].evolution` / `evolvedFrom` | Evolução da arma personalizada: a arma em que ela se transforma (com `evolveWhen`) e, depois de evoluir, a forma anterior para voltar (`evolveCustom`/`unevolveCustom` em `src/libs/customWeaponForm.js`). `accuracyCheck` aceita qualquer par de atributos |
+| `customWeapons[].evolution` / `evolvedFrom` | Evolução da arma personalizada: a arma em que ela se transforma (com `evolveWhen`) e, depois de evoluir, a forma anterior para voltar (`evolveCustom`/`unevolveCustom` em `src/libs/customWeaponForm.js`). `accuracyCheck` aceita qualquer par de atributos, e `hands` (1 ou 2, padrão 2) diz quantas mãos a arma ocupa |
 | `customWeapons[].spell`, `secondSpell` | Feitiço da arma (e o da segunda forma da arma mutável, que vale quando ela está nessa forma), no formato dos feitiços comuns (`mp`, `crisisMp`, `isOffensive`, `attr1`/`attr2`, `damage`, `damageType`, `targetDesc`, `duration`, `description`). A ficha de combate lança pelo `CastPanel` |
 | `immunities` | Condições a que o personagem é imune (`slow`, `dazed`…). Na ficha, segurar a condição liga ou desliga |
 | `modifiers` | Ajustes manuais de PV, PM, PI, Defesa, Def. Mágica, Iniciativa e precisões |

@@ -239,7 +239,7 @@ function FormPreview({ weapon, quality, label, t }) {
       <div className="grid grid-cols-2 gap-1.5 text-center">
         <Big label="Precisão" value={`${attrShort(weapon.att1)}+${attrShort(weapon.att2)}`} sub={weapon.prec ? signed(weapon.prec) : ""} />
         <Big label="Dano" value={`RA ${signed(weapon.damage)}`} sub={type?.label} color={type?.color} />
-        <Big label="Mãos" value="Duas" />
+        <Big label="Mãos" value={weapon.hands === 1 ? "Uma" : "Duas"} />
         <Big label="Alcance" value={weapon.melee ? "Corpo a corpo" : "Distância"} />
         {d.def !== 0 && <Big label="DEF" value={signed(d.def)} />}
         {d.mdef !== 0 && <Big label="DEF M" value={signed(d.mdef)} />}
@@ -259,6 +259,7 @@ const initialState = (item) => ({
   quality: item?.quality || "",
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
+  hands: Number(item?.hands) === 1 ? 1 : 2,
   spell: item?.spell || null,
   secondSpell: item?.secondSpell || null,
 });
@@ -365,7 +366,7 @@ function buildDraft(state, base) {
     // Feitiço da segunda forma (arma mutável): vale quando ela está nessa forma.
     secondSpell: transforming ? cleanSpell(state.secondSpell) : undefined,
     cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
-    hands: 2,
+    hands: state.hands === 1 ? 1 : 2,
     dataType: "weapon",
   };
   draft.martial = normalizeCustom({ ...draft, activeForm: "primary" }).martial;
@@ -386,6 +387,9 @@ function WeaponPage({ state, setState, evolution, t }) {
       {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
       {current === "first" ? (
         <FormFields key="first" form={state.first} setForm={setForm("first")} noTransform={evolution} namePlaceholder={evolution ? "Nome da arma evoluída" : "Nome da arma"} t={t}>
+          <Section title="Mãos" hint={transforming ? "Vale para as duas formas." : "O padrão do livro é duas mãos; escolha uma se a mesa combinar."}>
+            <Segmented value={state.hands} onChange={(v) => setState((s) => ({ ...s, hands: v }))} options={[[1, "Uma mão"], [2, "Duas mãos"]]} />
+          </Section>
           <Section title="Qualidade" hint={transforming ? "Vale para as duas formas." : null}>
             <QualityField
               list={qualities}

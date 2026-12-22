@@ -196,7 +196,7 @@ function QuickEquip({ player, setPlayer, t }) {
           {stowed.map((e) => {
             const w = e.kind === "custom" ? normalizeCustom(e.item) : e.item;
             const Icon = e.kind === "shield" ? ShieldHalf : e.kind === "custom" ? Wrench : Sword;
-            const hands = e.kind === "custom" ? 2 : e.kind === "shield" ? 1 : Number(w.hands) || 1;
+            const hands = e.kind === "shield" ? 1 : e.kind === "custom" ? w.hands : Number(w.hands) || 1;
             return (
               <button key={e.key} type="button" onClick={() => equip(e)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
