@@ -84,9 +84,9 @@ jobs:
           $notes = "Aniquimator para Windows 10 e 11 (64 bits).`n`nBaixe ``Aniquimator-Setup.exe``. Quem já tem o app recebe esta versão sozinho.`n`nSHA-256: ``$sha``"
           # Versão de teste (1.0.7-beta.1): sai como pré-lançamento, só para quem ligou o canal beta.
           # O electron-builder gera beta.yml nela: vai o arquivo do canal que existir.
-          $yml = (Get-ChildItem dist\*.yml | Where-Object { $_.Name -in @("latest.yml", "beta.yml", "alpha.yml") }).FullName
+          $yml = @(Get-ChildItem dist\*.yml | Where-Object { $_.Name -in @("latest.yml", "beta.yml", "alpha.yml") } | ForEach-Object { $_.FullName })
           if ($v -match "-") { $kind = "--prerelease"; $title = "Aniquimator para Windows $v (teste)" } else { $kind = "--latest"; $title = "Aniquimator para Windows $v" }
-          gh release create "v$v" "dist\Aniquimator-Setup.exe" "dist\Aniquimator-Setup.exe.blockmap" @yml --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $title --notes $notes $kind
+          gh release create "v$v" "dist\Aniquimator-Setup.exe" "dist\Aniquimator-Setup.exe.blockmap" $yml --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $title --notes $notes $kind
 
       # Como no PC de quem já tem o app: versão anterior aberta, fechada e atualizada.
       - name: Atualizar a partir da versão anterior
