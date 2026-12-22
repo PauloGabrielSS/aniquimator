@@ -1,12 +1,13 @@
 import * as React from "react";
-import { Bell, Accessibility, FileText, MonitorCog } from "lucide-react";
+import { Bell, Accessibility, FileText, MonitorCog, Palette } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { desktop } from "@/lib/desktop";
 import { TEXT_SIZES, setTextSize, useTextSize } from "@/lib/textSize";
-import { MotionPicker, SoundSwitch } from "./ThemePanel";
+import { AppearanceContent, MotionPicker, SoundSwitch } from "./ThemePanel";
+import { CLOUD } from "@local-db/config";
 import { setAlertsOn, setSystemNotifyOn, systemNotifyBlocked, useAlertsOn, useSystemNotifyOn } from "./alertStore";
 import DesktopSettings from "./DesktopSettings";
 import { toast } from "./toast";
@@ -16,6 +17,7 @@ import { ShortcutsDialog } from "./Shortcuts";
 import { guideWanted, rememberGuide } from "@/libs/creationGuide";
 
 const TABS = [
+  { id: "look", label: "Aparência", icon: Palette },
   { id: "notify", label: "Notificações e sons", icon: Bell },
   { id: "access", label: "Idioma e acessibilidade", icon: Accessibility },
   { id: "sheet", label: "Preferências da ficha", icon: FileText },
@@ -66,7 +68,7 @@ function A11ySwitch({ k, title, hint, disabled }: { k: A11yKey; title: string; h
 
 /** Configurações deste aparelho: avisos e sons, idioma e acessibilidade, e como as fichas abrem. */
 export default function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const [tab, setTab] = React.useState<Tab>("notify");
+  const [tab, setTab] = React.useState<Tab>("look");
   const popups = useAlertsOn();
   const system = useSystemNotifyOn();
   const textSize = useTextSize();
@@ -82,7 +84,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
         <DialogContent className="tw max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Configurações</DialogTitle>
-            <DialogDescription>Valem para este aparelho.</DialogDescription>
+            <DialogDescription>{CLOUD ? "Ficam salvas na sua conta e valem em todos os seus aparelhos." : "Valem para este aparelho."}</DialogDescription>
           </DialogHeader>
           <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1" role="tablist" aria-label="Seções">
             {TABS.map((t) => (
@@ -99,6 +101,11 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
             ))}
           </div>
 
+          {tab === "look" && (
+            <div role="tabpanel">
+              <AppearanceContent />
+            </div>
+          )}
           {tab === "notify" && (
             <div className="flex flex-col gap-2" role="tabpanel">
               <Row title="Avisos na tela" hint="Mensagens novas, ofertas, combate e outros avisos da mesa aparecem num cartão no canto.">

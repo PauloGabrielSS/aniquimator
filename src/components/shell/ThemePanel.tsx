@@ -719,7 +719,7 @@ function SiteStyle() {
   );
 }
 
-export default function ThemePanel() {
+export function AppearanceContent() {
   const { palette, setPalette, customColor, setCustomColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes, previewColor } =
     useThemeContext();
   const current = getPalette(palette);
@@ -733,23 +733,7 @@ export default function ThemePanel() {
   };
 
   return (
-    <Popover>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Aparência">
-              <Palette className="size-[18px]" />
-            </Button>
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Aparência</TooltipContent>
-      </Tooltip>
-      <PopoverContent align="end" className="max-h-[calc(100vh-5rem)] w-[320px] overflow-y-auto p-4">
-        <div className="space-y-4">
-          <div>
-            <p className="text-sm font-semibold">Aparência</p>
-            <p className="text-xs text-muted-foreground">{CLOUD ? "Fica salva na sua conta e vale em todos os seus aparelhos." : "Fica salva neste aparelho."}</p>
-          </div>
+    <div className="space-y-4">
 
           <ModeSwitch />
 
@@ -800,6 +784,30 @@ export default function ThemePanel() {
           <SoundSwitch />
 
           <AdvancedAppearance />
+        </div>
+  );
+}
+
+export default function ThemePanel() {
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Aparência">
+              <Palette className="size-[18px]" />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Aparência</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="end" className="max-h-[calc(100vh-5rem)] w-[320px] overflow-y-auto p-4">
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold">Aparência</p>
+            <p className="text-xs text-muted-foreground">{CLOUD ? "Fica salva na sua conta e vale em todos os seus aparelhos." : "Fica salva neste aparelho."}</p>
+          </div>
+          <AppearanceContent />
         </div>
       </PopoverContent>
     </Popover>
