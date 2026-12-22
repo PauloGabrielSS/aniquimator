@@ -18,9 +18,10 @@ import CondIcon from "../player/playerSheet/CondIcon";
 import { Md } from "../player/spells/TinkererParts";
 import CheckForm from "./CheckForm";
 import CompanionHit from "./CompanionHit";
-import { HitSpot, TrailFill } from "./HitFx";
+import { HitSpot } from "./HitFx";
 import SendToBattle from "./SendToBattle";
 import { askFabula } from "@/components/shell/ConfirmHost";
+import AnimatedStatBar from "../player/playerSheet/AnimatedStatBar";
 
 /** Resultado da rolagem dele. Com Lado a Lado, 1 Ponto de Fabula rola de novo os dados escolhidos. */
 function Result({ player, npc, last, t, onReroll }) {
@@ -172,10 +173,9 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
             {npc.name}
             {crisis && <span className="inline-flex items-center gap-0.5 text-[11px] text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           </p>
-          <div className="mt-1 flex items-center gap-1.5 text-xs" title={c.hpLines.join(" · ")}>
-            <Heart className="size-3.5 shrink-0 text-rose-600" />
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><TrailFill pct={(c.hp / c.maxHp) * 100} color={crisis || gone ? "#e11d48" : "#16a34a"} /></span>
-            <b className="tabular-nums">{c.hp}<span className="font-normal text-muted-foreground">/{c.maxHp}</span></b>
+          {/* Mesma barra de PV da ficha: vermelha, com o coração que racha e os efeitos de quando cai. */}
+          <div className="mt-1 flex min-h-7 items-center text-xs" title={c.hpLines.join(" · ")}>
+            <AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={c.hp} max={c.maxHp} color="#e11d48" trail="rgba(244,63,94,0.35)" />
           </div>
         </div>
         {can && (

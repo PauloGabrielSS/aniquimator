@@ -781,8 +781,9 @@ html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transit
 @media (prefers-reduced-motion: reduce) { .aq-bubble, .aq-bubble-dot { animation: none; } }
 html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-bubble, .aq-bubble-dot) { animation: none; }
 
-/* Shine Border do Magic UI: brilho correndo na borda. Com um Arcano fundido (player-edit.jsx põe
-   data-arcanum-shine e --arcanum-shine no <html>), todos os cards da ficha ganham a borda. */
+/* Borda do Arcano fundido (player-edit.jsx põe data-arcanum-shine e --arcanum-shine no <html>): em vez de um
+   brilho correndo, a borda inteira acende e apaga devagar, com um halo por fora — como o Neon Gradient Card e o
+   Pulsating Button do Magic UI. Vale para todos os cards da ficha. */
 html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) {
   position: relative;
 }
@@ -793,25 +794,18 @@ html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[da
   z-index: 1;
   pointer-events: none;
   border-radius: inherit;
-  --border-width: 2px;
-  --duration: 10s;
-  background-image: radial-gradient(transparent, transparent, var(--arcanum-shine), transparent, transparent);
-  padding: var(--border-width);
-  background-size: 300% 300%;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: aq-shine var(--duration) linear infinite;
+  border: 1.5px solid color-mix(in oklab, var(--arcanum-shine) 80%, transparent);
+  box-shadow: 0 0 14px 1px color-mix(in oklab, var(--arcanum-shine) 45%, transparent), inset 0 0 10px color-mix(in oklab, var(--arcanum-shine) 22%, transparent);
+  animation: aq-arcanum-pulse 4.2s ease-in-out infinite;
+}
+@keyframes aq-arcanum-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-arcanum-shine] :is(section[data-slot])::after { animation: none; }
+  html[data-arcanum-shine] :is(section[data-slot])::after { animation: none; opacity: 0.75; }
 }
-html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot])::after { animation: none; }
-@keyframes aq-shine {
-  0% { background-position: 0% 0%; }
-  50% { background-position: 100% 100%; }
-  100% { background-position: 0% 0%; }
-}
+html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot])::after { animation: none; opacity: 0.75; }
 
 /* ---------- Liquid Button (components/ui/liquid-button) ---------- */
 .aq-liquid {
@@ -1442,7 +1436,7 @@ html[data-still] .aq-crisis-vignette { opacity: 0.8; }
 html[data-still] .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 html[data-still] .aq-sheen::after { display: none; }
 /* Arcano fundido: a borda fica acesa, parada. */
-html[data-still][data-arcanum-shine] section[data-slot]::after { background-image: none; background: var(--arcanum-shine); opacity: 0.7; }
+html[data-still][data-arcanum-shine] section[data-slot]::after { opacity: 0.75; }
 
 html[data-noflash] :is(.aq-cast, .aq-shard, .aq-cast-ring, .aq-cast-spark, .aq-turn-glow, .aq-alert-bar) { display: none !important; }
 html[data-noflash] :is(.aq-shake, .aq-crit-live, .aq-cond, .aq-low-hp, .aq-low-hp-icon, .aq-low-mp-icon, .aq-low-ip-icon, .aq-crisis-vignette, .aq-cracked-live path, .aq-merged, .aq-pop),
