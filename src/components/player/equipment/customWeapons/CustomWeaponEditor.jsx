@@ -260,13 +260,16 @@ const initialState = (item) => ({
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
   spell: item?.spell || null,
+  secondSpell: item?.secondSpell || null,
 });
+
+const cleanSpell = (sp) => (sp ? { ...sp, name: (sp.name || "").trim() || "Feitiço da arma", maxTargets: 1, spellType: "default" } : undefined);
 
 const SPELL_ATTRS = ["dexterity", "insight", "might", "will"];
 const EMPTY_SPELL = { name: "", mp: 10, crisisMp: "", isOffensive: false, attr1: "insight", attr2: "will", damage: "", damageType: "", targetDesc: "Uma criatura", maxTargets: 1, duration: "Instantânea", description: "" };
 
 /** Feitiço preso à arma: o mesmo formato dos feitiços comuns (CastPanel lança direto da ficha). */
-function WeaponSpell({ spell, onChange }) {
+function WeaponSpell({ spell, onChange, second }) {
   const [open, setOpen] = useState(!!spell);
   const s = spell || EMPTY_SPELL;
   const set = (k, v) => onChange({ ...s, [k]: v });
@@ -274,7 +277,7 @@ function WeaponSpell({ spell, onChange }) {
   return (
     <section className="rounded-xl border">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
-        <Sparkles className="size-4 text-primary" /> Feitiço da arma
+        <Sparkles className="size-4 text-primary" /> {second ? "Feitiço da segunda forma" : "Feitiço da arma"}
         {spell?.name && <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">· {spell.name}</span>}
         <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
       </button>
@@ -282,7 +285,9 @@ function WeaponSpell({ spell, onChange }) {
         <div className="space-y-3 border-t p-3">
           {!spell ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p className="m-0 min-w-0 flex-1 text-xs text-muted-foreground">A arma pode lançar um feitiço próprio. Na ficha de combate ele aparece com o botão Lançar, com custo, teste e dano.</p>
+              <p className="m-0 min-w-0 flex-1 text-xs text-muted-foreground">
+                {second ? "Na segunda forma, a arma lança este feitiço no lugar do da forma principal." : "A arma pode lançar um feitiço próprio. Na ficha de combate ele aparece com o botão Lançar, com custo, teste e dano."}
+              </p>
               <Button size="sm" variant="secondary" onClick={() => onChange({ ...EMPTY_SPELL })}>
                 <Sparkles /> Adicionar feitiço
               </Button>
@@ -356,7 +361,9 @@ function buildDraft(state, base) {
     quality: state.quality,
     qualityCost: num(state.qualityCost),
     selectedQuality: state.selectedQuality,
-    spell: state.spell ? { ...state.spell, name: (state.spell.name || "").trim() || "Feitiço da arma", maxTargets: 1, spellType: "default" } : undefined,
+    spell: cleanSpell(state.spell),
+    // Feitiço da segunda forma (arma mutável): vale quando ela está nessa forma.
+    secondSpell: transforming ? cleanSpell(state.secondSpell) : undefined,
     cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
     hands: 2,
     dataType: "weapon",
@@ -392,7 +399,11 @@ function WeaponPage({ state, setState, evolution, t }) {
           </Section>
         </FormFields>
       ) : null}
-      {current === "first" && <WeaponSpell spell={state.spell} onChange={(spell) => setState((s) => ({ ...s, spell }))} />}
+      {current === "first" ? (
+        <WeaponSpell key="spell1" spell={state.spell} onChange={(spell) => setState((s) => ({ ...s, spell }))} />
+      ) : (
+        <WeaponSpell key="spell2" second spell={state.secondSpell} onChange={(secondSpell) => setState((s) => ({ ...s, secondSpell }))} />
+      )}
       {current !== "first" && (
         <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t} />
       )}

@@ -399,7 +399,9 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                       )}
                     </div>
                     {plain(w.quality) && <Markdown className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
-                    {w.original?.spell && <WeaponSpellRow spell={w.original.spell} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />}
+                    {(w.isSecondaryForm ? w.original?.secondSpell : w.original?.spell) && (
+                      <WeaponSpellRow key={w.isSecondaryForm ? "f2" : "f1"} spell={w.isSecondaryForm ? w.original.secondSpell : w.original.spell} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
+                    )}
                   </motion.div>
                 );
               })}

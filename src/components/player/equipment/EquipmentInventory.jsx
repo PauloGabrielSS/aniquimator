@@ -474,7 +474,10 @@ function ItemDescription({ text }) {
         <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
         <div
           ref={ref}
-          className={cn("min-w-0 flex-1 overflow-hidden", clamp && "max-h-24 [mask-image:linear-gradient(#000_60%,transparent)]")}
+          // Aberta, a descrição comprida rola dentro do card em vez de esticá-lo sem fim.
+          className={cn("min-w-0 flex-1", clamp ? "max-h-24 overflow-hidden [mask-image:linear-gradient(#000_60%,transparent)]" : long ? "max-h-80 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]" : "overflow-hidden")}
+          tabIndex={long && open ? 0 : undefined}
+          aria-label={long && open ? "Descrição do item (role para ler)" : undefined}
         >
           <Markdown className="min-w-0 text-xs">{text}</Markdown>
         </div>
