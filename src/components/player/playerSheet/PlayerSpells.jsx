@@ -26,6 +26,7 @@ import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
+import { guard } from "@/components/shell/ConfirmHost";
 
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
 
@@ -89,8 +90,14 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       return { ...p, stats: st };
     });
 
+  // Com "Confirmar antes de ações importantes" ligado, pergunta antes de gastar PM ou PI.
   const cast = () => {
     if (lackMp || lackIp) return;
+    const pays = [useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && "2 PI"].filter(Boolean);
+    if (!pays.length) return doCast();
+    guard({ title: `Gastar ${pays.join(" e ")}?`, text: `Para lançar ${t(spell.name || "") || "o feitiço"}.`, ok: "Lançar" }, doCast);
+  };
+  const doCast = () => {
     pay();
     const burst = (strong = false) => setFlash({ id: crypto.randomUUID(), kind: castKind(spell, t), strong });
     if (allyIds.length && !spell.isOffensive && !gamble) {

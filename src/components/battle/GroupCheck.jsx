@@ -21,6 +21,7 @@ import { NativeSelect, Stepper } from "../npc/forms/NpcBasicsForm";
 import { ruleOn } from "../../libs/tableRules";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { bondsOf } from "./CheckForm";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const ATTRS = [["DES", "Destreza"], ["AST", "Astúcia"], ["VIG", "Vigor"], ["VON", "Vontade"]];
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -82,12 +83,12 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
   const bond = bonds.find((b) => same(b.name, check.leader.name))?.value || 0;
   const title = `Teste em grupo (${lead ? "líder" : "apoio"})${check.text ? `: ${check.text}` : ""}`;
   const doRoll = () => setRoll(rollDice(check.attrs.map((a) => ({ attr: a, size: d.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
-  const fabula = (indices) => {
+  const fabula = (indices) => askFabula(() => {
     if (!indices.length || fabulaPoints(char) < 1 || roll.critFail) return;
     const next = spendFabula(char);
     updateDoc(doc(firestore, "player-personal", char.id), { "info.fabulapoints": next.info.fabulapoints, fabulaLog: next.fabulaLog }).catch((e) => toast.error(e.message));
     setRoll(rerollDice(roll, indices));
-  };
+  }, "Para re-rolar os dados escolhidos.");
   const send = async () => {
     setBusy(true);
     const body = { id: check.id, charId: char.id, total: roll.total, crit: roll.critSuccess, fumble: roll.critFail, ...(!lead && { bond }) };

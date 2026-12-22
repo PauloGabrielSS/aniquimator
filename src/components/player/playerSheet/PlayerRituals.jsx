@@ -18,6 +18,7 @@ import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { DISCIPLINES, ritualDisciplines } from "../../../libs/ritualDisciplines";
 import { Minus, Plus } from "lucide-react";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 /** Relógio em SVG: setores com espaço entre eles, preenchidos na cor do tema. */
 export function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
@@ -177,7 +178,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
     share(r);
   };
   const canInvoke = can && !!roll && !roll.fumble && fabulaPoints(player) > 0;
-  const invokeTrait = (trait) => {
+  const invokeTrait = (trait) => askFabula(() => {
     if (!canInvoke || !picked.length) return;
     const die = (i, size, old) => (picked.includes(i) ? 1 + Math.floor(Math.random() * size) : old);
     setPlayer((p) => spendFabula(p));
@@ -185,14 +186,14 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
     setRoll(r);
     share(r, " (evocou um Traço)");
     setPicked([]);
-  };
-  const invokeBond = (bond) => {
+  }, "Para evocar um Traço e re-rolar.");
+  const invokeBond = (bond) => askFabula(() => {
     if (!canInvoke || roll.bond) return;
     setPlayer((p) => spendFabula(p));
     const r = judge({ ...roll, bond });
     setRoll(r);
     share(r, " (evocou um Laço)");
-  };
+  }, "Para evocar um Laço.");
   const newClock = () => {
     setClockSections && setClockSections(clock);
     setClockState && setClockState(new Array(clock).fill(false));

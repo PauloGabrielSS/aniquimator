@@ -17,6 +17,7 @@ import { useTranslate } from "../../../translation/translate";
 import { momentDetails } from "../../../libs/momentDetails";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { playSfx } from "@/lib/sfx";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "#e11d48", steps: [20, 10, 5, 2, 1] },
@@ -183,7 +184,7 @@ export default function PlayerControls({ player, setPlayer }) {
               <Info className="size-3.5 text-muted-foreground" />
             </FabulaCard>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" disabled={!fabulaPoints(player)} onClick={() => setPlayer((p) => spendFabula(p))}>
+              <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" disabled={!fabulaPoints(player)} onClick={() => askFabula(() => setPlayer((p) => spendFabula(p)))}>
                 <Minus />
               </Button>
               <NumberField

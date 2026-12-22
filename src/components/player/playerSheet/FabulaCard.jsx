@@ -11,6 +11,7 @@ import { GAIN, SPEND, fabulaPoints, gainFabula, setSpent, spendFabula, storyIdea
 import { useTableRules } from "../../../libs/tableRules";
 import { simulating } from "@local-db/simulation";
 import CastFlash from "../spells/CastFlash";
+import { askFabula, confirmAction } from "@/components/shell/ConfirmHost";
 
 const FAIL_USE = "rule:invokeFail"; // fim da cena libera de novo
 const ICONS = { story: BookOpenText, trait: RotateCcw, bond: Link2, power: Sparkles };
@@ -27,6 +28,7 @@ function Story({ player, fp, onSpend }) {
   const shown = [0, 1, 2].map((i) => ideas[(from + i * 7) % ideas.length]).filter((x, i, l) => l.indexOf(x) === i);
   const go = async () => {
     const said = text.trim();
+    if (!(await confirmAction({ title: "Gastar 1 Ponto de Fabula?", text: "Para mudar a história.", ok: "Gastar" }))) return;
     setBusy(true);
     onSpend();
     setText("");
@@ -71,11 +73,12 @@ export default function FabulaCard({ player, setPlayer, can, className, children
   const { tables, on } = useTableRules(player.groups);
   const canFail = tables.length > 0 && on("invokeFail");
   const failed = canFail && !!player.uses?.[FAIL_USE];
-  const spend = () => {
+  const spendNow = () => {
     if (fp < 1) return;
     setPlayer((p) => spendFabula(p));
     setFlash((n) => n + 1);
   };
+  const spend = () => askFabula(spendNow);
   return (
     <>
       <button type="button" title="O que fazer com os Pontos de Fabula" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn("rounded-md text-left outline-none decoration-dotted underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring", className)}>
@@ -118,7 +121,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
                         ? <Button size="sm" variant={story ? "secondary" : "default"} aria-expanded={story} onClick={() => setStory(!story)}>{story ? "Fechar" : "Ideias"}</Button>
                         : <Button size="sm" variant="outline" disabled={fp < 1} aria-label={`Gastar 1 ponto: ${s.title}`} onClick={spend}>Gastar 1</Button>)}
                     </div>
-                    {s.key === "story" && story && <Story player={player} fp={fp} onSpend={spend} />}
+                    {s.key === "story" && story && <Story player={player} fp={fp} onSpend={spendNow} />}
                   </li>
                 );
               })}

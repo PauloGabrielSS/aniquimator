@@ -32,6 +32,7 @@ import { CastPanel } from "./PlayerSpells";
 import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
 import { gainFabula, spendFabula } from "../../../libs/fabula";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "");
 const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -276,7 +277,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                   <Feather className="size-3.5 text-sky-500" /> Fabula
                 </FabulaCard>
                 {isEditMode && (
-                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted disabled:opacity-30" disabled={(info.fabulapoints ?? 0) <= 0} onClick={() => setPlayer((p) => spendFabula(p))} aria-label="Gastar 1 Ponto de Fabula">
+                  <button type="button" className="grid size-6 place-items-center rounded hover:bg-muted disabled:opacity-30" disabled={(info.fabulapoints ?? 0) <= 0} onClick={() => askFabula(() => setPlayer((p) => spendFabula(p)))} aria-label="Gastar 1 Ponto de Fabula">
                     <Minus className="size-3" />
                   </button>
                 )}

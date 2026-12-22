@@ -10,6 +10,8 @@ import { MotionPicker, SoundSwitch } from "./ThemePanel";
 import { setAlertsOn, setSystemNotifyOn, systemNotifyBlocked, useAlertsOn, useSystemNotifyOn } from "./alertStore";
 import DesktopSettings from "./DesktopSettings";
 import { toast } from "./toast";
+import { setA11y, useA11y, type A11yKey } from "@/lib/a11y";
+import { ShortcutsDialog } from "./Shortcuts";
 // @ts-ignore módulo em JS
 import { guideWanted, rememberGuide } from "@/libs/creationGuide";
 
@@ -53,6 +55,15 @@ function Row({ title, hint, children }: { title: string; hint?: React.ReactNode;
   );
 }
 
+function A11ySwitch({ k, title, hint, disabled }: { k: A11yKey; title: string; hint?: React.ReactNode; disabled?: boolean }) {
+  const on = useA11y(k);
+  return (
+    <Row title={title} hint={hint}>
+      <Switch checked={on} disabled={disabled} onCheckedChange={(v) => setA11y(k, v)} aria-label={title} />
+    </Row>
+  );
+}
+
 /** Configurações deste aparelho: avisos e sons, idioma e acessibilidade, e como as fichas abrem. */
 export default function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [tab, setTab] = React.useState<Tab>("notify");
@@ -62,8 +73,11 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
   const [compact, setCompact] = useLocalFlag("aniq.compactSheet", "1", false);
   const [guide, setGuide] = React.useState<boolean>(guideWanted);
   const [appOpen, setAppOpen] = React.useState(false);
+  const [keysOpen, setKeysOpen] = React.useState(false);
+  const shortcuts = useA11y("shortcuts");
   return (
     <>
+      <ShortcutsDialog open={keysOpen} onOpenChange={setKeysOpen} />
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="tw max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
@@ -101,6 +115,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                   aria-label="Notificações do sistema"
                 />
               </Row>
+              <A11ySwitch k="stickyAlerts" title="Avisos ficam na tela" hint="Os avisos e mensagens curtas só saem quando você fecha (no ×), em vez de sumirem sozinhos." />
               <SoundSwitch />
             </div>
           )}
@@ -123,6 +138,20 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                 <p className="m-0 text-xs text-muted-foreground">Aumenta letras, botões e espaços juntos. O zoom do navegador (Ctrl e + ou −) também funciona.</p>
               </div>
               <MotionPicker />
+              <A11ySwitch k="still" title="Parar efeitos que se mexem" hint="Sem nada em laço: brilho do arcano, balão de emoção, coração e mana em crise, bordas que correm e a abertura do site. Abrir janelas e rolar dados continuam." />
+              <A11ySwitch k="noflash" title="Sem flashes" hint="Clarões dos feitiços, tremidas de dano, letreiro de crítico e piscadas da crise viram um destaque parado." />
+              <A11ySwitch k="confirm" title="Confirmar antes de ações importantes" hint="Pergunta antes de gastar PM ou PI num feitiço, gastar Pontos de Fabula e encerrar, pular ou avançar o turno no combate." />
+              <A11ySwitch k="focus" title="Contorno de foco forte" hint="Ao navegar com Tab, o botão ou campo escolhido ganha uma borda grossa e bem visível." />
+              <div className="rounded-lg border p-3">
+                <label className="flex cursor-pointer items-start justify-between gap-4">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">Atalhos de teclado</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">Teclas para as abas da ficha, rolar e passar o turno. Aperte ? em qualquer tela para ver a lista.</span>
+                  </span>
+                  <Switch checked={shortcuts} onCheckedChange={(v) => setA11y("shortcuts", v)} aria-label="Atalhos de teclado" />
+                </label>
+                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setKeysOpen(true)}>Ver os atalhos</Button>
+              </div>
             </div>
           )}
 

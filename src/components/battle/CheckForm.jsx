@@ -14,6 +14,7 @@ import SuccessCost from "../player/playerSheet/SuccessCost";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { TargetPicker } from "./SendToBattle";
 import { spendFabula } from "../../libs/fabula";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const ATTRS = ["DES", "AST", "VIG", "VON"];
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -47,11 +48,11 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
   const fp = as && !as.reroll ? undefined : player.info?.fabulapoints ?? 0;
   const ready = init || (kind === "study" ? targets.length === 1 : clock !== null && battle.clocks[clock]);
   const doRoll = () => setRoll(rollDice(attrs.map((a) => ({ attr: a, size: derived.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
-  const fabula = (indices) => {
+  const fabula = (indices) => askFabula(() => {
     if (!roll || !indices.length || fp < 1) return;
     setRoll(rerollDice(roll, indices));
     setPlayer((p) => spendFabula(p));
-  };
+  }, "Para re-rolar os dados escolhidos.");
   const npc = battle.npcs.find((n) => n.key === targets[0]);
   const c = battle.clocks[clock];
   const title = (as ? `${as.name}: ` : "") + (init ? (leader ? "Iniciativa (líder)" : "Iniciativa (apoio)") : kind === "study" ? `Estudo: ${npc?.name || ""}` : `Objetivo: ${c?.name || ""}`);

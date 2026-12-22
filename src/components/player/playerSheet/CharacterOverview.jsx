@@ -58,6 +58,7 @@ import FabulaCard from "./FabulaCard";
 import { DefenseCard, ExpCard, ZenitCard } from "./ResourceInfo";
 import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -483,7 +484,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
     setSelection([]);
   };
   // Gasta 1 Ponto de Fabula e re-rola só os dados escolhidos.
-  const fabulaReroll = (indices) => {
+  const fabulaReroll = (indices) => askFabula(() => {
     const fp = player.info?.fabulapoints ?? 0;
     if (!roll || !indices.length || fp < 1) return;
     const r = rerollDice(roll, indices);
@@ -500,7 +501,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
       critSuccess: r.critSuccess,
       critFail: r.critFail,
     });
-  };
+  }, "Para re-rolar os dados escolhidos.");
   // Invoca um laço depois de rolar: soma a força ao resultado já tirado.
   const addBond = (bond) => {
     if (!roll) return;

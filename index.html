@@ -101,6 +101,8 @@
           var level = "full", today = new Date().toDateString(), seen = null;
           try {
             level = localStorage.getItem("aniq:motion") || "full";
+            // Acessibilidade > "Parar efeitos que se mexem": sem abertura.
+            if (localStorage.getItem("aniq:a11y:still") === "1") level = "off";
             seen = localStorage.getItem("aniq.intro");
             localStorage.setItem("aniq.intro", today);
           } catch (e) {

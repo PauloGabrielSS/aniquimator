@@ -31,6 +31,7 @@ import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, rollAttack } from "../../../libs/playerEquipment";
 import { spendFabula } from "../../../libs/fabula";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const plain = (text) =>
   String(text || "")
@@ -75,7 +76,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   const [roll, setRoll] = useState(null); // { weapon, result }
 
   // Ponto de Fabula: re-rola só os dados escolhidos do ataque.
-  const fabulaReroll = (indices) => {
+  const fabulaReroll = (indices) => askFabula(() => {
     const fp = player.info?.fabulapoints ?? 0;
     if (!roll || !indices.length || fp < 1) return;
     const old = roll.result;
@@ -103,7 +104,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
       critSuccess: result.critSuccess,
       critFail: result.critFail,
     });
-  };
+  }, "Para re-rolar os dados escolhidos.");
 
   const doRoll = (weapon) => {
     const result = rollAttack(player, weapon, eq.mods);

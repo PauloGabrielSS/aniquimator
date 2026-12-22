@@ -42,6 +42,8 @@ export function SheetTabs({ value, onChange, below, badge }) {
           type="button"
           role="tab"
           aria-selected={sheetActive}
+          data-shortcut="1"
+          aria-keyshortcuts="1"
           onClick={(e) => onChange(e, sheet.value)}
           className={cn(
             "relative flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-5",
@@ -78,6 +80,8 @@ export function SheetTabs({ value, onChange, below, badge }) {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                data-shortcut={String(tab.value + 1)}
+                aria-keyshortcuts={String(tab.value + 1)}
                 onClick={(e) => onChange(e, tab.value)}
                 className={cn(
                   "group relative flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",

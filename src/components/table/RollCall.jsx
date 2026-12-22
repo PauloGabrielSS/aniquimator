@@ -18,6 +18,7 @@ import { fabulaPoints, spendFabula } from "../../libs/fabula";
 import { NativeSelect, Stepper } from "../npc/forms/NpcBasicsForm";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
 import { bondsOf } from "../battle/CheckForm";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 const ATTRS = [["DES", "Destreza"], ["AST", "Astúcia"], ["VIG", "Vigor"], ["VON", "Vontade"]];
 const LEVELS = [[7, "Fácil"], [10, "Normal"], [13, "Difícil"], [16, "Muito difícil"]];
@@ -103,12 +104,12 @@ function MyRoll({ call, char, groupId }) {
   const [busy, setBusy] = useState(false);
   const bonds = bondsOf(char);
   const doRoll = () => setRoll(rollDice(call.attrs.map((a) => ({ attr: a, size: d.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
-  const fabula = (indices) => {
+  const fabula = (indices) => askFabula(() => {
     if (!indices.length || fabulaPoints(char) < 1 || roll.critFail) return;
     const next = spendFabula(char);
     updateDoc(doc(firestore, "player-personal", char.id), { "info.fabulapoints": next.info.fabulapoints, fabulaLog: next.fabulaLog }).catch((e) => toast.error(e.message));
     setRoll(rerollDice(roll, indices));
-  };
+  }, "Para re-rolar os dados escolhidos.");
   const submit = async () => {
     setBusy(true);
     try {

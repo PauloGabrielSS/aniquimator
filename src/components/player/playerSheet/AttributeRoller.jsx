@@ -240,7 +240,7 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">
             <X />
           </Button>
-          <LiquidButton onClick={onRoll} className="gap-1.5">
+          <LiquidButton onClick={onRoll} className="gap-1.5" data-shortcut="r" aria-keyshortcuts="R">
             <Dices /> Rolar
           </LiquidButton>
         </motion.div>

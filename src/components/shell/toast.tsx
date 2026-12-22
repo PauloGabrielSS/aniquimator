@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { playSfx } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
+import { a11y } from "@/lib/a11y";
 
 type Kind = "info" | "success" | "error";
 interface Options {
@@ -45,7 +46,8 @@ const tabHidden = () => typeof document !== "undefined" && document.hidden;
 function sync(id: number) {
   const timer = timers.get(id);
   if (!timer) return;
-  const paused = timer.holds.size > 0 || tabHidden();
+  // "Avisos ficam na tela" (acessibilidade): só saem quando a pessoa fecha.
+  const paused = timer.holds.size > 0 || tabHidden() || a11y("stickyAlerts");
   if (paused && timer.timeout !== undefined) {
     window.clearTimeout(timer.timeout);
     timer.timeout = undefined;

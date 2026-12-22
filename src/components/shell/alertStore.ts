@@ -1,4 +1,5 @@
 import * as React from "react";
+import { a11y } from "@/lib/a11y";
 
 /** Aviso em pop-up: some sozinho; tocar abre o assunto. A mesma `key` troca o aviso anterior. */
 export interface Alert {
@@ -47,6 +48,8 @@ export function popAlert(alert: Alert) {
   rest.slice(0, Math.max(0, rest.length - MAX + 1)).forEach((a) => closeAlert(a.key));
   set([...rest.slice(-(MAX - 1)), { ...alert, ms, n: ++count, left: ms, since: Date.now() }]);
   window.clearTimeout(timers.get(alert.key));
+  // "Avisos ficam na tela" (acessibilidade): sem contagem, só saem quando a pessoa fecha.
+  if (a11y("stickyAlerts")) return;
   timers.set(alert.key, window.setTimeout(() => closeAlert(alert.key), ms));
 }
 /** Com o ponteiro em cima, a contagem para; ao sair, continua de onde estava. */
@@ -59,7 +62,7 @@ export function holdAlert(key: string) {
 }
 export function releaseAlert(key: string) {
   const a = items.find((x) => x.key === key);
-  if (!a || timers.has(key)) return;
+  if (!a || timers.has(key) || a11y("stickyAlerts")) return;
   a.since = Date.now();
   timers.set(key, window.setTimeout(() => closeAlert(key), a.left));
 }

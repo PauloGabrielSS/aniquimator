@@ -14,9 +14,9 @@ const Chip = ({ on, onClick, children, title }) => (
 function TurnButtons({ onBack, onSkip, onNext, current }) {
   return (
     <span className="ml-auto flex items-center gap-1" role="group" aria-label="Turnos">
-      <Button size="sm" variant="outline" disabled={!onBack} onClick={onBack || undefined} title="Voltar ao turno anterior"><ChevronLeft /> Voltar</Button>
+      <Button size="sm" variant="outline" disabled={!onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior"><ChevronLeft /> Voltar</Button>
       {onSkip && <Button size="sm" variant="ghost" onClick={onSkip} title={`${current} não age neste turno`}><SkipForward /> Pular</Button>}
-      <Button size="sm" onClick={onNext} title={current ? `Encerrar o turno de ${current} e chamar o próximo` : "Chamar o próximo a agir"}>Avançar <ChevronRight /></Button>
+      <Button size="sm" onClick={onNext} data-shortcut="n" aria-keyshortcuts="N" title={current ? `Encerrar o turno de ${current} e chamar o próximo` : "Chamar o próximo a agir"}>Avançar <ChevronRight /></Button>
     </span>
   );
 }

@@ -75,6 +75,17 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 - **Modos Jogador e Mestre** ([`lib/role.ts`](../src/lib/role.ts), [`RoleSwitch.tsx`](../src/components/shell/RoleSwitch.tsx)): os itens do menu ficam em [`nav.ts`](../src/components/shell/nav.ts), com os modos em `roles`. O que é do outro modo vai para "Mais"; nada é bloqueado. O modo também ordena a busca e a lista de grupos. Quem é mestre de algum grupo começa em Mestre; depois vale a última escolha, guardada por conta no navegador. Abrir uma página não troca o modo.
 - [`MainMenu.tsx`](../src/components/shell/MainMenu.tsx) é a janela lateral do botão Menu. Fica montada uma vez em `index.jsx`, fora das páginas: a barra do topo é refeita a cada troca de página e cortaria a animação de fechar. `openMenu()` abre.
 - [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: Meu perfil, Armazenamento (Google Drive, exportar/importar/restaurar backup, Fultimator), Configurações ([`SettingsDialog.tsx`](../src/components/shell/SettingsDialog.tsx): notificações e sons, idioma e acessibilidade com tamanho do texto em `src/lib/textSize.ts`, preferências da ficha e do app de computador), Contas conectadas ([`ConnectedAccountsDialog.tsx`](../src/components/shell/ConnectedAccountsDialog.tsx): Discord e DRolling), Baixar para Windows e Sair. As notificações do sistema (`alertStore.ts`) só aparecem com a aba escondida.
+
+### Acessibilidade
+
+Opções em Configurações > Idioma e acessibilidade, guardadas por aparelho em [`src/lib/a11y.ts`](../src/lib/a11y.ts) (`aniq:a11y:<nome>`):
+
+- **Parar efeitos que se mexem** (`data-still` no `<html>`): nenhuma animação CSS roda em laço; também tira a abertura do `index.html`. Animações de uma vez só continuam.
+- **Sem flashes** (`data-noflash`): esconde os clarões (`.aq-cast`, estilhaços, borda do turno) e para tremidas, piscadas da crise e o brilho do crítico, que fica parado. Classes novas que piscam ou tremem entram nas listas do fim de `styles/tailwind.css`.
+- **Contorno de foco forte** (`data-focus-ring`).
+- **Avisos ficam na tela** (`stickyAlerts`): `toast.tsx` e `alertStore.ts` não contam o tempo.
+- **Confirmar antes de ações importantes** (`confirm`): `confirmAction`, `guard` e `askFabula` de [`ConfirmHost.tsx`](../src/components/shell/ConfirmHost.tsx). Hoje perguntam: lançar feitiço que gasta PM ou PI (`CastPanel`), todo gasto de Ponto de Fabula, encerrar ou pular o turno (`MyActions`) e o mestre avançar ou pular (`combatSimulator`). Gasto novo de Fabula deve passar por `askFabula`.
+- **Atalhos de teclado** (`shortcuts`, ligado por padrão): [`Shortcuts.tsx`](../src/components/shell/Shortcuts.tsx) clica no primeiro botão visível com `data-shortcut="tecla"` (com uma janela aberta, só dentro dela) e `?` abre a lista `SHORTCUTS`. Para um atalho novo, ponha `data-shortcut` e `aria-keyshortcuts` no botão e acrescente a linha na lista.
 - [`CommandPalette.tsx`](../src/components/shell/CommandPalette.tsx): busca rápida (`Ctrl+K`) por páginas, fichas e NPCs.
 - [`Folders.jsx`](../src/components/shell/Folders.jsx): pastas das galerias de personagens e de NPCs (coleção `pc-folders`, campo `kind`).
 - [`lib/undoRemove.js`](../src/lib/undoRemove.js): excluir com "Desfazer" por alguns segundos.

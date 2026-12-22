@@ -42,6 +42,7 @@ import { useGroups } from "@local-db/groups";
 import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
+import { guard } from "@/components/shell/ConfirmHost";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
@@ -725,8 +726,8 @@ function CombatSim({ id, user, onDirty }) {
           onInit={(init) => saveNow({ init })}
           onTurn={giveTurn}
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
-          onNext={() => goForward()}
-          onSkip={enc.turn ? () => goForward(true) : null}
+          onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
+          onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
           onBack={back ? goBack : null}
           current={whoIs(enc.turn)}
         />

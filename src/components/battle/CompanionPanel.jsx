@@ -20,6 +20,7 @@ import CheckForm from "./CheckForm";
 import CompanionHit from "./CompanionHit";
 import { HitSpot, TrailFill } from "./HitFx";
 import SendToBattle from "./SendToBattle";
+import { askFabula } from "@/components/shell/ConfirmHost";
 
 /** Resultado da rolagem dele. Com Lado a Lado, 1 Ponto de Fabula rola de novo os dados escolhidos. */
 function Result({ player, npc, last, t, onReroll }) {
@@ -135,13 +136,13 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
     setLast({ move: m, roll, ref: crypto.randomUUID() });
     if (roll) share(m, roll);
   };
-  const reroll = (which) => {
+  const reroll = (which) => askFabula(() => {
     if (fabulaPoints(player) < 1) return;
     const roll = rerollNpc(npc, last.roll, which);
     setPlayer((p) => spendFabula(p));
     setLast({ ...last, roll });
     share(last.move, roll, true);
-  };
+  }, "Para re-rolar o dado do companheiro.");
   const guard = () => {
     patch({ ...done, guard: now });
     if (mine) sendAction(mine.groupId, { ref: `pet-guard-${now}-${player.id}`, charId: player.id, name: player.name, kind: "note", title: `${npc.name} está guardando`, targets: [] }).catch((e) => toast.error(e.message));
