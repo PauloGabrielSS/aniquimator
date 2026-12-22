@@ -7,7 +7,7 @@ import { useTranslate } from "../../../translation/translate";
 import CustomHeader from "../../common/CustomHeader";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
-import { ArrowUpDown, BookOpen, Pencil, Plus, Trash2, WandSparkles } from "lucide-react";
+import { ArrowUpDown, BookOpen, Pencil, Plus, Search, Trash2, WandSparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CardMenu } from "@/components/shell/CardMenu";
 import { categoryNameError, categorySetter, foldCategories, newCategory, orderByOwner } from "../../../libs/spellCategories";
@@ -84,6 +84,64 @@ import SpellDeckModal from "./SpellDeckModal";
 import GambleExplain from "./GambleExplain";
 import { VEHICLE_ACTIONS, vehicleReducer } from "./vehicleReducer";
 
+/** Tipo do feitiço para o filtro: ofensivo, de apoio (feitiços comuns) ou de classe especial. */
+const spellKind = (sp) => (sp?.spellType && sp.spellType !== "default" ? "special" : sp?.isOffensive ? "offensive" : "support");
+const KIND_FILTERS = [
+  ["all", "Todos"],
+  ["offensive", "Ofensivos"],
+  ["support", "Apoio"],
+  ["special", "Especiais da classe"],
+];
+
+/** Barra de filtro da aba Feitiços: classe, tipo e busca. */
+function SpellFilter({ classes, filter, setFilter, count, total, t }) {
+  const set = (k, v) => setFilter((f) => ({ ...f, [k]: v }));
+  const active = filter.cls || filter.kind !== "all" || filter.q.trim();
+  const chip = (on) => cn("inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors", on ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground");
+  return (
+    <section className="space-y-2 rounded-2xl border bg-card p-3" aria-label="Filtrar feitiços">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={filter.q}
+            onChange={(e) => set("q", e.target.value)}
+            placeholder="Buscar pelo nome ou efeito"
+            aria-label="Buscar feitiço"
+            className="h-9 w-full rounded-md border bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
+          />
+        </div>
+        <span className="text-xs tabular-nums text-muted-foreground">{active ? `${count} de ${total}` : `${total} feitiços`}</span>
+        {active && (
+          <button type="button" onClick={() => setFilter({ cls: null, kind: "all", q: "" })} className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <X className="size-3.5" /> Limpar
+          </button>
+        )}
+      </div>
+      {classes.length > 1 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Classe">
+          <button type="button" aria-pressed={!filter.cls} onClick={() => set("cls", null)} className={chip(!filter.cls)}>
+            Todas as classes
+          </button>
+          {classes.map((c) => (
+            <button key={c.name} type="button" aria-pressed={filter.cls === c.name} onClick={() => set("cls", filter.cls === c.name ? null : c.name)} className={chip(filter.cls === c.name)}>
+              {t(c.name)} <span className="tabular-nums opacity-70">{c.spells.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tipo">
+        {KIND_FILTERS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={filter.kind === id} onClick={() => set("kind", id)} className={chip(filter.kind === id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, isEditMode }) {
   // Aqui as categorias próprias entram na lista como se fossem classes.
   const player = useMemo(() => foldCategories(sheet), [sheet]);
@@ -96,6 +154,8 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
 
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedSpell, setSelectedSpell] = useState(null);
+  // Filtro da lista: classe (ou categoria), tipo de feitiço e busca por nome ou efeito.
+  const [filter, setFilter] = useState({ cls: null, kind: "all", q: "" });
   const [bookPickerOpen, setBookPickerOpen] = useState(false);
 
   const [openSpellDefaultModal, setOpenSpellDefaultModal] = useState(false);
@@ -1188,6 +1248,20 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   };
 
   const casterClasses = player.classes.filter((cls) => cls.benefits?.spellClasses?.length > 0);
+  const filtering = !!(filter.cls || filter.kind !== "all" || filter.q.trim());
+  const query = filter.q.trim().toLowerCase();
+  // O índice de cada feitiço continua o da lista (as ações usam ele): quem não passa no filtro só não aparece.
+  const spellMatches = (sp) => {
+    if (!filtering) return true;
+    const kind = spellKind(sp);
+    if (filter.kind !== "all" && kind !== filter.kind) return false;
+    if (query) {
+      const text = [sp.name, sp.spellName, sp.description, sp.targetDesc, sp.duration].filter(Boolean).map((x) => String(t(String(x)))).join(" ").toLowerCase();
+      if (!text.includes(query)) return false;
+    }
+    return true;
+  };
+  const shownCount = player.classes.reduce((n, c) => n + (!filter.cls || filter.cls === c.name ? (c.spells || []).filter(spellMatches).length : 0), 0);
   const totalSpells = player.classes.reduce((n, c) => n + (c.spells?.length || 0), 0);
   const withSpells = player.classes.filter((c) => c.spells?.length);
   const canOrganize = withSpells.length > 1 || withSpells.some((c) => movableIn(c, SPELL_TYPE_LABELS).length > 0);
@@ -1398,12 +1472,26 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           <p className="text-sm font-medium">Nenhum feitiço ainda</p>
         </div>
       )}
+      {totalSpells > 0 && (
+        <SpellFilter
+          classes={orderByOwner(player, player.classes).filter((c) => c.spells?.length && (c._category || c.benefits?.spellClasses?.length))}
+          filter={filter}
+          setFilter={setFilter}
+          count={shownCount}
+          total={totalSpells}
+          t={t}
+        />
+      )}
+      {filtering && shownCount === 0 && (
+        <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Nenhum feitiço com esse filtro.</p>
+      )}
       {orderByOwner(player, player.classes)
         .filter((cls) => cls._category || (cls.spells && cls.spells.length > 0))
         .filter(
           (cls) =>
             cls.benefits.spellClasses && cls.benefits.spellClasses.length > 0
         )
+        .filter((cls) => !filtering || (cls.spells || []).some((sp) => (!filter.cls || filter.cls === cls.name) && spellMatches(sp)))
         .map((cls) => {
           const spellTypeHeaders = {
             default: false,
@@ -1442,7 +1530,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                     )}
                     {cls.spells
                       .sort((a, b) => a.spellType.localeCompare(b.spellType))
-                      .map((spell, index) => (
+                      .map((spell, index) => !spellMatches(spell) ? null : (
                         <React.Fragment key={index}>
                           <div
                             style={{
