@@ -76,6 +76,10 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 - [`MainMenu.tsx`](../src/components/shell/MainMenu.tsx) é a janela lateral do botão Menu. Fica montada uma vez em `index.jsx`, fora das páginas: a barra do topo é refeita a cada troca de página e cortaria a animação de fechar. `openMenu()` abre.
 - [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: Meu perfil, Armazenamento (Google Drive, exportar/importar/restaurar backup, Fultimator), Configurações ([`SettingsDialog.tsx`](../src/components/shell/SettingsDialog.tsx): notificações e sons, idioma e acessibilidade com tamanho do texto em `src/lib/textSize.ts`, preferências da ficha e do app de computador), Contas conectadas ([`ConnectedAccountsDialog.tsx`](../src/components/shell/ConnectedAccountsDialog.tsx): Discord e DRolling), Baixar para Windows e Sair. As notificações do sistema (`alertStore.ts`) só aparecem com a aba escondida.
 
+### Preferências na conta
+
+No modo nuvem, [`src/local-db/prefsSync.js`](../src/local-db/prefsSync.js) copia para a conta (`/api/prefs`) as preferências que vivem no `localStorage`: tema, paleta, cor e fundo próprios, animações, sons, tamanho do texto, acessibilidade (`aniq:a11y:*`), avisos, ficha compacta, guia de criação e jeitos de ver listas. A lista fica em `EXACT`/`PREFIXES` lá: **preferência nova que deve valer em todo aparelho entra nessa lista**. Ao abrir logado, se a conta tem versão mais nova, aplica e recarrega uma vez; com o site aberto, um aviso oferece aplicar. O que é do aparelho (permissão de notificação, sessão, fila de gravações, abas abertas) fica fora.
+
 ### Acessibilidade
 
 Opções em Configurações > Idioma e acessibilidade, guardadas por aparelho em [`src/lib/a11y.ts`](../src/lib/a11y.ts) (`aniq:a11y:<nome>`):

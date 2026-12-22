@@ -158,6 +158,7 @@ Autenticadas pelo token de cada canal (ou pela chave do bot), não pela sessão:
 |---|---|---|
 | POST | `/api/bot/link` | `{ code, guildId, guildName, channelId, channelName }` → `{ token, group }`. Guarda só o hash do token |
 | POST | `/api/bot/account` | Cabeçalho `x-bot-key` = `BOT_API_KEY`. `{ code, discordId, discordName }` vincula a conta do Discord a um usuário |
+| GET / PUT | `/api/prefs` | Preferências do site guardadas na conta (`src/local-db/prefsSync.js`): `{ prefs: { chave: texto }, at }`. Só chaves `aniq.`, `aniq:` e `aniquimator.` (`cleanPrefs`). O PUT só grava se `at` for mais novo; se não, devolve a versão guardada. Chamada ao abrir o site e no máximo uma vez por minuto ao voltar para a aba, nunca em laço |
 | POST | `/api/bot/characters` | Cabeçalho `x-bot-key`. `{ discordId, characters: [{ id, name, color?, image? }] }` (até 50) guarda os personagens do DRolling dessa conta → `{ linked }` |
 | POST | `/api/bot/poll` | `{ tokens, wait }` → `{ rolls: [{ token, roll }], invalid }`. Espera até `wait` segundos (máx. 25) |
 | POST | `/api/bot/unlink` | `{ token }` desvincula o canal |

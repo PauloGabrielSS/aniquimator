@@ -87,6 +87,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_code_expires BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS drolling_chars JSONB;
 -- O que vai para o Discord nas rolagens: { connected, character, picture, mention, dice, text }.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_prefs JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS prefs JSONB;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS prefs_at BIGINT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS hide_statuses BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS features JSONB NOT NULL DEFAULT '{}'::jsonb;
@@ -164,6 +166,9 @@ export const SQL = {
   getProfile: `SELECT display_name, avatar, name, picture, discord_id, discord_name, drolling_chars, discord_prefs FROM users WHERE uid = $1`,
   setDrollingChars: `UPDATE users SET drolling_chars = $2::jsonb WHERE discord_id = $1 RETURNING uid`,
   setDiscordPrefs: `UPDATE users SET discord_prefs = $2::jsonb WHERE uid = $1`,
+  getPrefs: `SELECT prefs, prefs_at FROM users WHERE uid = $1`,
+  // Só grava se for mais nova que a guardada (dois aparelhos mudando ao mesmo tempo: vence a última).
+  setPrefs: `UPDATE users SET prefs = $2::jsonb, prefs_at = $3 WHERE uid = $1 AND (prefs_at IS NULL OR prefs_at <= $3) RETURNING prefs_at`,
   setDiscordCode: `UPDATE users SET discord_code = $2, discord_code_expires = $3 WHERE uid = $1`,
   byDiscordCode: `SELECT uid, COALESCE(display_name, name) AS name FROM users WHERE discord_code = $1 AND discord_code_expires > $2`,
   linkDiscordAccount: `UPDATE users SET discord_id = $2, discord_name = $3, discord_code = NULL, discord_code_expires = NULL WHERE uid = $1`,
@@ -326,6 +331,16 @@ export function createStore(pool) {
       const { rows } = await q(SQL.setDrollingChars, [discordId, JSON.stringify(chars)]);
       return rows.length > 0;
     },
+    // Preferências do site (tema, acessibilidade...) guardadas na conta, para valerem em todo aparelho.
+    async getPrefs(uid) {
+      const { rows } = await q(SQL.getPrefs, [uid]);
+      const r = rows[0] || {};
+      return { prefs: r.prefs && typeof r.prefs === "object" ? r.prefs : {}, at: Number(r.prefs_at) || 0 };
+    },
+    async setPrefs(uid, prefs, at) {
+      const { rows } = await q(SQL.setPrefs, [uid, JSON.stringify(prefs), at]);
+      return rows.length > 0;
+    },
     async setDiscordPrefs(uid, prefs) {
       await q(SQL.setDiscordPrefs, [uid, JSON.stringify(prefs)]);
     },
@@ -477,6 +492,23 @@ export function createStore(pool) {
 }
 
 /** Preferências das rolagens no Discord, sempre completas (o que falta vale ligado). */
+/**
+ * Preferências do site vindas do navegador: só chaves do Aniquimator (aniq. / aniq: / aniquimator.)
+ * com valor de texto. Limites: 120 chaves, 4.000 caracteres por valor, 48 KB no total.
+ */
+export function cleanPrefs(p) {
+  const out = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  let size = 0;
+  for (const [k, v] of Object.entries(p).slice(0, 120)) {
+    if (!/^(aniq[.:]|aniquimator\.)[A-Za-z0-9.:_-]{1,60}$/.test(k) || typeof v !== "string" || v.length > 4000) continue;
+    size += k.length + v.length;
+    if (size > 48 * 1024) break;
+    out[k] = v;
+  }
+  return out;
+}
+
 export function cleanDiscordPrefs(p) {
   const v = p && typeof p === "object" ? p : {};
   const on = (k) => v[k] !== false;

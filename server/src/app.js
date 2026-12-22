@@ -52,7 +52,7 @@
 
 import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
-import { SHAREABLE, cleanDiscordPrefs, cleanDrollingChars } from "./store.js";
+import { SHAREABLE, cleanDiscordPrefs, cleanDrollingChars, cleanPrefs } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
@@ -1451,6 +1451,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (parts[1] === "me" && method === "GET") {
       const { key } = await groups.key(user.uid);
       return send(res, 200, { user, seq: await store.maxSeq(), groupsKey: key }, cors);
+    }
+
+    // /api/prefs  -> preferências do site (tema, acessibilidade, animações...) da conta
+    if (parts[1] === "prefs" && parts.length === 2) {
+      if (method === "GET") return send(res, 200, await store.getPrefs(user.uid), cors);
+      if (method === "PUT") {
+        const body = await readJson(req);
+        const at = Math.min(Date.now() + 60_000, Math.max(0, Math.floor(Number(body.at) || 0)));
+        const saved = await store.setPrefs(user.uid, cleanPrefs(body.prefs), at);
+        // Se já havia uma versão mais nova (de outro aparelho), devolve ela para o site aplicar.
+        return send(res, 200, saved ? { saved: true, at } : { saved: false, ...(await store.getPrefs(user.uid)) }, cors);
+      }
     }
 
     // /api/profile  -> nome e foto da conta

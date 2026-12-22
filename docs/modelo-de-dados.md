@@ -43,6 +43,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 | `last_seen` | "Visto por último" (gravado de carona em outras consultas, no máximo a cada 10 min) |
 | `discord_id`, `discord_name` | Conta do Discord vinculada |
 | `drolling_chars` | JSONB: personagens do DRolling da conta, enviados pelo bot (`/api/bot/characters`) |
+| `prefs`, `prefs_at` | JSONB e hora (ms): preferências do site da conta (tema, acessibilidade...), para valerem em todo aparelho |
 | `discord_prefs` | JSONB: conexão com o DRolling ligada ou não, personagem escolhido e o que aparece no Discord |
 | `discord_code`, `discord_code_expires` | Código temporário para o vínculo |
 
