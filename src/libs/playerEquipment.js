@@ -63,14 +63,15 @@ export function normalizeCustom(w) {
     category: secondary ? w.secondSelectedCategory || "weapon_category_brawling" : w.category || "weapon_category_brawling",
     melee: range === "weapon_range_melee",
     // Personalizada é de duas mãos, a não ser que a pessoa escolha uma (`hands: 1`).
-    hands: Number(w.hands) === 1 ? 1 : 2,
+    hands: secondary && [1, 2].includes(Number(w.secondHands)) ? Number(w.secondHands) : Number(w.hands) === 1 ? 1 : 2,
     martial: s.martial,
     att1: check.att1 === "willpower" ? "will" : check.att1,
     att2: check.att2 === "willpower" ? "will" : check.att2,
     prec: s.precision,
     damage: s.damage,
     type,
-    quality: w.quality || "",
+    // A segunda forma pode ter qualidade própria; vazia, vale a da principal.
+    quality: (secondary && w.secondQuality) || w.quality || "",
     isCustom: true,
     isTransforming: transforming,
     isSecondaryForm: secondary,

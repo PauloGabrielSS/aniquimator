@@ -65,7 +65,7 @@ const saveView = (v) => {
 };
 
 export function handsOf(kind, item) {
-  if (kind === "custom") return Number(item.hands) === 1 ? 1 : 2;
+  if (kind === "custom") return normalizeCustom(item).hands;
   if (kind === "weapon") return Number(item.hands) || 1;
   if (kind === "shield") return 1;
   return 0;

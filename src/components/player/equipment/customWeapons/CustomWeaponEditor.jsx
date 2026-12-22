@@ -260,6 +260,11 @@ const initialState = (item) => ({
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
   hands: Number(item?.hands) === 1 ? 1 : 2,
+  // Segunda forma: mãos e qualidade próprias (0 / vazio = igual à forma principal).
+  secondHands: [1, 2].includes(Number(item?.secondHands)) ? Number(item.secondHands) : 0,
+  secondQuality: item?.secondQuality || "",
+  secondQualityCost: item?.secondQualityCost || 0,
+  secondSelectedQuality: item?.secondSelectedQuality || "",
   spells: spellsOf(item, false),
   secondSpells: spellsOf(item, true),
   formCost: { amount: Number(item?.formCost?.amount) || 0, kind: item?.formCost?.kind || "mp" },
@@ -408,8 +413,12 @@ function buildDraft(state, base) {
     formCost: transforming && Number(state.formCost?.amount) > 0 ? { amount: Number(state.formCost.amount), kind: state.formCost.kind || "mp" } : undefined,
     spell: undefined,
     secondSpell: undefined,
-    cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
+    cost: 300 + (transforming ? 100 + num(state.secondQualityCost) : 0) + num(state.qualityCost),
     hands: state.hands === 1 ? 1 : 2,
+    secondHands: transforming && state.secondHands ? state.secondHands : undefined,
+    secondQuality: transforming ? state.secondQuality : undefined,
+    secondQualityCost: transforming ? num(state.secondQualityCost) : undefined,
+    secondSelectedQuality: transforming ? state.secondSelectedQuality : undefined,
     dataType: "weapon",
   };
   draft.martial = normalizeCustom({ ...draft, activeForm: "primary" }).martial;
@@ -430,10 +439,10 @@ function WeaponPage({ state, setState, evolution, t }) {
       {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
       {current === "first" ? (
         <FormFields key="first" form={state.first} setForm={setForm("first")} noTransform={evolution} namePlaceholder={evolution ? "Nome da arma evoluída" : "Nome da arma"} t={t}>
-          <Section title="Mãos" hint={transforming ? "Vale para as duas formas." : "O padrão do livro é duas mãos; escolha uma se a mesa combinar."}>
+          <Section title="Mãos" hint={transforming ? "A segunda forma pode ter outra escolha, na aba dela." : "O padrão do livro é duas mãos; escolha uma se a mesa combinar."}>
             <Segmented value={state.hands} onChange={(v) => setState((s) => ({ ...s, hands: v }))} options={[[1, "Uma mão"], [2, "Duas mãos"]]} />
           </Section>
-          <Section title="Qualidade" hint={transforming ? "Vale para as duas formas." : null}>
+          <Section title="Qualidade" hint={transforming ? "A segunda forma usa esta, a não ser que tenha uma própria." : null}>
             <QualityField
               list={qualities}
               selected={state.selectedQuality}
@@ -447,7 +456,22 @@ function WeaponPage({ state, setState, evolution, t }) {
         </FormFields>
       ) : null}
       {current !== "first" && (
-        <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t} />
+        <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t}>
+          <Section title="Mãos">
+            <Segmented value={state.secondHands} onChange={(v) => setState((s) => ({ ...s, secondHands: v }))} options={[[0, "Igual à principal"], [1, "Uma mão"], [2, "Duas mãos"]]} />
+          </Section>
+          <Section title="Qualidade da segunda forma" hint="Vazio = usa a qualidade da forma principal.">
+            <QualityField
+              list={qualities}
+              selected={state.secondSelectedQuality}
+              quality={state.secondQuality}
+              cost={state.secondQualityCost}
+              onPick={(q) => setState((s) => ({ ...s, secondSelectedQuality: q?.name || "", secondQuality: q ? q.quality : s.secondQuality, secondQualityCost: q ? q.cost : s.secondQualityCost }))}
+              onText={(v) => setState((s) => ({ ...s, secondQuality: v }))}
+              onCost={(v) => setState((s) => ({ ...s, secondQualityCost: v }))}
+            />
+          </Section>
+        </FormFields>
       )}
       {current === "first" ? (
         <WeaponSpells key="spell1" spells={state.spells} onChange={(spells) => setState((s) => ({ ...s, spells }))} />
@@ -552,7 +576,7 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
         <aside className="border-t bg-muted/20 p-5 md:border-l md:border-t-0">
           <div className="space-y-3 md:sticky md:top-0">
             <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "primary" })} quality={quality} label={onEvo ? "Evolução" : shown.transforming ? "Forma principal" : null} t={t} />
-            {shown.transforming && <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "secondary" })} quality={quality} label="Segunda forma" t={t} />}
+            {shown.transforming && <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "secondary" })} quality={(onEvo ? evo.secondQuality : f.secondQuality) || quality} label="Segunda forma" t={t} />}
             <div className="flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
               <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">{onEvo ? "Custo da evolução" : "Custo"}</span>
               <span className="flex items-center gap-1 text-lg font-black tabular-nums text-amber-700 dark:text-amber-300">

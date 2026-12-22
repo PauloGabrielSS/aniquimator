@@ -8,7 +8,7 @@ import { boostSteps } from "../../../libs/playerDerived";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { ChevronDown, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -27,6 +27,7 @@ import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
 import { guard } from "@/components/shell/ConfirmHost";
+import { normalizeCustom } from "../../../libs/playerEquipment";
 
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
 
@@ -60,12 +61,27 @@ function DieFace({ value, size, label, tone }) {
   );
 }
 
+/**
+ * Artilharia Mágica (Elementalista): feitiço ofensivo com arma arcana equipada ganha 【NH × 2】 no Teste Mágico.
+ * `level` = NH somado das classes; `armed` = há arma arcana (comum ou personalizada) equipada.
+ */
+export function magicArtillery(player) {
+  const level = (player.classes || []).flatMap((c) => c.skills || []).filter((sk) => sk?.skillName === "Magic Artillery").reduce((n, sk) => n + (Number(sk.currentLvl) || 0), 0);
+  const arcane = (c) => c === "weapon_category_arcane";
+  const armed = (player.weapons || []).some((w) => w.isEquipped && arcane(w.category)) || (player.customWeapons || []).some((w) => w.isEquipped && arcane(normalizeCustom(w).category));
+  return { level, armed, bonus: level * 2 };
+}
+
 /** Painel de lançamento: alvos, custo, rolagem e resultado. */
 export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const { t } = useTranslate();
   const attrs = currentAttributes(player);
-  const bonus = magicBonus(player);
   const gamble = spell.spellType === "gamble";
+  const artillery = magicArtillery(player);
+  const canArtillery = spell.isOffensive && !gamble && artillery.level > 0;
+  // Ligada sozinha quando há arma arcana equipada; a pessoa pode ligar ou desligar.
+  const [useArtillery, setUseArtillery] = useState(artillery.armed);
+  const bonus = magicBonus(player) + (canArtillery && useArtillery ? artillery.bonus : 0);
   const multi = gamble ? (spell.maxTargets || 1) > 1 : (spell.maxTargets ?? 1) !== 1;
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
@@ -207,6 +223,18 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         <span className={cn("text-xs", useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground/60")}>
           {useMp ? <>Custa <b>{cost} PM</b>{reduced ? " (custo em Crise)" : ""} (tem {mp})</> : "Sem gastar PM"}
         </span>
+        {canArtillery && (
+          <button
+            type="button"
+            aria-pressed={useArtillery}
+            onClick={() => setUseArtillery((v) => !v)}
+            title={artillery.armed ? "Artilharia Mágica: arma arcana equipada" : "Artilharia Mágica pede uma arma arcana equipada"}
+            className={cn("inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-medium transition-colors", useArtillery ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted")}
+          >
+            <Crosshair className="size-3.5" /> Artilharia Mágica +{artillery.bonus}
+            {!artillery.armed && <span className="text-[10px] opacity-70">(sem arma arcana)</span>}
+          </button>
+        )}
         {spell.isMagisphere && (
           <span className={cn("text-xs", useIp ? "text-[#059669] dark:text-emerald-400" : "text-muted-foreground/60")}>
             {useIp ? <>Magisfera: <b>2 PI</b> (tem {ip})</> : "Magisfera sem gastar PI"}
