@@ -45,6 +45,7 @@ import { Toaster } from "./components/shell/toast";
 import ConfirmHost from "./components/shell/ConfirmHost";
 import Shortcuts from "./components/shell/Shortcuts";
 import "./lib/a11y";
+import "./lib/layoutPrefs";
 import { startPrefsSync } from "./local-db/prefsSync";
 
 startPrefsSync();

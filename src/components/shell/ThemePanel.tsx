@@ -1,6 +1,10 @@
+import { BODY_FONTS, CARD_LOOKS, DENSITIES, RADII, TITLE_FONTS, setLayoutPref, setLayoutPrefs, useLayoutPrefs, type LayoutKey } from "@/lib/layoutPrefs";
+import { CLOUD } from "@local-db/config";
+import { toast } from "./toast";
+import { Input } from "@/components/ui/input";
 import * as React from "react";
 import { motion } from "motion/react";
-import { Check, ChevronDown, ImageIcon, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX } from "lucide-react";
+import { Check, ChevronDown, Copy, Type, ImageIcon, Monitor, Moon, MoonStar, Palette, Pipette, RotateCcw, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -9,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { PALETTES, getPalette, type PaletteId, type PersonalPaletteId } from "@/theme/palettes";
 import { luminance, mix } from "@/theme/build";
 import { useThemeContext, type ThemeMode } from "@/ThemeContext";
-import { STYLES, styleOf, type StyleKind } from "@/theme/styles";
+import { STYLES, styleOf, type StyleKind, type ThemeStyle } from "@/theme/styles";
 import { Scene } from "./ThemeScene";
 import ColorPicker from "./ColorPicker";
 import BackgroundPicker from "./BackgroundPicker";
@@ -552,6 +556,153 @@ export function SoundSwitch() {
   );
 }
 
+
+/* ---------- Estilo do site: temas prontos, fontes, cantos, espaçamento, cards e código para compartilhar ---------- */
+
+type Preset = { id: string; name: string; hint: string; palette: PersonalPaletteId; style: ThemeStyle; layout: Partial<Record<LayoutKey, string>> };
+const PRESETS: Preset[] = [
+  { id: "padrao", name: "Padrão", hint: "O Aniquimator de sempre", palette: "esmeralda", style: "default", layout: { titleFont: "", bodyFont: "", radius: "", density: "", cards: "" } },
+  { id: "grimorio", name: "Grimório", hint: "Runas, ouro e serifa", palette: "ambar", style: "runico", layout: { titleFont: "cinzel", bodyFont: "crimson", radius: "soft", density: "", cards: "" } },
+  { id: "pergaminho", name: "Pergaminho", hint: "Tapeçaria e letra medieval", palette: "carmesim", style: "tapecaria", layout: { titleFont: "uncial", bodyFont: "lora", radius: "sharp", density: "", cards: "" } },
+  { id: "cristal", name: "Cristal", hint: "Vidro e aurora", palette: "safira", style: "aurora", layout: { titleFont: "cormorant", bodyFont: "nunito", radius: "round", density: "", cards: "glass" } },
+  { id: "floresta", name: "Floresta", hint: "Folhas e cantos suaves", palette: "musgo", style: "floresta", layout: { titleFont: "cinzel", bodyFont: "lora", radius: "round", density: "", cards: "soft" } },
+  { id: "tecnomagia", name: "Tecnomagia", hint: "Circuitos e neon", palette: "neon", style: "circuito", layout: { titleFont: "orbitron", bodyFont: "rajdhani", radius: "sharp", density: "compact", cards: "soft" } },
+  { id: "abismo", name: "Abismo", hint: "Trevas e vidro", palette: "obscura", style: "abissal", layout: { titleFont: "cormorant", bodyFont: "", radius: "soft", density: "", cards: "glass" } },
+  { id: "arcade", name: "Arcade", hint: "Pixel e dados", palette: "grafite", style: "dados", layout: { titleFont: "pixel", bodyFont: "", radius: "sharp", density: "compact", cards: "" } },
+];
+
+const CODE_PREFIX = "AQT1.";
+const STORE_KEYS = { titleFont: 1, bodyFont: 1, radius: 1, density: 1, cards: 1 };
+const encodeTheme = (o: object) => CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
+function decodeTheme(code: string) {
+  const c = code.trim();
+  if (!c.startsWith(CODE_PREFIX)) return null;
+  try {
+    return JSON.parse(decodeURIComponent(escape(atob(c.slice(CODE_PREFIX.length)))));
+  } catch {
+    return null;
+  }
+}
+
+function Chips<T extends { id: string; name: string }>({ items, value, onPick, font, label }: { items: readonly T[]; value: string; onPick: (id: string) => void; font?: (it: T) => string | undefined; label: string }) {
+  return (
+    <div className="space-y-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+        {items.map((it) => (
+          <button
+            key={it.id || "default"}
+            type="button"
+            role="radio"
+            aria-checked={value === it.id}
+            onClick={() => onPick(it.id)}
+            title={(it as { hint?: string }).hint}
+            style={font?.(it) ? { fontFamily: font(it) } : undefined}
+            className={cn("min-h-8 rounded-md border px-2.5 text-xs transition-colors", value === it.id ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted")}
+          >
+            {it.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SiteStyle() {
+  const { palette, setPalette, customColor, setCustomColor, themeStyle, setThemeStyle, setFollowCharThemes, setFollowGroupThemes } = useThemeContext();
+  const lp = useLayoutPrefs();
+  const [open, setOpen] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const usePreset = (p: Preset) => {
+    setPalette(p.palette);
+    setThemeStyle(p.style);
+    setLayoutPrefs(p.layout);
+    setFollowCharThemes(false);
+    setFollowGroupThemes(false);
+  };
+  const current = PRESETS.find((p) => p.palette === palette && p.style === themeStyle && (Object.keys(p.layout) as LayoutKey[]).every((k) => (p.layout[k] || "") === lp[k]));
+  const share = async () => {
+    const c = encodeTheme({ p: palette, c: customColor, s: themeStyle, l: lp });
+    try {
+      await navigator.clipboard.writeText(c);
+      toast.success("Código do tema copiado. Quem colar em Aparência fica com o mesmo visual.");
+    } catch {
+      setCode(c);
+    }
+  };
+  const load = () => {
+    const t = decodeTheme(code);
+    if (!t) return toast.error("Código de tema inválido.");
+    if (typeof t.c === "string") setCustomColor(t.c);
+    if (typeof t.p === "string") setPalette(t.p);
+    if (typeof t.s === "string") setThemeStyle(t.s);
+    if (t.l && typeof t.l === "object") setLayoutPrefs(Object.fromEntries(Object.entries(t.l).filter(([k, v]) => k in STORE_KEYS && typeof v === "string")) as Partial<Record<LayoutKey, string>>);
+    setFollowCharThemes(false);
+    setFollowGroupThemes(false);
+    setCode("");
+    toast.success("Tema aplicado.");
+  };
+  return (
+    <div className="rounded-lg border">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
+        <Type className="size-4 text-muted-foreground" />
+        <span className="flex-1 text-sm font-medium">Estilo do site</span>
+        <span className="text-xs text-muted-foreground">{current ? current.name : "Personalizado"}</span>
+        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-3 border-t p-3">
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">Temas prontos</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PRESETS.map((p) => {
+                const title = TITLE_FONTS.find((f) => f.id === p.layout.titleFont)?.family || undefined;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => usePreset(p)}
+                    aria-pressed={current?.id === p.id}
+                    className={cn("flex items-center gap-2 rounded-md border p-2 text-left transition-colors hover:bg-muted", current?.id === p.id && "border-primary bg-primary/10")}
+                  >
+                    <span className="size-6 shrink-0 rounded-full border-2 border-background shadow-sm" style={{ background: getPalette(p.palette).base }} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold" style={title ? { fontFamily: title } : undefined}>
+                        {p.name}
+                      </span>
+                      <span className="block truncate text-[10px] text-muted-foreground">{p.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <Chips label="Fonte dos títulos" items={TITLE_FONTS} value={lp.titleFont} onPick={(v) => setLayoutPref("titleFont", v)} font={(f) => f.family || undefined} />
+          <Chips label="Fonte do texto" items={BODY_FONTS} value={lp.bodyFont} onPick={(v) => setLayoutPref("bodyFont", v)} font={(f) => f.family || undefined} />
+          <Chips label="Cantos" items={RADII} value={lp.radius} onPick={(v) => setLayoutPref("radius", v)} />
+          <Chips label="Espaçamento" items={DENSITIES} value={lp.density} onPick={(v) => setLayoutPref("density", v)} />
+          <Chips label="Cards sobre o fundo" items={CARD_LOOKS} value={lp.cards} onPick={(v) => setLayoutPref("cards", v)} />
+          <div className="space-y-1.5 border-t pt-3">
+            <span className="text-xs font-medium text-muted-foreground">Compartilhar</span>
+            <p className="m-0 text-[11px] text-muted-foreground">O código leva cor, fundo, fontes, cantos, espaçamento e cards. O modo claro/escuro fica de cada um.</p>
+            <div className="flex gap-1.5">
+              <Button size="sm" variant="outline" onClick={share}>
+                <Copy /> Copiar o meu
+              </Button>
+            </div>
+            <div className="flex gap-1.5">
+              <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Cole um código AQT1." className="h-8 text-xs" aria-label="Código de tema" />
+              <Button size="sm" disabled={!code.trim()} onClick={load}>
+                Usar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ThemePanel() {
   const { palette, setPalette, customColor, setCustomColor, groupPalette, followGroupThemes, setFollowGroupThemes, charPalette, followCharThemes, setFollowCharThemes, previewColor } =
     useThemeContext();
@@ -581,12 +732,14 @@ export default function ThemePanel() {
         <div className="space-y-4">
           <div>
             <p className="text-sm font-semibold">Aparência</p>
-            <p className="text-xs text-muted-foreground">Fica salva neste aparelho.</p>
+            <p className="text-xs text-muted-foreground">{CLOUD ? "Fica salva na sua conta e vale em todos os seus aparelhos." : "Fica salva neste aparelho."}</p>
           </div>
 
           <ModeSwitch />
 
           <StylePicker />
+
+          <SiteStyle />
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between">

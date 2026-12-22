@@ -32,6 +32,11 @@ const EXACT = new Set([
   "aniq.npcView",
   "aniq.tableEffects.view",
   "aniquimator.pcSort",
+  "aniq.fontTitle",
+  "aniq.fontBody",
+  "aniq.radius",
+  "aniq.density",
+  "aniq.cards",
 ]);
 const PREFIXES = ["aniq:a11y:"];
 export const isSyncedPref = (k) => typeof k === "string" && (EXACT.has(k) || PREFIXES.some((p) => k.startsWith(p)));

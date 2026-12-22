@@ -76,6 +76,14 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 - [`MainMenu.tsx`](../src/components/shell/MainMenu.tsx) é a janela lateral do botão Menu. Fica montada uma vez em `index.jsx`, fora das páginas: a barra do topo é refeita a cada troca de página e cortaria a animação de fechar. `openMenu()` abre.
 - [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: Meu perfil, Armazenamento (Google Drive, exportar/importar/restaurar backup, Fultimator), Configurações ([`SettingsDialog.tsx`](../src/components/shell/SettingsDialog.tsx): notificações e sons, idioma e acessibilidade com tamanho do texto em `src/lib/textSize.ts`, preferências da ficha e do app de computador), Contas conectadas ([`ConnectedAccountsDialog.tsx`](../src/components/shell/ConnectedAccountsDialog.tsx): Discord e DRolling), Baixar para Windows e Sair. As notificações do sistema (`alertStore.ts`) só aparecem com a aba escondida.
 
+### Pontos especiais de classe
+
+Cada contador de [`classResources.js`](../src/libs/classResources.js) tem cor e ícone próprios em [`counterLooks.js`](../src/libs/counterLooks.js) (contador novo: acrescente lá). A pessoa ainda pode trocar o ícone (`counterIcons` da ficha; "O da classe" volta ao padrão). Na ficha, a barra usa a cor do contador, tem − e + no modo de edição, e `AnimatedStatBar` com `particle` faz os ícones caírem da barra quando os pontos são gastos (e subirem quando ganhos).
+
+### Estilo do site
+
+Em Aparência > **Estilo do site** ([`ThemePanel.tsx`](../src/components/shell/ThemePanel.tsx), `SiteStyle`): temas prontos (`PRESETS`: paleta + fundo + fontes + cantos + espaçamento + cards), fonte dos títulos e do texto, cantos, espaçamento, cards opacos/translúcidos/vidro e um código `AQT1.` para compartilhar o visual. As escolhas ficam em [`src/lib/layoutPrefs.ts`](../src/lib/layoutPrefs.ts) e viram `--aq-font-title`/`--aq-font-body`, `data-radius`, `data-density` (muda o `--spacing` do Tailwind) e `data-cards` (mistura o `--card-solid` do tema com transparência) no `<html>`; as regras ficam no fim de `tailwind.css`. Fontes novas vêm do Google Fonts sob demanda. O MUI usa as mesmas fontes por variável (`build.ts`).
+
 ### Preferências na conta
 
 No modo nuvem, [`src/local-db/prefsSync.js`](../src/local-db/prefsSync.js) copia para a conta (`/api/prefs`) as preferências que vivem no `localStorage`: tema, paleta, cor e fundo próprios, animações, sons, tamanho do texto, acessibilidade (`aniq:a11y:*`), avisos, ficha compacta, guia de criação e jeitos de ver listas. A lista fica em `EXACT`/`PREFIXES` lá: **preferência nova que deve valer em todo aparelho entra nessa lista**. Ao abrir logado, se a conta tem versão mais nova, aplica e recarrega uma vez; com o site aberto, um aviso oferece aplicar. O que é do aparelho (permissão de notificação, sessão, fila de gravações, abas abertas) fica fora.

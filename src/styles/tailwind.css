@@ -35,6 +35,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 12px);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -74,8 +76,13 @@
     border: 0 solid var(--border);
   }
 
-  [data-slot] {
-    font-family: var(--font-sans);
+  /* Fonte do texto e dos títulos escolhidas em Aparência (lib/layoutPrefs.ts); sem escolha, as de sempre. */
+  [data-slot],
+  .tw {
+    font-family: var(--aq-font-body, var(--font-sans));
+  }
+  :is(h1, h2, h3, h4, [data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="sheet-title"], [data-slot="card-title"], [data-slot="drawer-title"]) {
+    font-family: var(--aq-font-title, inherit);
   }
 
   button[data-slot],
@@ -781,31 +788,23 @@ html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transit
 @media (prefers-reduced-motion: reduce) { .aq-bubble, .aq-bubble-dot { animation: none; } }
 html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-bubble, .aq-bubble-dot) { animation: none; }
 
-/* Borda do Arcano fundido (player-edit.jsx põe data-arcanum-shine e --arcanum-shine no <html>): em vez de um
-   brilho correndo, a borda inteira acende e apaga devagar, com um halo por fora — como o Neon Gradient Card e o
-   Pulsating Button do Magic UI. Vale para todos os cards da ficha. */
+/* Borda do Arcano fundido (player-edit.jsx põe data-arcanum-shine e --arcanum-shine no <html>): um halo por
+   FORA dos cards, na cor do Arcano, que acende e apaga devagar (como o Neon Gradient Card e o Pulsating Button
+   do Magic UI). A sombra é do próprio card, então não é cortada por overflow. Vale para todos os cards da ficha. */
 html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) {
-  position: relative;
-}
-html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"])::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  border-radius: inherit;
-  border: 1.5px solid color-mix(in oklab, var(--arcanum-shine) 80%, transparent);
-  box-shadow: 0 0 14px 1px color-mix(in oklab, var(--arcanum-shine) 45%, transparent), inset 0 0 10px color-mix(in oklab, var(--arcanum-shine) 22%, transparent);
+  --aq-arc-lo: 0 0 0 1px color-mix(in oklab, var(--arcanum-shine) 35%, transparent), 0 0 8px 0 color-mix(in oklab, var(--arcanum-shine) 18%, transparent);
+  --aq-arc-hi: 0 0 0 1.5px color-mix(in oklab, var(--arcanum-shine) 85%, transparent), 0 0 22px 4px color-mix(in oklab, var(--arcanum-shine) 50%, transparent);
+  box-shadow: var(--aq-arc-lo);
   animation: aq-arcanum-pulse 4.2s ease-in-out infinite;
 }
 @keyframes aq-arcanum-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
+  0%, 100% { box-shadow: var(--aq-arc-lo); }
+  50% { box-shadow: var(--aq-arc-hi); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-arcanum-shine] :is(section[data-slot])::after { animation: none; opacity: 0.75; }
+  html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) { animation: none; box-shadow: var(--aq-arc-hi); }
 }
-html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot])::after { animation: none; opacity: 0.75; }
+html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) { animation: none; box-shadow: var(--aq-arc-hi); }
 
 /* ---------- Liquid Button (components/ui/liquid-button) ---------- */
 .aq-liquid {
@@ -1431,12 +1430,11 @@ html[data-still] :is(.aq-bubble, .aq-bubble-dot, .aq-holo, .aq-holo-dark, .aq-lo
 html[data-still] .aq-low-mp > div:last-of-type,
 html[data-still] :is(.aq-sheen, .aq-sigil-live, .aq-turn-glow)::after,
 html[data-still] :is(.aq-sigil-glow, .aq-turn-glow)::before,
-html[data-still][data-arcanum-shine] section[data-slot]::after { animation: none !important; }
+html[data-still][data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) { animation: none !important; box-shadow: var(--aq-arc-hi); }
 html[data-still] .aq-crisis-vignette { opacity: 0.8; }
 html[data-still] .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
 html[data-still] .aq-sheen::after { display: none; }
-/* Arcano fundido: a borda fica acesa, parada. */
-html[data-still][data-arcanum-shine] section[data-slot]::after { opacity: 0.75; }
+/* Arcano fundido: o halo fica aceso, parado. */
 
 html[data-noflash] :is(.aq-cast, .aq-shard, .aq-cast-ring, .aq-cast-spark, .aq-turn-glow, .aq-alert-bar) { display: none !important; }
 html[data-noflash] :is(.aq-shake, .aq-crit-live, .aq-cond, .aq-low-hp, .aq-low-hp-icon, .aq-low-mp-icon, .aq-low-ip-icon, .aq-crisis-vignette, .aq-cracked-live path, .aq-merged, .aq-pop),
@@ -1464,3 +1462,18 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-page-in { animation-name:
 /* Campo alcançado pelo clique na pré-visualização da arma: um contorno que acende e some. */
 .aq-jump { border-radius: 0.75rem; animation: aq-jump 1.4s ease-out; }
 @keyframes aq-jump { 0%, 35% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 55%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+
+/* ---------- Estilo do site (lib/layoutPrefs.ts, Aparência > Estilo do site) ----------
+ * data-radius: cantos; data-density: espaçamento (o --spacing do Tailwind, que também mede ícones);
+ * data-cards: cards translúcidos ou de vidro sobre o fundo (--card-solid vem do tema, ThemeContext.paint). */
+html[data-radius="sharp"] { --radius: 0.3rem; }
+html[data-radius="soft"] { --radius: 0.5rem; }
+html[data-radius="round"] { --radius: 1.15rem; }
+html[data-density="compact"] { --spacing: 0.215rem; }
+html[data-density="spacious"] { --spacing: 0.285rem; }
+html[data-cards="soft"] { --card: color-mix(in oklab, var(--card-solid) 82%, transparent) !important; }
+html[data-cards="glass"] { --card: color-mix(in oklab, var(--card-solid) 58%, transparent) !important; }
+html[data-cards="glass"] :is(.bg-card, [data-slot="card"]) {
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}

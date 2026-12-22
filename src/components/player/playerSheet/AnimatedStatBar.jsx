@@ -25,7 +25,11 @@ const LOW = {
  * da ficha. Tem os mesmos efeitos da versão grande; o aviso de recurso baixo
  * fica no ícone e na barra, e o texto dele vai para a dica.
  */
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false }) {
+/**
+ * `particle`: ícone que cai da barra quando o valor desce (e sobe, pequeno, quando cresce) — usado nos
+ * pontos especiais de classe, um por ponto (até 6).
+ */
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, particle: Particle }) {
   const reduce = useReducedMotion();
   const ratio = max > 0 ? value / max : 1;
   const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
@@ -34,6 +38,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
 
   const prev = useRef(value);
   const [deltas, setDeltas] = useState([]);
+  const [bits, setBits] = useState([]);
   const [pulse, setPulse] = useState(null); // "up" | "down"
   const shown = useMotionValue(value);
   const rounded = useTransform(shown, (v) => Math.round(v));
@@ -56,6 +61,13 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     const diff = value - from;
     const id = Date.now() + Math.random();
     setDeltas((d) => [...d.slice(-2), { id, diff }]);
+    if (Particle && !reduce) {
+      const n = Math.min(6, Math.abs(diff));
+      const at = pct(diff < 0 ? from : value);
+      const add = Array.from({ length: n }, (_, k) => ({ id: `${id}-${k}`, down: diff < 0, at, dx: (k - (n - 1) / 2) * 9 + (Math.random() * 6 - 3), delay: k * 0.06 }));
+      setBits((b) => [...b.slice(-12), ...add]);
+      window.setTimeout(() => setBits((b) => b.filter((x) => !add.includes(x))), 1300);
+    }
     window.setTimeout(() => setDeltas((d) => d.filter((x) => x.id !== id)), 1100);
     setPulse(diff < 0 ? "down" : "up");
     window.setTimeout(() => setPulse(null), 600);
@@ -98,7 +110,31 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
       ))}
     </AnimatePresence>
   );
+  const particles = Particle ? (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible">
+      <AnimatePresence>
+        {bits.map((b) => (
+          <motion.span
+            key={b.id}
+            className="absolute top-1/2 z-10"
+            style={{ left: `${b.at}%`, color }}
+            initial={{ x: "-50%", y: "-50%", opacity: 0, scale: 0.6, rotate: 0 }}
+            animate={
+              b.down
+                ? { x: `calc(-50% + ${b.dx}px)`, y: ["-50%", "-120%", "260%"], opacity: [0, 1, 0], scale: [0.6, 1, 0.8], rotate: b.dx > 0 ? 70 : -70 }
+                : { x: `calc(-50% + ${b.dx}px)`, y: ["60%", "-260%"], opacity: [0, 1, 0], scale: [0.4, 0.9, 0.6] }
+            }
+            exit={{ opacity: 0 }}
+            transition={{ duration: b.down ? 1.05 : 0.9, delay: b.delay, ease: b.down ? [0.3, 0, 0.7, 1] : "easeOut" }}
+          >
+            <Particle className="size-3.5 drop-shadow-sm" />
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </span>
+  ) : null;
   const bar = (h) => (
+    <div className="relative">
     <motion.div
       className={cn("relative overflow-hidden rounded-full bg-muted", h, low && low.bar)}
       style={{ "--bar-color": color }}
@@ -121,11 +157,13 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
             animate={{ opacity: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.6 }}
-            style={{ boxShadow: `inset 0 0 0 2px ${color}`, background: `${color}33` }}
+            style={{ boxShadow: `inset 0 0 0 2px ${color}`, background: `color-mix(in oklab, ${color} 20%, transparent)` }}
           />
         )}
       </AnimatePresence>
     </motion.div>
+    {particles}
+    </div>
   );
 
   if (compact) {

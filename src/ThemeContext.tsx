@@ -133,6 +133,8 @@ function paint(paletteId: string, dark: boolean, black: boolean, style: ThemeSty
   const root = document.documentElement;
   const t = tokens(paletteId, dark, black);
   for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
+  // Cor sólida dos cards, para os cards translúcidos/vidro (data-cards) misturarem com transparência.
+  root.style.setProperty("--card-solid", t.card);
   // Sobre uma cena animada, o texto secundário precisa de mais contraste.
   if (styleOf(style).kind === "animated") root.style.setProperty("--muted-foreground", mix(t.mutedForeground, t.foreground, 0.4));
   return t;

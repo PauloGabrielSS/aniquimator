@@ -26,7 +26,7 @@ import { Markdown } from "../../shell/MarkdownField";
 import SpendToggle from "../../shell/SpendToggle";
 import NumberField from "./NumberField";
 import CondIcon from "./CondIcon";
-import { AttrTiles, BoostControls, CONDITION_ICON, DefenseTiles, Hint, StatusStrip, affinityStatusItems, counterIcon, selfStatusItems, useAttributeTest } from "./CharacterOverview";
+import { AttrTiles, BoostControls, CONDITION_ICON, DefenseTiles, Hint, StatusStrip, affinityStatusItems, counterIcon, selfStatusItems, useAttributeTest, counterColor } from "./CharacterOverview";
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
 import FabulaCard from "./FabulaCard";
@@ -299,7 +299,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                 const I = counterIcon(player, c.key);
                 return (
                   <span key={c.key} title={c.name} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-muted-foreground">
-                    <I className="size-3.5 text-primary" /> {c.resource?.short || c.name}
+                    <I className="size-3.5" style={{ color: counterColor(c.key) }} /> {c.resource?.short || c.name}
                     <b className="tabular-nums text-foreground">
                       {c.current}
                       {c.max ? `/${c.max}` : ""}

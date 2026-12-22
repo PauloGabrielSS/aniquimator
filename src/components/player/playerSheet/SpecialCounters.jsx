@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import NumberField from "./NumberField";
+import { counterColor, counterIcon } from "./CharacterOverview";
 import { classResources, clampCounter, playerCounters } from "../../../libs/classResources";
 
 /**
@@ -129,8 +130,14 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
       )}
 
       <div className="grid gap-2 md:grid-cols-2">
-        {counters.map((c) => (
-          <div key={c.key} className="flex items-center gap-2 rounded-xl border px-3 py-2">
+        {counters.map((c) => {
+          const CIcon = counterIcon(player, c.key);
+          const color = counterColor(c.key);
+          return (
+          <div key={c.key} className="flex items-center gap-2 rounded-xl border px-3 py-2" style={{ borderColor: `color-mix(in oklab, ${color} 35%, var(--border))` }}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ color, background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
+              <CIcon className="size-5" />
+            </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1">
                 <span className="break-words sm:truncate text-sm font-semibold">{c.name}</span>
@@ -190,7 +197,8 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
               </span>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <Dialog open={customOpen} onOpenChange={setCustomOpen}>

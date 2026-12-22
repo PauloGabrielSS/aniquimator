@@ -194,8 +194,9 @@ export function cssVars(t: Tokens): Record<string, string> {
   };
 }
 
-const UI_FONT = ["Inter", "system-ui", "sans-serif"].join(",");
-const HEADING_FONT = ["Antonio", "Inter", "sans-serif"].join(",");
+// As fontes escolhidas em Aparência (lib/layoutPrefs.ts) valem também nas telas antigas (MUI).
+const UI_FONT = ['var(--aq-font-body, "Inter")', "system-ui", "sans-serif"].join(",");
+const HEADING_FONT = ['var(--aq-font-title, "Antonio")', "Inter", "sans-serif"].join(",");
 
 /** Tema do Material UI (telas de edição antigas), derivado da mesma paleta. */
 export function muiTheme(paletteId: string, dark: boolean, black = false): Theme {

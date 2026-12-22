@@ -29,7 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostText, derivePlayer } from "../../../libs/playerDerived";
-import { playerCounters } from "../../../libs/classResources";
+import { clampCounter, playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 import CondIcon from "./CondIcon";
@@ -60,6 +60,7 @@ import ResourceCard from "./ResourceCard";
 import { spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
 import ConditionButton, { toggleImmunity } from "./ConditionButton";
+import { counterLook } from "@/libs/counterLooks";
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -220,9 +221,31 @@ export const COUNTER_ICONS = {
   gem: { icon: COUNTER_GLYPH.gem, label: "Gema" },
   music: { icon: COUNTER_GLYPH.music, label: "Nota" },
 };
-export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || COUNTER_GLYPH.sparkles;
+/** Ícone do contador: o escolhido pela pessoa, senão o próprio da classe (counterLooks.js), senão o brilho. */
+export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || counterLook(key)?.icon || COUNTER_GLYPH.sparkles;
+/** Cor do contador: a própria da classe, ou a da ficha nos contadores personalizados. */
+export const counterColor = (key) => counterLook(key)?.color || "var(--brand)";
 
-function CounterIconPicker({ value, onChange, Icon }) {
+/** − / + de um ponto especial direto na ficha (os pontos gastos caem da barra). */
+function CounterStep({ c, setPlayer }) {
+  const step = (d) => (e) => {
+    e.stopPropagation();
+    setPlayer((p) => ({ ...p, counters: { ...(p.counters || {}), [c.key]: clampCounter((p.counters?.[c.key] ?? c.current) + d, c.max) } }));
+  };
+  const btn = "grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 sm:size-5";
+  return (
+    <span className="flex shrink-0 items-center">
+      <button type="button" className={btn} aria-label={`Gastar 1 de ${c.name}`} disabled={c.current <= 0} onClick={step(-1)}>
+        <Minus className="size-3" />
+      </button>
+      <button type="button" className={btn} aria-label={`Ganhar 1 de ${c.name}`} disabled={c.max != null && c.current >= c.max} onClick={step(1)}>
+        <Plus className="size-3" />
+      </button>
+    </span>
+  );
+}
+
+function CounterIconPicker({ value, onChange, Icon, color = "var(--brand)", own }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -234,12 +257,26 @@ function CounterIconPicker({ value, onChange, Icon }) {
           onClick={(e) => e.stopPropagation()}
           className="grid size-7 shrink-0 place-items-center rounded-md outline-none ring-1 sm:size-5 ring-transparent hover:bg-muted hover:ring-border focus-visible:ring-ring"
         >
-          <Icon className="size-3.5" style={{ color: "var(--brand)" }} />
+          <Icon className="size-3.5" style={{ color }} />
         </button>
       </PopoverTrigger>
       <PopoverContent className="tw w-auto p-2" align="start">
         <p className="mb-1.5 px-0.5 text-[11px] font-semibold text-muted-foreground">Ícone do contador</p>
         <div className="grid grid-cols-5 gap-1">
+          {own && (
+            <button
+              type="button"
+              title="O da classe"
+              aria-label="O da classe"
+              onClick={() => {
+                onChange(null);
+                setOpen(false);
+              }}
+              className={cn("grid size-8 place-items-center rounded-lg border hover:bg-muted", !value && "border-primary bg-primary/10")}
+            >
+              <own.icon className="size-4" style={{ color }} />
+            </button>
+          )}
           {Object.entries(COUNTER_ICONS).map(([k, { icon: I, label }]) => (
             <button
               key={k}
@@ -250,9 +287,9 @@ function CounterIconPicker({ value, onChange, Icon }) {
                 onChange(k);
                 setOpen(false);
               }}
-              className={cn("grid size-8 place-items-center rounded-lg border hover:bg-muted", (value || "sparkles") === k && "border-primary bg-primary/10")}
+              className={cn("grid size-8 place-items-center rounded-lg border hover:bg-muted", (value || (own ? null : "sparkles")) === k && "border-primary bg-primary/10")}
             >
-              <I className="size-4" style={{ color: "var(--brand)" }} />
+              <I className="size-4" style={{ color }} />
             </button>
           ))}
         </div>
@@ -711,11 +748,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           </ResourceCard>
           {counters.map((c) => {
             const CIcon = counterIcon(player, c.key);
+            const ccolor = counterColor(c.key);
             const picker = isEditMode ? (
               <CounterIconPicker
                 Icon={CIcon}
+                color={ccolor}
+                own={counterLook(c.key)}
                 value={player.counterIcons?.[c.key]}
-                onChange={(k) => setPlayer((p) => ({ ...p, counterIcons: { ...(p.counterIcons || {}), [c.key]: k } }))}
+                onChange={(k) => setPlayer((p) => ({ ...p, counterIcons: { ...(p.counterIcons || {}), [c.key]: k || undefined } }))}
               />
             ) : null;
             return (
@@ -735,16 +775,21 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                       icon={picker ? undefined : CIcon}
                       value={c.current}
                       max={c.max}
-                      color="var(--brand)"
-                      trail="var(--brand-soft)"
+                      color={ccolor}
+                      trail={`color-mix(in oklab, ${ccolor} 30%, transparent)`}
+                      particle={CIcon}
                     />
+                    {isEditMode && <CounterStep c={c} setPlayer={setPlayer} />}
                   </div>
                 ) : (
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-semibold text-muted-foreground">
-                      {picker || <CIcon className="size-3.5" style={{ color: "var(--brand)" }} />} {c.resource?.short || c.name}
+                      {picker || <CIcon className="size-3.5" style={{ color: ccolor }} />} {c.resource?.short || c.name}
                     </span>
-                    <span className="text-sm font-semibold tabular-nums">{c.current}</span>
+                    <span className="flex items-center gap-1">
+                      <span className="text-sm font-semibold tabular-nums">{c.current}</span>
+                      {isEditMode && <CounterStep c={c} setPlayer={setPlayer} />}
+                    </span>
                   </div>
                 )}
               </div>
