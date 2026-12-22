@@ -5,6 +5,7 @@ import {
   ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, GripVertical, LayoutGrid, List, Coins, Crosshair, Gem, Gift, Hand, Minus, Package, Pencil, Plus, Send, Search, Shield, ShieldHalf, Shirt, Sparkles, Sword, Swords, Trash2, Upload, Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,6 +65,10 @@ const saveView = (v) => {
     /* sem armazenamento */
   }
 };
+
+/** Projetos e materiais só aparecem para quem tem uma classe que trabalha com eles (Inventor, Gourmet). */
+export const PROJECT_CLASSES = ["Tinkerer", "Gourmet"];
+export const projectsAllowed = (player) => (player?.classes || []).some((c) => PROJECT_CLASSES.includes(c.name));
 
 export function handsOf(kind, item) {
   if (kind === "custom") return normalizeCustom(item).hands;
@@ -354,7 +359,7 @@ export function ItemStats({ kind, item, t }) {
 }
 
 /** Criar ou editar um item comum (poção, chave, mapa...). */
-function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
+function GenericItemDialog({ open, onOpenChange, initial, onSave, materials }) {
   const [form, setForm] = useState({ name: "", quantity: 1, cost: 0, description: "" });
   React.useEffect(() => {
     if (open) setForm({ name: "", quantity: 1, cost: 0, description: "", ...(initial || {}) });
@@ -395,9 +400,11 @@ function GenericItemDialog({ open, onOpenChange, initial, onSave }) {
               <Input type="number" min={0} value={form.cost} onChange={set("cost")} />
             </label>
           </div>
+          {(materials || form.material) && (
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={!!form.material} onCheckedChange={(v) => setForm((f) => ({ ...f, material: v }))} /> É um material (paga projetos e fabricação pelo valor)
           </label>
+          )}
           <div className="grid min-w-0 gap-1 text-sm font-medium">
             Descrição
             <MarkdownField
@@ -674,6 +681,102 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
  * a lista de todos os itens com equipar/guardar, editar e remover.
  * Equipar troca automaticamente o que estiver ocupando as mãos ou o espaço.
  */
+/**
+ * Espaço de equipamento (mão, armadura, acessório): clicar abre a lista do que cabe ali para equipar,
+ * e o que está no espaço pode ser guardado. Equipar segue a regra de mãos de sempre (toggle).
+ */
+function SlotPicker({ editable, label, items, kinds, current, onToggle, t, className, children }) {
+  const [open, setOpen] = useState(false);
+  const box = cn("flex w-full flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2 text-left", className);
+  if (!editable) return <div className={box}>{children}</div>;
+  const fits = items.filter((e) => kinds.includes(e.kind));
+  const nameOf = (e) => t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name || "") || KINDS[e.kind].label;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" title={`Escolher: ${label}`} className={cn(box, "outline-none transition-colors hover:border-primary/60 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring")}>
+          {children}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw w-72 p-1.5">
+        <p className="px-2 pb-1 pt-1 text-xs font-semibold">{label}</p>
+        {fits.length === 0 && <p className="px-2 py-2 text-xs text-muted-foreground">Nada no inventário cabe aqui.</p>}
+        <div className="max-h-72 overflow-y-auto">
+          {fits.map((e) => {
+            const Icon = (e.kind === "custom" && weaponIcon(normalizeCustom(e.item).icon)) || KINDS[e.kind].icon;
+            const on = !!e.item.isEquipped;
+            const elsewhere = on && current?.key !== e.key;
+            return (
+              <button
+                key={e.key}
+                type="button"
+                disabled={elsewhere}
+                onClick={() => {
+                  onToggle(e);
+                  setOpen(false);
+                }}
+                className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent", on && "font-semibold text-primary")}
+              >
+                <Icon className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{nameOf(e)}</span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {on ? (elsewhere ? "na outra mão" : "guardar") : e.kind === "shield" ? "1 mão" : e.kind === "weapon" || e.kind === "custom" ? `${handsOf(e.kind, e.item)} ${handsOf(e.kind, e.item) === 1 ? "mão" : "mãos"}` : "equipar"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Zênites: clicar abre a conta para gastar, receber ou corrigir o valor. */
+function ZenitPicker({ zenit, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState("");
+  const amount = Math.max(0, Number(n) || 0);
+  const apply = (v) => {
+    onChange(v);
+    setN("");
+    setOpen(false);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" title="Mudar os zênites" className="flex items-center gap-1 rounded-full outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          <Coins className="size-3.5" /> {zenit} z
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="tw w-64 space-y-2 p-3">
+        <p className="m-0 text-xs font-semibold">Zênites: {zenit} z</p>
+        <Input
+          type="number"
+          min={0}
+          autoFocus
+          value={n}
+          onChange={(e) => setN(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && amount && apply(Number(zenit) + amount)}
+          placeholder="Quantidade"
+          aria-label="Quantidade de zênites"
+        />
+        <div className="grid grid-cols-3 gap-1.5">
+          <Button size="sm" variant="outline" disabled={!amount} onClick={() => apply(Number(zenit) - amount)}>
+            <Minus /> Gastar
+          </Button>
+          <Button size="sm" variant="outline" disabled={!amount} onClick={() => apply(Number(zenit) + amount)}>
+            <Plus /> Ganhar
+          </Button>
+          <Button size="sm" variant="ghost" disabled={n === ""} onClick={() => apply(amount)} title="Trocar o total por este valor">
+            Definir
+          </Button>
+        </div>
+        {Number(zenit) - amount < 0 && amount > 0 && <p className="m-0 text-[11px] text-amber-700 dark:text-amber-300">Gastar mais do que tem deixa em 0.</p>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** Botão geral: recolher ou abrir as descrições de todos os cards. */
 function DescToggle() {
   const closed = useDescClosed();
@@ -781,7 +884,13 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             <p className="text-xs text-muted-foreground">{items.length} ite{items.length === 1 ? "m" : "ns"} · {equipped.length} equipado{equipped.length === 1 ? "" : "s"}</p>
           </div>
           <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
-            <Coins className="size-3.5" /> {zenit} z
+            {isEditMode ? (
+              <ZenitPicker zenit={zenit} onChange={(v) => setPlayer((p) => ({ ...p, info: { ...p.info, zenit: Math.max(0, v) } }))} />
+            ) : (
+              <>
+                <Coins className="size-3.5" /> {zenit} z
+              </>
+            )}
             {isEditMode && zenitAllies.length > 0 && Number(zenit) > 0 && (
               <button type="button" onClick={() => setGivingZenit(true)} title="Transferir zênites a um aliado" className="-mr-1 ml-0.5 grid size-5 place-items-center rounded-full hover:bg-amber-500/25">
                 <Send className="size-3" />
@@ -796,23 +905,23 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               const e = handSlots[i];
               const same = i === 1 && e && e === handSlots[0];
               return (
-                <div key={i} className={cn("flex min-h-16 flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2", e && "border-solid border-primary/40 bg-primary/5")}>
+                <SlotPicker key={i} editable={isEditMode} label={`Mão ${i === 0 ? "principal" : "secundária"}`} items={items} kinds={["weapon", "custom", "shield"]} current={e} onToggle={toggle} t={t} className={cn("min-h-16", e && "border-solid border-primary/40 bg-primary/5")}>
                   <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                     <Hand className={cn("size-3", i === 0 && "-scale-x-100")} /> Mão {i === 0 ? "principal" : "secundária"}
                   </span>
                   <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>
                     {e ? (same ? "↳ (duas mãos)" : t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name || "")) : "Livre"}
                   </span>
-                </div>
+                </SlotPicker>
               );
             })}
-            {[["Armadura", armor, Shirt], ["Acessório", accessory, Gem]].map(([label, e, I]) => (
-              <div key={label} className={cn("flex min-h-12 flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2", e && "border-solid border-primary/40 bg-primary/5")}>
+            {[["Armadura", armor, Shirt, "armor"], ["Acessório", accessory, Gem, "accessory"]].map(([label, e, I, kind]) => (
+              <SlotPicker key={label} editable={isEditMode} label={label} items={items} kinds={[kind]} current={e} onToggle={toggle} t={t} className={cn("min-h-12", e && "border-solid border-primary/40 bg-primary/5")}>
                 <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                   <I className="size-3" /> {label}
                 </span>
                 <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? t(e.item.name || "") : "Nenhum"}</span>
-              </div>
+              </SlotPicker>
             ))}
           </div>
           {/* Defesas */}
@@ -937,6 +1046,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
 
       <RareItemPicker open={rareOpen} onOpenChange={setRareOpen} player={player} setPlayer={setPlayer} />
       <GenericItemDialog
+        materials={projectsAllowed(player)}
         open={!!itemDialog}
         onOpenChange={(v) => !v && setItemDialog(null)}
         initial={itemDialog?.index != null ? (player.items || [])[itemDialog.index] : null}

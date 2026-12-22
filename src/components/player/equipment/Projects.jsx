@@ -13,6 +13,7 @@ import { Choice, Labeled } from "../playerSheet/PlayerMagicForms";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
 import MaterialGenerator, { selectCls } from "../../gm/MaterialGenerator";
 import MaterialPicker from "./MaterialPicker";
+import { projectsAllowed } from "./EquipmentInventory";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const blank = () => ({ id: uid(), name: "", description: "", power: "minor", area: "individual", use: "consumable", flaw: false, flawText: "", ingredient: "", hasIngredient: false });
@@ -100,6 +101,8 @@ export default function Projects({ player, setPlayer, isEditMode }) {
   const [crew, setCrew] = useState({ pcs: 1, tinkerers: inventor ? 1 : 0, visionary: skillLevel(player, "Tinkerer", "Visionary"), helpers: 0 });
   const list = player.projects || [];
   if (!isEditMode && !list.length) return null;
+  // Só para classes que trabalham com projetos (Inventor, Gourmet); quem já tinha projetos continua vendo.
+  if (player.classes && !projectsAllowed(player) && !list.length) return null;
   const perDay = dailyProgress(crew);
   const setList = (fn) => setPlayer((p) => ({ ...p, projects: fn(p.projects || []) }));
   const step = (id, n) => setList((l) => l.map((x) => (x.id === id ? { ...x, progress: Math.max(0, Math.min(x.need, (x.progress || 0) + n)) } : x)));
