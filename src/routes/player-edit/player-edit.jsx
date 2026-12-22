@@ -1,4 +1,7 @@
 import { isSessionCopy, sessionExpired, sessionLeft } from "../../libs/sessionCopy";
+import InfoTimelineCard, { useTimeline } from "../../components/player/playerSheet/InfoTimelineCard";
+import GlossaryButton from "../../components/shell/GlossaryButton";
+import ShareSheetButton from "../../components/player/playerSheet/ShareSheetButton";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useEffect, useRef, useState } from "react";
 import { dismissScope, toast } from "@/components/shell/toast";
@@ -319,6 +322,7 @@ export default function PlayerEdit() {
   useCompanionSync(playerTemp, setPlayerTemp, isOwner && !simulation && !!playerTemp);
   useGroupMoments(playerTemp, setPlayerTemp, isOwner && !simulation && !!playerTemp, myGroups);
   useAutoOffers(playerTemp?.id ? playerTemp : player, setPlayerTemp, isOwner && !simulation && !!playerTemp);
+  useTimeline(playerTemp, setPlayerTemp, isOwner && !simulation && !!playerTemp?.id && !isSessionCopy(playerTemp));
 
   // Warn user when leaving the page with unsaved changes
   useEffect(() => {
@@ -579,6 +583,8 @@ export default function PlayerEdit() {
               <YoutubeIcon /> Música
             </UiButton>
           )}
+          <GlossaryButton />
+          {isOwner && !simulation && !isSessionCopy(playerTemp) && <ShareSheetButton charId={playerTemp.id} name={playerTemp.name} />}
           <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
             {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
           </UiButton>
@@ -654,6 +660,7 @@ export default function PlayerEdit() {
                   camp: <PlayerCamp key="camp" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
                   companion: <PlayerCompanion key="companion" player={playerTemp} isEditMode={canEdit} />,
                   notes: <InfoNotesCard key="notes" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />,
+                  timeline: <InfoTimelineCard key="timeline" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={realEdit && !simulation} />,
                 })}
               {battleMode &&
                 arrange(battleLayout, {

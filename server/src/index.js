@@ -22,6 +22,7 @@ import { createClasses } from "./classes.js";
 import { createJournal } from "./journal.js";
 import { createTables } from "./table.js";
 import { createSeen } from "./seen.js";
+import { createShares } from "./shares.js";
 
 const {
   DATABASE_URL,
@@ -58,6 +59,8 @@ const classes = createClasses(pool);
 await classes.ensureSchema();
 const tables = createTables(pool);
 await tables.ensureSchema();
+const shares = createShares(pool);
+await shares.ensureSchema();
 const seen = createSeen(pool);
 // Cada consulta pega uma conexão do pool: é o sinal de que o banco está acordado.
 pool.on("acquire", () => seen.dbInUse());
@@ -69,7 +72,7 @@ const auth = createAuth({
   allowedEmails,
 });
 
-const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, journal, classes, tables, auth, allowedOrigin: ALLOWED_ORIGIN }));
+const server = http.createServer(createApp({ store, groups, chat: createChat(pool), offers, history, journal, classes, tables, shares, auth, allowedOrigin: ALLOWED_ORIGIN }));
 server.listen(Number(PORT), () => {
   const who = allowedEmails.has("*") ? "qualquer e-mail confirmado" : `${allowedEmails.size} e-mail(s) liberado(s)`;
   console.log(`Aniquimator API ouvindo na porta ${PORT} (${who})`);

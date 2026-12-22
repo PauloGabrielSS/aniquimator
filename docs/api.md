@@ -46,7 +46,8 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | POST | `/api/auth/neon` | `{ token }` (JWT do Neon Auth) → `{ token, user }`. Cria/atualiza o usuário e aceita convites pendentes para o e-mail |
 | POST | `/api/auth/desktop` | Logado. `{ challenge }` → `{ code }` de uso único (2 min) |
 | POST | `/api/auth/desktop/finish` | `{ code, verifier }` → `{ token, user }` |
-| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char` ou `npc`; `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
+| GET | `/api/public/sheet/:código` | Ficha do link público (sem login), sem `uid`, mesas, anotações e controles internos ([`shares.js`](../server/src/shares.js)); 404 se o link foi desligado. Cache de 1 min |
+| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char`, `npc`, `handout` ou `tablepic`; `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
 
 ### Conta
 
@@ -76,6 +77,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 |---|---|---|
 | GET | `/api/history/:ficha?before=id` | `{ versions: [{ id, at, data }], more }`, 10 por página, só o dono |
 | POST | `/api/history/:ficha` | Guarda a versão atual agora (usado antes de restaurar) → `{ kept }` |
+| GET, POST, DELETE | `/api/share/:ficha` | Link público da ficha, só o dono: `{ token }` atual (ou null), cria (ou devolve o que existe), desliga |
 | GET | `/api/photo/:ficha` | `{ url }` pública da foto do personagem (para o Discord Rich Presence), se a pessoa pode ver a ficha |
 | POST | `/api/views/:ficha` | Batida "estou com a ficha aberta" → `{ viewers: [{ uid, name, isOwner, isMaster }] }`. `{ leave: true }` avisa a saída |
 
@@ -111,7 +113,9 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |
 | GET | `/api/groups/:id/presence` | membro | `{ presence, last, states, statesHidden, v }`, sem ir ao banco. `v` muda quando a lista de grupos precisa ser buscada de novo |
-| GET | `/api/groups/:id/table` | membro | `{ table: { v, clocks, handouts, shops, next, call } }`, da memória. Jogadores recebem só o que é público |
+| GET | `/api/groups/:id/table` | membro | `{ table: { v, clocks, handouts, shops, next, call, chest, wiki, maps } }`, da memória. Jogadores recebem só o que é público; `chest` só com o baú ligado |
+| POST · DELETE | `/api/groups/:id/table/chest/deposit` · `/take` · `/zenit` · `/chest/:id` | membro (com personagem seu) · mestre | Baú: guardar `{ charId, who, kind, item, qty }`, pegar `{ charId, who, id, qty }` → `{ taken }`, zênites `{ charId, who, delta }`; o mestre pode mandar sem `charId` e tirar um item (DELETE). 403 com `partyChest` desligado |
+| POST, PATCH, DELETE | `/api/groups/:id/table/wiki[/:id]` · `/maps[/:id]` | mestre | Páginas e mapas. `image` (data URL) junto; em página, `null` tira a imagem. Em mapa, `markers` é a lista inteira. POST devolve `{ id, table }` |
 | POST, PATCH, DELETE · POST, PATCH, DELETE · PUT · POST, DELETE | `/api/groups/:id/table/shops[/:id]` · `/goods[/:id]` · `/next` · `/call` | mestre | Lojas, mercadorias (`shopId` ao criar), próxima sessão e teste pedido |
 | POST | `/api/groups/:id/table/buy` · `/rsvp` · `/roll` | membro | Compra (só com ficha sua no grupo), presença e rolagem do teste pedido |
 | GET | `/api/groups/:id/rewards?since=` | mestre | Recompensas entregues, para o resumo da sessão |

@@ -1,4 +1,7 @@
 import * as React from "react";
+import PartyChest from "./PartyChest";
+import Wiki from "./Wiki";
+import WorldMaps from "./WorldMaps";
 import { openTableTv } from "@/lib/tableTv";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -570,6 +573,9 @@ function GroupScreen() {
     if (k === "painel" || k === "ajustes") return !!group.isOwner;
     if (k === "npcs") return group.isOwner || npcs.length > 0;
     if (k === "lojas") return group.isOwner || openShops(table).length > 0;
+    if (k === "bau") return (group as any).features?.partyChest === true; // o mestre liga em Ajustes
+    if (k === "wiki") return group.isOwner || (table as any).wiki?.length > 0;
+    if (k === "mapas") return group.isOwner || (table as any).maps?.length > 0;
     if (k === "classes") return group.isOwner || (group as any).classesRev > 0;
     return k !== "diario" || journal;
   });
@@ -583,7 +589,7 @@ function GroupScreen() {
     const last = lastSub.current[id];
     return to.tabs.includes(last) ? last : to.tabs[0];
   };
-  const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, membros: group.members.length };
+  const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, wiki: (table as any).wiki?.length || 0, mapas: (table as any).maps?.length || 0, membros: group.members.length };
 
   return (
     <PlayerViewShell onExit={exitView}>
@@ -723,6 +729,12 @@ function GroupScreen() {
         </TabsContent>
 
         <TabsContent value="lojas" className="pt-4"><Shops groupId={group.id} master={!!group.isOwner} /></TabsContent>
+
+        <TabsContent value="bau" className="pt-4">{tab === "bau" && <PartyChest group={group} />}</TabsContent>
+
+        <TabsContent value="wiki" className="pt-4">{tab === "wiki" && <Wiki group={group} onOpenMap={(id: string) => navigate(`${groupTab(group.id, "mapas")}&mapa=${id}`)} />}</TabsContent>
+
+        <TabsContent value="mapas" className="pt-4">{tab === "mapas" && <WorldMaps group={group} onOpenPage={(id: string) => navigate(`${groupTab(group.id, "wiki")}&pagina=${id}`)} />}</TabsContent>
 
         <TabsContent value="npcs" className="pt-4"><GroupNpcs group={group} me={user?.uid} onRemoveEffect={removeEffect} /></TabsContent>
 

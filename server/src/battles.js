@@ -40,7 +40,11 @@ function cleanProfile(p) {
 
 export function cleanBattle(b = {}) {
   const showHp = b.showHp === true;
+  // Zonas do campo de batalha: só fichas que estão no combate que os jogadores veem.
+  const known = new Set([...list(b.party, 40).map((m) => `pc:${str(m.id, 100)}`), ...list(b.npcs, 30).map((n) => str(n.key, 160))]);
+  const zones = list(b.zones, 8).map((z, i) => ({ id: str(z.id, 24) || `z${i}`, name: str(z.name, 30) || `Zona ${i + 1}`, tokens: [...new Set((Array.isArray(z.tokens) ? z.tokens.slice(0, 70) : []).map((t) => str(t, 170)))].filter((t) => known.has(t)) }));
   return {
+    zones: zones.length ? zones : undefined,
     title: str(b.title, 80) || "Combate",
     round: int(b.round, 1, 999),
     npcs: list(b.npcs, 30).map((n) => ({

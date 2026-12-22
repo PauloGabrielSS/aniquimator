@@ -54,6 +54,10 @@
 
 A regra de "quais efeitos acabam em cada momento" (`endsAt`) existe aqui e também em [`server/src/moments.js`](../server/src/moments.js). Mantenha as duas iguais.
 
+## Glossário
+
+[`libs/glossary.js`](../src/libs/glossary.js): termos de regra (condições, Crise, Precisão, Defesas, Iniciativa, crítico, Laços, Pontos de Fabula, afinidades…), cada um com resumo próprio, livro e, quando já conferida, a página. `splitTerms` acha as formas do termo num texto (palavra inteira, a mais longa primeiro, uma vez por bloco; siglas como PI e MD só em maiúsculas). Na ficha, `<Markdown terms>` ([`Term.tsx`](../src/components/shell/Term.tsx)) sublinha os termos nas descrições de habilidades, feitiços e qualidades; passar o mouse ou tocar abre a explicação. O botão **Glossário** da ficha lista todos, com busca. Para acrescentar um termo, ponha a entrada com `match` (formas em minúsculas); só ponha `page` depois de conferir no livro.
+
 ## Erratas e textos antigos
 
 Como os catálogos são copiados para as fichas, as correções precisam reconhecer as cópias antigas:

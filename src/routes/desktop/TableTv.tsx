@@ -7,6 +7,8 @@ import { useGroups } from "@local-db/groups";
 import { api } from "@local-db/session";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 import { statusName } from "@/libs/combat";
+// @ts-ignore módulo em JSX
+import ZonesBoard, { zoneTokens } from "@/components/combatSim/ZonesBoard";
 
 // Tela para os jogadores (rota /tv/:mesa): para pôr num segundo monitor ou na
 // TV da mesa presencial. Mostra só o que os jogadores já veem: o combate aberto
@@ -123,6 +125,13 @@ export default function TableTv() {
               })}
             </section>
           </main>
+        )}
+
+        {battle?.zones?.length > 0 && (
+          <section className="lg:col-span-full">
+            <h2 className="m-0 mb-3 text-xl uppercase tracking-wider text-white/60">Zonas</h2>
+            <ZonesBoard zones={battle.zones} tokens={zoneTokens(battle, chars)} tv />
+          </section>
         )}
 
         {shown && (

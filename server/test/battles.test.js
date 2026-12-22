@@ -147,3 +147,10 @@ test("Estudo: cada nível só entrega os campos dele", () => {
   assert.equal(at(3).special, undefined);
   assert.equal("dl" in cleanBattle({ init: { leader: "c1", dl: 12, rolls: [] } }).init, false, "a dificuldade da Iniciativa não vai para os jogadores");
 });
+
+test("zonas do combate: só fichas que estão no combate", async () => {
+  const { cleanBattle } = await import("../src/battles.js");
+  const b = cleanBattle({ party: [{ id: "c1" }], npcs: [{ key: "n1", name: "Lobo" }], zones: [{ id: "a", name: "Ponte", tokens: ["pc:c1", "n9", "pc:c1"] }, { name: "", tokens: ["n1"] }] });
+  assert.deepEqual(b.zones, [{ id: "a", name: "Ponte", tokens: ["pc:c1"] }, { id: "z1", name: "Zona 2", tokens: ["n1"] }]);
+  assert.equal(cleanBattle({}).zones, undefined);
+});

@@ -28,6 +28,16 @@ export function studyProfile(npc, level) {
   return p;
 }
 
+/** Zonas com só as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa). */
+function zonesFor(enc, npcs, live) {
+  if (!enc.zones?.length) return undefined;
+  const seen = new Set([
+    ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
+    ...npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId),
+  ]);
+  return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)) }));
+}
+
 /** live = { groupId, title, showHp, showConds } */
 export function battleSnapshot(enc, npcs, live, side) {
   const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
@@ -61,5 +71,6 @@ export function battleSnapshot(enc, npcs, live, side) {
       }),
     clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted })),
+    zones: zonesFor(enc, npcs, live),
   };
 }

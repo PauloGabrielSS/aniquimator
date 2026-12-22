@@ -36,7 +36,8 @@ import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
-import { SKIP_TITLE, battleSnapshot } from "../../libs/liveBattle";
+import { SKIP_TITLE, battleSnapshot, healthOf } from "../../libs/liveBattle";
+import ZonesBoard from "../../components/combatSim/ZonesBoard";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
@@ -770,6 +771,7 @@ function CombatSim({ id, user, onDirty }) {
         />
       ) },
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
+          { id: "zones", label: "Zonas do combate", node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
           { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} /> },
         ]
           .filter((b) => b.node)
@@ -949,5 +951,43 @@ function CombatSim({ id, user, onDirty }) {
         readOnly={readOnly}
       />
     </div>
+  );
+}
+
+/** Zonas no combate do mestre: fecha e abre (lembra a escolha), e mostra as fichas de todos. */
+function ZonesPanel({ enc, names, npcs, onChange }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.zones.open") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const zones = enc.zones || [];
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem("aniq.zones.open", open ? "0" : "1");
+    } catch {
+      /* vale até fechar */
+    }
+  };
+  const tokens = [
+    ...(enc.party || []).map((m) => ({ key: `pc:${m.id}`, name: names[m.id] || "Personagem", side: "pc", active: enc.turn?.pc === m.id })),
+    ...npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), side: "npc", hidden: !!n.combatStats.hidden, down: healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down", active: enc.turn?.npc === n.combatId })),
+  ];
+  return (
+    <section className="tw rounded-2xl border bg-card/60 px-3 py-2">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left text-sm font-semibold">
+        <span className="flex-1">Zonas{zones.length ? ` · ${zones.length}` : ""}</span>
+        <span className="text-xs font-normal text-muted-foreground">{open ? "Recolher" : zones.length ? "Mostrar" : "Usar zonas"}</span>
+      </button>
+      {open && (
+        <div className="pt-2">
+          <ZonesBoard zones={zones} tokens={tokens} editable onChange={onChange} />
+          {!zones.length && <p className="m-0 mt-1 text-xs text-muted-foreground">Crie as zonas da cena (ex.: Ponte, Margem norte, Torre) e arraste cada um para onde está. Com o combate aberto para a mesa, os jogadores veem as zonas e a tela da mesa também.</p>}
+        </div>
+      )}
+    </section>
   );
 }

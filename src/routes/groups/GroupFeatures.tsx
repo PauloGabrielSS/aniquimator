@@ -34,14 +34,17 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
       ["groupChecks", "Chamar teste em grupo", "Um jogador lidera e os outros apoiam, cada um no próprio aparelho."],
       ["journal", "Ver o diário da campanha", "Mundo, lugares, personagens e sessões. O que você marcar como segredo nunca aparece."],
       ["journalWrite", "Escrever no diário", "Cada um muda só as próprias anotações; você pode mudar todas."],
+      ["partyChest", "Baú do grupo", "Inventário e zênites comuns, com registro de quem guardou e quem pegou o quê."],
     ],
   },
 ];
 
+const OFF_BY_DEFAULT = ["showVitals", "partyChest"];
+
 /** O mestre escolhe o que aparece e o que pode ser feito no grupo. Salva na hora. */
 export default function GroupFeatures({ group }: { group: any }) {
   const [busy, setBusy] = React.useState<string | null>(null);
-  const valueOf = (key: string) => (key === "statuses" ? !group.hideStatuses : (group.features?.[key] ?? key !== "showVitals"));
+  const valueOf = (key: string) => (key === "statuses" ? !group.hideStatuses : (group.features?.[key] ?? !OFF_BY_DEFAULT.includes(key)));
   const set = async (key: string, label: string, v: boolean) => {
     setBusy(key);
     try {

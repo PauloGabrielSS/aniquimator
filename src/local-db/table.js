@@ -9,7 +9,7 @@ import { usePlayerView } from "./playerView";
 import { blockInSimulation } from "./simulation";
 
 const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/table`;
-const EMPTY = { v: "", clocks: [], handouts: [], shops: [], next: null, call: null };
+const EMPTY = { v: "", clocks: [], handouts: [], shops: [], next: null, call: null, chest: null, wiki: [], maps: [] };
 let state = {}; // groupId -> { v, clocks, handouts, shops, next, call }
 let timer = null; // com um teste pedido em aberto, o andamento é conferido a cada 4 s
 const listeners = new Set();
@@ -94,6 +94,43 @@ export const buyGood = (gid, body) => {
   blockInSimulation();
   return send(gid, "POST", "/buy", body).then((r) => r.sold);
 };
+
+/* ---------- Baú do grupo (função que o mestre liga) ---------- */
+/** Busca a mesa de novo (o mestre ligou o baú: a versão da mesa não muda com isso). */
+export const reloadTable = (gid) => load(gid);
+/** { charId, who, kind, item, qty }: quem é o mestre pode mandar sem charId. */
+export const chestDeposit = (gid, body) => {
+  blockInSimulation();
+  return send(gid, "POST", "/chest/deposit", body);
+};
+/** { charId, who, id, qty } → { kind, item, qty } para pôr na ficha. */
+export const chestTake = (gid, body) => {
+  blockInSimulation();
+  return send(gid, "POST", "/chest/take", body).then((r) => r.taken);
+};
+/** { charId, who, delta }: positivo guarda, negativo pega. */
+export const chestZenit = (gid, body) => {
+  blockInSimulation();
+  return send(gid, "POST", "/chest/zenit", body);
+};
+export const chestDiscard = (gid, id) => send(gid, "DELETE", `/chest/${id}`);
+
+/* ---------- Wiki e mapas (o mestre escreve) ---------- */
+/** { title, kind, text, revealed, image } → id da página. */
+export const addPage = (gid, page) => send(gid, "POST", "/wiki", page).then((r) => r.id);
+/** image: nova (data URL), null tira, ausente não mexe. */
+export const setPage = (gid, id, fields) => send(gid, "PATCH", `/wiki/${id}`, fields);
+export const removePage = (gid, id) => send(gid, "DELETE", `/wiki/${id}`);
+/** { name, image, revealed } → id do mapa. */
+export const addMap = (gid, map) => send(gid, "POST", "/maps", map).then((r) => r.id);
+/** { name?, revealed?, party?, markers? } (markers: a lista inteira) */
+export function setMap(gid, id, fields) {
+  const t = state[gid];
+  // Arrastar um marcador responde na hora; a resposta da API confirma.
+  if (t) put(gid, { ...t, maps: t.maps.map((m) => (m.id === id ? { ...m, ...fields } : m)) });
+  return send(gid, "PATCH", `/maps/${id}`, fields);
+}
+export const removeMap = (gid, id) => send(gid, "DELETE", `/maps/${id}`);
 
 /* ---------- Próxima sessão ---------- */
 /** { at, note } ou { at: null } para desmarcar. */

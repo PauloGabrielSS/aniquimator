@@ -252,7 +252,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, classes, tables, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
@@ -1071,11 +1071,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       }
     }
 
+    // ---- Ficha pública (link só de leitura, sem login) ----
+    if (parts[1] === "public" && parts[2] === "sheet" && parts.length === 4 && method === "GET" && shares) {
+      const sheet = await shares.read(parts[3]);
+      if (!sheet) throw httpError(404, "Este link não existe mais. Peça um novo ao dono da ficha.");
+      return send(res, 200, { sheet }, { ...cors, "Cache-Control": "no-store" });
+    }
+
     // ---- Imagens (públicas, endereço com o hash do conteúdo → cache de 1 ano) ----
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "groupicon", "user", "char", "npc", "handout"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "groupicon", "user", "char", "npc", "handout", "tablepic"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;
@@ -1191,6 +1198,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       return send(res, 200, { ok: true, battles: open }, cors);
     }
 
+    // /api/share/:ficha  GET link atual, POST cria, DELETE desliga (só o dono)
+    if (parts[1] === "share" && parts.length === 3 && shares) {
+      const charId = checkName(decodeURIComponent(parts[2]), "Ficha");
+      if (method === "GET") return send(res, 200, { token: await shares.get(charId, user.uid) }, cors);
+      if (method === "POST") {
+        const token = await shares.create(charId, user.uid);
+        if (!token) throw httpError(404, "Só o dono da ficha cria o link.");
+        return send(res, 200, { token }, cors);
+      }
+      if (method === "DELETE") return send(res, 200, { revoked: await shares.revoke(charId, user.uid) }, cors);
+    }
+
     // /api/history/:ficha  GET ?before=id -> versões anteriores (só o dono)
     //                      POST           -> guarda a versão atual agora (antes de restaurar)
     if (parts[1] === "history" && parts.length === 3 && history) {
@@ -1301,7 +1320,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
 
     // /api/groups/:id/table  -> relógios e o que o mestre mostra, fora do combate.
     // Também fora de groupRoutes: mexer num relógio não deve recarregar os grupos.
-    //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid], /shops[/:id] e /goods[/:id]; PUT /next; POST|DELETE /call (mestre)
+    //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid], /shops[/:id], /goods[/:id], /wiki[/:id] e /maps[/:id]; PUT /next; POST|DELETE /call (mestre)
+    //   POST /chest/deposit|take|zenit (quem está na mesa, com o baú ligado); DELETE /chest/:id (mestre)
     //   POST /buy, /rsvp e /roll (qualquer membro)
     if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
       const gid = checkName(parts[2], "Mesa");
@@ -1309,10 +1329,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         memberCache.delete(gid);
         throw httpError(404, "Mesa não encontrada.");
       }
-      const master = (await groupHide(gid)).owner === user.uid;
+      const { owner, features } = await groupHide(gid);
+      const master = owner === user.uid;
+      const chestOn = features?.partyChest === true; // o baú é uma função que o mestre liga
+      const pic = (p) => (p?.hash ? abs(imgPath("tablepic", p.id, p.hash)) : null);
       const table = async () => {
-        const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW) : await tables.get(gid, master, user.uid);
-        return { ...t, handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })) };
+        const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW, { chest: chestOn }) : await tables.get(gid, master, user.uid, { chest: chestOn });
+        return {
+          ...t,
+          handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })),
+          wiki: t.wiki.map(({ pic: p, ...w }) => ({ ...w, image: pic(p) })),
+          maps: t.maps.map(({ pic: p, ...m }) => ({ ...m, image: pic(p) })),
+        };
       };
       if (parts.length === 4 && method === "GET") return send(res, 200, { table: await table() }, cors);
       const [, , , , what, item] = parts;
@@ -1323,6 +1351,28 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           throw e.status || e.code ? e : httpError(400, e.message);
         }
       };
+      // Baú do grupo: quem está na mesa guarda e pega com um personagem seu; o mestre também.
+      if (what === "chest") {
+        if (!chestOn) throw httpError(403, "O mestre não ligou o baú do grupo nesta mesa.");
+        if (method === "DELETE" && item) {
+          if (!master) throw httpError(403, "Só o mestre tira itens do baú sem pegar.");
+          if (!(await tables.discard(gid, item))) throw httpError(404, "Este item não está mais no baú.");
+          return send(res, 200, { table: await table() }, cors);
+        }
+        if (method !== "POST" || !["deposit", "take", "zenit"].includes(item)) throw httpError(404, "Rota não encontrada.");
+        const body = await readJson(req);
+        let who = "Mestre";
+        if (body.charId || !master) {
+          await statesOf(gid, user.uid);
+          const char = charStates.ofGroup(gid).find((c) => c.id === body.charId);
+          if (!char || char.owner !== user.uid) throw httpError(403, "Use um personagem seu que esteja na mesa.");
+          who = String(body.who || "Personagem"); // nome que a ficha mandou, como na compra da loja
+        }
+        if (item === "deposit") await step(tables.deposit(gid, who, body));
+        if (item === "take") return send(res, 200, { taken: await step(tables.take(gid, who, body)), table: await table() }, cors);
+        if (item === "zenit") await step(tables.zenit(gid, who, body.delta));
+        return send(res, 200, { table: await table() }, cors);
+      }
       // O que os jogadores fazem: comprar, confirmar presença e rolar o teste pedido.
       if (method === "POST" && !item && ["buy", "rsvp", "roll"].includes(what)) {
         const body = await readJson(req);
@@ -1341,6 +1391,19 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         return send(res, 200, { sold, table: await table() }, cors);
       }
       if (!master) throw httpError(403, "Só o mestre da mesa pode fazer isso.");
+      // Wiki e mapas: só o mestre escreve. A imagem vem junto (data URL), ou null para tirar.
+      if (what === "wiki" || what === "maps") {
+        const body = method === "DELETE" ? {} : await readJson(req);
+        const image = "image" in body && !String(body.image || "").includes("/api/img/") ? (body.image ? cleanImage(body.image) : null) : undefined;
+        const wiki = what === "wiki";
+        let ok;
+        if (method === "POST" && !item) ok = await step(wiki ? tables.addPage(gid, body, image) : tables.addMap(gid, body, image));
+        else if (method === "PATCH" && item) ok = await step(wiki ? tables.setPage(gid, item, body, image) : tables.setMap(gid, item, body));
+        else if (method === "DELETE" && item) ok = await step(wiki ? tables.removePage(gid, item) : tables.removeMap(gid, item));
+        else throw httpError(404, "Rota não encontrada.");
+        if (!ok) throw httpError(404, "Isso não existe mais. A lista foi atualizada.");
+        return send(res, 200, { id: typeof ok === "string" ? ok : undefined, table: await table() }, cors);
+      }
       if (["shops", "goods", "next", "call"].includes(what)) {
         const body = method === "DELETE" ? {} : await readJson(req);
         let ok;

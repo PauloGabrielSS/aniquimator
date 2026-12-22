@@ -262,6 +262,11 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 
 Veja [App para Windows](desktop.md).
 
+## Ficha: link público e linha do tempo
+
+- **Link público** ([`ShareSheetButton.jsx`](../src/components/player/playerSheet/ShareSheetButton.jsx), botão Compartilhar da ficha, só o dono e só no modo nuvem): cria ou desliga o link. A rota `/ficha/:código` ([`routes/public/PublicSheet.jsx`](../src/routes/public/PublicSheet.jsx)) abre **sem login** (`IS_PUBLIC` em `index.jsx`, fora do `LoginGate`) e mostra a ficha só para ver, com as abas Informações e Combate. As partes da ficha recebem `isEditMode` falso e um `setPlayer` vazio.
+- **Linha do tempo** ([`InfoTimelineCard.jsx`](../src/components/player/playerSheet/InfoTimelineCard.jsx), card do modo Informações, também no link público): `useTimeline` compara um resumo da ficha (nível, classes, nomes dos Laços, itens raros e armas personalizadas) com `timelineSeen` 20 s depois da última mudança e anota os marcos. Na primeira vez, monta o passado com as versões do histórico (até 50). O dono anota marcos próprios com data e tira qualquer um. Não roda em simulação nem em cópia de sessão.
+
 ## Tela da mesa
 
 [`routes/desktop/TableTv.tsx`](../src/routes/desktop/TableTv.tsx), rota `/tv/:mesa` (fora do shell, como a mini-janela): para um segundo monitor ou a TV da mesa presencial. Quem mestra abre pelo botão **Tela da mesa** na página da mesa ou no combate aberto ([`lib/tableTv.ts`](../src/lib/tableTv.ts)): no app, janela própria em tela cheia no outro monitor; no navegador, aba nova. Mostra só o que os jogadores já veem: o combate aberto para a mesa (sem personagens ocultos da mesa), o que o mestre mostrou nos últimos 15 minutos e os relógios liberados. A mesa vem com `?as=player` (a visão de jogador da API) a cada 6 s, respondida da memória.

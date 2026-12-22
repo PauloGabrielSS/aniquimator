@@ -118,7 +118,7 @@ function SkillDetail({ skill, info, allies, player, setPlayer }) {
     <>
       <TargetBadges targets={targets} limit={limit} labeled className="mb-2" />
       {limit?.note && <p className="mb-2 text-xs text-muted-foreground">{limit.note}</p>}
-      {desc?.trim() ? <Markdown className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
+      {desc?.trim() ? <Markdown terms className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
       {(canSelf || shownAllies.length > 0) && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} canSelf={canSelf} />}
     </>
   );

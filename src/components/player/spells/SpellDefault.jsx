@@ -200,7 +200,7 @@ export default function SpellDefault({
       </div>
       {open && description?.trim() && (
         <div className="mt-2 border-t border-dashed pt-2 text-sm text-foreground/85">
-          <Markdown>{description}</Markdown>
+          <Markdown terms={!!showInPlayerSheet}>{description}</Markdown>
         </div>
       )}
       {footer}

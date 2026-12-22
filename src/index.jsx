@@ -110,6 +110,9 @@ const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 const Mini = React.lazy(() => import("./routes/desktop/Mini"));
 const DesktopExtras = React.lazy(() => import("./components/shell/DesktopExtras"));
 const TableTv = React.lazy(() => import("./routes/desktop/TableTv"));
+const PublicSheet = React.lazy(() => import("./routes/public/PublicSheet"));
+// Link público da ficha: abre sem login.
+const IS_PUBLIC = typeof window !== "undefined" && /^#\/ficha\/[A-Za-z0-9_-]+/.test(window.location.hash);
 
 
 const App = () => {
@@ -132,6 +135,15 @@ const App = () => {
         <CssBaseline />
         <ThemeScene />
         <TooltipProvider delayDuration={300}>
+        {IS_PUBLIC ? (
+          <HashRouter>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/ficha/:token" element={<PublicSheet />} />
+              </Routes>
+            </Suspense>
+          </HashRouter>
+        ) : (
         <LoginGate>
         {IS_PANEL ? (
           // Mini-janela do app e tela para os jogadores: só o painel, sem avisos nem Discord (a janela principal cuida deles).
@@ -329,8 +341,9 @@ const App = () => {
         </HashRouter>
         )}
         </LoginGate>
-        {!IS_PANEL && <OfflineNotice />}
-        {!IS_PANEL && !IS_AUX && <SpotifyPlayer />}
+        )}
+        {!IS_PANEL && !IS_PUBLIC && <OfflineNotice />}
+        {!IS_PANEL && !IS_AUX && !IS_PUBLIC && <SpotifyPlayer />}
         <Toaster />
         <ConfirmHost />
         <Shortcuts />
@@ -349,7 +362,7 @@ const Root = () => (
 );
 
 upgradeLegacyUrl();
-if (!IS_PANEL && !IS_AUX) startAutoBackup();
+if (!IS_PANEL && !IS_AUX && !IS_PUBLIC) startAutoBackup();
 startOffline();
 watchVersion();
 const root = document.getElementById("root");

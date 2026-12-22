@@ -88,6 +88,7 @@ export const FEATURE_HELP = {
   groupChecks: { on: "qualquer jogador com personagem na mesa chama um teste em grupo e lidera.", off: "só você chama.", tips: ["É diferente de Pedir teste, no Painel, em que cada um rola o seu."] },
   journal: { on: "os jogadores leem o diário, menos os segredos.", off: "a aba Diário some para eles. Você continua escrevendo." },
   journalWrite: { on: "cada jogador cria anotações e muda as dele.", off: "os jogadores só leem.", tips: ["Só faz diferença com “Ver o diário” ligado."] },
+  partyChest: { on: "a aba Mundo ganha o Baú: cada um guarda e pega itens e zênites com o próprio personagem, e fica anotado quem fez o quê.", off: "o baú some para todos, você inclusive. O que estava lá continua guardado para quando ligar de novo.", tips: ["Você pode guardar saque direto no baú e tirar itens sem dar a ninguém."] },
 };
 
 /** Cada parte dos Ajustes. */

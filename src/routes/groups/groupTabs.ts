@@ -3,12 +3,12 @@
 export const SECTIONS = [
   { id: "mesa", label: "Mesa", tabs: ["mesa"] },
   { id: "painel", label: "Painel", tabs: ["painel"] },
-  { id: "mundo", label: "Mundo", tabs: ["npcs", "lojas", "classes", "diario"] },
+  { id: "mundo", label: "Mundo", tabs: ["npcs", "lojas", "bau", "wiki", "mapas", "classes", "diario"] },
   { id: "chat", label: "Chat", tabs: ["chat"] },
   { id: "grupo", label: "Sobre", tabs: ["membros", "info", "ajustes"] },
 ] as const;
 
-export const TAB_LABEL: Record<string, string> = { npcs: "NPCs", lojas: "Lojas", classes: "Classes", diario: "Diário", membros: "Membros", info: "Informações", ajustes: "Ajustes" };
+export const TAB_LABEL: Record<string, string> = { npcs: "NPCs", lojas: "Lojas", bau: "Baú", wiki: "Wiki", mapas: "Mapas", classes: "Classes", diario: "Diário", membros: "Membros", info: "Informações", ajustes: "Ajustes" };
 
 /** Endereço de uma aba, para links e avisos. */
 export const groupTab = (groupId: string, tab: string) => `/groups/${groupId}?aba=${tab}`;

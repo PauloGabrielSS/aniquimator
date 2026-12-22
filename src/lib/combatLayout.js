@@ -10,6 +10,7 @@ export const COMBAT_BLOCKS = {
     ["initiative", "Iniciativa e turnos"],
     ["superiority", "Superioridade"],
     ["inbox", "Pedidos dos jogadores"],
+    ["zones", "Zonas do combate"],
   ],
   main: [
     ["selector", "Seus NPCs"],

@@ -18,6 +18,7 @@ export const FEATURE_DEFAULTS = {
   groupChecks: true, // chamar teste em grupo
   journal: true, // ver o diário da campanha
   journalWrite: true, // escrever no diário
+  partyChest: false, // baú do grupo (o mestre liga)
 };
 
 /** Todas as funções com o valor em vigor (as ausentes usam o padrão). */

@@ -72,6 +72,7 @@ O (i) ao lado das abas explica a aba aberta e abre o guia de configuração ([`M
 | `groupChecks` | ligado | Jogadores chamam teste em grupo |
 | `journal` | ligado | Jogadores veem o diário (sem os segredos) |
 | `journalWrite` | ligado | Jogadores escrevem no diário e mudam o que é deles |
+| `partyChest` | **desligado** | Baú do grupo (aba Mundo › Baú). Desligado, some para todos, o mestre inclusive; o conteúdo fica guardado |
 
 O grupo guarda só as chaves alteradas. Para criar uma função nova: acrescente a chave em `FEATURE_DEFAULTS`, aplique a regra na rota ou em `limitForPlayer` e inclua a opção em `GroupFeatures.tsx`. No site, `groupAllows(group, key)` verifica uma função.
 
@@ -112,7 +113,7 @@ A regra de duração existe em dois lugares (`server/src/moments.js` e `src/libs
 
 ## Abas da página
 
-Sem `?aba=` no endereço, o mestre cai no Painel e o jogador, na Mesa. São cinco seções, com subabas quando há mais de uma tela ([`groupTabs.ts`](../src/routes/groups/groupTabs.ts)): **Mesa** (links, efeitos, personagens), **Painel** (só mestre: encerrar cena, descanso e sessão, roteiro, testes, relógios, itens), **Mundo** (NPCs, Lojas, Classes, Diário), **Chat** e **Sobre** (id `grupo`: Membros, Informações, Ajustes). A aba fica no endereço (`?aba=npcs`): avisos e links usam `groupTab(id, aba)`. O que a pessoa não pode abrir não aparece, e uma seção vazia some. Acima das abas ficam só o nome, o combate aberto e a próxima sessão: conteúdo novo entra em uma aba.
+Sem `?aba=` no endereço, o mestre cai no Painel e o jogador, na Mesa. São cinco seções, com subabas quando há mais de uma tela ([`groupTabs.ts`](../src/routes/groups/groupTabs.ts)): **Mesa** (links, efeitos, personagens), **Painel** (só mestre: encerrar cena, descanso e sessão, roteiro, testes, relógios, itens), **Mundo** (NPCs, Lojas, Baú, Wiki, Mapas, Classes, Diário), **Chat** e **Sobre** (id `grupo`: Membros, Informações, Ajustes). A aba fica no endereço (`?aba=npcs`): avisos e links usam `groupTab(id, aba)`. O que a pessoa não pode abrir não aparece, e uma seção vazia some. Acima das abas ficam só o nome, o combate aberto e a próxima sessão: conteúdo novo entra em uma aba.
 
 ## NPCs do grupo
 
@@ -134,7 +135,10 @@ O que existe fora do combate. Na página do grupo, fica na aba **Painel** para o
 - **Lojas** (até 12, com 40 itens cada), na aba Lojas e na janela Mesa ([`Shop.jsx`](../src/components/table/Shop.jsx)): cada uma abre e fecha sozinha. Vendem equipamento básico, itens raros, criações do mestre ou item livre, com preço e estoque (nulo = sem limite). Os jogadores só recebem as lojas abertas. Na compra, a API confere o preço e baixa o estoque, e o site de quem comprou desconta os zênites e guarda o item na ficha (`purchasePatch` em [`libs/shop.js`](../src/libs/shop.js)). As últimas 40 vendas de cada loja ficam só para o mestre.
 - **Próxima sessão:** data, recado e presença (`yes`, `maybe`, `no`), no alto da página do grupo ([`NextSession.jsx`](../src/components/table/NextSession.jsx)). Mudar a data apaga as respostas; mudar só o recado, não.
 - **Em qualquer tela:** [`TableLive.tsx`](../src/components/table/TableLive.tsx) abre o item, avisa dos relógios e põe um botão no topo enquanto houver algo na mesa.
-- **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`; a loja e a próxima sessão dividem `groups.table_extra`. O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
+- **Baú do grupo** (função `partyChest`, aba Mundo › Baú, [`PartyChest.jsx`](../src/routes/groups/PartyChest.jsx)): itens (até 100 diferentes) e zênites comuns. Quem está na mesa guarda e pega com um personagem seu: o site tira da ficha (ou põe nela, com `purchasePatch`) e a API confere a quantidade e o saldo. O mestre põe saque direto e tira itens sem dar a ninguém. Itens comuns iguais viram pilha. As últimas 60 ações ficam no registro (quem, o quê, quando), visível para todos.
+- **Wiki da campanha** (aba Mundo › Wiki, [`Wiki.jsx`](../src/routes/groups/Wiki.jsx)): até 150 páginas (lugar, facção, personagem, item, outro), com texto (8000 caracteres, `**negrito**` e `[[Título]]` para link), imagem opcional e "revelada". Jogadores recebem só as reveladas; link para página que não existe ou não foi revelada vira texto (para o mestre, clicar cria a página). Mostra em quais mapas a página aparece e quais páginas a citam. A página aberta fica no endereço (`&pagina=`).
+- **Mapas** (aba Mundo › Mapas, [`WorldMaps.jsx`](../src/routes/groups/WorldMaps.jsx)): até 12, cada um com imagem (até ~420 KB depois de reduzida), até 80 marcadores (lugar, perigo, tesouro, personagem, outro; nome, página da wiki, revelado) e a posição do grupo. O mestre põe marcadores com um clique, arrasta para mover (o marcador acompanha o dedo a partir de onde foi pego) e revela o mapa e cada marcador. Jogadores recebem só os mapas e marcadores revelados; o link para a wiki só sai se a página também estiver revelada. Zoom de 100% a 300%.
+- **Na API:** [`table.js`](../server/src/table.js), com os relógios em `groups.table_clocks` e os itens em `group_handouts`; a loja e a próxima sessão dividem `groups.table_extra`; o baú fica em `groups.table_chest`; wiki e mapas dividem `groups.table_world`, e as imagens deles ficam em `group_pics` (servidas por `/api/img/tablepic`). O banco é lido uma vez, quando a API sobe. `/api/changes` e `/api/chat/summary` levam só a versão de cada mesa (`tables`), e o site busca o conteúdo quando ela muda ([`local-db/table.js`](../src/local-db/table.js)). O que não é público nunca sai para jogadores.
 
 ## Classes da mesa
 
@@ -274,6 +278,11 @@ sequenceDiagram
 - **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador. Com `chars`, o [`CharacterCard`](../src/components/shell/CharacterCard.tsx) mostra as espadas no retrato de quem está na luta, em Personagens e no grupo.
 
 Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/BattlePage.jsx`](../src/routes/battle/BattlePage.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
+
+
+### Zonas do combate
+
+Fabula Ultima usa zonas, não quadradinhos. No combate do mestre, o bloco **Zonas** ([`ZonesBoard.jsx`](../src/components/combatSim/ZonesBoard.jsx), recolhível, um dos blocos do Organizar) cria até 8 zonas com nome e põe cada personagem e NPC numa delas: arrastando a ficha, ou tocando na ficha e depois na zona. Fica no encontro (`zones: [{ id, name, tokens: ["pc:<id>" | chave do NPC] }]`). Com o combate aberto para a mesa, `battleSnapshot` manda só as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa), `cleanBattle` confere de novo, e as zonas aparecem na tela de combate dos jogadores e na tela da mesa. Só o mestre move as fichas.
 
 ## Presença e quem está na ficha
 

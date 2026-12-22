@@ -1,11 +1,14 @@
 // Mesa do grupo fora do combate: relógios, o que o mestre mostra aos jogadores
-// (imagem, carta, mapa ou texto), as lojas, a próxima sessão e os testes que ele pede. O banco é lido uma vez, quando a API sobe, e
+// (imagem, carta, mapa ou texto), as lojas, a próxima sessão, os testes que ele pede,
+// o baú do grupo, a wiki da campanha e os mapas com marcadores. O banco é lido uma vez, quando a API sobe, e
 // depois só recebe gravações do mestre: acompanhar a mesa não o acorda. As
 // imagens não ficam na memória; saem por /api/img/handout, com cache longo.
 
 import { createHash, randomBytes } from "node:crypto";
 
-export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, shops: 12, goods: 40, goodBytes: 6000, sales: 40, note: 300 };
+export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, shops: 12, goods: 40, goodBytes: 6000, sales: 40, note: 300, chestItems: 100, chestLog: 60, pages: 150, pageText: 8000, maps: 12, markers: 80, label: 60 };
+export const PAGE_KINDS = ["place", "faction", "person", "item", "other"];
+export const MARKER_KINDS = ["place", "danger", "treasure", "person", "other"];
 const CALL_MS = 30 * 60 * 1000; // pedido de teste esquecido aberto some sozinho
 export const ANSWERS = ["yes", "maybe", "no"];
 const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item"];
@@ -24,6 +27,14 @@ CREATE TABLE IF NOT EXISTS group_handouts (
   created_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS group_handouts_group_idx ON group_handouts (group_id, created_at);
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS table_chest JSONB;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS table_world JSONB;
+CREATE TABLE IF NOT EXISTS group_pics (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  image TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);
 `;
 
 const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
@@ -73,6 +84,48 @@ export function cleanNext(body, now) {
   return { at, note: line(body.note, TABLE_LIMITS.note), rsvp: {} };
 }
 
+/** Página da wiki. */
+export function cleanPage(body, was = {}) {
+  const b = body && typeof body === "object" ? body : {};
+  const title = line(b.title ?? was.title, TABLE_LIMITS.title);
+  if (!title) throw new Error("Dê um título à página.");
+  const text = String(b.text ?? was.text ?? "").replace(/\r\n/g, "\n").trim();
+  if (text.length > TABLE_LIMITS.pageText) throw new Error(`O texto pode ter até ${TABLE_LIMITS.pageText} caracteres.`);
+  const kind = PAGE_KINDS.includes(b.kind) ? b.kind : PAGE_KINDS.includes(was.kind) ? was.kind : "other";
+  return { title, kind, text, revealed: typeof b.revealed === "boolean" ? b.revealed : !!was.revealed };
+}
+
+const pos = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 10000) / 10000;
+/** Mapa: nome, se os jogadores veem, onde está o grupo e os marcadores (lista inteira). */
+export function cleanMap(body, was = {}) {
+  const b = body && typeof body === "object" ? body : {};
+  const name = line(b.name ?? was.name, TABLE_LIMITS.title);
+  if (!name) throw new Error("Dê um nome ao mapa.");
+  const party = b.party === null ? null : b.party && typeof b.party === "object" ? { x: pos(b.party.x), y: pos(b.party.y) } : was.party || null;
+  const raw = Array.isArray(b.markers) ? b.markers : was.markers || [];
+  if (raw.length > TABLE_LIMITS.markers) throw new Error(`Cabem até ${TABLE_LIMITS.markers} marcadores num mapa.`);
+  const markers = raw.map((m) => ({
+    id: typeof m?.id === "string" && /^[A-Za-z0-9_-]{1,24}$/.test(m.id) ? m.id : newId("m"),
+    x: pos(m?.x),
+    y: pos(m?.y),
+    label: line(m?.label, TABLE_LIMITS.label) || "Marcador",
+    kind: MARKER_KINDS.includes(m?.kind) ? m.kind : "place",
+    pageId: typeof m?.pageId === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(m.pageId) ? m.pageId : null,
+    revealed: m?.revealed === true,
+  }));
+  return { name, revealed: typeof b.revealed === "boolean" ? b.revealed : !!was.revealed, party, markers };
+}
+
+/** Item que vai para o baú: do inventário de uma ficha ou criado pelo mestre. */
+export function cleanChestItem(body) {
+  const b = body && typeof body === "object" ? body : {};
+  if (!KINDS.includes(b.kind) || !b.item || typeof b.item !== "object" || Array.isArray(b.item)) throw new Error("Item inválido.");
+  if (JSON.stringify(b.item).length > TABLE_LIMITS.goodBytes) throw new Error("Este item é grande demais para o baú.");
+  const name = line(b.item.name, 80);
+  if (!name) throw new Error("Dê um nome ao item.");
+  return { kind: b.kind, name, item: b.item, qty: int(b.qty ?? 1, 1, 999) };
+}
+
 const picOf = (image) => (!image ? {} : image.startsWith("data:") ? { hash: createHash("md5").update(image).digest("hex").slice(0, 16) } : { url: image });
 
 export function createTables(pool, now = Date.now) {
@@ -81,14 +134,14 @@ export function createTables(pool, now = Date.now) {
   const q = (text, params) => pool.query(text, params);
   let loading = null;
   const of = (gid) => {
-    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shops: [], next: null, call: null, n: 0 });
+    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shops: [], next: null, call: null, chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], n: 0 });
     return live.get(gid);
   };
   const changed = (t) => void t.n++;
   const load = () =>
     (loading ||= (async () => {
       const [{ rows: clocks }, { rows: handouts }] = await Promise.all([
-        q(`SELECT id, table_clocks, table_extra FROM groups WHERE table_clocks IS NOT NULL OR table_extra IS NOT NULL`),
+        q(`SELECT id, table_clocks, table_extra, table_chest, table_world FROM groups WHERE table_clocks IS NOT NULL OR table_extra IS NOT NULL OR table_chest IS NOT NULL OR table_world IS NOT NULL`),
         q(`SELECT id, group_id, title, body, shown_at, created_at,
                   CASE WHEN image LIKE 'data:%' THEN left(md5(image), 16) END AS hash,
                   CASE WHEN image LIKE 'https://%' THEN image END AS url
@@ -100,6 +153,8 @@ export function createTables(pool, now = Date.now) {
         const old = r.table_extra?.shop;
         of(r.id).shops = r.table_extra?.shops || (old?.items?.length ? [{ id: `s-${r.id}`, sales: [], ...old, name: old.name || "Loja" }] : []);
         of(r.id).next = r.table_extra?.next || null;
+        if (r.table_chest) of(r.id).chest = { zenit: 0, items: [], log: [], ...r.table_chest };
+        if (r.table_world) Object.assign(of(r.id), { wiki: r.table_world.wiki || [], maps: r.table_world.maps || [] });
       });
       handouts.forEach((r) =>
         of(r.group_id).handouts.push({ id: r.id, title: r.title, text: r.body, hash: r.hash || undefined, url: r.url || undefined, shownAt: r.shown_at ? Number(r.shown_at) : null, createdAt: Number(r.created_at) })
@@ -133,6 +188,28 @@ export function createTables(pool, now = Date.now) {
     Object.assign(t, { shops, next });
     changed(t);
   };
+  const saveChest = async (gid, chest) => {
+    await q(`UPDATE groups SET table_chest = $2::jsonb WHERE id = $1`, [gid, JSON.stringify(chest)]);
+    const t = of(gid);
+    t.chest = chest;
+    changed(t);
+  };
+  /** Wiki e mapas dividem uma coluna. */
+  const saveWorld = async (gid, patch) => {
+    const t = of(gid);
+    const { wiki, maps } = { wiki: t.wiki, maps: t.maps, ...patch };
+    await q(`UPDATE groups SET table_world = $2::jsonb WHERE id = $1`, [gid, wiki.length || maps.length ? JSON.stringify({ wiki, maps }) : null]);
+    Object.assign(t, { wiki, maps });
+    changed(t);
+  };
+  /** Imagem de página ou mapa: fica no banco e sai por /api/img/tablepic (hash do conteúdo). */
+  const savePic = async (gid, image) => {
+    const id = newId("p");
+    await q(`INSERT INTO group_pics (id, group_id, image, created_at) VALUES ($1, $2, $3, $4)`, [id, gid, image, now()]);
+    return { id, hash: createHash("md5").update(image).digest("hex").slice(0, 16) };
+  };
+  const dropPic = (gid, pic) => pic?.id && q(`DELETE FROM group_pics WHERE group_id = $1 AND id = $2`, [gid, pic.id]);
+  const logChest = (chest, who, text) => [...(chest.log || []), { at: now(), who: line(who, 80) || "Alguém", text: line(text, 160) }].slice(-TABLE_LIMITS.chestLog);
   const putShop = (gid, shop) => saveExtra(gid, { shops: of(gid).shops.map((s) => (s.id === shop.id ? shop : s)) });
   const shopWith = (gid, goodId) => of(gid).shops.find((s) => s.items.some((x) => x.id === goodId));
   /** Pedido de teste em andamento; o esquecido sai da mesa. */
@@ -147,7 +224,7 @@ export function createTables(pool, now = Date.now) {
     const targets = call.targets.filter((c) => master || !c.hidden || c.uid === uid).map(({ hidden: _h, ...c }) => c);
     return { ...call, dl: master || call.showDl ? call.dl : null, targets, rolls: Object.fromEntries(targets.filter((c) => call.rolls[c.id]).map((c) => [c.id, call.rolls[c.id]])) };
   };
-  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shops.length || t.next || t.call);
+  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shops.length || t.next || t.call || t.chest.items.length || t.chest.zenit || t.wiki.length || t.maps.length);
 
   return {
     async ensureSchema() {
@@ -156,11 +233,12 @@ export function createTables(pool, now = Date.now) {
     load,
     /** Versões das mesas com algum conteúdo, para as consultas periódicas (chame load antes). */
     brief: (gids) => gids.flatMap((g) => (callOf(live.get(g)), full(live.get(g)) ? [{ groupId: g, v: `${boot}.${live.get(g).n}` }] : [])),
-    /** O mestre vê tudo; os jogadores, só o que ele liberou. */
-    async get(gid, master, uid = null) {
+    /** O mestre vê tudo; os jogadores, só o que ele liberou. O baú só sai com a função ligada (`chest`). */
+    async get(gid, master, uid = null, { chest = false } = {}) {
       await load();
-      const t = live.get(gid) || { clocks: [], handouts: [], shops: [], n: 0 };
+      const t = live.get(gid) || { clocks: [], handouts: [], shops: [], chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], n: 0 };
       const call = callOf(t);
+      const shownPages = new Set(t.wiki.filter((p) => p.revealed).map((p) => p.id));
       return {
         v: `${boot}.${t.n}`,
         clocks: master ? t.clocks : t.clocks.filter((c) => c.public).map(({ public: _p, ...c }) => c),
@@ -170,6 +248,13 @@ export function createTables(pool, now = Date.now) {
         next: t.next || null,
         // A dificuldade só sai se o mestre quis; personagem oculto, só para o dono.
         call: call && callFor(call, master, uid),
+        chest: chest ? t.chest : null,
+        // Jogador: páginas e mapas revelados; nos mapas, só os marcadores revelados, e o
+        // link para a wiki só se a página também estiver revelada.
+        wiki: master ? t.wiki : t.wiki.filter((p) => p.revealed),
+        maps: master
+          ? t.maps
+          : t.maps.filter((m) => m.revealed).map((m) => ({ ...m, markers: m.markers.filter((k) => k.revealed).map((k) => ({ ...k, pageId: shownPages.has(k.pageId) ? k.pageId : null })) })),
       };
     },
     /** Cada função devolve false quando não cabe mais ou quando o item não existe. */
@@ -352,6 +437,121 @@ export function createTables(pool, now = Date.now) {
       changed(t);
       return true;
     },
+    /* ---------- Baú do grupo ---------- */
+    /** Guarda um item. `who`: nome do personagem (ou "Mestre"). */
+    deposit: (gid, who, body) =>
+      inOrder(gid, async () => {
+        await load();
+        const { chest } = of(gid);
+        const x = cleanChestItem(body);
+        // Itens comuns iguais se juntam numa pilha.
+        const same = x.kind === "item" && chest.items.find((i) => i.kind === "item" && i.name === x.name && JSON.stringify(i.item) === JSON.stringify(x.item));
+        if (!same && chest.items.length >= TABLE_LIMITS.chestItems) throw new Error(`O baú guarda até ${TABLE_LIMITS.chestItems} itens diferentes.`);
+        const items = same ? chest.items.map((i) => (i === same ? { ...i, qty: Math.min(999, i.qty + x.qty) } : i)) : [...chest.items, { id: newId("b"), ...x }];
+        await saveChest(gid, { ...chest, items, log: logChest(chest, who, `guardou ${x.qty > 1 ? `${x.qty}× ` : ""}${x.name}`) });
+        return true;
+      }),
+    /** Tira do baú e devolve { kind, item, qty } para pôr na ficha. Lança Error se não der. */
+    take: (gid, who, { id, qty }) =>
+      inOrder(gid, async () => {
+        await load();
+        const { chest } = of(gid);
+        const x = chest.items.find((i) => i.id === id);
+        if (!x) throw new Error("Este item não está mais no baú.");
+        const n = int(qty, 1, 999);
+        if (n > x.qty) throw new Error(x.qty === 1 ? "Só resta 1." : `Só restam ${x.qty}.`);
+        const items = n === x.qty ? chest.items.filter((i) => i !== x) : chest.items.map((i) => (i === x ? { ...i, qty: i.qty - n } : i));
+        await saveChest(gid, { ...chest, items, log: logChest(chest, who, `pegou ${n > 1 ? `${n}× ` : ""}${x.name}`) });
+        return { kind: x.kind, item: x.item, qty: n };
+      }),
+    /** Zênites: positivo guarda, negativo tira. Devolve o saldo. */
+    zenit: (gid, who, delta) =>
+      inOrder(gid, async () => {
+        await load();
+        const { chest } = of(gid);
+        const d = int(delta, -10_000_000, 10_000_000);
+        if (!d) throw new Error("Diga quantos zênites.");
+        if (chest.zenit + d < 0) throw new Error(`O baú só tem ${chest.zenit} z.`);
+        await saveChest(gid, { ...chest, zenit: chest.zenit + d, log: logChest(chest, who, d > 0 ? `guardou ${d} z` : `pegou ${-d} z`) });
+        return chest.zenit + d;
+      }),
+    /** Mestre: tira um item sem dar a ninguém. */
+    discard: (gid, id) =>
+      inOrder(gid, async () => {
+        await load();
+        const { chest } = of(gid);
+        const x = chest.items.find((i) => i.id === id);
+        if (!x) return false;
+        await saveChest(gid, { ...chest, items: chest.items.filter((i) => i !== x), log: logChest(chest, "Mestre", `tirou ${x.name} do baú`) });
+        return true;
+      }),
+    /* ---------- Wiki da campanha ---------- */
+    /** image: data URL nova, null tira a imagem, undefined não mexe. */
+    addPage: (gid, body, image) =>
+      inOrder(gid, async () => {
+        await load();
+        const { wiki } = of(gid);
+        if (wiki.length >= TABLE_LIMITS.pages) throw new Error(`A wiki guarda até ${TABLE_LIMITS.pages} páginas.`);
+        const p = { id: newId("w"), ...cleanPage(body), pic: image ? await savePic(gid, image) : null, at: now() };
+        await saveWorld(gid, { wiki: [...wiki, p] });
+        return p.id;
+      }),
+    setPage: (gid, id, body, image) =>
+      inOrder(gid, async () => {
+        await load();
+        const { wiki } = of(gid);
+        const was = wiki.find((p) => p.id === id);
+        if (!was) return false;
+        let pic = was.pic || null;
+        if (image !== undefined) {
+          await dropPic(gid, pic);
+          pic = image ? await savePic(gid, image) : null;
+        }
+        await saveWorld(gid, { wiki: wiki.map((p) => (p === was ? { ...was, ...cleanPage(body, was), pic, at: now() } : p)) });
+        return true;
+      }),
+    removePage: (gid, id) =>
+      inOrder(gid, async () => {
+        await load();
+        const t = of(gid);
+        const was = t.wiki.find((p) => p.id === id);
+        if (!was) return false;
+        await dropPic(gid, was.pic);
+        // Marcadores que levavam a ela ficam sem link.
+        const maps = t.maps.map((m) => ({ ...m, markers: m.markers.map((k) => (k.pageId === id ? { ...k, pageId: null } : k)) }));
+        await saveWorld(gid, { wiki: t.wiki.filter((p) => p !== was), maps });
+        return true;
+      }),
+    /* ---------- Mapas ---------- */
+    addMap: (gid, body, image) =>
+      inOrder(gid, async () => {
+        await load();
+        const { maps } = of(gid);
+        if (!image) throw new Error("Escolha a imagem do mapa.");
+        if (maps.length >= TABLE_LIMITS.maps) throw new Error(`Cabem até ${TABLE_LIMITS.maps} mapas. Exclua algum.`);
+        const m = { id: newId("a"), ...cleanMap(body), pic: await savePic(gid, image), at: now() };
+        await saveWorld(gid, { maps: [...maps, m] });
+        return m.id;
+      }),
+    setMap: (gid, id, body) =>
+      inOrder(gid, async () => {
+        await load();
+        const { maps } = of(gid);
+        const was = maps.find((m) => m.id === id);
+        if (!was) return false;
+        await saveWorld(gid, { maps: maps.map((m) => (m === was ? { ...was, ...cleanMap(body, was) } : m)) });
+        return true;
+      }),
+    removeMap: (gid, id) =>
+      inOrder(gid, async () => {
+        await load();
+        const { maps } = of(gid);
+        const was = maps.find((m) => m.id === id);
+        if (!was) return false;
+        await dropPic(gid, was.pic);
+        await saveWorld(gid, { maps: maps.filter((m) => m !== was) });
+        return true;
+      }),
     forget: (gid) => live.delete(gid),
   };
 }

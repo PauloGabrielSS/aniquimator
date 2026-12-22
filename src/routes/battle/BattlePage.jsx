@@ -1,4 +1,5 @@
 import VitalIcon from "@/components/shell/VitalIcon";
+import ZonesBoard, { zoneTokens } from "../../components/combatSim/ZonesBoard";
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -248,6 +249,13 @@ export default function BattlePage() {
             <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém à vista.</p>
           )}
         </section>
+
+        {battle.zones?.length > 0 && (
+          <section>
+            <Title count={battle.zones.length}>Zonas</Title>
+            <ZonesBoard zones={battle.zones} tokens={zoneTokens(battle, chars)} />
+          </section>
+        )}
 
         {battle.clocks.length > 0 && (
           <section>

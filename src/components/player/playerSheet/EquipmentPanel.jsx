@@ -278,7 +278,7 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
           </Button>
         )}
       </div>
-      {spell.description && <Markdown className="mt-1 text-xs text-muted-foreground">{String(spell.description)}</Markdown>}
+      {spell.description && <Markdown terms className="mt-1 text-xs text-muted-foreground">{String(spell.description)}</Markdown>}
       {casting && (
         <div className="mt-2">
           <CastPanel spell={spell} player={player} setPlayer={setPlayer} onClose={() => setCasting(false)} useMp useIp={false} />
@@ -438,7 +438,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                         </div>
                       )}
                     </div>
-                    {plain(w.quality) && <Markdown className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
+                    {plain(w.quality) && <Markdown terms className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
                     {w.original && spellsOf(w.original, w.isSecondaryForm).map((sp, k) => (
                       <WeaponSpellRow key={`${w.isSecondaryForm ? "f2" : "f1"}-${k}`} spell={sp} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
                     ))}
@@ -466,7 +466,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                     <span className="font-semibold">{t(a.name)}</span>
                     <span className="text-xs text-muted-foreground">Acessório</span>
                   </div>
-                  {plain(a.quality) ? <Markdown className="mt-1 text-xs text-muted-foreground">{String(a.quality)}</Markdown> : <p className="mt-1 text-xs text-muted-foreground">Sem qualidades.</p>}
+                  {plain(a.quality) ? <Markdown terms className="mt-1 text-xs text-muted-foreground">{String(a.quality)}</Markdown> : <p className="mt-1 text-xs text-muted-foreground">Sem qualidades.</p>}
                 </div>
               ))}
             </div>

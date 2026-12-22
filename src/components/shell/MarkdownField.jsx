@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
+import { termComponents } from "./Term";
 import ReactMarkdown from "react-markdown";
 import { Bold, Brackets, Eye, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Minus, PenLine, Quote } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -18,7 +19,8 @@ const TOOLS = [
 ];
 const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】 (ex.: 【AST + VON】)", wrap: ["【", "】"], placeholder: "AST + VON" };
 
-export function Markdown({ children, className, components }) {
+/** `terms`: marca termos de regra (Crise, Defesa, Lento…) com a explicação do glossário. */
+export function Markdown({ children, className, components, terms = false }) {
   return (
     <div
       className={cn(
@@ -26,7 +28,7 @@ export function Markdown({ children, className, components }) {
         className
       )}
     >
-      <ReactMarkdown components={components}>{children}</ReactMarkdown>
+      <ReactMarkdown components={terms ? { ...termComponents(), ...components } : components}>{children}</ReactMarkdown>
     </div>
   );
 }

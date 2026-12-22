@@ -23,6 +23,7 @@ export const SHEET_CARDS = {
     ["camp", "Acampamento"],
     ["companion", "Companheiro"],
     ["notes", "Notas"],
+    ["timeline", "Linha do tempo"],
   ],
 };
 const KEY = "aniq.sheetLayout";

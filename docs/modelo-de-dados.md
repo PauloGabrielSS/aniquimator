@@ -89,7 +89,9 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 
 **`group_requests`**: `group_id`, `uid`, `denied`, `created_at`: pedidos para entrar quando `groups.join_mode = 'approval'`.
 
-**`group_handouts`**: `id`, `group_id`, `title`, `body`, `image` (data URL ou link), `shown_at` (nulo = só o mestre vê), `created_at`. Os relógios da mesa ficam em `groups.table_clocks`: `[{ id, name, sections, filled, public }]`. `groups.table_extra` guarda `{ shops: [{ id, name, open, items: [{ id, kind, name, item, price, stock }], sales }], next: { at, note, rsvp: { uid: resposta } } }` (a chave `shop`, de quando havia uma loja só, é convertida na leitura).
+**`group_handouts`**: `id`, `group_id`, `title`, `body`, `image` (data URL ou link), `shown_at` (nulo = só o mestre vê), `created_at`. Os relógios da mesa ficam em `groups.table_clocks`: `[{ id, name, sections, filled, public }]`. `groups.table_extra` guarda `{ shops: [{ id, name, open, items: [{ id, kind, name, item, price, stock }], sales }], next: { at, note, rsvp: { uid: resposta } } }` (a chave `shop`, de quando havia uma loja só, é convertida na leitura). `groups.table_chest`: `{ zenit, items: [{ id, kind, name, item, qty }], log: [{ at, who, text }] }`. `groups.table_world`: `{ wiki: [{ id, title, kind, text, revealed, pic: { id, hash }, at }], maps: [{ id, name, revealed, party: { x, y }, markers: [{ id, x, y, label, kind, pageId, revealed }], pic, at }] }` (posições de 0 a 1). **`group_pics`**: `id`, `group_id`, `image` (data URL), `created_at`, para as imagens da wiki e dos mapas.
+
+**`sheet_shares`**: `token` (24 caracteres, aleatório), `char_id` (único), `owner_uid`, `created_at`. O código do link público fica aqui, nunca na ficha.
 
 **`sheet_versions`**: `id`, `char_id`, `owner_uid`, `data` (imagens embutidas trocadas por `"__img__"`), `at` (o `updated_at` da versão), `saved_at`.
 
@@ -144,6 +146,8 @@ Campos principais:
 | `companionCombat` | Companheiro Fiel na luta: `on`, `hp`, `mp`, `conds`, `acted` e `guard` (rodada em que agiu ou guardou), `offer` e `next` (Lado a Lado), `loss` (última perda de PV) e `name`/`maxHp` para o resumo do grupo. `companionBoost` é o Atributo escolhido no Companheiro Heroico. O NPC em si fica em `classes[].companion`. Jogador e mestre gravam no mesmo campo ([`libs/companion.js`](../src/libs/companion.js)) |
 | `alchemyLog` | Misturas do Inventor criadas na cena (até 12); some no fim da cena |
 | `groupHidden` | A ficha está no grupo mas oculta para os outros jogadores (o mestre vê) |
+| `timeline` | Linha do tempo: `[{ id, at, kind, text, auto }]` (`kind`: `start`, `level`, `class`, `bond`, `item`, `manual`), até 200 ([`libs/timeline.js`](../src/libs/timeline.js)) |
+| `timelineSeen` | Último resumo comparado pela linha do tempo: `{ lvl, classes, bonds, items }` (fica fora do link público) |
 
 Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `companionCombat` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
 
