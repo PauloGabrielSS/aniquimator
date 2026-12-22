@@ -41,6 +41,7 @@ const EXACT = new Set([
   "aniq.color.mp",
   "aniq.color.ip",
   "aniq.sheetLayout",
+  "aniq.combatLayout",
 ]);
 const PREFIXES = ["aniq:a11y:"];
 export const isSyncedPref = (k) => typeof k === "string" && (EXACT.has(k) || PREFIXES.some((p) => k.startsWith(p)));

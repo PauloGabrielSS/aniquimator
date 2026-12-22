@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, Lock, Radio, SearchX, Undo2 } from "lucide-react";
+import { Flag, GripVertical, LayoutDashboard, Lock, Radio, RotateCcw, SearchX, Undo2 } from "lucide-react";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
@@ -43,6 +43,8 @@ import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/comba
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import { guard } from "@/components/shell/ConfirmHost";
+import ArrangeBlocks from "@/components/combatSim/ArrangeBlocks";
+import { resetCombatLayout, setCombatOrder, useCombatLayout } from "@/lib/combatLayout";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
@@ -638,11 +640,16 @@ function CombatSim({ id, user, onDirty }) {
   const [drawer, setDrawer] = useState(false);
   const [width, setWidth] = useState(32);
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
+  const layout = useCombatLayout();
+  const [arranging, setArranging] = useState(false);
+  const detailFirst = layout.main.indexOf("detail") < layout.main.indexOf("order");
   const startResize = (e) => {
     const x0 = e.clientX;
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
-    const move = (m) => setWidth(clampWidth(width - ((m.clientX - x0) / window.innerWidth) * 100));
+    // Com a ficha do NPC à esquerda da ordem (Organizar), arrastar para a direita alarga.
+    const dir = detailFirst ? -1 : 1;
+    const move = (m) => setWidth(clampWidth(width - dir * ((m.clientX - x0) / window.innerWidth) * 100));
     const stop = () => {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", stop);
@@ -680,6 +687,20 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
       <MomentBanner round={enc.round || 1} />
+      {arranging && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
+          <LayoutDashboard className="size-4 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">Arraste os blocos pela etiqueta para mudar de lugar. Vale para todos os seus combates.</span>
+          {layout.custom && (
+            <Button size="sm" variant="ghost" onClick={resetCombatLayout}>
+              <RotateCcw /> Como era
+            </Button>
+          )}
+          <Button size="sm" onClick={() => setArranging(false)}>
+            Pronto
+          </Button>
+        </div>
+      )}
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -708,12 +729,22 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
+              {!isMobile && (
+                <Button variant={arranging ? "default" : "outline"} size="icon" onClick={() => setArranging((v) => !v)} aria-pressed={arranging} aria-label="Organizar o layout" title="Organizar o layout (arrastar os blocos)">
+                  <LayoutDashboard />
+                </Button>
+              )}
               <CombatHelp />
             </>
           )
         }
       />
-      {npcs.some((n) => n.id) && !readOnly && (
+      <ArrangeBlocks
+        arranging={arranging}
+        className="flex flex-col gap-2"
+        onOrder={(o) => setCombatOrder("top", o)}
+        items={[
+          { id: "initiative", label: "Iniciativa e turnos", node: npcs.some((n) => n.id) && !readOnly && (
         <InitiativeBar
           enc={enc}
           npcs={npcs}
@@ -731,48 +762,73 @@ function CombatSim({ id, user, onDirty }) {
           onBack={back ? goBack : null}
           current={whoIs(enc.turn)}
         />
-      )}
-      {rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} />}
-      {live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} />}
+      ) },
+          { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
+          { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} /> },
+        ]
+          .filter((b) => b.node)
+          .sort((a, b) => layout.top.indexOf(a.id) - layout.top.indexOf(b.id))}
+      />
       {isMobile && !readOnly && selector}
       <NpcDrag onDrop={addNpc}>
-      <div className="flex gap-3" style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}>
-        {!isMobile && !readOnly && selector}
-        <section aria-label="Ordem do combate" data-npc-drop={readOnly ? undefined : ""} className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
-          <SelectedNpcs
-            npcs={npcs}
-            selectedId={selectedId}
-            isMobile={isMobile}
-            useDragAndDrop={s.npcReorderingMethod === "dragAndDrop"}
-            onOpen={setSelectedId}
-            onSort={sortNpcs}
-            onRemove={removeNpc}
-            onTurns={setTurns}
-            onStat={openStat}
-            onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
-            onClocks={() => setClocksOpen(true)}
-            onNotes={() => setNotesOpen(true)}
-            live={!!enc.live}
-            onToggleHidden={readOnly ? null : toggleHidden}
-            onPhase={readOnly ? null : goToPhase}
-            turn={enc.turn}
-            party={party}
-            first={enc.first}
-            skipped={(enc.turnLog || []).filter((x) => x.skip).map((x) => x.pc || x.npc)}
-            round={turns}
-            readOnly={readOnly}
-            pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
-            onParty={updateParty}
-            onBase={setBase}
-            onPcTurn={(pc) => giveTurn({ pc })}
-            onOpenSheet={(pc) => navigate(`/pc-gallery/${pc}`, { state: { from: `/combat-sim/${id}` } })}
-            pcs={pcLevels}
-            hitTypes={hitTypes}
-            onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
-          />
-          {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
-        </section>
-        {selected && !isMobile && (
+      <ArrangeBlocks
+        arranging={arranging}
+        horizontal
+        className="flex gap-3"
+        style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}
+        onOrder={(o) => setCombatOrder("main", o)}
+        items={[
+          { id: "selector", label: "Seus NPCs", node: !isMobile && !readOnly ? selector : null, className: "shrink-0" },
+          {
+            id: "order",
+            label: "Ordem do combate",
+            className: "flex min-w-0 flex-1",
+            node: (
+              <section aria-label="Ordem do combate" data-npc-drop={readOnly ? undefined : ""} className="flex h-full min-w-0 flex-1 flex-col rounded-2xl border bg-card p-3 text-card-foreground">
+                <SelectedNpcs
+                  npcs={npcs}
+                  selectedId={selectedId}
+                  isMobile={isMobile}
+                  useDragAndDrop={s.npcReorderingMethod === "dragAndDrop"}
+                  onOpen={setSelectedId}
+                  onSort={sortNpcs}
+                  onRemove={removeNpc}
+                  onTurns={setTurns}
+                  onStat={openStat}
+                  onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+                  onClocks={() => setClocksOpen(true)}
+                  onNotes={() => setNotesOpen(true)}
+                  live={!!enc.live}
+                  onToggleHidden={readOnly ? null : toggleHidden}
+                  onPhase={readOnly ? null : goToPhase}
+                  turn={enc.turn}
+                  party={party}
+                  first={enc.first}
+                  skipped={(enc.turnLog || []).filter((x) => x.skip).map((x) => x.pc || x.npc)}
+                  round={turns}
+                  readOnly={readOnly}
+                  pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
+                  onParty={updateParty}
+                  onBase={setBase}
+                  onPcTurn={(pc) => giveTurn({ pc })}
+                  onOpenSheet={(pc) => navigate(`/pc-gallery/${pc}`, { state: { from: `/combat-sim/${id}` } })}
+                  pcs={pcLevels}
+                  hitTypes={hitTypes}
+                  onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
+                />
+                {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
+              </section>
+            ),
+          },
+          {
+            id: "detail",
+            label: "Ficha do NPC",
+            className: "flex shrink-0",
+            // Só no Organizar: sem NPC aberto, o bloco ganha largura para a etiqueta caber.
+            style: selected && !isMobile ? { width: `${width}%` } : { minWidth: 150 },
+            node: (
+              <>
+                {detailFirst ? null : selected && !isMobile && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -791,34 +847,59 @@ function CombatSim({ id, user, onDirty }) {
             <GripVertical className="size-3.5" />
           </div>
         )}
-        <NPCDetail
-          npc={selected}
-          settings={s}
-          isMobile={isMobile}
-          width={`${width}%`}
-          readOnly={readOnly}
-          onClose={() => setSelectedId(null)}
-          onPatch={(patch) => ("currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
-          onStat={openStat}
-          onStatus={toggleStatus}
-          onPhase={readOnly ? null : (to) => goToPhase(selected.combatId, to)}
-          onUltima={changeUltima}
-          targets={party.flatMap((m) => {
-            const pet = states[m.id]?.p; // companheiro do Andarilho na luta, com a mesa aberta
-            return [...(downPcs.includes(m.id) ? [] : [{ id: m.id, name: names[m.id] || "Personagem" }]), ...(pet && pet.hp?.[0] !== 0 ? [{ id: `${m.id}:pet`, name: pet.n }] : [])];
-          })}
-          partySize={party.length}
-          onSetting={useCombatSimSettingsStore.getState().updateSetting}
-          onEdit={edit}
-          onTurn={markTurn}
-          addLog={addLog}
-          openLogs={() => setLogOpen(true)}
-          sheetRef={sheetRef}
-          onDownload={downloadImage}
-          onKnown={live ? (level) => setKnown(selected, level) : null}
-          onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
-        />
-      </div>
+                <NPCDetail
+                  npc={selected}
+                  settings={s}
+                  isMobile={isMobile}
+                  width={arranging ? "100%" : `${width}%`}
+                  readOnly={readOnly}
+                  onClose={() => setSelectedId(null)}
+                  onPatch={(patch) => ("currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
+                  onStat={openStat}
+                  onStatus={toggleStatus}
+                  onPhase={readOnly ? null : (to) => goToPhase(selected.combatId, to)}
+                  onUltima={changeUltima}
+                  targets={party.flatMap((m) => {
+                    const pet = states[m.id]?.p; // companheiro do Andarilho na luta, com a mesa aberta
+                    return [...(downPcs.includes(m.id) ? [] : [{ id: m.id, name: names[m.id] || "Personagem" }]), ...(pet && pet.hp?.[0] !== 0 ? [{ id: `${m.id}:pet`, name: pet.n }] : [])];
+                  })}
+                  partySize={party.length}
+                  onSetting={useCombatSimSettingsStore.getState().updateSetting}
+                  onEdit={edit}
+                  onTurn={markTurn}
+                  addLog={addLog}
+                  openLogs={() => setLogOpen(true)}
+                  sheetRef={sheetRef}
+                  onDownload={downloadImage}
+                  onKnown={live ? (level) => setKnown(selected, level) : null}
+                  onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
+                />
+                {detailFirst ? selected && !isMobile && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Largura do painel do NPC"
+            aria-valuenow={Math.round(width)}
+            aria-valuemin={20}
+            aria-valuemax={50}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onKeyDown={(e) => {
+              const step = { ArrowLeft: 2, ArrowRight: -2 }[e.key];
+              if (step) setWidth((w) => clampWidth(w + step));
+            }}
+            className="-mx-2.5 grid w-3 shrink-0 cursor-ew-resize touch-none place-items-center rounded-full text-muted-foreground/60 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <GripVertical className="size-3.5" />
+          </div>
+        ) : null}
+              </>
+            ),
+          },
+        ]
+          .filter((b) => b.node)
+          .sort((a, b) => layout.main.indexOf(a.id) - layout.main.indexOf(b.id))}
+      />
       </NpcDrag>
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />

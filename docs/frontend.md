@@ -76,6 +76,10 @@ Telas novas e reformas usam o visual novo. `cn()` ([`lib/utils.ts`](../src/lib/u
 - [`MainMenu.tsx`](../src/components/shell/MainMenu.tsx) é a janela lateral do botão Menu. Fica montada uma vez em `index.jsx`, fora das páginas: a barra do topo é refeita a cada troca de página e cortaria a animação de fechar. `openMenu()` abre.
 - [`AccountMenu.tsx`](../src/components/shell/AccountMenu.tsx) é o menu ☰: Meu perfil, Armazenamento (Google Drive, exportar/importar/restaurar backup, Fultimator), Configurações ([`SettingsDialog.tsx`](../src/components/shell/SettingsDialog.tsx): aparência (o mesmo `AppearanceContent` do ícone de paleta), notificações e sons, idioma e acessibilidade com tamanho do texto em `src/lib/textSize.ts`, preferências da ficha e do app de computador), Contas conectadas ([`ConnectedAccountsDialog.tsx`](../src/components/shell/ConnectedAccountsDialog.tsx): Discord e DRolling), Baixar para Windows e Sair. As notificações do sistema (`alertStore.ts`) só aparecem com a aba escondida.
 
+### Organizar o combate
+
+Na tela de combate do mestre, o botão de layout (ao lado de "Abrir para a mesa") liga o modo **Organizar**: os blocos de cima (iniciativa, superioridade, pedidos dos jogadores) e as colunas (seus NPCs, ordem do combate, ficha do NPC) ganham uma etiqueta para arrastar ([`ArrangeBlocks.jsx`](../src/components/combatSim/ArrangeBlocks.jsx), dnd-kit). A ordem fica em [`src/lib/combatLayout.js`](../src/lib/combatLayout.js) (`aniq.combatLayout`, vai para a conta). Com a ficha do NPC à esquerda, o divisor de largura inverte o sentido. Não aparece no celular.
+
 ### Organizar a ficha
 
 O botão **Organizar** (abaixo da troca Combate/Informações) muda a ordem e esconde cards da aba Ficha, em cada modo ([`src/lib/sheetLayout.js`](../src/lib/sheetLayout.js), `SHEET_CARDS`). Vale para todas as fichas e vai para a conta (`aniq.sheetLayout`). Card novo na ficha: acrescente em `SHEET_CARDS` e no `arrange(...)` de `player-edit.jsx`.
