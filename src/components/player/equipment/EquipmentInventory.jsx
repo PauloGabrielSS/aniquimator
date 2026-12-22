@@ -17,6 +17,7 @@ import { auth } from "../../../firebase";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useTranslate } from "../../../translation/translate";
 import { attrShort, normalizeCustom } from "../../../libs/playerEquipment";
+import { weaponIcon } from "../../../libs/weaponIcons";
 import { customDefense } from "../../../libs/customWeaponForm";
 import DamageAura from "./DamageAura";
 import useTurnedOn from "../../../hooks/useTurnedOn";
@@ -184,7 +185,7 @@ function ReorderRow({ entry, t, pos, total, onMove, onDrop }) {
         <GripVertical className="size-4" />
       </button>
       <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", entry.item.isEquipped ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-        <K.icon className="size-4" />
+        {(() => { const I = (entry.kind === "custom" && weaponIcon(normalizeCustom(entry.item).icon)) || K.icon; return <I className="size-4" />; })()}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block break-words sm:truncate text-sm font-semibold">{itemName(entry, t)}</span>
@@ -499,7 +500,7 @@ function ItemDescription({ text }) {
 function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
   const { kind, item } = entry;
   const K = KINDS[kind];
-  const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
+  const Icon = (kind === "custom" && weaponIcon(normalizeCustom(item).icon)) || (kind === "weapon" && item.melee === false ? Crosshair : K.icon);
   const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
   const category = kind === "weapon" || kind === "custom" ? t(item.category || "") : kind === "armor" ? "Armadura" : kind === "shield" ? "Escudo" : kind === "item" ? (item.material ? "Material" : "Item") : "Acessório";
   const qualityRaw = String((kind === "item" ? item.description : item.quality) || "").trim();
@@ -582,7 +583,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
   const { kind, item } = entry;
   const [open, setOpen] = useState(false);
   const K = KINDS[kind];
-  const Icon = kind === "weapon" && item.melee === false ? Crosshair : K.icon;
+  const Icon = (kind === "custom" && weaponIcon(normalizeCustom(item).icon)) || (kind === "weapon" && item.melee === false ? Crosshair : K.icon);
   const name = t(kind === "custom" ? normalizeCustom(item).name : item.name || "");
   const qualityRaw = String((kind === "item" ? item.description : item.quality) || "").trim();
   const quality = plain(qualityRaw);

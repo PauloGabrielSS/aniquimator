@@ -73,6 +73,7 @@ export function normalizeCustom(w) {
     // A segunda forma pode ter qualidade própria; vazia, vale a da principal.
     quality: (secondary && w.secondQuality) || w.quality || "",
     isCustom: true,
+    icon: (secondary && w.secondIcon) || w.icon || undefined,
     isTransforming: transforming,
     isSecondaryForm: secondary,
     original: w,

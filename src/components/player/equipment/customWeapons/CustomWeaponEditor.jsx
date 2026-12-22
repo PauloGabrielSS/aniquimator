@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Coins, Shuffle, Sparkles, Sprout, Trash2, Wand2, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Pencil, ChevronDown, Coins, Shuffle, Sparkles, Sprout, Trash2, Wand2, Wrench } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { WEAPON_ICONS, weaponIcon } from "../../../../libs/weaponIcons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -166,10 +168,13 @@ function FormFields({ form, setForm, second, noTransform, namePlaceholder, child
   const typeEnabled = form.overrideDamageType || has(form.customizations, ELEMENTAL);
   return (
     <div className="min-w-0 space-y-5">
-      <Section title={second ? "Nome da segunda forma" : "Nome"}>
-        <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder={namePlaceholder} />
-      </Section>
+      <div data-cw="name">
+        <Section title={second ? "Nome da segunda forma" : "Nome"}>
+          <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder={namePlaceholder} />
+        </Section>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
+        <div data-cw="category" className="min-w-0">
         <Section title="Categoria">
           <select value={form.category} onChange={(e) => set("category", e.target.value)} aria-label="Categoria" className="h-9 w-full rounded-md border bg-background px-2 text-sm outline-none focus:border-primary">
             {categories.map((c) => (
@@ -179,10 +184,14 @@ function FormFields({ form, setForm, second, noTransform, namePlaceholder, child
             ))}
           </select>
         </Section>
-        <Section title="Alcance">
-          <Segmented value={form.range} onChange={(v) => set("range", v)} options={range.map((r) => [r, t(r)])} />
-        </Section>
+        </div>
+        <div data-cw="range" className="min-w-0">
+          <Section title="Alcance">
+            <Segmented value={form.range} onChange={(v) => set("range", v)} options={range.map((r) => [r, t(r)])} />
+          </Section>
+        </div>
       </div>
+      <div data-cw="acc">
       <Section title="Atributos de precisão" hint="Qualquer combinação, inclusive o mesmo atributo duas vezes. O padrão do livro é DES + AST ou DES + VIG.">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented value={attKey(form.accuracyCheck?.att1)} onChange={(v) => set("accuracyCheck", { ...form.accuracyCheck, att1: v })} options={ATTS.map((a) => [a, attrShort(a)])} />
@@ -190,7 +199,10 @@ function FormFields({ form, setForm, second, noTransform, namePlaceholder, child
           <Segmented value={attKey(form.accuracyCheck?.att2)} onChange={(v) => set("accuracyCheck", { ...form.accuracyCheck, att2: v })} options={ATTS.map((a) => [a, attrShort(a)])} />
         </div>
       </Section>
-      <CustomizationPicker form={form} onToggle={toggle} second={second} noTransform={noTransform} t={t} />
+      </div>
+      <div data-cw="mods">
+        <CustomizationPicker form={form} onToggle={toggle} second={second} noTransform={noTransform} t={t} />
+      </div>
       <Section title="Tipo de dano" hint={typeEnabled ? (!form.overrideDamageType && form.type === "physical" ? "Elemental pede um tipo que não seja físico. Escolha um." : null) : "Físico. Escolha Elemental, ou substitua o tipo nos modificadores extras, para mudar."}>
         {typeEnabled && (
           <TypePills noPhysical={!form.overrideDamageType} value={form.overrideDamageType ? form.customDamageType : form.type} onChange={(v) => set(form.overrideDamageType ? "customDamageType" : "type", v)} />
@@ -218,29 +230,83 @@ function FormFields({ form, setForm, second, noTransform, namePlaceholder, child
   );
 }
 
-function FormPreview({ weapon, quality, label, t }) {
+/** Grade de ícones para a arma (libs/weaponIcons.js). */
+function IconPicker({ value, onChange, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent align="start" className="tw z-[1600] w-72 p-2">
+        <p className="mb-1.5 px-1 text-xs font-semibold">Ícone da arma</p>
+        <div className="grid grid-cols-7 gap-1">
+          <button type="button" onClick={() => (onChange(""), setOpen(false))} aria-pressed={!value} title="Padrão" className={cn("grid aspect-square place-items-center rounded-md border hover:bg-muted", !value && "border-primary bg-primary/10")}>
+            <Wrench className="size-4" />
+          </button>
+          {WEAPON_ICONS.map(([key, label, I]) => (
+            <button key={key} type="button" onClick={() => (onChange(key), setOpen(false))} aria-pressed={value === key} title={label} aria-label={label} className={cn("grid aspect-square place-items-center rounded-md border hover:bg-muted", value === key && "border-primary bg-primary/10 text-primary")}>
+              <I className="size-5" />
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Pré-visualização: cada parte é clicável e leva ao campo dela; o ícone abre a escolha de ícone. */
+function FormPreview({ weapon, quality, label, t, onJump, icon, onIcon }) {
+  const Jump = ({ field, children }) =>
+    onJump ? (
+      <button type="button" onClick={() => onJump(field)} title="Editar" className="block min-w-0 rounded-lg text-left outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-ring [&>div]:h-full [&>div]:hover:border-primary">
+        {children}
+      </button>
+    ) : (
+      children
+    );
+  const Custom = weaponIcon(icon);
   const d = customDefense(weapon.original);
   const type = DAMAGE_TYPES.find((d) => d.key === weapon.type);
   return (
     <div className="space-y-3 rounded-2xl border bg-gradient-to-b from-primary/10 to-transparent p-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          {weapon.isSecondaryForm ? <Shuffle className="size-5" /> : <Wrench className="size-5" />}
-        </span>
+        {onIcon ? (
+          <IconPicker value={icon} onChange={onIcon}>
+            <button type="button" title="Escolher o ícone" className="group/icon relative grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring">
+              {Custom ? <Custom className="size-6" /> : weapon.isSecondaryForm ? <Shuffle className="size-5" /> : <Wrench className="size-5" />}
+              <Pencil className="absolute -bottom-1 -right-1 size-4 rounded-full border-2 border-card bg-card p-px text-foreground opacity-80 group-hover/icon:opacity-100" />
+            </button>
+          </IconPicker>
+        ) : (
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            {Custom ? <Custom className="size-6" /> : weapon.isSecondaryForm ? <Shuffle className="size-5" /> : <Wrench className="size-5" />}
+          </span>
+        )}
         <div className="min-w-0">
           {label && <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}</p>}
-          <p className="truncate text-base font-bold leading-tight">{weapon.name || "Sem nome"}</p>
+          {onJump ? (
+            <button type="button" onClick={() => onJump("name")} title="Editar o nome" className="block max-w-full truncate text-left text-base font-bold leading-tight hover:underline">
+              {weapon.name || "Sem nome"}
+            </button>
+          ) : (
+            <p className="truncate text-base font-bold leading-tight">{weapon.name || "Sem nome"}</p>
+          )}
           <p className="text-xs text-muted-foreground">
-            {t(weapon.category)}
+            {onJump ? (
+              <button type="button" onClick={() => onJump("category")} className="hover:underline">
+                {t(weapon.category)}
+              </button>
+            ) : (
+              t(weapon.category)
+            )}
             {weapon.martial ? " · Marcial" : ""}
           </p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-1.5 text-center">
-        <Big label="Precisão" value={`${attrShort(weapon.att1)}+${attrShort(weapon.att2)}`} sub={weapon.prec ? signed(weapon.prec) : ""} />
-        <Big label="Dano" value={`RA ${signed(weapon.damage)}`} sub={type?.label} color={type?.color} />
-        <Big label="Mãos" value={weapon.hands === 1 ? "Uma" : "Duas"} />
-        <Big label="Alcance" value={weapon.melee ? "Corpo a corpo" : "Distância"} />
+        <Jump field="acc"><Big label="Precisão" value={`${attrShort(weapon.att1)}+${attrShort(weapon.att2)}`} sub={weapon.prec ? signed(weapon.prec) : ""} /></Jump>
+        <Jump field="mods"><Big label="Dano" value={`RA ${signed(weapon.damage)}`} sub={type?.label} color={type?.color} /></Jump>
+        <Jump field="hands"><Big label="Mãos" value={weapon.hands === 1 ? "Uma" : "Duas"} /></Jump>
+        <Jump field="range"><Big label="Alcance" value={weapon.melee ? "Corpo a corpo" : "Distância"} /></Jump>
         {d.def !== 0 && <Big label="DEF" value={signed(d.def)} />}
         {d.mdef !== 0 && <Big label="DEF M" value={signed(d.mdef)} />}
       </div>
@@ -260,6 +326,8 @@ const initialState = (item) => ({
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
   hands: Number(item?.hands) === 1 ? 1 : 2,
+  icon: item?.icon || "",
+  secondIcon: item?.secondIcon || "",
   // Segunda forma: mãos e qualidade próprias (0 / vazio = igual à forma principal).
   secondHands: [1, 2].includes(Number(item?.secondHands)) ? Number(item.secondHands) : 0,
   secondQuality: item?.secondQuality || "",
@@ -415,6 +483,8 @@ function buildDraft(state, base) {
     secondSpell: undefined,
     cost: 300 + (transforming ? 100 + num(state.secondQualityCost) : 0) + num(state.qualityCost),
     hands: state.hands === 1 ? 1 : 2,
+    icon: state.icon || undefined,
+    secondIcon: transforming ? state.secondIcon || undefined : undefined,
     secondHands: transforming && state.secondHands ? state.secondHands : undefined,
     secondQuality: transforming ? state.secondQuality : undefined,
     secondQualityCost: transforming ? num(state.secondQualityCost) : undefined,
@@ -426,8 +496,24 @@ function buildDraft(state, base) {
 }
 
 /** Uma página do editor: a arma (com a segunda forma, se for mutável) e a qualidade. */
-function WeaponPage({ state, setState, evolution, t }) {
+function WeaponPage({ state, setState, evolution, t, jump }) {
   const [tab, setTab] = useState("first");
+  const box = React.useRef(null);
+  // Clique na pré-visualização: abre a forma certa e leva ao campo, com um destaque rápido.
+  useEffect(() => {
+    if (!jump) return;
+    setTab(jump.which);
+    const id = window.setTimeout(() => {
+      const el = box.current?.querySelector(`[data-cw="${jump.field}"]`);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
+      el.classList.remove("aq-jump");
+      void el.offsetWidth;
+      el.classList.add("aq-jump");
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [jump]);
   const transforming = has(state.first.customizations, TRANSFORMING);
   const current = transforming ? tab : "first";
   useEffect(() => {
@@ -435,13 +521,13 @@ function WeaponPage({ state, setState, evolution, t }) {
   }, [transforming]);
   const setForm = (which) => (fn) => setState((s) => ({ ...s, [which]: fn(s[which]) }));
   return (
-    <>
+    <div ref={box} className="space-y-5">
       {transforming && <Segmented value={current} onChange={setTab} options={[["first", "Forma principal"], ["second", "Segunda forma"]]} />}
       {current === "first" ? (
         <FormFields key="first" form={state.first} setForm={setForm("first")} noTransform={evolution} namePlaceholder={evolution ? "Nome da arma evoluída" : "Nome da arma"} t={t}>
-          <Section title="Mãos" hint={transforming ? "A segunda forma pode ter outra escolha, na aba dela." : "O padrão do livro é duas mãos; escolha uma se a mesa combinar."}>
+          <div data-cw="hands"><Section title="Mãos" hint={transforming ? "A segunda forma pode ter outra escolha, na aba dela." : "O padrão do livro é duas mãos; escolha uma se a mesa combinar."}>
             <Segmented value={state.hands} onChange={(v) => setState((s) => ({ ...s, hands: v }))} options={[[1, "Uma mão"], [2, "Duas mãos"]]} />
-          </Section>
+          </Section></div>
           <Section title="Qualidade" hint={transforming ? "A segunda forma usa esta, a não ser que tenha uma própria." : null}>
             <QualityField
               list={qualities}
@@ -457,9 +543,9 @@ function WeaponPage({ state, setState, evolution, t }) {
       ) : null}
       {current !== "first" && (
         <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t}>
-          <Section title="Mãos">
+          <div data-cw="hands"><Section title="Mãos">
             <Segmented value={state.secondHands} onChange={(v) => setState((s) => ({ ...s, secondHands: v }))} options={[[0, "Igual à principal"], [1, "Uma mão"], [2, "Duas mãos"]]} />
-          </Section>
+          </Section></div>
           <Section title="Qualidade da segunda forma" hint="Vazio = usa a qualidade da forma principal.">
             <QualityField
               list={qualities}
@@ -486,7 +572,7 @@ function WeaponPage({ state, setState, evolution, t }) {
           <WeaponSpells key="spell2" second spells={state.secondSpells} onChange={(secondSpells) => setState((s) => ({ ...s, secondSpells }))} />
         </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -497,6 +583,8 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
   // Evolução: a arma em que esta se transforma (outra página do editor).
   const [evo, setEvo] = useState(() => (item?.evolution ? { ...initialState(item.evolution), when: item.evolution.evolveWhen || "" } : null));
   const [page, setPage] = useState("base");
+  const [jump, setJump] = useState(null);
+  const jumpTo = (which) => (field) => setJump({ which, field, n: Date.now() });
   const scroller = React.useRef(null);
   const go = (p) => {
     setPage(p);
@@ -523,6 +611,9 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
   };
 
   const shown = onEvo ? evoBuilt : { draft, transforming };
+  // A página aberta (arma atual ou evolução), para a pré-visualização editar a certa.
+  const cur = onEvo ? evo : f;
+  const setCur = (fn) => (onEvo ? setEvo((s) => fn(s)) : setF((s) => fn(s)));
   const quality = onEvo ? evo.quality : f.quality;
 
   return (
@@ -543,7 +634,7 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
               <Section title="Quando evolui" hint="Opcional: a condição combinada com o mestre (ex.: ao derrotar o dragão, no nível 20).">
                 <Textarea value={evo.when} maxLength={300} onChange={(e) => setEvo((s) => ({ ...s, when: e.target.value }))} placeholder="Ex.: quando a lâmina beber o sangue do Rei Cinzento" className="min-h-16" />
               </Section>
-              <WeaponPage state={evo} setState={(fn) => setEvo((s) => fn(s))} evolution t={t} />
+              <WeaponPage state={evo} setState={(fn) => setEvo((s) => fn(s))} evolution t={t} jump={jump} />
               <Button
                 variant="ghost"
                 className="text-muted-foreground hover:text-red-500"
@@ -557,7 +648,7 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
             </div>
           ) : (
             <div key="base" className="space-y-5">
-              <WeaponPage state={f} setState={(fn) => setF((s) => fn(s))} t={t} />
+              <WeaponPage state={f} setState={(fn) => setF((s) => fn(s))} t={t} jump={jump} />
               <section className="rounded-xl border border-dashed p-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <Sprout className="size-5 shrink-0 text-primary" />
@@ -575,8 +666,26 @@ function EditorBody({ item, onClose, onSave, onAskDelete }) {
         </div>
         <aside className="border-t bg-muted/20 p-5 md:border-l md:border-t-0">
           <div className="space-y-3 md:sticky md:top-0">
-            <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "primary" })} quality={quality} label={onEvo ? "Evolução" : shown.transforming ? "Forma principal" : null} t={t} />
-            {shown.transforming && <FormPreview weapon={normalizeCustom({ ...shown.draft, activeForm: "secondary" })} quality={(onEvo ? evo.secondQuality : f.secondQuality) || quality} label="Segunda forma" t={t} />}
+            <FormPreview
+              weapon={normalizeCustom({ ...shown.draft, activeForm: "primary" })}
+              quality={quality}
+              label={onEvo ? "Evolução" : shown.transforming ? "Forma principal" : null}
+              t={t}
+              onJump={jumpTo("first")}
+              icon={cur.icon}
+              onIcon={(icon) => setCur((s) => ({ ...s, icon }))}
+            />
+            {shown.transforming && (
+              <FormPreview
+                weapon={normalizeCustom({ ...shown.draft, activeForm: "secondary" })}
+                quality={cur.secondQuality || quality}
+                label="Segunda forma"
+                t={t}
+                onJump={jumpTo("second")}
+                icon={cur.secondIcon || cur.icon}
+                onIcon={(secondIcon) => setCur((s) => ({ ...s, secondIcon }))}
+              />
+            )}
             <div className="flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
               <span className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">{onEvo ? "Custo da evolução" : "Custo"}</span>
               <span className="flex items-center gap-1 text-lg font-black tabular-nums text-amber-700 dark:text-amber-300">

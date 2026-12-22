@@ -3,15 +3,20 @@ import RollVerdict from "@/components/shell/RollVerdict";
 import OpportunityButton from "./Opportunity";
 import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
-import { FabulaReroll } from "./AttributeRoller";
+import { FabulaReroll, bondsTotal, bondsText } from "./AttributeRoller";
+import { bondsOf } from "../../battle/CheckForm";
 import SendToBattle from "../../battle/SendToBattle";
 import { Feather, Sparkles, Sprout, Undo2, Wand2, Wrench } from "lucide-react";
 import { CastPanel } from "./PlayerSpells";
 import { spellMp } from "@/libs/spellCost";
+import { weaponIcon } from "@/libs/weaponIcons";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import {
   ArrowLeftRight,
+  Check,
+  Link2,
+  Plus,
   Crosshair,
   Dices,
   Gem,
@@ -93,7 +98,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
     const result = {
       ...old,
       dice,
-      precision: a + b + old.precParts.weapon + old.precParts.bonus,
+      precision: a + b + old.precParts.weapon + old.precParts.bonus + bondsTotal(old.bonds),
       damage: high + old.damageParts.weapon + old.damageParts.bonus,
       damageParts: { ...old.damageParts, high },
       critFail: a === 1 && b === 1,
@@ -112,6 +117,25 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
       critFail: result.critFail,
     });
   }, "Para re-rolar os dados escolhidos.");
+
+  // Invocar um Laço depois de rolar: a força dele (até +3) soma à Precisão, se a pessoa quiser.
+  const addBond = (bond) => {
+    if (!roll || !(Number(bond?.value) > 0) || (roll.result.bonds || []).some((b) => b.name === bond.name)) return;
+    const old = roll.result;
+    const result = { ...old, bonds: [...(old.bonds || []), bond], precision: old.precision + Number(bond.value) };
+    setRoll({ ...roll, result });
+    shareRoll(player, {
+      title: `Ataque: ${roll.weapon.name || "Arma"} (Laço com ${bond.name})`,
+      text: bondsText(result.bonds),
+      dice: result.dice,
+      total: result.precision,
+      totalLabel: "Precisão",
+      extra: `${result.damage}${result.type ? ` de ${t(result.type)}` : ""}`,
+      extraLabel: "Dano",
+      critSuccess: result.critSuccess,
+      critFail: result.critFail,
+    });
+  };
 
   const doRoll = (weapon) => {
     const result = rollAttack(player, weapon, eq.mods);
@@ -161,6 +185,8 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
         t={t}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}
+        bonds={isEditMode ? bondsOf(player) : undefined}
+        onAddBond={isEditMode ? addBond : undefined}
       />
   );
   // Evolução da arma personalizada: troca pela outra (ou volta), com confirmação.
@@ -316,7 +342,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                 const dmgBonus = w.melee ? mods.dmgMelee : mods.dmgRanged;
                 const totalPrec = w.prec + precBonus;
                 const totalDmg = w.damage + dmgBonus;
-                const Icon = w.melee ? Sword : Crosshair;
+                const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
                 return (
                   <motion.div
                     key={w.key}
@@ -480,7 +506,7 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
 }
 
 /** Resultado da rolagem: dados girando por um instante e depois o resultado. */
-function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula }) {
+function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, onAddBond }) {
   const reduce = useReducedMotion();
   const [spinning, setSpinning] = useState(false);
   const [faces, setFaces] = useState([1, 1]);
@@ -581,6 +607,7 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula }) {
                         {r.dice[0].value} + {r.dice[1].value}
                         {r.precParts.weapon ? ` ${signed(r.precParts.weapon)}` : ""}
                         {r.precParts.bonus ? ` ${signed(r.precParts.bonus)}` : ""}
+                        {r.bonds?.length ? <span className="text-primary"> +{bondsTotal(r.bonds)} laço</span> : null}
                       </div>
                     </div>
                     <div className="rounded-xl border p-3">
@@ -605,6 +632,25 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula }) {
                     />
                   )}
                   {canFabula && <FabulaReroll count={r.dice.length} selected={picked} fp={fp} onReroll={() => onFabula(picked)} />}
+                  {(r.bonds?.length > 0 || (onAddBond && bonds?.some((b) => b.value > 0))) && (
+                    <div className={cn("space-y-1.5 rounded-xl border px-3 py-2", r.bonds?.length > 0 && "aq-bonded")}>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold">
+                        <Link2 className="size-3.5 text-primary" /> Invocar Laço
+                        {r.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(r.bonds)}</span>}
+                      </div>
+                      <p className="m-0 text-[11px] text-muted-foreground">Se quiser, some a força de um Laço (até +3) à Precisão.</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(bonds || []).filter((b) => b.value > 0).map((b) => {
+                          const used = (r.bonds || []).some((x) => x.name === b.name);
+                          return (
+                            <Button key={b.name} size="sm" variant={used ? "secondary" : "outline"} disabled={used || !onAddBond} onClick={() => onAddBond(b)} className="h-7 px-2 text-xs">
+                              {used ? <Check /> : <Plus />} {b.name} +{b.value}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={onClose}>
                       Fechar

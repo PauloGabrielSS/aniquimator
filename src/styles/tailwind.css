@@ -1466,3 +1466,7 @@ html[data-sticky-alerts] .aq-alert-bar { display: none; }
 .aq-page-in { animation: aq-page-in 0.22s ease-out both; }
 @keyframes aq-page-in { from { opacity: 0; translate: 24px 0; } }
 html:is([data-motion="soft"], [data-motion="off"]) .aq-page-in { animation-name: aq-fade-in; }
+
+/* Campo alcançado pelo clique na pré-visualização da arma: um contorno que acende e some. */
+.aq-jump { border-radius: 0.75rem; animation: aq-jump 1.4s ease-out; }
+@keyframes aq-jump { 0%, 35% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 55%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
