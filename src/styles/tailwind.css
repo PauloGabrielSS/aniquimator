@@ -61,6 +61,10 @@
   --border: #e6e4df;
   --input: #e6e4df;
   --ring: #2f6b5b;
+  /* Mola sem quique (resposta ~0,35 s), para tudo que entra na tela. Desenhada
+   * com linear(), que imita a curva de uma mola criticamente amortecida. */
+  --aq-spring: linear(0, 0.09, 0.263, 0.441, 0.593, 0.711, 0.8, 0.863, 0.908, 0.938, 0.959, 0.973, 0.982, 0.989, 0.993, 0.995, 0.997, 0.998, 1);
+  --aq-spring-time: 0.42s;
 }
 
 @layer base {
@@ -147,9 +151,30 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; /* sem isto, um laço de 0,01 ms piscaria sem parar */
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Resposta no toque ----------
+ * O retorno vem no apertar, não no soltar: o botão afunda 3% na hora. Fica na
+ * camada base, então quem já define a própria transição continua mandando.
+ * `scale` é separado de `transform`: não briga com posições e animações. */
+@layer base {
+  :is(button, [role="button"], [role="tab"], summary, a[data-press]) {
+    transition: scale 100ms ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  }
+  html:not([data-motion="off"]) :is(button, [role="button"], [role="tab"], summary, a[data-press]):not(:disabled, [aria-disabled="true"], [data-no-press]):active {
+    scale: 0.97;
+  }
+}
+
+/* ---------- Tipografia: espaçamento por tamanho ----------
+ * Título grande pede letras mais juntas e entrelinha curta; texto corrido fica
+ * como está. :where() não pesa: uma classe do componente sempre vence. */
+:where(.tw) :where(h1) { letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+:where(.tw) :where(h2) { letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+:where(.tw) :where(h3) { letter-spacing: -0.01em; }
 
 /*
  * Cards antigos das classes (Feitiços, Arcanos, Engenhocas, Veículo…):
@@ -244,7 +269,7 @@ html body[style*="padding-right"] {
 @keyframes aq-side-out { to { translate: var(--aq-side, 100%) 0; } }
 [data-slot="sheet-content"] { will-change: translate; }
 [data-slot="sheet-content"][data-side="left"] { --aq-side: -100%; }
-[data-slot="sheet-content"][data-state="open"] { animation: aq-side-in 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-slot="sheet-content"][data-state="open"] { animation: aq-side-in var(--aq-spring-time) var(--aq-spring); }
 [data-slot="sheet-content"][data-state="closed"] { animation: aq-side-out 0.18s ease-in forwards; }
 [data-slot="sheet-overlay"][data-state="open"] { animation: aq-fade-in 0.26s ease-out; }
 [data-slot="sheet-overlay"][data-state="closed"] { animation: aq-fade-out 0.18s ease-in forwards; }
@@ -928,7 +953,7 @@ html.aq-hero::view-transition-new(root) { animation: aq-fade-in 0.3s ease-out bo
 @media (max-width: 639px) {
   [data-slot="dialog-content"][data-sheet] { padding-bottom: max(var(--sheet-pb, 1.5rem), env(safe-area-inset-bottom)); overscroll-behavior: contain; }
   [data-slot="dialog-content"][data-sheet].p-0 { --sheet-pb: 0px; }
-  [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-sheet-in var(--aq-spring-time) var(--aq-spring); }
   [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-sheet-out 0.2s ease-in forwards; }
   [data-slot="dialog-content"][data-sheet] [data-slot="dialog-header"] { touch-action: none; }
   html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-fade-in 0.16s ease-out; }
@@ -1476,4 +1501,26 @@ html[data-cards="glass"] { --card: color-mix(in oklab, var(--card-solid) 58%, tr
 html[data-cards="glass"] :is(.bg-card, [data-slot="card"]) {
   -webkit-backdrop-filter: blur(12px) saturate(1.15);
   backdrop-filter: blur(12px) saturate(1.15);
+}
+
+/* ---------- Barra do topo como material ----------
+ * Vidro com desfoque e saturação, borda clara em cima (luz no material) e, no
+ * lugar de uma linha fixa, uma sombra suave que só aparece com conteúdo embaixo. */
+[data-slot="topbar"] {
+  background: color-mix(in oklab, var(--background) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(180%); /* o build põe o prefixo do Safari sozinho */
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+[data-slot="topbar"][data-scrolled] {
+  border-bottom-color: color-mix(in oklab, var(--border) 60%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent), 0 6px 16px -12px color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+/* O sistema pede menos transparência ou mais contraste: barra sólida, com borda. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-slot="topbar"] { background: var(--background); backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  [data-slot="topbar"] { background: var(--background); backdrop-filter: none; border-bottom-color: var(--foreground); box-shadow: none; }
 }

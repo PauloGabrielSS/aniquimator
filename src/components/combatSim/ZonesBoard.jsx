@@ -2,8 +2,7 @@ import React, { useState } from "react";
 import { EyeOff, Plus, Skull, Trash2, UserRound, X } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { cn } from "@/lib/utils";
-
-const SPRING = { type: "spring", bounce: 0, duration: 0.35 };
+import { SPRING } from "@/lib/motion";
 
 // Zonas do campo de batalha (Fabula Ultima usa zonas, não quadradinhos).
 // zones = [{ id, name, tokens: ["pc:<id>" | <chave do NPC>] }]
@@ -13,12 +12,13 @@ const SPRING = { type: "spring", bounce: 0, duration: 0.35 };
 const zid = () => `z${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`;
 export const MAX_ZONES = 8;
 
-function Chip({ t, selected, editable, onPick }) {
+function Chip({ t, zone, selected, editable, onPick }) {
   const Icon = t.side === "pc" ? UserRound : t.down ? Skull : null;
   return (
     <motion.button
       layout="position"
       layoutId={`token-${t.key}`}
+      layoutDependency={zone} // só anima quando muda de zona, não quando a página empurra
       transition={SPRING}
       type="button"
       draggable={editable}
@@ -104,7 +104,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
                 )}
               </header>
               <div className={cn("flex flex-wrap gap-1", tv && "gap-2 text-lg")}>
-                {list.map((t) => <Chip key={t.key} t={t} editable={editable} selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
+                {list.map((t) => <Chip key={t.key} t={t} zone={z.id} editable={editable} selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
                 {!list.length && <span className="text-[11px] text-muted-foreground/70">vazia</span>}
               </div>
             </section>
@@ -116,7 +116,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
           {loose.length > 0 && (
             <div {...dropProps(null)} className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-xl border border-dashed p-2", picked && "cursor-pointer border-primary/60")} aria-label="Fora das zonas">
               <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Fora das zonas</span>
-              {loose.map((t) => <Chip key={t.key} t={t} editable selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
+              {loose.map((t) => <Chip key={t.key} t={t} zone="fora" editable selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
             </div>
           )}
           {picked && placed.has(picked) && (

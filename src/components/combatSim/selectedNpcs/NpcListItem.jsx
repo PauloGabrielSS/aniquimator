@@ -1,4 +1,5 @@
 import React from "react";
+import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 } from "lucide-react";
@@ -48,7 +49,7 @@ export default function NpcListItem({
   onTurnOf,
   hitTypes,
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId, transition: SORT_TRANSITION });
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
   const maxHp = npc.id ? calcHP(npc) : 0;
   const maxMp = npc.id ? calcMP(npc) : 0;

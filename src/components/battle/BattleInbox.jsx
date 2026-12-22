@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { osNotify } from "@/lib/desktopNotify";
+import { playSfx } from "@/lib/sfx";
 import { ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
@@ -106,6 +107,8 @@ function Watcher({ groupId }) {
     if (told.current === myTurn) return;
     told.current = myTurn;
     setNotice(myTurn);
+    // Aviso, som e vibração no mesmo instante.
+    playSfx("notice");
     navigator.vibrate?.(200);
     osNotify({ key: `turn:${groupId}`, title: "É a sua vez no combate!", body: battle?.title || "", flash: true, open: () => (setNotice(""), navigate(`/battle/${groupId}`)) });
     // eslint-disable-next-line react-hooks/exhaustive-deps

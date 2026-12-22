@@ -1,4 +1,5 @@
 import { NPC_STATUS } from "@/libs/groupNpcs";
+import { project } from "@/lib/motion";
 import * as React from "react";
 import { groupTab } from "@/routes/groups/groupTabs";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -182,7 +183,7 @@ export default function Alerts() {
               onDragStart={() => void (dragged.current = true)}
               onDragEnd={(_e, i) => {
                 window.setTimeout(() => (dragged.current = false), 50);
-                if (i.offset.x > 90 || i.velocity.x > 500) closeAlert(a.key);
+                if (i.offset.x + project(i.velocity.x) > 110) closeAlert(a.key); // onde o gesto pararia
               }}
               onPointerEnter={(e) => e.pointerType === "mouse" && holdAlert(a.key)}
               onPointerLeave={(e) => e.pointerType === "mouse" && releaseAlert(a.key)}

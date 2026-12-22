@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { DROP_ANIMATION } from "@/lib/motion";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
 import { Plus, Skull } from "lucide-react";
@@ -82,7 +83,7 @@ export default function NpcDrag({ onDrop, children }) {
           <div className="tw">
             {spot && <div aria-hidden className="pointer-events-none fixed z-[1190] rounded-2xl border-2 border-dashed border-primary bg-primary/5" style={spot.box} />}
             {spot?.line && <div aria-hidden className="pointer-events-none fixed z-[1191] h-1 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" style={spot.line} />}
-            <DragOverlay dropAnimation={spot ? null : undefined} zIndex={1200}>
+            <DragOverlay dropAnimation={spot ? null : DROP_ANIMATION} zIndex={1200}>
               <div className="flex cursor-grabbing items-center gap-2 rounded-xl border border-primary bg-card p-1.5 text-card-foreground shadow-xl">
                 <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
                   {npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${npc.imgurl}")` }} /> : <span className="grid size-full place-items-center text-muted-foreground/60"><Skull className="size-4" /></span>}

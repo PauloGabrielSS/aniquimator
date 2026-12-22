@@ -47,11 +47,20 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
   const { main, more } = navFor(useRole());
   const elsewhere = more.find((n) => n.to === active); // a página aberta é do outro modo
   const [moreOpen, setMoreOpen] = React.useState(false);
+  // Linha e sombra embaixo da barra só quando há conteúdo passando por baixo.
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
     <header
       data-slot="topbar"
-      className="tw group/bar fixed inset-x-0 top-0 z-[1100] border-b border-border/70 bg-background/80 text-foreground backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
+      data-scrolled={scrolled || undefined}
+      className="tw group/bar fixed inset-x-0 top-0 z-[1100] border-b text-foreground"
     >
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:px-5">
         {showBack && (

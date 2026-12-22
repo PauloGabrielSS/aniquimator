@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes } from "lucide-react";
@@ -23,7 +24,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * jogador, ao vivo: quem altera é ele.
  */
 export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
   const st = pc?.stats;

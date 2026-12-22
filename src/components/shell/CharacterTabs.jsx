@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { SORT_TRANSITION } from "@/lib/motion";
 import { Link, useNavigate } from "react-router-dom";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -124,7 +125,7 @@ function PickList({ type, openKeys, onPick, list, loading }) {
 
 /** Aba que acompanha o mouse (ou o dedo) enquanto é arrastada. */
 function SortableTab({ id, axis = "x", className, children, ...props }) {
-  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id, transition: SORT_TRANSITION });
   return (
     <div
       ref={setNodeRef}

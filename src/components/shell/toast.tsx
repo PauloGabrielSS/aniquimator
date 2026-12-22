@@ -1,4 +1,5 @@
 import * as React from "react";
+import { project } from "@/lib/motion";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { playSfx } from "@/lib/sfx";
@@ -114,6 +115,7 @@ const styles = {
 };
 
 export function Toaster() {
+  const [swipe, setSwipe] = React.useState<{ id: string; dir: number } | null>(null);
   const list = React.useSyncExternalStore(
     (fn) => {
       listeners.add(fn);
@@ -127,7 +129,7 @@ export function Toaster() {
       role="status"
       aria-live="polite"
     >
-      <AnimatePresence initial={false} mode="popLayout">
+      <AnimatePresence initial={false} mode="popLayout" custom={swipe}>
         {list.map((t) => {
           const { Icon, badge, bar } = styles[t.kind];
           return (
@@ -136,14 +138,24 @@ export function Toaster() {
               layout="position"
               initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
+              // Sai por onde foi jogado; sem gesto, desce por onde entrou.
+              custom={swipe}
+              variants={{ out: (c: { id: string; dir: number } | null) => (c?.id === t.id ? { opacity: 0, x: c.dir * 280, transition: { duration: 0.18, ease: "easeOut" } } : { opacity: 0, y: 16, scale: 0.96, transition: { duration: 0.12 } }) }}
+              exit="out"
               transition={{ type: "spring", stiffness: 840, damping: 46 }}
               // Arrastar para o lado dispensa.
               drag="x"
               dragSnapToOrigin
               dragElastic={0.6}
               dragConstraints={{ left: 0, right: 0 }}
-              onDragEnd={(_, info) => Math.abs(info.offset.x) > 90 && dismiss(t.id)}
+              onDragEnd={(_, info) => {
+                // Um peteleco rápido dispensa mesmo sem arrastar longe: vale onde o gesto pararia.
+                const end = info.offset.x + project(info.velocity.x);
+                if (Math.abs(end) > 110) {
+                  setSwipe({ id: t.id, dir: Math.sign(end) });
+                  dismiss(t.id);
+                }
+              }}
               data-slot="toast"
               role={t.kind === "error" ? "alert" : undefined}
               onPointerEnter={() => hold(t.id, "pointer", true)}

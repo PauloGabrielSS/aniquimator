@@ -125,6 +125,16 @@ A abertura (o cristal do logo se formando) fica num script dentro de [`index.htm
 
 O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo={0.7}` em `src/index.jsx` cuida das abas, menus, popovers e afins. As transições próprias (`motion`) já são escritas curtas: entradas de 0,14 a 0,21 s e molas rígidas. A intensidade escolhida pela pessoa (completa, suave ou nenhuma) fica em [`lib/motionPref.ts`](../src/lib/motionPref.ts).
 
+**Movimento e toque** (ideias da skill apple-design, das palestras de design da Apple):
+
+- **Resposta no toque:** todo botão, aba e `[role=button]` afunda 3% (`scale: 0.97`) no instante em que é apertado, pela camada base do [`tailwind.css`](../src/styles/tailwind.css). Usa a propriedade `scale`, separada de `transform`, então não briga com posições. `data-no-press` desliga num elemento; a intensidade "nenhuma" desliga em todos.
+- **Mola sem quique como padrão:** `--aq-spring` (CSS, desenhada com `linear()`) nas entradas de diálogos, gavetas e painéis, e [`lib/motion.ts`](../src/lib/motion.ts) com `SPRING` (motion), `SPRING_FLICK` (um pouco de quique, só depois de um gesto com impulso) e `SORT_TRANSITION`/`DROP_ANIMATION` para as listas do dnd-kit (abas de fichas, Organizar o combate, ordem do combate, soltar NPC).
+- **Impulso:** `project(velocidade)` calcula onde um gesto solto pararia. Dispensar aviso e toast e fechar a janela no celular ([`ui/sheet-drag.ts`](../src/components/ui/sheet-drag.ts)) decidem por ele, não só pela distância. A janela no celular resiste ao ser puxada para cima (`rubberband`), volta com a mola continuando de onde está, e o toast sai para o lado em que foi jogado.
+- **Material:** a barra do topo é vidro (desfoque e saturação) com uma borda clara em cima; a linha e a sombra de baixo só aparecem com a página rolada (`data-scrolled`). Com "reduzir transparência" ou "mais contraste" do sistema, fica sólida.
+- **Tipografia:** `h1`, `h2` e `h3` dentro de `.tw` ganham espaçamento entre letras negativo e entrelinha curta (com `:where`, qualquer classe do componente vence).
+- **Som, vibração e imagem juntos:** a vibração do resultado só acontece em crítico ou falha crítica, no mesmo instante do som; "sua vez" toca o aviso junto com a vibração.
+- Os efeitos em laço já respeitam "Animações suaves" e "reduzir movimento". No CSS global de "reduzir movimento", `animation-iteration-count: 1` evita que um laço de 0,01 ms pisque sem parar.
+
 Para as animações não se sobreporem:
 
 - Um card reposiciona com **um só** `layout`: o do `motion.div` da lista. `CharacterCard` e `NpcCard` não têm o seu.

@@ -20,7 +20,8 @@ export default function RollVerdict({ crit, fumble, live = true, feel = true, cl
   useEffect(() => {
     if (live && feel && (crit || fumble)) playSfx(crit ? "crit" : "fumble");
     if (!live || motionLevel() === "off") return;
-    if (feel) navigator.vibrate?.(crit ? [40, 50, 90] : 260);
+    // Vibra no mesmo instante do som e só no que importa: crítico ou falha crítica.
+    if (feel && (crit || fumble)) navigator.vibrate?.(crit ? [40, 50, 90] : 260);
     if (fumble && motionLevel() === "full") {
       ref.current
         ?.closest('[data-slot="dialog-content"]')

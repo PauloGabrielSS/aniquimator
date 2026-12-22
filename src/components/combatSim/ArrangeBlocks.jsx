@@ -1,4 +1,5 @@
 import React from "react";
+import { SORT_TRANSITION } from "@/lib/motion";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -44,7 +45,7 @@ export default function ArrangeBlocks({ items, arranging, onOrder, horizontal, c
 }
 
 function Block({ item }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, transition: SORT_TRANSITION });
   return (
     <div
       ref={setNodeRef}

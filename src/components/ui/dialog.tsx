@@ -75,7 +75,7 @@ function DialogContent({
         {...handlers}
         // Centralizada por margem, não por translate -50%: meio pixel ou will-change fixo borram o texto.
         className={cn(
-          "fixed inset-0 z-[1200] m-auto grid h-fit w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg data-[state=open]:animate-[aq-pop-in_180ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-[aq-pop-out_120ms_ease-in] outline-none sm:max-w-lg",
+          "fixed inset-0 z-[1200] m-auto grid h-fit w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg data-[state=open]:animate-[aq-pop-in_var(--aq-spring-time)_var(--aq-spring)] data-[state=closed]:animate-[aq-pop-out_120ms_ease-in] outline-none sm:max-w-lg",
           className,
           bottomSheet &&
             "max-sm:top-auto max-sm:bottom-[var(--kb,0px)] max-sm:m-0 max-sm:max-h-[min(90dvh,calc(100dvh-var(--kb,0px)-1rem))] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0",
