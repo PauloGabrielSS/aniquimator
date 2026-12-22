@@ -1,11 +1,12 @@
 // Aniquimator para Windows: abre o site num app próprio, com atualização
 // automática, Discord Rich Presence e login pelo navegador.
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, net, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeImage, net, screen, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createPresence } = require("./discord.cjs");
 const { createLogin, linkFromArgs } = require("./login.cjs");
 const { contextItems } = require("./menu.cjs");
+const { cleanNotice, cleanRoute, badgeImage } = require("./notify.cjs");
 
 const SITE = (!app.isPackaged && process.env.ANIQ_SITE) || "https://aniquimator.onrender.com";
 const ORIGIN = new URL(SITE).origin;
@@ -21,7 +22,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) app.exit(0);
 /* ---------- Preferências (um JSON na pasta de dados do app) ---------- */
 
 const FILE = () => path.join(app.getPath("userData"), "preferencias.json");
-const DEFAULTS = { discord: true, discordName: true, bounds: null, maximized: false, readyVersion: null };
+const DEFAULTS = { discord: true, discordName: true, discordInvite: false, notify: true, flash: true, bounds: null, maximized: false, readyVersion: null, miniBounds: null, miniPinned: true };
 let prefs = { ...DEFAULTS };
 function loadPrefs() {
   try {
@@ -48,7 +49,8 @@ const discord = createPresence({ site: SITE, onState: () => publish() });
 
 const snapshot = () => ({
   version: app.getVersion(),
-  settings: { discord: prefs.discord, discordName: prefs.discordName },
+  settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash },
+  mini: !!(mini && !mini.isDestroyed()),
   discord: discord.state,
   update,
 });
@@ -111,9 +113,8 @@ async function loadDiscordId() {
 
 /* ---------- Janela ---------- */
 
-function savedBounds() {
-  const b = prefs.bounds;
-  if (!b) return { width: 1280, height: 820 };
+function savedBounds(b = prefs.bounds, size = { width: 1280, height: 820 }) {
+  if (!b) return size;
   const visible = screen.getAllDisplays().some(({ workArea: a }) => b.x < a.x + a.width - 80 && b.x + b.width > a.x + 80 && b.y >= a.y - 10 && b.y < a.y + a.height - 80);
   return visible ? b : { width: b.width, height: b.height };
 }
@@ -191,9 +192,11 @@ function createWindow() {
   win.once("ready-to-show", reveal);
   setTimeout(reveal, 20000); // o site não desenhou nada a tempo: mostra o que houver
   win.on("close", () => savePrefs({ maximized: win.isMaximized(), bounds: win.getNormalBounds() }));
+  win.on("focus", () => win?.flashFrame(false));
   win.on("closed", () => {
     win = null;
     closeSplash();
+    if (mini && !mini.isDestroyed()) mini.close(); // a mini-janela não fica sozinha
   });
 
   wc.setWindowOpenHandler(({ url }) => {
@@ -266,6 +269,96 @@ function handleLink(link) {
   if (done) toSite("login:code", done);
 }
 
+/* ---------- Mini-janela: um painel pequeno que fica por cima das outras ---------- */
+
+let mini = null;
+function openMini() {
+  if (mini && !mini.isDestroyed()) {
+    if (mini.isMinimized()) mini.restore();
+    mini.show();
+    mini.focus();
+    return;
+  }
+  mini = new BrowserWindow({
+    ...savedBounds(prefs.miniBounds, { width: 320, height: 480 }),
+    minWidth: 240,
+    minHeight: 220,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: prefs.miniPinned,
+    show: false,
+    title: "Aniquimator · mini",
+    icon: path.join(__dirname, "icon.png"),
+    backgroundColor: "#eff1ee",
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+  });
+  // "floating" fica acima das janelas comuns, mas abaixo de menus e avisos do sistema.
+  if (prefs.miniPinned) mini.setAlwaysOnTop(true, "floating");
+  const wc = mini.webContents;
+  // Mesmas regras da janela principal: só o site navega dentro dela.
+  wc.setWindowOpenHandler(({ url }) => {
+    openOutside(url);
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (e, url) => {
+    if (!isSite(url)) {
+      e.preventDefault();
+      openOutside(url);
+    }
+  });
+  wc.on("will-attach-webview", (e) => e.preventDefault());
+  mini.once("ready-to-show", () => mini?.show());
+  mini.on("close", () => savePrefs({ miniBounds: mini.getNormalBounds() }));
+  mini.on("closed", () => {
+    mini = null;
+    publish();
+  });
+  mini.loadURL(`${SITE}/#/mini`).catch(() => {});
+  publish();
+}
+
+/* ---------- Avisos do Windows ---------- */
+
+const notices = new Set(); // segura a referência até fechar (senão o aviso some antes do clique)
+const appIcon = () => nativeImage.createFromPath(path.join(__dirname, "icon.png"));
+async function pictureOf(url) {
+  if (!url) return appIcon();
+  try {
+    const res = await net.fetch(url, { credentials: "omit", signal: AbortSignal.timeout(4000) });
+    const type = res.headers.get("content-type") || "";
+    if (!res.ok || !type.startsWith("image/") || Number(res.headers.get("content-length") || 0) > 1_000_000) return appIcon();
+    const buf = Buffer.from(await res.arrayBuffer());
+    const img = buf.length <= 1_000_000 ? nativeImage.createFromBuffer(buf) : null;
+    return img && !img.isEmpty() ? img.resize({ width: 96, height: 96, quality: "good" }) : appIcon();
+  } catch {
+    return appIcon();
+  }
+}
+/** Só avisa com a janela principal fora da frente: à vista, o aviso do site basta. */
+async function notify(raw) {
+  const n = cleanNotice(raw);
+  if (!n || !win || (win.isFocused() && !win.isMinimized())) return false;
+  if (n.flash) flash();
+  if (!prefs.notify || !Notification.isSupported()) return false;
+  const note = new Notification({ title: n.title, body: n.body, icon: await pictureOf(n.picture) });
+  notices.add(note);
+  const drop = () => notices.delete(note);
+  note.on("close", drop);
+  note.on("failed", drop);
+  note.on("click", () => {
+    drop();
+    focusWindow();
+    toSite("notify:click", n.key);
+  });
+  note.show();
+  return true;
+}
+/** Ícone piscando na barra de tarefas até a pessoa voltar para a janela. */
+function flash() {
+  if (prefs.flash && win && !win.isFocused()) win.flashFrame(true);
+}
+
 /* ---------- Mensagens vindas do site ---------- */
 
 const trusted = (e) => e.senderFrame && e.senderFrame === e.sender.mainFrame && isSite(e.senderFrame.url);
@@ -276,18 +369,38 @@ handle("login:start", () => shell.openExternal(login.start()));
 handle("state:get", () => snapshot());
 handle("settings:set", (patch) => {
   const next = {};
-  for (const k of ["discord", "discordName"]) if (typeof patch?.[k] === "boolean") next[k] = patch[k];
+  for (const k of ["discord", "discordName", "discordInvite", "notify", "flash"]) if (typeof patch?.[k] === "boolean") next[k] = patch[k];
   savePrefs(next);
   if ("discord" in next) discord.configure({ enabled: next.discord });
   publish();
   return snapshot();
+});
+handle("notify", (n) => notify(n));
+handle("attention", () => flash());
+handle("badge", (b) => {
+  if (!win || process.platform !== "win32") return;
+  const count = Math.max(0, Math.min(999, Number(b?.count) || 0));
+  const img = count ? badgeImage(b?.image) : null;
+  win.setOverlayIcon(img ? nativeImage.createFromDataURL(img) : null, count ? `${count} não lidas` : "");
+});
+handle("mini:open", () => openMini());
+handle("mini:pin", (on) => {
+  savePrefs({ miniPinned: !!on });
+  if (mini && !mini.isDestroyed()) mini.setAlwaysOnTop(!!on, "floating");
+  return !!on;
+});
+handle("mini:pinned", () => prefs.miniPinned);
+handle("show", (route) => {
+  const r = cleanRoute(route);
+  focusWindow();
+  if (r) toSite("navigate", r);
 });
 handle("update:check", () => updater?.checkForUpdates().then(() => null, () => null));
 handle("update:install", () => {
   if (update.status === "ready") updater.quitAndInstall(true, true);
 });
 ipcMain.on("discord:activity", (e, a) => {
-  if (trusted(e)) discord.setActivity(a && typeof a === "object" ? { details: String(a.details || ""), state: String(a.state || ""), image: String(a.image || ""), imageText: String(a.imageText || "") } : null);
+  if (trusted(e)) discord.setActivity(a && typeof a === "object" ? { details: String(a.details || ""), state: String(a.state || ""), image: String(a.image || ""), imageText: String(a.imageText || ""), since: Number(a.since) || 0, party: Array.isArray(a.party) ? a.party.slice(0, 2).map(Number) : null, partyId: String(a.partyId || ""), invite: prefs.discordInvite ? String(a.invite || "") : "" } : null);
 });
 
 /* ---------- Início ---------- */

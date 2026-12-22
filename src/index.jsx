@@ -51,6 +51,7 @@ import { startPrefsSync } from "./local-db/prefsSync";
 startPrefsSync();
 import { LocalUploadPrompt } from "./components/shell/AccountMode";
 import { desktop } from "./lib/desktop";
+import { IS_MINI } from "./lib/desktopNotify";
 import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 import { startOffline } from "./pwa/offline";
@@ -106,6 +107,7 @@ const BattlePage = React.lazy(() => import("./routes/battle/BattlePage"));
 const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
 const DownloadPage = React.lazy(() => import("./routes/desktop/Download"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
+const Mini = React.lazy(() => import("./routes/desktop/Mini"));
 
 
 const App = () => {
@@ -129,6 +131,12 @@ const App = () => {
         <ThemeScene />
         <TooltipProvider delayDuration={300}>
         <LoginGate>
+        {IS_MINI ? (
+          // Mini-janela do app: só o painel, sem avisos nem Discord (a janela principal cuida deles).
+          <HashRouter>
+            <Suspense fallback={null}><Mini /></Suspense>
+          </HashRouter>
+        ) : (
         <HashRouter>
           <LocalUploadPrompt />
           {desktop && <DesktopActivity />}
@@ -306,9 +314,10 @@ const App = () => {
             </Routes>
           </ErrorBoundary>
         </HashRouter>
+        )}
         </LoginGate>
-        <OfflineNotice />
-        <SpotifyPlayer />
+        {!IS_MINI && <OfflineNotice />}
+        {!IS_MINI && <SpotifyPlayer />}
         <Toaster />
         <ConfirmHost />
         <Shortcuts />
@@ -327,7 +336,7 @@ const Root = () => (
 );
 
 upgradeLegacyUrl();
-startAutoBackup();
+if (!IS_MINI) startAutoBackup();
 startOffline();
 watchVersion();
 const root = document.getElementById("root");

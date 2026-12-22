@@ -1,4 +1,6 @@
 import * as React from "react";
+import { hasOsNotice } from "@/lib/desktopNotify";
+import { useDesktopState } from "@/lib/useDesktopState";
 import { Bell, Accessibility, FileText, MonitorCog, Palette } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -71,6 +73,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
   const [tab, setTab] = React.useState<Tab>("look");
   const popups = useAlertsOn();
   const system = useSystemNotifyOn();
+  const [desk, setDesk] = useDesktopState();
   const textSize = useTextSize();
   const [compact, setCompact] = useLocalFlag("aniq.compactSheet", "1", false);
   const [guide, setGuide] = React.useState<boolean>(guideWanted);
@@ -111,6 +114,11 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
               <Row title="Avisos na tela" hint="Mensagens novas, ofertas, combate e outros avisos da mesa aparecem num cartão no canto.">
                 <Switch checked={popups} onCheckedChange={setAlertsOn} aria-label="Avisos na tela" />
               </Row>
+              {hasOsNotice ? (
+                <Row title="Notificações do Windows" hint="Com o app atrás de outras janelas ou minimizado, os avisos chegam como notificação do Windows. Mais opções em Configurações do aplicativo.">
+                  <Switch checked={desk?.settings.notify !== false} disabled={!popups || !desk} onCheckedChange={(v) => desktop?.setSettings({ notify: v }).then((n) => n && setDesk(n))} aria-label="Notificações do Windows" />
+                </Row>
+              ) : (
               <Row
                 title="Notificações do sistema"
                 hint={systemNotifyBlocked() ? "O navegador bloqueou as notificações deste site. Libere nas configurações dele e volte aqui." : "Com o site em segundo plano, os mesmos avisos chegam como notificação do computador ou do celular."}
@@ -122,6 +130,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                   aria-label="Notificações do sistema"
                 />
               </Row>
+              )}
               <A11ySwitch k="stickyAlerts" title="Avisos ficam na tela" hint="Os avisos e mensagens curtas só saem quando você fecha (no ×), em vez de sumirem sozinhos." />
               <SoundSwitch />
             </div>

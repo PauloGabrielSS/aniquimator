@@ -10,6 +10,7 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | [`src/menu.cjs`](../desktop/src/menu.cjs) | Menu do botão direito: texto, link, imagem, voltar, avançar, recarregar (também F5 e Ctrl+R), zoom e tela cheia. Onde o site tem menu próprio, vale o do site |
 | [`src/preload.cjs`](../desktop/src/preload.cjs) | Ponte mínima exposta ao site como `window.aniqDesktop` |
 | [`src/login.cjs`](../desktop/src/login.cjs) | Login pelo navegador (segredo + desafio, link de volta) |
+| [`src/notify.cjs`](../desktop/src/notify.cjs) | Confere o que o site manda para os avisos do Windows, o contador no ícone e a navegação (`cleanNotice`, `cleanRoute`, `badgeImage`) |
 | [`src/discord.cjs`](../desktop/src/discord.cjs) | Discord Rich Presence pelo canal local do Discord (named pipe), sem dependências |
 | [`src/offline.html`](../desktop/src/offline.html) | Página mostrada quando o site não carrega; tenta de novo a cada 15 s |
 | [`src/splash.html`](../desktop/src/splash.html) | Tela de espera: janela sem moldura e transparente com o emblema no meio da tela, aberta junto com o app. Fecha quando a janela principal aparece (`ready-to-show`, ou 20 s no máximo). Não roda JavaScript. A abertura animada do site (`index.html`) continua a partir dela e, no app, aparece sempre que o app abre ou a página recarrega |
@@ -36,6 +37,13 @@ App Electron que abre o site publicado numa janela própria. **O conteúdo é se
 | `setSettings(patch)` | `discord` e `discordName` (mostrar ou não nomes no Discord) |
 | `setActivity(a)` | Atividade do Discord: `{ details, state, image, imageText }` |
 | `checkUpdate()` / `installUpdate()` | Procura atualização / instala a já baixada (fecha e reabre) |
+| `notify(n)` / `onNotifyClick(fn)` | Aviso do Windows `{ key, title, body, picture, flash }`; o clique traz a janela e devolve a `key` (1.0.5) |
+| `attention()` | Pisca o ícone na barra de tarefas (1.0.5) |
+| `setBadge(count, png)` | Contador no ícone; o site desenha a bolinha num canvas e manda o PNG (1.0.5) |
+| `openMini()` / `setMiniPinned(on)` / `miniPinned()` | Mini-janela e "fixar por cima" (1.0.5) |
+| `show(route)` / `onNavigate(fn)` | Traz a janela principal e abre a rota no site (mini-janela, clique no aviso) (1.0.5) |
+
+Os membros marcados com 1.0.5 não existem em apps mais velhos: o site sempre confere antes de usar (`desktop?.notify`). Em `setActivity`, a 1.0.5 também aceita `since`, `party`, `partyId` e `invite`.
 
 No site, `src/lib/desktop.ts` tipa essa ponte e `src/lib/useDesktopState.ts` a transforma em hook.
 
@@ -47,7 +55,19 @@ O YouTube não usa Widevine: o player dele toca dentro do app, como no navegador
 
 ## Preferências
 
-`preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, tamanho e posição da janela, `maximized` e `readyVersion` (versão já baixada à espera de instalação).
+`preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, `discordInvite`, `notify`, `flash`, tamanho e posição da janela, `maximized`, `readyVersion` (versão já baixada à espera de instalação), `miniBounds` e `miniPinned`.
+
+## Avisos do Windows, ícone piscando e contador
+
+- O site chama `osNotify` ([`src/lib/desktopNotify.ts`](../src/lib/desktopNotify.ts)). Todo `popAlert` passa por ele (chat, ofertas, relógios, lojas, pedidos ao mestre). Também avisam: sua vez no combate e golpe do mestre para aceitar ([`BattleInbox.jsx`](../src/components/battle/BattleInbox.jsx)), combate aberto ([`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx)) e teste pedido ([`TableLive.tsx`](../src/components/table/TableLive.tsx)).
+- O app só mostra o aviso quando a janela principal não está na frente ou está minimizada. A foto vem só de `https`, com 4 s e 1 MB de limite. Sem foto, vai o ícone do app.
+- `flash: true` (sua vez, teste pedido, golpe para aceitar, combate aberto, pedidos ao mestre) pisca o ícone até a janela voltar ao foco.
+- O contador é o mesmo do sino: conversas com mensagem nova (`UnreadBadge` em [`DesktopActivity.tsx`](../src/components/shell/DesktopActivity.tsx)).
+- Configurações do aplicativo: "Notificações do Windows" e "Piscar o ícone". No app, a opção "Notificações do sistema" do navegador vira a do Windows.
+
+## Mini-janela
+
+Janela pequena (`openMini`) que abre o site em `/#/mini` ([`src/routes/desktop/Mini.tsx`](../src/routes/desktop/Mini.tsx)), fixada por cima das outras (`setAlwaysOnTop(…, "floating")`, desligável no alfinete). Mostra um personagem seu (PV, PM, PI, crise e condições, da ficha) e a ordem do combate aberto numa mesa dele, ou o combate de uma mesa que você mestra. Só mostra: "Abrir na janela principal" leva à ficha ou à mesa. Na rota `/mini`, o site monta só o painel (sem avisos, Discord, backup automático nem player): quem avisa é a janela principal. Fecha junto com a janela principal. Abre pelo botão no topo do site ou em Configurações do aplicativo.
 
 ## Atualização automática
 
@@ -62,6 +82,8 @@ O YouTube não usa Widevine: o player dele toca dentro do app, como no navegador
 - O Application ID **não fica no app**: vem de [`public/desktop.json`](../public/desktop.json) do site (`discordClientId`). Trocar o ID não exige versão nova.
 - Fala direto com o Discord pelo pipe `discord-ipc-N`, com o protocolo de quadros (operação + tamanho + JSON). Se o Discord estiver fechado, tenta de novo a cada 20 s. Respeita um intervalo mínimo de 4 s entre atualizações.
 - O site decide o texto ([`src/libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a imagem: a foto do personagem aberto ou a imagem da mesa aberta, se a pessoa mostra nomes; nunca a de um NPC.
+- Na página de uma mesa, no combate dela ou conduzindo o combate: "Rodada N" no texto, tempo desde que entrou nessa mesa (`since`) e quantos estão online (`party`, com o tamanho da mesa).
+- Botão "Pedir para entrar na mesa": só com "Botão para pedir entrada na mesa" ligado (desligado por padrão), para quem mestra, e se a mesa pede senha ou autorização. O app só aceita link `…/#/join/` do próprio site.
 
 ## Login
 

@@ -37,6 +37,7 @@ function MasterRequests({ groupId, encounterId, group }: { groupId: string; enco
       tone: "combat",
       title: waiting.length > 1 ? `${waiting.length} pedidos esperando você` : `${last.name} espera você`,
       text: `${waiting.length > 1 ? `${last.name}: ` : ""}${last.title}${group ? ` · ${group.name}` : ""}`,
+      flash: true,
       open: () => navigate(`/combat-sim/${encounterId}`),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

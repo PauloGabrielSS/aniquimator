@@ -1,6 +1,6 @@
 import * as React from "react";
 import DiscordIcon from "@/components/shell/DiscordIcon";
-import { RefreshCw } from "lucide-react";
+import { Bell, PictureInPicture2, RefreshCw, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -31,7 +31,7 @@ function Row({ icon, title, hint, checked, disabled, onChange }: { icon?: React.
 /** Configurações que só existem no app de computador. */
 export default function DesktopSettings({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [s, setState] = useDesktopState();
-  const set = (patch: { discord?: boolean; discordName?: boolean }) => desktop?.setSettings(patch).then((n) => n && setState(n));
+  const set = (patch: Partial<NonNullable<typeof s>["settings"]>) => desktop?.setSettings(patch).then((n) => n && setState(n));
   const u = s?.update;
   const updateText =
     u?.status === "ready" ? `A versão ${u.version} está pronta e entra quando você fechar o app.`
@@ -51,6 +51,23 @@ export default function DesktopSettings({ open, onOpenChange }: { open: boolean;
           <div className="space-y-2">
             <Row icon={<DiscordIcon className="mt-0.5 size-5" />} title="Mostrar no Discord" hint={DISCORD[s.discord] || DISCORD.waiting} checked={s.settings.discord} onChange={(v) => set({ discord: v })} />
             <Row title="Mostrar o nome e a foto do personagem" hint="Ex.: “Na ficha de Kaito”, com o retrato dele. NPCs nunca aparecem." checked={s.settings.discordName} disabled={!s.settings.discord} onChange={(v) => set({ discordName: v })} />
+            {desktop?.notify ? (
+              <>
+                <Row title="Botão para pedir entrada na mesa" hint="Quando você mestra uma mesa com senha ou com a sua autorização, o seu perfil no Discord ganha um botão para pedir para entrar. A senha ou a sua aprovação continuam valendo." checked={!!s.settings.discordInvite} disabled={!s.settings.discord} onChange={(v) => set({ discordInvite: v })} />
+                <Row icon={<Bell className="mt-0.5 size-5" />} title="Notificações do Windows" hint="Sua vez no combate, mensagens, testes pedidos e outros avisos da mesa, quando o app está atrás de outras janelas ou minimizado." checked={s.settings.notify !== false} onChange={(v) => set({ notify: v })} />
+                <Row icon={<Zap className="mt-0.5 size-5" />} title="Piscar o ícone na barra de tarefas" hint="Na sua vez, quando o mestre pede um teste ou manda algo para você aceitar." checked={s.settings.flash !== false} onChange={(v) => set({ flash: v })} />
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+                  <PictureInPicture2 className="size-5 shrink-0" />
+                  <span className="min-w-40 flex-1">
+                    <span className="block text-sm font-semibold">Mini-janela</span>
+                    <span className="block text-xs text-muted-foreground">PV, PM, PI, condições e a ordem do combate numa janela pequena que fica por cima das outras.</span>
+                  </span>
+                  <Button size="sm" variant="outline" onClick={() => desktop?.openMini?.()}>Abrir</Button>
+                </div>
+              </>
+            ) : (
+              <p className="m-0 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">Notificações do Windows, ícone piscando e mini-janela chegam com a próxima versão do app.</p>
+            )}
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="min-w-40 flex-1" role="status">
                 <span className="block text-sm font-semibold">Versão {s.version}</span>

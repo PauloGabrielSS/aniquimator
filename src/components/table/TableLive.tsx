@@ -1,4 +1,5 @@
 import * as React from "react";
+import { osNotify } from "@/lib/desktopNotify";
 import { CalendarClock, Clock3, Dices, PanelsTopLeft, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -66,7 +67,10 @@ export default function TableLive() {
         }
         return;
       }
-      if (t.call?.targets.some((c: any) => c.uid === user?.uid && !t.call.rolls[c.id]) && firstTime(`call:${t.call.id}`)) openTable({ groupId: g.id });
+      if (t.call?.targets.some((c: any) => c.uid === user?.uid && !t.call.rolls[c.id]) && firstTime(`call:${t.call.id}`)) {
+        openTable({ groupId: g.id });
+        osNotify({ key: `call:${g.id}`, title: "O mestre pediu um teste", body: `${t.call.text || "Role agora"} · ${g.name}`, flash: true, open: () => openTable({ groupId: g.id }) });
+      }
       if (t.next && t.next.at > Date.now() && !t.next.rsvp[user?.uid || ""] && firstTime(`next:${g.id}:${t.next.at}`)) {
         popAlert({ key: `next:${g.id}`, icon: CalendarClock, title: whenText(t.next.at), text: `Próxima sessão de ${g.name}. Você vai?`, open: () => goTo(`/groups/${g.id}`) });
       }

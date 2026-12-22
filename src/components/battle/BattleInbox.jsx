@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { osNotify } from "@/lib/desktopNotify";
 import { ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
@@ -106,7 +107,20 @@ function Watcher({ groupId }) {
     told.current = myTurn;
     setNotice(myTurn);
     navigator.vibrate?.(200);
+    osNotify({ key: `turn:${groupId}`, title: "É a sua vez no combate!", body: battle?.title || "", flash: true, open: () => (setNotice(""), navigate(`/battle/${groupId}`)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
+  // Golpe, cura ou condição do mestre esperando você aceitar.
+  const hitsTold = useRef(new Set());
+  useEffect(() => {
+    hits.filter((h) => !hitsTold.current.has(h.id)).forEach((h) => {
+      hitsTold.current.add(h.id);
+      const what = { damage: `${h.amount} de dano`, heal: `${h.amount} PV de cura`, mploss: `${h.amount} PM a menos`, mpgain: `${h.amount} PM a mais` }[h.mode];
+      const conds = (h.conds || []).map(statusName).join(", ");
+      osNotify({ key: `hit:${h.id}`, title: `${h.from || "O mestre"} mandou algo para você aceitar`, body: [h.amount ? what : "", conds].filter(Boolean).join(" · "), flash: true, open: () => navigate(`/battle/${groupId}`) });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hits.map((h) => h.id).join()]);
   const here = pathname.startsWith("/battle/") || pathname.startsWith("/combat-sim/");
   if (hits.length) return <Hit key={hits[0].id} hit={hits[0]} groupId={groupId} queue={hits.length} />;
   if (notice && !here)

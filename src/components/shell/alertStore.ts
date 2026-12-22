@@ -1,5 +1,6 @@
 import * as React from "react";
 import { a11y } from "@/lib/a11y";
+import { osNotify } from "@/lib/desktopNotify";
 
 /** Aviso em pop-up: some sozinho; tocar abre o assunto. A mesma `key` troca o aviso anterior. */
 export interface Alert {
@@ -11,6 +12,8 @@ export interface Alert {
   text?: string;
   open?: () => void;
   ms?: number;
+  /** No app para Windows: também pisca o ícone (pedido para você). */
+  flash?: boolean;
 }
 interface Live extends Alert {
   /** Muda a cada aparição: recomeça a contagem. */
@@ -119,6 +122,8 @@ export async function setSystemNotifyOn(next: boolean) {
 }
 export const systemNotifyBlocked = () => canNotify() && Notification.permission === "denied";
 function systemNotify(alert: Alert) {
+  // No app, o aviso é do Windows e só aparece com a janela fora da frente.
+  if (osNotify({ key: alert.key, title: alert.title, body: alert.text, picture: alert.picture, flash: alert.flash, open: alert.open })) return;
   if (!sys || !canNotify() || Notification.permission !== "granted" || !document.hidden) return;
   try {
     const n = new Notification(alert.title, { body: alert.text || "", icon: alert.picture || "/logo192.png", tag: alert.key });

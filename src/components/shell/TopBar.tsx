@@ -1,10 +1,12 @@
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
-import { ArrowLeft, ChevronDown, Menu, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, Menu, PictureInPicture2, Search } from "lucide-react";
+import { desktop } from "@/lib/desktop";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GUEST } from "@local-db/config";
+import { GROUPS_AVAILABLE } from "@local-db/groups";
 import ThemePanel from "./ThemePanel";
 import NotificationBell from "./NotificationBell";
 import { TableButton } from "@/components/table/TableLive";
@@ -121,6 +123,16 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
           <GuestBadge />
           {/* No celular com abas e o botão da mesa, a aparência fica nas outras páginas. */}
           <span className={cn("contents", extra && "max-[480px]:group-has-[[data-table-button]]/bar:hidden")}><ThemePanel /></span>
+          {desktop?.openMini && GROUPS_AVAILABLE && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Mini-janela por cima das outras" onClick={() => desktop?.openMini?.()}>
+                  <PictureInPicture2 className="size-[18px]" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Mini-janela: PV, condições e combate por cima das outras janelas</TooltipContent>
+            </Tooltip>
+          )}
           <TableButton />
           <NotificationBell />
           <AccountMenu />

@@ -110,3 +110,31 @@ test("menu do botão direito", () => {
   assert.ok(!labels({ linkURL: "javascript:alert(1)" }).includes("Abrir link no navegador"));
   assert.ok(!labels({}, { online: false }).includes("Copiar link desta página"));
 });
+
+const { cleanNotice, cleanRoute, badgeImage } = require("../src/notify.cjs");
+
+test("Discord: tempo da mesa, quantos estão nela e convite só do site", () => {
+  const now = Date.now();
+  const a = buildActivity({ details: "Na mesa", since: now - 1000, party: [2, 5], partyId: "g1", invite: "https://s/#/join/ABCD" }, { startedAt: 5, site: "https://s" });
+  assert.equal(a.timestamps.start, now - 1000);
+  assert.deepEqual(a.party, { id: "g1", size: [2, 5] });
+  assert.deepEqual(a.buttons.map((b) => b.url), ["https://s/#/join/ABCD", "https://s"]);
+  assert.ok(a.buttons.every((b) => b.label.length <= 32));
+  const b = buildActivity({ details: "x", since: now - 3 * 86400000, party: [6, 5], invite: "https://mal/#/join/A" }, { startedAt: 5, site: "https://s" });
+  assert.equal(b.timestamps.start, 5);
+  assert.equal(b.party, undefined);
+  assert.equal(b.buttons.length, 1);
+});
+
+test("avisos do Windows: texto curto, foto só https e rota só do site", () => {
+  assert.equal(cleanNotice({ title: "  " }), null);
+  const n = cleanNotice({ key: "turn:g", title: "É a sua vez!", body: "x".repeat(400), picture: "javascript:1", flash: "sim" });
+  assert.equal(n.body.length, 240);
+  assert.equal(n.picture, "");
+  assert.equal(n.flash, false);
+  assert.equal(cleanNotice({ title: "a", picture: "https://a/b.png" }).picture, "https://a/b.png");
+  assert.equal(cleanRoute("/battle/abc"), "/battle/abc");
+  for (const bad of ["https://mal", "//mal", "javascript:1", "/a b", 5]) assert.equal(cleanRoute(bad), "");
+  assert.ok(badgeImage("data:image/png;base64,AAAA"));
+  assert.equal(badgeImage("data:image/svg+xml;base64,AAAA"), null);
+});

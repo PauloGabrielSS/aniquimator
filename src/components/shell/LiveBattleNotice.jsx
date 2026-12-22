@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLiveBattles } from "@local-db/battles";
+import { osNotify } from "@/lib/desktopNotify";
 
 const KEY = "aniq.battleSeen";
 const seenBefore = () => {
@@ -37,6 +38,12 @@ export default function LiveBattleNotice() {
     if (inside) hide(inside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inside && id(inside)]);
+  // No app: aviso do Windows e ícone piscando, se a janela estiver atrás de outras.
+  const bKey = b ? id(b) : "";
+  useEffect(() => {
+    if (b) osNotify({ key: `battle:${b.groupId}`, title: "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(`/battle/${b.groupId}`)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bKey]);
   if (!b) return null;
   return (
     <div role="status" data-slot="battle-notice" className="tw aq-above-dock fixed left-1/2 z-[1200] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/40 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">

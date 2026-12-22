@@ -254,6 +254,8 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 
 - [`DesktopActivity.tsx`](../src/components/shell/DesktopActivity.tsx) manda ao Discord a página atual (texto em [`libs/desktopActivity.js`](../src/libs/desktopActivity.js)) e a foto do personagem (`/api/photo/:ficha`). Fotos de NPC nunca vão, para não estragar surpresas do mestre;
 - [`DesktopSettings.tsx`](../src/components/shell/DesktopSettings.tsx) mostra as configurações do app e o estado da atualização;
+- [`lib/desktopNotify.ts`](../src/lib/desktopNotify.ts) leva os avisos para o Windows (`osNotify`), pisca o ícone e põe o contador de não lidas (a partir da versão 1.0.5 do app);
+- a rota `/mini` ([`routes/desktop/Mini.tsx`](../src/routes/desktop/Mini.tsx)) é a mini-janela: `index.jsx` monta só ela, sem os avisos e o resto do shell (`IS_MINI`);
 - o login com Google é feito pelo navegador.
 
 Veja [App para Windows](desktop.md).

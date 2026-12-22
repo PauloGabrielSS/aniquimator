@@ -52,16 +52,33 @@ function photo(url) {
   return typeof url === "string" && url.length <= 256 && /^https:\/\/[^\s"'<>]+$/.test(url) ? url : null;
 }
 
-function buildActivity({ details, state, image, imageText }, { startedAt, site }) {
+/** [quantos, de quantos] da mesa, ou null. */
+function partySize(p) {
+  if (!Array.isArray(p) || p.length !== 2) return null;
+  const [cur, max] = p.map((n) => Math.floor(Number(n)));
+  return cur >= 1 && max >= cur && max <= 99 ? [cur, max] : null;
+}
+
+/** Convite: só o link de entrar numa mesa deste site. */
+function inviteUrl(url, site) {
+  return typeof url === "string" && url.length <= 256 && url.startsWith(`${site}/#/join/`) && /^[^\s"'<>]+$/.test(url) ? url : null;
+}
+
+function buildActivity({ details, state, image, imageText, since, party, partyId, invite }, { startedAt, site }) {
   const logo = `${site}/logo512.png`;
   const face = photo(image);
+  // Começo da mesa ou do combate atual; sem isso, desde que o app abriu.
+  const start = Number(since) > Date.now() - 86400000 && Number(since) <= Date.now() + 60000 ? Number(since) : startedAt;
+  const size = partySize(party);
+  const join = inviteUrl(invite, site);
   return {
     details: clip(details),
     state: clip(state),
-    timestamps: { start: startedAt },
+    timestamps: { start },
+    ...(size && { party: { id: String(partyId || "mesa").slice(0, 64), size } }),
     // Com foto, ela fica grande e a logo vira o selo no canto.
     assets: face ? { large_image: face, large_text: clip(imageText), small_image: logo, small_text: "Aniquimator" } : { large_image: logo, large_text: "Aniquimator" },
-    buttons: [{ label: "Abrir o Aniquimator", url: site }],
+    buttons: join ? [{ label: "Pedir para entrar na mesa", url: join }, { label: "Abrir o Aniquimator", url: site }] : [{ label: "Abrir o Aniquimator", url: site }],
     instance: false,
   };
 }
@@ -183,4 +200,4 @@ function createPresence({ site, startedAt = Date.now(), connect = (p) => net.cre
   };
 }
 
-module.exports = { createPresence, encode, createDecoder, buildActivity, clip, OP };
+module.exports = { createPresence, encode, createDecoder, buildActivity, clip, partySize, inviteUrl, OP };
