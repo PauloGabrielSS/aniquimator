@@ -13,7 +13,7 @@ import qualities from "../../../../routes/equip/weapons/qualities";
 import { accuracyChecks, categories, customizations, range } from "../../../../routes/equip/customWeapons/libs";
 import { DAMAGE_TYPES } from "../../../../libs/damageTypes";
 import { attrShort, normalizeCustom } from "../../../../libs/playerEquipment";
-import { customDefense } from "../../../../libs/customWeaponForm";
+import { customDefense, spellsOf } from "../../../../libs/customWeaponForm";
 import { Markdown } from "../../../shell/MarkdownField";
 import { Big, ModGrid, QualityField, Section, Segmented, Toggle } from "../GearEditor";
 
@@ -260,41 +260,29 @@ const initialState = (item) => ({
   qualityCost: item?.qualityCost || 0,
   selectedQuality: item?.selectedQuality || "",
   hands: Number(item?.hands) === 1 ? 1 : 2,
-  spell: item?.spell || null,
-  secondSpell: item?.secondSpell || null,
+  spells: spellsOf(item, false),
+  secondSpells: spellsOf(item, true),
+  formCost: { amount: Number(item?.formCost?.amount) || 0, kind: item?.formCost?.kind || "mp" },
 });
 
 const cleanSpell = (sp) => (sp ? { ...sp, name: (sp.name || "").trim() || "Feitiço da arma", maxTargets: 1, spellType: "default" } : undefined);
 
+/** Recurso pago para entrar na segunda forma (mesmos nomes em libs/customWeaponForm.js). */
+const FORM_COSTS = [
+  { id: "mp", label: "PM" },
+  { id: "hp", label: "PV" },
+  { id: "ip", label: "PI" },
+  { id: "fabula", label: "Pontos de Fabula" },
+];
+
 const SPELL_ATTRS = ["dexterity", "insight", "might", "will"];
 const EMPTY_SPELL = { name: "", mp: 10, crisisMp: "", isOffensive: false, attr1: "insight", attr2: "will", damage: "", damageType: "", targetDesc: "Uma criatura", maxTargets: 1, duration: "Instantânea", description: "" };
 
-/** Feitiço preso à arma: o mesmo formato dos feitiços comuns (CastPanel lança direto da ficha). */
-function WeaponSpell({ spell, onChange, second }) {
-  const [open, setOpen] = useState(!!spell);
-  const s = spell || EMPTY_SPELL;
+/** Campos de um feitiço da arma (formato dos feitiços comuns: o CastPanel lança direto da ficha). */
+function SpellFields({ s, onChange, onRemove }) {
   const set = (k, v) => onChange({ ...s, [k]: v });
-  const field = "h-9 w-full rounded-md border bg-background px-2 text-sm outline-none focus:border-primary";
   return (
-    <section className="rounded-xl border">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
-        <Sparkles className="size-4 text-primary" /> {second ? "Feitiço da segunda forma" : "Feitiço da arma"}
-        {spell?.name && <span className="min-w-0 truncate text-xs font-normal text-muted-foreground">· {spell.name}</span>}
-        <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="space-y-3 border-t p-3">
-          {!spell ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="m-0 min-w-0 flex-1 text-xs text-muted-foreground">
-                {second ? "Na segunda forma, a arma lança este feitiço no lugar do da forma principal." : "A arma pode lançar um feitiço próprio. Na ficha de combate ele aparece com o botão Lançar, com custo, teste e dano."}
-              </p>
-              <Button size="sm" variant="secondary" onClick={() => onChange({ ...EMPTY_SPELL })}>
-                <Sparkles /> Adicionar feitiço
-              </Button>
-            </div>
-          ) : (
-            <>
+    <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_90px_110px]">
                 <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
                   Nome
@@ -340,11 +328,62 @@ function WeaponSpell({ spell, onChange, second }) {
                 Efeito
                 <Textarea value={s.description || ""} maxLength={1500} onChange={(e) => set("description", e.target.value)} placeholder="O que o feitiço faz" className="min-h-20 text-sm font-normal text-foreground" />
               </label>
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500" onClick={() => onChange(null)}>
-                <Trash2 /> Tirar o feitiço
-              </Button>
-            </>
+      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500" onClick={onRemove}>
+        <Trash2 /> Tirar este feitiço
+      </Button>
+    </div>
+  );
+}
+
+/** Feitiços presos à arma (um ou vários), no mesmo visual dos Modificadores extras. */
+function WeaponSpells({ spells, onChange, second }) {
+  const [open, setOpen] = useState(spells.length > 0);
+  const [editing, setEditing] = useState(spells.length === 1 ? 0 : null);
+  const add = () => {
+    onChange([...spells, { ...EMPTY_SPELL }]);
+    setEditing(spells.length);
+  };
+  return (
+    <section className="rounded-xl border">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
+        <Sparkles className="size-4 text-primary" /> {second ? "Feitiços da segunda forma" : "Feitiços da arma"}
+        {spells.length > 0 && <span className="rounded-full bg-primary/10 px-1.5 text-[11px] font-semibold tabular-nums text-primary">{spells.length}</span>}
+        <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-2 border-t p-3">
+          {spells.length === 0 && (
+            <p className="m-0 text-xs text-muted-foreground">
+              {second ? "Na segunda forma, a arma lança estes feitiços no lugar dos da forma principal." : "A arma pode lançar feitiços próprios, um ou vários. Na ficha de combate cada um aparece com o botão Lançar, com custo, teste e dano."}
+            </p>
           )}
+          {spells.map((sp, i) => (
+            <div key={i} className="rounded-lg border">
+              <button type="button" aria-expanded={editing === i} onClick={() => setEditing(editing === i ? null : i)} className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm">
+                <Sparkles className="size-3.5 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 truncate font-medium">{sp.name || "Feitiço sem nome"}</span>
+                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                  {Number(sp.mp) || 0} PM{sp.isOffensive ? " · ofensivo" : ""}
+                </span>
+                <ChevronDown className={cn("size-4 shrink-0 transition-transform", editing === i && "rotate-180")} />
+              </button>
+              {editing === i && (
+                <div className="border-t p-2.5">
+                  <SpellFields
+                    s={sp}
+                    onChange={(next) => onChange(spells.map((x, k) => (k === i ? next : x)))}
+                    onRemove={() => {
+                      onChange(spells.filter((_, k) => k !== i));
+                      setEditing(null);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+          <Button size="sm" variant="secondary" onClick={add}>
+            <Sparkles /> {spells.length ? "Adicionar outro feitiço" : "Adicionar feitiço"}
+          </Button>
         </div>
       )}
     </section>
@@ -362,9 +401,13 @@ function buildDraft(state, base) {
     quality: state.quality,
     qualityCost: num(state.qualityCost),
     selectedQuality: state.selectedQuality,
-    spell: cleanSpell(state.spell),
-    // Feitiço da segunda forma (arma mutável): vale quando ela está nessa forma.
-    secondSpell: transforming ? cleanSpell(state.secondSpell) : undefined,
+    spells: state.spells.map(cleanSpell),
+    // Feitiços da segunda forma (arma mutável): valem quando ela está nessa forma.
+    secondSpells: transforming ? state.secondSpells.map(cleanSpell) : [],
+    // Custo para entrar na segunda forma (cobrado na ficha ao trocar).
+    formCost: transforming && Number(state.formCost?.amount) > 0 ? { amount: Number(state.formCost.amount), kind: state.formCost.kind || "mp" } : undefined,
+    spell: undefined,
+    secondSpell: undefined,
     cost: 300 + (transforming ? 100 : 0) + num(state.qualityCost),
     hands: state.hands === 1 ? 1 : 2,
     dataType: "weapon",
@@ -403,13 +446,21 @@ function WeaponPage({ state, setState, evolution, t }) {
           </Section>
         </FormFields>
       ) : null}
-      {current === "first" ? (
-        <WeaponSpell key="spell1" spell={state.spell} onChange={(spell) => setState((s) => ({ ...s, spell }))} />
-      ) : (
-        <WeaponSpell key="spell2" second spell={state.secondSpell} onChange={(secondSpell) => setState((s) => ({ ...s, secondSpell }))} />
-      )}
       {current !== "first" && (
         <FormFields key="second" second form={withTransforming(state.second)} setForm={(fn) => setForm("second")((s) => fn(withTransforming(s)))} namePlaceholder={`${state.first.name || "Arma"} (forma 2)`} t={t} />
+      )}
+      {current === "first" ? (
+        <WeaponSpells key="spell1" spells={state.spells} onChange={(spells) => setState((s) => ({ ...s, spells }))} />
+      ) : (
+        <>
+          <Section title="Custo para entrar na segunda forma" hint="Cobrado na ficha ao trocar para esta forma. Zero = sem custo.">
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="number" min={0} value={state.formCost.amount} onChange={(e) => setState((s) => ({ ...s, formCost: { ...s.formCost, amount: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)) } }))} className="h-9 w-24" aria-label="Custo" />
+              <Segmented value={state.formCost.kind} onChange={(kind) => setState((s) => ({ ...s, formCost: { ...s.formCost, kind } }))} options={FORM_COSTS.map((c) => [c.id, c.label])} />
+            </div>
+          </Section>
+          <WeaponSpells key="spell2" second spells={state.secondSpells} onChange={(secondSpells) => setState((s) => ({ ...s, secondSpells }))} />
+        </>
       )}
     </>
   );

@@ -38,7 +38,7 @@ import { playSfx } from "@/lib/sfx";
 import { spendFabula } from "../../../libs/fabula";
 import { askFabula, guard } from "@/components/shell/ConfirmHost";
 import { toast } from "@/components/shell/toast";
-import { evolveCustom, unevolveCustom } from "../../../libs/customWeaponForm";
+import { evolveCustom, FORM_COST_LABEL, formCostOf, payResource, resourceHave, spellsOf, unevolveCustom } from "../../../libs/customWeaponForm";
 
 const plain = (text) =>
   String(text || "")
@@ -130,12 +130,26 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
 
   const swapForm = (weapon) => {
     if (!isEditMode || !weapon.original) return;
-    setPlayer((p) => ({
-      ...p,
-      customWeapons: (p.customWeapons || []).map((w) =>
-        w === weapon.original ? { ...w, activeForm: w.activeForm === "secondary" ? "primary" : "secondary" } : w
-      ),
-    }));
+    const toSecond = weapon.original.activeForm !== "secondary";
+    // Entrar na segunda forma pode custar PM, PV, PI ou Pontos de Fabula (formCost, no editor).
+    const cost = toSecond ? formCostOf(weapon.original) : null;
+    const swap = () =>
+      setPlayer((p) => {
+        const next = {
+          ...p,
+          customWeapons: (p.customWeapons || []).map((w) =>
+            w === weapon.original ? { ...w, activeForm: w.activeForm === "secondary" ? "primary" : "secondary" } : w
+          ),
+        };
+        return cost ? payResource(next, cost.kind, cost.amount) : next;
+      });
+    if (!cost) return swap();
+    const unit = FORM_COST_LABEL[cost.kind];
+    if (resourceHave(player, cost.kind) < cost.amount) return toast.error(`Faltam ${unit} para a segunda forma (custa ${cost.amount}).`);
+    guard({ title: `Gastar ${cost.amount} ${unit}?`, text: `Para ${t(weapon.name)} entrar na segunda forma.`, ok: "Trocar" }, () => {
+      swap();
+      toast.success(`Segunda forma: −${cost.amount} ${unit}`);
+    });
   };
 
   const dialog = (
@@ -369,7 +383,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                                   <ArrowLeftRight />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Trocar forma</TooltipContent>
+                              <TooltipContent>{w.original?.activeForm !== "secondary" && formCostOf(w.original) ? `Trocar forma (custa ${formCostOf(w.original).amount} ${FORM_COST_LABEL[formCostOf(w.original).kind]})` : "Trocar forma"}</TooltipContent>
                             </Tooltip>
                           )}
                           {w.original?.evolution && (
@@ -399,9 +413,9 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                       )}
                     </div>
                     {plain(w.quality) && <Markdown className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
-                    {(w.isSecondaryForm ? w.original?.secondSpell : w.original?.spell) && (
-                      <WeaponSpellRow key={w.isSecondaryForm ? "f2" : "f1"} spell={w.isSecondaryForm ? w.original.secondSpell : w.original.spell} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
-                    )}
+                    {w.original && spellsOf(w.original, w.isSecondaryForm).map((sp, k) => (
+                      <WeaponSpellRow key={`${w.isSecondaryForm ? "f2" : "f1"}-${k}`} spell={sp} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
+                    ))}
                   </motion.div>
                 );
               })}

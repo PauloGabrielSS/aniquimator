@@ -41,3 +41,27 @@ export function unevolveCustom(w) {
   // A forma atual (com o que foi editado nela) volta a ser a evolução; a evolução dela continua guardada.
   return { ...evolvedFrom, isEquipped: !!isEquipped, evolution: { ...now, ...(next ? { evolution: next } : {}) } };
 }
+
+/** Feitiços de uma forma da arma (fichas antigas tinham um só, em `spell` / `secondSpell`). */
+export function spellsOf(item, second) {
+  const list = second ? item?.secondSpells : item?.spells;
+  if (Array.isArray(list)) return list;
+  const one = second ? item?.secondSpell : item?.spell;
+  return one ? [one] : [];
+}
+
+/** Custo para entrar na segunda forma: `formCost` = { amount, kind: "mp" | "hp" | "ip" | "fabula" }. */
+export const FORM_COST_LABEL = { mp: "PM", hp: "PV", ip: "PI", fabula: "Ponto(s) de Fabula" };
+export function formCostOf(item) {
+  const amount = Number(item?.formCost?.amount) || 0;
+  return amount > 0 ? { amount, kind: FORM_COST_LABEL[item.formCost.kind] ? item.formCost.kind : "mp" } : null;
+}
+/** Quanto a ficha tem do recurso. */
+export const resourceHave = (player, kind) => (kind === "fabula" ? Number(player?.info?.fabulapoints) || 0 : Number(player?.stats?.[kind]?.current) || 0);
+/** Ficha com o custo pago (nunca abaixo de zero). */
+export function payResource(player, kind, amount) {
+  if (kind === "fabula") return { ...player, info: { ...player.info, fabulapoints: Math.max(0, (Number(player.info?.fabulapoints) || 0) - amount) } };
+  const st = player.stats?.[kind];
+  if (!st) return player;
+  return { ...player, stats: { ...player.stats, [kind]: { ...st, current: Math.max(0, (Number(st.current) || 0) - amount) } } };
+}
