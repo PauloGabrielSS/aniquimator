@@ -82,7 +82,11 @@ export function derivePlayer(player) {
       value += 2 * steps;
       parts.push(`${steps > 0 ? "Aumento" : "Diminuição"}: ${boostText(steps)}`);
     }
-    attrs[a.short] = { ...a, base, current: clamp(value, 6, 12), parts };
+    const current = clamp(value, 6, 12);
+    // Passos que passaram do limite (d6 a d12): o dado não muda, mas a ficha mostra quanto sobra ou falta.
+    const over = (value - current) / 2;
+    if (over) parts.push(over > 0 ? `Passa do d12: +${over} ${over === 1 ? "passo" : "passos"} sem efeito no dado` : `Abaixo do d6: −${-over} ${over === -1 ? "passo" : "passos"} sem efeito no dado`);
+    attrs[a.short] = { ...a, base, current, over, parts };
   }
   const dex = attrs.DES.current;
   const ins = attrs.AST.current;

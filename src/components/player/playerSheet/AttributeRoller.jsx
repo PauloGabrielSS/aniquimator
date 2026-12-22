@@ -16,6 +16,17 @@ import { SumResult, useSumField } from "@/lib/sumField";
 
 export const MAX_DICE = 4;
 
+/**
+ * Clique num atributo: o 1º põe no teste, o 2º dobra (dado duplo, ex.: DES + DES) e o 3º tira.
+ * Sem espaço para mais um dado, o 2º clique já tira.
+ */
+export function cycleAttr(sel, short) {
+  const count = sel.filter((s) => s === short).length;
+  if (count === 0) return sel.length >= MAX_DICE ? sel : [...sel, short];
+  if (count === 1 && sel.length < MAX_DICE) return [...sel, short];
+  return sel.filter((s) => s !== short);
+}
+
 /** Soma da força dos laços invocados. bonds: [{ name, value }] */
 export const bondsTotal = (bonds) => (bonds || []).reduce((n, b) => n + (Number(b.value) || 0), 0);
 

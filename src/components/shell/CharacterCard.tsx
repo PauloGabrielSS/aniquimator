@@ -124,7 +124,7 @@ export default function CharacterCard({
         type="button"
         onClick={onOpen && (() => heroNavigate(c.id, onOpen))}
         onPointerEnter={preloadSheet}
-        title={locked ? "Só o dono e o mestre podem abrir esta ficha" : undefined}
+        title={locked ? "Ver o resumo e a música (a ficha é só do dono e do mestre)" : undefined}
         className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Abrir ${c.name || "personagem"}`}
       />

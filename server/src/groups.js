@@ -8,6 +8,19 @@ import { fullFeatures, limitForPlayer } from "./features.js";
 import { cleanMood, listOf, viewEffects, viewNpcs } from "./group-npcs.js";
 import { fullRules } from "./rules.js";
 
+/**
+ * Playlists de uma ficha ({ type, id } guardados por src/components/player/informations/EditPlayerMusic.jsx),
+ * conferidas de novo: só tipo e id válidos saem (o endereço é montado pelo site). undefined sem nenhuma.
+ */
+export function musicOf(spotify, youtube) {
+  const sp = spotify && ["playlist", "album"].includes(spotify.type) && /^[A-Za-z0-9]{22}$/.test(String(spotify.id)) ? { type: spotify.type, id: spotify.id } : undefined;
+  const yt =
+    youtube && ((youtube.type === "playlist" && /^[A-Za-z0-9_-]{12,64}$/.test(String(youtube.id))) || (youtube.type === "video" && /^[A-Za-z0-9_-]{11}$/.test(String(youtube.id))))
+      ? { type: youtube.type, id: youtube.id }
+      : undefined;
+  return sp || yt ? { spotify: sp, youtube: yt } : undefined;
+}
+
 export const PALETTES = [
   "esmeralda",
   "safira",
@@ -114,6 +127,7 @@ const SQL = {
            d.data->'info'->>'weight' AS weight,
            d.data->'lvl' AS lvl,
            d.data->'classes' AS classes,
+           d.data->'spotify' AS spotify, d.data->'youtube' AS youtube,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
     FROM docs d
     CROSS JOIN LATERAL jsonb_array_elements_text(
@@ -351,6 +365,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
                       lvl: isOwner || c.owner_uid === as ? Number(k.lvl) || undefined : undefined,
                     }))
                 : [],
+              // Playlists do personagem: aparecem para a mesa ao tocar no personagem.
+              music: musicOf(c.spotify, c.youtube),
               groupHidden: !!c.hidden,
             })),
           invites: isOwner

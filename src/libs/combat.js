@@ -79,10 +79,17 @@ const ATTR_STATUS = { dexterity: ["Slow", "Enraged"], insight: ["Dazed", "Enrage
 export const DIE_STEPS = 3;
 /** Dado atual de um atributo do NPC, com as condições e os aumentos (`combatStats.dice`, em passos). */
 export function npcDie(npc, attr) {
+  return Math.max(6, Math.min(12, npcDieRaw(npc, attr)));
+}
+const npcDieRaw = (npc, attr) => {
   const base = npc?.attributes?.[attr] || 6;
   const hit = ATTR_STATUS[attr].filter((s) => npc?.combatStats?.statusEffects?.includes(s)).length;
-  return Math.max(6, Math.min(12, base - 2 * hit + 2 * (npc?.combatStats?.dice?.[attr] || 0)));
-}
+  return base - 2 * hit + 2 * (npc?.combatStats?.dice?.[attr] || 0);
+};
+/** Passos além do limite (d6 a d12): positivo acima do d12, negativo abaixo do d6, 0 dentro. */
+export const npcDieOver = (npc, attr) => (npcDieRaw(npc, attr) - npcDie(npc, attr)) / 2;
+/** "+1" / "−2" para mostrar ao lado do dado, ou "" dentro do limite. */
+export const overText = (over) => (over > 0 ? `+${over}` : over < 0 ? `−${-over}` : "");
 
 export const NPC_ATTRS = [["dexterity", "DES", "DEX"], ["insight", "AST", "INS"], ["might", "VIG", "MIG"], ["will", "VON", "WLP"]];
 export const attrShort = (k) => NPC_ATTRS.find((a) => a[0] === k)?.[1] || "?";

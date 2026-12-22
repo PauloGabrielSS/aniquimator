@@ -50,7 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import SuccessCost from "./SuccessCost";
-import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice, addBondToRoll, bondsText } from "./AttributeRoller";
+import { MAX_DICE, RollBar, RollResultDialog, rollDice, rerollDice, addBondToRoll, bondsText, cycleAttr } from "./AttributeRoller";
 import { bondStrength } from "../informations/EditPlayerBonds";
 import { shareRoll, useGroups, discordGroupsOf } from "@local-db/groups";
 import avatar_image from "../../avatar.jpg";
@@ -455,12 +455,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
   const discordOn = player.discordRolls !== false;
   const [roll, setRoll] = useState(null);
   const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
-  const toggleAttr = (short) =>
-    setSelection((sel) => {
-      const i = sel.lastIndexOf(short);
-      if (i !== -1) return sel.filter((_, k) => k !== i);
-      return sel.length >= MAX_DICE ? sel : [...sel, short];
-    });
+  const toggleAttr = (short) => setSelection((sel) => cycleAttr(sel, short));
   const rollText = (r) =>
     [r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : "", bondsText(r.bonds)].filter(Boolean).join("\n") || undefined;
   const doRoll = (sel = selection, m = mod, names = bondSel) => {
@@ -1007,13 +1002,13 @@ export function AttrTiles({ d, selection = [], onToggle }) {
           `Base: d${at.base}`,
           ...at.parts,
           `Usado em: ${ATTR_USES[a.short]}`,
-          count ? "Selecionado para o teste. Clique para tirar." : "Clique para incluir num teste.",
+          count > 1 ? "Dado duplo no teste. Clique de novo para tirar." : count ? "No teste. Clique de novo para dobrar o dado." : "Clique para incluir num teste (2 cliques: dado duplo).",
         ]}
       >
         <Tile
           role="button"
           aria-pressed={count > 0}
-          aria-label={`${at.name} d${at.current}${count ? ", selecionado" : ""}`}
+          aria-label={`${at.name} d${at.current}${at.over ? `, ${at.over > 0 ? "+" : "−"}${Math.abs(at.over)} além do limite` : ""}${count > 1 ? ", dado duplo" : count ? ", selecionado" : ""}`}
           onClick={() => onToggle?.(a.short)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -1030,6 +1025,11 @@ export function AttrTiles({ d, selection = [], onToggle }) {
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
               d{at.current}
+              {at.over ? (
+                <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                  {at.over > 0 ? `+${at.over}` : `−${-at.over}`}
+                </sup>
+              ) : null}
             </motion.span>
           }
           sub={changed ? <span className="line-through">d{at.base}</span> : null}

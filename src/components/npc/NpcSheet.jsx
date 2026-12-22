@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDefenses, npcDie, spellDamage, villainUltima } from "../../libs/combat";
+import { npcDefenses, npcDie, npcDieOver, overText, spellDamage, villainUltima } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
 import { CONDITIONS } from "../../libs/playerDerived";
 import CondIcon from "../player/playerSheet/CondIcon";
@@ -70,11 +70,11 @@ function Md({ children }) {
 }
 
 /** Dado de um atributo: toque para pôr num teste. */
-const AttrDie = ({ short, size, base, count, onClick }) => (
+const AttrDie = ({ short, size, base, count, over = 0, onClick }) => (
   <button
     type="button"
     aria-pressed={count > 0}
-    aria-label={`${short} d${size}${count ? ", no teste" : ""}`}
+    aria-label={`${short} d${size}${over ? `, ${overText(over)} ${Math.abs(over) === 1 ? "passo" : "passos"} além do limite` : ""}${count ? ", no teste" : ""}`}
     title={count ? "No teste. Toque de novo para mudar." : "Toque para montar um teste"}
     onClick={onClick}
     className={cn(
@@ -83,7 +83,10 @@ const AttrDie = ({ short, size, base, count, onClick }) => (
     )}
   >
     <span className="block text-[9px] font-bold tracking-wider text-muted-foreground">{short}</span>
-    <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-600 dark:text-emerald-400", size < base && "text-rose-600 dark:text-rose-400")}>d{size}</span>
+    <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-600 dark:text-emerald-400", size < base && "text-rose-600 dark:text-rose-400")}>
+      d{size}
+      {over !== 0 && <sup className={cn("ml-px text-[9px] font-bold", over > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
+    </span>
     {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">×{count}</span>}
   </button>
 );
@@ -328,6 +331,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             key={k}
             short={s}
             size={npcDie(n, k)}
+            over={npcDieOver(n, k)}
             base={n.attributes[k] || 6}
             count={(onPick ? pick : test.selection).filter((x) => x === (onPick ? k : s)).length}
             onClick={(e) => {

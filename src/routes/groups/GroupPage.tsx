@@ -97,6 +97,7 @@ import GroupRules, { GroupBooks, TableRulesCard, hasTableRules } from "./GroupRu
 import { DiscordServerCard, DiscordServerForm } from "./DiscordServer";
 import { D20Icon, Roll20Card, Roll20Form } from "./Roll20";
 import { SpotifyCard, SpotifyForm, YoutubeCard, YoutubeForm } from "./Spotify";
+import CharacterPeek from "./CharacterPeek";
 import { SpotifyIcon, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
 import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
@@ -421,6 +422,7 @@ function GroupScreen() {
   const [inviting, setInviting] = React.useState(false);
   const [fields, setFields] = React.useState<GroupFields | null>(null);
   const [confirm, setConfirm] = React.useState<null | { title: string; text: string; action: () => Promise<void> }>(null);
+  const [peek, setPeek] = React.useState<Character | null>(null);
 
   React.useEffect(() => {
     if (group) setFields({ name: group.name, description: group.description, theme: (group.theme as GroupFields["theme"]) || null });
@@ -507,10 +509,9 @@ function GroupScreen() {
   const myCount = allChars.filter((c) => c.uid === user?.uid).length;
   const sorted = [...allChars].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
 
+  // Ficha de outro jogador: abre o resumo com a playlist do personagem (a ficha é só do dono e do mestre).
   const openCharacter = (c: Character) =>
-    canOpen(c)
-      ? navigate(`/pc-gallery/${c.id}`, { state: { from: groupTab(group.id, tab) } })
-      : toast("Só o mestre da mesa pode abrir a ficha de outros jogadores.");
+    canOpen(c) ? navigate(`/pc-gallery/${c.id}`, { state: { from: groupTab(group.id, tab) } }) : setPeek(c);
 
   const ask = (title: string, text: string, action: () => Promise<void>) => setConfirm({ title, text, action });
   const endForTable = async (kind: "scene" | "rest", label: string, text: string) => {
@@ -1076,6 +1077,7 @@ function GroupScreen() {
 
       <ShareDialog open={sharing} onOpenChange={setSharing} groupId={group.id} mine={mine} />
 
+      <CharacterPeek character={peek} ownerName={peek ? memberName(peek.uid) : undefined} onClose={() => setPeek(null)} />
       <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>
         <AlertDialogContent className="tw">
           <AlertDialogHeader>

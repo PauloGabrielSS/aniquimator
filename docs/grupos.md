@@ -89,6 +89,8 @@ O mestre liga em Ajustes as regras opcionais dos livros. O servidor só guarda a
 
 Um membro aplica um efeito (título, texto, duração) num personagem do grupo. Os efeitos ficam na lista `groups.effects` (até 60) e aparecem na ficha do alvo ([`ReceivedEffects`](../src/components/player/playerSheet/ReceivedEffects.jsx)) e no cartão do grupo. Podem remover: quem aplicou, o dono do alvo ou o mestre.
 
+As playlists do personagem (`spotify` e `youtube` da ficha) vão no resumo como `music`, conferidas por `musicOf` em `groups.js`. Quem não pode abrir a ficha de outro jogador, ao tocar no personagem na mesa, vê o resumo com os botões de música ([`CharacterPeek.tsx`](../src/routes/groups/CharacterPeek.tsx)).
+
 A emoção do personagem (`mood`) também vai pelo `charstate` (campo `m` do resumo) e aparece mesmo com os status escondidos. A dos NPCs da mesa vem da ficha do NPC na lista da mesa; quando muda, a API troca a chave dos grupos e as mesas se atualizam.
 
 Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na própria ficha (`selfEffects`, e símbolos, danças e terioformas ativos em `classes[].spells`) e viram ícones pelo `charstate`.

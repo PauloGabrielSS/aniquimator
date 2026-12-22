@@ -30,7 +30,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
     setPick([]);
     setMod(0);
   };
-  const tapAttr = (k) => setPick((p) => (p.length >= 2 ? [k] : [...p, k]));
+  // 1º toque escolhe, 2º no mesmo dobra o dado, 3º no mesmo tira (com dois já escolhidos, recomeça).
+  const tapAttr = (k) => setPick((p) => (p.length >= 2 ? (p.every((x) => x === k) ? [] : [k]) : [...p, k]));
   useEffect(() => {
     clearTest();
     setStudy(0);

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 import { npcDie, NPC_ATTRS } from "../../libs/combat";
-import { MAX_DICE, RollBar, RollResultDialog, rollDice } from "../player/playerSheet/AttributeRoller";
+import { MAX_DICE, RollBar, RollResultDialog, rollDice, cycleAttr } from "../player/playerSheet/AttributeRoller";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 
@@ -31,7 +31,7 @@ export default function useNpcTest(npc, container) {
 
   const toggle = (short) => {
     window.dispatchEvent(new CustomEvent(OPENED, { detail: id }));
-    setSelection((sel) => (sel.includes(short) ? sel.filter((s) => s !== short) : sel.length >= MAX_DICE ? sel : [...sel, short]));
+    setSelection((sel) => cycleAttr(sel, short));
   };
   const sizes = Object.fromEntries(NPC_ATTRS.map(([k, short]) => [short, npcDie({ ...npc, combatStats: { ...npc.combatStats, dice } }, k)]));
   const doRoll = (sel, m, action) => setRoll({ ...rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })), m), selection: sel, mod: m, label: action?.label, action });
