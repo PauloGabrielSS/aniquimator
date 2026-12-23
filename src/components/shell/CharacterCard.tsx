@@ -79,11 +79,11 @@ function CardTheme({ style, palette, banner }: { style?: string; palette?: strin
   const fade = "linear-gradient(115deg, #000 0%, rgb(0 0 0 / 0.7) 50%, transparent 92%)";
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
-      {/* Capa da ficha, na mesma intensidade do tema, sumindo para o lado do texto. */}
+      {/* Um pedaço da capa da ficha, só no lado direito, na mesma intensidade do tema. */}
       {banner && (
         <span
-          className="absolute inset-0 bg-cover bg-center opacity-[0.22]"
-          style={{ backgroundImage: `url("${banner}")`, WebkitMaskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 90%)", maskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 90%)" }}
+          className="absolute inset-y-0 right-0 w-[45%] bg-cover bg-center opacity-[0.22]"
+          style={{ backgroundImage: `url("${banner}")`, WebkitMaskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 55%, transparent 100%)", maskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.5) 55%, transparent 100%)" }}
         />
       )}
       {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 24%, transparent), transparent 75%)` }} />}
