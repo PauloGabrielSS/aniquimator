@@ -45,7 +45,8 @@ import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/comba
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import { guard } from "@/components/shell/ConfirmHost";
-import ArrangeRows, { ArrangeBar } from "@/components/combatSim/ArrangeRows";
+import ArrangeRows from "@/components/combatSim/ArrangeRows";
+import PcDetail from "@/components/combatSim/PcDetail";
 import { resetCombatLayout, setCombatLayout, useCombatLayout } from "@/lib/combatLayout";
 
 const MAX_NPCS = 30;
@@ -222,6 +223,7 @@ function CombatSim({ id, user, onDirty }) {
     return (enc?.selectedNPCs || []).map((r) => mergeNpc(r, byId.get(r.id)));
   }, [enc?.selectedNPCs, source]);
   const [selectedId, setSelectedId] = useState(null);
+  const [pcView, setPcView] = useState(null); // jogador aberto no lugar da ficha do NPC (mestre)
   const selected = npcs.find((n) => n.combatId === selectedId && n.id) || null;
 
   /* ---------- Registro ---------- */
@@ -690,7 +692,6 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
       <MomentBanner round={enc.round || 1} />
-      {arranging && <ArrangeBar hidden={layout.hidden} custom={layout.custom} onShow={(bid) => setCombatLayout({ rows: [...layout.rows, [bid]], hidden: layout.hidden.filter((x) => x !== bid) })} onReset={resetCombatLayout} onDone={() => setArranging(false)} />}
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -773,7 +774,10 @@ function CombatSim({ id, user, onDirty }) {
                   selectedId={selectedId}
                   isMobile={isMobile}
                   useDragAndDrop={s.npcReorderingMethod === "dragAndDrop"}
-                  onOpen={setSelectedId}
+                  onOpen={(cid) => {
+                    setSelectedId(cid);
+                    setPcView(null);
+                  }}
                   onSort={sortNpcs}
                   onRemove={removeNpc}
                   onTurns={setTurns}
@@ -795,6 +799,11 @@ function CombatSim({ id, user, onDirty }) {
                   onBase={setBase}
                   onPcTurn={(pc) => giveTurn({ pc })}
                   onOpenSheet={(pc) => navigate(`/pc-gallery/${pc}`, { state: { from: `/combat-sim/${id}` } })}
+                  pickedPc={pcView}
+                  onPickPc={readOnly ? null : (pc) => {
+                    setPcView((v) => (v === pc ? null : pc));
+                    setSelectedId(null);
+                  }}
                   pcs={pcLevels}
                   hitTypes={hitTypes}
                   onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
@@ -808,11 +817,11 @@ function CombatSim({ id, user, onDirty }) {
             label: "Ficha do NPC",
             className: "flex shrink-0",
             // Só no Organizar: sem NPC aberto, o bloco ganha largura para a etiqueta caber.
-            style: selected && !isMobile ? { width: `${width}%` } : { minWidth: 150 },
+            style: (selected || pcView) && !isMobile ? { width: `${width}%` } : { minWidth: 150 },
             node: true,
             render: (alone) => (
               <>
-                {detailFirst || alone ? null : selected && !isMobile && (
+                {detailFirst || alone ? null : (selected || pcView) && !isMobile && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -831,6 +840,9 @@ function CombatSim({ id, user, onDirty }) {
             <GripVertical className="size-3.5" />
           </div>
         )}
+                {pcView && !selected ? (
+                  <PcDetail id={pcView} isMobile={isMobile} width={alone ? "100%" : `${width}%`} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
+                ) : (
                 <NPCDetail
                   npc={selected}
                   settings={s}
@@ -858,7 +870,8 @@ function CombatSim({ id, user, onDirty }) {
                   onKnown={live ? (level) => setKnown(selected, level) : null}
                   onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
                 />
-                {detailFirst && !alone ? selected && !isMobile && (
+                )}
+                {detailFirst && !alone ? (selected || pcView) && !isMobile && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -888,6 +901,11 @@ function CombatSim({ id, user, onDirty }) {
               <ArrangeRows
                 rows={layout.rows}
                 hidden={layout.hidden}
+                sizes={layout.sizes}
+                custom={layout.custom}
+                onReset={resetCombatLayout}
+                onDone={() => setArranging(false)}
+                heights={layout.heights}
                 blocks={blocks}
                 arranging={arranging}
                 onChange={setCombatLayout}

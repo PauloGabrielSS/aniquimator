@@ -23,7 +23,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
@@ -57,6 +57,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         down && "border-rose-500/40 opacity-60",
         member.acted && !down && "opacity-70",
         onTheClock && "border-emerald-500/60 opacity-100 ring-2 ring-emerald-500/40",
+        picked && "border-primary ring-2 ring-primary/40",
         isDragging && "shadow-lg"
       )}
     >
@@ -67,7 +68,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         </span>
       )}
       <HitSpot key={live?.state ? "live" : "ficha"} value={hp.max > 0 ? hp.current : null} className="size-12">
-        <div className="relative size-12 overflow-hidden rounded-lg bg-muted">
+        <div className={cn("relative size-12 overflow-hidden rounded-lg bg-muted", onPick && pc && "cursor-pointer")} onClick={onPick && pc ? onPick : undefined}>
           {pc?.info?.imgurl ? (
             <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${pc.info.imgurl}")` }} />
           ) : (
@@ -80,7 +81,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
-          <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
+          {onPick && pc ? (
+            <button type="button" onClick={onPick} aria-pressed={!!picked} title="Ver a ficha ao lado" className="m-0 min-w-0 break-words text-left text-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:truncate">{name}</button>
+          ) : (
+            <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
+          )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[10px] font-semibold text-rose-600 dark:text-rose-400">Caído</span>}

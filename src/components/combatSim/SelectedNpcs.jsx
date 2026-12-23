@@ -55,7 +55,7 @@ function Side({ side, round, extra, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc,
 }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
@@ -86,6 +86,8 @@ export default function SelectedNpcs({
               onMove={(step) => onParty(arrayMove(party, i, i + step))}
               onRemove={() => onParty(party.filter((x) => x.id !== m.id))}
               onOpenSheet={() => onOpenSheet(m.id)}
+              picked={pickedPc === m.id}
+              onPick={onPickPc ? () => onPickPc(m.id) : null}
             />
           ))}
         </SortList>

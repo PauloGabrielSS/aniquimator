@@ -208,6 +208,19 @@ export default function NpcListItem({
         </div>
         {npc.id && turns.length > 0 && (
           <div className="flex items-center gap-1" title="Turnos nesta rodada">
+            {/* Mesma mãozinha dos jogadores: marca de quem é a vez. */}
+            {onTurnOf && !down && (
+              <button
+                type="button"
+                aria-pressed={!!onTheClock}
+                onClick={() => onTurnOf(npc.combatId)}
+                aria-label={`É a vez de ${npc.name || "este NPC"}`}
+                title={onTheClock ? "Não é mais a vez" : "É a vez deste"}
+                className={cn("grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}
+              >
+                <Hand className="size-3.5" />
+              </button>
+            )}
             {turns.map((taken, i) => (
               <button
                 key={i}

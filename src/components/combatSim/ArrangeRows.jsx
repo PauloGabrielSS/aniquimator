@@ -4,7 +4,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { EyeOff, GripVertical, LayoutDashboard, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL } from "@/lib/combatLayout";
+import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL, rowKey } from "@/lib/combatLayout";
 
 /**
  * A tela de combate em linhas (cada linha com um ou mais blocos lado a lado).
@@ -42,17 +42,17 @@ function Gap({ index, active }) {
   );
 }
 
-function Block({ id, arranging, dragging, side, className, style, onHide, children }) {
+function Block({ id, arranging, dragging, side, className, style, onHide, edge, children }) {
   const drag = useDraggable({ id, disabled: !arranging });
   const drop = useDroppable({ id: `b:${id}`, disabled: !arranging });
   const ref = (el) => {
     drag.setNodeRef(el);
     drop.setNodeRef(el);
   };
-  if (!arranging) return <div className={className} style={style}>{children}</div>;
+  if (!arranging) return <div data-block={id} className={className} style={style}>{children}</div>;
   const target = drop.isOver && dragging && dragging !== id;
   return (
-    <div ref={ref} style={style} className={cn("relative rounded-2xl outline-2 outline-dashed outline-offset-2 outline-primary/40", drag.isDragging && "opacity-40", className)}>
+    <div ref={ref} data-block={id} style={style} className={cn("relative rounded-2xl outline-2 outline-dashed outline-offset-2 outline-primary/40", drag.isDragging && "opacity-40", className)}>
       <div className="absolute left-1/2 top-1 z-40 flex -translate-x-1/2 items-center overflow-hidden whitespace-nowrap rounded-full border bg-primary text-xs font-semibold text-primary-foreground shadow-md">
         <button type="button" {...drag.attributes} {...drag.listeners} aria-label={`Arrastar: ${BLOCK_LABEL[id]}`} className="flex cursor-grab touch-none items-center gap-1 py-1 pl-2.5 pr-2 outline-none focus-visible:bg-primary-foreground/20 active:cursor-grabbing">
           <GripVertical className="size-3.5" /> {BLOCK_LABEL[id]}
@@ -63,10 +63,63 @@ function Block({ id, arranging, dragging, side, className, style, onHide, childr
           </button>
         )}
       </div>
+      {edge}
       {/* Onde vai cair: uma barra no lado esquerdo ou direito do bloco. */}
       {target && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-2 z-30 w-1.5 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_25%,transparent)]", side === "left" ? "-left-2" : "-right-2")} />}
       {/* Mesmo jeito de ocupar espaço de fora do Organizar: o filho estica como antes. */}
-      <div className={cn("pointer-events-none flex h-full min-w-0 flex-1 select-none", id === "detail" ? "flex-row" : "flex-col")}>{children}</div>
+      <div className={cn("pointer-events-none flex h-full min-w-0 flex-1 select-none brightness-[0.82] saturate-[0.8] transition-[filter] duration-300", id === "detail" ? "flex-row" : "flex-col")}>{children}</div>
+      {/* Véu escuro: o bloco está parado, em edição; a etiqueta e as bordas continuam vivas. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-background/35" />
+    </div>
+  );
+}
+
+/**
+ * Borda para arrastar no Organizar: entre dois blocos da mesma linha muda a largura
+ * dos dois (o espaço passa de um para o outro); embaixo de uma linha muda a altura dela.
+ * Setas do teclado também funcionam (Shift para passos maiores).
+ */
+function EdgeHandle({ axis, label, onDrag, onDone }) {
+  const startDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const move = (m) => onDrag(axis === "x" ? m.clientX - x0 : m.clientY - y0, el, true);
+    const stop = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", stop);
+      el.removeEventListener("pointercancel", stop);
+      onDone();
+    };
+    move(e);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", stop);
+    el.addEventListener("pointercancel", stop);
+  };
+  const key = (e) => {
+    const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    onDrag(d * (e.shiftKey ? 80 : 20), e.currentTarget, false);
+    onDone();
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation={axis === "x" ? "vertical" : "horizontal"}
+      aria-label={label}
+      tabIndex={0}
+      onPointerDown={startDrag}
+      onKeyDown={key}
+      className={cn(
+        "group absolute z-40 flex touch-none items-center justify-center outline-none",
+        axis === "x" ? "inset-y-0 -left-2.5 w-5 cursor-ew-resize max-md:hidden" : "inset-x-0 -bottom-2.5 h-5 cursor-ns-resize"
+      )}
+    >
+      <span className={cn("rounded-full bg-primary/35 transition-colors group-hover:bg-primary group-focus-visible:bg-primary group-active:bg-primary", axis === "x" ? "h-16 w-1.5" : "h-1.5 w-16")} />
     </div>
   );
 }
@@ -77,6 +130,25 @@ function Placeholder({ id }) {
       <b className="text-sm text-foreground/80">{BLOCK_LABEL[id]}</b>
       {BLOCK_HINT[id] || "Aparece aqui quando houver o que mostrar."}
     </div>
+  );
+}
+
+/** Bloco escondido na barra: arrasta para o lugar desejado ou toca para pôr no fim. */
+function HiddenChip({ id, onShow }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
+  return (
+    <Button
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      size="sm"
+      variant="outline"
+      className={cn("h-7 cursor-grab touch-none px-2 text-xs active:cursor-grabbing", isDragging && "opacity-40")}
+      title={`${BLOCK_HINT[id] ? `${BLOCK_HINT[id]} ` : ""}Arraste até onde quer, ou toque para pôr no fim.`}
+      onClick={() => onShow(id)}
+    >
+      <GripVertical /> {BLOCK_LABEL[id]}
+    </Button>
   );
 }
 
@@ -92,9 +164,7 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone }) {
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Escondidos:</span>
           {hidden.map((id) => (
-            <Button key={id} size="sm" variant="outline" className="h-7 px-2 text-xs" title={BLOCK_HINT[id] || undefined} onClick={() => onShow(id)}>
-              <Plus /> {BLOCK_LABEL[id]}
-            </Button>
+            <HiddenChip key={id} id={id} onShow={onShow} />
           ))}
         </span>
       )}
@@ -104,13 +174,18 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone }) {
   );
 }
 
-export default function ArrangeRows({ rows, blocks, arranging, hidden, onChange, rowStyle }) {
+export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, onChange, rowStyle, custom, onReset, onDone }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   const [dragging, setDragging] = useState(null);
+  // Enquanto arrasta uma borda: larguras (px) e alturas ao vivo; gravam ao soltar.
+  const [liveSizes, setLiveSizes] = useState(null);
+  const [liveHeights, setLiveHeights] = useState(null);
+  const base = useRef(null);
+  const live = useRef({ sizes: null, heights: null }); // o mesmo, para o soltar ler o valor atual
   const [side, setSide] = useState("right");
   const start = useRef({ x: 0, y: 0 });
   // No Organizar, também os blocos vazios (ex.: pedidos sem mesa aberta) aparecem, para ter lugar.
@@ -128,16 +203,19 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, onChange,
     const o = e.over && String(e.over.id);
     if (!o) return;
     const marked = rows.map((r) => r.filter((x) => x !== id));
+    // Vindo dos escondidos: deixa de estar escondido onde quer que caia.
+    const nowHidden = hidden.filter((x) => x !== id);
     if (o.startsWith("gap:")) {
       // A faixa i fica antes da linha mostrada i: acha a linha guardada correspondente.
       const i = Number(o.slice(4));
       const before = shown[i]?.[0];
       const at = before == null ? marked.length : Math.max(0, marked.findIndex((r) => r.includes(before)));
       marked.splice(at < 0 ? marked.length : at, 0, [id]);
-      return onChange({ rows: marked.filter((r) => r.length), hidden });
+      return onChange({ rows: marked.filter((r) => r.length), hidden: nowHidden });
     }
     const target = o.slice(2);
     if (target === id) return;
+    if (!marked.some((r) => r.includes(target))) return;
     const ri = marked.findIndex((r) => r.includes(target));
     if (ri < 0) return;
     const r = marked[ri];
@@ -147,7 +225,39 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, onChange,
       const left = pointerX(e) < e.over.rect.left + e.over.rect.width / 2;
       r.splice(left ? ti : ti + 1, 0, id);
     }
-    onChange({ rows: marked.filter((x) => x.length), hidden });
+    onChange({ rows: marked.filter((x) => x.length), hidden: nowHidden });
+  };
+  // Largura: mede os blocos da linha no começo do arrasto e passa espaço de um para o vizinho.
+  const resizeCol = (row, i) => (dx, el, dragging2) => {
+    if (!base.current || !dragging2) {
+      const rowEl = el.closest("[data-row]");
+      base.current = Object.fromEntries([...rowEl.querySelectorAll(":scope > [data-block]")].map((b) => [b.dataset.block, b.getBoundingClientRect().width]));
+    }
+    const w = { ...base.current };
+    const a = row[i - 1];
+    const b = row[i];
+    const MIN = 180;
+    const d = Math.max(MIN - w[a], Math.min(w[b] - MIN, dx));
+    w[a] += d;
+    w[b] -= d;
+    live.current.sizes = w;
+    setLiveSizes(w);
+  };
+  const resizeRow = (row) => (dy, el, dragging2) => {
+    const k = rowKey(row);
+    if (!base.current || !dragging2) base.current = { h: el.closest("[data-row]").getBoundingClientRect().height };
+    const hs = { [k]: Math.max(160, base.current.h + dy) };
+    live.current.heights = hs;
+    setLiveHeights(hs);
+  };
+  const doneResize = () => {
+    base.current = null;
+    const { sizes: ls, heights: lh } = live.current;
+    live.current = { sizes: null, heights: null };
+    if (ls) onChange({ rows, hidden, sizes: { ...sizes, ...Object.fromEntries(Object.entries(ls).map(([id, px]) => [id, Math.round(px) / 100])) } });
+    if (lh) onChange({ rows, hidden, heights: { ...heights, ...lh } });
+    setLiveSizes(null);
+    setLiveHeights(null);
   };
   const hide = (id) => onChange({ rows: rows.map((r) => r.filter((x) => x !== id)).filter((r) => r.length), hidden: [...hidden, id] });
 
@@ -156,21 +266,38 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, onChange,
       {shown.map((r, i) => {
         const tall = r.some((id) => TALL.includes(id));
         const many = r.length > 1;
+        // Larguras escolhidas (sizes) ou as do arrasto em andamento: valem para a linha inteira.
+        const widths = liveSizes && r.some((id) => id in liveSizes) ? liveSizes : r.some((id) => sizes[id]) ? sizes : null;
+        const weighted = many && !!widths;
+        const avg = weighted ? r.reduce((t, id) => t + (widths[id] || 0), 0) / Math.max(1, r.filter((id) => widths[id]).length) : 1;
+        const h = liveHeights?.[rowKey(r)] ?? heights[rowKey(r)];
+        const rowCss = tall ? { ...rowStyle(i === lastTall && i === shown.length - 1), ...(h ? { height: h, minHeight: 160 } : {}) } : h ? { minHeight: h } : undefined;
         return (
           <React.Fragment key={r.join()}>
             <Gap index={i} active={!!dragging} />
-            <div className={cn("flex gap-3", !tall && many && "flex-col md:flex-row")} style={tall ? rowStyle(i === lastTall && i === shown.length - 1) : undefined}>
-              {r.map((id) => {
+            <div data-row="" className={cn("relative flex gap-3", !tall && many && "flex-col md:flex-row")} style={rowCss}>
+              {r.map((id, j) => {
                 const b = blocks[id];
-                const alone = !many || (id === "detail" && !r.includes("order"));
-                const style = id === "detail" && !alone ? b?.style : undefined;
+                const alone = !many || weighted || (id === "detail" && !r.includes("order"));
+                const style = weighted ? { flex: `${widths[id] || avg} 1 0%`, minWidth: 0 } : id === "detail" && !alone ? b?.style : undefined;
                 const cls = cn("min-w-0", b && tall ? b.className : many ? "flex-1" : "", id === "detail" && alone && "flex min-w-0 flex-1");
                 return (
-                  <Block key={id} id={id} arranging={arranging} dragging={dragging} side={side} className={cls} style={style} onHide={() => hide(id)}>
+                  <Block
+                    key={id}
+                    id={id}
+                    arranging={arranging}
+                    dragging={dragging}
+                    side={side}
+                    className={cls}
+                    style={style}
+                    onHide={() => hide(id)}
+                    edge={arranging && j > 0 && !dragging ? <EdgeHandle axis="x" label={`Largura entre ${BLOCK_LABEL[r[j - 1]]} e ${BLOCK_LABEL[id]}`} onDrag={resizeCol(r, j)} onDone={doneResize} /> : null}
+                  >
                     {!b?.node ? <Placeholder id={id} /> : id === "detail" ? b.render(alone) : b.node}
                   </Block>
                 );
               })}
+              {arranging && !dragging && <EdgeHandle axis="y" label={`Altura da linha ${i + 1}`} onDrag={resizeRow(r)} onDone={doneResize} />}
             </div>
           </React.Fragment>
         );
@@ -194,6 +321,9 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, onChange,
       onDragEnd={onEnd}
       onDragCancel={() => setDragging(null)}
     >
+      <div className="mb-2">
+        <ArrangeBar hidden={hidden} custom={custom} onShow={(bid) => onChange({ rows: [...rows, [bid]], hidden: hidden.filter((x) => x !== bid) })} onReset={onReset} onDone={onDone} />
+      </div>
       {body}
       <DragOverlay dropAnimation={null}>
         {dragging ? (
