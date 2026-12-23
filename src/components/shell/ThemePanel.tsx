@@ -16,11 +16,19 @@ import { useThemeContext, type ThemeMode } from "@/ThemeContext";
 import { STYLES, styleOf, type StyleKind, type ThemeStyle } from "@/theme/styles";
 import { Scene } from "./ThemeScene";
 import ColorPicker from "./ColorPicker";
+import ColorPopover, { cssColorHex } from "./ColorPopover";
 import BackgroundPicker from "./BackgroundPicker";
 import { useLiveColor } from "./useLiveColor";
 import { revealTheme } from "./revealTheme";
 import { playSfx, setSfxOn, setSfxVolume, setUiSfxOn, useSfxOn, useSfxVolume, useUiSfxOn, volumeLocked } from "@/lib/sfx";
 import { setMotionPref, systemReduces, useMotionPref, useReducedMotion, type MotionLevel } from "@/lib/motionPref";
+
+// Cores de PV, PM e PI pensadas para enxergar: paleta Okabe-Ito (daltonismo) e uma de alto contraste.
+const RESOURCE_PRESETS = [
+  { name: "Daltonismo", hint: "Laranja, azul e verde-azulado: dá para distinguir com os tipos mais comuns de daltonismo", colors: { hpColor: "#d55e00", mpColor: "#0072b2", ipColor: "#009e73" } },
+  { name: "Alto contraste", hint: "Cores mais escuras e saturadas, que se destacam do fundo claro", colors: { hpColor: "#b91c1c", mpColor: "#1d4ed8", ipColor: "#047857" } },
+];
+const RESOURCE_SWATCHES = ["#e11d48", "#d55e00", "#b91c1c", "#f97316", "#0284c7", "#0072b2", "#1d4ed8", "#7c3aed", "#059669", "#009e73", "#047857", "#65a30d", "#d4a017", "#78716c"];
 
 const MODES: { id: ThemeMode; label: string; hint: string; icon: React.ElementType }[] = [
   { id: "light", label: "Claro", hint: "Fundo claro", icon: Sun },
@@ -611,6 +619,7 @@ function Chips<T extends { id: string; name: string }>({ items, value, onPick, f
 function SiteStyle() {
   const { palette, setPalette, customColor, setCustomColor, themeStyle, setThemeStyle, setFollowCharThemes, setFollowGroupThemes } = useThemeContext();
   const lp = useLayoutPrefs();
+  const cardBg = React.useMemo(() => cssColorHex("--card"), [lp.cards]); // fundo dos cards, para medir o contraste das barras
   const [open, setOpen] = React.useState(false);
   const [code, setCode] = React.useState("");
   const usePreset = (p: Preset) => {
@@ -686,10 +695,15 @@ function SiteStyle() {
             <span className="text-xs font-medium text-muted-foreground">Cores de PV, PM e PI</span>
             <div className="flex flex-wrap items-center gap-2">
               {RESOURCE_COLORS.map((r) => (
-                <label key={r.key} className="flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold">
-                  <input type="color" value={lp[r.key] || r.def} onChange={(e) => setLayoutPref(r.key, e.target.value)} className="size-5 cursor-pointer rounded border-0 bg-transparent p-0" aria-label={`Cor de ${r.label}`} />
+                <ColorPopover key={r.key} value={lp[r.key] || r.def} onChange={(c) => setLayoutPref(r.key, c)} label={`Cor de ${r.label}`} against={cardBg} swatches={RESOURCE_SWATCHES}>
+                  <span className="size-5 rounded border border-black/10 shadow-inner" style={{ background: lp[r.key] || r.def }} />
                   {r.label}
-                </label>
+                </ColorPopover>
+              ))}
+              {RESOURCE_PRESETS.map((p) => (
+                <Button key={p.name} size="sm" variant="outline" className="h-7 px-2 text-xs" title={p.hint} onClick={() => setLayoutPrefs(p.colors)}>
+                  {p.name}
+                </Button>
               ))}
               {RESOURCE_COLORS.some((r) => lp[r.key]) && (
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setLayoutPrefs({ hpColor: "", mpColor: "", ipColor: "" })}>

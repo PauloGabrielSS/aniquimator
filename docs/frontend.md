@@ -90,7 +90,7 @@ Cada contador de [`classResources.js`](../src/libs/classResources.js) tem cor e 
 
 ### Estilo do site
 
-As cores de PV, PM e PI também são escolhidas ali (`--aq-hp`, `--aq-mp`, `--aq-ip`; as telas usam `var(--aq-hp, #e11d48)` etc.).
+As cores de PV, PM e PI também são escolhidas ali (`--aq-hp`, `--aq-mp`, `--aq-ip`; as telas usam `var(--aq-hp, #e11d48)` etc.). Elas, a cor da moldura e a dos dados usam `shell/ColorPopover.tsx`: um botão de cor que abre o seletor (`ColorPicker.tsx`, quadro e matiz), com hex, conta-gotas onde o navegador tem, amostras, as últimas cores (`aniq.recentColors`) e, com `against`, o contraste com o fundo do card (abaixo de 3:1 avisa). Há atalhos "Daltonismo" (Okabe-Ito) e "Alto contraste" para as três barras.
 
 
 Em Aparência > **Estilo do site** ([`ThemePanel.tsx`](../src/components/shell/ThemePanel.tsx), `SiteStyle`): temas prontos (`PRESETS`: paleta + fundo + fontes + cantos + espaçamento + cards), fonte dos títulos e do texto, cantos, espaçamento, cards opacos/translúcidos/vidro e um código `AQT1.` para compartilhar o visual. As escolhas ficam em [`src/lib/layoutPrefs.ts`](../src/lib/layoutPrefs.ts) e viram `--aq-font-title`/`--aq-font-body`, `data-radius`, `data-density` (muda o `--spacing` do Tailwind) e `data-cards` (mistura o `--card-solid` do tema com transparência) no `<html>`; as regras ficam no fim de `tailwind.css`. Fontes novas vêm do Google Fonts sob demanda. O MUI usa as mesmas fontes por variável (`build.ts`).

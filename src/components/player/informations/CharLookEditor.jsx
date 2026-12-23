@@ -1,4 +1,5 @@
 import React from "react";
+import ColorPopover from "@/components/shell/ColorPopover";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -6,6 +7,8 @@ import PortraitFrame from "@/components/shell/PortraitFrame";
 import { Die } from "@/components/roller/RollBuilder";
 import { DICE_LOOKS, EMBLEMS, FRAMES, diceOf, frameOf } from "@/libs/charLook";
 
+// Ouro, prata, bronze e cores de joias primeiro: o que costuma ficar bem numa moldura.
+const FRAME_SWATCHES = ["#d4a017", "#c0c0c0", "#b87333", "#e11d48", "#7c3aed", "#0284c7", "#059669", "#1c1917", "#f5f5f4", "#db2777", "#f97316", "#0891b2"];
 const chip = (on) => cn("min-h-8 rounded-md border px-2.5 text-xs transition-colors", on ? "border-primary bg-primary/10 font-semibold text-primary" : "hover:bg-muted");
 
 /**
@@ -46,10 +49,10 @@ export default function CharLookEditor({ player, setPlayer }) {
         </div>
         {frame && (
           <>
-            <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <input type="color" value={frame.color} onChange={(e) => setFrame({ color: e.target.value })} className="size-7 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Cor da moldura" />
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <ColorPopover value={frame.color} onChange={(c) => setFrame({ color: c })} label="Cor da moldura" swatches={FRAME_SWATCHES} />
               Cor da moldura
-            </label>
+            </div>
             <div>
               <p className="mb-1 text-xs font-medium text-muted-foreground">Emblema</p>
               <div className="flex flex-wrap gap-1">
@@ -89,10 +92,10 @@ export default function CharLookEditor({ player, setPlayer }) {
           ))}
         </div>
         {dice && (
-          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <input type="color" value={dice.color} onChange={(e) => setDice({ color: e.target.value })} className="size-7 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Cor dos dados" />
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <ColorPopover value={dice.color} onChange={(c) => setDice({ color: c })} label="Cor dos dados" />
             Cor dos dados
-          </label>
+          </div>
         )}
         {dice && (
           <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setPlayer((p) => ({ ...p, diceStyle: undefined }))}>
