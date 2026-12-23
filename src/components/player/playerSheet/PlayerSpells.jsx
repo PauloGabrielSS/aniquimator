@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
-import { ClassBadge } from "../../../libs/classIcons";
+import { ClassBadge, classColor } from "../../../libs/classIcons";
+import ShowToTable from "../../table/ShowToTable";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
@@ -513,7 +514,27 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                 )}
                 {list.map((s) => {
                   const isCasting = casting === s._key;
+                  // Cartão do feitiço para "Mostrar à mesa".
+                  const card = () => ({
+                    kind: "spell",
+                    name: s.name || "Feitiço",
+                    icon: s.icon || "",
+                    by: player?.name || "",
+                    cls: t(cls.name),
+                    color: classColor(cls.name) || "",
+                    offensive: !!s.isOffensive,
+                    targets: Object.keys(spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t) || {}).filter((k) => spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t)[k]),
+                    facts: [
+                      ["PM", s.mp != null && s.mp !== "" ? `${s.mp}${s.maxTargets > 1 ? " × alvo" : ""}` : ""],
+                      ["Alvo", s.targetDesc || ""],
+                      ["Duração", s.duration || ""],
+                      ["Teste", s.isOffensive && attributes[s.attr1] && attributes[s.attr2] ? `${attributes[s.attr1].shortcaps} + ${attributes[s.attr2].shortcaps}` : ""],
+                    ].filter((f) => f[1]),
+                    text: s.description || "",
+                  });
                   const action = can && (
+                    <span className="flex shrink-0 items-center gap-1">
+                    <ShowToTable compact player={player} name={s.name || "o feitiço"} card={card} />
                     <LiquidButton
                       size="sm"
                       variant={isCasting ? "secondary" : "outline"}
@@ -523,6 +544,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                     >
                       <Wand2 className="size-4" /> Lançar
                     </LiquidButton>
+                    </span>
                   );
                   const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
                   return s.spellType === "gamble" ? (

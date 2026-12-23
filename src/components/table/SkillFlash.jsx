@@ -5,22 +5,28 @@ import { readableOn } from "@/theme/build";
 import { onFlash } from "@/local-db/flashes";
 import { toast } from "@/components/shell/toast";
 import { SkillIcon } from "@/libs/skillIcons";
+import { SpellIcon } from "@/libs/spellIcons";
 import { SkillStars } from "../player/classes/PlayerClassCard";
 import { Markdown } from "../shell/MarkdownField";
 import TargetBadges from "../player/TargetBadges";
 
 /** Cartão de uma habilidade mostrada à mesa: abre no meio da tela e some ao fechar. */
 export function SkillCardView({ card }) {
+  // `color`: selo da classe. `tint`: topo do cartão (vermelho nos feitiços ofensivos).
   const color = card.heroic ? "#d97706" : card.color || null;
-  const tint = color || "var(--primary)";
+  const tint = card.kind === "spell" && card.offensive ? "#dc2626" : color || "var(--primary)";
   return (
     <>
       <div className="flex items-center gap-4 px-6 pb-5 pt-6 pr-12" style={{ background: `color-mix(in oklab, ${tint} 18%, transparent)` }}>
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-background shadow-sm" style={{ color: tint }}>
-          <SkillIcon skillName={card.icon || card.name} fallback={card.heroic ? Crown : undefined} className="size-9 opacity-100" />
+          {card.kind === "spell" ? (
+            <SpellIcon spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-9" />
+          ) : (
+            <SkillIcon skillName={card.icon || card.name} fallback={card.heroic ? Crown : undefined} className="size-9 opacity-100" />
+          )}
         </span>
         <span className="min-w-0">
-          {card.by && <span className="block text-xs font-medium text-muted-foreground">{card.by} mostrou à mesa</span>}
+          {card.by && <span className="block text-xs font-medium text-muted-foreground">{card.by} mostrou {card.kind === "spell" ? "um feitiço" : "uma habilidade"} à mesa</span>}
           <DialogTitle className="text-xl font-semibold leading-tight">{card.name}</DialogTitle>
           <span className="mt-2 flex flex-wrap items-center gap-2">
             {card.heroic ? (
@@ -43,6 +49,16 @@ export function SkillCardView({ card }) {
           <TargetBadges targets={Object.fromEntries((card.targets || []).map((k) => [k, true]))} labeled />
           {card.limit && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">{card.limit}</span>}
         </span>
+        {card.facts?.length > 0 && (
+          <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {card.facts.map(([k, v]) => (
+              <div key={k} className="rounded-lg border bg-muted/30 px-2.5 py-1.5">
+                <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
+                <dd className="m-0 text-sm font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {card.text ? <Markdown terms className="text-foreground/90">{card.text}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
       </div>
     </>
@@ -62,7 +78,7 @@ export default function SkillFlashHost() {
   return (
     <Dialog open={!!card} onOpenChange={(v) => !v && setCard(null)}>
       <DialogContent className="tw gap-0 overflow-hidden p-0 sm:max-w-lg">
-        <DialogDescription className="sr-only">Habilidade mostrada à mesa</DialogDescription>
+        <DialogDescription className="sr-only">Cartão mostrado à mesa</DialogDescription>
         {card && <SkillCardView card={card} />}
       </DialogContent>
     </Dialog>

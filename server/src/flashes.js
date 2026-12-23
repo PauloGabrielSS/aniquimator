@@ -10,8 +10,15 @@ const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) |
 export function cleanCard(b) {
   const name = str(b?.name, 80);
   if (!name) throw new Error("A habilidade precisa de um nome.");
+  // Fatos curtos do cartão (feitiços: PM, alvo, duração, teste).
+  const facts = (Array.isArray(b?.facts) ? b.facts : [])
+    .filter((f) => Array.isArray(f) && f[0] && f[1])
+    .slice(0, 6)
+    .map((f) => [str(f[0], 20), str(f[1], 60)]);
   return {
-    kind: "skill",
+    kind: b?.kind === "spell" ? "spell" : "skill",
+    offensive: b?.offensive === true,
+    facts,
     name,
     icon: str(b?.icon, 80),
     by: str(b?.by, 60),

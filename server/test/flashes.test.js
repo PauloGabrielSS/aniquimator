@@ -26,3 +26,12 @@ test("mostrar à mesa: chega para os outros, some depois de 45 s e tem intervalo
   t += 46000;
   assert.equal(f.brief(["g1"], "bia").length, 0);
 });
+
+test("cartão de feitiço: tipo, ofensivo e fatos com limite", () => {
+  const c = cleanCard({ kind: "spell", name: "Bola de Fogo", offensive: true, facts: [["PM", "10 × alvo"], ["Alvo", ""], ["x", "y"], 1, ["a", "b"], ["c", "d"], ["e", "f"], ["g", "h"]] });
+  assert.equal(c.kind, "spell");
+  assert.equal(c.offensive, true);
+  assert.deepEqual(c.facts[0], ["PM", "10 × alvo"]);
+  assert.equal(c.facts.length, 6);
+  assert.equal(cleanCard({ kind: "hack", name: "x" }).kind, "skill");
+});
