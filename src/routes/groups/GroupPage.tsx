@@ -514,7 +514,9 @@ function GroupScreen() {
   const allChars = [...characters, ...roster.filter((c) => !loadedIds.has(c.id))];
   const canOpen = (c: Character) => c.uid === user?.uid || group.isOwner;
   const myCount = allChars.filter((c) => c.uid === user?.uid).length;
-  const sorted = [...allChars].sort((a, b) => (a.name || "").localeCompare(b.name || "", "pt-BR"));
+  // Os seus personagens vêm primeiro (você está sempre online); depois os outros, por nome.
+  const ownFirst = (c: Character) => (c.uid === user?.uid ? 0 : 1);
+  const sorted = [...allChars].sort((a, b) => ownFirst(a) - ownFirst(b) || (a.name || "").localeCompare(b.name || "", "pt-BR"));
 
   // Ficha de outro jogador: abre o resumo com a playlist do personagem (a ficha é só do dono e do mestre).
   const openCharacter = (c: Character) =>
