@@ -89,8 +89,13 @@ function skillInfo(skill, t) {
   return { name, desc, targets: skillTargets(skill, plain(desc)), limit: skillLimit(skill, desc) };
 }
 
+// Heroicas têm desenho próprio; as criadas pelo grupo ficam com a coroa.
 const SkillGlyph = ({ skill, className }) =>
-  skill.heroic ? <Crown className={cn("shrink-0 text-amber-500", className)} /> : <SkillIcon skillName={skill.skillName} className={cn("text-primary", className)} />;
+  skill.heroic ? (
+    <SkillIcon skillName={skill.skillName} fallback={Crown} className={cn("text-amber-600 opacity-100 dark:text-amber-400", className)} />
+  ) : (
+    <SkillIcon skillName={skill.skillName} className={cn("text-primary", className)} />
+  );
 
 /** Marca a habilidade limitada como usada, ou libera de novo. */
 export function UseToggle({ skill, limit, player, setPlayer, full }) {
@@ -314,25 +319,25 @@ function SkillLine({ skill, t, allies, player, setPlayer, tag, cls, onMove }) {
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
-              {skill.heroic ? (
-                <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                  <Crown className="size-3" /> Heroica
-                </span>
-              ) : (
-                <LevelPips value={skill.currentLvl} max={skill.maxLvl} />
-              )}
+              {!skill.heroic && <LevelPips value={skill.currentLvl} max={skill.maxLvl} />}
               <TargetBadges targets={targets} />
               {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
             </span>
             {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{line}</span>}
           </span>
-          {tag && (
-            <span
-              className="mt-0.5 hidden shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold sm:block"
-              style={color ? { background: color, color: readableOn(color) } : undefined}
-            >
-              {tag}
+          {skill.heroic ? (
+            <span className="mt-0.5 hidden shrink-0 items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-amber-950 sm:flex">
+              <Crown className="size-3" /> Heroica
             </span>
+          ) : (
+            tag && (
+              <span
+                className="mt-0.5 hidden shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold sm:block"
+                style={color ? { background: color, color: readableOn(color) } : undefined}
+              >
+                {tag}
+              </span>
+            )
           )}
           <ChevronDown aria-hidden className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
         </button>
@@ -342,7 +347,7 @@ function SkillLine({ skill, t, allies, player, setPlayer, tag, cls, onMove }) {
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>
             <div className="px-3 pb-3 sm:pl-14">
-              {tag && <p className="mb-2 text-xs text-muted-foreground sm:hidden">{tag}{!skill.heroic && ` · NH ${skill.currentLvl}${skill.maxLvl ? `/${skill.maxLvl}` : ""}`}</p>}
+              <p className="mb-2 text-xs text-muted-foreground sm:hidden">{skill.heroic ? "Poder heroico" : `${tag} · NH ${skill.currentLvl}${skill.maxLvl ? `/${skill.maxLvl}` : ""}`}</p>
               <SkillDetail skill={skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
               {onMove && <MoveUse skill={skill} desc={desc} onMove={onMove} />}
             </div>
@@ -439,7 +444,7 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
           {u.id === "passive" ? (
             <PassiveStrip items={by[u.id]} t={t} allies={allies} player={player} setPlayer={setPlayer} onMove={onMove} />
           ) : (
-            <ul className="m-0 divide-y overflow-hidden rounded-xl border bg-background/40 p-0">
+            <ul className="m-0 grid overflow-hidden rounded-xl border bg-background/40 p-0 md:grid-cols-2 [&>li+li]:border-t md:[&>li:nth-child(2)]:border-t-0 md:[&>li:nth-child(odd)]:border-r">
               {by[u.id].map((x) => (
                 <SkillLine key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} onMove={onMove && ((use) => onMove(x, use))} />
               ))}

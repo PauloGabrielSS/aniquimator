@@ -2,14 +2,14 @@ import React, { useEffect, useState } from "react";
 import { BookMarked } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Desenhos das habilidades (≈250 KB): só baixados quando aparecem na tela.
+// Desenhos das habilidades e dos poderes heroicos (≈430 KB): só baixados quando aparecem na tela.
 let cache = null;
 let loading = null;
 const listeners = new Set();
 function load() {
   if (cache || loading) return loading;
-  loading = import("./skillIconData").then((m) => {
-    cache = m.SKILL_ICONS;
+  loading = Promise.all([import("./skillIconData"), import("./heroicIconData")]).then(([m, h]) => {
+    cache = { ...m.SKILL_ICONS, ...h.HEROIC_ICONS };
     listeners.forEach((fn) => fn(cache));
     return cache;
   });
@@ -37,11 +37,11 @@ export function useSkillIcons() {
  * Ícone de uma habilidade de classe (pelo nome em inglês, a chave do livro),
  * só o desenho, sem fundo. Habilidades próprias usam um ícone genérico.
  */
-export function SkillIcon({ skillName, className }) {
+export function SkillIcon({ skillName, className, fallback: Fallback = BookMarked }) {
   const icons = useSkillIcons();
   const icon = icons?.[skillName] || icons?.[SAME_ICON[skillName]];
   if (!icon) {
-    return <BookMarked aria-hidden className={cn("size-5 shrink-0 opacity-60", className)} />;
+    return <Fallback aria-hidden className={cn("size-5 shrink-0 opacity-60", className)} />;
   }
   return (
     <svg aria-hidden viewBox={icon.vb} className={cn("size-5 shrink-0 fill-current", className)}>
