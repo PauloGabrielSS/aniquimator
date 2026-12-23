@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, Crown, LayoutGrid, List, RotateCcw, Search, Send, Swords } from "lucide-react";
+import { Check, ChevronDown, Crown, Infinity as InfinityIcon, LayoutGrid, List, RotateCcw, Search, Send, Swords, Zap } from "lucide-react";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -17,6 +17,7 @@ import { LIMITS, skillLimit } from "../../../libs/skillLimits";
 import { canTrack, isUsed, toggleUse } from "../../../libs/moments";
 import { Button } from "@/components/ui/button";
 import TargetBadges, { LimitLegend } from "../TargetBadges";
+import { USE_GROUPS, useOf } from "../../../libs/skillUse";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
@@ -218,7 +219,7 @@ function SkillCards({ skills, cls, t, ...rest }) {
   );
 }
 
-function SkillRow({ skill, t, allies, player, setPlayer }) {
+function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
   const [open, setOpen] = useState(false);
   const info = skillInfo(skill, t);
   const { name, targets, limit } = info;
@@ -236,6 +237,7 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
+            {tag && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{tag}</span>}
             <TargetBadges targets={targets} limit={limit} />
             {skill.heroic && (
               <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
@@ -267,6 +269,7 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
           >
             <div className="border-t px-3 py-2.5">
               <SkillDetail skill={skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
+              {onMove && <MoveUse skill={skill} desc={info.desc} onMove={onMove} />}
             </div>
           </motion.div>
         )}
@@ -275,12 +278,111 @@ function SkillRow({ skill, t, allies, player, setPlayer }) {
   );
 }
 
+/** Trocar o grupo da lista "Por uso" (vale só para esta ficha). */
+function MoveUse({ skill, desc, onMove }) {
+  return (
+    <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+      Mostrar em
+      <select
+        value={useOf(skill, desc)}
+        onChange={(e) => onMove(e.target.value)}
+        className="h-7 rounded-md border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {USE_GROUPS.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** As passivas viram uma faixa de nomes; tocar num nome abre o texto logo abaixo. */
+function PassiveStrip({ items, t, allies, player, setPlayer, onMove }) {
+  const [open, setOpen] = useState(null);
+  const cur = items.find((x) => x.id === open);
+  const info = cur && skillInfo(cur.skill, t);
+  return (
+    <div className="rounded-xl border bg-muted/30 p-2">
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((x) => {
+          const on = x.id === open;
+          const { name } = skillInfo(x.skill, t);
+          return (
+            <button
+              key={x.id}
+              type="button"
+              aria-expanded={on}
+              onClick={() => setOpen(on ? null : x.id)}
+              title={x.tag}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                on ? "border-primary/50 bg-background text-foreground" : "bg-background/60 text-foreground/85 hover:bg-background"
+              )}
+            >
+              <SkillGlyph skill={x.skill} className="size-3.5" />
+              {name}
+              {!x.skill.heroic && x.skill.maxLvl > 1 && <span className="tabular-nums text-muted-foreground">{x.skill.currentLvl}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <AnimatePresence initial={false}>
+        {cur && (
+          <motion.div key={cur.id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>
+            <div className="mt-2 rounded-lg border bg-background px-3 py-2.5">
+              <p className="mb-1.5 text-sm font-semibold">
+                {info.name} <span className="ml-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{cur.tag}</span>
+              </p>
+              <SkillDetail skill={cur.skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
+              {onMove && <MoveUse skill={cur.skill} desc={info.desc} onMove={(use) => (onMove(cur, use), setOpen(null))} />}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Lista "Por uso": o que dá para fazer agora, em vez de por classe. */
+function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
+  const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
+  const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
+  all.forEach((x) => by[useOf(x.skill, skillInfo(x.skill, t).desc)].push(x));
+  return (
+    <div className="space-y-4">
+      {USE_GROUPS.filter((u) => by[u.id].length).map((u) => (
+        <section key={u.id} aria-label={u.label}>
+          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground" title={u.hint}>
+            {u.id === "passive" ? <InfinityIcon className="size-3.5" /> : u.id === "action" ? <Zap className="size-3.5" /> : null}
+            <span className="text-sm text-foreground">{u.label}</span>
+            <span className="tabular-nums">{by[u.id].length}</span>
+            <span className="hidden font-normal sm:inline">· {u.hint}</span>
+            <span className="h-px flex-1 bg-border" />
+          </p>
+          {u.id === "passive" ? (
+            <PassiveStrip items={by[u.id]} t={t} allies={allies} player={player} setPlayer={setPlayer} onMove={onMove} />
+          ) : (
+            <ul className="grid items-start gap-2 md:grid-cols-2">
+              {by[u.id].map((x) => (
+                <SkillRow key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} onMove={onMove && ((use) => onMove(x, use))} />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 const VIEW_KEY = "skillsView";
 const readView = () => {
   try {
-    return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "list";
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === "cards" || v === "list" ? v : "use";
   } catch {
-    return "list";
+    return "use";
   }
 };
 
@@ -309,7 +411,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
           .map((s) => ({ ...s, isHomebrew }))
           .sort((a, b) => a.skillName.localeCompare(b.skillName));
         if (c.heroic?.name) {
-          skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, known: HEROIC_NAMES.has(c.heroic.name), isHomebrew: true });
+          skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, use: c.heroic.use, known: HEROIC_NAMES.has(c.heroic.name), isHomebrew: true });
         }
         return { key: c.name, look: c.look, name: t(c.name), lvl: c.lvl, mastered: c.lvl >= 10, skills };
       })
@@ -318,6 +420,21 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
 
   const total = groups.reduce((n, g) => n + g.skills.length, 0);
   if (total === 0) return null;
+
+  // Guarda na ficha o grupo escolhido para a habilidade (lista "Por uso").
+  const moveUse = canSelf
+    ? (x, use) =>
+        setPlayer((p) => ({
+          ...p,
+          classes: (p.classes || []).map((c) =>
+            c.name !== x.group
+              ? c
+              : x.skill.heroic
+                ? { ...c, heroic: { ...c.heroic, use } }
+                : { ...c, skills: (c.skills || []).map((sk) => (sk.skillName === x.skill.skillName ? { ...sk, use } : sk)) }
+          ),
+        }))
+    : undefined;
 
   const limits = new Set(groups.flatMap((g) => g.skills.map((s) => skillInfo(s, t).limit?.key)));
   const q = query.trim().toLowerCase();
@@ -334,7 +451,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
     <SectionCard
       icon={Swords}
       title="Habilidades"
-      subtitle={`${total} habilidade${total === 1 ? "" : "s"} · clique para ver a descrição`}
+      subtitle={`${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
       action={
         <div className="flex items-center gap-2">
           {total > 6 && (
@@ -350,7 +467,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
           </label>
         )}
           <div className="flex rounded-lg border p-0.5" role="group" aria-label="Como mostrar as habilidades">
-            {[["list", "Lista", List], ["cards", "Cartas", LayoutGrid]].map(([v, label, Icon]) => (
+            {[["use", "Por uso", Zap], ["list", "Por classe", List], ["cards", "Cartas", LayoutGrid]].map(([v, label, Icon]) => (
               <button
                 key={v}
                 type="button"
@@ -368,7 +485,8 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
       }
     >
       <div className="space-y-4">
-        {filtered.map((g) => (
+        {view === "use" && <SkillsByUse groups={filtered} t={t} allies={allies} player={player} setPlayer={canSelf} onMove={moveUse} />}
+        {view !== "use" && filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <ClassBadge name={g.key} look={g.look} size="sm" mastered={g.mastered} />
@@ -387,7 +505,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
             )}
           </div>
         ))}
-        {view === "list" && <LimitLegend keys={limits} />}
+        {view !== "cards" && <LimitLegend keys={limits} />}
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nada encontrado.</p>}
       </div>
     </SectionCard>
