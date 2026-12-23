@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { isSessionCopy, sessionExpired, sessionLeft } from "../../libs/sessionCopy";
 import InfoTimelineCard, { useTimeline } from "../../components/player/playerSheet/InfoTimelineCard";
 import GlossaryButton from "../../components/shell/GlossaryButton";
@@ -127,7 +128,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -689,17 +690,32 @@ export default function PlayerEdit() {
                   classes: <React.Fragment key="classes">{classPanels}</React.Fragment>,
                 })}
               </SheetModeStack>
-              {/* Seta na margem, no meio da tela: Combate à direita, Personagem à esquerda.
-                  Só aparece quando sobra margem ao lado da ficha (1200 px de largura). */}
+              {/* Seta encostada na ficha, no meio da tela: Combate à direita, Personagem à esquerda.
+                  Ao passar o mouse, o nome do destino desliza para fora. Só aparece quando sobra
+                  margem ao lado da ficha (o conteúdo tem 1200 px e 24 px de respiro). */}
               <button
                 type="button"
                 onClick={(e) => switchMode(e, !battleMode)}
                 aria-label={battleMode ? "Voltar para Personagem" : "Ir para Combate"}
-                title={battleMode ? "Personagem (←)" : "Combate (→)"}
-                className="tw fixed top-1/2 z-[900] hidden size-12 -translate-y-1/2 place-items-center rounded-full border bg-card/80 text-muted-foreground shadow-md backdrop-blur-md transition-colors hover:border-primary/50 hover:bg-card hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[1340px]:grid"
-                style={battleMode ? { left: "calc((100vw - 1200px) / 4 - 24px)" } : { right: "calc((100vw - 1200px) / 4 - 24px)" }}
+                aria-keyshortcuts={battleMode ? "ArrowLeft" : "ArrowRight"}
+                className="tw group/side fixed top-1/2 z-[900] hidden -translate-y-1/2 rounded-md p-1 text-amber-400 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring min-[1290px]:block"
+                style={battleMode ? { left: "calc((100vw - 1200px) / 2 - 10px)" } : { right: "calc((100vw - 1200px) / 2 - 10px)" }}
               >
-                {battleMode ? <ArrowLeft className="size-5" /> : <ArrowRight className="size-5" />}
+                {battleMode ? (
+                  <ChevronLeft strokeWidth={3.5} className="size-8 drop-shadow transition-transform duration-200 group-hover/side:-translate-x-1" />
+                ) : (
+                  <ChevronRight strokeWidth={3.5} className="size-8 drop-shadow transition-transform duration-200 group-hover/side:translate-x-1" />
+                )}
+                <span
+                  className={cn(
+                    "pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-popover px-3 py-1 text-xs font-semibold text-popover-foreground opacity-0 shadow-md transition-all duration-200 group-hover/side:opacity-100 group-focus-visible/side:opacity-100",
+                    battleMode
+                      ? "right-full mr-1 translate-x-2 group-hover/side:translate-x-0 group-focus-visible/side:translate-x-0"
+                      : "left-full ml-1 -translate-x-2 group-hover/side:translate-x-0 group-focus-visible/side:translate-x-0"
+                  )}
+                >
+                  {battleMode ? "Voltar para Personagem" : "Ir para Combate"}
+                </span>
               </button>
               {/* Fim da página: passa para o outro modo, já no começo das cartas dele. */}
               <div className="tw mt-8 flex flex-col items-center gap-1.5">
