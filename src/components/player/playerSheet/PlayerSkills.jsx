@@ -23,7 +23,7 @@ import { LIMITS, skillLimit } from "../../../libs/skillLimits";
 import { canTrack, isUsed, toggleUse } from "../../../libs/moments";
 import { Button } from "@/components/ui/button";
 import TargetBadges, { LimitLegend } from "../TargetBadges";
-import { USE_GROUPS, useOf } from "../../../libs/skillUse";
+import { USE_GROUPS, USE_IDS, useOf } from "../../../libs/skillUse";
 
 function LevelPips({ value, max }) {
   return <SkillStars current={value} max={Math.min(10, max || value || 1)} size="size-3.5" />;
@@ -305,14 +305,14 @@ const shortLimit = (key) => (LIMITS[key] || "").replace(/^Uma vez por /, "1x ");
 function ClassTag({ skill, tag, cls, className }) {
   if (skill.heroic)
     return (
-      <span className={cn("shrink-0 items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-amber-950", className)}>
-        <Crown className="size-3" /> Heroica
+      <span className={cn("shrink-0 items-center gap-0.5 rounded bg-amber-500 px-1.5 py-px text-[10px] font-semibold text-amber-950", className)}>
+        <Crown className="size-2.5" /> Heroica
       </span>
     );
   if (!tag) return null;
   const color = classColor(cls);
   return (
-    <span className={cn("shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold", className)} style={color ? { background: color, color: readableOn(color) } : undefined}>
+    <span className={cn("shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-semibold", className)} style={color ? { background: color, color: readableOn(color) } : undefined}>
       {tag}
     </span>
   );
@@ -354,7 +354,7 @@ function ShowToTable({ skill, info, tag, cls, player }) {
   ));
 }
 
-/** Painel com tudo da habilidade: abre ao lado no computador e sobe de baixo no celular. */
+/** Janela com tudo da habilidade, no meio da tela. */
 function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player, setPlayer, onMove }) {
   const { name, desc, limit } = info;
   const color = skill.heroic ? "#d97706" : classColor(cls) || "var(--primary)";
@@ -404,20 +404,19 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player,
   );
 }
 
-/** Linha da lista "Por uso": nome, estrelas, alvos, uma frase do que faz e a classe. Tocar abre o painel. */
-function SkillLine({ skill, t, allies, player, setPlayer, tag, cls, onMove }) {
-  const [open, setOpen] = useState(false);
+/** Linha da lista "Por uso": nome, estrelas, alvos, uma frase do que faz e a classe. Tocar abre a janela. */
+function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, active }) {
   const info = skillInfo(skill, t);
   const { name, limit, desc, targets } = info;
   const used = isUsed(player, skill);
   const line = oneLine(desc);
   return (
-    <li className={cn("transition-colors", open && "bg-muted/40")}>
-      <div className="flex items-center gap-1 pr-2">
+    <li className={cn("overflow-hidden rounded-xl border bg-background/40 transition-colors", active && "border-primary/40 bg-muted/40")}>
+      <div className="flex items-start gap-1 pr-2">
         <button
           type="button"
           aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
+          onClick={onOpen}
           className={cn("flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50", used && "opacity-50 grayscale")}
         >
           <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", skill.heroic ? "bg-amber-500/15" : "bg-primary/10")}>
@@ -434,81 +433,79 @@ function SkillLine({ skill, t, allies, player, setPlayer, tag, cls, onMove }) {
           </span>
           <ClassTag skill={skill} tag={tag} cls={cls} className="mt-0.5 hidden sm:flex" />
         </button>
-        <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
+        <span className="pt-2.5">
+          <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
+        </span>
       </div>
-      <SkillPanel open={open} onOpenChange={setOpen} skill={skill} info={info} tag={tag} cls={cls} allies={allies} player={player} setPlayer={setPlayer} onMove={onMove} />
     </li>
   );
 }
 
 /** Trocar o grupo da lista "Por uso" (vale só para esta ficha). */
 function MoveUse({ skill, desc, onMove, className = "mt-3" }) {
+  const auto = USE_GROUPS.find((g) => g.id === useOf({ ...skill, use: undefined }, desc));
+  const own = USE_IDS.includes(skill.use);
   return (
-    <label className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
-      Mostrar em
-      <select
-        value={useOf(skill, desc)}
-        onChange={(e) => onMove(e.target.value)}
-        className="h-7 rounded-md border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {USE_GROUPS.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <span className={cn("flex flex-wrap items-center gap-2 text-xs text-muted-foreground", className)}>
+      <label className="flex items-center gap-2">
+        Mostrar em
+        <select
+          value={own ? skill.use : ""}
+          onChange={(e) => onMove(e.target.value || undefined)}
+          className="h-7 rounded-md border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">Padrão ({auto?.label})</option>
+          {USE_GROUPS.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {own && (
+        <button type="button" onClick={() => onMove(undefined)} className="rounded underline-offset-2 hover:text-foreground hover:underline">
+          Restaurar padrão
+        </button>
+      )}
+    </span>
   );
 }
 
-/** As passivas viram uma faixa de nomes; tocar num nome abre o painel da habilidade. */
-function PassiveStrip({ items, t, allies, player, setPlayer, onMove }) {
-  const [open, setOpen] = useState(null);
-  const cur = items.find((x) => x.id === open);
+/** As passivas viram uma faixa de nomes; tocar num nome abre a janela da habilidade. */
+function PassiveStrip({ items, t, onOpen }) {
   return (
-    <div className="rounded-xl border bg-muted/30 p-2">
-      <div className="flex flex-wrap gap-1.5">
-        {items.map((x) => {
-          const { name } = skillInfo(x.skill, t);
-          return (
-            <button
-              key={x.id}
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setOpen(x.id)}
-              title={x.tag || "Heroica"}
-              className="flex items-center gap-1.5 rounded-full border bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground/85 outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <SkillGlyph skill={x.skill} className="size-3.5" />
-              {name}
-              {!x.skill.heroic && x.skill.maxLvl > 1 && <span className="tabular-nums text-muted-foreground">{x.skill.currentLvl}</span>}
-            </button>
-          );
-        })}
-      </div>
-      {cur && (
-        <SkillPanel
-          open
-          onOpenChange={(v) => !v && setOpen(null)}
-          skill={cur.skill}
-          info={skillInfo(cur.skill, t)}
-          tag={cur.tag}
-          cls={cur.group}
-          allies={allies}
-          player={player}
-          setPlayer={setPlayer}
-          onMove={onMove && ((use) => (onMove(cur, use), setOpen(null)))}
-        />
-      )}
+    <div className="flex flex-wrap gap-1.5 rounded-xl border bg-muted/30 p-2">
+      {items.map((x) => {
+        const { name } = skillInfo(x.skill, t);
+        return (
+          <button
+            key={x.id}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(x.id)}
+            title={x.tag || "Heroica"}
+            className="flex items-center gap-1.5 rounded-full border bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground/85 outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SkillGlyph skill={x.skill} className="size-3.5" />
+            {name}
+            {!x.skill.heroic && x.skill.maxLvl > 1 && <span className="tabular-nums text-muted-foreground">{x.skill.currentLvl}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-/** Lista "Por uso": o que dá para fazer agora, em vez de por classe. */
+/**
+ * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
+ * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
+ */
 function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
+  const [openId, setOpenId] = useState(null);
   const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
   all.forEach((x) => by[useOf(x.skill, skillInfo(x.skill, t).desc)].push(x));
+  const cur = all.find((x) => x.id === openId);
   return (
     <div className="space-y-4">
       {USE_GROUPS.filter((u) => by[u.id].length).map((u) => (
@@ -521,16 +518,30 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
             <span className="h-px flex-1 bg-border" />
           </p>
           {u.id === "passive" ? (
-            <PassiveStrip items={by[u.id]} t={t} allies={allies} player={player} setPlayer={setPlayer} onMove={onMove} />
+            <PassiveStrip items={by[u.id]} t={t} onOpen={setOpenId} />
           ) : (
-            <ul className="m-0 grid overflow-hidden rounded-xl border bg-background/40 p-0 md:grid-cols-2 [&>li+li]:border-t md:[&>li:nth-child(2)]:border-t-0 md:[&>li:nth-child(odd)]:border-r">
+            <ul className="m-0 grid items-start gap-2 p-0 md:grid-cols-2">
               {by[u.id].map((x) => (
-                <SkillLine key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} onMove={onMove && ((use) => onMove(x, use))} />
+                <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} active={x.id === openId} onOpen={() => setOpenId(x.id)} />
               ))}
             </ul>
           )}
         </section>
       ))}
+      {cur && (
+        <SkillPanel
+          open
+          onOpenChange={(v) => !v && setOpenId(null)}
+          skill={cur.skill}
+          info={skillInfo(cur.skill, t)}
+          tag={cur.tag}
+          cls={cur.group}
+          allies={allies}
+          player={player}
+          setPlayer={setPlayer}
+          onMove={onMove && ((use) => onMove(cur, use))}
+        />
+      )}
     </div>
   );
 }

@@ -1,27 +1,20 @@
 import React from "react";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { useMedia } from "@/hooks/useMedia";
-import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
- * Painel de detalhes de um item da ficha (habilidade, laço…): abre ao lado no
- * computador e sobe de baixo no celular. `hero` é o topo colorido; o resto rola.
+ * Janela de detalhes de um item da ficha (habilidade, laço…), no meio da tela.
+ * `hero` é o topo colorido; o resto rola; `footer` fica preso embaixo.
  */
 export default function DetailPanel({ open, onOpenChange, title, description, hero, children, footer }) {
-  const wide = useMedia("(min-width: 640px)");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={wide ? "right" : "bottom"}
-        className={cn("tw gap-0 overflow-hidden p-0", wide ? "w-full sm:max-w-md" : "max-h-[88dvh] rounded-t-2xl")}
-      >
-        <SheetTitle className="sr-only">{title}</SheetTitle>
-        <SheetDescription className="sr-only">{description || title}</SheetDescription>
-        {!wide && <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" />}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent bottomSheet={false} className="tw flex max-h-[min(88dvh,760px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogTitle className="sr-only">{title}</DialogTitle>
+        <DialogDescription className="sr-only">{description || title}</DialogDescription>
         {hero}
         <div className="aq-scroll-fade min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">{footer}</div>}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
