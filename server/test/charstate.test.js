@@ -44,3 +44,10 @@ test("terioformas ativas viram status", () => {
     { k: "therio", t: "Garra", n: "mutant_therioform_custom_name", x: "Corta" },
   ]);
 });
+
+test("humor fica de fora quando a ficha pede (sheetPrefs.hideMood)", async () => {
+  const { summarize } = await import("../src/charstate.js");
+  const mood = { emoji: "😀", label: "Feliz" };
+  assert.ok(summarize({ mood }).m);
+  assert.equal(summarize({ mood, sheetPrefs: { hideMood: true } }).m, undefined);
+});

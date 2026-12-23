@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import EditPlayerSettings from "../informations/EditPlayerSettings";
 import EditPlayerAppearance from "../informations/EditPlayerAppearance";
 import CharLookEditor from "../informations/CharLookEditor";
+import { discordGroupsOf, useGroups } from "@/local-db/groups";
 
 /**
  * Configurações da ficha (menu "⋯"). Ficam na própria ficha e valem em qualquer
@@ -28,6 +29,12 @@ const PREFS = [
     invert: true,
     title: "Barra rápida ao rolar",
     hint: "A faixa com PV, PM e PI que aparece embaixo das abas quando você desce a página.",
+  },
+  {
+    key: "plainTerms",
+    invert: true,
+    title: "Termos do glossário sublinhados",
+    hint: "Nos textos de habilidades e feitiços, termos como Crise e Precisão ficam sublinhados. Desligado, o sublinhado some, mas passar o mouse continua explicando.",
   },
   {
     key: "hideEmpty",
@@ -58,6 +65,8 @@ export default function SheetSettings({ open, onOpenChange, player, setPlayer })
       return { ...p, sheetPrefs: next };
     });
   const inTable = (player?.groups || []).length > 0;
+  const { groups } = useGroups();
+  const discord = discordGroupsOf(groups || [], player || {}).length > 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="tw flex max-h-[min(88dvh,820px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
@@ -94,6 +103,33 @@ export default function SheetSettings({ open, onOpenChange, player, setPlayer })
                     onChange={(v) => set(o.key, o.invert ? !v : v)}
                   />
                 ))}
+                {discord && (
+                  <Row
+                    id="sheet-pref-discord"
+                    title="Rolagens no Discord"
+                    hint="As rolagens desta ficha vão para o canal do Discord da mesa. Desligado, ficam só no site."
+                    checked={player.discordRolls !== false}
+                    onChange={(v) => setPlayer((p) => ({ ...p, discordRolls: v }))}
+                  />
+                )}
+                {inTable && (
+                  <>
+                    <Row
+                      id="sheet-pref-mood"
+                      title="Mostrar o humor à mesa"
+                      hint="O balão de emoção no retrato (Empolgado, Pensativo…) aparece para todos da mesa."
+                      checked={!prefs.hideMood}
+                      onChange={(v) => set("hideMood", !v)}
+                    />
+                    <Row
+                      id="sheet-pref-music"
+                      title="Mostrar a música à mesa"
+                      hint="A playlist do personagem aparece para quem toca no card dele na mesa."
+                      checked={!prefs.hideMusic}
+                      onChange={(v) => set("hideMusic", !v)}
+                    />
+                  </>
+                )}
                 {inTable && (
                   <Row
                     id="sheet-pref-hidden"

@@ -408,7 +408,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       image: abs(g.image),
       avatar: abs(g.avatar),
       members: (g.members || []).map((m) => ({ ...m, picture: abs(m.picture), presence: g.isOwner || g.features?.showPresence !== false ? presence.status(m.uid) : undefined })),
-      characters: (g.characters || []).map((c) => (c.info?.imgurl ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl) } } : c)),
+      characters: (g.characters || []).map((c) => (c.info?.imgurl || c.info?.banner ? { ...c, info: { ...c.info, imgurl: abs(c.info.imgurl), banner: abs(c.info.banner) } } : c)),
       npcs: (g.npcs || []).map((n) => ({ ...n, img: abs(n.img) })),
     };
 
@@ -1172,7 +1172,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "groupicon", "user", "char", "npc", "handout", "tablepic"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "groupicon", "user", "char", "charcover", "npc", "handout", "tablepic"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;

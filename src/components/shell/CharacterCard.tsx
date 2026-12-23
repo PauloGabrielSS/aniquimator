@@ -71,14 +71,21 @@ const preloadSheet = () => void import("@/routes/player-edit/player-edit").catch
  * Fundo discreto do card: o tema e a paleta que a pessoa escolheu para a ficha.
  * Temas animados aparecem parados (um quadro só), para a mesa não virar um painel piscando.
  */
-function CardTheme({ style, palette }: { style?: string; palette?: string }) {
+function CardTheme({ style, palette, banner }: { style?: string; palette?: string; banner?: string }) {
   const base = isCharPalette(palette) ? getPalette(palette).base : null;
   const theme = style && style !== "default" ? styleOf(style) : null;
-  if (!base && !theme) return null;
+  if (!base && !theme && !banner) return null;
   const tex = theme ? TEXTURE_PREVIEW[theme.id] : null;
   const fade = "linear-gradient(115deg, #000 0%, rgb(0 0 0 / 0.7) 50%, transparent 92%)";
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
+      {/* Capa da ficha, na mesma intensidade do tema, sumindo para o lado do texto. */}
+      {banner && (
+        <span
+          className="absolute inset-0 bg-cover bg-center opacity-[0.22]"
+          style={{ backgroundImage: `url("${banner}")`, WebkitMaskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 90%)", maskImage: "linear-gradient(to left, #000 0%, rgb(0 0 0 / 0.6) 45%, transparent 90%)" }}
+        />
+      )}
       {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 24%, transparent), transparent 75%)` }} />}
       {theme?.kind === "animated" && (
         <span className="absolute inset-0 opacity-75" style={{ WebkitMaskImage: fade, maskImage: fade }}>
@@ -157,7 +164,7 @@ export default function CharacterCard({
       data-slot="character-card"
       className="group relative isolate flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
     >
-      <CardTheme style={(c as any).themeStyle} palette={(c as any).palette} />
+      <CardTheme style={(c as any).themeStyle} palette={(c as any).palette} banner={(c as any).info?.banner} />
       <button
         type="button"
         onClick={onOpen && (() => heroNavigate(c.id, onOpen))}

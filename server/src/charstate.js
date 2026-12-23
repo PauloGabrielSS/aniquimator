@@ -42,7 +42,8 @@ export function summarize(data) {
     })
   );
   // Emoção (balão de pensamento no retrato): vale também quando o mestre esconde os status.
-  const mood = data?.mood;
+  // Configurações da ficha → "Mostrar humor à mesa" desligado: o balão não sai.
+  const mood = data?.sheetPrefs?.hideMood ? null : data?.mood;
   if (mood && typeof mood === "object" && (mood.emoji || mood.label)) out.m = { e: str(mood.emoji, 16), l: str(mood.label, 30) };
   // PV, PM e PI: só saem da API para quem pode ver (ver statesOf em app.js).
   const v = {};

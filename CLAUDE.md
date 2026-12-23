@@ -86,7 +86,7 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 - Funções do grupo: `server/src/features.js` (`FEATURE_DEFAULTS`) ↔ `src/routes/groups/GroupFeatures.tsx`.
 - Link do Spotify: `server/src/spotify.js` ↔ começo de `src/libs/spotify.js`. O do YouTube: `server/src/youtube.js` ↔ começo de `src/libs/youtube.js`.
 - Regras opcionais da mesa: `server/src/rules.js` (`RULE_DEFAULTS`) ↔ `src/libs/tableRules.js`.
-- Campos da ficha lidos pelo servidor (`groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `spotify`, `youtube`, `portraitFrame`, `themeStyle`, `palette`, `classes[].spells`): alimentam `charstate.js` e o roster em `groups.js`.
+- Campos da ficha lidos pelo servidor (`groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `spotify`, `youtube`, `portraitFrame`, `themeStyle`, `palette`, `info.banner`, `sheetPrefs.hideMood`/`hideMusic`, `classes[].spells`): alimentam `charstate.js` e o roster em `groups.js`.
 - Combate da mesa: o que sai para os jogadores é montado por `src/libs/liveBattle.js` e conferido campo a campo por `cleanBattle` em `server/src/battles.js`.
 - Paletas: `src/theme/palettes.ts` ↔ `PALETTES` em `server/src/groups.js`.
 - Contrato site ↔ app (`window.aniqDesktop`, `/#/desktop-login?c=`, `aniquimator://login?code=`, `public/desktop.json`): apps instalados ficam com o código antigo até atualizar.

@@ -139,7 +139,7 @@ Campos principais:
 | `modifiers` | Ajustes manuais de PV, PM, PI, Defesa, Def. Mágica, Iniciativa e precisões |
 | `notes` | Anotações |
 | `quirk`, `zeroPower`, `camp`, `tech`, `magicForms`, `arcanum`, `projects`, `counters`, `locks` | Regras opcionais dos Atlas e do Codex (peculiaridade, poder zero, acampamento, tecnosferas, formas mágicas, arcanos, projetos, contadores de classe) |
-| `sheetPrefs` | Configurações da ficha (menu "⋯" → Configurações da ficha, [`SheetSettings.jsx`](../src/components/player/playerSheet/SheetSettings.jsx)). `lockShape: true` esconde a edição da forma de classes e feitiços (`shapeEdit` em `PlayerClassCard` e `EditPlayerSpells`); `noCrisisFx` tira a borda vermelha e o selo de crise (`CrisisOverlay`); `noQuickBar` tira a barra rápida que flutua ao rolar; `hideEmpty` esconde cards vazios (Laços, Classes, Pontos especiais) e o "Sem descrição". Só as opções ligadas ficam gravadas |
+| `sheetPrefs` | Configurações da ficha (menu "⋯" → Configurações da ficha, [`SheetSettings.jsx`](../src/components/player/playerSheet/SheetSettings.jsx)). `lockShape: true` esconde a edição da forma de classes e feitiços (`shapeEdit` em `PlayerClassCard` e `EditPlayerSpells`); `noCrisisFx` tira a borda vermelha e o selo de crise (`CrisisOverlay`); `noQuickBar` tira a barra rápida que flutua ao rolar; `hideEmpty` esconde cards vazios (Laços, Classes, Pontos especiais) e o "Sem descrição"; `plainTerms` tira o sublinhado dos termos do glossário; `hideMood` e `hideMusic` não deixam o humor e a música saírem para os outros da mesa (a API confere em `charstate.js` e no roster de `groups.js`). Só as opções ligadas ficam gravadas |
 | `info.bonds[].image`, `info.bonds[].note` | Imagem do Laço (data URL de até ~32 KB ou link) e descrição rápida (até 400 letras), editadas no painel do Laço |
 | `classes[].skills[].use`, `classes[].heroic.use` | Grupo escolhido para a habilidade na lista "Por uso" (`action`, `with`, `reaction`, `outside`, `passive`). Sem o campo, vale o do catálogo ([`libs/skillUse.js`](../src/libs/skillUse.js)) |
 | `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
@@ -152,7 +152,7 @@ Campos principais:
 | `timeline` | Linha do tempo: `[{ id, at, kind, text, auto }]` (`kind`: `start`, `level`, `class`, `bond`, `item`, `manual`), até 200 ([`libs/timeline.js`](../src/libs/timeline.js)) |
 | `timelineSeen` | Último resumo comparado pela linha do tempo: `{ lvl, classes, bonds, items }` (fica fora do link público) |
 
-Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `companionCombat`, `themeStyle`, `palette` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
+Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `companionCombat`, `themeStyle`, `palette`, `info.banner`, `sheetPrefs.hideMood`/`hideMusic` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
 
 ## NPC (`npc-personal`)
 

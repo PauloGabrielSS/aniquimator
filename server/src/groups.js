@@ -136,7 +136,11 @@ const SQL = {
            d.data->'info'->>'weight' AS weight,
            d.data->'lvl' AS lvl,
            d.data->'classes' AS classes,
-           d.data->'spotify' AS spotify, d.data->'youtube' AS youtube, d.data->'portraitFrame' AS frame,
+           CASE WHEN d.data->'sheetPrefs'->>'hideMusic' = 'true' THEN NULL ELSE d.data->'spotify' END AS spotify,
+           CASE WHEN d.data->'sheetPrefs'->>'hideMusic' = 'true' THEN NULL ELSE d.data->'youtube' END AS youtube,
+           d.data->'portraitFrame' AS frame,
+           CASE WHEN d.data->'info'->>'banner' LIKE 'data:%' THEN NULL ELSE d.data->'info'->>'banner' END AS banner,
+           CASE WHEN d.data->'info'->>'banner' LIKE 'data:%' THEN left(md5(d.data->'info'->>'banner'), 16) END AS banner_hash,
            d.data->>'themeStyle' AS theme_style, d.data->>'palette' AS palette,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
     FROM docs d
@@ -183,7 +187,8 @@ const SQL = {
   // Estado (condições e efeitos em si mesmo) das fichas do grupo, para os ícones.
   charStates: `
     SELECT d.id, d.owner_uid, d.data->'groups' AS groups, d.data->'statuses' AS statuses,
-           d.data->'stats' AS stats, d.data->'selfEffects' AS self_effects, d.data->'classes' AS classes, d.data->'mood' AS mood,
+           d.data->'stats' AS stats, d.data->'selfEffects' AS self_effects, d.data->'classes' AS classes,
+           CASE WHEN d.data->'sheetPrefs'->>'hideMood' = 'true' THEN NULL ELSE d.data->'mood' END AS mood,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
     FROM docs d
     WHERE d.collection = 'player-personal' AND NOT d.deleted
@@ -361,6 +366,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
               lvl: Number(c.lvl) || undefined,
               info: {
                 imgurl: c.img_hash ? imgPath("char", c.id, c.img_hash) : c.img && c.img.length < 2000 ? c.img : undefined,
+                // Capa da ficha: fundo discreto do card na mesa.
+                banner: c.banner_hash ? imgPath("charcover", c.id, c.banner_hash) : c.banner && c.banner.length < 2000 ? c.banner : undefined,
                 identity: c.identity || undefined,
                 age: c.age ? String(c.age).slice(0, 20) : undefined,
                 height: c.height ? String(c.height).slice(0, 20) : undefined,

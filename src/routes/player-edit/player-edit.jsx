@@ -179,6 +179,15 @@ export default function PlayerEdit() {
   useEffect(() => () => dismissScope("sheet"), []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
+  // Configurações da ficha → termos do glossário sem sublinhado (o CSS lê o atributo no <html>,
+  // para valer também nas janelas que abrem fora da ficha).
+  const plainTerms = !!playerTemp?.sheetPrefs?.plainTerms;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (plainTerms) root.dataset.plainTerms = "";
+    else delete root.dataset.plainTerms;
+    return () => void delete root.dataset.plainTerms;
+  }, [plainTerms]);
   // Menu "⋯": momentos (chamados no MomentBar) e janelas de ferramentas abertas por ele.
   const moments = useRef(null);
   const [tool, setTool] = useState(null); // "settings" | "history" | "glossary" | "share"

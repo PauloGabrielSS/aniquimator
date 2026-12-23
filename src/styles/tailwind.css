@@ -1673,6 +1673,10 @@ html[data-text-big] .aq-unclip {
 }
 html[data-text-big] .aq-wrap { flex-wrap: wrap; }
 
+/* Configurações da ficha → "Termos do glossário sublinhados" desligado: a explicação
+ * continua ao passar o mouse, só some o sublinhado (lib: player-edit põe o atributo). */
+html[data-plain-terms] .aq-term { text-decoration: none; }
+
 /* ---------- Grade de cards ----------
  * Quantas colunas cabem depende da largura em rem: com texto maior os cards
  * ficam mais largos e a grade passa sozinha para menos colunas. (Os sm:/lg: do

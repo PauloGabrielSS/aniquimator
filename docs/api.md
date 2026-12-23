@@ -47,7 +47,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | POST | `/api/auth/desktop` | Logado. `{ challenge }` → `{ code }` de uso único (2 min) |
 | POST | `/api/auth/desktop/finish` | `{ code, verifier }` → `{ token, user }` |
 | GET | `/api/public/sheet/:código` | Ficha do link público (sem login), sem `uid`, mesas, anotações e controles internos ([`shares.js`](../server/src/shares.js)); 404 se o link foi desligado. Cache de 1 min |
-| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char`, `npc`, `handout` ou `tablepic`; `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
+| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char`, `charcover` (capa da ficha), `npc`, `handout` ou `tablepic`; `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
 
 ### Conta
 

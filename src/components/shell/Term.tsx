@@ -37,7 +37,7 @@ export function Term({ k, children }: { k: string; children: React.ReactNode }) 
           }}
           onPointerEnter={(e) => e.pointerType === "mouse" && hover(true)}
           onPointerLeave={(e) => e.pointerType === "mouse" && hover(false)}
-          className="cursor-help rounded-sm underline decoration-primary/50 decoration-dotted underline-offset-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="aq-term cursor-help rounded-sm underline decoration-primary/50 decoration-dotted underline-offset-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {children}
         </span>
