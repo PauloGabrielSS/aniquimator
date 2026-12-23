@@ -137,6 +137,7 @@ const SQL = {
            d.data->'lvl' AS lvl,
            d.data->'classes' AS classes,
            d.data->'spotify' AS spotify, d.data->'youtube' AS youtube, d.data->'portraitFrame' AS frame,
+           d.data->>'themeStyle' AS theme_style, d.data->>'palette' AS palette,
            COALESCE(d.data->>'groupHidden', 'false') = 'true' AS hidden
     FROM docs d
     CROSS JOIN LATERAL jsonb_array_elements_text(
@@ -377,6 +378,9 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
               // Playlists do personagem: aparecem para a mesa ao tocar no personagem.
               music: musicOf(c.spotify, c.youtube),
               portraitFrame: cleanFrame(c.frame),
+              // Tema e paleta da ficha: fundo discreto do card na mesa (o site confere o nome).
+              themeStyle: /^[a-z]{2,20}$/.test(c.theme_style || "") ? c.theme_style : undefined,
+              palette: /^(#[0-9a-f]{6}|[a-z]{2,20})$/i.test(c.palette || "") ? c.palette : undefined,
               groupHidden: !!c.hidden,
             })),
           invites: isOwner

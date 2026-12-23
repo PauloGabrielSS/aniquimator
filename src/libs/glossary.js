@@ -32,6 +32,7 @@ export const GLOSSARY = [
   { key: "rs", term: "Resistente", match: ["resistente", "resistência"], text: "Afinidade: sofre metade do dano daquele tipo.", book: CORE },
   { key: "im", term: "Imune", match: ["imune", "imunidade"], text: "Afinidade: não sofre dano daquele tipo.", book: CORE },
   { key: "ab", term: "Absorve", match: ["absorve", "absorção"], text: "Afinidade: recupera PV em vez de sofrer dano daquele tipo.", book: CORE },
+  { key: "sl", term: "Nível de Habilidade (NH)", match: ["nível de habilidade", "nh"], text: "Quantas vezes o personagem aprendeu aquela habilidade de classe: cada nível de classe dá um nível a uma habilidade, até o máximo dela (NH 2/3 = nível 2 de 3). Muitas habilidades crescem com ele: onde o texto diz NH × 5, faça a conta com o seu NH.", book: CORE },
   { key: "scene", term: "Cena", match: ["cena"], text: "Um trecho contínuo da história num lugar e momento. Muitos efeitos duram até o fim da cena.", book: CORE },
 ];
 

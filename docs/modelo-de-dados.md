@@ -151,7 +151,7 @@ Campos principais:
 | `timeline` | Linha do tempo: `[{ id, at, kind, text, auto }]` (`kind`: `start`, `level`, `class`, `bond`, `item`, `manual`), até 200 ([`libs/timeline.js`](../src/libs/timeline.js)) |
 | `timelineSeen` | Último resumo comparado pela linha do tempo: `{ lvl, classes, bonds, items }` (fica fora do link público) |
 
-Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `companionCombat` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
+Os campos `groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `companionCombat`, `themeStyle`, `palette` e `classes[].spells` são lidos também pela API (resumo do grupo, ícones de status, combate da mesa). Mudar o formato deles exige mudar [`server/src/charstate.js`](../server/src/charstate.js) e [`server/src/groups.js`](../server/src/groups.js).
 
 ## NPC (`npc-personal`)
 

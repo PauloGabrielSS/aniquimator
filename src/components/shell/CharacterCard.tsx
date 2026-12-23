@@ -7,6 +7,10 @@ import { isSessionCopy, sessionLeft } from "@/libs/sessionCopy";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 // @ts-ignore módulo em JS
 import PortraitFrame from "./PortraitFrame";
+import { TEXTURE_PREVIEW } from "./ThemePanel";
+import { Scene } from "./ThemeScene";
+import { styleOf } from "@/theme/styles";
+import { getPalette, isCharPalette } from "@/theme/palettes";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -63,6 +67,34 @@ function Meter({ label, stat, className }: { label: string; stat: Stat; classNam
 const preloadSheet = () => void import("@/routes/player-edit/player-edit").catch(() => {});
 
 /** Cartão minimalista de personagem (usado nos grupos). */
+/**
+ * Fundo discreto do card: o tema e a paleta que a pessoa escolheu para a ficha.
+ * Temas animados aparecem parados (um quadro só), para a mesa não virar um painel piscando.
+ */
+function CardTheme({ style, palette }: { style?: string; palette?: string }) {
+  const base = isCharPalette(palette) ? getPalette(palette).base : null;
+  const theme = style && style !== "default" ? styleOf(style) : null;
+  if (!base && !theme) return null;
+  const tex = theme ? TEXTURE_PREVIEW[theme.id] : null;
+  const fade = "linear-gradient(115deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 85%)";
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
+      {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 16%, transparent), transparent 70%)` }} />}
+      {theme?.kind === "animated" && (
+        <span className="absolute inset-0 opacity-40" style={{ WebkitMaskImage: fade, maskImage: fade }}>
+          <Scene id={theme.id} still zoom={0.45} primary={base || undefined} className="size-full" />
+        </span>
+      )}
+      {tex && (
+        <span
+          className="absolute inset-0 opacity-[0.12]"
+          style={{ background: base || "var(--foreground)", WebkitMaskImage: `${tex.bg}, ${fade}`, maskImage: `${tex.bg}, ${fade}`, WebkitMaskSize: `${tex.size}, 100% 100%`, maskSize: `${tex.size}, 100% 100%`, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}
+        />
+      )}
+    </span>
+  );
+}
+
 export default function CharacterCard({
   character,
   ownerName,
@@ -123,8 +155,9 @@ export default function CharacterCard({
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.154, delay: Math.min(index, 8) * 0.021 }}
       data-slot="character-card"
-      className="group relative flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
+      className="group relative isolate flex h-full flex-col gap-4 rounded-2xl border bg-card p-4 text-card-foreground transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(0_0_0/0.25)]"
     >
+      <CardTheme style={(c as any).themeStyle} palette={(c as any).palette} />
       <button
         type="button"
         onClick={onOpen && (() => heroNavigate(c.id, onOpen))}
