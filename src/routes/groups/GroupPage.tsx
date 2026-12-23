@@ -782,10 +782,27 @@ function GroupScreen() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {/* A aba já anima o painel: os cards não repetem a entrada ao voltar para ela. */}
-              <AnimatePresence initial={false}>
-                {sorted.map((c, i) => (
+            <div className="flex flex-col gap-5">
+              {(showPresence
+                ? [
+                    { key: "on", title: "Online", hint: "online ou ausente", list: sorted.filter((c) => statusOf(c.uid) !== "offline") },
+                    { key: "off", title: "Offline", hint: "", list: sorted.filter((c) => statusOf(c.uid) === "offline") },
+                  ]
+                : [{ key: "all", title: "", hint: "", list: sorted }]
+              )
+                .filter((sec) => sec.list.length > 0)
+                .map((sec) => (
+                  <section key={sec.key} aria-label={sec.title || "Personagens"} className="flex flex-col gap-2.5">
+                    {sec.title && (
+                      <h3 className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span className={cn("size-2 rounded-full", sec.key === "on" ? "bg-emerald-500" : "bg-muted-foreground/40")} aria-hidden="true" />
+                        {sec.title} <span className="font-normal tabular-nums">{sec.list.length}</span>
+                      </h3>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {/* A aba já anima o painel: os cards não repetem a entrada ao voltar para ela. */}
+                      <AnimatePresence initial={false}>
+                        {sec.list.map((c, i) => (
                   <CharacterCard
                     key={c.id}
                     index={i}
@@ -846,8 +863,11 @@ function GroupScreen() {
                       </span>
                     }
                   />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  </section>
                 ))}
-              </AnimatePresence>
             </div>
           )}
         </TabsContent>

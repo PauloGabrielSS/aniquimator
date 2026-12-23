@@ -179,7 +179,7 @@ export default function CharacterCard({
               </span>
             )}
           </div>
-          <p className="mt-0.5 line-clamp-2 min-h-[2lh] text-xs text-muted-foreground" title={classes || undefined}>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground" title={classes || undefined}>
             {classes || c.info?.identity || (locked ? "" : "Sem classes ainda")}
           </p>
           <div className="mt-2 flex min-h-5 min-w-0 items-center gap-1.5 overflow-hidden">
@@ -196,9 +196,10 @@ export default function CharacterCard({
             {meta}
           </div>
           {ownerName && (
-            <p className="m-0 mt-1 truncate text-[11px] text-muted-foreground">
+            <p className="m-0 mt-1 truncate text-[0.6875rem] text-muted-foreground" title={`de ${ownerName}`}>
               <span>
-                de {ownerName}
+                {/* Só o primeiro nome: nomes longos não empurram o resto (o completo fica no título). */}
+                de {ownerName.trim().split(/\s+/)[0]}
                 {status && (
                   <span className={STATUS_TEXT[status]}>
                     {" "}
@@ -224,7 +225,7 @@ export default function CharacterCard({
           <Meter label="PI" stat={c.stats?.ip} className="bg-[var(--aq-ip,#059669)]" />
         </div>
       )}
-      {statusIcons && (
+      {statusIcons && statusIcons.length > 0 && (
         // Uma linha só: o que não cabe vira "+N" (abre a lista completa).
         <div className="pointer-events-auto relative z-10 flex h-6 items-center gap-1 overflow-hidden" aria-label="Status">
           {statusIcons.slice(0, statusIcons.length > STATUS_MAX ? STATUS_MAX - 1 : STATUS_MAX).map((it) => {

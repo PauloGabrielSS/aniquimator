@@ -44,7 +44,7 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="m-0 line-clamp-2 break-words text-sm font-semibold leading-tight">{c.name || "Sem nome"}</h3>
-          <p className="m-0 truncate text-xs text-muted-foreground">Nível {c.lvl ?? 5}{owner ? ` · ${owner}` : ""}</p>
+          <p className="m-0 truncate text-xs text-muted-foreground" title={owner || undefined}>Nível {c.lvl ?? 5}{owner ? ` · ${owner.trim().split(/\s+/)[0]}` : ""}</p>
         </div>
         <span title="Pontos de Fabula" className="flex shrink-0 items-center gap-1 rounded-lg bg-primary/10 px-2 py-1 text-sm font-bold tabular-nums text-primary"><Sparkles className="size-3.5" aria-hidden="true" />{fabulaPoints(c)}<span className="sr-only"> Pontos de Fabula</span></span>
         <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${c.name || "personagem"}`} onClick={onOpen}><ExternalLink /></Button>
