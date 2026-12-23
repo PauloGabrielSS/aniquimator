@@ -61,8 +61,9 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode }) {
                   type="button"
                   role="tab"
                   aria-selected={on}
-                  title={o.hint}
+                  title={`${o.hint} (${o.value ? "→" : "←"})`}
                   {...(!!mode === o.value && { "data-shortcut": "1", "aria-keyshortcuts": "1" })}
+                  {...(sheetActive && !!mode !== o.value && { "data-shortcut": o.value ? "arrowright" : "arrowleft" })}
                   onClick={(e) => onMode(e, o.value)}
                   className={cn(
                     "relative flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5",

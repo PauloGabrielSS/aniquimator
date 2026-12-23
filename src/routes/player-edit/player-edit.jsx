@@ -127,7 +127,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -202,7 +202,8 @@ export default function PlayerEdit() {
   const [modeToggleEnd, setModeToggleEnd] = useState(null);
   const modeScroll = useRef({});
   const scrollAfterSwap = useRef(null);
-  const switchMode = (e, next) => {
+  // `fromStart`: vai para o começo das cartas do outro modo (botão no fim da página).
+  const switchMode = (e, next, fromStart = false) => {
     if (openTab !== 0) {
       handleTabChange(e, 0);
       setBattleMode(next);
@@ -212,10 +213,10 @@ export default function PlayerEdit() {
     playSfx("tap");
     modeScroll.current[battleMode] = window.scrollY;
     // Abaixo da faixa ainda flutua a barra rápida (PV/PM/PI): uns 48 px a mais.
-    const barEnd = e.currentTarget.closest("nav")?.getBoundingClientRect().bottom ?? 120;
+    const barEnd = document.querySelector('nav[aria-label="Seções da ficha"]')?.getBoundingClientRect().bottom ?? 120;
     const start = modeToggleEnd ? Math.max(0, modeToggleEnd.getBoundingClientRect().top + window.scrollY - barEnd - 56) : 0;
     // Quem ainda está acima das cartas fica onde está.
-    scrollAfterSwap.current = window.scrollY < start ? null : modeScroll.current[next] ?? start;
+    scrollAfterSwap.current = fromStart ? start : window.scrollY < start ? null : modeScroll.current[next] ?? start;
     setBattleMode(next);
   };
   const onModeSwapped = () => {
@@ -688,6 +689,33 @@ export default function PlayerEdit() {
                   classes: <React.Fragment key="classes">{classPanels}</React.Fragment>,
                 })}
               </SheetModeStack>
+              {/* Seta na margem, no meio da tela: Combate à direita, Personagem à esquerda.
+                  Só aparece quando sobra margem ao lado da ficha (1200 px de largura). */}
+              <button
+                type="button"
+                onClick={(e) => switchMode(e, !battleMode)}
+                aria-label={battleMode ? "Voltar para Personagem" : "Ir para Combate"}
+                title={battleMode ? "Personagem (←)" : "Combate (→)"}
+                className="tw fixed top-1/2 z-[900] hidden size-12 -translate-y-1/2 place-items-center rounded-full border bg-card/80 text-muted-foreground shadow-md backdrop-blur-md transition-colors hover:border-primary/50 hover:bg-card hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-[1340px]:grid"
+                style={battleMode ? { left: "calc((100vw - 1200px) / 4 - 24px)" } : { right: "calc((100vw - 1200px) / 4 - 24px)" }}
+              >
+                {battleMode ? <ArrowLeft className="size-5" /> : <ArrowRight className="size-5" />}
+              </button>
+              {/* Fim da página: passa para o outro modo, já no começo das cartas dele. */}
+              <div className="tw mt-8 flex flex-col items-center gap-1.5">
+                <UiButton variant="outline" onClick={(e) => switchMode(e, !battleMode, true)}>
+                  {battleMode ? (
+                    <>
+                      <ArrowLeft /> Voltar para Personagem
+                    </>
+                  ) : (
+                    <>
+                      Ir para Combate <ArrowRight />
+                    </>
+                  )}
+                </UiButton>
+                <span className="hidden text-xs text-muted-foreground sm:block">ou use as setas ← → do teclado</span>
+              </div>
             </div>
           )}
         </>

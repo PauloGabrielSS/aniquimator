@@ -22,6 +22,7 @@ export const SHORTCUTS: { group: string; items: { keys: string[]; label: string;
     group: "Ficha do personagem",
     items: [
       { keys: ["1"], label: "Aba Ficha", attr: "1" },
+      { keys: ["←", "→"], label: "Trocar entre Personagem e Combate", attr: "arrowleft" },
       { keys: ["2", "…", "7"], label: "Informações, Estatísticas, Classes, Feitiços, Equipamento e Notas", attr: "2" },
       { keys: ["R"], label: "Rolar os atributos escolhidos", attr: "r" },
     ],
@@ -68,7 +69,9 @@ export default function Shortcuts() {
         setOpen((v) => !v);
         return;
       }
-      if (e.shiftKey || e.key.length !== 1) return;
+      // Setas só valem fora de controles que já usam as setas (barras de ajuste, menus, listas).
+      const arrow = (e.key === "ArrowLeft" || e.key === "ArrowRight") && !(e.target as HTMLElement | null)?.closest?.("[role='slider'],[role='separator'],[role='listbox'],[role='menu'],[role='radiogroup']");
+      if (e.shiftKey || (e.key.length !== 1 && !arrow)) return;
       const dialog = topDialog();
       const el = find(e.key.toLowerCase(), dialog || document);
       if (!el) return;
