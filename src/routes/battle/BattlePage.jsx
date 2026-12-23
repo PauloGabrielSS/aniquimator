@@ -231,7 +231,7 @@ export default function BattlePage() {
         {party.length > 0 && (
           <section>
             <Title count={party.length} turns={sumTurns(party.filter((m) => m.acted || m.state?.v?.hp?.[0] !== 0).map((m) => [m.acted]))} on={battle.side === "pc"}>Aliados</Title>
-            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="aq-cards m-0 gap-2.5 p-0">
               <AnimatePresence initial={false}>
                 {party.map((m, i) => <Ally key={m.id} i={i} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
               </AnimatePresence>
@@ -242,7 +242,7 @@ export default function BattlePage() {
         <section>
           <Title count={battle.npcs.length} turns={sumTurns(battle.npcs.map((n) => (n.state === "down" ? (n.turns || []).filter(Boolean) : n.turns || [])))} on={battle.side === "npc"}>Adversários</Title>
           {battle.npcs.length ? (
-            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="aq-cards m-0 gap-2.5 p-0">
               <AnimatePresence initial={false}>{battle.npcs.map((n, i) => <Enemy key={n.key} i={i} n={n} turn={t?.npc === n.key} />)}</AnimatePresence>
             </ul>
           ) : (
@@ -260,7 +260,7 @@ export default function BattlePage() {
         {battle.clocks.length > 0 && (
           <section>
             <Title count={battle.clocks.length}>Relógios</Title>
-            <ul className="m-0 grid grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="aq-cards m-0 gap-2.5 p-0">
               {battle.clocks.map((c, i) => <li key={i} className="list-none"><ProgressClock clock={{ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, j) => j < c.filled) }} /></li>)}
             </ul>
           </section>

@@ -135,6 +135,13 @@ O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo=
 - Barras de PV, PM, PI e progresso andam com mola ([`shell/SpringFill.jsx`](../src/components/shell/SpringFill.jsx), também dentro do `TrailFill`): golpes seguidos mudam o rumo da barra de onde ela está, sem recomeçar.
 - Painéis laterais (`sheet-content` à esquerda ou direita) seguem o dedo ao arrastar para a borda e fecham pelo impulso (`useSideSheet` em `ui/sheet-drag.ts`); só com toque ou caneta, e só depois de ~10 px na horizontal.
 - `.aq-hit` aumenta a área de toque de botões pequenos (turnos, mãozinha, ícones de status) sem mudar o visual.
+- Layout segundo as diretrizes da Apple:
+  - A barra do topo não tem faixa nem linha. Quando a página rola, um `::before` esfuma o conteúdo que passa por baixo dela. Com "menos transparência" ou "mais contraste" no sistema, a barra fica sólida.
+  - Rodapés fixos de modais usam `.aq-edge-up`: fundo sólido, com o conteúdo esfumando logo acima.
+  - Grades de cards (Mesas, personagens da mesa, painel do mestre, tela de combate dos jogadores) usam `.aq-cards`. É uma grade `auto-fill` com largura mínima em rem (`--aq-card-min`), então perde colunas sozinha quando o texto aumenta. Os `sm:`/`lg:` do Tailwind medem a janela e não acompanham o tamanho do texto.
+  - Com texto "Maior" ou "Bem maior", `lib/textSize.ts` põe `data-text-big` no `<html>`. Aí `.aq-unclip` faz nomes quebrarem em até duas linhas, e `.aq-wrap` deixa linhas que não quebravam passarem a quebrar.
+  - Em telas sem mouse, botões que só apareciam com o mouse por cima (`opacity-0` + `group-hover:opacity-100`) ficam sempre visíveis.
+  - No app para Windows (`data-desktop` no `<html>`, posto por `lib/desktop.ts`), avisos curtos e o aviso de atualização aparecem abaixo da barra do topo, não no rodapé da janela.
 
 - **Resposta no toque:** todo botão, aba e `[role=button]` afunda 3% (`scale: 0.97`) no instante em que é apertado, pela camada base do [`tailwind.css`](../src/styles/tailwind.css). Usa a propriedade `scale`, separada de `transform`, então não briga com posições. `data-no-press` desliga num elemento; a intensidade "nenhuma" desliga em todos.
 - **Mola sem quique como padrão:** `--aq-spring` (CSS, desenhada com `linear()`) nas entradas de diálogos, gavetas e painéis, e [`lib/motion.ts`](../src/lib/motion.ts) com `SPRING` (motion), `SPRING_FLICK` (um pouco de quique, só depois de um gesto com impulso) e `SORT_TRANSITION`/`DROP_ANIMATION` para as listas do dnd-kit (abas de fichas, Organizar o combate, ordem do combate, soltar NPC).

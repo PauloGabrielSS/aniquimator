@@ -338,14 +338,14 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
       action={
         <div className="flex items-center gap-2">
           {total > 6 && (
-          <label className="relative hidden sm:block">
+          <label className="relative block">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar"
               aria-label="Buscar habilidade"
-              className="h-8 w-40 rounded-lg border bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
+              className="h-8 w-28 rounded-lg sm:w-40 border bg-background pl-8 pr-2 text-sm outline-none focus:border-primary"
             />
           </label>
         )}

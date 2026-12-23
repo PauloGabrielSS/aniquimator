@@ -80,11 +80,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
       </HitSpot>
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
+        <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
           {onPick && pc ? (
-            <button type="button" onClick={onPick} aria-pressed={!!picked} title="Ver a ficha ao lado" className="m-0 min-w-0 break-words text-left text-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:truncate">{name}</button>
+            <button type="button" onClick={onPick} aria-pressed={!!picked} title="Ver a ficha ao lado" className="aq-unclip m-0 min-w-0 break-words text-left text-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring sm:truncate">{name}</button>
           ) : (
-            <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
+            <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
           )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
@@ -92,7 +92,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         </div>
         {pc && (
           <>
-            <p className="m-0 break-words text-[11px] text-muted-foreground sm:truncate">
+            <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
               Nv {pc.lvl ?? 5} · Jogador
               {conds.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
             </p>

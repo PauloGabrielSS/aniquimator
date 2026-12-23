@@ -1506,23 +1506,47 @@ html[data-cards="glass"] :is(.bg-card, [data-slot="card"]) {
 /* ---------- Barra do topo como material ----------
  * Vidro com desfoque e saturação, borda clara em cima (luz no material) e, no
  * lugar de uma linha fixa, uma sombra suave que só aparece com conteúdo embaixo. */
+/* Sem faixa nem linha embaixo da barra: no topo da página ela é transparente e o
+ * fundo continua por baixo. Quando a página rola, o conteúdo se esfuma ao passar
+ * por baixo dos botões (o "scroll edge effect" das diretrizes da Apple). */
 [data-slot="topbar"] {
-  background: color-mix(in oklab, var(--background) 82%, transparent);
-  backdrop-filter: blur(20px) saturate(180%); /* o build põe o prefixo do Safari sozinho */
+  background: transparent;
   border-bottom-color: transparent;
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
-  transition: border-color 200ms ease, box-shadow 200ms ease;
 }
-[data-slot="topbar"][data-scrolled] {
-  border-bottom-color: color-mix(in oklab, var(--border) 60%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 35%, transparent), 0 6px 16px -12px color-mix(in oklab, var(--foreground) 40%, transparent);
+[data-slot="topbar"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -20px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--background) 0, color-mix(in oklab, var(--background) 90%, transparent) 62%, transparent 100%);
+  backdrop-filter: blur(12px); /* o build põe o prefixo do Safari sozinho */
+  mask-image: linear-gradient(to bottom, #000 0, #000 58%, transparent 100%);
+  opacity: 0;
+  transition: opacity 200ms ease;
 }
+[data-slot="topbar"][data-scrolled]::before { opacity: 1; }
 /* O sistema pede menos transparência ou mais contraste: barra sólida, com borda. */
 @media (prefers-reduced-transparency: reduce) {
-  [data-slot="topbar"] { background: var(--background); backdrop-filter: none; }
+  [data-slot="topbar"] { background: var(--background); }
+  [data-slot="topbar"]::before { display: none; }
+  [data-slot="topbar"][data-scrolled] { border-bottom-color: var(--border); }
 }
 @media (prefers-contrast: more) {
-  [data-slot="topbar"] { background: var(--background); backdrop-filter: none; border-bottom-color: var(--foreground); box-shadow: none; }
+  [data-slot="topbar"] { background: var(--background); border-bottom-color: var(--foreground); }
+  [data-slot="topbar"]::before { display: none; }
+}
+
+/* Rodapé fixo de janelas e modais (botões de salvar): fundo sólido e o conteúdo
+ * se esfuma logo acima, em vez de uma linha divisória. */
+.aq-edge-up { background: var(--background); }
+.aq-edge-up::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100% 0;
+  height: 20px;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--background), transparent);
 }
 
 /* ---------- Barra de título integrada (app para Windows, lib/titleBar.ts) ----------
@@ -1532,7 +1556,6 @@ html[data-cards="glass"] :is(.bg-card, [data-slot="card"]) {
 html[data-titlebar] [data-slot="topbar"] {
   -webkit-app-region: drag;
   background: var(--background);
-  backdrop-filter: none;
   /* Espaço dos botões da janela: a medida do sistema, ou 138 px (3 × 46). */
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)));
 }
@@ -1627,3 +1650,39 @@ html:is([data-motion="soft"], [data-motion="off"]) [data-behind] { scale: 1; tra
 .aq-hit { position: relative; }
 .aq-hit::after { content: ""; position: absolute; inset: -9px -2px; }
 @media (pointer: coarse) { .aq-hit::after { inset: -11px -2px; } }
+
+/* ---------- Mesmas funções no toque ----------
+ * Botões que só aparecem com o mouse por cima (opacity-0 + group-hover) ficam
+ * sempre visíveis em telas sem mouse: senão a função some no celular. */
+@media (hover: none) {
+  :is(button, a, [role="button"])[class*="group-hover:opacity-100"],
+  [class*="group-hover:opacity-100"]:has(button) { opacity: 1; }
+}
+
+/* ---------- Texto maior ----------
+ * Com o texto em "Maior" ou "Bem maior" (lib/textSize.ts), nomes que cortavam com
+ * reticências passam a quebrar em até duas linhas. */
+html[data-text-big] .aq-unclip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  text-overflow: clip;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+html[data-text-big] .aq-wrap { flex-wrap: wrap; }
+
+/* ---------- Grade de cards ----------
+ * Quantas colunas cabem depende da largura em rem: com texto maior os cards
+ * ficam mais largos e a grade passa sozinha para menos colunas. (Os sm:/lg: do
+ * Tailwind medem a janela e não acompanham o tamanho do texto.) */
+.aq-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--aq-card-min, 18.5rem)), 1fr));
+}
+
+/* ---------- App para Windows: nada importante só no rodapé ----------
+ * A janela muitas vezes fica com a borda de baixo fora da tela. Avisos e
+ * mensagens curtas aparecem logo abaixo da barra do topo. */
+html[data-desktop] .aq-above-dock { bottom: auto; top: 4.25rem; }

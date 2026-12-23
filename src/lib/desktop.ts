@@ -65,6 +65,8 @@ export interface DesktopBridge {
 }
 
 export const desktop: DesktopBridge | undefined = (window as unknown as { aniqDesktop?: DesktopBridge }).aniqDesktop;
+// Marca no <html> para o CSS: no app, avisos saem do rodapé da janela (tailwind.css).
+if (desktop) document.documentElement.dataset.desktop = "";
 
 /** Navegador num PC com Windows (celular e Mac não veem o convite para baixar). */
 export const isWindows = /Windows NT/.test(navigator.userAgent);

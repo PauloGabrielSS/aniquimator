@@ -184,7 +184,7 @@ export default function MasterPanel({ group, characters, ownerName, statusOf, ic
           {list.length > 0 && <Button size="sm" variant="outline" aria-pressed={more} onClick={() => setMore(!more)}><Link2 /> Traços e Laços <ChevronDown className={cn("transition-transform", more && "rotate-180")} /></Button>}
         </div>
         {list.length ? (
-          <ul className="m-0 grid grid-cols-1 items-start gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <ul className="aq-cards m-0 items-start gap-3 p-0 [--aq-card-min:17.5rem]">
             {list.map((c) => <Sheet key={c.id} c={c} owner={ownerName(c.uid)} status={statusOf?.(c.uid)} icons={iconsOf(c)} more={more} onOpen={() => onOpen(c)} />)}
           </ul>
         ) : (

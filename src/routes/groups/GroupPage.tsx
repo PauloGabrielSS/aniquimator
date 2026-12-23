@@ -453,7 +453,7 @@ function GroupScreen() {
         <div className="tw space-y-4">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-5 w-96 max-w-full" />
-          <div className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="aq-cards gap-4 pt-4">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-36 rounded-2xl" />
             ))}
@@ -765,7 +765,7 @@ function GroupScreen() {
             onRemove={removeEffect}
           />
           {charsLoading && !allChars.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="aq-cards gap-4">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-36 rounded-2xl" />
               ))}
@@ -799,7 +799,7 @@ function GroupScreen() {
                         {sec.title} <span className="font-normal tabular-nums">{sec.list.length}</span>
                       </h3>
                     )}
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="aq-cards gap-4">
                       {/* A aba já anima o painel: os cards não repetem a entrada ao voltar para ela. */}
                       <AnimatePresence initial={false}>
                         {sec.list.map((c, i) => (

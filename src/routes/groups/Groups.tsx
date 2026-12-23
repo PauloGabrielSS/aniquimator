@@ -210,7 +210,7 @@ export default function Groups() {
 
       <div className="tw">
         {!loaded && !error && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="aq-cards gap-4">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-44 rounded-2xl" />
             ))}
@@ -241,7 +241,7 @@ export default function Groups() {
             {sections.map(([title, list]) => (
               <section key={title} className="flex flex-col gap-3">
                 {sections.length > 1 && <h2 className="m-0 text-base font-semibold">{title}</h2>}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="aq-cards gap-4">
                   {list.map((g, i) => (
                     <GroupCard key={g.id} group={g} index={i} />
                   ))}

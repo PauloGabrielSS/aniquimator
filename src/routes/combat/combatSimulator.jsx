@@ -720,16 +720,14 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
-              {live && !isMobile && (
+              {live && (
                 <Button variant="outline" size="icon" onClick={() => openTableTv(live.groupId)} aria-label="Tela da mesa" title="Tela da mesa: o combate como os jogadores veem, para um segundo monitor ou a TV">
                   <Tv />
                 </Button>
               )}
-              {!isMobile && (
-                <Button variant={arranging ? "default" : "outline"} size="icon" onClick={() => setArranging((v) => !v)} aria-pressed={arranging} aria-label="Organizar o layout" title="Organizar o layout (arrastar os blocos)">
-                  <LayoutDashboard />
-                </Button>
-              )}
+              <Button variant={arranging ? "default" : "outline"} size="icon" onClick={() => setArranging((v) => !v)} aria-pressed={arranging} aria-label="Organizar o layout" title="Organizar o layout (arrastar os blocos)">
+                <LayoutDashboard />
+              </Button>
               <CombatHelp />
             </>
           )

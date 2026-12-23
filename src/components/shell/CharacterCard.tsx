@@ -171,7 +171,7 @@ export default function CharacterCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 data-hero-name={c.id} title={c.name || undefined} className="min-w-0 truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
+            <h3 data-hero-name={c.id} title={c.name || undefined} className="aq-unclip min-w-0 truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
             {hidden && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">

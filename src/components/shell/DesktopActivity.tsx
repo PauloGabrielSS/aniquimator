@@ -110,7 +110,7 @@ export default function DesktopActivity() {
   return (
     <>
     <UnreadBadge />
-    <div data-slot="desktop-update" role="status" className="tw fixed bottom-4 left-4 z-[1200] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border bg-popover p-3 pl-4 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
+    <div data-slot="desktop-update" role="status" className="tw fixed right-4 top-[4.25rem] z-[1200] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border bg-popover p-3 pl-4 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
       <p className="m-0">
         <b className="block">Versão {state.update.version} pronta</b>
         <span className="text-muted-foreground">Ela entra quando você fechar o app.</span>

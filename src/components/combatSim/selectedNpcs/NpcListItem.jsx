@@ -119,8 +119,8 @@ export default function NpcListItem({
       </HitSpot>
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
-          <p className="m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+        <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
+          <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
           {npc.combatStats?.combatNotes && (
             <span className="truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary">【{npc.combatStats.combatNotes}】</span>
           )}
@@ -137,7 +137,7 @@ export default function NpcListItem({
             </span>
           )}
         </div>
-        <p className="m-0 break-words text-[11px] text-muted-foreground sm:truncate">
+        <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
           Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
           {statuses.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
         </p>

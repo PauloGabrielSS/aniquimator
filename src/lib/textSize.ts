@@ -18,7 +18,11 @@ try {
   /* sem armazenamento: normal */
 }
 const apply = () => {
-  document.documentElement.style.fontSize = size === 100 ? "" : `${size}%`;
+  const root = document.documentElement;
+  root.style.fontSize = size === 100 ? "" : `${size}%`;
+  // Texto maior: nomes quebram em até duas linhas em vez de cortar (.aq-unclip no CSS).
+  if (size > 100) root.dataset.textBig = "";
+  else delete root.dataset.textBig;
 };
 apply();
 
