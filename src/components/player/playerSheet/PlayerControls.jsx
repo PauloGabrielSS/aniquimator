@@ -12,6 +12,7 @@ import { playerCounters } from "../../../libs/classResources";
 import PotionShop from "./PotionShop";
 import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
+import AnimatedStatBar from "./AnimatedStatBar";
 import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
 import { applyMoment } from "../../../libs/moments";
 import { useTranslate } from "../../../translation/translate";
@@ -19,6 +20,9 @@ import { momentDetails } from "../../../libs/momentDetails";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { playSfx } from "@/lib/sfx";
 import { askFabula } from "@/components/shell/ConfirmHost";
+
+// Mesmo aviso de recurso baixo (≤ 25%) ou esgotado que o ícone da aba Personagem usa.
+const lowIcon = (key, st) => (st.max > 0 && (st.current <= 0 || st.current / st.max <= 0.25) ? `aq-low-${key}-icon` : "");
 
 const STATS = [
   { key: "hp", label: "PV", name: "Pontos de Vida", icon: Heart, color: "var(--aq-hp, #e11d48)", steps: [20, 10, 5, 2, 1] },
@@ -112,12 +116,11 @@ export default function PlayerControls({ player, setPlayer }) {
       <div className="divide-y">
         {STATS.map((s) => {
           const st = player.stats[s.key];
-          const pct = st.max ? Math.round((st.current / st.max) * 100) : 0;
           return (
             <div key={s.key} className="grid gap-3 px-4 py-3 sm:px-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-center">
               <div className="flex items-center gap-3">
                 <ResourceCard kind={s.key} player={player} setPlayer={setPlayer} can className="flex min-h-8 w-14 items-center gap-1.5 px-0.5 text-sm font-semibold decoration-dotted underline-offset-4 hover:underline">
-                  <VitalIcon kind={s.key} value={st.current} max={st.max} color={s.color} className="size-4" />
+                  <VitalIcon kind={s.key} value={st.current} max={st.max} color={s.color} className={cn("size-4", lowIcon(s.key, st))} />
                   {s.label}
                 </ResourceCard>
                 <NumberField
@@ -127,14 +130,6 @@ export default function PlayerControls({ player, setPlayer }) {
                   onCommit={(v) => setStat(s.key, v)}
                 />
                 <span className="text-sm text-muted-foreground tabular-nums">/ {st.max}</span>
-                <div className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-muted lg:hidden xl:block">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ background: s.color }}
-                    animate={{ width: `${pct}%` }}
-                    transition={{ type: "spring", stiffness: 340, damping: 34 }}
-                  />
-                </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <div className="flex flex-wrap gap-1">
@@ -170,6 +165,8 @@ export default function PlayerControls({ player, setPlayer }) {
                   </Button>
                 </div>
               </div>
+              {/* Barra de ponta a ponta, com os mesmos efeitos da aba Personagem (rastro, brilho, aviso de baixo). */}
+              <AnimatedStatBar barOnly kind={s.key} label={s.label} value={st.current} max={st.max} color={s.color} trail={`color-mix(in oklab, ${s.color} 35%, transparent)`} className="lg:col-span-2" />
             </div>
           );
         })}

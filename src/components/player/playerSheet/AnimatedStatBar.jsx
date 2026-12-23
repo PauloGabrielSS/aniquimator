@@ -29,7 +29,8 @@ const LOW = {
  * `particle`: ícone que cai da barra quando o valor desce (e sobe, pequeno, quando cresce) — usado nos
  * pontos especiais de classe, um por ponto (até 6).
  */
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, particle: Particle }) {
+/** `barOnly`: só a barra (com rastro, brilho, aviso de recurso baixo e o +/− da mudança), para o card Controles. */
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, barOnly = false, particle: Particle }) {
   const reduce = useReducedMotion();
   const ratio = max > 0 ? value / max : 1;
   const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
@@ -165,6 +166,15 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     {particles}
     </div>
   );
+
+  if (barOnly) {
+    return (
+      <div className={cn("relative", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined}>
+        {bar("h-2")}
+        <span className="pointer-events-none absolute -top-0.5 right-0 h-0 text-[11px]">{deltaChip("mr-1 -translate-y-full leading-4")}</span>
+      </div>
+    );
+  }
 
   if (compact) {
     return (

@@ -716,15 +716,16 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <div className="min-w-0">
               <h2 data-hero-name={player.id} className="w-fit max-w-full break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
               {nameExtra && <div className="mt-1 flex flex-wrap gap-1.5">{nameExtra}</div>}
-              {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} className="mt-1" />}
-              {physicalParts(info).length > 0 && (
-                <p className="mt-1 flex flex-wrap gap-1">
+              {/* Emoção primeiro, na mesma linha de idade, altura e peso. */}
+              {((isEditMode && setPlayer) || physicalParts(info).length > 0) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} />}
                   {physicalParts(info).map((part) => (
                     <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[11px] font-medium leading-4 text-muted-foreground">
                       {part}
                     </span>
                   ))}
-                </p>
+                </div>
               )}
             </div>
             <ExpCard player={player} setPlayer={setPlayer} can={isEditMode} className="shrink-0 hover:no-underline"><LevelBadge level={player.lvl} exp={info.exp ?? 0} /></ExpCard>
