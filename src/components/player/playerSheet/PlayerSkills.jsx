@@ -10,6 +10,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
+import { readableOn } from "@/theme/build";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { skillTargets } from "../../../libs/skillTargets";
 import heroicSkills from "../../../libs/heroicSkills";
@@ -290,25 +291,14 @@ function oneLine(desc) {
 }
 const shortLimit = (key) => (LIMITS[key] || "").replace(/^Uma vez por /, "1x ");
 
-/** Nível em pontinhos (até 10). */
-function Dots({ value, max }) {
-  const n = Math.min(10, max || value || 1);
-  return (
-    <span className="inline-flex shrink-0 items-center gap-[3px]" role="img" aria-label={`Nível ${value} de ${max || value}`}>
-      {Array.from({ length: n }, (_, i) => (
-        <span key={i} className={cn("size-1.5 rounded-full", i < value ? "bg-primary" : "bg-foreground/15")} />
-      ))}
-    </span>
-  );
-}
-
 /** Linha da lista "Por uso": nome, nível, uma frase do que faz e a classe; abre o texto inteiro ali mesmo. */
-function SkillLine({ skill, t, allies, player, setPlayer, tag, onMove }) {
+function SkillLine({ skill, t, allies, player, setPlayer, tag, cls, onMove }) {
   const [open, setOpen] = useState(false);
   const info = skillInfo(skill, t);
-  const { name, limit, desc } = info;
+  const { name, limit, desc, targets } = info;
   const used = isUsed(player, skill);
   const line = oneLine(desc);
+  const color = classColor(cls);
   return (
     <li className={cn("transition-colors", open && "bg-muted/40")}>
       <div className="flex items-center gap-1 pr-2">
@@ -329,13 +319,21 @@ function SkillLine({ skill, t, allies, player, setPlayer, tag, onMove }) {
                   <Crown className="size-3" /> Heroica
                 </span>
               ) : (
-                <Dots value={skill.currentLvl} max={skill.maxLvl} />
+                <LevelPips value={skill.currentLvl} max={skill.maxLvl} />
               )}
+              <TargetBadges targets={targets} />
               {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
             </span>
-            {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground sm:line-clamp-1">{line}</span>}
+            {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{line}</span>}
           </span>
-          {tag && <span className="mt-0.5 hidden shrink-0 text-xs text-muted-foreground sm:block">{tag}</span>}
+          {tag && (
+            <span
+              className="mt-0.5 hidden shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold sm:block"
+              style={color ? { background: color, color: readableOn(color) } : undefined}
+            >
+              {tag}
+            </span>
+          )}
           <ChevronDown aria-hidden className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
         </button>
         <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
@@ -410,7 +408,7 @@ function PassiveStrip({ items, t, allies, player, setPlayer, onMove }) {
           <motion.div key={cur.id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>
             <div className="mt-2 rounded-lg border bg-background px-3 py-2.5">
               <p className="mb-1.5 text-sm font-semibold">
-                {info.name} <span className="ml-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{cur.tag}</span>
+                {info.name} {cur.tag && <span className="ml-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" style={classColor(cur.group) ? { background: classColor(cur.group), color: readableOn(classColor(cur.group)) } : undefined}>{cur.tag}</span>}
               </p>
               <SkillDetail skill={cur.skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
               {onMove && <MoveUse skill={cur.skill} desc={info.desc} onMove={(use) => (onMove(cur, use), setOpen(null))} />}
@@ -443,7 +441,7 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
           ) : (
             <ul className="m-0 divide-y overflow-hidden rounded-xl border bg-background/40 p-0">
               {by[u.id].map((x) => (
-                <SkillLine key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} onMove={onMove && ((use) => onMove(x, use))} />
+                <SkillLine key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} onMove={onMove && ((use) => onMove(x, use))} />
               ))}
             </ul>
           )}
