@@ -1,4 +1,4 @@
-import { luminance, mix } from "./build";
+import { luminance, mixRgb } from "./build";
 
 // Limites do fundo escolhido pela pessoa: sem cores "estouradas" e sempre com
 // contraste para o texto. Claro = fundos bem claros; escuro = bem escuros.
@@ -33,10 +33,10 @@ function reach(hex: string, to: string, lum: number): string {
   let b = 1;
   for (let i = 0; i < 14; i++) {
     const m = (a + b) / 2;
-    if (ok(mix(hex, to, m))) b = m;
+    if (ok(mixRgb(hex, to, m))) b = m;
     else a = m;
   }
-  return mix(hex, to, b);
+  return mixRgb(hex, to, b);
 }
 
 /** Traz qualquer cor para a faixa legível; as que já servem não mudam. */
@@ -58,16 +58,16 @@ function ends(h: number, x: number, dark: boolean): [string, string] {
   let b = 1;
   for (let i = 0; i < 14; i++) {
     const m = (a + b) / 2;
-    if (luminance(mix(top, "#000000", m)) >= lum) a = m;
+    if (luminance(mixRgb(top, "#000000", m)) >= lum) a = m;
     else b = m;
   }
-  return [top, mix(top, "#000000", a)];
+  return [top, mixRgb(top, "#000000", a)];
 }
 
 /** Cor no ponto (x = intensidade, y = 0 mais claro … 1 mais escuro). */
 export function backgroundAt(h: number, x: number, y: number, dark: boolean): string {
   const [top, bottom] = ends(h, x, dark);
-  return mix(top, bottom, y);
+  return mixRgb(top, bottom, y);
 }
 
 /** Ponto aproximado de uma cor já escolhida, para posicionar o marcador. */

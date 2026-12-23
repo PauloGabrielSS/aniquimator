@@ -1,8 +1,56 @@
 import { createTheme, type Theme, type PaletteOptions } from "@mui/material/styles";
 import { getPalette } from "./palettes";
 
-/** Mistura duas cores hex (t = 0 → a, t = 1 → b). */
+/* ---------- OKLab: misturas e ajustes que não acinzentam a cor ----------
+ * Misturar em RGB passa por tons cinzentos no meio do caminho (e o claro/escuro do
+ * RGB não é o que o olho vê). Em OKLab a mistura mantém a cor viva e os passos de
+ * claridade parecem iguais em todas as paletas. Fora do sRGB, reduz a croma (não a
+ * claridade nem o matiz), para a cor continuar reconhecível. */
+type Lab = [number, number, number];
+const toLin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const fromLin = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+export function hexToOklab(hex: string): Lab {
+  const h = hex.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((i) => toLin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function oklabToRgb([L, A, B]: Lab): [number, number, number] {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+const inGamut = (rgb: number[]) => rgb.every((c) => c >= -0.0005 && c <= 1.0005);
+export function oklabToHex(lab: Lab): string {
+  let [L, A, B] = lab;
+  L = Math.max(0, Math.min(1, L));
+  let rgb = oklabToRgb([L, A, B]);
+  if (!inGamut(rgb)) {
+    // Croma menor até caber, mantendo claridade e matiz.
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 18; i++) {
+      const k = (lo + hi) / 2;
+      if (inGamut(oklabToRgb([L, A * k, B * k]))) lo = k;
+      else hi = k;
+    }
+    rgb = oklabToRgb([L, A * lo, B * lo]);
+  }
+  return "#" + rgb.map((c) => Math.round(Math.max(0, Math.min(1, fromLin(Math.max(0, c)))) * 255).toString(16).padStart(2, "0")).join("");
+}
+
+/** Mistura duas cores hex em OKLab (t = 0 → a, t = 1 → b). */
 export function mix(a: string, b: string, t: number): string {
+  const x = hexToOklab(a);
+  const y = hexToOklab(b);
+  return oklabToHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
+}
+
+/** Mistura em sRGB, como o navegador faz num linear-gradient comum (para conferir o que ele desenha). */
+export function mixRgb(a: string, b: string, t: number): string {
   const pa = a.replace("#", "");
   const pb = b.replace("#", "");
   let out = "#";
@@ -14,6 +62,12 @@ export function mix(a: string, b: string, t: number): string {
       .padStart(2, "0");
   }
   return out;
+}
+
+/** A mesma cor com outra claridade (OKLab L, 0 a 1): matiz e croma mantidos, até onde o sRGB deixa. */
+export function withLightness(hex: string, L: number): string {
+  const [, A, B] = hexToOklab(hex);
+  return oklabToHex([L, A, B]);
 }
 
 const WHITE = "#ffffff";
@@ -29,8 +83,11 @@ export function luminance(hex: string): number {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
 
-/** Texto legível sobre a cor: branco ou quase preto. */
-export const readableOn = (hex: string) => (luminance(hex) > 0.36 ? INK : WHITE);
+/** Texto legível sobre a cor: branco ou quase preto, o que der mais contraste. */
+export const readableOn = (hex: string) => {
+  const l = luminance(hex);
+  return (l + 0.05) / (luminance(INK) + 0.05) >= 1.05 / (l + 0.05) ? INK : WHITE;
+};
 
 export interface Tokens {
   /** Cor-base da paleta (cabeçalhos da ficha, botões principais no claro). */
@@ -69,10 +126,45 @@ const contrast = (a: string, b: string) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 /** Reforça `color` na direção do texto até ler bem (4,5:1) sobre `on`. */
-function legible(color: string, on: string, toward: string): string {
+function legible(color: string, on: string, toward: string, min = 4.5): string {
   let c = color;
-  for (let t = 0.1; contrast(c, on) < 4.5 && t <= 1; t += 0.1) c = mix(color, toward, t);
+  for (let t = 0.05; contrast(c, on) < min && t <= 1.0001; t += 0.05) c = mix(color, toward, t);
   return c;
+}
+
+/**
+ * A cor da paleta, escurecida (fundo claro) ou clareada (fundo escuro) só o
+ * necessário para ler bem sobre o fundo: links, contornos de foco, textos e
+ * botões principais. Mexe só na claridade (OKLab), então continua sendo a mesma
+ * cor. Uma cor personalizada bem clara, como um amarelo, vira um dourado no modo claro.
+ */
+function readableAccent(color: string, bg: string, min = 4.5): string {
+  if (contrast(color, bg) >= min) return color;
+  const [L] = hexToOklab(color);
+  const darker = luminance(bg) > 0.4;
+  let lo = darker ? 0 : L;
+  let hi = darker ? L : 1;
+  // Procura a claridade mais próxima da original que já passa do mínimo.
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2;
+    const ok = contrast(withLightness(color, mid), bg) >= min;
+    if (darker) ok ? (lo = mid) : (hi = mid);
+    else ok ? (hi = mid) : (lo = mid);
+  }
+  const out = withLightness(color, darker ? lo : hi);
+  return contrast(out, bg) >= min ? out : darker ? INK : WHITE;
+}
+
+/** Garante a cor principal legível sobre o fundo e o texto do destaque legível sobre ele. */
+function settle(t: Tokens): Tokens {
+  const primary = readableAccent(t.primary, t.background);
+  return {
+    ...t,
+    primary,
+    primaryForeground: readableOn(primary),
+    accentForeground: legible(t.accentForeground, t.accent, luminance(t.accent) > 0.4 ? INK : WHITE),
+    mutedForeground: legible(legible(t.mutedForeground, t.muted, luminance(t.muted) > 0.4 ? INK : WHITE), t.background, luminance(t.background) > 0.4 ? INK : WHITE),
+  };
 }
 
 /** Refaz cartões, bordas e tons suaves em volta de um fundo escolhido. */
@@ -108,7 +200,7 @@ function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
 export function tokens(paletteId: string, dark: boolean, black = false): Tokens {
   const t = paletteTokens(paletteId, dark, black);
   const bg = dark ? customBackground.dark : customBackground.light;
-  return bg ? onBackground(t, bg, dark) : t;
+  return settle(bg ? onBackground(t, bg, dark) : t);
 }
 
 function paletteTokens(paletteId: string, dark: boolean, black = false): Tokens {
@@ -189,7 +281,8 @@ export function cssVars(t: Tokens): Record<string, string> {
     "--border": t.border,
     "--input": t.border,
     "--ring": t.primary,
-    "--brand": t.base,
+    // Ícones e detalhes na cor da paleta: pelo menos 3:1 sobre o card (uma cor bem clara escurece um pouco).
+    "--brand": readableAccent(t.base, t.card, 3),
     "--brand-soft": t.soft,
   };
 }

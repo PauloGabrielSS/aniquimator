@@ -156,7 +156,7 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 | Arquivo | Papel |
 |---|---|
 | [`theme/palettes.ts`](../src/theme/palettes.ts) | 8 paletas, cada uma a partir de uma cor-base com contraste ≥ 5,5:1 com texto branco. Mais a paleta `custom` (cor escolhida pela pessoa) |
-| [`theme/build.ts`](../src/theme/build.ts) | A partir da cor-base, calcula os tons, o modo escuro e o modo "preto". Gera `cssVars()` (variáveis CSS do Tailwind, como `--primary`) e `muiTheme()` |
+| [`theme/build.ts`](../src/theme/build.ts) | A partir da cor-base, calcula os tons, o modo escuro e o modo "preto". Gera `cssVars()` (variáveis CSS do Tailwind, como `--primary`) e `muiTheme()`. As misturas (`mix`) são em OKLab, para os tons não acinzentarem; `mixRgb` existe só para conferir o que um `linear-gradient` comum desenha (`safeBackground.ts`). No fim, `settle()` garante 4,5:1 para a cor principal sobre o fundo (ajustando só a claridade: uma cor personalizada bem clara vira uma versão mais escura dela no modo claro), para o texto do destaque e para o texto apagado; `--brand` fica com pelo menos 3:1 sobre o card. `readableOn` escolhe branco ou quase preto pelo maior contraste |
 | [`theme/safeBackground.ts`](../src/theme/safeBackground.ts) | Limita o fundo personalizado para manter o contraste |
 | [`ThemeContext.tsx`](../src/ThemeContext.tsx) | Estado do tema (paleta, escuro, preto, cor e fundo personalizados, tema visual) salvo no aparelho |
 
