@@ -76,18 +76,18 @@ function CardTheme({ style, palette }: { style?: string; palette?: string }) {
   const theme = style && style !== "default" ? styleOf(style) : null;
   if (!base && !theme) return null;
   const tex = theme ? TEXTURE_PREVIEW[theme.id] : null;
-  const fade = "linear-gradient(115deg, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 85%)";
+  const fade = "linear-gradient(115deg, #000 0%, rgb(0 0 0 / 0.7) 50%, transparent 92%)";
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
-      {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 16%, transparent), transparent 70%)` }} />}
+      {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 24%, transparent), transparent 75%)` }} />}
       {theme?.kind === "animated" && (
-        <span className="absolute inset-0 opacity-40" style={{ WebkitMaskImage: fade, maskImage: fade }}>
+        <span className="absolute inset-0 opacity-55" style={{ WebkitMaskImage: fade, maskImage: fade }}>
           <Scene id={theme.id} still zoom={0.45} primary={base || undefined} className="size-full" />
         </span>
       )}
       {tex && (
         <span
-          className="absolute inset-0 opacity-[0.12]"
+          className="absolute inset-0 opacity-[0.18]"
           style={{ background: base || "var(--foreground)", WebkitMaskImage: `${tex.bg}, ${fade}`, maskImage: `${tex.bg}, ${fade}`, WebkitMaskSize: `${tex.size}, 100% 100%`, maskSize: `${tex.size}, 100% 100%`, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}
         />
       )}
