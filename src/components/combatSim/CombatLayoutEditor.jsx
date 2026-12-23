@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { closestCorners, DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import React, { useEffect, useRef, useState } from "react";
+import { closestCenter, DndContext, pointerWithin, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDownToLine, ArrowUpToLine, Columns3, EyeOff, GripVertical, LayoutDashboard, Plus, RotateCcw, Rows3 } from "lucide-react";
@@ -16,6 +16,14 @@ import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL, resetCombatLayout
 // e rolar sem parar enquanto se arrasta.
 
 const NEW_ROW = "new-row";
+// O que está sob o ponteiro manda; sem nada embaixo (teclado), o mais próximo.
+const collide = (args) => {
+  const hit = pointerWithin(args);
+  if (!hit.length) return closestCenter(args);
+  // Em cima de um bloco e da linha dele ao mesmo tempo: vale o bloco.
+  const chip = hit.find((c) => !String(c.id).startsWith("row:") && c.id !== NEW_ROW);
+  return chip ? [chip] : hit;
+};
 const rowId = (i) => `row:${i}`;
 
 function Chip(props) {
@@ -99,14 +107,22 @@ export default function CombatLayoutEditor({ onDone }) {
   const rowOf = (list, id) => list.findIndex((r) => r.includes(id));
   const without = (list, id) => list.map((r) => r.filter((x) => x !== id));
 
+  // Ao trocar de linha, o mapa muda de altura e o ponteiro pode cair na linha de onde o
+  // bloco saiu: sem esta trava ele ia e voltava a cada quadro (React #185).
+  const lastMove = useRef({ id: null, from: -1, at: 0 });
   const over = ({ active, over: o }) => {
-    if (!o || o.id === NEW_ROW) return;
-    const from = rowOf(rows, active.id);
-    const to = String(o.id).startsWith("row:") ? Number(String(o.id).slice(4)) : rowOf(rows, o.id);
-    if (from < 0 || to < 0 || from === to || rows[to].length >= MAX_PER_ROW) return;
+    if (!o || o.id === NEW_ROW || o.id === active.id) return;
     setRows((list) => {
+      const from = rowOf(list, active.id);
+      const isRow = String(o.id).startsWith("row:");
+      const to = isRow ? Number(String(o.id).slice(4)) : rowOf(list, o.id);
+      if (from < 0 || to < 0 || from === to || !list[to] || list[to].length >= MAX_PER_ROW) return list;
+      const now = performance.now();
+      const last = lastMove.current;
+      if (last.id === active.id && last.from === to && now - last.at < 300) return list;
+      lastMove.current = { id: active.id, from, at: now };
       const next = without(list, active.id);
-      const at = String(o.id).startsWith("row:") ? next[to].length : Math.max(0, next[to].indexOf(o.id));
+      const at = isRow ? next[to].length : Math.max(0, next[to].indexOf(o.id));
       next[to] = [...next[to].slice(0, at), active.id, ...next[to].slice(at)];
       return next;
     });
@@ -154,7 +170,7 @@ export default function CombatLayoutEditor({ onDone }) {
         {saved.custom && <Button size="sm" variant="ghost" onClick={resetCombatLayout}><RotateCcw /> Como era</Button>}
         {onDone && <Button size="sm" onClick={onDone}>Pronto</Button>}
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCorners} autoScroll={false} onDragStart={({ active }) => setDragging(active.id)} onDragOver={over} onDragEnd={end} onDragCancel={() => (setDragging(null), setRows(saved.rows))}>
+      <DndContext sensors={sensors} collisionDetection={collide} autoScroll={false} onDragStart={({ active }) => setDragging(active.id)} onDragOver={over} onDragEnd={end} onDragCancel={() => (setDragging(null), setRows(saved.rows))}>
         <div className="flex flex-col gap-1.5">
           {rows.map((r, i) => (
             <Row key={i} index={i} ids={r}>
