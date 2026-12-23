@@ -81,7 +81,7 @@ function CardTheme({ style, palette }: { style?: string; palette?: string }) {
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-2xl">
       {base && <span className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in oklab, ${base} 24%, transparent), transparent 75%)` }} />}
       {theme?.kind === "animated" && (
-        <span className="absolute inset-0 opacity-55" style={{ WebkitMaskImage: fade, maskImage: fade }}>
+        <span className="absolute inset-0 opacity-75" style={{ WebkitMaskImage: fade, maskImage: fade }}>
           <Scene id={theme.id} still zoom={0.45} primary={base || undefined} className="size-full" />
         </span>
       )}
