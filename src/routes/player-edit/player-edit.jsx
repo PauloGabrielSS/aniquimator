@@ -78,10 +78,8 @@ import { useCharacterTheme } from "../../ThemeContext";
 import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/charTabs";
 import { InfoBondsCard, InfoClassesCard, InfoNotesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
-import BattleModeToggle from "../../components/player/playerSheet/BattleModeToggle";
 import SheetLayoutButton from "../../components/player/playerSheet/SheetLayoutDialog";
 import { arrange, useSheetLayout } from "../../lib/sheetLayout";
-import SheetModePill from "../../components/player/playerSheet/SheetModePill";
 import useScrolledPast from "../../hooks/useScrolledPast";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
@@ -199,18 +197,26 @@ export default function PlayerEdit() {
   // primeiro card sai da tela. Um marcador logo abaixo dele avisa quando.
   const [firstCardEnd, setFirstCardEnd] = useState(null); // ref por callback: o painel monta depois da animação
   const pastFirstCard = useScrolledPast(firstCardEnd, 140); // altura do topo + barra de seções
-  // O mesmo para o seletor Informações/Combate: abaixo dele, um aviso discreto
-  // diz qual ficha está aberta e troca para a outra, cada uma na altura em que parou.
+  // Troca Personagem | Combate pela faixa de abas. Cada modo volta à altura em que
+  // parou; da primeira vez, vai para o começo das cartas daquele modo.
   const [modeToggleEnd, setModeToggleEnd] = useState(null);
-  const pastModeToggle = useScrolledPast(modeToggleEnd, window.innerWidth < 640 ? 235 : 200); // até a base do aviso
   const modeScroll = useRef({});
   const scrollAfterSwap = useRef(null);
-  const switchMode = (e) => {
-    const pillEnd = e.currentTarget.getBoundingClientRect().bottom;
+  const switchMode = (e, next) => {
+    if (openTab !== 0) {
+      handleTabChange(e, 0);
+      setBattleMode(next);
+      return;
+    }
+    if (next === battleMode) return;
+    playSfx("tap");
     modeScroll.current[battleMode] = window.scrollY;
-    const top = modeToggleEnd ? modeToggleEnd.getBoundingClientRect().top + window.scrollY - (pillEnd + 2) : 0;
-    scrollAfterSwap.current = modeScroll.current[!battleMode] ?? top;
-    setBattleMode(!battleMode);
+    // Abaixo da faixa ainda flutua a barra rápida (PV/PM/PI): uns 48 px a mais.
+    const barEnd = e.currentTarget.closest("nav")?.getBoundingClientRect().bottom ?? 120;
+    const start = modeToggleEnd ? Math.max(0, modeToggleEnd.getBoundingClientRect().top + window.scrollY - barEnd - 56) : 0;
+    // Quem ainda está acima das cartas fica onde está.
+    scrollAfterSwap.current = window.scrollY < start ? null : modeScroll.current[next] ?? start;
+    setBattleMode(next);
   };
   const onModeSwapped = () => {
     const y = scrollAfterSwap.current;
@@ -512,6 +518,8 @@ export default function PlayerEdit() {
       <SheetTabs
         value={openTab}
         onChange={handleTabChange}
+        mode={battleMode}
+        onMode={compactView ? undefined : switchMode}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
           <>
@@ -523,7 +531,7 @@ export default function PlayerEdit() {
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
               <AnimatePresence>
-                {(pastFirstCard || pastModeToggle) && (
+                {pastFirstCard && (
                   <motion.div
                     key="floating-status"
                     className="absolute inset-x-0 top-0"
@@ -533,7 +541,6 @@ export default function PlayerEdit() {
                     transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {!hideStats && <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
-                    {pastModeToggle && <SheetModePill battleMode={battleMode} onSwitch={switchMode} />}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -629,10 +636,6 @@ export default function PlayerEdit() {
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
               <div style={{ paddingTop: 8 }}>
-                <BattleModeToggle
-                  battleMode={battleMode}
-                  setBattleMode={setBattleMode}
-                />
                 <div className="tw mt-1 flex justify-end">
                   <SheetLayoutButton mode={battleMode ? "battle" : "info"} />
                 </div>

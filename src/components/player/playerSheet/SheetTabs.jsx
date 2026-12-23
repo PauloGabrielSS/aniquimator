@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
-import { Backpack, BarChart3, GraduationCap, Info, NotebookPen, ScrollText, Sparkles } from "lucide-react";
+import { Backpack, BarChart3, GraduationCap, Info, NotebookPen, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const SHEET_TABS = [
@@ -14,8 +14,14 @@ export const SHEET_TABS = [
   { value: 6, label: "Notas", icon: NotebookPen },
 ];
 
+/** Os dois modos da aba Ficha. O texto de cada um aparece ao passar o mouse. */
+export const SHEET_MODES = [
+  { value: false, label: "Personagem", hint: "Traços, laços, rituais e notas", icon: UserRound },
+  { value: true, label: "Combate", hint: "Controles, equipamento, habilidades e magias", icon: Swords },
+];
+
 /** Barra de abas da ficha: fica presa no topo ao rolar e marca a aba ativa com um destaque que desliza. */
-export function SheetTabs({ value, onChange, below, badge }) {
+export function SheetTabs({ value, onChange, below, badge, mode, onMode }) {
   const listRef = useRef(null);
 
   // No celular a barra rola de lado: mantém a aba ativa visível.
@@ -37,7 +43,47 @@ export function SheetTabs({ value, onChange, below, badge }) {
         aria-label="Seções da ficha"
         className="flex items-stretch gap-1.5 overflow-x-auto rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {/* Ficha: a aba principal, maior e sempre em destaque */}
+        {/* Ficha: a aba principal. Com onMode, vira o seletor Personagem | Combate
+            (seletor segmentado, como a Apple recomenda para duas visões da mesma tela). */}
+        {onMode ? (
+          <div
+            className={cn(
+              "flex shrink-0 items-stretch gap-0.5 rounded-xl border p-0.5",
+              sheetActive ? "border-transparent bg-muted/70" : "border-primary/50 bg-primary/10"
+            )}
+          >
+            {SHEET_MODES.map((o) => {
+              const on = sheetActive && !!mode === o.value;
+              const Icon = o.icon;
+              return (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  title={o.hint}
+                  {...(!!mode === o.value && { "data-shortcut": "1", "aria-keyshortcuts": "1" })}
+                  onClick={(e) => onMode(e, o.value)}
+                  className={cn(
+                    "relative flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:px-3.5",
+                    on ? "text-primary-foreground" : sheetActive ? "text-foreground hover:bg-background/70" : "text-primary hover:bg-primary/15"
+                  )}
+                >
+                  {on && (
+                    <motion.span
+                      layoutId="sheet-tab-main"
+                      layoutDependency={`${value}${!!mode}`}
+                      className="absolute inset-0 rounded-[10px] bg-primary shadow-md shadow-primary/20"
+                      transition={{ type: "spring", stiffness: 900, damping: 51 }}
+                    />
+                  )}
+                  <Icon className="relative size-4" />
+                  <span className="relative whitespace-nowrap">{o.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
         <button
           type="button"
           role="tab"
@@ -63,6 +109,7 @@ export function SheetTabs({ value, onChange, below, badge }) {
           <SheetIcon className="relative size-[18px]" />
           <span className="relative whitespace-nowrap">Ficha do personagem</span>
         </button>
+        )}
 
         <span aria-hidden="true" className="mx-0.5 w-px shrink-0 self-center bg-border py-3" />
 
