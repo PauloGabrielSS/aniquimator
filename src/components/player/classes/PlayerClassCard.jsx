@@ -75,6 +75,8 @@ export default function PlayerClassCard({
   onDecreaseSkillLevel,
   editCompanion,
   isEditMode,
+  // false: some o que muda a forma da classe (Configurações da ficha → Editar classes e feitiços).
+  shapeEdit = true,
   editClassName,
   editHeroic,
   onUseBook,
@@ -394,7 +396,7 @@ export default function PlayerClassCard({
             )}
             <div className="flex flex-wrap items-center gap-x-1.5">
               <h3 className="min-w-0 break-words text-xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{t(classItem.name)}</h3>
-              {isEditMode && (
+              {isEditMode && shapeEdit && (
                 <button
                   type="button"
                   aria-label="Renomear classe"
@@ -452,7 +454,7 @@ export default function PlayerClassCard({
           <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Benefícios gratuitos</h4>
-              {isEditMode && (
+              {isEditMode && shapeEdit && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -538,7 +540,7 @@ export default function PlayerClassCard({
                 {skillSum}/{lvl} níveis usados
               </span>
             </h4>
-            {isEditMode && classItem.skills.length < 5 && (
+            {isEditMode && shapeEdit && classItem.skills.length < 5 && (
               <Button type="button" variant="ghost" size="sm" className="h-7 text-muted-foreground" onClick={() => setOpenAddSkillModal(true)}>
                 <Plus /> Habilidade
               </Button>
@@ -566,6 +568,7 @@ export default function PlayerClassCard({
                 current={skill.currentLvl}
                 max={skill.maxLvl}
                 isEditMode={isEditMode}
+                shapeEdit={shapeEdit}
                 canIncrease={skill.currentLvl < skill.maxLvl && skillSum < lvl}
                 onIncrease={() => onIncreaseSkillLevel(index)}
                 onDecrease={() => onDecreaseSkillLevel(index)}
@@ -638,7 +641,7 @@ export default function PlayerClassCard({
 
         {/* ---------- Rodapé ---------- */}
         <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-          {isEditMode && (
+          {isEditMode && shapeEdit && (
             <Button type="button" variant="outline" size="sm" onClick={() => setOpenEditSpellClassesModal(true)}>
               <WandSparkles /> Tipos de feitiço
               {(b.spellClasses || []).length > 0 && <span className="rounded bg-primary/15 px-1 text-[11px] text-primary">{b.spellClasses.length}</span>}
@@ -647,7 +650,7 @@ export default function PlayerClassCard({
           <div className="[&_button]:!text-xs">
             <Export name={classItem.name} dataType="class" data={classItem} />
           </div>
-          {isEditMode && (
+          {isEditMode && shapeEdit && (
             <Button
               type="button"
               variant="ghost"
@@ -790,7 +793,7 @@ export function SkillStars({ current, max, size = "size-4" }) {
 }
 
 /** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
-function SkillItem({ name, skillKey, description, current, max, isEditMode, canIncrease, onIncrease, onDecrease, onEdit, variants = [], onVariant, t }) {
+function SkillItem({ name, skillKey, description, current, max, isEditMode, shapeEdit = true, canIncrease, onIncrease, onDecrease, onEdit, variants = [], onVariant, t }) {
   const [open, setOpen] = useState(false);
   const active = current > 0;
   return (
@@ -812,7 +815,7 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
         </span>
         {isEditMode && (
           <span className="flex shrink-0 items-center gap-0.5">
-            {variants.length > 0 && (
+            {shapeEdit && variants.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" aria-label={`Variantes de ${name}`} title="Trocar por uma variante" className={cn("grid size-8 place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground sm:size-7", variants.some((v) => v.current && !v.book) ? "text-primary" : "text-muted-foreground")}>
@@ -848,14 +851,14 @@ function SkillItem({ name, skillKey, description, current, max, isEditMode, canI
             >
               <Plus className="size-3.5" />
             </button>
-            <button
+            {shapeEdit && <button
               type="button"
               aria-label={`Editar ${name}`}
               onClick={onEdit}
               className="grid size-8 place-items-center rounded-md sm:size-7 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Pencil className="size-3.5" />
-            </button>
+            </button>}
           </span>
         )}
       </div>

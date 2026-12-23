@@ -144,6 +144,8 @@ function SpellFilter({ classes, filter, setFilter, count, total, t }) {
 }
 
 export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, isEditMode }) {
+  // Configurações da ficha → Editar classes e feitiços desligado: sem editar a forma dos feitiços.
+  const shapeEdit = isEditMode && !sheet?.sheetPrefs?.lockShape;
   // Aqui as categorias próprias entram na lista como se fossem classes.
   const player = useMemo(() => foldCategories(sheet), [sheet]);
   const setPlayer = useMemo(() => categorySetter(setSheet), [setSheet]);
@@ -1296,7 +1298,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
             <Plus /> <span className="hidden sm:inline">{type === "default" ? "Feitiço" : "Arcano"}</span>
           </UIButton>
         )}
-        {cls._category && (
+        {cls._category && shapeEdit && (
           <CardMenu
             label={`Mais ações de ${cls.name}`}
             items={({ Item, Sep }) => (
@@ -1700,7 +1702,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditDefaultSpell(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                               isOffensive={spell.isOffensive}
                               attr1={spell.attr1}
                               attr2={spell.attr2}
@@ -1721,7 +1723,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditArcanistSpell(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "arcanist-rework" && (
@@ -1732,7 +1734,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditArcanistSpell(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "tinkerer-alchemy" && (
@@ -1752,7 +1754,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                                   index
                                 );
                               }}
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "tinkerer-infusion" && (
@@ -1762,7 +1764,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditInfusionSpell(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "tinkerer-magitech" && (
@@ -1772,7 +1774,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditMagitechRank(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "gamble" && (
@@ -1782,7 +1784,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEdit={() =>
                                 handleEditGambleSpell(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "magichant" && (
@@ -1796,7 +1798,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEditTones={() =>
                                 handleEditChantTone(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "symbol" && (
@@ -1809,7 +1811,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEditSymbols={() =>
                                 handleEditSymbolSymbols(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                               player={player}
                               onChangeActive={(active) =>
                                 handleDeckUpdate(cls.name, index, { active })
@@ -1832,7 +1834,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEditDances={() =>
                                 handleEditDancerDances(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "gift" && (
@@ -1856,7 +1858,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                                 }))
                               }
                               player={player}
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "therioform" && (
@@ -1872,7 +1874,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onUpdate={(patch) => handleDeckUpdate(cls.name, index, patch)}
                               setPlayer={setPlayer}
                               player={player}
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "pilot-vehicle" && (
@@ -1891,7 +1893,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onVehicleChange={(vehicleIndex, field, value) =>
                                 handlePilotVehicleChange(cls.name, index, vehicleIndex, field, value)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "magiseed" && (
@@ -1918,7 +1920,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                                 }))
                               }
                               player={player}
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "cooking" && (
@@ -1931,7 +1933,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onEditCooking={() =>
                                 handleEditGourmetCooking(spell, cls.name, index)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "invocation" && (
@@ -1956,7 +1958,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               }
                               player={player}
                               index={index}
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                             />
                           )}
                           {spell.spellType === "deck" && (
@@ -1969,7 +1971,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                               onDeckUpdate={(updatedDeck) =>
                                 handleDeckUpdate(cls.name, index, updatedDeck)
                               }
-                              isEditMode={isEditMode}
+                              isEditMode={shapeEdit}
                               player={player}
                               onSpendMp={(n) =>
                                 setPlayer((p) => ({

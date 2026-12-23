@@ -111,6 +111,7 @@ import CreationGuide from "../../components/player/CreationGuide";
 import MomentBar, { MOMENT_BUTTONS, useGroupMoments } from "../../components/player/playerSheet/MomentBar";
 import { MOMENTS } from "../../libs/moments";
 import SheetHistory from "../../components/player/playerSheet/SheetHistory";
+import SheetSettings from "../../components/player/playerSheet/SheetSettings";
 import MasterMode from "../../components/player/playerSheet/MasterMode";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
 import { useSheetViewers } from "@local-db/views";
@@ -129,7 +130,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
@@ -182,7 +183,7 @@ export default function PlayerEdit() {
   const [battleMode, setBattleMode] = useState(false);
   // Menu "⋯": momentos (chamados no MomentBar) e janelas de ferramentas abertas por ele.
   const moments = useRef(null);
-  const [tool, setTool] = useState(null); // "history" | "glossary" | "share"
+  const [tool, setTool] = useState(null); // "settings" | "history" | "glossary" | "share"
   // Ficha completa ou compacta: lembrada neste aparelho.
   const [compactView, setCompactViewState] = useState(() => {
     try {
@@ -561,6 +562,14 @@ export default function PlayerEdit() {
         </UiButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="tw w-56">
+        {canEdit && !simulation && (
+          <>
+            <DropdownMenuItem onSelect={() => setTool("settings")}>
+              <Settings2 /> Configurações da ficha
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {canMoments && (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
@@ -662,6 +671,12 @@ export default function PlayerEdit() {
         }
       />
       {!hideStats && <CrisisOverlay player={playerTemp} />}
+      {/* Janelas abertas pelo menu "⋯" (valem em qualquer aba). */}
+      {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
+      {canEdit && playerTemp && <SheetSettings open={tool === "settings"} onOpenChange={(v) => setTool(v ? "settings" : null)} player={playerTemp} setPlayer={setPlayerTemp} />}
+        <GlossaryButton trigger={false} open={tool === "glossary"} onOpenChange={(v) => setTool(v ? "glossary" : null)} />
+      {isOwner && !simulation && !isSessionCopy(playerTemp) && <ShareSheetButton trigger={false} open={tool === "share"} onOpenChange={(v) => setTool(v ? "share" : null)} charId={playerTemp.id} name={playerTemp.name} />}
+
       {simulation && <SimulationOverlay />}
       {canEdit && <DiscordRolls floating player={playerTemp} setPlayer={setPlayerTemp} />}
         
@@ -695,9 +710,6 @@ export default function PlayerEdit() {
             <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
           </div>
         )}
-        {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
-        <GlossaryButton trigger={false} open={tool === "glossary"} onOpenChange={(v) => setTool(v ? "glossary" : null)} />
-        {isOwner && !simulation && !isSessionCopy(playerTemp) && <ShareSheetButton trigger={false} open={tool === "share"} onOpenChange={(v) => setTool(v ? "share" : null)} charId={playerTemp.id} name={playerTemp.name} />}
 
           {compactView ? (
             <CompactSheet

@@ -526,6 +526,7 @@ export default function EditPlayerClasses({
                 handleDecreaseSkillLevel(index, skillIndex)
               }
               isEditMode={isEditMode}
+              shapeEdit={!player.sheetPrefs?.lockShape}
               playtest={!!player.playtest}
               editCompanion={(companion) => editCompanion(index, companion)}
               editClassName={(newClassName) =>
