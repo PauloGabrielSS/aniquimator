@@ -12,6 +12,10 @@ import { SkillStars } from "../classes/PlayerClassCard";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { readableOn } from "@/theme/build";
 import DetailPanel from "../../shell/DetailPanel";
+import { Presentation } from "lucide-react";
+import { GROUPS_AVAILABLE, useGroups } from "@/local-db/groups";
+import { showToTable } from "@/local-db/flashes";
+import { toast } from "../../shell/toast";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { skillTargets } from "../../../libs/skillTargets";
 import heroicSkills from "../../../libs/heroicSkills";
@@ -314,6 +318,42 @@ function ClassTag({ skill, tag, cls, className }) {
   );
 }
 
+/** "Mostrar à mesa": manda o cartão da habilidade para quem está nas mesas da ficha. */
+function ShowToTable({ skill, info, tag, cls, player }) {
+  const { groups } = useGroups();
+  const [busy, setBusy] = useState(false);
+  const mine = (groups || []).filter((g) => (player?.groups || []).includes(g.id));
+  if (!GROUPS_AVAILABLE || !mine.length) return null;
+  const send = async (g) => {
+    setBusy(true);
+    try {
+      await showToTable(g.id, {
+        name: info.name,
+        icon: skill.skillName,
+        by: player?.name || "",
+        cls: tag || "",
+        color: classColor(cls) || "",
+        heroic: !!skill.heroic,
+        lvl: skill.heroic ? 0 : skill.currentLvl || 0,
+        max: skill.maxLvl || 0,
+        limit: info.limit?.key ? LIMITS[info.limit.key] : "",
+        targets: Object.keys(info.targets || {}).filter((k) => info.targets[k]),
+        text: info.desc || "",
+      });
+      toast(`${info.name} foi mostrada a ${g.name}.`, "success");
+    } catch (e) {
+      toast(e.message || "Não deu para mostrar agora.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return mine.map((g) => (
+    <Button key={g.id} type="button" size="sm" variant="outline" disabled={busy} onClick={() => send(g)} title="Todos da mesa recebem um aviso e podem abrir o cartão">
+      <Presentation /> {mine.length > 1 ? `Mostrar a ${g.name}` : "Mostrar à mesa"}
+    </Button>
+  ));
+}
+
 /** Painel com tudo da habilidade: abre ao lado no computador e sobe de baixo no celular. */
 function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player, setPlayer, onMove }) {
   const { name, desc, limit } = info;
@@ -345,8 +385,9 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player,
         </div>
       }
       footer={
-        (canTrack(limit) || onMove) && (
+        (canTrack(limit) || onMove || setPlayer) && (
           <>
+            {setPlayer && <ShowToTable skill={skill} info={info} tag={tag} cls={cls} player={player} />}
             {onMove && <MoveUse skill={skill} desc={desc} onMove={onMove} className="" />}
             <span className="ml-auto">
               <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} full />

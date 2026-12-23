@@ -73,6 +73,7 @@ import { cleanRoll20 } from "./roll20.js";
 import { cleanSpotify } from "./spotify.js";
 import { cleanYoutube } from "./youtube.js";
 import { createChecks } from "./checks.js";
+import { createFlashes } from "./flashes.js";
 import { TABLE_LIMITS } from "./table.js";
 import { createCharStates } from "./charstate.js";
 import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
@@ -260,6 +261,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   const charStates = createCharStates();
   const battles = createBattles(groups);
   const checks = createChecks();
+  const flashes = createFlashes();
   /** Versões das mesas destes grupos. Da memória, depois da primeira leitura. */
   const tablesOf = async (ids) => {
     if (!tables || !ids?.length) return [];
@@ -1583,6 +1585,22 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       return send(res, 200, { table: await table() }, cors);
     }
 
+    // /api/groups/:id/flash  POST -> "Mostrar à mesa" de uma habilidade (só memória).
+    if (parts[1] === "groups" && parts[3] === "flash" && parts.length === 4 && method === "POST") {
+      const gid = checkName(parts[2], "Mesa");
+      if (!(await membersOf(gid)).includes(user.uid)) {
+        memberCache.delete(gid);
+        throw httpError(404, "Mesa não encontrada.");
+      }
+      let f;
+      try {
+        f = flashes.add(gid, user.uid, await readJson(req));
+      } catch (e) {
+        throw httpError(e.status || 400, e.message);
+      }
+      return send(res, 200, { id: f.id }, cors);
+    }
+
     // /api/groups/:id/check  -> teste em grupo. Só memória, e fora de groupRoutes pelo
     // mesmo motivo do combate.
     if (parts[1] === "groups" && parts[3] === "check" && parts.length <= 5) {
@@ -1789,7 +1807,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const hint = store.seqHint ? store.seqHint() : null;
       const cachedKey = keyCache.get(user.uid);
       if (hint !== null && since >= hint && cachedKey && cachedKey.rev === groupsRev) {
-        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key, checks: checks.brief(cachedKey.ids || []), tables: await tablesOf(cachedKey.ids) }, cors);
+        return send(res, 200, { seq: since, changes: [], more: false, groupsKey: cachedKey.key, checks: checks.brief(cachedKey.ids || []), flashes: flashes.brief(cachedKey.ids, user.uid), tables: await tablesOf(cachedKey.ids) }, cors);
       }
       const snapshot = hint ?? (await store.maxSeq());
       const changes = await store.changesSince(since, user.uid, limit);
@@ -1797,7 +1815,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const lastSeqSeen = changes.length ? changes[changes.length - 1].seq : since;
       const seq = more ? lastSeqSeen : Math.max(lastSeqSeen, Math.min(snapshot, (store.seqHint ? store.seqHint() : null) ?? snapshot), since);
       const { key, ids } = await groupsKeyOf(user.uid);
-      return send(res, 200, { seq, changes, more, groupsKey: key, checks: checks.brief(ids || []), tables: await tablesOf(ids) }, cors);
+      return send(res, 200, { seq, changes, more, groupsKey: key, checks: checks.brief(ids || []), flashes: flashes.brief(ids, user.uid), tables: await tablesOf(ids) }, cors);
     }
 
     if (parts[1] === "import" && method === "POST") {

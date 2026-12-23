@@ -109,6 +109,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | POST | `/api/groups/:id/offers` | dono da ficha de origem | `{ fromCharId, toCharId, kind, item?, amount? }`. Sem `fromCharId`, o **mestre** entrega uma recompensa (remetente "O mestre") |
 | POST | `/api/groups/:id/roll` | membro | Envia uma rolagem ao Discord (webhook e/ou fila do bot). Intervalo mínimo de 800 ms por pessoa |
 | GET · POST · DELETE | `/api/groups/:id/check` | membro | Teste em grupo aberto (memória). POST `/support` e `/lead` mandam as rolagens |
+| POST | `/api/groups/:id/flash` | membro | "Mostrar à mesa" de uma habilidade (`flashes.js`, só memória). O cartão (`cleanCard`: nome, ícone, quem mostrou, classe e cor, estrelas, limite, alvos e texto até 2400 letras) chega aos outros membros por 45 s no campo `flashes` de `/api/changes`. Uma por pessoa a cada 4 s (429) |
 | GET · POST | `/api/groups/:id/journal` | membro | Diário da campanha; `PUT`/`DELETE /:entrada` para o autor ou o mestre |
 | POST | `/api/groups/:id/discord/code` | mestre | Código para `/aniquimator vincular` (15 min) |
 | DELETE | `/api/groups/:id/discord` | mestre | Desvincula o bot |

@@ -35,6 +35,7 @@ import MomentAsk from "./components/shell/MomentAsk";
 import CommandPalette from "./components/shell/CommandPalette";
 import ThemeScene from "./components/shell/ThemeScene";
 import MainMenu from "./components/shell/MainMenu";
+import SkillFlashHost from "./components/table/SkillFlash";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import TableLive from "./components/table/TableLive";
 import ErrorBoundary from "./ErrorBoundary";
@@ -48,6 +49,7 @@ import Shortcuts from "./components/shell/Shortcuts";
 import "./lib/a11y";
 import "./lib/layoutPrefs";
 import { startPrefsSync } from "./local-db/prefsSync";
+import { CLOUD } from "./local-db/config";
 
 startPrefsSync();
 import { LocalUploadPrompt } from "./components/shell/AccountMode";
@@ -174,6 +176,7 @@ const App = () => {
               <LiveBattleNotice />
               <TableLive />
               <Suspense fallback={null}><GroupCheck /></Suspense>
+              {CLOUD && <SkillFlashHost />}
               <BattleInbox />
               <Alerts />
               <MomentAsk />

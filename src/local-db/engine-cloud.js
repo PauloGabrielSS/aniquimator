@@ -15,6 +15,7 @@
 // Sincronização: a cada poucos segundos, busca o que o resto do grupo mudou.
 
 import { noteChecks } from "./checks";
+import { noteFlashes } from "./flashes";
 import { noteTables } from "./table";
 import { api, getSession, noReply, onSessionChange, takeMissed } from "./session";
 import { noteFail, onBack } from "./connection";
@@ -505,6 +506,7 @@ async function poll() {
       more = res.more;
       checkGroupsKey(res.groupsKey);
       noteChecks(res.checks);
+      noteFlashes(res.flashes);
       noteTables(res.tables);
     }
     touched.forEach(notify);
