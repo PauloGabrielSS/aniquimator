@@ -9,7 +9,7 @@ import { api, getSession } from "./session";
 import { subscribeGroups, groupsChanged } from "./engine";
 import { usePlayerView } from "./playerView";
 import { noteChecks } from "./checks";
-import { noteTables } from "./table";
+import { noteTables, postTableRoll } from "./table";
 import { blockInSimulation, simulating } from "./simulation";
 
 export const GROUPS_AVAILABLE = CLOUD;
@@ -248,6 +248,7 @@ export const rewardsSince = (groupId, since) => api("GET", `/api/groups/${enc(gr
 
 export async function shareRoll(character, roll) {
   if (character && !simulating()) noteRoll(character, roll); // fonte do OBS no app, mesmo sem Discord
+  if (character && !simulating()) postTableRoll(character, roll); // registro de rolagens da mesa
   if (!GROUPS_AVAILABLE || !character || simulating()) return;
   if (character.discordRolls === false) return;
   const ids = Array.isArray(character.groups) ? character.groups : [];

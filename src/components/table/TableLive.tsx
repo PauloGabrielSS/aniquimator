@@ -1,6 +1,6 @@
 import * as React from "react";
 import { osNotify } from "@/lib/desktopNotify";
-import { CalendarClock, Clock3, Dices, PanelsTopLeft, Store } from "lucide-react";
+import { BarChart3, CalendarClock, Clock3, Dices, Hand, PanelsTopLeft, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -60,6 +60,19 @@ export default function TableLive() {
     groups.forEach((g) => {
       const t = tables[g.id];
       if (!t) return;
+      const tt = t as any;
+      // Carta X: o mestre fica sabendo onde estiver (e pelo Windows); os outros, num aviso.
+      if (tt.xcard && g.features?.safetyTools !== false && firstTime(`xcard:${g.id}:${tt.xcard.at}`)) {
+        if (g.isOwner) {
+          popAlert({ key: `xcard:${g.id}`, icon: Hand, title: "Carta X tocada", text: `Mude ou corte a cena · ${g.name}`, open: () => openTable({ groupId: g.id }) });
+          osNotify({ key: `xcard:${g.id}`, title: "Carta X tocada", body: `Mude ou corte a cena · ${g.name}`, flash: true, open: () => openTable({ groupId: g.id }) });
+        }
+        else if (!tt.xcard.mine) popAlert({ key: `xcard:${g.id}`, icon: Hand, title: "Carta X tocada", text: `O mestre vai mudar a cena · ${g.name}`, open: () => openTable({ groupId: g.id }) });
+      }
+      // Enquete nova de outra pessoa, ainda sem o seu voto.
+      if (tt.poll && !tt.poll.closed && tt.poll.by !== user?.uid && tt.poll.mine == null && firstTime(`poll:${tt.poll.id}`)) {
+        popAlert({ key: `poll:${g.id}`, icon: BarChart3, title: tt.poll.question, text: `Enquete · ${g.name}`, open: () => openTable({ groupId: g.id }) });
+      }
       if (g.isOwner) {
         // Todos rolaram: o mestre fica sabendo onde estiver.
         if (t.call?.targets.length > 0 && t.call.targets.every((c: any) => t.call.rolls[c.id]) && firstTime(`called:${t.call.id}`)) {

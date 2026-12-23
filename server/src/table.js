@@ -10,12 +10,16 @@ export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80
 export const PAGE_KINDS = ["place", "faction", "person", "item", "other"];
 export const MARKER_KINDS = ["place", "danger", "treasure", "person", "other"];
 const CALL_MS = 30 * 60 * 1000; // pedido de teste esquecido aberto some sozinho
+const POLL_MS = 3 * 60 * 60 * 1000; // enquete esquecida some depois de 3 h
+const XCARD_MS = 20 * 60 * 1000; // a carta X fica na mesa até o mestre tirar, no máximo 20 min
+export const SAFETY_LIMITS = { items: 60, text: 120, question: 160, option: 60, options: 6, rolls: 40 };
 export const ANSWERS = ["yes", "maybe", "no"];
 const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item"];
 const ATTRS = ["DES", "AST", "VIG", "VON"];
 
 export const TABLE_SCHEMA = `
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS table_clocks JSONB;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS table_safety JSONB;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS table_extra JSONB;
 CREATE TABLE IF NOT EXISTS group_handouts (
   id TEXT PRIMARY KEY,
@@ -134,14 +138,14 @@ export function createTables(pool, now = Date.now) {
   const q = (text, params) => pool.query(text, params);
   let loading = null;
   const of = (gid) => {
-    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shops: [], next: null, call: null, chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], n: 0 });
+    if (!live.has(gid)) live.set(gid, { clocks: [], handouts: [], shops: [], next: null, call: null, chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], poll: null, xcard: null, safety: { reveal: false, items: [] }, rolls: [], n: 0 });
     return live.get(gid);
   };
   const changed = (t) => void t.n++;
   const load = () =>
     (loading ||= (async () => {
       const [{ rows: clocks }, { rows: handouts }] = await Promise.all([
-        q(`SELECT id, table_clocks, table_extra, table_chest, table_world FROM groups WHERE table_clocks IS NOT NULL OR table_extra IS NOT NULL OR table_chest IS NOT NULL OR table_world IS NOT NULL`),
+        q(`SELECT id, table_clocks, table_extra, table_chest, table_world, table_safety FROM groups WHERE table_clocks IS NOT NULL OR table_extra IS NOT NULL OR table_chest IS NOT NULL OR table_world IS NOT NULL OR table_safety IS NOT NULL`),
         q(`SELECT id, group_id, title, body, shown_at, created_at,
                   CASE WHEN image LIKE 'data:%' THEN left(md5(image), 16) END AS hash,
                   CASE WHEN image LIKE 'https://%' THEN image END AS url
@@ -154,6 +158,7 @@ export function createTables(pool, now = Date.now) {
         of(r.id).shops = r.table_extra?.shops || (old?.items?.length ? [{ id: `s-${r.id}`, sales: [], ...old, name: old.name || "Loja" }] : []);
         of(r.id).next = r.table_extra?.next || null;
         if (r.table_chest) of(r.id).chest = { zenit: 0, items: [], log: [], ...r.table_chest };
+        if (r.table_safety) of(r.id).safety = { reveal: r.table_safety.reveal === true, items: Array.isArray(r.table_safety.items) ? r.table_safety.items : [] };
         if (r.table_world) Object.assign(of(r.id), { wiki: r.table_world.wiki || [], maps: r.table_world.maps || [] });
       });
       handouts.forEach((r) =>
@@ -202,6 +207,12 @@ export function createTables(pool, now = Date.now) {
     Object.assign(t, { wiki, maps });
     changed(t);
   };
+  const saveSafety = async (gid, safety) => {
+    await q(`UPDATE groups SET table_safety = $2::jsonb WHERE id = $1`, [gid, safety.items.length || safety.reveal ? JSON.stringify(safety) : null]);
+    const t = of(gid);
+    t.safety = safety;
+    changed(t);
+  };
   /** Imagem de página ou mapa: fica no banco e sai por /api/img/tablepic (hash do conteúdo). */
   const savePic = async (gid, image) => {
     const id = newId("p");
@@ -224,7 +235,33 @@ export function createTables(pool, now = Date.now) {
     const targets = call.targets.filter((c) => master || !c.hidden || c.uid === uid).map(({ hidden: _h, ...c }) => c);
     return { ...call, dl: master || call.showDl ? call.dl : null, targets, rolls: Object.fromEntries(targets.filter((c) => call.rolls[c.id]).map((c) => [c.id, call.rolls[c.id]])) };
   };
-  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shops.length || t.next || t.call || t.chest.items.length || t.chest.zenit || t.wiki.length || t.maps.length);
+  /** Enquete e carta X esquecidas saem da mesa. */
+  const expire = (t) => {
+    if (!t) return;
+    if (t.poll && now() - t.poll.at > POLL_MS) {
+      t.poll = null;
+      changed(t);
+    }
+    if (t.xcard && now() - t.xcard.at > XCARD_MS) {
+      t.xcard = null;
+      changed(t);
+    }
+  };
+  /** Quem votou em quê só sai se a enquete não for anônima; o próprio voto sempre. */
+  const pollFor = (p, uid) => ({
+    id: p.id,
+    at: p.at,
+    by: p.by,
+    question: p.question,
+    options: p.options,
+    anonymous: p.anonymous,
+    closed: p.closed,
+    counts: p.options.map((_, i) => Object.values(p.votes).filter((v) => v === i).length),
+    total: Object.keys(p.votes).length,
+    mine: uid && uid in p.votes ? p.votes[uid] : null,
+    voters: p.anonymous ? null : p.options.map((_, i) => Object.keys(p.votes).filter((u) => p.votes[u] === i)),
+  });
+  const full = (t) => t && (t.n || t.clocks.length || t.handouts.length || t.shops.length || t.next || t.call || t.chest.items.length || t.chest.zenit || t.wiki.length || t.maps.length || t.poll || t.xcard || t.safety?.items.length || t.rolls?.length);
 
   return {
     async ensureSchema() {
@@ -232,12 +269,14 @@ export function createTables(pool, now = Date.now) {
     },
     load,
     /** Versões das mesas com algum conteúdo, para as consultas periódicas (chame load antes). */
-    brief: (gids) => gids.flatMap((g) => (callOf(live.get(g)), full(live.get(g)) ? [{ groupId: g, v: `${boot}.${live.get(g).n}` }] : [])),
+    brief: (gids) => gids.flatMap((g) => (callOf(live.get(g)), expire(live.get(g)), full(live.get(g)) ? [{ groupId: g, v: `${boot}.${live.get(g).n}` }] : [])),
     /** O mestre vê tudo; os jogadores, só o que ele liberou. O baú só sai com a função ligada (`chest`). */
-    async get(gid, master, uid = null, { chest = false } = {}) {
+    async get(gid, master, uid = null, { chest = false, rolls: rollsOn = true } = {}) {
       await load();
-      const t = live.get(gid) || { clocks: [], handouts: [], shops: [], chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], n: 0 };
+      const t = live.get(gid) || { clocks: [], handouts: [], shops: [], chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], poll: null, xcard: null, safety: null, rolls: [], n: 0 };
       const call = callOf(t);
+      expire(t);
+      const safety = t.safety || { reveal: false, items: [] };
       const shownPages = new Set(t.wiki.filter((p) => p.revealed).map((p) => p.id));
       return {
         v: `${boot}.${t.n}`,
@@ -252,6 +291,13 @@ export function createTables(pool, now = Date.now) {
         // Jogador: páginas e mapas revelados; nos mapas, só os marcadores revelados, e o
         // link para a wiki só se a página também estiver revelada.
         wiki: master ? t.wiki : t.wiki.filter((p) => p.revealed),
+        poll: t.poll ? pollFor(t.poll, uid) : null,
+        // Carta X: todos sabem que foi tocada; quem tocou, só o mestre e só se ele escolheu saber.
+        xcard: t.xcard ? { at: t.xcard.at, mine: !!uid && t.xcard.by === uid, by: master && safety.reveal ? t.xcard.by : null } : null,
+        // Linhas e véus não dizem quem sugeriu: só `mine`, para apagar o próprio.
+        safety: { reveal: safety.reveal, items: safety.items.map(({ by, ...i }) => ({ ...i, mine: !!uid && by === uid })) },
+        // Rolagens: personagem oculto só para o dono e o mestre; com `rolls` desligado, o jogador vê só as suas.
+        rolls: (t.rolls || []).filter((r) => master || r.uid === uid || (!r.hidden && rollsOn)).map(({ hidden: _h, ...r }) => r),
         maps: master
           ? t.maps
           : t.maps.filter((m) => m.revealed).map((m) => ({ ...m, markers: m.markers.filter((k) => k.revealed).map((k) => ({ ...k, pageId: shownPages.has(k.pageId) ? k.pageId : null })) })),
@@ -434,6 +480,118 @@ export function createTables(pool, now = Date.now) {
       const t = of(gid);
       if (!t.call) return false;
       t.call = null;
+      changed(t);
+      return true;
+    },
+    /* ---------- Enquete (só memória) ---------- */
+    /** Uma por mesa. Quem criou ou o mestre (`boss`) troca a que está aberta. */
+    async startPoll(gid, uid, body, boss) {
+      await load();
+      const t = of(gid);
+      expire(t);
+      if (t.poll && !t.poll.closed && t.poll.by !== uid && !boss) throw new Error("Já tem uma enquete aberta. Espere ela acabar.");
+      const question = line(body.question, SAFETY_LIMITS.question);
+      const options = [...new Set((Array.isArray(body.options) ? body.options : []).map((o) => line(o, SAFETY_LIMITS.option)).filter(Boolean))].slice(0, SAFETY_LIMITS.options);
+      if (!question) throw new Error("Escreva a pergunta.");
+      if (options.length < 2) throw new Error("Dê pelo menos duas opções diferentes.");
+      t.poll = { id: newId("v"), at: now(), by: uid, question, options, anonymous: body.anonymous !== false, closed: false, votes: {} };
+      changed(t);
+      return true;
+    },
+    async vote(gid, uid, { id, option }) {
+      await load();
+      const t = of(gid);
+      expire(t);
+      const p = t.poll;
+      const i = Number(option);
+      if (!p || p.id !== id || p.closed || !Number.isInteger(i) || i < 0 || i >= p.options.length) return false;
+      if (p.votes[uid] !== i) {
+        p.votes[uid] = i; // dá para mudar o voto enquanto está aberta
+        changed(t);
+      }
+      return true;
+    },
+    /** Encerra (os resultados ficam) ou, com `remove`, tira da mesa. */
+    async endPoll(gid, uid, boss, remove = false) {
+      await load();
+      const t = of(gid);
+      if (!t.poll) return false;
+      if (t.poll.by !== uid && !boss) throw new Error("Só quem criou a enquete ou o mestre pode encerrar.");
+      if (remove) t.poll = null;
+      else t.poll.closed = true;
+      changed(t);
+      return true;
+    },
+    /* ---------- Ferramentas de segurança ---------- */
+    /** Carta X: só memória. Tocar de novo não muda nada. */
+    async tapX(gid, uid) {
+      await load();
+      const t = of(gid);
+      expire(t);
+      if (!t.xcard) {
+        t.xcard = { at: now(), by: uid };
+        changed(t);
+      }
+      return true;
+    },
+    async clearX(gid, uid, boss) {
+      await load();
+      const t = of(gid);
+      if (!t.xcard) return true;
+      if (!boss && t.xcard.by !== uid) throw new Error("Só o mestre tira a carta X da mesa.");
+      t.xcard = null;
+      changed(t);
+      return true;
+    },
+    /** Linha (não acontece no jogo) ou véu (acontece fora de cena). Qualquer um da mesa sugere. */
+    addSafety: (gid, uid, body) =>
+      inOrder(gid, async () => {
+        await load();
+        const { safety } = of(gid);
+        const kind = body.kind === "veil" ? "veil" : "line";
+        const text = line(body.text, SAFETY_LIMITS.text);
+        if (!text) throw new Error("Escreva o tema.");
+        if (safety.items.length >= SAFETY_LIMITS.items) throw new Error(`A lista guarda até ${SAFETY_LIMITS.items} temas.`);
+        if (safety.items.some((i) => i.kind === kind && i.text.toLowerCase() === text.toLowerCase())) return true;
+        await saveSafety(gid, { ...safety, items: [...safety.items, { id: newId("l"), kind, text, by: uid }] });
+        return true;
+      }),
+    removeSafety: (gid, uid, id, boss) =>
+      inOrder(gid, async () => {
+        await load();
+        const { safety } = of(gid);
+        const x = safety.items.find((i) => i.id === id);
+        if (!x) return false;
+        if (!boss && x.by !== uid) throw new Error("Só quem sugeriu ou o mestre pode tirar este tema.");
+        await saveSafety(gid, { ...safety, items: safety.items.filter((i) => i !== x) });
+        return true;
+      }),
+    setSafety: (gid, body) =>
+      inOrder(gid, async () => {
+        await load();
+        const { safety } = of(gid);
+        await saveSafety(gid, { ...safety, reveal: body.reveal === true });
+        return true;
+      }),
+    /* ---------- Rolagens da mesa (só memória) ---------- */
+    /** `char`: { id, name, uid, hidden } já conferido. */
+    async addRoll(gid, char, body) {
+      await load();
+      const t = of(gid);
+      const r = {
+        id: newId("r"),
+        at: now(),
+        uid: char.uid,
+        charId: char.id,
+        who: line(char.name, 40) || "Personagem",
+        title: line(body.title, 80) || "Rolagem",
+        total: int(body.total, -99, 999),
+        dice: line(body.dice, 80),
+        crit: body.crit === true,
+        fumble: body.fumble === true,
+        hidden: char.hidden === true,
+      };
+      t.rolls = [r, ...(t.rolls || [])].slice(0, SAFETY_LIMITS.rolls);
       changed(t);
       return true;
     },

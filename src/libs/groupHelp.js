@@ -88,6 +88,9 @@ export const FEATURE_HELP = {
   groupChecks: { on: "qualquer jogador com personagem na mesa chama um teste em grupo e lidera.", off: "só você chama.", tips: ["É diferente de Pedir teste, no Painel, em que cada um rola o seu."] },
   journal: { on: "os jogadores leem o diário, menos os segredos.", off: "a aba Diário some para eles. Você continua escrevendo." },
   journalWrite: { on: "cada jogador cria anotações e muda as dele.", off: "os jogadores só leem.", tips: ["Só faz diferença com “Ver o diário” ligado."] },
+  polls: { on: "qualquer um põe uma enquete na mesa; quem criou ou você encerra.", off: "só você cria enquetes. Os jogadores continuam votando." },
+  safetyTools: { on: "todos veem os botões Carta X e Linhas e véus na Mesa.", off: "as ferramentas somem para todos, você inclusive. A lista de linhas e véus fica guardada.", tips: ["Em Linhas e véus você escolhe se quer saber quem tocou a carta X. Combine isso com a mesa."] },
+  tableRolls: { on: "as rolagens das fichas aparecem na Mesa para todos (personagem oculto só para o dono e você).", off: "cada jogador vê só as próprias rolagens; você continua vendo todas." },
   partyChest: { on: "a aba Mundo ganha o Baú: cada um guarda e pega itens e zênites com o próprio personagem, e fica anotado quem fez o quê.", off: "o baú some para todos, você inclusive. O que estava lá continua guardado para quando ligar de novo.", tips: ["Você pode guardar saque direto no baú e tirar itens sem dar a ninguém."] },
 };
 

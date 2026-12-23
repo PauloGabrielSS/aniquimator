@@ -40,3 +40,33 @@ test("link: só o dono cria; desligar some na hora", async () => {
   await shares.revoke("c1", "ana");
   assert.equal(await shares.read(t), null);
 });
+
+test("link de espectador: mesa do link sai da memória; desligar some na hora", async () => {
+  const rows = [];
+  let reads = 0;
+  const pool = {
+    async query(sql, p) {
+      if (sql.startsWith("INSERT INTO group_watch")) {
+        if (!rows.some((r) => r.gid === p[1])) rows.push({ token: p[0], gid: p[1] });
+        return { rows: [] };
+      }
+      if (sql.startsWith("SELECT token FROM group_watch")) return { rows: rows.filter((r) => r.gid === p[0]) };
+      if (sql.startsWith("SELECT group_id")) return reads++, { rows: rows.filter((r) => r.token === p[0]).map((r) => ({ group_id: r.gid })) };
+      if (sql.startsWith("DELETE FROM group_watch")) {
+        const gone = rows.filter((r) => r.gid === p[0]);
+        rows.splice(0, rows.length, ...rows.filter((r) => r.gid !== p[0]));
+        return { rows: gone };
+      }
+      return { rows: [] };
+    },
+  };
+  const shares = createShares(pool);
+  const t = await shares.watchCreate("g1");
+  assert.equal(await shares.watchCreate("g1"), t);
+  assert.equal(await shares.watchGroup(t), "g1");
+  assert.equal(await shares.watchGroup(t), "g1");
+  assert.equal(reads, 1);
+  await shares.watchRevoke("g1");
+  assert.equal(await shares.watchGroup(t), null);
+  assert.equal(reads, 1);
+});

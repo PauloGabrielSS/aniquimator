@@ -414,6 +414,40 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     return withPresence((await groups.listForUser(uid, as)).find((g) => g.id === id) || null);
   }
 
+  const watchCache = new Map(); // groupId -> { rev, at, name, chars }
+  async function watchView(gid, since) {
+    let hit = watchCache.get(gid);
+    if (!hit || hit.rev !== groupsRev || Date.now() - hit.at > 5 * 60 * 1000) {
+      const { owner } = await groupHide(gid);
+      const g = owner ? await myGroup(gid, owner, PLAYER_VIEW) : null;
+      hit = {
+        rev: groupsRev,
+        at: Date.now(),
+        name: g?.name || "Mesa",
+        chars: (g?.characters || []).filter((c) => !c.groupHidden).map((c) => ({ id: c.id, name: c.name, info: { imgurl: c.info?.imgurl } })),
+      };
+      watchCache.set(gid, hit);
+      if (watchCache.size > 200) watchCache.delete(watchCache.keys().next().value);
+    }
+    const shown = new Set(hit.chars.map((c) => c.id));
+    const b = await battles.get(gid);
+    let battle = null;
+    if (b) {
+      const { states } = await statesOf(gid, PLAYER_VIEW);
+      battle = { ...b.data, openedAt: b.openedAt, actions: [], hits: [], party: b.data.party.filter((m) => shown.has(m.id)).map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })) };
+      // Fichas ocultas também saem das zonas.
+      if (Array.isArray(battle.zones)) battle.zones = battle.zones.map((z) => ({ ...z, tokens: (z.tokens || []).filter((k) => !String(k).startsWith("pc:") || shown.has(String(k).slice(3))) }));
+    }
+    const t = tables ? await tables.get(gid, false, PLAYER_VIEW) : { handouts: [], clocks: [] };
+    const table = {
+      clocks: t.clocks,
+      handouts: t.handouts.map(({ hash, url: u, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : u || null })),
+    };
+    const out = { name: hit.name, chars: hit.chars, battle, table };
+    const v = crypto.createHash("md5").update(JSON.stringify(out)).digest("hex").slice(0, 12);
+    return since === v ? { same: true } : { ...out, v };
+  }
+
   // Pedidos dos jogadores e golpes do mestre no combate aberto.
   async function battleAction(req, res, gid, what, itemId, method, user, master) {
     if (method !== "POST" || !["actions", "hits"].includes(what)) throw httpError(404, "Rota não encontrada.");
@@ -1078,6 +1112,15 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       return send(res, 200, { sheet }, { ...cors, "Cache-Control": "no-store" });
     }
 
+    // ---- Espectador da mesa (link sem login): o combate aberto como um jogador vê ----
+    // Consultado a cada poucos segundos: tudo sai da memória. O resumo da mesa
+    // (nomes e retratos) só é lido de novo quando algum grupo muda.
+    if (parts[1] === "public" && parts[2] === "watch" && parts.length === 4 && method === "GET" && shares) {
+      const gid = await shares.watchGroup(parts[3]);
+      if (!gid) throw httpError(404, "Este link não existe mais. Peça um novo ao mestre da mesa.");
+      return send(res, 200, await watchView(gid, url.searchParams.get("v")), { ...cors, "Cache-Control": "no-store" });
+    }
+
     // ---- Imagens (públicas, endereço com o hash do conteúdo → cache de 1 ano) ----
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
@@ -1196,6 +1239,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         }
       }
       return send(res, 200, { ok: true, battles: open }, cors);
+    }
+
+    // /api/groups/:id/watch  GET link de espectador, POST cria, DELETE desliga (só o mestre)
+    if (parts[1] === "groups" && parts[3] === "watch" && parts.length === 4 && shares) {
+      const gid = checkName(parts[2], "Mesa");
+      if ((await groupHide(gid)).owner !== user.uid) throw httpError(403, "Só o mestre da mesa cria o link de espectador.");
+      if (method === "GET") return send(res, 200, { token: await shares.watchToken(gid) }, cors);
+      if (method === "POST") return send(res, 200, { token: await shares.watchCreate(gid) }, cors);
+      if (method === "DELETE") {
+        watchCache.delete(gid);
+        return send(res, 200, { revoked: await shares.watchRevoke(gid) }, cors);
+      }
     }
 
     // /api/share/:ficha  GET link atual, POST cria, DELETE desliga (só o dono)
@@ -1323,6 +1378,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     //   GET; POST|PATCH|DELETE /clocks[/:rid], /handouts[/:hid], /shops[/:id], /goods[/:id], /wiki[/:id] e /maps[/:id]; PUT /next; POST|DELETE /call (mestre)
     //   POST /chest/deposit|take|zenit (quem está na mesa, com o baú ligado); DELETE /chest/:id (mestre)
     //   POST /buy, /rsvp e /roll (qualquer membro)
+    //   POST /poll, /poll/close, /vote; DELETE /poll (enquete) · POST|DELETE /xcard, POST /safety, DELETE /safety/:id, PATCH /safety (mestre)
+    //   POST /rolls (rolagem de um personagem seu)
     if (tables && parts[1] === "groups" && parts[3] === "table" && parts.length <= 6) {
       const gid = checkName(parts[2], "Mesa");
       if (!(await membersOf(gid)).includes(user.uid)) {
@@ -1332,9 +1389,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const { owner, features } = await groupHide(gid);
       const master = owner === user.uid;
       const chestOn = features?.partyChest === true; // o baú é uma função que o mestre liga
+      const rollsOn = features?.tableRolls !== false;
       const pic = (p) => (p?.hash ? abs(imgPath("tablepic", p.id, p.hash)) : null);
       const table = async () => {
-        const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW, { chest: chestOn }) : await tables.get(gid, master, user.uid, { chest: chestOn });
+        const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW, { chest: chestOn, rolls: rollsOn }) : await tables.get(gid, master, user.uid, { chest: chestOn, rolls: rollsOn });
         return {
           ...t,
           handouts: t.handouts.map(({ hash, url, ...h }) => ({ ...h, image: hash ? abs(imgPath("handout", h.id, hash)) : url || null })),
@@ -1372,6 +1430,41 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (item === "take") return send(res, 200, { taken: await step(tables.take(gid, who, body)), table: await table() }, cors);
         if (item === "zenit") await step(tables.zenit(gid, who, body.delta));
         return send(res, 200, { table: await table() }, cors);
+      }
+      // Enquete: o mestre sempre; os jogadores, com a função ligada. Todos votam.
+      if (what === "poll" || what === "vote") {
+        if (what === "vote" && method === "POST" && !item) {
+          if (!(await step(tables.vote(gid, user.uid, await readJson(req))))) throw httpError(409, "Esta enquete já acabou.");
+        } else if (what === "poll" && method === "POST" && !item) {
+          if (!master && features?.polls === false) throw httpError(403, "O mestre desligou as enquetes dos jogadores.");
+          await step(tables.startPoll(gid, user.uid, await readJson(req), master));
+        } else if (what === "poll" && (method === "DELETE" || (method === "POST" && item === "close"))) {
+          if (!(await step(tables.endPoll(gid, user.uid, master, method === "DELETE")))) throw httpError(404, "Não há enquete na mesa.");
+        } else throw httpError(404, "Rota não encontrada.");
+        return send(res, 200, { table: await table() }, cors);
+      }
+      // Ferramentas de segurança: carta X e linhas e véus, para qualquer um da mesa.
+      if (what === "xcard" || what === "safety") {
+        if (features?.safetyTools === false) throw httpError(403, "O mestre desligou as ferramentas de segurança nesta mesa.");
+        if (what === "xcard" && method === "POST" && !item) await tables.tapX(gid, user.uid);
+        else if (what === "xcard" && method === "DELETE" && !item) await step(tables.clearX(gid, user.uid, master));
+        else if (what === "safety" && method === "POST" && !item) await step(tables.addSafety(gid, user.uid, await readJson(req)));
+        else if (what === "safety" && method === "DELETE" && item) {
+          if (!(await step(tables.removeSafety(gid, user.uid, item, master)))) throw httpError(404, "Este tema já saiu da lista.");
+        } else if (what === "safety" && method === "PATCH" && !item) {
+          if (!master) throw httpError(403, "Só o mestre muda isso.");
+          await step(tables.setSafety(gid, await readJson(req)));
+        } else throw httpError(404, "Rota não encontrada.");
+        return send(res, 200, { table: await table() }, cors);
+      }
+      // Rolagem feita numa ficha da mesa: entra no registro (só memória).
+      if (what === "rolls" && method === "POST" && !item) {
+        const body = await readJson(req);
+        await statesOf(gid, user.uid);
+        const char = charStates.ofGroup(gid).find((c) => c.id === body.charId);
+        if (!char || char.owner !== user.uid) throw httpError(403, "Use um personagem seu que esteja na mesa.");
+        await tables.addRoll(gid, { id: char.id, uid: user.uid, hidden: !!char.hidden, name: body.who }, body);
+        return send(res, 200, { ok: true }, cors);
       }
       // O que os jogadores fazem: comprar, confirmar presença e rolar o teste pedido.
       if (method === "POST" && !item && ["buy", "rsvp", "roll"].includes(what)) {

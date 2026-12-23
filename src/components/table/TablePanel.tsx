@@ -9,6 +9,9 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { toast } from "@/components/shell/toast";
 import CallCard, { CallDialog } from "./RollCall";
 import Shops from "./Shop";
+import TableTools from "./TableTools";
+import { auth } from "@/firebase";
+import { useAuthState } from "@local-db/hooks-auth";
 import { cn } from "@/lib/utils";
 import { globalConfirm } from "@/utility/globalConfirm";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
@@ -233,9 +236,18 @@ export default function TablePanel({ group, master, masterName, shops }: { group
   const groupId = group.id;
   const t = useTable(groupId) as TableState;
   const [asking, setAsking] = React.useState(false);
-  if (!master && !(shops ? tableHasContent(t) : tableHasPanel(t))) return <p className="m-0 py-6 text-center text-sm text-muted-foreground">O mestre ainda não colocou nada na mesa.</p>;
+  const [user] = useAuthState(auth);
+  const tools = <TableTools group={group} master={master} me={user?.uid} />;
+  if (!master && !(shops ? tableHasContent(t) : tableHasPanel(t)))
+    return (
+      <div className="flex flex-col gap-4">
+        {tools}
+        <p className="m-0 py-2 text-center text-sm text-muted-foreground">O mestre ainda não colocou relógios nem itens na mesa.</p>
+      </div>
+    );
   return (
     <div className="flex flex-col gap-6">
+      {tools}
       {t.call ? <CallCard key={t.call.id} call={t.call} groupId={groupId} master={master} /> : master && (
         <section aria-label="Teste pedido" className="flex flex-wrap content-start items-center gap-3">
           <h3 className="m-0 flex flex-1 items-center gap-2 text-sm font-semibold"><Dices className="size-4 text-primary" /> Testes</h3>

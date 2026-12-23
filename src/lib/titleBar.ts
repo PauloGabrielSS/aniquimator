@@ -4,7 +4,7 @@
 // da área de arrastar e do espaço dos botões) e manda ao app a cor do fundo e do
 // texto, para os botões combinarem com o tema. Só na janela principal.
 import { desktop, type DesktopState } from "./desktop";
-import { IS_AUX, IS_PANEL } from "./desktopNotify";
+import { IS_AUX, IS_MINI, IS_PANEL } from "./desktopNotify";
 
 /** Qualquer cor CSS (oklch, color-mix...) em #rrggbb, pintada sobre `under`. */
 function toHex(color: string, under = "#ffffff") {
@@ -35,9 +35,9 @@ function sync() {
   desktop.setTitleBar({ color: bg, symbol: fg }).catch(() => {});
 }
 
-function turnOn(height: number) {
+function turnOn(height: number, main = true) {
   const root = document.documentElement;
-  root.dataset.titlebar = "";
+  if (main) root.dataset.titlebar = "";
   root.style.setProperty("--aq-titlebar-h", `${height}px`);
   sync();
   // O tema muda variáveis e classes no <html> (e às vezes no <body>): confere de novo.
@@ -52,13 +52,19 @@ function turnOn(height: number) {
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", later);
 }
 
-/** Chamado uma vez ao abrir o site. */
+/** Chamado uma vez ao abrir o site. A mini-janela tem a faixa própria (Mini.tsx lê data-titlebar-mini). */
 export function setupTitleBar() {
-  if (!desktop?.setTitleBar || IS_AUX || IS_PANEL) return;
+  if (!desktop?.setTitleBar || IS_AUX || (IS_PANEL && !IS_MINI)) return;
   desktop
     .getState()
-    .then((s: (DesktopState & { titleBar?: { now: string; height: number } }) | null) => {
-      if (s?.titleBar?.now === "integrated") turnOn(s.titleBar.height || 40);
+    .then((s: (DesktopState & { titleBar?: { now: string; height: number; miniHeight?: number } }) | null) => {
+      if (s?.titleBar?.now !== "integrated") return;
+      if (IS_MINI) {
+        if (!s.titleBar.miniHeight) return; // app sem a barra na mini-janela
+        document.documentElement.dataset.titlebarMini = "";
+        document.documentElement.style.setProperty("--aq-titlebar-h", `${s.titleBar.miniHeight}px`);
+        turnOn(s.titleBar.miniHeight, false);
+      } else turnOn(s.titleBar.height || 40);
     })
     .catch(() => {});
 }

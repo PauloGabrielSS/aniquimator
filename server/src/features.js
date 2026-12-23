@@ -19,6 +19,9 @@ export const FEATURE_DEFAULTS = {
   journal: true, // ver o diário da campanha
   journalWrite: true, // escrever no diário
   partyChest: false, // baú do grupo (o mestre liga)
+  polls: true, // jogadores criam enquetes (votar sempre pode)
+  safetyTools: true, // carta X e linhas e véus
+  tableRolls: true, // registro de rolagens na mesa
 };
 
 /** Todas as funções com o valor em vigor (as ausentes usam o padrão). */

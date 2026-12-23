@@ -9,7 +9,7 @@ import { usePlayerView } from "./playerView";
 import { blockInSimulation } from "./simulation";
 
 const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/table`;
-const EMPTY = { v: "", clocks: [], handouts: [], shops: [], next: null, call: null, chest: null, wiki: [], maps: [] };
+const EMPTY = { v: "", clocks: [], handouts: [], shops: [], next: null, call: null, chest: null, wiki: [], maps: [], poll: null, xcard: null, safety: { reveal: false, items: [] }, rolls: [] };
 let state = {}; // groupId -> { v, clocks, handouts, shops, next, call }
 let timer = null; // com um teste pedido em aberto, o andamento é conferido a cada 4 s
 const listeners = new Set();
@@ -144,6 +144,31 @@ export const startCall = (gid, body) => send(gid, "POST", "/call", body);
 export const rollCall = (gid, body) => send(gid, "POST", "/roll", body);
 export const closeCall = (gid) => send(gid, "DELETE", "/call");
 
+/* ---------- Enquete ---------- */
+/** { question, options: [..], anonymous } */
+export const startPoll = (gid, body) => send(gid, "POST", "/poll", body);
+export const votePoll = (gid, id, option) => send(gid, "POST", "/vote", { id, option });
+export const closePoll = (gid) => send(gid, "POST", "/poll/close");
+export const removePoll = (gid) => send(gid, "DELETE", "/poll");
+
+/* ---------- Segurança: carta X, linhas e véus ---------- */
+export const tapXCard = (gid) => send(gid, "POST", "/xcard");
+export const clearXCard = (gid) => send(gid, "DELETE", "/xcard");
+/** { kind: "line" | "veil", text } */
+export const addSafety = (gid, body) => send(gid, "POST", "/safety", body);
+export const removeSafety = (gid, id) => send(gid, "DELETE", `/safety/${encodeURIComponent(id)}`);
+export const setSafetyReveal = (gid, reveal) => send(gid, "PATCH", "/safety", { reveal });
+
+/* ---------- Rolagens da mesa ---------- */
+/** Anota a rolagem de uma ficha em cada mesa em que ela está. Nunca atrapalha a rolagem. */
+export function postTableRoll(character, roll) {
+  if (!CLOUD || !character?.id || !roll) return;
+  const ids = Array.isArray(character.groups) ? character.groups : [];
+  const dice = Array.isArray(roll.dice) ? roll.dice.map((d) => `${d.attr ? `${d.attr} ` : ""}${d.value}${d.size ? `/d${d.size}` : ""}`).join(" + ") : "";
+  const body = { charId: character.id, who: String(character.name || "Personagem").slice(0, 40), title: String(roll.title || "Rolagem").slice(0, 80), total: Number(roll.total) || 0, dice: dice.slice(0, 80), crit: !!roll.critSuccess, fumble: !!roll.critFail };
+  ids.slice(0, 6).forEach((gid) => api("POST", `${path(gid)}/rolls`, body).catch(() => {}));
+}
+
 const subscribe = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -161,6 +186,6 @@ export function useTable(gid) {
 /** Lojas que os jogadores podem usar (abertas e com algo à venda). */
 export const openShops = (t) => (t?.shops || []).filter((s) => s.open && s.items.length > 0);
 /** Testes, relógios ou itens mostrados: o que a aba Mesa traz. As lojas têm aba própria. */
-export const tableHasPanel = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0 || !!t.call);
+export const tableHasPanel = (t) => !!t && (t.clocks.length > 0 || t.handouts.length > 0 || !!t.call || !!t.poll || !!t.xcard);
 /** Tem algo para abrir na Mesa (a data da próxima sessão fica na página do grupo). */
 export const tableHasContent = (t) => tableHasPanel(t) || openShops(t).length > 0;

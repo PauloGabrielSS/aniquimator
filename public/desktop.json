@@ -1,6 +1,9 @@
 {
   "discordClientId": "1583172314793648180",
   "notes": {
+    "1.0.8": [
+      "A mini-janela também ganhou a barra de título integrada: faixa fina no alto, na cor do tema, que arrasta a janela."
+    ],
     "1.0.7": [
       "Barra de título integrada: os botões de minimizar, maximizar e fechar ficam no topo do site, na cor do tema, e o topo arrasta a janela (duplo clique maximiza).",
       "Quem preferir a barra do Windows escolhe em Configurações, seção Aplicativo."

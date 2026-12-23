@@ -35,7 +35,6 @@ export default function TableTv() {
   const group = groups.find((g) => g.id === groupId);
   const { battle } = useBattle(groupId || null) as { battle: any };
   const [table, setTable] = React.useState<{ handouts: any[]; clocks: any[] }>({ handouts: [], clocks: [] });
-  const [now, setNow] = React.useState(Date.now());
 
   React.useEffect(() => {
     document.title = group ? `${group.name} · tela da mesa` : "Tela da mesa";
@@ -50,16 +49,27 @@ export default function TableTv() {
         .then((r: any) => alive && r?.table && setTable(r.table))
         .catch(() => {});
     load();
-    const t = setInterval(() => {
-      setNow(Date.now());
-      if (document.visibilityState === "visible") load();
-    }, 6000);
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 6000);
     return () => {
       alive = false;
       clearInterval(t);
     };
   }, [groupId]);
 
+  if (loaded && !group) {
+    return <div className="tw grid min-h-screen place-items-center bg-[#0b0d14] p-8 text-center text-xl text-white/70">Esta mesa não está entre as suas.</div>;
+  }
+  return <TvView name={group?.name || "Mesa"} characters={group?.characters || []} battle={battle} table={table} />;
+}
+
+/** O que a tela mostra: serve à Tela da mesa e ao link de espectador. */
+export function TvView({ name, characters, battle, table, note }: { name: string; characters: any[]; battle: any; table: { handouts: any[]; clocks: any[] }; note?: React.ReactNode }) {
+  const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 6000);
+    return () => clearInterval(t);
+  }, []);
+  const group = { name, characters };
   const shown = (table.handouts || []).filter((h) => h.shownAt && now - h.shownAt < SHOWN_MS).sort((a, b) => b.shownAt - a.shownAt)[0];
   const clocks = table.clocks || [];
   const chars = new Map<string, any>((group?.characters || []).filter((c: any) => !c.groupHidden).map((c: any) => [c.id, c]));
@@ -74,10 +84,6 @@ export default function TableTv() {
           ? `Vez de ${battle.npcs.find((n: any) => n.key === t.npc)?.name || "um adversário"}`
           : ({ pc: "Vez dos jogadores", npc: "Vez dos adversários", end: "Todos agiram" } as Record<string, string>)[battle.side] || "";
 
-  if (loaded && !group) {
-    return <div className="tw grid min-h-screen place-items-center bg-[#0b0d14] p-8 text-center text-xl text-white/70">Esta mesa não está entre as suas.</div>;
-  }
-
   return (
     <div className="tw flex min-h-screen flex-col gap-6 bg-[#0b0d14] p-8 text-white">
       <header className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
@@ -88,6 +94,7 @@ export default function TableTv() {
           </p>
         )}
         {whose && <p role="status" className="m-0 ml-auto rounded-2xl bg-emerald-500/20 px-5 py-2 text-3xl font-bold text-emerald-200">{whose}</p>}
+        {note}
       </header>
 
       <div className={cn("grid flex-1 gap-6", battle && shown ? "lg:grid-cols-[3fr_2fr]" : "")}>

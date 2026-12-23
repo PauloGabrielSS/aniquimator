@@ -265,8 +265,13 @@ export default function Mini() {
   return (
     <div className="tw flex min-h-screen flex-col gap-3 bg-background p-3 text-foreground">
       {gids.map((g) => <Probe key={g} gid={g} onBattle={onBattle} />)}
+      {/* Faixa de título (app 1.0.7, barra integrada): arrasta a janela; os botões do Windows ficam à direita. */}
+      <div data-slot="mini-titlebar" className="-mx-3 -mt-3 items-center gap-2 pl-3 text-xs font-medium text-muted-foreground">
+        <img src="/aniquimator-emblem.svg" alt="" className="size-4 shrink-0" />
+        <span className="truncate">Aniquimator · mini</span>
+      </div>
       <header className="flex items-center gap-1.5">
-        <img src="/aniquimator-emblem.svg" alt="" className="size-5 shrink-0" />
+        <img data-mini-emblem="" src="/aniquimator-emblem.svg" alt="" className="size-5 shrink-0" />
         <select aria-label="O que mostrar" value={current} onChange={(e) => setPick(e.target.value)} className="h-8 min-w-0 flex-1 rounded-lg border bg-card px-2 text-sm">
           {options.length === 0 && <option value="">Nada para mostrar</option>}
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}

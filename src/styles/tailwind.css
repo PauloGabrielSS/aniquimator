@@ -1552,3 +1552,14 @@ html[data-titlebar]:not(:has([data-slot="topbar"])) body::before {
 html[data-titlebar]:not(:has([data-slot="topbar"])) body { padding-top: var(--aq-titlebar-h, 40px); }
 /* O que abre por cima do topo (diálogos, menus, avisos) continua clicável. */
 html[data-titlebar] :is([data-slot="dialog-content"], [data-slot="sheet-content"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [aria-live]) { -webkit-app-region: no-drag; }
+
+/* Mini-janela com a barra integrada: faixa fina no alto, que arrasta a janela. */
+[data-slot="mini-titlebar"] { display: none; }
+html[data-titlebar-mini] [data-slot="mini-titlebar"] {
+  display: flex;
+  height: var(--aq-titlebar-h, 32px);
+  -webkit-app-region: drag;
+  user-select: none;
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)));
+}
+html[data-titlebar-mini] [data-mini-emblem] { display: none; }

@@ -120,9 +120,10 @@ import TableEffects from "./TableEffects";
 import EndSession from "./EndSession";
 import MasterPanel from "./MasterPanel";
 import TablePanel from "@/components/table/TablePanel";
+import WatchLinkButton from "@/components/table/WatchLinkButton";
 import Shops from "@/components/table/Shop";
 import NextSession from "@/components/table/NextSession";
-import { openShops, tableHasPanel, useTable } from "@local-db/table";
+import { openShops, useTable } from "@local-db/table";
 import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
 import GroupChat, { useChatSummary } from "./GroupChat";
@@ -612,6 +613,7 @@ function GroupScreen() {
               <Button variant="outline" size="sm" onClick={() => openTableTv(group.id)} title="Combate, o que você mostrou e os relógios liberados, para um segundo monitor ou a TV da mesa">
                 <Tv /> Tela da mesa
               </Button>
+              <WatchLinkButton groupId={group.id} name={group.name} />
               <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>
             </>
           )
@@ -746,7 +748,7 @@ function GroupScreen() {
           <QuickLinks group={group} />
           <SpotifyCard group={group} />
           <YoutubeCard group={group} />
-          {!group.isOwner && tableHasPanel(table) && (
+          {!group.isOwner && (
             <div className="mb-6 rounded-2xl border bg-card p-4"><TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} /></div>
           )}
           <div className="mb-3 flex flex-wrap items-center gap-2">

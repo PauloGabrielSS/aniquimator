@@ -114,8 +114,9 @@ const Mini = React.lazy(() => import("./routes/desktop/Mini"));
 const DesktopExtras = React.lazy(() => import("./components/shell/DesktopExtras"));
 const TableTv = React.lazy(() => import("./routes/desktop/TableTv"));
 const PublicSheet = React.lazy(() => import("./routes/public/PublicSheet"));
-// Link público da ficha: abre sem login.
-const IS_PUBLIC = typeof window !== "undefined" && /^#\/ficha\/[A-Za-z0-9_-]+/.test(window.location.hash);
+const WatchTable = React.lazy(() => import("./routes/public/WatchTable"));
+// Link público da ficha e link de espectador da mesa: abrem sem login.
+const IS_PUBLIC = typeof window !== "undefined" && /^#\/(ficha|assistir)\/[A-Za-z0-9_-]+/.test(window.location.hash);
 
 
 const App = () => {
@@ -143,6 +144,7 @@ const App = () => {
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/ficha/:token" element={<PublicSheet />} />
+                <Route path="/assistir/:token" element={<WatchTable />} />
               </Routes>
             </Suspense>
           </HashRouter>

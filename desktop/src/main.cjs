@@ -31,6 +31,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) app.exit(0);
  * de arrastar, e a cor dos botões acompanha o tema (setTitleBar). A escolha
  * fica em prefs.frame e vale a partir da próxima abertura. */
 const TITLE_H = 40;
+const MINI_TITLE_H = 32; // a mini-janela também, com uma faixa mais baixa
 let TITLE_BAR = false; // decidido ao criar a janela principal
 
 /* ---------- Preferências (um JSON na pasta de dados do app) ---------- */
@@ -65,7 +66,7 @@ const snapshot = () => ({
   version: app.getVersion(),
   settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash, tray: prefs.tray, rollKey: prefs.rollKey, beta: prefs.beta, obs: prefs.obs, frame: prefs.frame },
   // Barra de título: "integrated" quando a janela atual foi aberta com ela (a escolha nova vale ao reiniciar).
-  titleBar: { now: TITLE_BAR ? "integrated" : "native", height: TITLE_H },
+  titleBar: { now: TITLE_BAR ? "integrated" : "native", height: TITLE_H, miniHeight: MINI_TITLE_H },
   mini: !!(mini && !mini.isDestroyed()),
   startup: app.isPackaged && app.getLoginItemSettings({ args: ["--oculto"] }).openAtLogin,
   shortcut: { keys: H.SHORTCUTS, ok: shortcutOk },
@@ -371,6 +372,7 @@ function openMini(tab = "") {
     icon: path.join(__dirname, "icon.png"),
     backgroundColor: "#eff1ee",
     autoHideMenuBar: true,
+    ...(TITLE_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#eff1ee", symbolColor: "#1b1f1d", height: MINI_TITLE_H } } : {}),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   // "floating" fica acima das janelas comuns, mas abaixo de menus e avisos do sistema.
@@ -647,11 +649,13 @@ handle("settings:set", (patch) => {
 });
 handle("notify", (n) => notify(n));
 // Cor dos botões da janela, para combinar com o topo do site (cores #rrggbb).
-handle("titlebar", (c) => {
-  if (!TITLE_BAR || !win || win.isDestroyed()) return false;
+// Vale para a janela que pediu: a principal ou a mini-janela.
+ipcMain.handle("titlebar", (e, c) => {
+  if (!trusted(e) || !TITLE_BAR) return false;
+  const target = [win, mini].find((w) => w && !w.isDestroyed() && w.webContents === e.sender);
   const ok = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
-  if (!ok(c?.color) || !ok(c?.symbol)) return false;
-  win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbol, height: TITLE_H });
+  if (!target || !ok(c?.color) || !ok(c?.symbol)) return false;
+  target.setTitleBarOverlay({ color: c.color, symbolColor: c.symbol, height: target === mini ? MINI_TITLE_H : TITLE_H });
   return true;
 });
 handle("relaunch", () => {
