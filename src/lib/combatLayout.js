@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 /**
  * Layout da tela de combate do mestre (combatSimulator.jsx), em linhas: cada linha
  * tem um ou mais blocos lado a lado (colunas). O mestre muda em "Organizar"
- * (CombatLayoutEditor.jsx): arrasta blocos entre linhas, cria linhas, esconde e
- * volta a mostrar blocos. Fica em "aniq.combatLayout" e vai para a conta (prefsSync).
+ * (ArrangeRows.jsx): arrasta os próprios blocos para o lado de outro ou para uma
+ * linha nova, esconde e volta a mostrar blocos. Fica em "aniq.combatLayout" e vai para a conta (prefsSync).
  *
  * Formato: { v: 2, rows: [["initiative"], ["selector", "order", "detail"]], hidden: ["superiority"] }.
  * O formato antigo ({ top: [...], main: [...] }) vira linhas na leitura.

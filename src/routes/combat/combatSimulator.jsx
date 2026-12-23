@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Flag, GripVertical, LayoutDashboard, Lock, Radio, SearchX, Tv, Undo2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -46,8 +45,8 @@ import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/comba
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import { guard } from "@/components/shell/ConfirmHost";
-import CombatLayoutEditor from "@/components/combatSim/CombatLayoutEditor";
-import { TALL, useCombatLayout } from "@/lib/combatLayout";
+import ArrangeRows, { ArrangeBar } from "@/components/combatSim/ArrangeRows";
+import { resetCombatLayout, setCombatLayout, useCombatLayout } from "@/lib/combatLayout";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
@@ -691,7 +690,7 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
       <MomentBanner round={enc.round || 1} />
-      {arranging && <CombatLayoutEditor onDone={() => setArranging(false)} />}
+      {arranging && <ArrangeBar hidden={layout.hidden} custom={layout.custom} onShow={(bid) => setCombatLayout({ rows: [...layout.rows, [bid]], hidden: layout.hidden.filter((x) => x !== bid) })} onReset={resetCombatLayout} onDone={() => setArranging(false)} />}
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -881,37 +880,19 @@ function CombatSim({ id, user, onDirty }) {
               </>
             ),
           },
-        ].forEach((b) => b.node && (blocks[b.id] = b));
-        const rows = layout.rows.map((r) => r.filter((id) => blocks[id])).filter((r) => r.length);
-        const lastTall = rows.reduce((at, r, i) => (r.some((id) => TALL.includes(id)) ? i : at), -1);
+        ].forEach((b) => (blocks[b.id] = b));
         return (
           <>
             {isMobile && !readOnly && !layout.hidden.includes("selector") && selector}
             <NpcDrag onDrop={addNpc}>
-              <div className="flex flex-col gap-2">
-                {rows.map((r) => {
-                  const tall = r.some((id) => TALL.includes(id));
-                  const many = r.length > 1;
-                  return (
-                    <div
-                      key={r.join()}
-                      className={cn("flex gap-3", !tall && many && "flex-col md:flex-row")}
-                      style={tall ? { height: r === rows[lastTall] && rows.indexOf(r) === rows.length - 1 ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 } : undefined}
-                    >
-                      {r.map((id) => {
-                        const b = blocks[id];
-                        const alone = !many || (id === "detail" && !r.includes("order"));
-                        const style = id === "detail" ? (alone ? undefined : b.style) : undefined;
-                        return (
-                          <div key={id} style={style} className={cn("min-w-0", tall ? b.className : many ? "flex-1" : "", id === "detail" && alone && "flex min-w-0 flex-1")}>
-                            {id === "detail" ? b.render(alone) : b.node}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
+              <ArrangeRows
+                rows={layout.rows}
+                hidden={layout.hidden}
+                blocks={blocks}
+                arranging={arranging}
+                onChange={setCombatLayout}
+                rowStyle={(last) => ({ height: last ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 })}
+              />
             </NpcDrag>
           </>
         );

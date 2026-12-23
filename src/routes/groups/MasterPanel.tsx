@@ -14,7 +14,7 @@ import { BOND_AXES, bondStrength } from "@/components/player/informations/EditPl
 import { AFFINITY } from "@/components/player/playerSheet/CharacterOverview";
 import { STATUS_DOT, STATUS_LABEL } from "@local-db/presence";
 
-const BARS = [["hp", "PV", "bg-rose-500/80"], ["mp", "PM", "bg-sky-500/80"], ["ip", "PI", "bg-amber-500/80"]] as const;
+const BARS = [["hp", "PV", "bg-[var(--aq-hp,#e11d48)]"], ["mp", "PM", "bg-[var(--aq-mp,#0284c7)]"], ["ip", "PI", "bg-[var(--aq-ip,#059669)]"]] as const;
 const AFF_CLS: Record<string, string> = {
   vu: "border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300",
   rs: "border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-300",

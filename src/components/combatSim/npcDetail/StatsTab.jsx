@@ -55,8 +55,8 @@ export default function StatsTab({ npc, onStat, onStatus, onUltima, onPhase }) {
           </p>
         </div>
       )}
-      <Bar icon={Heart} label="PV" now={hp} max={maxHp} color={crisis ? "#e11d48" : "#16a34a"} alert={hp <= 0 ? "Caído" : crisis ? "Em crise" : ""} onClick={() => onStat("HP", npc)} action="Dano ou cura" />
-      <Bar icon={Droplet} label="PM" now={mp} max={maxMp} color="#0284c7" onClick={() => onStat("MP", npc)} action="Gastar ou recuperar" />
+      <Bar icon={Heart} label="PV" now={hp} max={maxHp} color={"var(--aq-hp, #e11d48)"} alert={hp <= 0 ? "Caído" : crisis ? "Em crise" : ""} onClick={() => onStat("HP", npc)} action="Dano ou cura" />
+      <Bar icon={Droplet} label="PM" now={mp} max={maxMp} color={"var(--aq-mp, #0284c7)"} onClick={() => onStat("MP", npc)} action="Gastar ou recuperar" />
       <div className="space-y-1.5">
         <p className="m-0 text-xs font-medium text-muted-foreground">Condições</p>
         <div className="grid grid-cols-2 gap-1.5">

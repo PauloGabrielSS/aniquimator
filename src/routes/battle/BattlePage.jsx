@@ -26,9 +26,9 @@ import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 
 const TONE = {
-  ok: ["bg-emerald-500", "text-emerald-700 dark:text-emerald-300", 100],
-  hurt: ["bg-amber-500", "text-amber-700 dark:text-amber-300", 75],
-  crisis: ["bg-rose-500", "text-rose-700 dark:text-rose-300", 40],
+  ok: ["bg-[var(--aq-hp,#e11d48)]", "text-emerald-700 dark:text-emerald-300", 100],
+  hurt: ["bg-[var(--aq-hp,#e11d48)]", "text-amber-700 dark:text-amber-300", 75],
+  crisis: ["bg-[var(--aq-hp,#e11d48)]", "text-rose-700 dark:text-rose-300", 40],
   down: ["bg-muted-foreground/40", "text-muted-foreground", 0],
 };
 
@@ -160,7 +160,7 @@ function Ally({ m, c, onOpen, turn, i }) {
       {m.state?.p && (
         <p className="m-0 flex items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1 text-xs" title="Companheiro">
           <PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="min-w-0 flex-1 break-words font-semibold">{m.state.p.n}</span>
-          {m.state.p.hp && (m.state.p.hp[0] > 0 ? <><span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><TrailFill pct={(m.state.p.hp[0] / m.state.p.hp[1]) * 100} color={m.state.p.hp[0] <= m.state.p.hp[1] / 2 ? "var(--aq-hp, #e11d48)" : "#16a34a"} /></span><span className="font-semibold tabular-nums">{m.state.p.hp[0]}<span className="font-normal text-muted-foreground">/{m.state.p.hp[1]}</span></span></> : <span className="text-muted-foreground">Fugiu da cena</span>)}
+          {m.state.p.hp && (m.state.p.hp[0] > 0 ? <><span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><TrailFill pct={(m.state.p.hp[0] / m.state.p.hp[1]) * 100} color={"var(--aq-hp, #e11d48)"} /></span><span className="font-semibold tabular-nums">{m.state.p.hp[0]}<span className="font-normal text-muted-foreground">/{m.state.p.hp[1]}</span></span></> : <span className="text-muted-foreground">Fugiu da cena</span>)}
         </p>
       )}
       {m.mine && <Button size="sm" variant="outline" onClick={onOpen}><FileText /> Abrir a ficha</Button>}

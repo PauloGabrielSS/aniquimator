@@ -350,7 +350,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
           <button type="button" key={k} onClick={() => typeof v === "number" && setStatInfo([k, v])} aria-label={`${STAT_TITLE[k]}: ${v}. Ver como é calculado`} className={cn("bg-card px-1 py-1.5 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
             <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
-              {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "#e11d48" : "#0284c7"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
+              {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "var(--aq-hp, #e11d48)" : "var(--aq-mp, #0284c7)"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
             </div>
             <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[10px] font-semibold text-muted-foreground"> · {sub}</span>}</div>
           </button>

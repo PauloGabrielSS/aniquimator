@@ -219,9 +219,9 @@ export default function CharacterCard({
         </p>
       ) : (
         <div className="pointer-events-none flex gap-3">
-          <Meter label="PV" stat={c.stats?.hp} className="bg-rose-500/80" />
-          <Meter label="PM" stat={c.stats?.mp} className="bg-sky-500/80" />
-          <Meter label="PI" stat={c.stats?.ip} className="bg-amber-500/80" />
+          <Meter label="PV" stat={c.stats?.hp} className="bg-[var(--aq-hp,#e11d48)]" />
+          <Meter label="PM" stat={c.stats?.mp} className="bg-[var(--aq-mp,#0284c7)]" />
+          <Meter label="PI" stat={c.stats?.ip} className="bg-[var(--aq-ip,#059669)]" />
         </div>
       )}
       {statusIcons && (

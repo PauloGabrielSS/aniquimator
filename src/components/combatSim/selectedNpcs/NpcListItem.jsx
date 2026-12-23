@@ -148,11 +148,11 @@ export default function NpcListItem({
               label="PV"
               value={hp}
               max={maxHp}
-              color={crisis || down ? "#e11d48" : "#16a34a"}
+              color={"var(--aq-hp, #e11d48)"}
               alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""}
               onClick={() => handleHpMpClick("HP", npc)}
             />
-            <MiniBar icon={Droplet} label="PM" value={mp} max={maxMp} color="#0284c7" onClick={() => handleHpMpClick("MP", npc)} />
+            <MiniBar icon={Droplet} label="PM" value={mp} max={maxMp} color={"var(--aq-mp, #0284c7)"} onClick={() => handleHpMpClick("MP", npc)} />
           </div>
         )}
         {down && next && onPhase && (
