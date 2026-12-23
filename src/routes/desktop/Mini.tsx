@@ -1,4 +1,5 @@
 import * as React from "react";
+import SpringFill from "@/components/shell/SpringFill";
 import { Boxes, Check, Dices, Droplet, Heart, Maximize2, Minus, Pin, PinOff, Plus, ScrollText, Skull, Swords } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ function Bar({ label, icon: Icon, color, cur, max }: { label: string; icon: Reac
     <div className="flex items-center gap-1.5 text-xs" title={label}>
       <Icon className="size-3.5 shrink-0" style={{ color }} />
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-        <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} />
+        <SpringFill pct={pct} color={color} />
       </span>
       <span className="w-16 shrink-0 text-right font-semibold tabular-nums">
         {cur}

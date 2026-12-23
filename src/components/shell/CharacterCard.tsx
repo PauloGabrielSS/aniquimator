@@ -238,7 +238,7 @@ export default function CharacterCard({
                 onClick={() => setStatusKey(it.key)}
                 title={it.hint ? `${it.label} — ${it.hint}` : it.label}
                 aria-label={it.label}
-                className={cn("grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)}
+                className={cn("aq-hit grid size-6 shrink-0 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring", it.cls)}
                 style={it.style}
               >
                 <Icon className="size-3.5" />

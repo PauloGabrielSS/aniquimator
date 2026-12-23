@@ -1,4 +1,5 @@
 import React from "react";
+import SpringFill from "@/components/shell/SpringFill";
 import { Crown, Droplet, Heart, HeartCrack, Layers, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ function Bar({ icon: Icon, label, now, max, color, alert, onClick, action }) {
         {alert && <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3.5" /> {alert}</span>}
         <span className="ml-auto text-lg font-bold tabular-nums">{now}<span className="text-sm font-normal text-muted-foreground">/{max}</span></span>
       </div>
-      <div className="my-2 h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: color }} /></div>
+      <div className="my-2 h-2.5 overflow-hidden rounded-full bg-muted"><SpringFill as="div" pct={pct} color={color} /></div>
       <Button size="sm" variant="outline" className="w-full" onClick={onClick}>{action}</Button>
     </div>
   );

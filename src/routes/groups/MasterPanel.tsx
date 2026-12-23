@@ -1,4 +1,5 @@
 import * as React from "react";
+import SpringFill from "@/components/shell/SpringFill";
 import { ChevronDown, ClipboardList, ExternalLink, Heart, Link2, Shield, Sparkles, UsersRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
           return (
             <div key={k} className="flex items-center gap-2 text-xs">
               <span className="w-6 font-medium text-muted-foreground">{label}</span>
-              <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full transition-[width]", cls)} style={{ width: `${max ? Math.max(0, Math.min(100, (cur / max) * 100)) : 0}%` }} /></span>
+              <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><SpringFill className={cls} pct={max ? (cur / max) * 100 : 0} /></span>
               <span className={cn("w-16 text-right font-semibold tabular-nums", k === "hp" && d.crisis && "text-rose-700 dark:text-rose-300")}>{max ? `${cur}/${max}` : "—"}</span>
             </div>
           );

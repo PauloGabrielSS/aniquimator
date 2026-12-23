@@ -1,4 +1,5 @@
 import * as React from "react";
+import SpringFill from "@/components/shell/SpringFill";
 import { useParams } from "react-router-dom";
 import { Hourglass, Skull, Swords } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ function Hp({ cur, max }: { cur: number; max: number }) {
   return (
     <span className="flex items-center gap-3">
       <span className="h-3 flex-1 overflow-hidden rounded-full bg-white/10">
-        <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%`, background: "var(--aq-hp, #e11d48)" }} />
+        <SpringFill pct={pct} color="var(--aq-hp, #e11d48)" />
       </span>
       <b className="w-24 text-right tabular-nums">{cur}/{max}</b>
     </span>

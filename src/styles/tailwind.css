@@ -1619,3 +1619,11 @@ html:is([data-motion="soft"], [data-motion="off"]) [data-behind] { scale: 1; tra
   @keyframes aq-edge-top { from { --aq-edge-t: 0px; } to { --aq-edge-t: 18px; } }
   @keyframes aq-edge-bottom { from { --aq-edge-b: 18px; } to { --aq-edge-b: 0px; } }
 }
+
+/* ---------- Área de toque maior sem mudar o visual ----------
+ * .aq-hit em botões pequenos (turnos, mãozinha, pips): o toque vale também um
+ * pouco acima e abaixo do botão. Nas laterais cresce pouco, para não roubar o toque
+ * do vizinho. Arrastar o dedo para fora antes de soltar cancela, como em qualquer botão. */
+.aq-hit { position: relative; }
+.aq-hit::after { content: ""; position: absolute; inset: -9px -2px; }
+@media (pointer: coarse) { .aq-hit::after { inset: -11px -2px; } }

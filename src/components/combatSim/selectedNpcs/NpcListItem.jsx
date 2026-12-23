@@ -216,7 +216,7 @@ export default function NpcListItem({
                 onClick={() => onTurnOf(npc.combatId)}
                 aria-label={`É a vez de ${npc.name || "este NPC"}`}
                 title={onTheClock ? "Não é mais a vez" : "É a vez deste"}
-                className={cn("grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}
+                className={cn("aq-hit grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}
               >
                 <Hand className="size-3.5" />
               </button>
@@ -233,7 +233,7 @@ export default function NpcListItem({
                   handleUpdateNpcTurns(npc.combatId, next);
                 }}
                 className={cn(
-                  "grid size-6 place-items-center rounded-md border text-[10px] font-bold transition-colors",
+                  "aq-hit grid size-6 place-items-center rounded-md border text-[10px] font-bold transition-colors",
                   taken ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
                 )}
               >

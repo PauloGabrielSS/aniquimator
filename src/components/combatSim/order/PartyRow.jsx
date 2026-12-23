@@ -143,10 +143,10 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           </DropdownMenu>
           <div className="flex items-center gap-1">
             {live && (
-              <button type="button" onClick={live.onHit} aria-label={`Dano em ${name}`} title="Dano, cura ou condição" className="grid size-6 place-items-center rounded-md border text-muted-foreground hover:border-primary/50 hover:text-foreground"><Swords className="size-3.5" /></button>
+              <button type="button" onClick={live.onHit} aria-label={`Dano em ${name}`} title="Dano, cura ou condição" className="aq-hit grid size-6 place-items-center rounded-md border text-muted-foreground hover:border-primary/50 hover:text-foreground"><Swords className="size-3.5" /></button>
             )}
-            <button type="button" aria-pressed={!!onTheClock} onClick={onTurn} aria-label={`É a vez de ${name}`} title={onTheClock ? "Não é mais a vez" : "É a vez deste"} className={cn("grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Hand className="size-3.5" /></button>
-            <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("grid size-6 place-items-center rounded-md border text-[10px] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
+            <button type="button" aria-pressed={!!onTheClock} onClick={onTurn} aria-label={`É a vez de ${name}`} title={onTheClock ? "Não é mais a vez" : "É a vez deste"} className={cn("aq-hit grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Hand className="size-3.5" /></button>
+            <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("aq-hit grid size-6 place-items-center rounded-md border text-[10px] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
           </div>
         </div>
       )}

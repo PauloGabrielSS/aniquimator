@@ -1060,6 +1060,44 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     throw httpError(404, "Rota não encontrada.");
   }
 
+  const SITE = allowedOrigin && allowedOrigin !== "*" ? allowedOrigin.split(",")[0].trim().replace(/\/$/, "") : "https://aniquimator.onrender.com";
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  async function sendPreview(res, kind, token) {
+    let title = "Aniquimator";
+    let desc = "Fichas, NPCs e combates de Fabula Ultima.";
+    let image = `${SITE}/aniquimator-og.webp`;
+    let target = `${SITE}/`;
+    if (kind === "s") {
+      const hit = await shares.readFull(token);
+      if (hit) {
+        const p = hit.sheet;
+        const classes = (Array.isArray(p.classes) ? p.classes : []).filter((c) => c?.name).map((c) => `${c.name}${c.lvl ? ` ${c.lvl}` : ""}`).slice(0, 4).join(" · ");
+        title = `${p.name || "Personagem"} · Nível ${p.lvl ?? 5}`;
+        desc = [p.info?.identity, classes].filter(Boolean).join(" — ").slice(0, 200) || "Ficha de personagem no Aniquimator.";
+        const img = p.info?.imgurl;
+        if (typeof img === "string" && /^https:\/\//.test(img)) image = img;
+        else if (typeof img === "string" && /^data:image\/[a-z0-9.+-]+;base64,/i.test(img) && hit.charId && API_BASE) image = API_BASE + imgPath("char", hit.charId, crypto.createHash("md5").update(img).digest("hex").slice(0, 16));
+        target = `${SITE}/#/ficha/${encodeURIComponent(token)}`;
+      }
+    } else {
+      const gid = await shares.watchGroup(token);
+      if (gid) {
+        const w = await watchView(gid, null);
+        title = `${w.name} · assistir à mesa`;
+        desc = w.battle ? `Combate em andamento: ${w.battle.title || "rodada " + (w.battle.round || 1)}. Assista sem conta.` : "Acompanhe o combate e o que o mestre mostra à mesa, sem conta.";
+        target = `${SITE}/#/assistir/${encodeURIComponent(token)}`;
+      }
+    }
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Aniquimator">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(image)}">
+<meta property="og:url" content="${esc(target)}"><meta name="twitter:card" content="summary"><meta name="theme-color" content="#2f6b5b">
+<meta http-equiv="refresh" content="0;url=${esc(target)}"><link rel="canonical" href="${esc(target)}"></head>
+<body style="font:15px system-ui;padding:2rem">Abrindo <a href="${esc(target)}">${esc(title)}</a>…<script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" });
+    res.end(html);
+  }
+
   async function route(req, res) {
     const url = new URL(req.url, "http://localhost");
     const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -1069,6 +1107,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
 
     if (url.pathname === "/health" || url.pathname === "/") {
       return send(res, 200, { ok: true, service: "aniquimator-api" }, cors);
+    }
+
+    // ---- Prévia de link (Discord, WhatsApp...): /s/:código (ficha) e /w/:código (espectador) ----
+    // Os robôs que montam a prévia não rodam o site nem leem o "#/" do endereço:
+    // esta página leva título, descrição e imagem, e manda as pessoas para o site.
+    if ((parts[0] === "s" || parts[0] === "w") && parts.length === 2 && method === "GET" && shares) {
+      return sendPreview(res, parts[0], parts[1]);
     }
 
     if (parts[0] !== "api") throw httpError(404, "Rota não encontrada.");

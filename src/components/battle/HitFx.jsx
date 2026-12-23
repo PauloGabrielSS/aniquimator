@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import SpringFill from "@/components/shell/SpringFill";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
@@ -51,11 +52,12 @@ export function HitSpot({ value = null, worse = null, typeOf, className, childre
 
 /** Preenchimento da barra com um rastro do que acabou de sair. */
 export function TrailFill({ pct, color, className }) {
-  const width = `${Math.max(0, Math.min(100, pct))}%`;
+  // A barra anda com mola (muda de rumo se chegar outro golpe no meio); o rastro
+  // claro atrás dela demora um pouco mais, para mostrar quanto foi perdido.
   return (
     <span className="relative block h-full">
-      <span className={cn("absolute inset-y-0 left-0 rounded-full opacity-40 transition-[width] delay-300 duration-700", className)} style={{ width, background: color }} />
-      <span className={cn("absolute inset-y-0 left-0 rounded-full transition-[width] duration-200", className)} style={{ width, background: color }} />
+      <SpringFill className={cn("absolute inset-y-0 left-0 opacity-40", className)} pct={pct} color={color} transition={{ type: "spring", stiffness: 90, damping: 22, delay: 0.25 }} />
+      <SpringFill className={cn("absolute inset-y-0 left-0", className)} pct={pct} color={color} />
     </span>
   );
 }

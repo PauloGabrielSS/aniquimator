@@ -132,6 +132,9 @@ O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo=
 - Menus, balões, listas de escolha e o menu do botão direito são vidro leve e chegam com desfoque, tamanho e opacidade juntos (`aq-materialize`), crescendo a partir do botão que os abriu; sólidos com reduzir transparência ou mais contraste.
 - Listas que se arrastam (abas de personagens, NPCs do combate) resistem como elástico ao passar das pontas (`rubberbandInside` e `rubberbandListY` em [`lib/motion.ts`](../src/lib/motion.ts)).
 - Textos pequenos das telas novas em `rem` (nada de `px`), para acompanhar o Tamanho do texto.
+- Barras de PV, PM, PI e progresso andam com mola ([`shell/SpringFill.jsx`](../src/components/shell/SpringFill.jsx), também dentro do `TrailFill`): golpes seguidos mudam o rumo da barra de onde ela está, sem recomeçar.
+- Painéis laterais (`sheet-content` à esquerda ou direita) seguem o dedo ao arrastar para a borda e fecham pelo impulso (`useSideSheet` em `ui/sheet-drag.ts`); só com toque ou caneta, e só depois de ~10 px na horizontal.
+- `.aq-hit` aumenta a área de toque de botões pequenos (turnos, mãozinha, ícones de status) sem mudar o visual.
 
 - **Resposta no toque:** todo botão, aba e `[role=button]` afunda 3% (`scale: 0.97`) no instante em que é apertado, pela camada base do [`tailwind.css`](../src/styles/tailwind.css). Usa a propriedade `scale`, separada de `transform`, então não briga com posições. `data-no-press` desliga num elemento; a intensidade "nenhuma" desliga em todos.
 - **Mola sem quique como padrão:** `--aq-spring` (CSS, desenhada com `linear()`) nas entradas de diálogos, gavetas e painéis, e [`lib/motion.ts`](../src/lib/motion.ts) com `SPRING` (motion), `SPRING_FLICK` (um pouco de quique, só depois de um gesto com impulso) e `SORT_TRANSITION`/`DROP_ANIMATION` para as listas do dnd-kit (abas de fichas, Organizar o combate, ordem do combate, soltar NPC).

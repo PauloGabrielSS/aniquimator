@@ -82,3 +82,75 @@ export function useBottomSheet(enabled: boolean) {
     : {}
   return { ref, closeRef, handlers }
 }
+
+/**
+ * Painel lateral puxado com o dedo (toque ou caneta): arrastar em direção à borda
+ * de onde ele veio acompanha o dedo 1:1; para o outro lado, resiste. Ao soltar,
+ * fecha se o gesto, projetado pelo impulso, passar de 40% da largura; senão volta
+ * com a mola. Só decide que é um arrasto depois de ~10 px na horizontal, para não
+ * atrapalhar a rolagem vertical nem cliques.
+ */
+export function useSideSheet(side: string) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const closeRef = React.useRef<HTMLButtonElement>(null)
+  const drag = React.useRef<{ x: number; y: number; dx: number; w: number; on: boolean; off: boolean; id: number; trail: { x: number; t: number }[] } | null>(null)
+  const sign = side === "left" ? -1 : 1 // fecha para a direita (+) ou para a esquerda (−)
+  const enabled = side === "left" || side === "right"
+
+  const move = (x: number, animate = false) => {
+    const el = ref.current
+    if (!el) return
+    el.style.transition = animate ? `translate 0.42s ${SPRING_CSS}` : "none"
+    el.style.translate = x ? `${x}px 0` : ""
+  }
+
+  const handlers = enabled
+    ? {
+        onPointerDown: (e: React.PointerEvent) => {
+          if (e.pointerType === "mouse" || !e.isPrimary) return
+          const at = e.target as HTMLElement
+          if (at.closest("input,textarea,select,[contenteditable=true],[data-no-swipe]")) return
+          drag.current = { x: e.clientX, y: e.clientY, dx: 0, w: ref.current?.offsetWidth || 320, on: false, off: false, id: e.pointerId, trail: [{ x: e.clientX, t: e.timeStamp }] }
+        },
+        onPointerMove: (e: React.PointerEvent) => {
+          const d = drag.current
+          if (!d || d.off || e.pointerId !== d.id) return
+          const rx = e.clientX - d.x
+          const ry = e.clientY - d.y
+          if (!d.on) {
+            // Mais vertical que horizontal: é rolagem, larga o gesto.
+            if (Math.abs(ry) > 10 && Math.abs(ry) > Math.abs(rx)) {
+              d.off = true
+              return
+            }
+            if (Math.abs(rx) < 10) return
+            d.on = true
+            ref.current?.setPointerCapture(e.pointerId)
+          }
+          const toward = rx * sign // positivo = em direção ao fechamento
+          d.dx = (toward >= 0 ? toward : rubberband(toward, d.w)) * sign
+          d.trail = [...d.trail.filter((p) => e.timeStamp - p.t < 100), { x: e.clientX, t: e.timeStamp }]
+          move(d.dx)
+        },
+        onPointerUp: (e: React.PointerEvent) => {
+          const d = drag.current
+          drag.current = null
+          if (!d || !d.on) return
+          const first = d.trail[0]
+          const v = first && e.timeStamp > first.t ? ((e.clientX - first.x) / (e.timeStamp - first.t)) * 1000 : 0
+          const end = (d.dx + project(v)) * sign
+          if (d.dx * sign > 0 && end > d.w * 0.4) {
+            closeRef.current?.click()
+            window.setTimeout(() => ref.current?.dataset.state === "open" && move(0, true), 60)
+          } else move(0, true)
+        },
+        onPointerCancel: () => {
+          const d = drag.current
+          drag.current = null
+          if (d?.on) move(0, true)
+        },
+      }
+    : {}
+
+  return { ref, closeRef, handlers }
+}

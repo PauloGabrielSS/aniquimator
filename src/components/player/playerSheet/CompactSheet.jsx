@@ -1,4 +1,5 @@
 import { spellMp } from "@/libs/spellCost";
+import SpringFill from "@/components/shell/SpringFill";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
@@ -76,7 +77,7 @@ function Resource({ r, stat, can, onSet, player, setPlayer }) {
         )}
       </div>
       <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted">
-        <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: r.color }} />
+        <SpringFill pct={pct} color={r.color} />
       </span>
     </div>
   );

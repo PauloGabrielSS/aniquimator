@@ -83,16 +83,22 @@ export function createShares(pool, now = Date.now) {
     /** A ficha pública, ou null (link desligado ou ficha apagada). */
     async read(token) {
       if (!SHARE_TOKEN.test(String(token))) return null;
+      return (await this.readFull(token))?.sheet || null;
+    },
+    /** A ficha pública e o id dela (para o retrato na prévia do link), ou null. */
+    async readFull(token) {
+      if (!SHARE_TOKEN.test(String(token))) return null;
       const hit = cache.get(token);
-      if (hit && now() - hit.at < CACHE_MS) return hit.sheet;
+      if (hit && now() - hit.at < CACHE_MS) return hit.sheet ? hit : null;
       const { rows } = await q(
-        `SELECT d.data FROM sheet_shares s JOIN docs d ON d.collection = 'player-personal' AND d.id = s.char_id AND d.owner_uid = s.owner_uid AND NOT d.deleted WHERE s.token = $1`,
+        `SELECT d.data, s.char_id FROM sheet_shares s JOIN docs d ON d.collection = 'player-personal' AND d.id = s.char_id AND d.owner_uid = s.owner_uid AND NOT d.deleted WHERE s.token = $1`,
         [token]
       );
       const sheet = rows[0] ? publicSheet(rows[0].data) : null;
-      cache.set(token, { sheet, at: now() });
+      const entry = { sheet, charId: rows[0]?.char_id || null, at: now() };
+      cache.set(token, entry);
       if (cache.size > 500) cache.delete(cache.keys().next().value);
-      return sheet;
+      return sheet ? entry : null;
     },
   };
 }

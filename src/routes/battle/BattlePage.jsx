@@ -106,7 +106,7 @@ function Enemy({ n, turn, i }) {
           {n.state !== "down" && <Turns turns={n.turns} />}
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <TrailFill pct={pct} className={cn(bar, "transition-[width,background-color]")} />
+          <TrailFill pct={pct} className={cn(bar, "transition-[background-color]")} />
         </div>
         <p className={cn("m-0 flex items-center gap-1 text-xs font-semibold", text)}>
           {n.state === "crisis" && <HeartCrack className="size-3.5" />}
