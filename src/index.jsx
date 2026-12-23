@@ -54,8 +54,10 @@ import { LocalUploadPrompt } from "./components/shell/AccountMode";
 import { desktop } from "./lib/desktop";
 import { IS_AUX, IS_PANEL } from "./lib/desktopNotify";
 import { setupTitleBar } from "./lib/titleBar";
+import { startDialogStack } from "./lib/dialogStack";
 
 setupTitleBar();
+startDialogStack();
 import DesktopActivity from "./components/shell/DesktopActivity";
 import { reloadForNewBuild } from "./pwa/staleBuild";
 import { startOffline } from "./pwa/offline";

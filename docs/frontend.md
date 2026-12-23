@@ -127,6 +127,11 @@ A abertura (o cristal do logo se formando) fica num script dentro de [`index.htm
 O ritmo é 30% mais curto que o padrão do Animate UI: `AnimateUIProvider tempo={0.7}` em `src/index.jsx` cuida das abas, menus, popovers e afins. As transições próprias (`motion`) já são escritas curtas: entradas de 0,14 a 0,21 s e molas rígidas. A intensidade escolhida pela pessoa (completa, suave ou nenhuma) fica em [`lib/motionPref.ts`](../src/lib/motionPref.ts).
 
 **Movimento e toque** (ideias da skill apple-design, das palestras de design da Apple):
+- Janela por cima de janela: [`lib/dialogStack.ts`](../src/lib/dialogStack.ts) marca com `data-behind` as abertas que ficaram atrás da mais nova; o CSS recua (95%) e escurece. Com animações suaves ou desligadas, só escurece.
+- Bordas que somem: `.aq-scroll-fade` no elemento que rola esfuma o conteúdo só na borda onde ainda há o que rolar (animação por rolagem com `@property`); usado nas Configurações e na janela da Mesa, no lugar da linha fixa embaixo do cabeçalho.
+- Menus, balões, listas de escolha e o menu do botão direito são vidro leve e chegam com desfoque, tamanho e opacidade juntos (`aq-materialize`), crescendo a partir do botão que os abriu; sólidos com reduzir transparência ou mais contraste.
+- Listas que se arrastam (abas de personagens, NPCs do combate) resistem como elástico ao passar das pontas (`rubberbandInside` e `rubberbandListY` em [`lib/motion.ts`](../src/lib/motion.ts)).
+- Textos pequenos das telas novas em `rem` (nada de `px`), para acompanhar o Tamanho do texto.
 
 - **Resposta no toque:** todo botão, aba e `[role=button]` afunda 3% (`scale: 0.97`) no instante em que é apertado, pela camada base do [`tailwind.css`](../src/styles/tailwind.css). Usa a propriedade `scale`, separada de `transform`, então não briga com posições. `data-no-press` desliga num elemento; a intensidade "nenhuma" desliga em todos.
 - **Mola sem quique como padrão:** `--aq-spring` (CSS, desenhada com `linear()`) nas entradas de diálogos, gavetas e painéis, e [`lib/motion.ts`](../src/lib/motion.ts) com `SPRING` (motion), `SPRING_FLICK` (um pouco de quique, só depois de um gesto com impulso) e `SORT_TRANSITION`/`DROP_ANIMATION` para as listas do dnd-kit (abas de fichas, Organizar o combate, ordem do combate, soltar NPC).

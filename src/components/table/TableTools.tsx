@@ -251,8 +251,8 @@ function RollLog({ rolls, me }: { rolls: TableRoll[]; me?: string }) {
               <span className="block truncate"><b>{r.who}</b> · {r.title}</span>
               <span className="block truncate text-xs text-muted-foreground">{r.dice && `${r.dice} · `}{ago(r.at)}</span>
             </span>
-            {r.crit && <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">Crítico</span>}
-            {r.fumble && <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">Falha crítica</span>}
+            {r.crit && <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[0.6875rem] font-bold text-amber-700 dark:text-amber-300">Crítico</span>}
+            {r.fumble && <span className="rounded-md bg-rose-500/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-rose-700 dark:text-rose-300">Falha crítica</span>}
             <b className="w-10 shrink-0 text-right text-lg tabular-nums">{r.total}</b>
           </li>
         ))}
@@ -295,7 +295,7 @@ export default function TableTools({ group, master, me }: { group: any; master: 
               <Hand /> Carta X
             </Button>
             <Button size="sm" variant="outline" onClick={() => setSafetyOpen(true)}>
-              <ShieldAlert /> Linhas e véus {items.length > 0 && <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{items.length}</span>}
+              <ShieldAlert /> Linhas e véus {items.length > 0 && <span className="rounded-full bg-muted px-1.5 text-[0.6875rem] tabular-nums">{items.length}</span>}
             </Button>
           </>
         )}

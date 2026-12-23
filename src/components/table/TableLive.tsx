@@ -119,7 +119,7 @@ export default function TableLive() {
     <>
       <HandoutViewer handout={handout} from={`${masterOf(g) || "Quem mestra"} mostrou à mesa${g ? ` · ${g.name}` : ""}`} onClose={() => setShowing(null)} />
       <Dialog open={!!open && !!current} onOpenChange={(v) => !v && openTable(null)}>
-        <DialogContent className="tw max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="tw flex max-h-[92vh] flex-col overflow-hidden sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Mesa</DialogTitle>
             <DialogDescription>{current?.isOwner ? `Testes, relógios, itens e lojas abertas de ${current.name}.` : `O que está em jogo em ${current?.name || "sua mesa"}.`}</DialogDescription>
@@ -127,7 +127,11 @@ export default function TableLive() {
           {active.length > 1 && (
             <NativeSelect aria-label="Mesa" value={current?.id} onChange={(id: string) => openTable({ groupId: id })} className="">{active.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
           )}
-          {current && <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />}
+          {current && (
+            <div className="aq-scroll-fade -mx-6 min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+              <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>

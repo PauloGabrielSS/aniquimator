@@ -31,7 +31,7 @@ const TAB_KEY = "aniq.settingsTab";
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+      <h3 className="m-0 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -126,7 +126,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
       <ShortcutsDialog open={keysOpen} onOpenChange={setKeysOpen} />
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="tw flex h-[min(88dvh,720px)] max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-          <DialogHeader className="border-b px-5 pb-4 pt-5 text-left">
+          <DialogHeader className="px-5 pb-3 pt-5 text-left">
             <DialogTitle>Configurações</DialogTitle>
             <DialogDescription>{CLOUD ? "Ficam salvas na sua conta e valem em todos os seus aparelhos." : "Valem para este aparelho."}</DialogDescription>
           </DialogHeader>
@@ -137,7 +137,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
               aria-label="Seções"
               aria-orientation="vertical"
               onKeyDown={onNavKey}
-              className="grid grid-cols-3 gap-1 border-b bg-muted/40 p-2 sm:flex sm:flex-col sm:gap-0.5 sm:border-b-0 sm:border-r sm:p-3"
+              className="aq-scroll-fade grid grid-cols-3 gap-1 bg-muted/40 p-2 sm:flex sm:flex-col sm:gap-0.5 sm:overflow-y-auto sm:p-3"
             >
               {tabs.map((t) => {
                 const on = current.id === t.id;
@@ -160,14 +160,14 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                       <t.icon className="size-4 max-sm:size-3.5" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium leading-tight max-sm:text-[11px]">{t.label}</span>
-                      <span className="hidden truncate text-[11px] leading-tight text-muted-foreground sm:block">{t.hint}</span>
+                      <span className="block text-sm font-medium leading-tight max-sm:text-[0.6875rem]">{t.label}</span>
+                      <span className="hidden truncate text-[0.6875rem] leading-tight text-muted-foreground sm:block">{t.hint}</span>
                     </span>
                   </button>
                 );
               })}
             </nav>
-            <div ref={body} id="set-panel" role="tabpanel" aria-labelledby={`set-tab-${current.id}`} className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-4">
+            <div ref={body} id="set-panel" role="tabpanel" aria-labelledby={`set-tab-${current.id}`} className="aq-scroll-fade min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-4">
               <h2 className="m-0 mb-4 hidden text-lg font-semibold tracking-tight sm:block">{current.label}</h2>
               {(() => {
                 const tab = current.id;

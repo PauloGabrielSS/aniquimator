@@ -20,3 +20,23 @@ export const project = (velocity: number, deceleration = 0.99) => ((velocity / 1
 
 /** Resistência elástica: quanto mais passa do limite, menos o elemento acompanha. */
 export const rubberband = (overshoot: number, dimension: number, constant = 0.55) => (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+
+type Box = { left: number; right: number; top: number; bottom: number; width?: number; height?: number };
+/**
+ * Modificador do dnd-kit: dentro da caixa o item acompanha 1:1; passando da borda,
+ * resiste como elástico (rubberband) em vez de parar seco. `axes` "x", "y" ou "xy";
+ * o eixo de fora fica travado.
+ */
+export function rubberbandInside(transform: { x: number; y: number; scaleX: number; scaleY: number }, r: Box | null | undefined, box: Box | null | undefined, axes: "x" | "y" | "xy" = "xy") {
+  if (!r || !box) return transform;
+  const soft = (v: number, min: number, max: number, size: number) => (v < min ? min + rubberband(v - min, size) : v > max ? max + rubberband(v - max, size) : v);
+  const w = r.width || r.right - r.left;
+  const h = r.height || r.bottom - r.top;
+  return {
+    ...transform,
+    x: axes.includes("x") ? soft(transform.x, box.left - r.left, box.right - r.right, w) : 0,
+    y: axes.includes("y") ? soft(transform.y, box.top - r.top, box.bottom - r.bottom, h) : 0,
+  };
+}
+/** Lista vertical: resiste ao passar do começo ou do fim da lista. */
+export const rubberbandListY = ({ transform, draggingNodeRect, containerNodeRect }: any) => rubberbandInside(transform, draggingNodeRect, containerNodeRect, "y");

@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { rubberbandListY } from "@/lib/motion";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Skull, Users } from "lucide-react";
@@ -17,7 +18,7 @@ function SortList({ ids, onSort, children }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => over && active.id !== over.id && onSort(ids.indexOf(active.id), ids.indexOf(over.id))}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[rubberbandListY]} onDragEnd={({ active, over }) => over && active.id !== over.id && onSort(ids.indexOf(active.id), ids.indexOf(over.id))}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ul className="m-0 flex flex-col gap-2 p-0">{children}</ul>
       </SortableContext>

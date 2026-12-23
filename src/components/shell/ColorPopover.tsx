@@ -149,7 +149,7 @@ export default function ColorPopover({ value, onChange, label, swatches = DEFAUL
           )}
         </div>
         {against && (
-          <p className={cn("m-0 text-[11px]", ratio < 3 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
+          <p className={cn("m-0 text-[0.6875rem]", ratio < 3 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
             Contraste com o fundo: {ratio.toFixed(1)}:1 {ratio < 3 ? "(baixo: pode ficar difícil de ver)" : ratio < 4.5 ? "(bom para barras e ícones)" : "(ótimo)"}
           </p>
         )}
@@ -160,7 +160,7 @@ export default function ColorPopover({ value, onChange, label, swatches = DEFAUL
         </div>
         {recent.length > 0 && (
           <div className="space-y-1">
-            <span className="text-[11px] text-muted-foreground">Usadas por último</span>
+            <span className="text-[0.6875rem] text-muted-foreground">Usadas por último</span>
             <div className="flex flex-wrap gap-1.5">
               {recent.map((c) => (
                 <button key={c} type="button" aria-label={c} title={c} onClick={() => pick(c)} className="size-6 rounded-md border border-black/10" style={{ background: c }} />

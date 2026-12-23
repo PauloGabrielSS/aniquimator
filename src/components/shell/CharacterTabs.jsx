@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { SORT_TRANSITION } from "@/lib/motion";
+import { SORT_TRANSITION, rubberbandInside, rubberbandListY } from "@/lib/motion";
 import { Link, useNavigate } from "react-router-dom";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -206,11 +206,8 @@ export default function CharacterTabs({ activeKey }) {
     if (a && over && a.id !== over.id) orderCharTabs(arrayMove(list, list.indexOf(a.id), list.indexOf(over.id)));
   };
   // Só na horizontal e sem sair da faixa de abas.
-  const keepInStrip = ({ transform, draggingNodeRect: r }) => {
-    const box = strip.current?.getBoundingClientRect();
-    const x = r && box ? Math.max(box.left - r.left, Math.min(box.right - r.right, transform.x)) : transform.x;
-    return { ...transform, x, y: 0 };
-  };
+  // Dentro da faixa acompanha o dedo; nas pontas, resiste como elástico.
+  const keepInStrip = ({ transform, draggingNodeRect: r }) => rubberbandInside(transform, r, strip.current?.getBoundingClientRect(), "x");
   const all = tabs.map((t) => t.key);
   const shift = (key, step) => {
     setMenu(null);
@@ -357,7 +354,7 @@ export default function CharacterTabs({ activeKey }) {
           <PopoverContent align="end" className="tw z-[1200] w-72 p-1">
             <p className="m-0 px-2 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Abas abertas · {wide ? "arraste" : "segure e arraste"} para mudar a ordem</p>
             <div className="max-h-80 overflow-y-auto overflow-x-hidden">
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={startDrag} onDragEnd={(e) => endDrag(all, e)} onDragCancel={() => endDrag(all)}>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[rubberbandListY]} onDragStart={startDrag} onDragEnd={(e) => endDrag(all, e)} onDragCancel={() => endDrag(all)}>
                 <SortableContext items={all} strategy={verticalListSortingStrategy}>
                   {tabs.map((t) => (
                     <SortableTab key={t.key} id={t.key} axis="y" data-tab-row={t.key} onContextMenu={(e) => e.preventDefault()} className={cn("flex items-center gap-1 hover:bg-muted", t.key === activeKey && "bg-primary/10 font-semibold")}>

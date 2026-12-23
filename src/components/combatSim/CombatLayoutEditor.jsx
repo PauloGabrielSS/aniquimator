@@ -74,7 +74,7 @@ function Row({ index, ids, children }) {
   return (
     <SortableContext id={rowId(index)} items={ids} strategy={horizontalListSortingStrategy}>
       <div ref={setNodeRef} className={cn("flex min-h-11 flex-wrap items-stretch gap-1.5 rounded-xl border border-dashed p-1.5", isOver && !full && "border-primary bg-primary/5")}>
-        <span className="flex w-6 shrink-0 items-center justify-center text-[10px] font-semibold tabular-nums text-muted-foreground" aria-hidden="true">{index + 1}</span>
+        <span className="flex w-6 shrink-0 items-center justify-center text-[0.625rem] font-semibold tabular-nums text-muted-foreground" aria-hidden="true">{index + 1}</span>
         {children}
       </div>
     </SortableContext>
