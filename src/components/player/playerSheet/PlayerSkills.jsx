@@ -278,6 +278,83 @@ function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
   );
 }
 
+// Começo do resumo, para a linha fechada. Pula frases que só dizem como o poder é adquirido.
+const GENERIC = /^(cada vez que (você )?adquir|ao adquirir|quando você adquire este poder|você aprendeu)/i;
+function oneLine(desc) {
+  const s = plain(desc).replace(/[【】]/g, " ").replace(/\s+/g, " ").trim();
+  const first = s.split(/(?<=[.!?])\s+/)[0] || "";
+  if (!GENERIC.test(first)) return first;
+  // "Cada vez que adquirir este poder, aprenda um feitiço…" → "Aprenda um feitiço…"
+  const rest = first.slice(first.indexOf(",") + 1).trim();
+  return first.includes(",") && rest ? rest[0].toUpperCase() + rest.slice(1) : first;
+}
+const shortLimit = (key) => (LIMITS[key] || "").replace(/^Uma vez por /, "1x ");
+
+/** Nível em pontinhos (até 10). */
+function Dots({ value, max }) {
+  const n = Math.min(10, max || value || 1);
+  return (
+    <span className="inline-flex shrink-0 items-center gap-[3px]" role="img" aria-label={`Nível ${value} de ${max || value}`}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className={cn("size-1.5 rounded-full", i < value ? "bg-primary" : "bg-foreground/15")} />
+      ))}
+    </span>
+  );
+}
+
+/** Linha da lista "Por uso": nome, nível, uma frase do que faz e a classe; abre o texto inteiro ali mesmo. */
+function SkillLine({ skill, t, allies, player, setPlayer, tag, onMove }) {
+  const [open, setOpen] = useState(false);
+  const info = skillInfo(skill, t);
+  const { name, limit, desc } = info;
+  const used = isUsed(player, skill);
+  const line = oneLine(desc);
+  return (
+    <li className={cn("transition-colors", open && "bg-muted/40")}>
+      <div className="flex items-center gap-1 pr-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={cn("flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50", used && "opacity-50 grayscale")}
+        >
+          <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", skill.heroic ? "bg-amber-500/15" : "bg-primary/10")}>
+            <SkillGlyph skill={skill} className="size-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
+              {skill.heroic ? (
+                <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                  <Crown className="size-3" /> Heroica
+                </span>
+              ) : (
+                <Dots value={skill.currentLvl} max={skill.maxLvl} />
+              )}
+              {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
+            </span>
+            {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground sm:line-clamp-1">{line}</span>}
+          </span>
+          {tag && <span className="mt-0.5 hidden shrink-0 text-xs text-muted-foreground sm:block">{tag}</span>}
+          <ChevronDown aria-hidden className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
+        <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>
+            <div className="px-3 pb-3 sm:pl-14">
+              {tag && <p className="mb-2 text-xs text-muted-foreground sm:hidden">{tag}{!skill.heroic && ` · NH ${skill.currentLvl}${skill.maxLvl ? `/${skill.maxLvl}` : ""}`}</p>}
+              <SkillDetail skill={skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
+              {onMove && <MoveUse skill={skill} desc={desc} onMove={onMove} />}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
+  );
+}
+
 /** Trocar o grupo da lista "Por uso" (vale só para esta ficha). */
 function MoveUse({ skill, desc, onMove }) {
   return (
@@ -364,9 +441,9 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
           {u.id === "passive" ? (
             <PassiveStrip items={by[u.id]} t={t} allies={allies} player={player} setPlayer={setPlayer} onMove={onMove} />
           ) : (
-            <ul className="grid items-start gap-2 md:grid-cols-2">
+            <ul className="m-0 divide-y overflow-hidden rounded-xl border bg-background/40 p-0">
               {by[u.id].map((x) => (
-                <SkillRow key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} onMove={onMove && ((use) => onMove(x, use))} />
+                <SkillLine key={x.id} skill={x.skill} t={t} allies={allies} player={player} setPlayer={setPlayer} tag={x.tag} onMove={onMove && ((use) => onMove(x, use))} />
               ))}
             </ul>
           )}
@@ -505,7 +582,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
             )}
           </div>
         ))}
-        {view !== "cards" && <LimitLegend keys={limits} />}
+        {view === "list" && <LimitLegend keys={limits} />}
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nada encontrado.</p>}
       </div>
     </SectionCard>
