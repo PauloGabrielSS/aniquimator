@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,8 @@ import { ProgressClock } from "../informations/EditPlayerNotes";
 import { Markdown } from "../../shell/MarkdownField";
 import { physicalParts } from "../../../libs/playerInfo";
 import { ClassBadge } from "../../../libs/classIcons";
+import DetailPanel from "../../shell/DetailPanel";
+import ImagePicker from "../../shell/ImagePicker";
 
 function EditLink({ onEdit, isEditMode, label = "Editar" }) {
   if (!isEditMode || !onEdit) return null;
@@ -111,53 +113,139 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
 }
 
 /** Laços com os sentimentos e a força. */
-export function InfoBondsCard({ player, isEditMode, onEdit }) {
+const bondFeelings = (b) => BOND_AXES.flatMap((a) => (b[a.positive.key] ? [{ ...a.positive, good: true }] : b[a.negative.key] ? [{ ...a.negative, good: false }] : []));
+
+function Feelings({ list }) {
+  if (!list.length) return <span className="text-[11px] text-muted-foreground">Sem sentimentos marcados</span>;
+  return list.map((f) => (
+    <span
+      key={f.key}
+      className={cn(
+        "rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+        f.good ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+      )}
+    >
+      {f.label}
+    </span>
+  ));
+}
+
+function StrengthDots({ value }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+      <span className="flex gap-0.5">
+        {[0, 1, 2].map((k) => (
+          <span key={k} className={cn("size-1.5 rounded-full", k < value ? "bg-primary" : "bg-muted-foreground/25")} />
+        ))}
+      </span>
+      Força {value}
+    </span>
+  );
+}
+
+/** Painel do Laço: imagem, sentimentos e uma descrição rápida (quem é, o que aconteceu). */
+function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
+  const strength = bondStrength(bond);
+  const can = !!onChange;
+  return (
+    <DetailPanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={bond.name || "Laço"}
+      hero={
+        <div className="relative">
+          {bond.image ? (
+            <img src={bond.image} alt="" className="aspect-[16/10] w-full object-cover" />
+          ) : (
+            <div className="grid aspect-[16/10] w-full place-items-center bg-primary/10 text-primary">
+              <Link2 className="size-12 opacity-60" />
+            </div>
+          )}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-5 pb-3 pt-10 text-white">
+            <p className="m-0 text-xl font-semibold leading-tight drop-shadow">{bond.name || "Sem nome"}</p>
+          </div>
+        </div>
+      }
+      footer={
+        can && onEdit ? (
+          <Button type="button" variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={onEdit}>
+            <Pencil /> Editar nome e sentimentos
+          </Button>
+        ) : null
+      }
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          <Feelings list={bondFeelings(bond)} />
+        </div>
+        <StrengthDots value={strength} />
+      </div>
+      {can ? (
+        <div className="space-y-4">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Descrição rápida</span>
+            <textarea
+              value={bond.note || ""}
+              onChange={(e) => onChange({ note: e.target.value.slice(0, 400) })}
+              rows={4}
+              placeholder="Quem é, como vocês se conheceram, o que pesa nesse laço…"
+              className="w-full resize-y rounded-lg border bg-background px-3 py-2 font-sans text-sm outline-none focus:border-primary"
+            />
+            <span className="mt-1 block text-right text-[11px] tabular-nums text-muted-foreground">{(bond.note || "").length}/400</span>
+          </label>
+          <div>
+            <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Imagem</span>
+            <ImagePicker preset="bond" compact value={bond.image || ""} onChange={(v) => onChange({ image: v || "" })} />
+          </div>
+        </div>
+      ) : bond.note ? (
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{bond.note}</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">Sem descrição.</p>
+      )}
+    </DetailPanel>
+  );
+}
+
+export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
   const bonds = player.info?.bonds || [];
+  const [open, setOpen] = useState(null);
+  const change = isEditMode && setPlayer
+    ? (index) => (patch) =>
+        setPlayer((p) => ({ ...p, info: { ...p.info, bonds: (p.info?.bonds || []).map((b, i) => (i === index ? { ...b, ...patch } : b)) } }))
+    : null;
   return (
     <SectionCard icon={Link2} title="Laços" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
       {bonds.length === 0 ? (
         <Empty>Nenhum laço ainda.</Empty>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
-          {bonds.map((b, i) => {
-            const strength = bondStrength(b);
-            const feelings = BOND_AXES.flatMap((a) =>
-              b[a.positive.key] ? [{ ...a.positive, good: true }] : b[a.negative.key] ? [{ ...a.negative, good: false }] : []
-            );
-            return (
-              <li key={i} className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={cn("break-words sm:truncate text-sm font-semibold", !b.name && "text-muted-foreground")}>{b.name || "Sem nome"}</span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                    <span className="flex gap-0.5">
-                      {[0, 1, 2].map((k) => (
-                        <span key={k} className={cn("size-1.5 rounded-full", k < strength ? "bg-primary" : "bg-muted-foreground/25")} />
-                      ))}
-                    </span>
-                    Força {strength}
+          {bonds.map((b, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setOpen(i)}
+                className="flex h-full w-full items-start gap-3 rounded-xl border bg-background/40 px-3 py-2.5 text-left outline-none transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {b.image && <img src={b.image} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
+                <span className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className={cn("break-words text-sm font-semibold sm:truncate", !b.name && "text-muted-foreground")}>{b.name || "Sem nome"}</span>
+                    <StrengthDots value={bondStrength(b)} />
                   </span>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {feelings.length ? (
-                    feelings.map((f) => (
-                      <span
-                        key={f.key}
-                        className={cn(
-                          "rounded-md px-1.5 py-0.5 text-[11px] font-medium",
-                          f.good ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
-                        )}
-                      >
-                        {f.label}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-[11px] text-muted-foreground">Sem sentimentos marcados</span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
+                  <span className="flex flex-wrap gap-1">
+                    <Feelings list={bondFeelings(b)} />
+                  </span>
+                  {b.note && <span className="line-clamp-1 text-xs text-muted-foreground">{b.note}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
+      )}
+      {open != null && bonds[open] && (
+        <BondPanel bond={bonds[open]} open onOpenChange={(v) => !v && setOpen(null)} onChange={change?.(open)} onEdit={onEdit} />
       )}
     </SectionCard>
   );

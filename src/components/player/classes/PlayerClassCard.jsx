@@ -593,7 +593,10 @@ export default function PlayerClassCard({
             </div>
             {classItem.heroic?.name ? (
               <div className="mt-1.5">
-                <p className="text-sm font-semibold">{classItem.heroic.name}</p>
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <SkillIcon skillName={classItem.heroic.name} fallback={Crown} className="size-5 text-amber-600 opacity-100 dark:text-amber-400" />
+                  {classItem.heroic.name}
+                </p>
                 <div className="mt-1 text-sm text-foreground/85">
                   <Markdown>{classItem.heroic.description || ""}</Markdown>
                 </div>

@@ -544,7 +544,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
               {skills.map((s) => (
                 <Row
                   key={s.key}
-                  icon={s.heroic ? <Crown className="size-4 text-amber-500" /> : <SkillIcon skillName={s.raw} className="size-5 text-primary" />}
+                  icon={s.heroic ? <SkillIcon skillName={s.raw || s.name} fallback={Crown} className="size-5 text-amber-600 opacity-100 dark:text-amber-400" /> : <SkillIcon skillName={s.raw} className="size-5 text-primary" />}
                   title={s.name}
                   tags={<>{!s.heroic && s.max > 1 && <Tag>NH {s.lvl}</Tag>}<TargetBadges limit={s.limit} /></>}
                   meta={`${t(s.cls)}${s.heroic ? " · Heroica" : ""}`}

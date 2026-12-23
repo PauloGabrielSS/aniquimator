@@ -662,7 +662,7 @@ export default function PlayerEdit() {
                 arrange(infoLayout, {
                   profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
                   classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />,
-                  bonds: <InfoBondsCard key="bonds" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
+                  bonds: <InfoBondsCard key="bonds" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
                   quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
                   rituals: ritualsCard,
                   skills: skillsCard,

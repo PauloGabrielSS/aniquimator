@@ -17,6 +17,8 @@ export const PRESETS = {
   groupCover: { width: 1500, height: 300, maxBytes: 160 * 1024, focusY: 0.5 },
   // Capa da ficha (faixa no topo, 4:1): leve, porque vai junto com a ficha.
   sheetCover: { width: 1200, height: 300, maxBytes: 90 * 1024, focusY: 0.5 },
+  // Imagem de um Laço (quem ou o quê): quadrada e leve, porque vai junto com a ficha.
+  bond: { width: 320, height: 320, maxBytes: 32 * 1024, focusY: 0.35 },
   // Imagem de página da wiki: inteira, média.
   wikiPic: { width: 1000, height: 1000, maxBytes: 140 * 1024, focusY: 0.5, whole: true },
   // Mapa da campanha: inteiro e grande, mas abaixo do limite da API (~450 KB).

@@ -139,6 +139,7 @@ Campos principais:
 | `modifiers` | Ajustes manuais de PV, PM, PI, Defesa, Def. Mágica, Iniciativa e precisões |
 | `notes` | Anotações |
 | `quirk`, `zeroPower`, `camp`, `tech`, `magicForms`, `arcanum`, `projects`, `counters`, `locks` | Regras opcionais dos Atlas e do Codex (peculiaridade, poder zero, acampamento, tecnosferas, formas mágicas, arcanos, projetos, contadores de classe) |
+| `info.bonds[].image`, `info.bonds[].note` | Imagem do Laço (data URL de até ~32 KB ou link) e descrição rápida (até 400 letras), editadas no painel do Laço |
 | `classes[].skills[].use`, `classes[].heroic.use` | Grupo escolhido para a habilidade na lista "Por uso" (`action`, `with`, `reaction`, `outside`, `passive`). Sem o campo, vale o do catálogo ([`libs/skillUse.js`](../src/libs/skillUse.js)) |
 | `uses` | Usos limitados já gastos: `{ "<habilidade>": { k, at } }`, limpos pelos momentos |
 | `selfEffects` | Efeitos que o personagem aplicou em si (viram ícones no grupo) |

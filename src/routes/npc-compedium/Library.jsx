@@ -24,6 +24,7 @@ function EntryIcon({ e }) {
   const color = e.item?.type ? damageType(e.item.type)?.color : undefined;
   let icon;
   if (e.kind === "skill") icon = <SkillIcon skillName={e.icon} className="size-5" />;
+  else if (e.kind === "heroic") icon = <SkillIcon skillName={e.name} fallback={Crown} className="size-5 opacity-100" />;
   else if (e.kind === "spell") icon = <SpellIcon spell={e.spell} className="size-5" />;
   else {
     const Icon =
