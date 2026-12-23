@@ -108,7 +108,8 @@ import PlayerCockpit from "../../components/player/playerSheet/PlayerCockpit";
 import PlayerInvoker from "../../components/player/playerSheet/PlayerInvoker";
 import PlayerGourmet from "../../components/player/playerSheet/PlayerGourmet";
 import CreationGuide from "../../components/player/CreationGuide";
-import MomentBar, { useGroupMoments } from "../../components/player/playerSheet/MomentBar";
+import MomentBar, { MOMENT_BUTTONS, useGroupMoments } from "../../components/player/playerSheet/MomentBar";
+import { MOMENTS } from "../../libs/moments";
 import SheetHistory from "../../components/player/playerSheet/SheetHistory";
 import MasterMode from "../../components/player/playerSheet/MasterMode";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
@@ -128,7 +129,8 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Hourglass, Maximize2, Minimize2, SearchX } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Share2 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -178,6 +180,9 @@ export default function PlayerEdit() {
   useEffect(() => () => dismissScope("sheet"), []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
+  // Menu "⋯": momentos (chamados no MomentBar) e janelas de ferramentas abertas por ele.
+  const moments = useRef(null);
+  const [tool, setTool] = useState(null); // "history" | "glossary" | "share"
   // Ficha completa ou compacta: lembrada neste aparelho.
   const [compactView, setCompactViewState] = useState(() => {
     try {
@@ -524,6 +529,95 @@ export default function PlayerEdit() {
   );
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
+  // Música do personagem: selo debaixo do nome (e item no menu "⋯").
+  const music = [
+    savedSpotify(playerTemp?.spotify) && { key: "spotify", Icon: SpotifyIcon, on: playing?.id === playerTemp.spotify.id, open: () => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify)), title: SPOTIFY_OUTSIDE ? "Abrir a playlist deste personagem no navegador" : "Tocar ou fechar a playlist deste personagem" },
+    savedYoutube(playerTemp?.youtube) && { key: "youtube", Icon: YoutubeIcon, on: playing?.id === playerTemp.youtube.id, open: () => openSpotify(playing?.id === playerTemp.youtube.id ? null : { provider: "youtube", ...savedYoutube(playerTemp.youtube) }), title: "Tocar ou fechar o vídeo do YouTube deste personagem" },
+  ].filter(Boolean);
+  const musicChips = music.map((m) => (
+    <button
+      key={m.key}
+      type="button"
+      onClick={m.open}
+      aria-pressed={m.on}
+      title={m.title}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5",
+        m.on ? "border-primary/50 bg-primary/15 text-primary" : "border-transparent bg-primary/10 text-primary hover:bg-primary/15"
+      )}
+    >
+      <m.Icon /> {m.on ? "Tocando" : "Tema"}
+    </button>
+  ));
+
+  // Menu "⋯" na faixa de abas: ferramentas e os momentos (pouco usados, por isso escondidos aqui).
+  const canMoments = canEdit && !simulation;
+  const sheetMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <UiButton type="button" variant="ghost" size="icon-sm" aria-label="Mais opções da ficha" title="Mais opções" className="relative h-full min-h-8">
+          <MoreHorizontal />
+          {simulation && <span className="absolute right-1 top-1 size-2 rounded-full bg-amber-500" aria-hidden="true" />}
+        </UiButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="tw w-56">
+        {canMoments && (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Hourglass /> Momentos
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="tw w-64">
+              {MOMENT_BUTTONS.map(([kind, Icon, hint]) => (
+                <DropdownMenuItem key={kind} onSelect={() => moments.current?.run(kind)} className="items-start">
+                  <Icon className="mt-0.5" />
+                  <span className="min-w-0">
+                    <span className="block">{MOMENTS[kind]}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>
+                  </span>
+                </DropdownMenuItem>
+              ))}
+              {(playerTemp?.groups || []).length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => moments.current?.groupCheck?.()}>
+                    <Handshake /> Teste em grupo
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        )}
+        {music.map((m) => (
+          <DropdownMenuItem key={m.key} onSelect={m.open}>
+            <m.Icon /> {m.on ? "Fechar a música" : "Música do personagem"}
+          </DropdownMenuItem>
+        ))}
+        {isOwner && !simulation && (
+          <DropdownMenuItem onSelect={() => setTool("history")}>
+            <History /> Histórico
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => setTool("glossary")}>
+          <BookOpen /> Glossário
+        </DropdownMenuItem>
+        {isOwner && !simulation && !isSessionCopy(playerTemp) && (
+          <DropdownMenuItem onSelect={() => setTool("share")}>
+            <Share2 /> Compartilhar
+          </DropdownMenuItem>
+        )}
+        {(canEdit || isMaster) && (
+          <DropdownMenuItem onSelect={() => changeSimulation(!simulation)}>
+            <FlaskConical /> {simulation ? "Sair da simulação" : "Modo simulação"}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setCompactView(!compactView)}>
+          {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   const companionPanel = <CompanionPanel key="companion" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} className="mt-3" />;
   const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
     <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
@@ -537,6 +631,7 @@ export default function PlayerEdit() {
         onChange={handleTabChange}
         mode={battleMode}
         onMode={compactView ? undefined : switchMode}
+        menu={playerTemp ? sheetMenu : null}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
         below={
           <>
@@ -594,25 +689,15 @@ export default function PlayerEdit() {
             )}
           </div>
         )}
-        <div className="tw mb-2 flex flex-wrap items-start justify-end gap-2">
-          {(canEdit || isMaster) && playerTemp && <MomentBar player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />}
-          {isOwner && !simulation && playerTemp && <SheetHistory player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
-          {savedSpotify(playerTemp?.spotify) && (
-            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.spotify.id} onClick={() => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify))} title={SPOTIFY_OUTSIDE ? "Abrir a playlist deste personagem no navegador" : "Abrir ou fechar o player da playlist deste personagem"}>
-              <SpotifyIcon /> Música
-            </UiButton>
-          )}
-          {savedYoutube(playerTemp?.youtube) && (
-            <UiButton variant="outline" size="sm" aria-pressed={playing?.id === playerTemp.youtube.id} onClick={() => openSpotify(playing?.id === playerTemp.youtube.id ? null : { provider: "youtube", ...savedYoutube(playerTemp.youtube) })} title="Abrir ou fechar o player do YouTube deste personagem">
-              <YoutubeIcon /> Música
-            </UiButton>
-          )}
-          <GlossaryButton />
-          {isOwner && !simulation && !isSessionCopy(playerTemp) && <ShareSheetButton charId={playerTemp.id} name={playerTemp.name} />}
-          <UiButton variant="outline" size="sm" onClick={() => setCompactView(!compactView)} aria-pressed={compactView}>
-            {compactView ? <Maximize2 /> : <Minimize2 />} {compactView ? "Ficha completa" : "Ficha compacta"}
-          </UiButton>
-        </div>
+        {/* Resumo do último momento (fim da cena, descanso…), com Desfazer. Os botões ficam no "⋯". */}
+        {(canEdit || isMaster) && playerTemp && (
+          <div className="tw mb-2 flex justify-end empty:hidden">
+            <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
+          </div>
+        )}
+        {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
+        <GlossaryButton trigger={false} open={tool === "glossary"} onOpenChange={(v) => setTool(v ? "glossary" : null)} />
+        {isOwner && !simulation && !isSessionCopy(playerTemp) && <ShareSheetButton trigger={false} open={tool === "share"} onOpenChange={(v) => setTool(v ? "share" : null)} charId={playerTemp.id} name={playerTemp.name} />}
 
           {compactView ? (
             <CompactSheet
@@ -650,6 +735,7 @@ export default function PlayerEdit() {
                 effects={receivedEffects}
                 uid={user?.uid}
                 lean={battleMode && canEdit && !battleLayout.hidden.has("controls")}
+                nameExtra={musicChips.length ? musicChips : null}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />

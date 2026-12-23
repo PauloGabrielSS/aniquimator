@@ -7,8 +7,11 @@ import { toast } from "@/components/shell/toast";
 import { SHARES_AVAILABLE, createShare, revokeShare, shareToken, shareUrl } from "@local-db/shares";
 
 /** Link público da ficha, só para ver. O dono cria e desliga quando quiser. */
-export default function ShareSheetButton({ charId, name }) {
-  const [open, setOpen] = useState(false);
+export default function ShareSheetButton({ charId, name, open: openProp, onOpenChange, trigger = true }) {
+  // `open`/`onOpenChange`: aberto de fora (menu "⋯" da ficha); `trigger={false}` esconde o botão.
+  const [own, setOwn] = useState(false);
+  const open = openProp ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const [token, setToken] = useState(undefined); // undefined = carregando
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -31,9 +34,11 @@ export default function ShareSheetButton({ charId, name }) {
   const copy = () => navigator.clipboard.writeText(url).then(() => toast.success("Link copiado"));
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} title="Link para mostrar a ficha a quem não está na mesa">
+      {trigger && (
+<Button variant="outline" size="sm" onClick={() => setOpen(true)} title="Link para mostrar a ficha a quem não está na mesa">
         <Share2 /> Compartilhar
       </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw sm:max-w-md">
           <DialogHeader>

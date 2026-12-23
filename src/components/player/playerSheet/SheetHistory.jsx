@@ -22,9 +22,12 @@ const day = (ms) => {
  * Botão "Histórico": o que mudou na ficha, do mais novo ao mais antigo, com a
  * opção de voltar ao que era antes (tudo, ou só uma seção).
  */
-export default function SheetHistory({ player, setPlayer, onRestored }) {
+export default function SheetHistory({ player, setPlayer, onRestored, open: openProp, onOpenChange, trigger = true }) {
   const { t } = useTranslate();
-  const [open, setOpen] = useState(false);
+  // `open`/`onOpenChange`: aberto de fora (menu "⋯" da ficha); `trigger={false}` esconde o botão.
+  const [own, setOwn] = useState(false);
+  const open = openProp ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const [list, setList] = useState(null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,9 +91,11 @@ export default function SheetHistory({ player, setPlayer, onRestored }) {
   let lastDay = "";
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      {trigger && (
+<Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <History /> Histórico
       </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 text-left sm:max-w-xl">
           <header className="border-b px-5 py-4 pr-12">

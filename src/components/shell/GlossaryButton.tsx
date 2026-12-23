@@ -8,15 +8,20 @@ import { GLOSSARY, sourceOf } from "@/libs/glossary";
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Glossário inteiro, com busca. Nos textos da ficha, os termos também abrem sozinhos. */
-export default function GlossaryButton() {
-  const [open, setOpen] = React.useState(false);
+/** `open`/`onOpenChange`: aberto de fora (menu "⋯" da ficha); `trigger={false}` esconde o botão. */
+export default function GlossaryButton({ open: openProp, onOpenChange, trigger = true }: { open?: boolean; onOpenChange?: (v: boolean) => void; trigger?: boolean } = {}) {
+  const [own, setOwn] = React.useState(false);
+  const open = openProp ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   const [q, setQ] = React.useState("");
   const list = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, "pt-BR")).filter((g) => !q.trim() || norm(`${g.term} ${g.text}`).includes(norm(q.trim())));
   return (
     <>
+{trigger && (
       <Button variant="outline" size="sm" onClick={() => setOpen(true)} title="Termos de regra: Crise, condições, Precisão, Laços…">
         <BookOpen /> Glossário
       </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="tw flex max-h-[85vh] flex-col sm:max-w-lg">
           <DialogHeader>

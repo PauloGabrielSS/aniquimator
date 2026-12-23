@@ -618,7 +618,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * `lean`: o cartão Controles está logo abaixo (modo Combate de quem edita), então o
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -715,6 +715,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 data-hero-name={player.id} className="w-fit max-w-full break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
+              {nameExtra && <div className="mt-1 flex flex-wrap gap-1.5">{nameExtra}</div>}
               {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} className="mt-1" />}
               {physicalParts(info).length > 0 && (
                 <p className="mt-1 flex flex-wrap gap-1">

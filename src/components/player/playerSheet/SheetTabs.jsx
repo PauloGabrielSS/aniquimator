@@ -21,7 +21,7 @@ export const SHEET_MODES = [
 ];
 
 /** Barra de abas da ficha: fica presa no topo ao rolar e marca a aba ativa com um destaque que desliza. */
-export function SheetTabs({ value, onChange, below, badge, mode, onMode }) {
+export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu }) {
   const listRef = useRef(null);
 
   // No celular a barra rola de lado: mantém a aba ativa visível.
@@ -37,11 +37,12 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode }) {
 
   return (
     <div className="tw sticky top-[60px] z-[1000] mb-4">
+      <div className="flex items-stretch gap-1.5">
       <nav
         ref={listRef}
         role="tablist"
         aria-label="Seções da ficha"
-        className="flex items-stretch gap-1.5 overflow-x-auto rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 flex-1 items-stretch gap-1.5 overflow-x-auto rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {/* Ficha: a aba principal. Com onMode, vira o seletor Personagem | Combate
             (seletor segmentado, como a Apple recomenda para duas visões da mesma tela). */}
@@ -151,6 +152,9 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode }) {
           })}
         </div>
       </nav>
+      {/* Menu "⋯" (ferramentas e momentos): fora da faixa que rola, sempre à vista. */}
+      {menu && <div className="flex shrink-0 rounded-2xl border bg-card/90 p-1.5 shadow-sm backdrop-blur-md">{menu}</div>}
+      </div>
       {/* Selo na borda: aparece e some sem empurrar a página */}
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
       {below}

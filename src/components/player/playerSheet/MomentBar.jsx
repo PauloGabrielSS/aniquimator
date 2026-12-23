@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { BedDouble, CalendarCheck, Clapperboard, FlaskConical, Handshake, TimerReset, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
@@ -24,8 +24,14 @@ const ASK = {
   session: ["session", "Encerrar a sessão?", "A cena é encerrada e as habilidades de uma vez por sessão voltam. Vale só para esta ficha.", "Encerrar sessão"],
 };
 
-/** Botões de turno, cena, descanso e sessão, com resumo do que mudou e Desfazer. */
-export default function MomentBar({ player, setPlayer, effects = [], simulation, onSimulation, onlySimulation }) {
+export const MOMENT_BUTTONS = BUTTONS;
+
+/**
+ * Turno, cena, descanso e sessão, com resumo do que mudou e Desfazer.
+ * `hideButtons`: os botões ficam no menu "⋯" da ficha, que chama `ref.run(kind)` e
+ * `ref.groupCheck()`; aqui sobra só o resumo depois de usar.
+ */
+const MomentBar = forwardRef(function MomentBar({ player, setPlayer, effects = [], simulation, onSimulation, onlySimulation, hideButtons = false }, ref) {
   const [last, setLast] = useState(null); // { kind, before, text }
   const { groups } = useGroups();
   const table = (groups || []).find((g) => (player.groups || []).includes(g.id) && groupAllows(g, "groupChecks"));
@@ -54,13 +60,18 @@ export default function MomentBar({ player, setPlayer, effects = [], simulation,
     if (names.length) parts.push(`da mesa: ${names.join(", ")}`);
     setLast({ kind, before: player, text: parts.length ? parts.join(" · ") : "nada para encerrar ou liberar" });
   };
+  useImperativeHandle(ref, () => ({
+    run,
+    groupCheck: table && !simulation && !onlySimulation ? () => openGroupCheck({ groupId: table.id, charId: player.id }) : null,
+  }));
+  if (hideButtons && !last) return null;
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-1">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Momentos da sessão">
+      {!hideButtons && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Momentos da sessão">
         {!onlySimulation && BUTTONS.map(([kind, Icon, hint]) => <IconReveal key={kind} icon={Icon} label={MOMENTS[kind]} hint={hint} onClick={() => run(kind)} />)}
         {table && !simulation && !onlySimulation && <IconReveal icon={Handshake} label="Teste em grupo" hint="Liderar ou chamar um teste com a mesa." onClick={() => openGroupCheck({ groupId: table.id, charId: player.id })} />}
         {onSimulation && <IconReveal icon={FlaskConical} active={!!simulation} label={simulation ? "Sair da simulação" : "Modo simulação"} hint="Experimente à vontade: nada é salvo na ficha nem vai para a mesa. Recarregar a página também sai." onClick={() => onSimulation(!simulation)} />}
-      </div>
+      </div>}
       {last && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/50 px-2.5 py-1 text-xs" role="status">
           <span className="min-w-0 flex-1">
@@ -94,7 +105,8 @@ export default function MomentBar({ player, setPlayer, effects = [], simulation,
       )}
     </div>
   );
-}
+});
+export default MomentBar;
 
 const MARKED = { scene: "o fim da cena", rest: "um descanso", session: "o fim da sessão" };
 const both = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
