@@ -1,6 +1,6 @@
 import * as React from "react";
 import DiscordIcon from "@/components/shell/DiscordIcon";
-import { Bell, Copy, FlaskConical, FolderOpen, HardDriveDownload, Keyboard, MonitorUp, PanelBottom, PictureInPicture2, Power, RefreshCw, Video, Zap } from "lucide-react";
+import { AppWindow, Bell, Copy, FlaskConical, FolderOpen, HardDriveDownload, Keyboard, MonitorUp, PanelBottom, PictureInPicture2, Power, RefreshCw, Video, Zap } from "lucide-react";
 import { toast } from "@/components/shell/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -39,6 +39,33 @@ function WindowsOptions({ s, set, setState }: { s: NonNullable<ReturnType<typeof
   return (
     <>
       <Heading>Windows</Heading>
+      {s.titleBar && (() => {
+        const want = s.settings.frame || "integrated";
+        return (
+          <div className="flex flex-col gap-2 rounded-xl border p-3">
+            <span className="flex items-start gap-3">
+              <AppWindow className="mt-0.5 size-5 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Barra de título</span>
+                <span className="block text-xs text-muted-foreground">Integrada: os botões da janela ficam no topo do site, na cor do tema, e o topo arrasta a janela. Do Windows: a barra cinza de sempre.</span>
+              </span>
+            </span>
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Barra de título">
+              {([["integrated", "Integrada"], ["native", "Do Windows"]] as const).map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={want === k} onClick={() => set({ frame: k })} className={"min-h-8 rounded-md px-2 text-xs font-medium " + (want === k ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {want !== s.titleBar.now && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" role="status">
+                <span className="flex-1">Vale quando o app abrir de novo.</span>
+                <Button size="sm" variant="outline" onClick={() => desktop?.relaunch?.()}><RefreshCw /> Reiniciar agora</Button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
       <Row icon={<PanelBottom className="mt-0.5 size-5" />} title="Fechar deixa o app perto do relógio" hint="O X esconde a janela e os avisos continuam chegando. Clique no ícone para voltar; para sair, botão direito no ícone e Sair." checked={!!s.settings.tray} onChange={(v) => set({ tray: v })} />
       <Row icon={<Power className="mt-0.5 size-5" />} title="Abrir junto com o Windows" hint={s.settings.tray ? "Abre escondido, já perto do relógio." : "Abre minimizado. Ligue a opção acima para abrir escondido."} checked={!!s.startup} onChange={(v) => desktop?.setStartup?.(v).then((n) => n && setState(n))} />
       <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
@@ -100,8 +127,8 @@ function WindowsOptions({ s, set, setState }: { s: NonNullable<ReturnType<typeof
   );
 }
 
-/** Configurações que só existem no app de computador. */
-export default function DesktopSettings({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+/** Configurações que só existem no app de computador (também dentro de Configurações, na seção Aplicativo). */
+export function DesktopSettingsBody() {
   const [s, setState] = useDesktopState();
   const set = (patch: Partial<NonNullable<typeof s>["settings"]>) => desktop?.setSettings(patch).then((n) => n && setState(n));
   const u = s?.update;
@@ -113,12 +140,7 @@ export default function DesktopSettings({ open, onOpenChange }: { open: boolean;
     : u?.status === "error" ? "Não deu para procurar atualização agora. O app tenta de novo mais tarde."
     : "O app procura atualização sozinho ao abrir.";
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Configurações do aplicativo</DialogTitle>
-          <DialogDescription>Valem só neste computador.</DialogDescription>
-        </DialogHeader>
+      <>
         {s && (
           <div className="space-y-2">
             <Row icon={<DiscordIcon className="mt-0.5 size-5" />} title="Mostrar no Discord" hint={DISCORD[s.discord] || DISCORD.waiting} checked={s.settings.discord} onChange={(v) => set({ discord: v })} />
@@ -154,6 +176,19 @@ export default function DesktopSettings({ open, onOpenChange }: { open: boolean;
             </div>
           </div>
         )}
+      </>
+  );
+}
+
+export default function DesktopSettings({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Configurações do aplicativo</DialogTitle>
+          <DialogDescription>Valem só neste computador.</DialogDescription>
+        </DialogHeader>
+        <DesktopSettingsBody />
       </DialogContent>
     </Dialog>
   );

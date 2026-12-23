@@ -71,6 +71,10 @@ O YouTube não usa Widevine: o player dele toca dentro do app, como no navegador
 
 `preferencias.json` na pasta de dados do app (`app.getPath("userData")`): `discord`, `discordName`, `discordInvite`, `notify`, `flash`, tamanho e posição da janela, `maximized`, `readyVersion` (versão já baixada à espera de instalação), `miniBounds`, `miniPinned`, `tray`, `trayTold`, `rollKey`, `beta`, `backupDir`, `lastBackup` e `obs`. "Abrir junto com o Windows" não fica aqui: é o registro do Windows (`setLoginItemSettings`).
 
+## Versão 1.0.7: barra de título integrada
+
+Só na janela principal, no Windows. Com `prefs.frame` diferente de `"native"`, a janela abre com `titleBarStyle: "hidden"` e `titleBarOverlay` (altura 40): os botões do sistema ficam por cima do canto direito do site. O site ([`src/lib/titleBar.ts`](../src/lib/titleBar.ts)) lê `titleBar.now` em `getState()`, marca `<html data-titlebar>` e manda `setTitleBar({ color, symbol })` com `--background` e `--foreground` convertidos em hex sempre que o tema muda (o app aceita só `#rrggbb`). O CSS (fim de `tailwind.css`) torna a barra do topo sólida e arrastável, deixa botões, links, campos, diálogos e menus fora da área de arrastar e reserva o espaço dos botões (`env(titlebar-area-*)`, ou 138 px). Telas sem a barra do topo ganham uma faixa de arrastar; `offline.html` também. Mini-janela, janelas extras e Tela da mesa continuam com a barra do Windows. A escolha fica em Configurações > Aplicativo (`settings.frame`) e vale na próxima abertura; `relaunch()` reinicia o app. Sites mais novos que o app: sem `setTitleBar`, nada muda.
+
 ## Versão 1.0.6: bandeja, atalhos, janelas, arquivos, OBS e beta
 
 - **Ícone na barra de tarefas** (botão direito): tarefas "Mini-janela" (`--mini`) e "Dados rápidos" (`--dados`) e "Abertos recentemente", que são as abas abertas do site (`--abrir=/rota`). Ao baixar uma atualização, a barra de progresso aparece no ícone.

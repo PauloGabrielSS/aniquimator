@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld("aniqDesktop", {
   setSettings: (patch) => ipcRenderer.invoke("settings:set", patch),
   setActivity: (activity) => ipcRenderer.send("discord:activity", activity),
   notify: (n) => ipcRenderer.invoke("notify", n),
+  setTitleBar: (colors) => ipcRenderer.invoke("titlebar", colors),
+  relaunch: () => ipcRenderer.invoke("relaunch"),
   onNotifyClick: on("notify:click"),
   attention: () => ipcRenderer.invoke("attention"),
   setBadge: (count, image) => ipcRenderer.invoke("badge", { count, image }),

@@ -1524,3 +1524,31 @@ html[data-cards="glass"] :is(.bg-card, [data-slot="card"]) {
 @media (prefers-contrast: more) {
   [data-slot="topbar"] { background: var(--background); backdrop-filter: none; border-bottom-color: var(--foreground); box-shadow: none; }
 }
+
+/* ---------- Barra de título integrada (app para Windows, lib/titleBar.ts) ----------
+ * Os botões da janela ficam por cima, no canto direito (altura --aq-titlebar-h).
+ * O topo arrasta a janela (duplo clique maximiza); botões, links e campos não.
+ * A barra fica sólida para combinar com a cor que os botões da janela recebem. */
+html[data-titlebar] [data-slot="topbar"] {
+  -webkit-app-region: drag;
+  background: var(--background);
+  backdrop-filter: none;
+  /* Espaço dos botões da janela: a medida do sistema, ou 138 px (3 × 46). */
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)));
+}
+html[data-titlebar] [data-slot="topbar"] :is(button, a, input, select, textarea, label, [role="button"], [role="combobox"], [role="tab"], [tabindex]:not([tabindex="-1"])) {
+  -webkit-app-region: no-drag;
+}
+/* Telas sem a barra do topo (entrada, ficha pública...): uma faixa para arrastar. */
+html[data-titlebar]:not(:has([data-slot="topbar"])) body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--aq-titlebar-h, 40px);
+  -webkit-app-region: drag;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+html[data-titlebar]:not(:has([data-slot="topbar"])) body { padding-top: var(--aq-titlebar-h, 40px); }
+/* O que abre por cima do topo (diálogos, menus, avisos) continua clicável. */
+html[data-titlebar] :is([data-slot="dialog-content"], [data-slot="sheet-content"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [aria-live]) { -webkit-app-region: no-drag; }

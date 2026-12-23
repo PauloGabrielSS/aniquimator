@@ -2,7 +2,7 @@
 
 export interface DesktopState {
   version: string;
-  settings: { discord: boolean; discordName: boolean; discordInvite?: boolean; notify?: boolean; flash?: boolean; tray?: boolean; rollKey?: string; beta?: boolean; obs?: boolean };
+  settings: { discord: boolean; discordName: boolean; discordInvite?: boolean; notify?: boolean; flash?: boolean; tray?: boolean; rollKey?: string; beta?: boolean; obs?: boolean; frame?: "integrated" | "native" };
   /** A mini-janela está aberta. */
   mini?: boolean;
   // A partir da 1.0.6:
@@ -20,6 +20,8 @@ export interface DesktopState {
   discord: string;
   /** dev | idle | checking | latest | downloading | ready | error */
   update: { status: string; version: string | null; percent: number };
+  // A partir da 1.0.7: barra de título integrada (vale a partir da próxima abertura).
+  titleBar?: { now: "integrated" | "native"; height: number };
 }
 
 export interface DesktopBridge {
@@ -55,6 +57,9 @@ export interface DesktopBridge {
   openBackupDir?: () => Promise<void>;
   saveBackup?: (bytes: Uint8Array) => Promise<string | null>;
   setOverlay?: (data: unknown) => Promise<void>;
+  // A partir da 1.0.7:
+  setTitleBar?: (c: { color: string; symbol: string }) => Promise<boolean>;
+  relaunch?: () => Promise<void>;
   checkUpdate: () => Promise<void>;
   installUpdate: () => Promise<void>;
 }

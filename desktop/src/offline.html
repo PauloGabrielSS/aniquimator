@@ -11,8 +11,12 @@
   h1 { font-size: 21px; margin: 14px 0 6px; }
   p { margin: 0 0 20px; opacity: 0.75; }
   a { display: inline-block; padding: 10px 18px; border-radius: 10px; background: #2d6a58; color: #fff; text-decoration: none; font-weight: 600; }
+  /* Barra de título integrada: o topo arrasta a janela e deixa lugar para os botões. */
+  .drag { position: fixed; inset: 0 0 auto 0; height: 40px; -webkit-app-region: drag; }
+  a { -webkit-app-region: no-drag; }
   a:focus-visible { outline: 3px solid #7cc4ae; outline-offset: 2px; }
 </style>
+<div class="drag"></div>
 <main>
   <img src="icon.png" alt="" />
   <h1>Sem conexão com o Aniquimator</h1>

@@ -25,10 +25,18 @@ app.setAppUserModelId("com.aniquimator.desktop");
 if (process.platform === "win32" && app.isPackaged) app.setAsDefaultProtocolClient("aniquimator");
 if (!SMOKE && !app.requestSingleInstanceLock()) app.exit(0);
 
+/* ---------- Barra de título integrada ----------
+ * No Windows, a barra do sistema some e os botões de minimizar, maximizar e
+ * fechar ficam por cima do site (titleBarOverlay). O topo do site vira a área
+ * de arrastar, e a cor dos botões acompanha o tema (setTitleBar). A escolha
+ * fica em prefs.frame e vale a partir da próxima abertura. */
+const TITLE_H = 40;
+let TITLE_BAR = false; // decidido ao criar a janela principal
+
 /* ---------- Preferências (um JSON na pasta de dados do app) ---------- */
 
 const FILE = () => path.join(app.getPath("userData"), "preferencias.json");
-const DEFAULTS = { discord: true, discordName: true, discordInvite: false, notify: true, flash: true, bounds: null, maximized: false, readyVersion: null, miniBounds: null, miniPinned: true, tray: false, rollKey: "", beta: false, backupDir: "", lastBackup: 0, obs: false };
+const DEFAULTS = { discord: true, discordName: true, discordInvite: false, notify: true, flash: true, bounds: null, maximized: false, readyVersion: null, miniBounds: null, miniPinned: true, tray: false, rollKey: "", beta: false, backupDir: "", lastBackup: 0, obs: false, frame: "integrated" };
 let prefs = { ...DEFAULTS };
 function loadPrefs() {
   try {
@@ -55,7 +63,9 @@ const discord = createPresence({ site: SITE, onState: () => publish() });
 
 const snapshot = () => ({
   version: app.getVersion(),
-  settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash, tray: prefs.tray, rollKey: prefs.rollKey, beta: prefs.beta, obs: prefs.obs },
+  settings: { discord: prefs.discord, discordName: prefs.discordName, discordInvite: prefs.discordInvite, notify: prefs.notify, flash: prefs.flash, tray: prefs.tray, rollKey: prefs.rollKey, beta: prefs.beta, obs: prefs.obs, frame: prefs.frame },
+  // Barra de título: "integrated" quando a janela atual foi aberta com ela (a escolha nova vale ao reiniciar).
+  titleBar: { now: TITLE_BAR ? "integrated" : "native", height: TITLE_H },
   mini: !!(mini && !mini.isDestroyed()),
   startup: app.isPackaged && app.getLoginItemSettings({ args: ["--oculto"] }).openAtLogin,
   shortcut: { keys: H.SHORTCUTS, ok: shortcutOk },
@@ -206,6 +216,7 @@ function reveal() {
 }
 
 function createWindow() {
+  TITLE_BAR = process.platform === "win32" && prefs.frame !== "native";
   win = new BrowserWindow({
     ...savedBounds(),
     minWidth: 420,
@@ -215,6 +226,7 @@ function createWindow() {
     icon: path.join(__dirname, "icon.png"),
     backgroundColor: "#eff1ee",
     autoHideMenuBar: true,
+    ...(TITLE_BAR ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#eff1ee", symbolColor: "#1b1f1d", height: TITLE_H } } : {}),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true },
   });
   if (prefs.maximized) win.maximize();
@@ -620,6 +632,7 @@ handle("settings:set", (patch) => {
   const next = {};
   for (const k of ["discord", "discordName", "discordInvite", "notify", "flash", "tray", "beta", "obs"]) if (typeof patch?.[k] === "boolean") next[k] = patch[k];
   if (patch?.rollKey === "" || H.SHORTCUTS.includes(patch?.rollKey)) next.rollKey = patch.rollKey;
+  if (["integrated", "native"].includes(patch?.frame)) next.frame = patch.frame;
   savePrefs(next);
   if ("discord" in next) discord.configure({ enabled: next.discord });
   if ("tray" in next) applyTray();
@@ -633,6 +646,19 @@ handle("settings:set", (patch) => {
   return snapshot();
 });
 handle("notify", (n) => notify(n));
+// Cor dos botões da janela, para combinar com o topo do site (cores #rrggbb).
+handle("titlebar", (c) => {
+  if (!TITLE_BAR || !win || win.isDestroyed()) return false;
+  const ok = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+  if (!ok(c?.color) || !ok(c?.symbol)) return false;
+  win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbol, height: TITLE_H });
+  return true;
+});
+handle("relaunch", () => {
+  quitting = true;
+  app.relaunch();
+  app.exit(0);
+});
 handle("attention", () => flash());
 handle("badge", (b) => {
   if (!win || process.platform !== "win32") return;

@@ -11,7 +11,7 @@ import { TEXT_SIZES, setTextSize, useTextSize } from "@/lib/textSize";
 import { AppearanceContent, MotionPicker, SoundSwitch } from "./ThemePanel";
 import { CLOUD } from "@local-db/config";
 import { setAlertsOn, setSystemNotifyOn, systemNotifyBlocked, useAlertsOn, useSystemNotifyOn } from "./alertStore";
-import DesktopSettings from "./DesktopSettings";
+import { DesktopSettingsBody } from "./DesktopSettings";
 import { toast } from "./toast";
 import { setA11y, useA11y, type A11yKey } from "@/lib/a11y";
 import { ShortcutsDialog } from "./Shortcuts";
@@ -19,12 +19,23 @@ import { ShortcutsDialog } from "./Shortcuts";
 import { guideWanted, rememberGuide } from "@/libs/creationGuide";
 
 const TABS = [
-  { id: "look", label: "Aparência", icon: Palette },
-  { id: "notify", label: "Notificações e sons", icon: Bell },
-  { id: "access", label: "Idioma e acessibilidade", icon: Accessibility },
-  { id: "sheet", label: "Preferências da ficha", icon: FileText },
+  { id: "look", label: "Aparência", hint: "Cores, fundo, letras e cards", icon: Palette },
+  { id: "notify", label: "Avisos e sons", hint: "Cartões, notificações e efeitos sonoros", icon: Bell },
+  { id: "access", label: "Acessibilidade", hint: "Idioma, texto, movimento e teclado", icon: Accessibility },
+  { id: "sheet", label: "Ficha", hint: "Como as fichas abrem", icon: FileText },
+  { id: "app", label: "Aplicativo", hint: "Discord, Windows, backup e OBS", icon: MonitorCog },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+const TAB_KEY = "aniq.settingsTab";
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+      {children}
+    </section>
+  );
+}
 
 /** Preferência guardada neste aparelho, com leitura e escrita seguras. */
 function useLocalFlag(key: string, on: string, fallback: boolean) {
@@ -70,47 +81,105 @@ function A11ySwitch({ k, title, hint, disabled }: { k: A11yKey; title: string; h
 
 /** Configurações deste aparelho: avisos e sons, idioma e acessibilidade, e como as fichas abrem. */
 export default function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const [tab, setTab] = React.useState<Tab>("look");
+  const tabs = TABS.filter((t) => t.id !== "app" || desktop);
+  const [tab, setTabState] = React.useState<Tab>(() => {
+    try {
+      const v = localStorage.getItem(TAB_KEY);
+      return (tabs.find((t) => t.id === v)?.id as Tab) || "look";
+    } catch {
+      return "look";
+    }
+  });
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    try {
+      localStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* só nesta visita */
+    }
+  };
+  const body = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => body.current?.scrollTo({ top: 0 }), [tab]);
+  const current = tabs.find((t) => t.id === tab) || tabs[0];
+  // Setas mudam de seção, como numa lista de abas.
+  const onNavKey = (e: React.KeyboardEvent) => {
+    const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+    if (!(e.key in keys) && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const i = tabs.findIndex((t) => t.id === current.id);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (i + keys[e.key] + tabs.length) % tabs.length;
+    setTab(tabs[next].id);
+    (e.currentTarget.querySelectorAll("[role=tab]")[next] as HTMLElement | undefined)?.focus();
+  };
   const popups = useAlertsOn();
   const system = useSystemNotifyOn();
   const [desk, setDesk] = useDesktopState();
   const textSize = useTextSize();
   const [compact, setCompact] = useLocalFlag("aniq.compactSheet", "1", false);
   const [guide, setGuide] = React.useState<boolean>(guideWanted);
-  const [appOpen, setAppOpen] = React.useState(false);
   const [keysOpen, setKeysOpen] = React.useState(false);
   const shortcuts = useA11y("shortcuts");
   return (
     <>
       <ShortcutsDialog open={keysOpen} onOpenChange={setKeysOpen} />
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="tw max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
+        <DialogContent className="tw flex h-[min(88dvh,720px)] max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+          <DialogHeader className="border-b px-5 pb-4 pt-5 text-left">
             <DialogTitle>Configurações</DialogTitle>
             <DialogDescription>{CLOUD ? "Ficam salvas na sua conta e valem em todos os seus aparelhos." : "Valem para este aparelho."}</DialogDescription>
           </DialogHeader>
-          <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1" role="tablist" aria-label="Seções">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cn("flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium", tab === t.id ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}
-              >
-                <t.icon className="size-3.5" /> {t.label}
-              </button>
-            ))}
-          </div>
+          <div className="grid min-h-0 flex-1 grid-rows-[auto_1fr] sm:grid-cols-[13.5rem_1fr] sm:grid-rows-1">
+            {/* Celular: grade de botões, sem rolar de lado. Tela larga: lista na lateral. */}
+            <nav
+              role="tablist"
+              aria-label="Seções"
+              aria-orientation="vertical"
+              onKeyDown={onNavKey}
+              className="grid grid-cols-3 gap-1 border-b bg-muted/40 p-2 sm:flex sm:flex-col sm:gap-0.5 sm:border-b-0 sm:border-r sm:p-3"
+            >
+              {tabs.map((t) => {
+                const on = current.id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`set-tab-${t.id}`}
+                    aria-selected={on}
+                    aria-controls="set-panel"
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => setTab(t.id)}
+                    className={cn(
+                      "group flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:text-center",
+                      on ? "bg-background text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                    )}
+                  >
+                    <span className={cn("grid size-8 shrink-0 place-items-center rounded-md transition-colors max-sm:size-6", on ? "bg-primary text-primary-foreground" : "bg-muted group-hover:bg-muted-foreground/10")}>
+                      <t.icon className="size-4 max-sm:size-3.5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium leading-tight max-sm:text-[11px]">{t.label}</span>
+                      <span className="hidden truncate text-[11px] leading-tight text-muted-foreground sm:block">{t.hint}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+            <div ref={body} id="set-panel" role="tabpanel" aria-labelledby={`set-tab-${current.id}`} className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-4">
+              <h2 className="m-0 mb-4 hidden text-lg font-semibold tracking-tight sm:block">{current.label}</h2>
+              {(() => {
+                const tab = current.id;
+                return (
+                  <>
 
           {tab === "look" && (
-            <div role="tabpanel">
+            <div>
               <AppearanceContent />
             </div>
           )}
           {tab === "notify" && (
-            <div className="flex flex-col gap-2" role="tabpanel">
+            <div className="flex flex-col gap-5">
+              <Group title="Avisos">
               <Row title="Avisos na tela" hint="Mensagens novas, ofertas, combate e outros avisos da mesa aparecem num cartão no canto.">
                 <Switch checked={popups} onCheckedChange={setAlertsOn} aria-label="Avisos na tela" />
               </Row>
@@ -132,12 +201,16 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
               </Row>
               )}
               <A11ySwitch k="stickyAlerts" title="Avisos ficam na tela" hint="Os avisos e mensagens curtas só saem quando você fecha (no ×), em vez de sumirem sozinhos." />
-              <SoundSwitch />
+              </Group>
+              <Group title="Sons">
+                <SoundSwitch />
+              </Group>
             </div>
           )}
 
           {tab === "access" && (
-            <div className="flex flex-col gap-2" role="tabpanel">
+            <div className="flex flex-col gap-5">
+              <Group title="Idioma e leitura">
               <div className="rounded-lg border p-3">
                 <p className="m-0 text-sm font-medium">Idioma</p>
                 <p className="m-0 mt-0.5 text-xs text-muted-foreground">Português (Brasil). Os nomes das regras seguem a edição brasileira do Fabula Ultima.</p>
@@ -153,9 +226,13 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                 </div>
                 <p className="m-0 text-xs text-muted-foreground">Aumenta letras, botões e espaços juntos. O zoom do navegador (Ctrl e + ou −) também funciona.</p>
               </div>
+              </Group>
+              <Group title="Movimento">
               <MotionPicker />
               <A11ySwitch k="still" title="Parar efeitos que se mexem" hint="Sem nada em laço: brilho do arcano, balão de emoção, coração e mana em crise, bordas que correm e a abertura do site. Abrir janelas e rolar dados continuam." />
               <A11ySwitch k="noflash" title="Sem flashes" hint="Clarões dos feitiços, tremidas de dano, letreiro de crítico e piscadas da crise viram um destaque parado." />
+              </Group>
+              <Group title="Controles">
               <A11ySwitch k="confirm" title="Confirmar antes de ações importantes" hint="Pergunta antes de gastar PM ou PI num feitiço, gastar Pontos de Fabula e encerrar, pular ou avançar o turno no combate." />
               <A11ySwitch k="focus" title="Contorno de foco forte" hint="Ao navegar com Tab, o botão ou campo escolhido ganha uma borda grossa e bem visível." />
               <div className="rounded-lg border p-3">
@@ -168,11 +245,12 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                 </label>
                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setKeysOpen(true)}>Ver os atalhos</Button>
               </div>
+              </Group>
             </div>
           )}
 
           {tab === "sheet" && (
-            <div className="flex flex-col gap-2" role="tabpanel">
+            <div className="flex flex-col gap-2">
               <Row title="Abrir as fichas compactas" hint="A ficha começa na versão resumida. O botão no alto de cada ficha continua trocando.">
                 <Switch checked={compact} onCheckedChange={setCompact} aria-label="Abrir as fichas compactas" />
               </Row>
@@ -186,22 +264,22 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                   aria-label="Guia de criação nas fichas novas"
                 />
               </Row>
-              {desktop && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">Aplicativo do Windows</span>
-                    <span className="block text-xs text-muted-foreground">Discord, avisos do Windows, mini-janela, backup, OBS e atualizações.</span>
-                  </span>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setAppOpen(true)}>
-                    <MonitorCog /> Abrir
-                  </Button>
-                </div>
-              )}
             </div>
           )}
+
+          {tab === "app" && desktop && (
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-xs text-muted-foreground">Valem só neste computador.</p>
+              <DesktopSettingsBody />
+            </div>
+          )}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
-      {desktop && <DesktopSettings open={appOpen} onOpenChange={setAppOpen} />}
     </>
   );
 }

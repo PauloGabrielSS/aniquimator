@@ -1,6 +1,10 @@
 {
   "discordClientId": "1583172314793648180",
   "notes": {
+    "1.0.7": [
+      "Barra de título integrada: os botões de minimizar, maximizar e fechar ficam no topo do site, na cor do tema, e o topo arrasta a janela (duplo clique maximiza).",
+      "Quem preferir a barra do Windows escolhe em Configurações, seção Aplicativo."
+    ],
     "1.0.6": [
       "Botão direito no ícone da barra de tarefas: fichas, NPCs, mesas e combates abertos, mini-janela e dados rápidos.",
       "Atalho de teclado para os dados rápidos, mesmo com outro programa na frente (escolha em Configurações do aplicativo).",
