@@ -1,4 +1,5 @@
 import * as React from "react";
+import { appCopy } from "@/components/shell/appDialog";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export default function GroupLinks({ group }: { group: { id: string; isOwner: bo
       await navigator.clipboard.writeText(url);
       toast.success("Link copiado");
     } catch {
-      window.prompt("Copie:", url);
+      appCopy("Copie", url);
     }
   };
   const bad = !!form?.url.trim() && !toUrl(form.url);

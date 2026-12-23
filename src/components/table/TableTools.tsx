@@ -273,8 +273,9 @@ export default function TableTools({ group, master, me }: { group: any; master: 
   const t = useTable(group.id) as { poll: Poll | null; xcard: { at: number; mine: boolean; by: string | null } | null; safety: { reveal: boolean; items: SafetyItem[] }; rolls: TableRoll[] };
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
-  const safetyOn = group.features?.safetyTools !== false;
-  const canPoll = master || group.features?.polls !== false;
+  // As três funções vêm desligadas; o mestre liga em Funções da mesa.
+  const safetyOn = group.features?.safetyTools === true;
+  const canPoll = group.features?.polls === true;
   const items = t.safety?.items || [];
   const rolls = t.rolls || [];
   return (

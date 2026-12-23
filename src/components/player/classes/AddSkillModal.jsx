@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import {
   Dialog,
   DialogTitle,
@@ -140,7 +141,7 @@ export default function AddSkillModal({
               {t("Special Skill Effect")}
               <IconButton
                 onClick={() =>
-                  alert(
+                  appAlert(
                     t(
                       "Skills from this list will automatically update the Character with the selected effect. Please select one if needed."
                     )

@@ -62,7 +62,7 @@ export default function TableLive() {
       if (!t) return;
       const tt = t as any;
       // Carta X: o mestre fica sabendo onde estiver (e pelo Windows); os outros, num aviso.
-      if (tt.xcard && g.features?.safetyTools !== false && firstTime(`xcard:${g.id}:${tt.xcard.at}`)) {
+      if (tt.xcard && g.features?.safetyTools === true && firstTime(`xcard:${g.id}:${tt.xcard.at}`)) {
         if (g.isOwner) {
           popAlert({ key: `xcard:${g.id}`, icon: Hand, title: "Carta X tocada", text: `Mude ou corte a cena · ${g.name}`, open: () => openTable({ groupId: g.id }) });
           osNotify({ key: `xcard:${g.id}`, title: "Carta X tocada", body: `Mude ou corte a cena · ${g.name}`, flash: true, open: () => openTable({ groupId: g.id }) });

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, LayoutDashboard, Lock, Radio, RotateCcw, SearchX, Tv, Undo2 } from "lucide-react";
+import { Flag, GripVertical, LayoutDashboard, Lock, Radio, SearchX, Tv, Undo2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -45,8 +46,8 @@ import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/comba
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import { guard } from "@/components/shell/ConfirmHost";
-import ArrangeBlocks from "@/components/combatSim/ArrangeBlocks";
-import { resetCombatLayout, setCombatOrder, useCombatLayout } from "@/lib/combatLayout";
+import CombatLayoutEditor from "@/components/combatSim/CombatLayoutEditor";
+import { TALL, useCombatLayout } from "@/lib/combatLayout";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
@@ -644,7 +645,8 @@ function CombatSim({ id, user, onDirty }) {
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
   const [arranging, setArranging] = useState(false);
-  const detailFirst = layout.main.indexOf("detail") < layout.main.indexOf("order");
+  const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
+  const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
   const startResize = (e) => {
     const x0 = e.clientX;
     const el = e.currentTarget;
@@ -689,20 +691,7 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div className="tw flex flex-col gap-2 sm:px-2">
       <MomentBanner round={enc.round || 1} />
-      {arranging && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
-          <LayoutDashboard className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">Arraste os blocos pela etiqueta para mudar de lugar. Vale para todos os seus combates.</span>
-          {layout.custom && (
-            <Button size="sm" variant="ghost" onClick={resetCombatLayout}>
-              <RotateCcw /> Como era
-            </Button>
-          )}
-          <Button size="sm" onClick={() => setArranging(false)}>
-            Pronto
-          </Button>
-        </div>
-      )}
+      {arranging && <CombatLayoutEditor onDone={() => setArranging(false)} />}
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -746,11 +735,10 @@ function CombatSim({ id, user, onDirty }) {
           )
         }
       />
-      <ArrangeBlocks
-        arranging={arranging}
-        className="flex flex-col gap-2"
-        onOrder={(o) => setCombatOrder("top", o)}
-        items={[
+      {(() => {
+        const blocks = {};
+        [
+
           { id: "initiative", label: "Iniciativa e turnos", node: npcs.some((n) => n.id) && !readOnly && (
         <InitiativeBar
           enc={enc}
@@ -773,19 +761,7 @@ function CombatSim({ id, user, onDirty }) {
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
           { id: "zones", label: "Zonas do combate", node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
           { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} /> },
-        ]
-          .filter((b) => b.node)
-          .sort((a, b) => layout.top.indexOf(a.id) - layout.top.indexOf(b.id))}
-      />
-      {isMobile && !readOnly && selector}
-      <NpcDrag onDrop={addNpc}>
-      <ArrangeBlocks
-        arranging={arranging}
-        horizontal
-        className="flex gap-3"
-        style={{ height: `calc(100vh - ${offset}px)`, minHeight: 460 }}
-        onOrder={(o) => setCombatOrder("main", o)}
-        items={[
+
           { id: "selector", label: "Seus NPCs", node: !isMobile && !readOnly ? selector : null, className: "shrink-0" },
           {
             id: "order",
@@ -834,9 +810,10 @@ function CombatSim({ id, user, onDirty }) {
             className: "flex shrink-0",
             // Só no Organizar: sem NPC aberto, o bloco ganha largura para a etiqueta caber.
             style: selected && !isMobile ? { width: `${width}%` } : { minWidth: 150 },
-            node: (
+            node: true,
+            render: (alone) => (
               <>
-                {detailFirst ? null : selected && !isMobile && (
+                {detailFirst || alone ? null : selected && !isMobile && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -859,7 +836,7 @@ function CombatSim({ id, user, onDirty }) {
                   npc={selected}
                   settings={s}
                   isMobile={isMobile}
-                  width={arranging ? "100%" : `${width}%`}
+                  width={alone ? "100%" : `${width}%`}
                   readOnly={readOnly}
                   onClose={() => setSelectedId(null)}
                   onPatch={(patch) => ("currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
@@ -882,7 +859,7 @@ function CombatSim({ id, user, onDirty }) {
                   onKnown={live ? (level) => setKnown(selected, level) : null}
                   onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
                 />
-                {detailFirst ? selected && !isMobile && (
+                {detailFirst && !alone ? selected && !isMobile && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -904,11 +881,41 @@ function CombatSim({ id, user, onDirty }) {
               </>
             ),
           },
-        ]
-          .filter((b) => b.node)
-          .sort((a, b) => layout.main.indexOf(a.id) - layout.main.indexOf(b.id))}
-      />
-      </NpcDrag>
+        ].forEach((b) => b.node && (blocks[b.id] = b));
+        const rows = layout.rows.map((r) => r.filter((id) => blocks[id])).filter((r) => r.length);
+        const lastTall = rows.reduce((at, r, i) => (r.some((id) => TALL.includes(id)) ? i : at), -1);
+        return (
+          <>
+            {isMobile && !readOnly && !layout.hidden.includes("selector") && selector}
+            <NpcDrag onDrop={addNpc}>
+              <div className="flex flex-col gap-2">
+                {rows.map((r) => {
+                  const tall = r.some((id) => TALL.includes(id));
+                  const many = r.length > 1;
+                  return (
+                    <div
+                      key={r.join()}
+                      className={cn("flex gap-3", !tall && many && "flex-col md:flex-row")}
+                      style={tall ? { height: r === rows[lastTall] && rows.indexOf(r) === rows.length - 1 ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 } : undefined}
+                    >
+                      {r.map((id) => {
+                        const b = blocks[id];
+                        const alone = !many || (id === "detail" && !r.includes("order"));
+                        const style = id === "detail" ? (alone ? undefined : b.style) : undefined;
+                        return (
+                          <div key={id} style={style} className={cn("min-w-0", tall ? b.className : many ? "flex-1" : "", id === "detail" && alone && "flex min-w-0 flex-1")}>
+                            {id === "detail" ? b.render(alone) : b.node}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </NpcDrag>
+          </>
+        );
+      })()}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       <CombatSimClocks

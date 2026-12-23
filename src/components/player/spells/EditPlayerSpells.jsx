@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import { Paper, Grid, TextField, Button, Divider } from "@mui/material";
@@ -291,7 +292,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                   "You already have a tinkerer-alchemy spell"
                 );
               } else {
-                alert("You already have a tinkerer-alchemy spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
 
               return cls;
@@ -322,7 +323,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                   "You already have a tinkerer-infusion spell"
                 );
               } else {
-                alert("You already have a tinkerer-infusion spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -352,7 +353,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                   "You already have a tinkerer-magitech spell"
                 );
               } else {
-                alert("You already have a tinkerer-magitech spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -415,7 +416,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a magichant spell");
               } else {
-                alert("You already have a magichant spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -443,7 +444,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a symbol spell");
               } else {
-                alert("You already have a symbol spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -468,7 +469,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a dance spell");
               } else {
-                alert("You already have a dance spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -492,7 +493,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a gift spell");
               } else {
-                alert("You already have a gift spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -517,7 +518,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a mutant spell");
               } else {
-                alert("You already have a mutant spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -541,7 +542,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a pilot spell");
               } else {
-                alert("You already have a pilot spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -564,7 +565,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a magiseed spell");
               } else {
-                alert("You already have a magiseed spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -589,7 +590,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a cooking spell");
               } else {
-                alert("You already have a cooking spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -612,7 +613,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have an invocation spell");
               } else {
-                alert("You already have an invocation spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -636,7 +637,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
               if (window.electron) {
                 window.electron.alert("You already have a deck spell");
               } else {
-                alert("You already have a deck spell");
+                appAlert("Este personagem já tem um feitiço desse tipo.");
               }
               return cls;
             } else {
@@ -667,7 +668,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                 spell.toUpperCase() + " spell not implemented yet"
               );
             } else {
-              alert(spell.toUpperCase() + " spell not implemented yet");
+              appAlert("Este tipo de feitiço ainda não está disponível.");
             }
 
             return cls;

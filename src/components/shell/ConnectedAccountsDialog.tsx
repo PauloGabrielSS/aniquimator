@@ -1,4 +1,5 @@
 import * as React from "react";
+import { appCopy } from "@/components/shell/appDialog";
 import { Check, LoaderCircle, RefreshCw, Unplug } from "lucide-react";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Button } from "@/components/ui/button";
@@ -202,7 +203,7 @@ export function DiscordLinkGuide({ onLinked }: { onLinked: (profile: any) => voi
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt("Copie:", command);
+      appCopy("Copie", command);
     }
   };
   if (!code)

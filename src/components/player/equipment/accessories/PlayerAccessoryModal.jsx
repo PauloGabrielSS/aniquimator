@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import { useTranslate } from "../../../../translation/translate";
 import {
   Accordion,
@@ -192,7 +193,7 @@ export default function PlayerAccessoryModal({
   };
 
   const handleDelete = async (accIndex) => {
-    const confirmed = window.confirm(t("Are you sure you want to delete this accessory?"));
+    const confirmed = await appConfirm({ title: "Excluir este acessório?", ok: "Excluir", danger: true });
 
     if (confirmed) {
       if (accIndex !== null) {

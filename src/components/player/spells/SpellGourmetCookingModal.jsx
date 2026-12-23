@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import {
   Dialog,
   DialogTitle,
@@ -731,16 +732,14 @@ export default function SpellGourmetCookingModal({
 
   // Copy roll result to cookbook
   // Handle combination selection for standalone rolls
-  const handleCombinationSelect = (combination) => {
+  const handleCombinationSelect = async (combination) => {
     if (rollResult.effectData) {
       // Check if combination already has an effect
       const existingEffect = effects.find(e => e.tasteCombination === combination);
       
       if (existingEffect) {
         // Show confirmation dialog for overwrite
-        if (window.confirm(
-          `${t("gourmet_delete_effect_confirm_1")}:\n\n"${existingEffect.effect}"\n\n${t("gourmet_delete_effect_confirm_2")}?`
-        )) {
+        if (await appConfirm({ title: `${t("gourmet_delete_effect_confirm_2")}?`, text: `${t("gourmet_delete_effect_confirm_1")}: “${existingEffect.effect}”` })) {
           // Update existing effect
           updateEffectText(combination, `#${rollResult.effectData.id} - ${rollResult.effectData.effect}`);
           setCombinationSelectOpen(false);

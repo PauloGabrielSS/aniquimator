@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import {
   Grid,
   Accordion,
@@ -125,7 +126,7 @@ export default function PlayerShields({
           t("You cannot equip this shield as no hands are free.")
         );
       } else {
-        alert(t("You cannot equip this shield as no hands are free."));
+        appAlert(t("You cannot equip this shield as no hands are free."));
       }
     }
   };

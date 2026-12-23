@@ -1389,7 +1389,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const { owner, features } = await groupHide(gid);
       const master = owner === user.uid;
       const chestOn = features?.partyChest === true; // o baú é uma função que o mestre liga
-      const rollsOn = features?.tableRolls !== false;
+      const rollsOn = features?.tableRolls === true;
       const pic = (p) => (p?.hash ? abs(imgPath("tablepic", p.id, p.hash)) : null);
       const table = async () => {
         const t = asPlayer(req, master) ? await tables.get(gid, false, PLAYER_VIEW, { chest: chestOn, rolls: rollsOn }) : await tables.get(gid, master, user.uid, { chest: chestOn, rolls: rollsOn });
@@ -1436,7 +1436,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (what === "vote" && method === "POST" && !item) {
           if (!(await step(tables.vote(gid, user.uid, await readJson(req))))) throw httpError(409, "Esta enquete já acabou.");
         } else if (what === "poll" && method === "POST" && !item) {
-          if (!master && features?.polls === false) throw httpError(403, "O mestre desligou as enquetes dos jogadores.");
+          if (features?.polls !== true) throw httpError(403, "As enquetes estão desligadas nesta mesa. O mestre liga em Funções.");
           await step(tables.startPoll(gid, user.uid, await readJson(req), master));
         } else if (what === "poll" && (method === "DELETE" || (method === "POST" && item === "close"))) {
           if (!(await step(tables.endPoll(gid, user.uid, master, method === "DELETE")))) throw httpError(404, "Não há enquete na mesa.");
@@ -1445,7 +1445,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       }
       // Ferramentas de segurança: carta X e linhas e véus, para qualquer um da mesa.
       if (what === "xcard" || what === "safety") {
-        if (features?.safetyTools === false) throw httpError(403, "O mestre desligou as ferramentas de segurança nesta mesa.");
+        if (features?.safetyTools !== true) throw httpError(403, "As ferramentas de segurança estão desligadas nesta mesa. O mestre liga em Funções.");
         if (what === "xcard" && method === "POST" && !item) await tables.tapX(gid, user.uid);
         else if (what === "xcard" && method === "DELETE" && !item) await step(tables.clearX(gid, user.uid, master));
         else if (what === "safety" && method === "POST" && !item) await step(tables.addSafety(gid, user.uid, await readJson(req)));
@@ -1463,6 +1463,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         await statesOf(gid, user.uid);
         const char = charStates.ofGroup(gid).find((c) => c.id === body.charId);
         if (!char || char.owner !== user.uid) throw httpError(403, "Use um personagem seu que esteja na mesa.");
+        if (!rollsOn) return send(res, 200, { ok: false }, cors); // registro desligado: nada é guardado
         await tables.addRoll(gid, { id: char.id, uid: user.uid, hidden: !!char.hidden, name: body.who }, body);
         return send(res, 200, { ok: true }, cors);
       }

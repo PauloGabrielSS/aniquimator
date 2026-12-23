@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import { removeAt } from "@/lib/undoRemove";
 import { useTheme } from "@mui/material/styles";
 import {
@@ -102,7 +103,7 @@ export default function EditPlayerClasses({
       );
 
       if (classExists) {
-        alert("This class type already exists for the character");
+        appAlert("O personagem já tem esta classe.");
         fileInputRef.current.value = null;
         return;
       }
@@ -147,7 +148,7 @@ export default function EditPlayerClasses({
     );
 
     if (classExists) {
-      alert(t("This class type already exists for the character"));
+      appAlert(t("This class type already exists for the character"));
       return;
     }
 

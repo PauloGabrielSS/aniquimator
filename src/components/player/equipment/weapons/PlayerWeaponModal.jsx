@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import {
   Button,
   Dialog,
@@ -314,7 +315,7 @@ export default function PlayerWeaponModal({
   };
 
   const handleDelete = async () => {
-    const confirmDelete = window.confirm(t("delete_equipment_confirm"));
+    const confirmDelete = await appConfirm({ title: t("delete_equipment_confirm"), ok: "Excluir", danger: true });
     if (confirmDelete) {
       if (editWeaponIndex !== null) {
         onDeleteWeapon(editWeaponIndex);

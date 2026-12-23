@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import { Sparkles, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,7 @@ export default function SpellInvokerInvocationsModal({ open, onClose, onSave, on
 
         <div className="flex items-center gap-2 border-t pt-3">
           {onDelete && (
-            <Button variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={() => window.confirm("Remover as invocações desta classe?") && onDelete(invoker.index)}>
+            <Button variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={async () => (await appConfirm({ title: "Remover as invocações desta classe?", ok: "Remover", danger: true })) && onDelete(invoker.index)}>
               <Trash2 className="size-4" /> Remover
             </Button>
           )}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import { useTranslate } from "../../../../translation/translate";
 import {
   Accordion,
@@ -220,9 +221,7 @@ export default function PlayerShieldModal({
   };
 
   const handleDelete = async (shieldIndex) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this shield?"
-    );
+    const confirmDelete = await appConfirm({ title: "Excluir este escudo?", ok: "Excluir", danger: true });
     if (confirmDelete) {
       if (shieldIndex !== null) {
         onDeleteShield(shieldIndex);

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import { Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ export default function SpellDeckModal({ open, onClose, onSave, onDelete, deck }
 
         <div className="flex items-center gap-2 border-t pt-3">
           {onDelete && (
-            <Button variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={() => window.confirm("Remover o baralho desta classe?") && onDelete(deck?.index || 0)}>
+            <Button variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={async () => (await appConfirm({ title: "Remover o baralho desta classe?", ok: "Remover", danger: true })) && onDelete(deck?.index || 0)}>
               <Trash2 className="size-4" /> Remover
             </Button>
           )}

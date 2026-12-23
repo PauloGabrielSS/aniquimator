@@ -35,14 +35,14 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
       ["journal", "Ver o diário da campanha", "Mundo, lugares, personagens e sessões. O que você marcar como segredo nunca aparece."],
       ["journalWrite", "Escrever no diário", "Cada um muda só as próprias anotações; você pode mudar todas."],
       ["partyChest", "Baú do grupo", "Inventário e zênites comuns, com registro de quem guardou e quem pegou o quê."],
-      ["polls", "Criar enquetes", "Perguntas rápidas para a mesa votar. Votar sempre pode; você sempre cria."],
+      ["polls", "Enquetes", "Perguntas rápidas para a mesa votar, criadas por você ou pelos jogadores."],
       ["safetyTools", "Carta X e linhas e véus", "Ferramentas de segurança para todos, você inclusive: tocar a carta X sem se identificar e combinar o que fica de fora."],
-      ["tableRolls", "Ver as rolagens dos outros", "O registro de rolagens da mesa. Desligado, cada um vê só as suas; você vê todas."],
+      ["tableRolls", "Rolagens na mesa", "As rolagens das fichas aparecem para todos na Mesa (personagem oculto só para o dono e você)."],
     ],
   },
 ];
 
-const OFF_BY_DEFAULT = ["showVitals", "partyChest"];
+const OFF_BY_DEFAULT = ["showVitals", "partyChest", "polls", "safetyTools", "tableRolls"];
 
 /** O mestre escolhe o que aparece e o que pode ser feito no grupo. Salva na hora. */
 export default function GroupFeatures({ group }: { group: any }) {

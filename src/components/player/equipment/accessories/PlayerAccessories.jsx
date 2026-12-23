@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import {
   Grid,
   Accordion,
@@ -84,7 +85,7 @@ export default function PlayerAccessories({
           t("You cannot equip this accessory as you have already equipped one.")
         );
       } else {
-        alert(
+        appAlert(
           "You cannot equip this accessory as you have already equipped one."
         );
       }

@@ -43,6 +43,7 @@ import LoadingPage from "./components/common/LoadingPage";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { Toaster } from "./components/shell/toast";
 import ConfirmHost from "./components/shell/ConfirmHost";
+import AppDialogHost from "./components/shell/appDialog";
 import Shortcuts from "./components/shell/Shortcuts";
 import "./lib/a11y";
 import "./lib/layoutPrefs";
@@ -351,6 +352,7 @@ const App = () => {
         {!IS_PANEL && !IS_AUX && !IS_PUBLIC && <SpotifyPlayer />}
         <Toaster />
         <ConfirmHost />
+        <AppDialogHost />
         <Shortcuts />
         </TooltipProvider>
       </ThemeProvider>

@@ -1,4 +1,5 @@
 import { closeCharTab } from "../../libs/charTabs";
+import { appAlert, appConfirm } from "@/components/shell/appDialog";
 import { removeDocs } from "@/lib/undoRemove";
 import { appUrl, goTo } from "@/lib/appUrl";
 import {
@@ -260,7 +261,7 @@ function Personal({ user }) {
       if (!validateNpc(jsonData)) {
         console.error("Invalid NPC data.");
         const alertMessage = t("Invalid NPC JSON data.");
-        alert(alertMessage);
+        appAlert(alertMessage);
         return;
       }
 
@@ -288,7 +289,7 @@ function Personal({ user }) {
       data.published = false;
 
       const ref = collection(firestore, "npc-personal");
-      if (window.confirm(`Duplicar ${npc.name || "este NPC"}?`)) {
+      if (await appConfirm({ title: `Duplicar ${npc.name || "este NPC"}?`, ok: "Duplicar" })) {
         addDoc(ref, data)
           .then(function (docRef) {
             goTo(`/npc-gallery/${docRef.id}`);
@@ -301,8 +302,8 @@ function Personal({ user }) {
   };
 
   const deleteNpc = function (npc) {
-    return function () {
-      if (window.confirm(`Excluir ${npc.name || "este NPC"}?`)) {
+    return async function () {
+      if (await appConfirm({ title: `Excluir ${npc.name || "este NPC"}?`, ok: "Excluir", danger: true })) {
         closeCharTab(`npc:${npc.id}`);
         removeDocs(doc(firestore, "npc-personal", npc.id), npc.name || "NPC");
       }

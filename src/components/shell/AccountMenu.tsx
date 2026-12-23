@@ -1,4 +1,5 @@
 import * as React from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import {
   Download,
   Upload,
@@ -90,9 +91,7 @@ export default function AccountMenu() {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (modeRef.current === "replace") {
-        const ok = window.confirm(
-          "Substituir TODOS os seus dados por este backup? O que não estiver no arquivo será perdido. Se tiver dúvida, exporte um backup antes."
-        );
+        const ok = await appConfirm({ title: "Substituir todos os seus dados por este backup?", text: "O que não estiver no arquivo será perdido. Se tiver dúvida, exporte um backup antes.", ok: "Substituir", danger: true });
         if (!ok) return;
         await restoreBackup(bytes);
         toast.success("Backup restaurado");
@@ -106,11 +105,11 @@ export default function AccountMenu() {
   };
 
   const rename = () => {
-    setNameOpen(true); // o app de computador não tem window.prompt
+    setNameOpen(true);
   };
 
   const logout = async () => {
-    if (window.confirm("Sair da sua conta neste aparelho?")) await signOut();
+    if (await appConfirm({ title: "Sair da sua conta neste aparelho?", ok: "Sair", danger: true })) await signOut();
   };
 
   return (

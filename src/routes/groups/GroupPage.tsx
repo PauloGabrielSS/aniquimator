@@ -1,4 +1,5 @@
 import * as React from "react";
+import { appCopy } from "@/components/shell/appDialog";
 import PartyChest from "./PartyChest";
 import Wiki from "./Wiki";
 import WorldMaps from "./WorldMaps";
@@ -143,7 +144,7 @@ function useCopy() {
       setCopied(key);
       window.setTimeout(() => setCopied(null), 1800);
     } catch {
-      window.prompt("Copie:", text);
+      appCopy("Copie", text);
     }
   };
   return { copied, copy };

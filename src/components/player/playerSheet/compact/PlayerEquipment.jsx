@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import { boostSteps } from "../../../../libs/playerDerived";
 import {
   Grid, Typography, Paper, Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Collapse,
@@ -491,7 +492,7 @@ export default function PlayerEquipment({
       if (window.electron) {
         window.electron.alert(message);
       } else {
-        alert(message);
+        appAlert(message);
       }
     }
   };
@@ -532,7 +533,7 @@ export default function PlayerEquipment({
       if (window.electron) {
         window.electron.alert(message);
       } else {
-        alert(message);
+        appAlert(message);
       }
     }
   };

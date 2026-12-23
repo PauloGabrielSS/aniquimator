@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { appPrompt } from "@/components/shell/appDialog";
 import { useSearchParams } from "react-router-dom";
 import { BookOpen, Castle, Eye, EyeOff, Gem, Hand, ImagePlus, MapPin, MousePointer2, Pencil, Plus, Skull, Trash2, UserRound, Users, X, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -220,7 +221,7 @@ export default function WorldMaps({ group, onOpenPage }) {
           <Button size="sm" variant="outline" onClick={() => save({ revealed: !map.revealed }).then(() => toast.success(map.revealed ? "Mapa escondido dos jogadores" : "Mapa revelado aos jogadores"))}>
             {map.revealed ? <><EyeOff /> Esconder</> : <><Eye /> Revelar</>}
           </Button>
-          <Button size="icon-sm" variant="ghost" aria-label="Renomear mapa" onClick={() => { const n = window.prompt("Nome do mapa", map.name); if (n?.trim()) save({ name: n.trim() }); }}><Pencil /></Button>
+          <Button size="icon-sm" variant="ghost" aria-label="Renomear mapa" onClick={async () => { const n = await appPrompt("Nome do mapa", map.name); if (n?.trim()) save({ name: n.trim() }); }}><Pencil /></Button>
           <Button size="icon-sm" variant="ghost" aria-label="Excluir mapa" onClick={async () => (await globalConfirm(`Excluir o mapa “${map.name}” e os marcadores dele?`)) && removeMap(gid, map.id).catch((e) => toast.error(e.message))}><Trash2 /></Button>
         </div>
       )}

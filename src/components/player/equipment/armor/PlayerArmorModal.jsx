@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { appConfirm } from "@/components/shell/appDialog";
 import { useTranslate } from "../../../../translation/translate";
 import {
   Accordion,
@@ -239,9 +240,7 @@ export default function PlayerArmorModal({
   };
 
   const handleDelete = async (armorIndex) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this armor?"
-    );
+    const confirmDelete = await appConfirm({ title: "Excluir esta armadura?", ok: "Excluir", danger: true });
     if (confirmDelete) {
       if (armorIndex !== null) {
         onDeleteArmor(armorIndex);

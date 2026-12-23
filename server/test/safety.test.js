@@ -6,7 +6,7 @@ import { createTables } from "../src/table.js";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
-function setup(features = {}) {
+function setup(features = { polls: true, safetyTools: true, tableRolls: true }) {
   const sql = [];
   const pool = { query: async (q, p) => (sql.push(q), { rows: [], p }) };
   const tables = createTables(pool);
@@ -56,10 +56,10 @@ test("enquete: um voto por pessoa, anônima por padrão, e só quem criou ou o m
   s.close();
 });
 
-test("enquetes dos jogadores desligadas: só o mestre cria", async () => {
-  const s = setup({ polls: false });
+test("enquetes vêm desligadas: ninguém cria até o mestre ligar", async () => {
+  const s = setup({});
   assert.equal((await s.call("ana", "POST", `${T}/poll`, { question: "A?", options: ["a", "b"] })).status, 403);
-  assert.equal((await s.call("mestre", "POST", `${T}/poll`, { question: "A?", options: ["a", "b"] })).status, 200);
+  assert.equal((await s.call("mestre", "POST", `${T}/poll`, { question: "A?", options: ["a", "b"] })).status, 403);
   s.close();
 });
 
@@ -96,8 +96,8 @@ test("linhas e véus: qualquer um sugere sem aparecer o nome; tira o próprio ou
   s.close();
 });
 
-test("ferramentas de segurança desligadas", async () => {
-  const s = setup({ safetyTools: false });
+test("ferramentas de segurança vêm desligadas", async () => {
+  const s = setup({});
   assert.equal((await s.call("ana", "POST", `${T}/xcard`)).status, 403);
   s.close();
 });
@@ -115,11 +115,10 @@ test("rolagens da mesa: só com personagem próprio, e o oculto só para o dono 
   s.close();
 });
 
-test("rolagens da mesa desligadas: cada um vê as próprias", async () => {
-  const s = setup({ tableRolls: false });
+test("rolagens da mesa vêm desligadas: nada é guardado", async () => {
+  const s = setup({});
   await s.call("ana", "POST", `${T}/rolls`, { charId: "c1", who: "Kaito", title: "Golpe", total: 14 });
-  assert.deepEqual((await s.call("bia", "GET", T)).table.rolls, []);
-  assert.equal((await s.call("ana", "GET", T)).table.rolls.length, 1);
-  assert.equal((await s.call("mestre", "GET", T)).table.rolls.length, 1);
+  assert.deepEqual((await s.call("ana", "GET", T)).table.rolls, []);
+  assert.deepEqual((await s.call("mestre", "GET", T)).table.rolls, []);
   s.close();
 });

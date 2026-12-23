@@ -9,14 +9,11 @@ export const usePrompt = (message, when) => {
     if (!when) return;
 
     // Handle navigation logic when the user tries to navigate
+    // Ao fechar ou recarregar a página, o navegador pergunta com a janela dele
+    // (é a única que ele aceita nesse momento); o app para Windows trata em will-prevent-unload.
     const handleNavigate = (event) => {
-      if (window.confirm(message)) {
-        // Proceed with navigation
-        return;
-      } else {
-        // Prevent navigation by pushing the current location again
-        event.preventDefault();
-      }
+      event.preventDefault();
+      event.returnValue = message;
     };
 
     // Listen for location change and block navigation if necessary

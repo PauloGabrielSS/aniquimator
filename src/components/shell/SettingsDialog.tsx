@@ -99,7 +99,9 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
     }
   };
   const body = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => body.current?.scrollTo({ top: 0 }), [tab]);
+  React.useEffect(() => {
+    body.current?.scrollTo({ top: 0 }); // o Chrome novo devolve uma promessa aqui: não pode virar a limpeza do efeito
+  }, [tab]);
   const current = tabs.find((t) => t.id === tab) || tabs[0];
   // Setas mudam de seção, como numa lista de abas.
   const onNavKey = (e: React.KeyboardEvent) => {

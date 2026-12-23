@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { appAlert } from "@/components/shell/appDialog";
 import {
   Button,
   Dialog,
@@ -648,7 +649,7 @@ export default function PlayerCustomWeaponModal({
                           handleFileUpload(result);
                         } catch (error) {
                           console.error('Error parsing JSON file:', error);
-                          alert('Invalid JSON file format');
+                          appAlert('Arquivo JSON inválido.');
                         }
                       };
                       reader.readAsText(file);

@@ -271,7 +271,7 @@ export function createTables(pool, now = Date.now) {
     /** Versões das mesas com algum conteúdo, para as consultas periódicas (chame load antes). */
     brief: (gids) => gids.flatMap((g) => (callOf(live.get(g)), expire(live.get(g)), full(live.get(g)) ? [{ groupId: g, v: `${boot}.${live.get(g).n}` }] : [])),
     /** O mestre vê tudo; os jogadores, só o que ele liberou. O baú só sai com a função ligada (`chest`). */
-    async get(gid, master, uid = null, { chest = false, rolls: rollsOn = true } = {}) {
+    async get(gid, master, uid = null, { chest = false, rolls: rollsOn = false } = {}) {
       await load();
       const t = live.get(gid) || { clocks: [], handouts: [], shops: [], chest: { zenit: 0, items: [], log: [] }, wiki: [], maps: [], poll: null, xcard: null, safety: null, rolls: [], n: 0 };
       const call = callOf(t);
@@ -296,8 +296,8 @@ export function createTables(pool, now = Date.now) {
         xcard: t.xcard ? { at: t.xcard.at, mine: !!uid && t.xcard.by === uid, by: master && safety.reveal ? t.xcard.by : null } : null,
         // Linhas e véus não dizem quem sugeriu: só `mine`, para apagar o próprio.
         safety: { reveal: safety.reveal, items: safety.items.map(({ by, ...i }) => ({ ...i, mine: !!uid && by === uid })) },
-        // Rolagens: personagem oculto só para o dono e o mestre; com `rolls` desligado, o jogador vê só as suas.
-        rolls: (t.rolls || []).filter((r) => master || r.uid === uid || (!r.hidden && rollsOn)).map(({ hidden: _h, ...r }) => r),
+        // Rolagens (com a função ligada): personagem oculto só para o dono e o mestre.
+        rolls: rollsOn ? (t.rolls || []).filter((r) => master || r.uid === uid || !r.hidden).map(({ hidden: _h, ...r }) => r) : [],
         maps: master
           ? t.maps
           : t.maps.filter((m) => m.revealed).map((m) => ({ ...m, markers: m.markers.filter((k) => k.revealed).map((k) => ({ ...k, pageId: shownPages.has(k.pageId) ? k.pageId : null })) })),
