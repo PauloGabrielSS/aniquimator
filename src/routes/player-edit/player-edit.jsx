@@ -506,6 +506,21 @@ export default function PlayerEdit() {
     );
   }
 
+  // Cards que aparecem nos dois modos da Ficha (Personagem e Combate).
+  const skillsCard = <PlayerSkills key="skills" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  const ritualsCard = (
+    <PlayerRituals
+      key="rituals"
+      player={playerTemp}
+      setPlayer={setPlayerTemp}
+      isEditMode={canEdit}
+      clockSections={ritualClockSections}
+      setClockSections={setRitualClockSections}
+      clockState={ritualClockState}
+      setClockState={setRitualClockState}
+    />
+  );
+
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
   const companionPanel = <CompanionPanel key="companion" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} className="mt-3" />;
   const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
@@ -632,6 +647,7 @@ export default function PlayerEdit() {
                 hideStats={hideStats}
                 effects={receivedEffects}
                 uid={user?.uid}
+                lean={battleMode && canEdit && !battleLayout.hidden.has("controls")}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
@@ -648,18 +664,8 @@ export default function PlayerEdit() {
                   classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />,
                   bonds: <InfoBondsCard key="bonds" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
                   quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
-                  rituals: (
-                    <PlayerRituals
-                      key="rituals"
-                      player={playerTemp}
-                      setPlayer={setPlayerTemp}
-                      isEditMode={canEdit}
-                      clockSections={ritualClockSections}
-                      setClockSections={setRitualClockSections}
-                      clockState={ritualClockState}
-                      setClockState={setRitualClockState}
-                    />
-                  ),
+                  rituals: ritualsCard,
+                  skills: skillsCard,
                   camp: <PlayerCamp key="camp" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
                   companion: <PlayerCompanion key="companion" player={playerTemp} isEditMode={canEdit} />,
                   notes: <InfoNotesCard key="notes" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />,
@@ -673,9 +679,11 @@ export default function PlayerEdit() {
                       <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
                     </div>
                   ),
+                  camp: <PlayerCamp key="camp" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
                   cockpit: <PlayerCockpit key="cockpit" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
-                  skills: <PlayerSkills key="skills" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  skills: skillsCard,
                   spells: <PlayerSpells key="spells" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
+                  rituals: ritualsCard,
                   companion: companionPanel,
                   classes: <React.Fragment key="classes">{classPanels}</React.Fragment>,
                 })}
