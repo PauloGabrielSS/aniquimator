@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, Crown, Infinity as InfinityIcon, LayoutGrid, List, RotateCcw, Search, Send, Swords, Zap } from "lucide-react";
+import { Check, ChevronDown, Compass, Crown, Infinity as InfinityIcon, LayoutGrid, Layers, List, RotateCcw, Search, Send, Swords, Undo2, Zap } from "lucide-react";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -411,13 +411,17 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, active }) {
   const used = isUsed(player, skill);
   const line = oneLine(desc);
   return (
-    <li className={cn("overflow-hidden rounded-xl border bg-background/40 transition-colors", active && "border-primary/40 bg-muted/40")}>
+    <li
+      // Ao passar o mouse, a borda ganha a cor da classe (dourada nas Heroicas).
+      style={{ "--cls": skill.heroic ? "#d97706" : classColor(cls) || "var(--primary)" }}
+      className={cn("overflow-hidden rounded-xl border bg-background/40 transition-colors hover:border-[var(--cls)] hover:bg-muted/50 has-[button:focus-visible]:border-[var(--cls)] has-[button:focus-visible]:bg-muted/50", active && "border-[var(--cls)] bg-muted/40")}
+    >
       <div className="flex items-start gap-1 pr-2">
         <button
           type="button"
           aria-haspopup="dialog"
           onClick={onOpen}
-          className={cn("flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50", used && "opacity-50 grayscale")}
+          className={cn("flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left outline-none", used && "opacity-50 grayscale")}
         >
           <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", skill.heroic ? "bg-amber-500/15" : "bg-primary/10")}>
             <SkillGlyph skill={skill} className="size-[18px]" />
@@ -496,6 +500,8 @@ function PassiveStrip({ items, t, onOpen }) {
   );
 }
 
+const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass, passive: InfinityIcon };
+
 /**
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
@@ -511,7 +517,7 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
       {USE_GROUPS.filter((u) => by[u.id].length).map((u) => (
         <section key={u.id} aria-label={u.label}>
           <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground" title={u.hint}>
-            {u.id === "passive" ? <InfinityIcon className="size-3.5" /> : u.id === "action" ? <Zap className="size-3.5" /> : null}
+            {React.createElement(USE_ICONS[u.id], { className: "size-3.5" })}
             <span className="text-sm text-foreground">{u.label}</span>
             <span className="tabular-nums">{by[u.id].length}</span>
             <span className="hidden font-normal sm:inline">· {u.hint}</span>

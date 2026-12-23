@@ -692,14 +692,14 @@ export default function PlayerEdit() {
               </SheetModeStack>
               {/* Seta encostada na ficha, no meio da tela: Combate à direita, Personagem à esquerda.
                   Ao passar o mouse, o nome do destino desliza para fora. Só aparece quando sobra
-                  margem ao lado da ficha (o conteúdo tem 1200 px e 24 px de respiro). */}
+                  margem ao lado da ficha (o conteúdo tem 1200 px e 24 px de respiro; a seta fica ~28 px fora da ficha). */}
               <button
                 type="button"
                 onClick={(e) => switchMode(e, !battleMode)}
                 aria-label={battleMode ? "Voltar para Personagem" : "Ir para Combate"}
                 aria-keyshortcuts={battleMode ? "ArrowLeft" : "ArrowRight"}
-                className="tw group/side fixed top-1/2 z-[900] hidden -translate-y-1/2 rounded-md p-1 text-amber-400 outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring min-[1290px]:block"
-                style={battleMode ? { left: "calc((100vw - 1200px) / 2 - 10px)" } : { right: "calc((100vw - 1200px) / 2 - 10px)" }}
+                className="tw group/side fixed top-1/2 z-[900] hidden -translate-y-1/2 rounded-md p-1 text-primary outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring min-[1320px]:block"
+                style={battleMode ? { left: "calc((100vw - 1200px) / 2 - 52px)" } : { right: "calc((100vw - 1200px) / 2 - 52px)" }}
               >
                 {battleMode ? (
                   <ChevronLeft strokeWidth={3.5} className="size-8 drop-shadow transition-transform duration-200 group-hover/side:-translate-x-1" />
