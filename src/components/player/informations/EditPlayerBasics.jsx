@@ -21,7 +21,6 @@ import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
 import LevelInfo from "./LevelInfo";
 import FabulaCard from "../playerSheet/FabulaCard";
 import { playSfx } from "@/lib/sfx";
-import CharLookEditor from "./CharLookEditor";
 
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
@@ -376,12 +375,6 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
             <div>
               <p className="mb-2 text-xs font-medium text-muted-foreground">Capa da ficha (faixa no topo, 4:1)</p>
               <ImagePicker preset="sheetCover" value={info.banner || ""} onChange={(url) => setInfo("banner", url || undefined)} />
-            </div>
-          )}
-          {isEditMode && (
-            <div>
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Identidade na mesa</p>
-              <CharLookEditor player={player} setPlayer={setPlayer} />
             </div>
           )}
         </div>

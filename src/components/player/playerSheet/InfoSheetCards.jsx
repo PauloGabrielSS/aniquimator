@@ -56,7 +56,7 @@ export function InfoProfileCard({ player, isEditMode, onEdit }) {
         )}
         {info.description?.trim() ? (
           <Markdown className="text-foreground/90">{info.description}</Markdown>
-        ) : (
+        ) : player.sheetPrefs?.hideEmpty ? null : (
           <Empty>Sem descrição.</Empty>
         )}
       </div>
@@ -69,6 +69,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
   const { t } = useTranslate();
   const classes = player.classes || [];
   const total = classes.reduce((n, c) => n + (parseInt(c.lvl, 10) || 0), 0);
+  if (!classes.length && player.sheetPrefs?.hideEmpty) return null;
   return (
     <SectionCard
       icon={GraduationCap}
@@ -210,6 +211,7 @@ function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
 export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
   const bonds = player.info?.bonds || [];
   const [open, setOpen] = useState(null);
+  if (!bonds.length && player.sheetPrefs?.hideEmpty) return null;
   const change = isEditMode && setPlayer
     ? (index) => (patch) =>
         setPlayer((p) => ({ ...p, info: { ...p.info, bonds: (p.info?.bonds || []).map((b, i) => (i === index ? { ...b, ...patch } : b)) } }))

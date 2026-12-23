@@ -16,7 +16,8 @@ const TEST_MS = 3200;
  * essa ficha, por cima da paleta pessoal (e da do grupo, se houver). `palette`
  * vale sempre; `crisisPalette`, só com o personagem em crise.
  */
-export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) {
+/** `bare`: sem o card em volta (dentro de Configurações da ficha). */
+export default function EditPlayerAppearance({ player, setPlayer, isEditMode, bare = false }) {
   const current = player.palette || null;
   const { setFollowCharThemes, activePalette, previewColor } = useThemeContext();
 
@@ -31,8 +32,7 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
     setPlayer((p) => ({ ...p, palette: p.palette === id ? null : id }));
   };
 
-  return (
-    <SectionCard icon={Palette} title="Aparência da ficha" subtitle="Cores e tema só para este personagem">
+  const body = (
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
@@ -61,6 +61,11 @@ export default function EditPlayerAppearance({ player, setPlayer, isEditMode }) 
         <CrisisColor player={player} setPlayer={setPlayer} crisis={crisis} />
         <SheetStyle player={player} setPlayer={setPlayer} />
       </div>
+  );
+  if (bare) return body;
+  return (
+    <SectionCard icon={Palette} title="Aparência da ficha" subtitle="Cores e tema só para este personagem">
+      {body}
     </SectionCard>
   );
 }

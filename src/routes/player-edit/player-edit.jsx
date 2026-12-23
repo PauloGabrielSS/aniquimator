@@ -52,8 +52,6 @@ import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify, YoutubeIcon } fr
 import { savedSpotify } from "../../libs/spotify";
 import { savedYoutube } from "../../libs/youtube";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
-import EditPlayerAppearance from "../../components/player/informations/EditPlayerAppearance";
-import EditPlayerSettings from "../../components/player/informations/EditPlayerSettings";
 import EditPlayerAffinities from "../../components/player/stats/EditPlayerAffinities";
 import EditPlayerAttributes from "../../components/player/stats/EditPlayerAttributes";
 import EditPlayerStats from "../../components/player/stats/EditPlayerStats";
@@ -652,7 +650,7 @@ export default function PlayerEdit() {
             // Na Ficha a barra flutua por cima do conteúdo, para nada pular de lugar.
             <div className="relative h-0">
               <AnimatePresence>
-                {pastFirstCard && (
+                {pastFirstCard && !playerTemp?.sheetPrefs?.noQuickBar && (
                   <motion.div
                     key="floating-status"
                     className="absolute inset-x-0 top-0"
@@ -670,7 +668,7 @@ export default function PlayerEdit() {
           </>
         }
       />
-      {!hideStats && <CrisisOverlay player={playerTemp} />}
+      {!hideStats && !playerTemp?.sheetPrefs?.noCrisisFx && <CrisisOverlay player={playerTemp} />}
       {/* Janelas abertas pelo menu "⋯" (valem em qualquer aba). */}
       {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
       {canEdit && playerTemp && <SheetSettings open={tool === "settings"} onOpenChange={(v) => setTool(v ? "settings" : null)} player={playerTemp} setPlayer={setPlayerTemp} />}
@@ -869,13 +867,7 @@ export default function PlayerEdit() {
               <div style={{ height: 12 }} />
             </>
           )}
-          <EditPlayerAppearance
-            player={playerTemp}
-            setPlayer={setPlayerTemp}
-            isEditMode={canEdit}
-          />
-          <div style={{ height: 12 }} />
-          <EditPlayerSettings player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          {/* Aparência e configurações da ficha ficam no menu "⋯" → Configurações da ficha. */}
         </>
         )}
         {openTab === 2 && (

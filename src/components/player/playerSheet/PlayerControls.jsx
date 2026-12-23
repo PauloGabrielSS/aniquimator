@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import NumberField from "./NumberField";
 import SpecialCounters from "./SpecialCounters";
+import { playerCounters } from "../../../libs/classResources";
 import PotionShop from "./PotionShop";
 import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
@@ -173,9 +174,12 @@ export default function PlayerControls({ player, setPlayer }) {
           );
         })}
 
-        <div className="px-4 py-4 sm:px-5">
-          <SpecialCounters player={player} setPlayer={setPlayer} />
-        </div>
+        {/* "Esconder cards vazios": sem contadores, o bloco some. */}
+        {!(player.sheetPrefs?.hideEmpty && !playerCounters(player).length) && (
+          <div className="px-4 py-4 sm:px-5">
+            <SpecialCounters player={player} setPlayer={setPlayer} />
+          </div>
+        )}
 
         <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
           <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
