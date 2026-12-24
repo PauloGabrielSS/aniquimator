@@ -1,23 +1,11 @@
 import React from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.032, delayChildren: 0.014 } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.098, ease: "easeIn" } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 14, scale: 0.985, filter: "blur(4px)" },
-  show: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    filter: "blur(0px)",
-    transition: { type: "spring", stiffness: 760, damping: 46, mass: 0.7 },
-  },
-};
+// Entrada curta, só opacidade e um deslize pequeno (sem desfoque, que pesa em card grande).
+const ENTER = { type: "spring", stiffness: 700, damping: 53, mass: 0.7 };
+const STAGGER = 0.03;
+const MAX_STAGGER = 5; // do sexto card em diante entram juntos: nada espera mais que ~0,15 s
 
 /** Abre fragmentos (<>...</>) para animar cada card separadamente. */
 function flatten(children) {
@@ -27,22 +15,37 @@ function flatten(children) {
 }
 
 /**
- * Troca suave entre a ficha de informações e a de combate:
- * os cards antigos somem juntos e os novos entram um após o outro.
- * `onSwapped` avisa quando a ficha antiga já saiu da página.
+ * Troca entre a ficha de informações e a de combate.
+ * A ficha antiga sai na hora (sem esperar a saída terminar) e os cards novos entram
+ * em cascata curta. Com `instant` (troca pelo teclado) ou movimento reduzido, troca sem animar.
+ * `onSwapped` avisa, antes de pintar, que a ficha nova já está na página.
  */
-export default function SheetModeStack({ mode, children, onSwapped }) {
+export default function SheetModeStack({ mode, children, onSwapped, instant = false }) {
   const reduce = useReducedMotion();
   const cards = flatten(children);
+  const first = React.useRef(true);
+  React.useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    onSwapped?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  const still = reduce || instant;
   return (
-    <AnimatePresence mode="wait" initial={false} onExitComplete={onSwapped}>
-      <motion.div key={mode} variants={container} initial="hidden" animate="show" exit="exit" className="legacy-cards flex flex-col gap-3">
-        {cards.map((child, i) => (
-          <motion.div key={child.key ?? i} variants={reduce ? undefined : item} style={{ transformOrigin: "50% 0%" }} className="empty:hidden">
-            {child}
-          </motion.div>
-        ))}
-      </motion.div>
-    </AnimatePresence>
+    <div key={mode} className="legacy-cards flex flex-col gap-3">
+      {cards.map((child, i) => (
+        <motion.div
+          key={child.key ?? i}
+          initial={still || first.current ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...ENTER, delay: Math.min(i, MAX_STAGGER) * STAGGER }}
+          className="empty:hidden"
+        >
+          {child}
+        </motion.div>
+      ))}
+    </div>
   );
 }

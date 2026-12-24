@@ -219,6 +219,7 @@ export default function PlayerEdit() {
   const modeScroll = useRef({});
   const scrollAfterSwap = useRef(null);
   // `fromStart`: vai para o começo das cartas do outro modo (botão no fim da página).
+  const swapInstant = React.useRef(false);
   const switchMode = (e, next, fromStart = false) => {
     if (openTab !== 0) {
       handleTabChange(e, 0);
@@ -233,8 +234,10 @@ export default function PlayerEdit() {
     const start = modeToggleEnd ? Math.max(0, modeToggleEnd.getBoundingClientRect().top + window.scrollY - barEnd - 56) : 0;
     // Quem ainda está acima das cartas fica onde está.
     scrollAfterSwap.current = fromStart ? start : window.scrollY < start ? null : modeScroll.current[next] ?? start;
+    // Pelo teclado (setas, Enter: clique sem ponteiro, detail 0) a troca é imediata, sem cascata nem voo.
+    swapInstant.current = !e || e.type === "keydown" || e.detail === 0;
     // No Combate enxuto, PV/PM/PI saem do topo e pousam nos Controles (e voltam).
-    if (canEdit && !hideStats && !battleLayout.hidden.has("controls")) startBarFlight(next ? "controls" : "hero");
+    if (!swapInstant.current && canEdit && !hideStats && !battleLayout.hidden.has("controls")) startBarFlight(next ? "controls" : "hero");
     setBattleMode(next);
   };
   const onModeSwapped = () => {
@@ -771,7 +774,7 @@ export default function PlayerEdit() {
                 </div>
               </div>
               <div ref={setModeToggleEnd} aria-hidden="true" style={{ height: 1 }} />
-              <SheetModeStack mode={battleMode ? "battle" : "info"} onSwapped={onModeSwapped}>
+              <SheetModeStack mode={battleMode ? "battle" : "info"} onSwapped={onModeSwapped} instant={swapInstant.current}>
               {!battleMode &&
                 arrange(infoLayout, {
                   profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
