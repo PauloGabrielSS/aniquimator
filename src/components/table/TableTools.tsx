@@ -278,8 +278,11 @@ export default function TableTools({ group, master, me }: { group: any; master: 
   const canPoll = group.features?.polls === true;
   const items = t.safety?.items || [];
   const rolls = t.rolls || [];
+  const pollButton = canPoll && (!t.poll || master || t.poll.by === me);
+  // Sem nada para mostrar não ocupa lugar: no Painel do mestre isto vira uma célula vazia da grade.
+  if (!safetyOn && !pollButton && !t.poll && !rolls.length) return null;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 lg:col-span-full">
       {safetyOn && t.xcard && <XCardBanner group={group} master={master} xcard={t.xcard} />}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Ferramentas da mesa">
         {safetyOn && (
@@ -299,7 +302,7 @@ export default function TableTools({ group, master, me }: { group: any; master: 
             </Button>
           </>
         )}
-        {canPoll && (!t.poll || master || t.poll.by === me) && (
+        {pollButton && (
           <Button size="sm" variant="outline" onClick={() => setAsking(true)}><BarChart3 /> {t.poll && !t.poll.closed ? "Trocar enquete" : "Enquete"}</Button>
         )}
         {master && safetyOn && t.safety?.reveal && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Eye className="size-3.5" /> Você vê quem toca a carta X</span>}

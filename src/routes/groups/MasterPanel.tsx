@@ -168,7 +168,8 @@ export default function MasterPanel({ group, characters, ownerName, statusOf, ic
         </h2>
         {plan && <SessionPlan groupId={group.id} />}
       </section>
-      <div className="grid gap-4 lg:grid-cols-2 [&>div]:contents [&_section]:rounded-2xl [&_section]:border [&_section]:bg-card [&_section]:p-4">
+      {/* Testes e Relógios lado a lado; "Mostrar à mesa", o terceiro, ocupa a linha inteira em vez de deixar meia linha vazia. */}
+      <div className="grid gap-4 lg:grid-cols-2 [&>div]:contents [&_section]:rounded-2xl [&_section]:border [&_section]:bg-card [&_section]:p-4 lg:[&_section[aria-label='Mostrar_à_mesa']]:col-span-2">
         <TablePanel group={group} master />
       </div>
       <section aria-label="Personagens lado a lado" className="flex flex-col gap-3">

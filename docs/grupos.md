@@ -127,7 +127,7 @@ O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupN
 
 ## Mesa e painel do mestre
 
-O que existe fora do combate. Na página do grupo, fica na aba **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e no alto da aba **Mesa** para os jogadores, só quando há algo.
+O que existe fora do combate. Na página do grupo, fica na aba **Painel** para o mestre ([`MasterPanel.tsx`](../src/routes/groups/MasterPanel.tsx)) e no alto da aba **Mesa** para os jogadores, só quando há algo. No Painel, Testes e Relógios ficam lado a lado e "Mostrar à mesa" ocupa a linha inteira; as ferramentas da mesa (Carta X, Linhas e véus, Enquete, rolagens) ocupam a largura toda e somem quando não há nada para mostrar, para não deixar uma célula vazia na grade.
 
 - **Roteiro da sessão** (só mestre): as cenas do grupo, com o que preparar e mostrar em cada uma (veja [Frontend](frontend.md#roteiro-da-sessão)).
 - **Personagens lado a lado** (só mestre): PV, PM, PI, Defesas, Iniciativa, atributos atuais, condições, afinidades, Pontos de Fabula e, ao abrir, Traços e Laços. Usa as fichas completas que o mestre já recebe e `derivePlayer`; não há rota própria.
