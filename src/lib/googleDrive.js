@@ -2,9 +2,8 @@
 //
 // - Usa o login do Google só para dar permissão ao Drive (escopo drive.file:
 //   o app só enxerga os arquivos que ele mesmo criou, nada mais do Drive).
-// - Guarda dois arquivos na raiz do Drive, marcados com appProperties para serem
-//   encontrados em qualquer aparelho: o backup (.sqlite) e as mesmas fichas no
-//   formato do Fultimator (.zip), para jogar se o Aniquimator sair do ar.
+// - Guarda o backup (.sqlite) na raiz do Drive, marcado com appProperties para ser
+//   encontrado em qualquer aparelho.
 // - Não passa pelo nosso servidor e não usa armazenamento pago.
 
 import { buildBackup } from "@local-db/backup";
@@ -14,7 +13,6 @@ export const DRIVE_AVAILABLE = !!DRIVE_CLIENT_ID;
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 const BACKUP = { mark: "backup", name: "Aniquimator - backup.sqlite", mimeType: "application/x-sqlite3", description: "Backup das fichas do Aniquimator" };
-const PLAN_B = { mark: "fultimator", name: "Aniquimator - para o Fultimator.zip", mimeType: "application/zip", description: "Fichas do Aniquimator no formato do Fultimator. Leia o LEIA-ME.txt" };
 const LS = {
   connected: "aniquimator.drive.connected",
   auto: "aniquimator.drive.auto",
@@ -185,25 +183,13 @@ async function upload(kind, bytes) {
   return res.json();
 }
 
-/**
- * Envia o backup atual e a cópia para o Fultimator. A cópia é um extra: se ela
- * falhar, o backup continua valendo e `planB` volta falso. `made` evita montar de novo.
- */
+/** Envia o backup atual. `made` evita montar de novo. */
 export async function saveToDrive(made) {
-  const { bytes, count, docs } = made || (await buildBackup());
+  const { bytes, count } = made || (await buildBackup());
   const file = await upload(BACKUP, bytes);
-  let planB = false;
-  try {
-    const { buildFultimatorZip } = await import("./fultimator");
-    const zip = await buildFultimatorZip(docs);
-    if (zip.players || zip.npcs) await upload(PLAN_B, zip.bytes);
-    planB = true;
-  } catch {
-    /* tenta de novo no próximo backup */
-  }
-  const last = { at: file.modifiedTime || new Date().toISOString(), size: Number(file.size) || bytes.length, count, planB };
+  const last = { at: file.modifiedTime || new Date().toISOString(), size: Number(file.size) || bytes.length, count };
   write(LS.last, JSON.stringify(last));
-  lastSignature = planB ? signature(bytes) : null;
+  lastSignature = signature(bytes);
   emit();
   return last;
 }

@@ -74,7 +74,6 @@ export default function DriveBackupDialog({ open, onOpenChange }: { open: boolea
     run("save", async () => {
       const last = await saveToDrive();
       toast.success(`Backup salvo no Drive${last.count != null ? ` (${last.count} ficha(s))` : ""}`);
-      if (!last.planB) toast("O backup foi salvo, mas a cópia para o Fultimator não. Ela é enviada no próximo.");
       setRemote(await getRemoteBackup());
     });
 
@@ -153,9 +152,6 @@ export default function DriveBackupDialog({ open, onOpenChange }: { open: boolea
                   : remote
                     ? `Último: ${when(remote.modifiedTime)} · ${kb(remote.size)}`
                     : "Nenhum backup ainda."}
-              </p>
-              <p className="mb-0 mt-1.5 text-xs text-muted-foreground">
-                Vai junto o arquivo <b>Aniquimator - para o Fultimator.zip</b>, com as fichas prontas para importar lá se o Aniquimator sair do ar.
               </p>
             </div>
 

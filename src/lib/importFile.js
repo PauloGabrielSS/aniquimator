@@ -5,7 +5,7 @@ import { firestore } from "@/firebase";
 import { getCurrentUser } from "@local-db/auth";
 import { validateCharacter, validateNpc } from "@/utility/validateJson";
 
-/** Extensões aceitas: .aniq (do app) e .json (do site e do Fultimator). */
+/** Extensões aceitas: .aniq (do app) e .json (do site). */
 export const SHEET_FILE = /\.(aniq|json)$/i;
 
 /** Nome do arquivo exportado: no app, .aniq (abre com dois cliques); no navegador, .json. */

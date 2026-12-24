@@ -82,15 +82,6 @@ export async function buildBackup() {
   return { bytes, count: null, docs: await sqliteToDocs(bytes) };
 }
 
-/** Baixa um .zip com as fichas no formato do Fultimator. Sem ficha, não baixa nada. */
-export async function exportFultimator() {
-  const { docs } = await buildBackup();
-  const { buildFultimatorZip } = await import("@/lib/fultimator");
-  const zip = await buildFultimatorZip(docs);
-  if (zip.players || zip.npcs) downloadBytes(zip.bytes, `aniquimator-para-fultimator-${new Date().toISOString().slice(0, 10)}.zip`, "application/zip");
-  return zip;
-}
-
 export async function exportBackup() {
   const { bytes, count } = await buildBackup();
   downloadBytes(bytes, backupName());

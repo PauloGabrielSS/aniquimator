@@ -7,7 +7,6 @@ import {
   UserPen,
   LogOut,
   LogIn,
-  FileArchive,
   HardDrive,
   MonitorDown,
   Settings2,
@@ -17,7 +16,6 @@ import {
 import SettingsDialog from "./SettingsDialog";
 import ConnectedAccountsDialog from "./ConnectedAccountsDialog";
 import DriveBackupDialog from "./DriveBackupDialog";
-import FultimatorDialog from "./FultimatorDialog";
 import ProfileDialog from "./ProfileDialog";
 import { syncProfile } from "@local-db/profile";
 import { startPresence } from "@local-db/presence";
@@ -67,7 +65,6 @@ export default function AccountMenu() {
   const [driveOpen, setDriveOpen] = React.useState(false);
   const [prefsOpen, setPrefsOpen] = React.useState(false);
   const [accountsOpen, setAccountsOpen] = React.useState(false);
-  const [planBOpen, setPlanBOpen] = React.useState(false);
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
     try {
@@ -180,9 +177,6 @@ export default function AccountMenu() {
                   <Upload /> Restaurar backup
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onSelect={() => setPlanBOpen(true)}>
-                <FileArchive /> Baixar para o Fultimator
-              </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuItem onSelect={() => setPrefsOpen(true)}>
@@ -228,7 +222,6 @@ export default function AccountMenu() {
           }}
         />
       )}
-      <FultimatorDialog open={planBOpen} onOpenChange={setPlanBOpen} />
       <DriveBackupDialog open={driveOpen} onOpenChange={setDriveOpen} />
       {CLOUD && <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} user={user} onOpenAccounts={() => (setProfileOpen(false), setAccountsOpen(true))} />}
     </>
