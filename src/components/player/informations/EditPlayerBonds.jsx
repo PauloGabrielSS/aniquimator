@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "./EditPlayerBasics";
+import ImagePicker from "../../shell/ImagePicker";
 
 const MAX_BONDS = 6;
 
@@ -193,6 +194,34 @@ export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
                     />
                   ))}
                 </div>
+                {/* O mesmo do painel do Laço na ficha: descrição rápida (até 400) e imagem. */}
+                {isEditMode ? (
+                  <div className="grid gap-3">
+                    <label className="block min-w-0">
+                      <span className="mb-1 flex justify-between text-xs font-semibold text-muted-foreground">
+                        Descrição rápida <span className="font-normal tabular-nums">{(bond.note || "").length}/400</span>
+                      </span>
+                      <textarea
+                        value={bond.note || ""}
+                        onChange={(e) => updateBond(index, { note: e.target.value.slice(0, 400) })}
+                        rows={3}
+                        placeholder="Quem é, como vocês se conheceram, o que pesa nesse laço…"
+                        className="w-full resize-y rounded-lg border bg-background px-3 py-2 font-sans text-sm outline-none focus:border-primary"
+                      />
+                    </label>
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-xs font-semibold text-muted-foreground">Imagem</span>
+                      <ImagePicker preset="bond" compact value={bond.image || ""} onChange={(v) => updateBond(index, { image: v || "" })} />
+                    </div>
+                  </div>
+                ) : (
+                  (bond.note || bond.image) && (
+                    <div className="flex items-start gap-3">
+                      {bond.image && <img src={bond.image} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+                      {bond.note && <p className="m-0 whitespace-pre-wrap text-sm text-foreground/90">{bond.note}</p>}
+                    </div>
+                  )
+                )}
               </motion.div>
             ))}
           </AnimatePresence>

@@ -30,7 +30,7 @@ const LOW = {
  * pontos especiais de classe, um por ponto (até 6).
  */
 /** `barOnly`: só a barra (com rastro, brilho, aviso de recurso baixo e o +/− da mudança), para o card Controles. */
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, barOnly = false, flySlot, particle: Particle }) {
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, barOnly = false, flySlot, onScrub, particle: Particle }) {
   const reduce = useReducedMotion();
   const ratio = max > 0 ? value / max : 1;
   const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
@@ -38,6 +38,11 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
   const pct = (v) => (max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0);
 
   const prev = useRef(value);
+  // Arrastar na barra (só com `onScrub`, no card Controles): o valor segue o dedo 1:1.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const drag = useRef(null); // { id, x0, start, active, rect }
+  const [scrubbing, setScrubbing] = useState(false);
   const [deltas, setDeltas] = useState([]);
   const [bits, setBits] = useState([]);
   const [pulse, setPulse] = useState(null); // "up" | "down"
@@ -57,6 +62,13 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     if (from === value) {
       fill.set(pct(value));
       ghost.set(pct(value));
+      return;
+    }
+    // Durante o arraste a barra acompanha direto, sem rastro nem −1 a cada passo.
+    if (drag.current?.active) {
+      fill.set(pct(value));
+      ghost.set(pct(value));
+      shown.set(value);
       return;
     }
     const diff = value - from;
@@ -138,15 +150,16 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
   const bar = (h) => (
     <div className="relative" data-fly-slot={flySlot} data-fly={flySlot ? kind : undefined}>
     <motion.div
+      data-track
       className={cn("relative overflow-hidden rounded-full bg-muted", h, low && low.bar)}
       style={{ "--bar-color": color }}
       animate={pulse && !reduce ? { scale: pulse === "down" ? [1, 1.02, 1] : [1, 1.015, 1] } : { scale: 1 }}
       transition={{ duration: 0.35 }}
-      role="progressbar"
-      aria-label={low ? `${label} (${lowState === "empty" ? low.empty : low.low})` : label}
-      aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
+      role={onScrub ? undefined : "progressbar"}
+      aria-label={onScrub ? undefined : low ? `${label} (${lowState === "empty" ? low.empty : low.low})` : label}
+      aria-valuemin={onScrub ? undefined : 0}
+      aria-valuemax={onScrub ? undefined : max}
+      aria-valuenow={onScrub ? undefined : value}
     >
       <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ width: ghostW, background: trail }} />
       <motion.div data-fill className="absolute inset-y-0 left-0 rounded-full" style={{ width: fillW, background: color }} />
@@ -164,13 +177,84 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
         )}
       </AnimatePresence>
     </motion.div>
+    {/* Ponto de crise: metade dos PV. Fica vermelho quando já se está nele ou abaixo. */}
+    {kind === "hp" && max > 1 && (
+      <span aria-hidden="true" title={`Crise: ${Math.floor(max / 2)} PV ou menos`} className={cn("pointer-events-none absolute -inset-y-0.5 left-1/2 w-0.5 -translate-x-1/2 rounded-full", value <= max / 2 ? "bg-rose-500" : "bg-foreground/35")} />
+    )}
+    {onScrub && (
+      <motion.span
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute top-1/2 z-10 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-background shadow-sm transition-opacity", scrubbing ? "opacity-100" : "opacity-0 group-hover/scrub:opacity-100 group-focus-visible/scrub:opacity-100")}
+        style={{ left: fillW, borderColor: color }}
+      >
+        {scrubbing && <span className="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-md bg-foreground px-1.5 text-[11px] font-semibold leading-5 tabular-nums text-background">{value}</span>}
+      </motion.span>
+    )}
     {particles}
     </div>
   );
 
+  const showDelta = (diff) => {
+    if (!diff) return;
+    const id = Date.now() + Math.random();
+    setDeltas((d) => [...d.slice(-2), { id, diff }]);
+    window.setTimeout(() => setDeltas((d) => d.filter((x) => x.id !== id)), 1100);
+    setPulse(diff < 0 ? "down" : "up");
+    window.setTimeout(() => setPulse(null), 600);
+  };
+  const valueAt = (clientX, rect) => Math.round(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * max);
+  // Só começa a arrastar depois de 6 px na horizontal: um toque sem querer não muda nada,
+  // e o gesto vertical continua rolando a página (touch-action: pan-y).
+  const scrub = onScrub && max > 0 ? {
+    role: "slider",
+    tabIndex: 0,
+    "aria-label": `${label}: arraste a barra ou use as setas`,
+    "aria-valuemin": 0,
+    "aria-valuemax": max,
+    "aria-valuenow": value,
+    style: { touchAction: "pan-y" },
+    onPointerDown: (e) => {
+      if (e.button) return;
+      const track = e.currentTarget.querySelector("[data-track]");
+      if (!track) return;
+      drag.current = { id: e.pointerId, x0: e.clientX, start: valueRef.current, active: false, rect: track.getBoundingClientRect() };
+    },
+    onPointerMove: (e) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.active) {
+        if (Math.abs(e.clientX - d.x0) < 6) return;
+        d.active = true;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        setScrubbing(true);
+      }
+      const v = valueAt(e.clientX, d.rect);
+      if (v !== valueRef.current) onScrub(v);
+    },
+    onPointerUp: (e) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      drag.current = null;
+      if (!d.active) return;
+      setScrubbing(false);
+      showDelta(valueRef.current - d.start);
+    },
+    onPointerCancel: () => {
+      if (drag.current?.active) setScrubbing(false);
+      drag.current = null;
+    },
+    onKeyDown: (e) => {
+      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
+      const to = e.key === "Home" ? 0 : e.key === "End" ? max : step != null ? Math.max(0, Math.min(max, value + step)) : null;
+      if (to == null) return;
+      e.preventDefault();
+      if (to !== value) onScrub(to);
+    },
+  } : {};
+
   if (barOnly) {
     return (
-      <div className={cn("relative", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined}>
+      <div className={cn("relative", onScrub && "group/scrub -my-1.5 cursor-ew-resize rounded-full py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined} {...scrub}>
         {bar("h-2")}
         <span className="pointer-events-none absolute -top-0.5 right-0 h-0 text-[11px]">{deltaChip("mr-1 -translate-y-full leading-4")}</span>
       </div>

@@ -28,7 +28,7 @@ export function startBarFlight(toSlot) {
   const html = document.documentElement;
   html.dataset.barFlight = toSlot;
   const clones = src.map((el, i) => {
-    const track = el.querySelector("[role=progressbar]") || el;
+    const track = el.querySelector("[data-track]") || el;
     const fill = track.querySelector("[data-fill]");
     const r = rects[i];
     const c = document.createElement("div");
