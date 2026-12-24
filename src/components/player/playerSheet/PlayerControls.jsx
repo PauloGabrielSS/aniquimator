@@ -166,7 +166,7 @@ export default function PlayerControls({ player, setPlayer }) {
                 </div>
               </div>
               {/* Barra de ponta a ponta, com os mesmos efeitos da aba Personagem (rastro, brilho, aviso de baixo). */}
-              <AnimatedStatBar barOnly kind={s.key} label={s.label} value={st.current} max={st.max} color={s.color} trail={`color-mix(in oklab, ${s.color} 35%, transparent)`} className="lg:col-span-2" />
+              <AnimatedStatBar barOnly flySlot="controls" kind={s.key} label={s.label} value={st.current} max={st.max} color={s.color} trail={`color-mix(in oklab, ${s.color} 35%, transparent)`} className="lg:col-span-2" />
             </div>
           );
         })}

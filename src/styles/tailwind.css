@@ -169,6 +169,11 @@
   }
 }
 
+/* PV, PM e PI voando entre o topo e os Controles na troca de modo (lib/barFlight.js):
+   as barras de destino esperam escondidas até as cópias pousarem. */
+html[data-bar-flight="controls"] [data-fly-slot="controls"],
+html[data-bar-flight="hero"] [data-fly-slot="hero"] { opacity: 0; }
+
 /* ---------- Tipografia: espaçamento por tamanho ----------
  * Título grande pede letras mais juntas e entrelinha curta; texto corrido fica
  * como está. Fica na camada base: uma classe tracking-* do componente sempre vence. */

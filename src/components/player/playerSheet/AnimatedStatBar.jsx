@@ -30,7 +30,7 @@ const LOW = {
  * pontos especiais de classe, um por ponto (até 6).
  */
 /** `barOnly`: só a barra (com rastro, brilho, aviso de recurso baixo e o +/− da mudança), para o card Controles. */
-export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, barOnly = false, particle: Particle }) {
+export default function AnimatedStatBar({ label, value, max, color, trail, icon: Icon, className, kind, compact = false, barOnly = false, flySlot, particle: Particle }) {
   const reduce = useReducedMotion();
   const ratio = max > 0 ? value / max : 1;
   const lowState = kind && LOW[kind] && max > 0 ? (value <= 0 ? "empty" : ratio <= 0.25 ? "low" : null) : null;
@@ -134,8 +134,9 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
       </AnimatePresence>
     </span>
   ) : null;
+  // `flySlot`: marca a barra para a troca de modo (lib/barFlight.js) levar PV/PM/PI de um lugar a outro.
   const bar = (h) => (
-    <div className="relative">
+    <div className="relative" data-fly-slot={flySlot} data-fly={flySlot ? kind : undefined}>
     <motion.div
       className={cn("relative overflow-hidden rounded-full bg-muted", h, low && low.bar)}
       style={{ "--bar-color": color }}
@@ -148,7 +149,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
       aria-valuenow={value}
     >
       <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ width: ghostW, background: trail }} />
-      <motion.div className="absolute inset-y-0 left-0 rounded-full" style={{ width: fillW, background: color }} />
+      <motion.div data-fill className="absolute inset-y-0 left-0 rounded-full" style={{ width: fillW, background: color }} />
       <AnimatePresence>
         {pulse === "up" && !reduce && (
           <motion.div

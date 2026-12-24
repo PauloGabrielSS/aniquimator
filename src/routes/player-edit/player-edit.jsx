@@ -66,6 +66,7 @@ import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEqu
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
+import { startBarFlight } from "@/lib/barFlight";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
@@ -231,6 +232,8 @@ export default function PlayerEdit() {
     const start = modeToggleEnd ? Math.max(0, modeToggleEnd.getBoundingClientRect().top + window.scrollY - barEnd - 56) : 0;
     // Quem ainda está acima das cartas fica onde está.
     scrollAfterSwap.current = fromStart ? start : window.scrollY < start ? null : modeScroll.current[next] ?? start;
+    // No Combate enxuto, PV/PM/PI saem do topo e pousam nos Controles (e voltam).
+    if (canEdit && !hideStats && !battleLayout.hidden.has("controls")) startBarFlight(next ? "controls" : "hero");
     setBattleMode(next);
   };
   const onModeSwapped = () => {

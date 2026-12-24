@@ -376,7 +376,8 @@ export function selfStatusItems(list) {
   });
 }
 
-export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid }) {
+/** `inline`: sem o título "Status", para caber na linha dos selos do topo (Combate enxuto). */
+export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid, inline = false }) {
   const [openKey, setOpenKey] = useState(null);
   const boosts = activeBoosts(statuses);
   const arcanum = arcanumStatusItem(player);
@@ -399,10 +400,10 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
     ...affinities,
   ];
   return (
-    <div className="mt-auto flex flex-col gap-1.5 pt-1">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</span>
+    <div className={inline ? "contents" : "mt-auto flex flex-col gap-1.5 pt-1"}>
+      {!inline && <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</span>}
       {items.length ? (
-        <div className="flex flex-wrap gap-1.5">
+        <div className={cn("flex flex-wrap", inline ? "gap-1" : "gap-1.5")}>
           {items.map((it) => {
             const Icon = it.icon || STATUS_ICON.effect;
             return (
@@ -413,7 +414,8 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
                   aria-haspopup="dialog"
                   aria-label={it.hint ? `${it.label}: ${it.hint}` : it.label}
                   className={cn(
-                    "grid size-7 cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
+                    "grid cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
+                    inline ? "size-[22px] [&_svg]:size-3" : "size-7",
                     it.cls
                   )}
                   style={it.style}
@@ -424,7 +426,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
             );
           })}
         </div>
-      ) : (
+      ) : inline ? null : (
         <span className="text-xs text-muted-foreground/70">Nenhum efeito ativo.</span>
       )}
       <StatusDialog items={items} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={setPlayer} uid={uid} />
@@ -666,7 +668,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 15%, color-mix(in oklab, var(--card) 70%, transparent) 50%, var(--card) 78%)" }} />
         </div>
       )}
-      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5 lg:grid-cols-[200px_minmax(0,1fr)_280px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
+      {/* No Combate de quem edita (`lean`), a coluna da direita encolhe até sumir e o meio se estende;
+          a mudança das colunas é animada (transition de grid-template-columns). */}
+      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-[grid-template-columns,padding] duration-300 ease-[var(--aq-spring)] motion-reduce:transition-none sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5", lean ? "lg:grid-cols-[200px_minmax(0,1fr)_0px] lg:pr-1" : "lg:grid-cols-[200px_minmax(0,1fr)_280px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">
         <div className="relative">
@@ -717,7 +721,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               <h2 data-hero-name={player.id} className="w-fit max-w-full break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
               {nameExtra && <div className="mt-1 flex flex-wrap gap-1.5">{nameExtra}</div>}
               {/* Emoção primeiro, na mesma linha de idade, altura e peso. */}
-              {((isEditMode && setPlayer) || physicalParts(info).length > 0) && (
+              {((isEditMode && setPlayer) || physicalParts(info).length > 0 || lean) && (
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} />}
                   {physicalParts(info).map((part) => (
@@ -725,6 +729,25 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                       {part}
                     </span>
                   ))}
+                  {/* Opção A: no Combate enxuto, o status vem para esta linha. */}
+                  <AnimatePresence initial={false}>
+                    {lean && (
+                      <motion.span key="status" className="ml-1 inline-flex" initial={{ opacity: 0, scale: 0.85, x: 12 }} animate={{ opacity: 1, scale: 1, x: 0 }} exit={{ opacity: 0, scale: 0.85, x: 12 }} transition={{ type: "spring", bounce: 0, duration: 0.35, delay: 0.12 }}>
+                      <StatusStrip
+                        inline
+                        active={active}
+                        statuses={statuses}
+                        effects={effects}
+                        crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
+                        affinities={affinityStatusItems(player)}
+                        selfItems={selfStatusItems(selfStatusList(player, t))}
+                        player={player}
+                        setPlayer={isEditMode ? setPlayer : undefined}
+                        uid={uid}
+                      />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </div>
               )}
             </div>
@@ -761,7 +784,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
 
         {/* ---------- Barras (lado direito) ---------- */}
-        <div className="col-span-2 flex flex-col gap-3 lg:col-span-1 lg:border-l lg:pl-5">
+        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : "lg:border-l lg:pl-5")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
           {hideStats ? (
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
               <EyeOff className="size-5" />
@@ -770,13 +793,13 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           ) : lean ? null : (
           <>
           <ResourceCard kind="hp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" />
+            <AnimatedStatBar flySlot="hero" kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" />
           </ResourceCard>
           <ResourceCard kind="mp" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="var(--aq-mp, #0284c7)" trail="color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" />
+            <AnimatedStatBar flySlot="hero" kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="var(--aq-mp, #0284c7)" trail="color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" />
           </ResourceCard>
           <ResourceCard kind="ip" side="left" player={player} setPlayer={setPlayer} can={isEditMode} className="w-full transition-colors hover:bg-muted/50">
-            <AnimatedStatBar kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="var(--aq-ip, #059669)" trail="color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" />
+            <AnimatedStatBar flySlot="hero" kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="var(--aq-ip, #059669)" trail="color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" />
           </ResourceCard>
           {counters.map((c) => {
             const CIcon = counterIcon(player, c.key);
@@ -830,7 +853,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
           </>
           )}
-          <StatusStrip
+          {!lean && <StatusStrip
             active={active}
             statuses={statuses}
             effects={effects}
@@ -840,7 +863,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             player={player}
             setPlayer={isEditMode ? setPlayer : undefined}
             uid={uid}
-          />
+          />}
         </div>
       </div>
 
