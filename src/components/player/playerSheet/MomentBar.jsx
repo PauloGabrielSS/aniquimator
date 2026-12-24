@@ -37,17 +37,18 @@ const MomentBar = forwardRef(function MomentBar({ player, setPlayer, effects = [
   const table = (groups || []).find((g) => (player.groups || []).includes(g.id) && groupAllows(g, "groupChecks"));
   const { t } = useTranslate();
   const run = async (kind) => {
-    // O turno passa o tempo todo: vai direto, com Desfazer. O resto pede confirmação.
-    if (kind !== "turn") {
+    // Efeitos que o grupo pôs nesta ficha: os do turno dependem de quem aplicou.
+    const over = kind === "turn" || simulation ? [] : effects.filter((e) => endsAt(e.duration, kind));
+    // Tudo na ficha tem Desfazer, então vai direto. Só pergunta antes quando vai
+    // encerrar efeitos da mesa, que o Desfazer não traz de volta.
+    if (over.length) {
       const [icon, title, text, confirm] = ASK[kind];
-      const people = [{ id: player.id, sections: momentDetails(player, kind, { t, effects: simulation ? [] : effects }) }];
-      if (!(await askMoment({ icon, title, text, confirm, people }))) return;
+      const people = [{ id: player.id, sections: momentDetails(player, kind, { t, effects }) }];
+      if (!(await askMoment({ icon, title, text: `${text} Os efeitos da mesa que acabam aqui não voltam com Desfazer.`, confirm, people }))) return;
     }
     const after = applyMoment(player, kind);
     const parts = momentSummary(player, after);
     setPlayer((p) => applyMoment(p, kind));
-    // Efeitos que o grupo pôs nesta ficha: os do turno dependem de quem aplicou.
-    const over = kind === "turn" || simulation ? [] : effects.filter((e) => endsAt(e.duration, kind));
     const names = [];
     for (const e of over) {
       try {

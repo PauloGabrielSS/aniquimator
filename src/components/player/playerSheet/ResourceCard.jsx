@@ -8,10 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { derivePlayer } from "../../../libs/playerDerived";
-import { applyMoment } from "../../../libs/moments";
-import { momentDetails } from "../../../libs/momentDetails";
-import { askMoment } from "@/components/shell/MomentAsk";
-import { useTranslate } from "../../../translation/translate";
+import { applyMoment, undoMoment } from "../../../libs/moments";
 import { Stepper } from "../../npc/forms/NpcBasicsForm";
 import NumberField from "./NumberField";
 import PotionShop from "./PotionShop";
@@ -107,18 +104,17 @@ export default function ResourceCard({ kind, player, setPlayer, can, className, 
   const d = derivePlayer(player);
   const pct = max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
   const set = (v) => setPlayer((p) => ({ ...p, stats: { ...p.stats, [kind]: { ...p.stats[kind], current: Math.max(0, Math.min(p.stats[kind].max, v)) } } }));
-  const { t } = useTranslate();
-  const rest = async (tent) => {
-    const after = applyMoment(player, "rest");
-    if (tent) after.stats = { ...after.stats, ip: { ...after.stats.ip, current: after.stats.ip.current - TENT } };
-    const ok = await askMoment({ icon: "rest", title: tent ? "Montar a barraca e descansar?" : "Descansar?", text: `${tent ? `Gasta ${TENT} PI. ` : ""}PV e PM ficam cheios, as condições acabam e a cena é encerrada.`, confirm: "Descansar", people: [{ id: player.id, sections: momentDetails(player, "rest", { t, after }) }] });
-    if (!ok) return;
+  // Vai direto, com Desfazer no aviso (o descanso só mexe nesta ficha).
+  const rest = (tent) => {
+    if (tent && (player.stats?.ip?.current || 0) < TENT) return;
+    const before = player;
     setPlayer((p) => {
       if (tent && p.stats.ip.current < TENT) return p;
       const n = applyMoment(p, "rest");
       return tent ? { ...n, stats: { ...n.stats, ip: { ...n.stats.ip, current: n.stats.ip.current - TENT } } } : n;
     });
-    toast.success(`${tent ? `Barraca montada (−${TENT} PI): ` : ""}PV e PM cheios, condições curadas e cena encerrada.${tent ? " Ela vale para o grupo todo: cada um descansa na própria ficha." : ""}`);
+    setOpen(false);
+    toast(`${tent ? `Barraca montada (−${TENT} PI): ` : "Descansou: "}PV e PM cheios, condições curadas e cena encerrada.${tent ? " Ela vale para o grupo todo: cada um descansa na própria ficha." : ""}`, "success", 9000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoMoment(p, before)) } });
   };
   const state =
     kind === "hp" ? (current <= 0 ? "Sem PV: renda-se ou se sacrifique" : d.crisis ? "Em crise" : `Crise com ${d.crisisValue} PV ou menos`)

@@ -333,8 +333,8 @@ export default function CharacterCard({
 function TiltPortrait({ src, alt, children }: { src: string; alt: string; children?: React.ReactNode }) {
   const x = useMotionValue(0.5);
   const y = useMotionValue(0.5);
-  const sx = useSpring(x, { stiffness: 220, damping: 22 });
-  const sy = useSpring(y, { stiffness: 220, damping: 22 });
+  const sx = useSpring(x, { stiffness: 220, damping: 28 });
+  const sy = useSpring(y, { stiffness: 220, damping: 28 });
   const rotateY = useTransform(sx, [0, 1], [-10, 10]);
   const rotateX = useTransform(sy, [0, 1], [8, -8]);
   const glareX = useTransform(sx, (v) => `${v * 100}%`);

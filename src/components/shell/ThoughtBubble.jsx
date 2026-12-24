@@ -27,7 +27,7 @@ export function ThoughtBubble({ mood, size = "sm", className }) {
       title={m.label || undefined}
       initial={reduce ? false : { opacity: 0, scale: 0.6, y: 4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 420, damping: 22 }}
+      transition={{ type: "spring", stiffness: 420, damping: 41 }}
       data-slot="thought-bubble"
       className={cn("pointer-events-auto absolute z-20 select-none", tiny ? "-right-3 -top-3" : "bottom-[calc(100%-4px)] left-[55%]", className)}
     >

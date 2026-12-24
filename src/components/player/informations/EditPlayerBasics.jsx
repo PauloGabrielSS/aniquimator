@@ -168,7 +168,7 @@ function LevelHero({ player, level, exp, isEditMode, onChange, canLevelUp, onLev
                 initial={{ y: 14, opacity: 0, scale: 0.8 }}
                 animate={{ y: 0, opacity: 1, scale: 1 }}
                 exit={{ y: -14, opacity: 0, scale: 0.8 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                transition={{ type: "spring", stiffness: 420, damping: 41 }}
                 className="mt-1 text-6xl font-bold tabular-nums tracking-tight text-foreground"
               >
                 {level}
@@ -225,7 +225,7 @@ function LevelBurst({ level }) {
         ))}
       <span className="aq-crit absolute inset-2 rounded-full border-2 border-amber-500/70" />
       <motion.span className="absolute text-4xl font-black tabular-nums text-muted-foreground" initial={{ opacity: full ? 1 : 0, y: 0 }} animate={{ opacity: 0, y: -26 }} transition={{ duration: 0.35, delay: 0.35 }}>{level - 1}</motion.span>
-      <motion.span className="absolute text-5xl font-black tabular-nums text-amber-700 dark:text-amber-200" initial={{ opacity: 0, y: 26, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 13, delay: full ? 0.5 : 0 }}>{level}</motion.span>
+      <motion.span className="absolute text-5xl font-black tabular-nums text-amber-700 dark:text-amber-200" initial={{ opacity: 0, y: 26, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 29, delay: full ? 0.5 : 0 }}>{level}</motion.span>
     </div>
   );
 }

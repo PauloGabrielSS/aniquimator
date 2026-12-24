@@ -14,10 +14,8 @@ import FabulaCard from "./FabulaCard";
 import ResourceCard from "./ResourceCard";
 import AnimatedStatBar from "./AnimatedStatBar";
 import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
-import { applyMoment } from "../../../libs/moments";
-import { useTranslate } from "../../../translation/translate";
-import { momentDetails } from "../../../libs/momentDetails";
-import { askMoment } from "@/components/shell/MomentAsk";
+import { applyMoment, undoMoment } from "../../../libs/moments";
+import { toast } from "@/components/shell/toast";
 import { playSfx } from "@/lib/sfx";
 import { askFabula } from "@/components/shell/ConfirmHost";
 
@@ -74,9 +72,11 @@ export default function PlayerControls({ player, setPlayer }) {
       },
     }));
 
-  const { t } = useTranslate();
-  const rest = async () => {
-    if (await askMoment({ icon: "rest", title: "Descansar?", text: "PV e PM ficam cheios, as condições acabam e a cena é encerrada. Os PI não voltam.", confirm: "Descansar", people: [{ id: player.id, sections: momentDetails(player, "rest", { t }) }] })) setPlayer((p) => applyMoment(p, "rest"));
+  // Vai direto, com Desfazer no aviso (o descanso só mexe nesta ficha).
+  const rest = () => {
+    const before = player;
+    setPlayer((p) => applyMoment(p, "rest"));
+    toast("Descansou: PV e PM cheios, condições curadas e cena encerrada.", "success", 8000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoMoment(p, before)) } });
   };
 
 

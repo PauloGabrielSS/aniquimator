@@ -332,7 +332,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                   type="button"
                   initial={{ opacity: 0, y: 8, rotate: -6 }}
                   animate={{ opacity: dim ? 0.45 : 1, y: 0, rotate: 0 }}
-                  transition={{ delay: i * 0.08, type: "spring", stiffness: 260, damping: 20 }}
+                  transition={{ delay: i * 0.08, type: "spring", stiffness: 260, damping: 32 }}
                   onClick={() => choose(i)}
                   disabled={result.chosen != null}
                   className={cn(

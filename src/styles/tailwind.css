@@ -171,10 +171,16 @@
 
 /* ---------- Tipografia: espaçamento por tamanho ----------
  * Título grande pede letras mais juntas e entrelinha curta; texto corrido fica
- * como está. :where() não pesa: uma classe do componente sempre vence. */
+ * como está. Fica na camada base: uma classe tracking-* do componente sempre vence. */
+@layer base {
 :where(.tw) :where(h1) { letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
 :where(.tw) :where(h2) { letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
 :where(.tw) :where(h3) { letter-spacing: -0.01em; }
+/* Números e textos grandes fora de títulos também juntam um pouco; texto miúdo (≤ 12 px)
+   abre um tico para ler melhor. Classes tracking-* do componente continuam vencendo. */
+:where(.tw) :where(.text-2xl, .text-3xl, .text-4xl, .text-5xl) { letter-spacing: -0.02em; }
+:where(.tw) :where(.text-xs, .text-\[11px\], .text-\[10px\], .text-\[9px\]) { letter-spacing: 0.01em; }
+}
 
 /*
  * Cards antigos das classes (Feitiços, Arcanos, Engenhocas, Veículo…):
@@ -806,8 +812,9 @@ html.aq-picking *, html.aq-picking *::before, html.aq-picking *::after { transit
 }
 
 /* Balão de pensamento da emoção (components/shell/ThoughtBubble): flutua de leve, e as bolinhas piscam. */
-.aq-bubble { animation: aq-bubble-float 3.4s ease-in-out infinite; }
-.aq-bubble-dot { animation: aq-bubble-dot 2.4s ease-in-out infinite; }
+/* Flutua uma vez ao aparecer e para: um balanço lento sem fim (perto de 1 ciclo a cada 5 s) cansa a vista. */
+.aq-bubble { animation: aq-bubble-float 1.6s ease-in-out 1; }
+.aq-bubble-dot { animation: aq-bubble-dot 1.2s ease-in-out 2; }
 @keyframes aq-bubble-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @keyframes aq-bubble-dot { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .aq-bubble, .aq-bubble-dot { animation: none; } }

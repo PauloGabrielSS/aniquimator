@@ -142,7 +142,7 @@ export function Toaster() {
               custom={swipe}
               variants={{ out: (c: { id: string; dir: number } | null) => (c?.id === t.id ? { opacity: 0, x: c.dir * 280, transition: { duration: 0.18, ease: "easeOut" } } : { opacity: 0, y: 16, scale: 0.96, transition: { duration: 0.12 } }) }}
               exit="out"
-              transition={{ type: "spring", stiffness: 840, damping: 46 }}
+              transition={{ type: "spring", stiffness: 840, damping: 58 }}
               // Arrastar para o lado dispensa.
               drag="x"
               dragSnapToOrigin

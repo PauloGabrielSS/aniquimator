@@ -75,7 +75,7 @@ export function Swatch({
           layoutId={`swatch-ring-${size}`}
           layoutDependency={selected}
           className="absolute -inset-[3px] rounded-full border-2 border-foreground/70"
-          transition={{ type: "spring", stiffness: 1000, damping: 50 }}
+          transition={{ type: "spring", stiffness: 1000, damping: 63 }}
         />
       )}
       {selected && <Check className="size-4 text-white drop-shadow" strokeWidth={3} />}
@@ -337,7 +337,7 @@ export function CustomSwatch({ selected, color, onSelect, size = 36 }: { selecte
           layoutId={`swatch-ring-${size}`}
           layoutDependency={selected}
           className="absolute -inset-[3px] rounded-full border-2 border-foreground/70"
-          transition={{ type: "spring", stiffness: 1000, damping: 50 }}
+          transition={{ type: "spring", stiffness: 1000, damping: 63 }}
         />
       )}
       {selected ? (
