@@ -156,3 +156,29 @@ A página `/download` do site busca o último Release na API do GitHub e oferece
 ## Endereço do site
 
 O app abre `https://aniquimator.onrender.com`, o mesmo endereço de `homepage` e das páginas de termos e privacidade. O README da raiz cita o Static Site `aniquimator-teste.onrender.com`. Antes de mudar o endereço do site, confira qual dos dois está em uso e atualize `SITE` em `main.cjs`.
+
+## Beta em Tauri (`desktop-tauri/`)
+
+Um segundo app para Windows, em Rust com [Tauri 2](https://v2.tauri.app/), que usa o WebView2 do próprio Windows em vez de levar um Chromium junto: o instalador fica com poucos MB. É lançado só como **beta** e convive com o app em Electron: outro nome (Aniquimator Beta), outro identificador (`com.aniquimator.beta`), outro protocolo de login (`aniquimator-beta://`) e outra pasta de preferências.
+
+| Arquivo | O que faz |
+|---|---|
+| `src-tauri/src/main.rs` | Janelas, regras de navegação, comandos chamados pelo site, login, avisos, contador, mini-janela, janelas extras e tela da mesa, atualização |
+| `src-tauri/src/bridge.js` | Cria `window.aniqDesktop` com os mesmos nomes de `desktop/src/preload.cjs`; só no endereço do site |
+| `src-tauri/src/discord.rs` | Rich Presence pelo named pipe do Discord (mesmo protocolo e formato de `discord.cjs`) |
+| `src-tauri/src/update.rs` | Procura nos Releases de `PauloGabrielSS/aniquimator-beta`, baixa, confere o SHA-256 e roda o instalador |
+| `src-tauri/capabilities/site.json` | Só `https://aniquimator.onrender.com/*` chama os comandos (`allow-<comando>`, gerados pelo `build.rs`) |
+| `dist/index.html` | Página de espera: confere se o site responde e vai para ele; sem internet, tenta de novo a cada 15 s |
+| `repositorio-beta/` | Workflow e README do repositório `aniquimator-beta` (cópia de referência) |
+
+**O que a 1.1.0 tem:** login pelo navegador, Discord (com foto, mesa e botão de pedir entrada), notificações do Windows com clique levando à tela certa, ícone piscando, contador no ícone, mini-janela por cima das outras, “Abrir em outra janela”, tela da mesa em tela cheia no outro monitor e atualização automática. **Ainda não tem:** barra de título integrada, bandeja, abrir com o Windows, atalho global, backup numa pasta, arquivos `.aniq` e fonte para o OBS. Como a ponte não tem `takeFile`, o site esconde essas opções nas configurações; o resto aparece igual ao app normal, com “· beta” ao lado da versão.
+
+**Segurança:** o site roda remoto, sem acesso ao Rust além dos comandos da lista. Cada comando confere de novo se a janela está no site. Links para fora e janelas novas abrem no navegador. As rotas e os dados que o site manda passam pelas mesmas conferências do app em Electron (`clean_route`, limites de texto, PNG pequeno no contador).
+
+**Login:** o app abre `/#/desktop-login?c=<desafio>&app=beta`; com `app=beta`, `DesktopLogin.tsx` devolve para `aniquimator-beta://login?code=…`. O resto do fluxo é o mesmo do app normal.
+
+**Atualização:** sem assinatura do atualizador do Tauri (precisaria de uma chave secreta no GitHub). O app lista os Releases do repositório do beta, pega a versão semver mais nova com `Aniquimator-Beta-Setup.exe` e `Aniquimator-Beta-Setup.exe.sha256`, baixa, confere o hash e instala ao fechar (`/S /UPDATE`) ou na hora pelo botão “Reiniciar agora” (`/P /R /UPDATE`, reabre no fim). Os Releases ficam num repositório separado para o `electron-updater` do app normal nunca ver um instalador do Tauri: com “versões de teste” ligado, ele pega o primeiro pré-lançamento da lista deste repositório.
+
+**Rodar:** `cd desktop-tauri && npm install && ANIQ_SITE=http://localhost:3000 npx tauri dev` (no Linux precisa de `libwebkit2gtk-4.1-dev`). Atenção: a capability só libera o site publicado, então a ponte não funciona com o site local sem trocar `remote.urls`. `npm test` roda os testes do Rust.
+
+**Lançar:** aumente `version` em `desktop-tauri/src-tauri/tauri.conf.json` e faça push. O `.github/workflows/desktop-beta.yml` compila, testa, monta o NSIS, instala, abre com `--smoke-test` (só passa se a ponte chamar `state_get`), confere o protocolo e passa o Defender. Em até uma hora, o `publicar.yml` do repositório `aniquimator-beta` vê a versão nova, chama esse workflow e publica o Release lá como pré-lançamento. Dá para adiantar em Actions → Publicar o beta → Run workflow. O GitHub desliga agendamentos depois de 60 dias sem commits no repositório do beta: se parar de publicar, ligue de novo em Actions.

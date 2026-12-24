@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https:" />
+<title>Aniquimator Beta</title>
+<!-- Página de espera: confere se o site responde e vai para ele. Sem internet,
+     mostra o aviso e tenta de novo a cada 15 segundos. -->
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; background: light-dark(#eff1ee, #171a19); color: light-dark(#1b1f1d, #eef2f0); }
+  main { max-width: 380px; padding: 24px; text-align: center; }
+  img { width: 72px; }
+  h1 { font-size: 21px; margin: 14px 0 6px; }
+  p { margin: 0 0 20px; opacity: 0.75; }
+  button { padding: 10px 18px; border: 0; border-radius: 10px; background: #2d6a58; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #7cc4ae; outline-offset: 2px; }
+  [hidden] { display: none; }
+  .wait { opacity: 0; animation: show 0.2s 0.6s ease-out forwards; }
+  @keyframes show { to { opacity: 0.7; } }
+</style>
+<main>
+  <img src="icon.png" alt="" />
+  <p id="wait" class="wait">Abrindo o Aniquimator…</p>
+  <div id="off" hidden>
+    <h1>Sem conexão com o Aniquimator</h1>
+    <p>Confira sua internet. O app tenta de novo sozinho a cada 15 segundos.</p>
+    <button id="retry" type="button">Tentar agora</button>
+  </div>
+</main>
+<script>
+  const site = window.__ANIQ_SITE__ || "https://aniquimator.onrender.com";
+  let timer = 0;
+  async function go() {
+    clearTimeout(timer);
+    try {
+      // no-cors: só interessa saber se o site responde (o servidor do Render pode levar alguns segundos para acordar).
+      await fetch(`${site}/desktop.json?t=${Date.now()}`, { mode: "no-cors", cache: "no-store" });
+      location.replace(`${site}/`);
+    } catch {
+      document.getElementById("wait").hidden = true;
+      document.getElementById("off").hidden = false;
+      timer = setTimeout(go, 15000);
+    }
+  }
+  document.getElementById("retry").onclick = go;
+  go();
+</script>
+</html>

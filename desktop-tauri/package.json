@@ -1,0 +1,14 @@
+{
+  "name": "aniquimator-beta",
+  "private": true,
+  "description": "Aniquimator para Windows em Tauri (beta). Ver docs/desktop.md.",
+  "scripts": {
+    "tauri": "tauri",
+    "icones": "tauri icon ../desktop/build/icon.png",
+    "build": "tauri build --bundles nsis",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

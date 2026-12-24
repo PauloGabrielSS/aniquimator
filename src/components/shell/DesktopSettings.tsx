@@ -165,7 +165,7 @@ export function DesktopSettingsBody() {
             {desktop?.takeFile && <WindowsOptions s={s} set={set} setState={setState} />}
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="min-w-40 flex-1" role="status">
-                <span className="block text-sm font-semibold">Versão {s.version}</span>
+                <span className="block text-sm font-semibold">Versão {s.version}{s.engine === "tauri" ? " · beta" : ""}</span>
                 <span className="block text-xs text-muted-foreground">{updateText}</span>
               </span>
               {u?.status === "ready" ? (

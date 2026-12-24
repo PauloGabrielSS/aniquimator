@@ -40,6 +40,9 @@ function useRelease() {
   return r;
 }
 
+/** Releases do beta em Tauri (repositório separado, para não misturar com as atualizações deste app). */
+const BETA = "https://github.com/PauloGabrielSS/aniquimator-beta/releases/latest";
+
 const PERKS: [React.ElementType, string, string][] = [
   [RefreshCw, "Sempre atualizado", "Versões novas baixam sozinhas e entram na próxima vez que você abrir."],
   [DiscordIcon, "Status no Discord", "Mostra aos amigos o que você está fazendo. Dá para desligar nas configurações."],
@@ -78,6 +81,12 @@ export default function DownloadPage() {
                 </li>
               ))}
             </ul>
+            {!desktop && (
+              <p className="m-0 border-t pt-4 text-sm text-muted-foreground">
+                <b className="text-foreground">Versão de teste:</b> um app novo, bem menor e mais leve, que instala ao lado deste e usa a mesma conta. Pode ter problemas.{" "}
+                <a href={BETA} target="_blank" rel="noreferrer" className="underline underline-offset-2">Baixar o beta no GitHub</a>
+              </p>
+            )}
           </section>
           <section className="flex flex-col gap-3 rounded-2xl border bg-card p-5 text-sm text-card-foreground">
             <h2 className="m-0 text-base font-semibold">O Windows pode mostrar um aviso</h2>

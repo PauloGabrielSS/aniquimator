@@ -1,0 +1,104 @@
+# Beta do app para Windows em Tauri (pasta desktop-tauri/): compila, testa,
+# monta o instalador, instala e abre no Windows. Não publica nada aqui.
+#
+# A publicação fica no repositório PauloGabrielSS/aniquimator-beta, que chama
+# este workflow (workflow_call) e cria o Release lá. Assim as versões do beta
+# nunca aparecem para o atualizador do app em Electron deste repositório.
+# Para lançar uma versão nova do beta, aumente "version" em
+# desktop-tauri/src-tauri/tauri.conf.json e faça push.
+name: Beta para Windows (Tauri)
+
+on:
+  push:
+    branches: [aniquimator-sqlite-autosave]
+    paths: ["desktop-tauri/**", ".github/workflows/desktop-beta.yml"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch ou commit do Aniquimator
+        type: string
+        default: aniquimator-sqlite-autosave
+    outputs:
+      version:
+        description: Versão montada
+        value: ${{ jobs.windows.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    defaults:
+      run:
+        working-directory: desktop-tauri
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: PauloGabrielSS/aniquimator
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          cache-workspaces: desktop-tauri/src-tauri
+          rustflags: ""
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-tauri/package-lock.json
+
+      - name: Versão
+        id: v
+        run: |
+          $v = (Get-Content src-tauri\tauri.conf.json | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - run: npm ci --no-audit --no-fund
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build --bundles nsis
+
+      - name: Instalador
+        run: |
+          $exe = Get-ChildItem src-tauri\target\release\bundle\nsis\*-setup.exe | Select-Object -First 1
+          if (-not $exe) { throw "O instalador não foi gerado" }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item $exe.FullName out\Aniquimator-Beta-Setup.exe
+          $sha = (Get-FileHash out\Aniquimator-Beta-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$sha  Aniquimator-Beta-Setup.exe" | Set-Content -NoNewline -Encoding ascii out\Aniquimator-Beta-Setup.exe.sha256
+          Write-Host "::notice::Instalador com $([math]::Round($exe.Length / 1MB, 1)) MB"
+
+      - name: Instalar e abrir
+        run: |
+          Start-Process out\Aniquimator-Beta-Setup.exe -ArgumentList "/S" -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Depth 3 -Filter "Aniquimator Beta.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "O app não foi instalado" }
+          # Só passa se o site abrir e a ponte chamar o app (window.aniqDesktop.getState).
+          $p = Start-Process $exe.FullName -ArgumentList "--smoke-test" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "O app não abriu ou a ponte não respondeu (código $($p.ExitCode))" }
+          if (-not (Test-Path "HKCU:\Software\Classes\aniquimator-beta")) { throw "O link aniquimator-beta:// não foi registrado" }
+
+      - name: Verificar com o Microsoft Defender
+        run: |
+          $tool = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $tool)) { Write-Host "::warning::Defender indisponível nesta máquina"; exit 0 }
+          & $tool -SignatureUpdate | Out-Host
+          $file = (Resolve-Path out\Aniquimator-Beta-Setup.exe).Path
+          $out = & $tool -Scan -ScanType 3 -File $file -DisableRemediation | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($out -match "found no threats") { Write-Host "::notice::Defender: nenhuma ameaça encontrada"; exit 0 }
+          if ($code -eq 2 -and $out -match "Threat\s+:") { throw "O Defender acusou o instalador" }
+          Write-Host "::warning::O Defender não concluiu a verificação (código $code)"; exit 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aniquimator-beta
+          path: desktop-tauri/out/
+          retention-days: 14

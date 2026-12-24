@@ -22,10 +22,14 @@ export interface DesktopState {
   update: { status: string; version: string | null; percent: number };
   // A partir da 1.0.7: barra de título integrada (vale a partir da próxima abertura).
   titleBar?: { now: "integrated" | "native"; height: number };
+  /** "tauri" no beta de desktop-tauri/ (o app em Electron não manda). */
+  engine?: "tauri";
 }
 
 export interface DesktopBridge {
   version: string;
+  /** "tauri" no beta de desktop-tauri/. */
+  engine?: "tauri";
   login: () => Promise<void>;
   onLogin: (fn: (done: { code: string; verifier: string }) => void) => () => void;
   getState: () => Promise<DesktopState | null>;

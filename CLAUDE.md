@@ -21,11 +21,12 @@ A documentação técnica detalhada está em [`docs/`](docs/README.md). Leia a p
 
 ## Estrutura
 
-Três projetos npm independentes, cada um com o seu `package.json` e lockfile:
+Quatro projetos independentes, cada um com o seu `package.json` e lockfile:
 
 - `/` (raiz): o site. Vite 6 + React 19, publicado como site estático.
 - `server/`: a API. Node 20 puro (`node:http`, sem framework). Única dependência: `pg`.
 - `desktop/`: app Electron para Windows. Abre o site publicado numa janela própria e cuida da atualização automática, do Discord Rich Presence e do login pelo navegador (`aniquimator://`). Não empacota o frontend.
+- `desktop-tauri/`: o mesmo app em Tauri (Rust), lançado só como beta, com Releases no repositório `PauloGabrielSS/aniquimator-beta`. Instala ao lado do app em Electron (`aniquimator-beta://`). Detalhes em `docs/desktop.md`.
 
 ## Comandos
 
@@ -90,7 +91,7 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 - Campos da ficha lidos pelo servidor (`groups`, `groupHidden`, `statuses`, `stats`, `selfEffects`, `mood`, `spotify`, `youtube`, `portraitFrame`, `themeStyle`, `palette`, `info.banner`, `sheetPrefs.hideMood`/`hideMusic`, `classes[].spells`): alimentam `charstate.js` e o roster em `groups.js`.
 - Combate da mesa: o que sai para os jogadores é montado por `src/libs/liveBattle.js` e conferido campo a campo por `cleanBattle` em `server/src/battles.js`.
 - Paletas: `src/theme/palettes.ts` ↔ `PALETTES` em `server/src/groups.js`.
-- Contrato site ↔ app (`window.aniqDesktop`, `/#/desktop-login?c=`, `aniquimator://login?code=`, `public/desktop.json`): apps instalados ficam com o código antigo até atualizar.
+- Contrato site ↔ app (`window.aniqDesktop`, `/#/desktop-login?c=`, `aniquimator://login?code=`, `public/desktop.json`): apps instalados ficam com o código antigo até atualizar. Vale para os dois apps: `desktop/src/preload.cjs` e `desktop-tauri/src-tauri/src/bridge.js` (o beta usa `&app=beta` e `aniquimator-beta://`).
 
 ### Frontend
 
@@ -106,5 +107,6 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 
 - API: Blueprint do Render (`render.yaml`, `rootDir: server`, health check `/health`). Site: Static Site do Render a partir da branch `aniquimator-sqlite-autosave`, com rewrite `/* → /index.html`. Postgres e login no Neon.
 - As variáveis `VITE_*` entram no build: trocar uma exige gerar o site de novo.
+- Beta em Tauri: aumente `version` em `desktop-tauri/src-tauri/tauri.conf.json` e faça push; `.github/workflows/desktop-beta.yml` monta e testa, e o repositório do beta publica.
 - App para Windows: aumente `version` em `desktop/package.json` e faça push para `aniquimator-sqlite-autosave`. O `.github/workflows/desktop.yml` testa, monta o instalador NSIS, instala e abre com `--smoke-test`, passa o Defender, publica o Release e testa a atualização a partir da versão anterior.
 - O Application ID do Discord fica em `public/desktop.json`, servido pelo site: trocar não exige versão nova do app.

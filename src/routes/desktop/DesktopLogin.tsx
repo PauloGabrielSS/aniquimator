@@ -12,6 +12,8 @@ export default function DesktopLogin() {
   const [params] = useSearchParams();
   const challenge = params.get("c") || "";
   const valid = /^[\w-]{43}$/.test(challenge);
+  // O beta em Tauri (desktop-tauri/) tem o próprio protocolo, para ficar instalado junto com o app normal.
+  const scheme = params.get("app") === "beta" ? "aniquimator-beta" : "aniquimator";
   const user = getCurrentUser() as { displayName?: string; email?: string } | null;
   const [state, setState] = React.useState<"ask" | "busy" | "sent">("ask");
   const [error, setError] = React.useState("");
@@ -21,7 +23,7 @@ export default function DesktopLogin() {
     try {
       const code = await desktopLoginCode(challenge);
       setState("sent");
-      window.location.href = `aniquimator://login?code=${code}`;
+      window.location.href = `${scheme}://login?code=${code}`;
     } catch (e) {
       setError((e as Error).message);
       setState("ask");

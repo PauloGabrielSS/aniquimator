@@ -1,0 +1,58 @@
+# Publica o beta do Aniquimator para Windows (Tauri).
+#
+# O código fica em PauloGabrielSS/aniquimator (pasta desktop-tauri/). De hora
+# em hora este workflow confere a versão em tauri.conf.json; se ainda não
+# existe um Release com ela, chama o workflow de lá para montar e testar o
+# instalador e publica o Release aqui, como pré-lançamento. O app beta
+# procura atualização nos Releases deste repositório.
+name: Publicar o beta
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    outputs:
+      nova: ${{ steps.v.outputs.nova }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(curl -fsSL "https://raw.githubusercontent.com/PauloGabrielSS/aniquimator/aniquimator-sqlite-autosave/desktop-tauri/src-tauri/tauri.conf.json" | jq -r .version)
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "nova=false" >> "$GITHUB_OUTPUT"; else echo "nova=true" >> "$GITHUB_OUTPUT"; fi
+          echo "Versão no código: $v"
+
+  montar:
+    needs: versao
+    if: needs.versao.outputs.nova == 'true'
+    uses: PauloGabrielSS/aniquimator/.github/workflows/desktop-beta.yml@aniquimator-sqlite-autosave
+    with:
+      ref: aniquimator-sqlite-autosave
+
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aniquimator-beta
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.montar.outputs.version }}
+        run: |
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then echo "v$V já existe"; exit 0; fi
+          sha=$(cut -d' ' -f1 out/Aniquimator-Beta-Setup.exe.sha256)
+          printf 'Versão de teste do Aniquimator para Windows 10 e 11 (64 bits), feita em Tauri.\n\nBaixe `Aniquimator-Beta-Setup.exe`. Instala ao lado do app normal e usa a mesma conta. Quem já tem o beta recebe esta versão sozinho.\n\nSHA-256: `%s`\n' "$sha" > notas.md
+          gh release create "v$V" out/Aniquimator-Beta-Setup.exe out/Aniquimator-Beta-Setup.exe.sha256 --repo "$GITHUB_REPOSITORY" --title "Aniquimator Beta $V" --notes-file notas.md --prerelease
