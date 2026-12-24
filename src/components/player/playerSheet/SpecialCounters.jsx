@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import NumberField from "./NumberField";
+import AnimatedStatBar from "./AnimatedStatBar";
 import { counterColor, counterIcon } from "./CharacterOverview";
 import { classResources, clampCounter, playerCounters } from "../../../libs/classResources";
 
@@ -134,7 +135,8 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
           const CIcon = counterIcon(player, c.key);
           const color = counterColor(c.key);
           return (
-          <div key={c.key} className="flex items-center gap-2 rounded-xl border px-3 py-2" style={{ borderColor: `color-mix(in oklab, ${color} 35%, var(--border))` }}>
+          <div key={c.key} className="flex flex-col gap-2 rounded-xl border px-3 py-2" style={{ borderColor: `color-mix(in oklab, ${color} 35%, var(--border))` }}>
+          <div className="flex items-center gap-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ color, background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
               <CIcon className="size-5" />
             </span>
@@ -196,6 +198,11 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
                 {c.max !== null && <span className="text-muted-foreground">/{c.max}</span>}
               </span>
             )}
+          </div>
+          {/* Com máximo, uma barra na cor da classe: os mesmos efeitos de PV/PM/PI, e o ícone cai ou sobe a cada ponto. */}
+          {c.max ? (
+            <AnimatedStatBar barOnly label={c.name} value={c.current} max={c.max} color={color} trail={`color-mix(in oklab, ${color} 30%, transparent)`} particle={CIcon} />
+          ) : null}
           </div>
           );
         })}
