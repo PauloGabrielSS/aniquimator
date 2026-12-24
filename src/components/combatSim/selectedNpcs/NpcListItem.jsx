@@ -120,9 +120,10 @@ export default function NpcListItem({
 
       <div className="min-w-0 flex-1">
         <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
-          <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+          <p className="aq-unclip m-0 min-w-12 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
           {npc.combatStats?.combatNotes && (
-            <span className="truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary">【{npc.combatStats.combatNotes}】</span>
+            // A etiqueta separa NPCs iguais (ex.: "capa azul"): ela fica legível e o nome é que encolhe.
+            <span className="max-w-28 shrink-0 truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
           )}
           {live && npc.id && hidden && (
             <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para mostrar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">

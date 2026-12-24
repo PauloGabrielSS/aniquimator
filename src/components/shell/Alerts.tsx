@@ -1,5 +1,5 @@
 import { NPC_STATUS } from "@/libs/groupNpcs";
-import { project } from "@/lib/motion";
+import { project, SPRING } from "@/lib/motion";
 import * as React from "react";
 import { groupTab } from "@/routes/groups/groupTabs";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -176,7 +176,7 @@ export default function Alerts() {
               initial={{ opacity: 0, x: 40, scale: 0.97 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 60, transition: { duration: 0.126 } }}
-              transition={{ type: "spring", stiffness: 840, damping: 58 }}
+              transition={{ ...SPRING }}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={{ left: 0.05, right: 0.9 }}

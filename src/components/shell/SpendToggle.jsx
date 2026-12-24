@@ -29,7 +29,7 @@ export default function SpendToggle({ checked, onChange, kind = "mp", amount, ha
           className={cn("absolute left-[3px] top-[3px] size-2.5 rounded-full bg-white shadow-sm transition-transform duration-200", checked && "translate-x-3")}
         />
       </button>
-      <span className={cn("flex items-center gap-1 transition-colors duration-200", checked ? "text-foreground" : "text-muted-foreground/50")}>
+      <span className={cn("flex items-center gap-1 whitespace-nowrap transition-colors duration-200", checked ? "text-foreground" : "text-muted-foreground/50")}>
         <Icon className="size-3.5" style={{ color: checked ? k.color : undefined }} />
         {label || `Gastar${amount != null ? ` ${amount}` : ""} ${k.unit}`}
         {have != null && <span className={checked ? "text-muted-foreground" : ""}>(tem {have})</span>}

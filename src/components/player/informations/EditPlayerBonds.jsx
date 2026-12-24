@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { SectionCard } from "./EditPlayerBasics";
 import ImagePicker from "../../shell/ImagePicker";
+import { SPRING } from "@/lib/motion";
 
 const MAX_BONDS = 6;
 
@@ -156,7 +157,7 @@ export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-                transition={{ type: "spring", stiffness: 380, damping: 39 }}
+                transition={{ ...SPRING }}
                 className="flex flex-col gap-3 rounded-xl border bg-background/40 p-3"
               >
                 <div className="flex items-center gap-2">

@@ -40,7 +40,7 @@ export function startBarFlight(toSlot) {
     c.appendChild(f);
     document.body.appendChild(c);
     // Sobe um tico enquanto o outro lugar aparece.
-    c.animate([{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-3px) scale(1.03)" }], { duration: 160, fill: "forwards", easing: "ease-out" });
+    c.animate([{ transform: "translate(0px, 0px)" }, { transform: "translate(0px, -3px)" }], { duration: 160, fill: "forwards", easing: "ease-out" });
     return c;
   });
 
@@ -71,15 +71,21 @@ export function startBarFlight(toSlot) {
     requestAnimationFrame(wait);
   };
   const fly = (to) => {
+    // Só transform e opacity (fica no compositor): a cópia não muda left/top/width/height,
+    // ela se desloca e estica a partir do canto de cima à esquerda.
     const anims = clones.map((c, i) => {
       const a = rects[i];
       const b = to[i];
       const away = !onScreen(b);
       if (away && hidden[i]) return Promise.resolve();
+      c.getAnimations().forEach((x) => x.cancel());
+      c.style.transformOrigin = "0 0";
+      const sx = b.width / a.width || 1;
+      const sy = b.height / a.height || 1;
       return c.animate(
         [
-          { left: `${a.left}px`, top: `${a.top - 3}px`, width: `${a.width}px`, height: `${a.height}px`, opacity: hidden[i] ? 0 : 1 },
-          { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, opacity: away ? 0 : 1 },
+          { transform: "translate(0px, -3px) scale(1, 1)", opacity: hidden[i] ? 0 : 1 },
+          { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${sx}, ${sy})`, opacity: away ? 0 : 1 },
         ],
         { duration: 560, delay: i * 70, easing: SPRING_CSS, fill: "forwards" }
       ).finished;

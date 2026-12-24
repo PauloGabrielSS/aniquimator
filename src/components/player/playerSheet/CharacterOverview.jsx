@@ -62,6 +62,7 @@ import { askFabula } from "@/components/shell/ConfirmHost";
 import ConditionButton, { toggleImmunity } from "./ConditionButton";
 import { counterLook } from "@/libs/counterLooks";
 import { emblemIcon, frameOf, frameShadow } from "@/libs/charLook";
+import { SPRING } from "@/lib/motion";
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -156,7 +157,7 @@ function ExpPill({ exp, level }) {
             className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
             initial={false}
             animate={{ width: `${pct}%` }}
-            transition={{ type: "spring", stiffness: 320, damping: 34 }}
+            transition={{ ...SPRING }}
           />
         </span>
         <b className="tabular-nums">
@@ -195,7 +196,7 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can, lean
               className={cn("absolute inset-y-0 left-0 rounded-full", ready ? "bg-amber-500" : "bg-primary")}
               initial={false}
               animate={{ width: `${pct}%` }}
-              transition={{ type: "spring", stiffness: 320, damping: 34 }}
+              transition={{ ...SPRING }}
             />
           </span>
         </ExpCard>

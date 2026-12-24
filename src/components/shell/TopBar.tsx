@@ -20,6 +20,7 @@ import { openMenu } from "./MainMenu";
 import { navAt, navFor } from "./nav";
 import RoleSwitch from "./RoleSwitch";
 import { openSearch, SEARCH_KEYS } from "./CommandPalette";
+import { SPRING } from "@/lib/motion";
 
 /** `mark`: só o emblema, para dar lugar às abas abertas. */
 export function Brand({ mark }: { mark?: boolean }) {
@@ -95,7 +96,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                     layoutId="nav-active"
                     layoutDependency={active}
                     className="absolute inset-0 rounded-md bg-muted"
-                    transition={{ type: "spring", stiffness: 1000, damping: 57 }}
+                    transition={{ ...SPRING }}
                   />
                 )}
                 <span className="relative">{item.label}</span>

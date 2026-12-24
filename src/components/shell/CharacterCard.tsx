@@ -22,6 +22,7 @@ import { physicalParts } from "@/libs/playerInfo";
 import StatusDialog from "@/components/player/playerSheet/StatusDialog";
 import { useBattleOf } from "@local-db/battles";
 import { STATUS_DOT, STATUS_LABEL, STATUS_TEXT } from "@local-db/presence";
+import { SPRING } from "@/lib/motion";
 
 type Stat = { current?: number; max?: number } | undefined;
 
@@ -56,7 +57,7 @@ function Meter({ label, stat, className }: { label: string; stat: Stat; classNam
           className={cn("h-full rounded-full", className)}
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
-          transition={{ type: "spring", stiffness: 240, damping: 29 }}
+          transition={{ ...SPRING }}
         />
       </div>
     </div>

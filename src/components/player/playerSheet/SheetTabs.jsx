@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, Info, NotebookPen, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SPRING } from "@/lib/motion";
 
 export const SHEET_TABS = [
   { value: 0, label: "Ficha", icon: ScrollText },
@@ -76,7 +77,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
                       layoutId="sheet-tab-main"
                       layoutDependency={`${value}${!!mode}`}
                       className="absolute inset-0 rounded-[10px] bg-primary shadow-md shadow-primary/20"
-                      transition={{ type: "spring", stiffness: 900, damping: 51 }}
+                      transition={{ ...SPRING }}
                     />
                   )}
                   <Icon className="relative size-4" />
@@ -105,7 +106,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
               layoutId="sheet-tab-main"
               layoutDependency={value}
               className="absolute inset-0 rounded-xl bg-primary shadow-md shadow-primary/20"
-              transition={{ type: "spring", stiffness: 900, damping: 51 }}
+              transition={{ ...SPRING }}
             />
           )}
           <SheetIcon className="relative size-[18px]" />
@@ -142,7 +143,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
                     layoutId="sheet-tab-config"
                     layoutDependency={value}
                     className="absolute inset-0 rounded-lg border bg-background shadow-sm"
-                    transition={{ type: "spring", stiffness: 900, damping: 51 }}
+                    transition={{ ...SPRING }}
                   />
                 )}
                 <Icon className={cn("relative size-3.5 shrink-0", active && "text-primary")} />

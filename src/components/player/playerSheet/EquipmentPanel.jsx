@@ -44,6 +44,7 @@ import { spendFabula } from "../../../libs/fabula";
 import { askFabula, guard } from "@/components/shell/ConfirmHost";
 import { toast } from "@/components/shell/toast";
 import { evolveCustom, FORM_COST_LABEL, formCostOf, payResource, resourceHave, spellsOf, unevolveCustom } from "../../../libs/customWeaponForm";
+import { SPRING_FLICK } from "@/lib/motion";
 
 const plain = (text) =>
   String(text || "")
@@ -566,7 +567,7 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                       ? { rotate: [0, 90, 180, 270, 360], y: [0, -6, 0] }
                       : { rotate: 0, y: picked.includes(i) ? -4 : 0 }
                   }
-                  transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { type: "spring", stiffness: 400, damping: 32 }}
+                  transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { ...SPRING_FLICK }}
                   className={cn(
                     "relative grid size-16 place-items-center rounded-2xl border-2 bg-background text-2xl font-bold tabular-nums shadow-sm disabled:cursor-default",
                     canFabula && !spinning && "cursor-pointer hover:border-amber-400/70",

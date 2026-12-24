@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { SORT_TRANSITION, rubberbandInside, rubberbandListY } from "@/lib/motion";
+import { SORT_TRANSITION, rubberbandInside, rubberbandListY, SPRING } from "@/lib/motion";
 import { Link, useNavigate } from "react-router-dom";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -259,7 +259,7 @@ export default function CharacterTabs({ activeKey }) {
                 initial={{ opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
-                transition={{ type: "spring", stiffness: 1000, damping: 57 }}
+                transition={{ ...SPRING }}
                 className="shrink-0"
               >
                 <SortableTab

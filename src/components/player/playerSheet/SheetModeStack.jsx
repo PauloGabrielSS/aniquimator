@@ -1,9 +1,10 @@
 import React from "react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
+import { SPRING } from "@/lib/motion";
 
 // Entrada curta, só opacidade e um deslize pequeno (sem desfoque, que pesa em card grande).
-const ENTER = { type: "spring", stiffness: 700, damping: 53, mass: 0.7 };
+const ENTER = { ...SPRING };
 const STAGGER = 0.03;
 const MAX_STAGGER = 5; // do sexto card em diante entram juntos: nada espera mais que ~0,15 s
 

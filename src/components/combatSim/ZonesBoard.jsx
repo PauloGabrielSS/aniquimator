@@ -124,7 +124,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
           )}
           {zones.length < MAX_ZONES && (
             <form onSubmit={addZone} className="flex items-center gap-1">
-              <input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder={zones.length ? "Nova zona" : "Primeira zona (ex.: Ponte)"} aria-label="Nome da nova zona" className="h-8 w-40 rounded-lg border bg-background px-2 text-sm" />
+              <input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder={zones.length ? "Nova zona" : "Primeira zona (ex.: Ponte)"} aria-label="Nome da nova zona" className="h-8 w-52 rounded-lg border bg-background px-2 text-sm" />
               <button type="submit" disabled={!name.trim()} aria-label="Criar zona" className="grid size-8 place-items-center rounded-lg border hover:bg-muted disabled:opacity-50"><Plus className="size-4" /></button>
             </form>
           )}

@@ -14,6 +14,7 @@ import DiscordIcon from "@/components/shell/DiscordIcon";
 import { cn } from "@/lib/utils";
 import { SumResult, useSumField } from "@/lib/sumField";
 import { diceOf } from "../../../libs/charLook";
+import { SPRING, SPRING_FLICK } from "@/lib/motion";
 
 export const MAX_DICE = 4;
 
@@ -218,7 +219,7 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-          transition={{ type: "spring", stiffness: 380, damping: 39 }}
+          transition={{ ...SPRING }}
           data-slot="roll-bar"
           style={{ bottom: container ? "1rem" : "calc(1rem + var(--aniq-dock-h, 0px) + var(--aniq-player-wide-h, 0px))" }}
           className="tw fixed right-4 z-[1150] flex transition-[bottom] duration-200 max-w-[calc(100vw-2rem)] items-center gap-2 max-sm:flex-wrap max-sm:justify-end rounded-2xl border bg-popover p-2 pl-3 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]"
@@ -330,7 +331,7 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                       ? { rotate: [0, 90, 180, 270, 360], y: [0, -6, 0] }
                       : { rotate: 0, y: picked.includes(i) ? -4 : 0 }
                   }
-                  transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { type: "spring", stiffness: 400, damping: 32 }}
+                  transition={spinning ? { duration: 0.45, repeat: Infinity, ease: "linear" } : { ...SPRING_FLICK }}
                   style={dice ? { borderColor: dice.color, background: dice.look === "outline" ? undefined : dice.look === "gem" ? `linear-gradient(135deg, color-mix(in oklab, white 70%, ${dice.color}), color-mix(in oklab, ${dice.color} 45%, transparent))` : `color-mix(in oklab, ${dice.color} 18%, var(--background))` } : undefined}
                   className={cn(
                     "relative grid size-16 place-items-center rounded-2xl border-2 bg-background text-2xl font-bold tabular-nums shadow-sm disabled:cursor-default",

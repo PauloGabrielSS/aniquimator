@@ -66,6 +66,7 @@ import { newPlayer } from "../../libs/newPlayer";
 import { guideWanted, rememberGuide } from "../../libs/creationGuide";
 import { closeCharTab } from "../../libs/charTabs";
 import { getPalette } from "../../theme/palettes";
+import { SPRING } from "@/lib/motion";
 
 const EMPTY_FOLDERS_KEY = "aniquimator.pcFolders";
 const SORTS = {
@@ -372,7 +373,7 @@ export default function PlayerGallery() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <AnimatePresence initial={false} mode="popLayout">
                 {visible.map((c, i) => (
-                  <motion.div key={c.id} layout layoutDependency={i} exit={{ opacity: 0, scale: 0.97 }} transition={{ type: "spring", stiffness: 840, damping: 51 }}>
+                  <motion.div key={c.id} layout layoutDependency={i} exit={{ opacity: 0, scale: 0.97 }} transition={{ ...SPRING }}>
                     <CardContext items={menuOf(c)} drag={{ type: dragTypeOf("pc"), id: c.id }}>
                       <CharacterCard
                         character={c}

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { project } from "@/lib/motion";
+import { project, SPRING } from "@/lib/motion";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { playSfx } from "@/lib/sfx";
@@ -142,7 +142,7 @@ export function Toaster() {
               custom={swipe}
               variants={{ out: (c: { id: string; dir: number } | null) => (c?.id === t.id ? { opacity: 0, x: c.dir * 280, transition: { duration: 0.18, ease: "easeOut" } } : { opacity: 0, y: 16, scale: 0.96, transition: { duration: 0.12 } }) }}
               exit="out"
-              transition={{ type: "spring", stiffness: 840, damping: 58 }}
+              transition={{ ...SPRING }}
               // Arrastar para o lado dispensa.
               drag="x"
               dragSnapToOrigin

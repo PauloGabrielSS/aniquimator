@@ -29,6 +29,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
 import { guard } from "@/components/shell/ConfirmHost";
 import { normalizeCustom } from "../../../libs/playerEquipment";
+import { SPRING } from "@/lib/motion";
 
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
 
@@ -332,7 +333,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                   type="button"
                   initial={{ opacity: 0, y: 8, rotate: -6 }}
                   animate={{ opacity: dim ? 0.45 : 1, y: 0, rotate: 0 }}
-                  transition={{ delay: i * 0.08, type: "spring", stiffness: 260, damping: 32 }}
+                  transition={{ delay: i * 0.08, ...SPRING }}
                   onClick={() => choose(i)}
                   disabled={result.chosen != null}
                   className={cn(

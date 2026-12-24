@@ -7,7 +7,6 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
 import { ProgressClock } from "../informations/EditPlayerNotes";
 import { Markdown } from "../../shell/MarkdownField";
-import { physicalParts } from "../../../libs/playerInfo";
 import { ClassBadge } from "../../../libs/classIcons";
 import DetailPanel from "../../shell/DetailPanel";
 import ImagePicker from "../../shell/ImagePicker";
@@ -25,41 +24,17 @@ function Empty({ children }) {
   return <p className="rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-/** Quem é o personagem: Traços, aparência e descrição. */
+/**
+ * A descrição livre do personagem. Identidade, tema, origem, idade, altura e peso
+ * já aparecem no topo da ficha (CharacterOverview), então não se repetem aqui.
+ */
 export function InfoProfileCard({ player, isEditMode, onEdit }) {
   const info = player.info || {};
-  const traits = [
-    ["Identidade", info.identity],
-    ["Tema", info.theme],
-    ["Origem", info.origin],
-  ];
-  const physical = physicalParts(info);
+  const text = info.description?.trim();
+  if (!text && player.sheetPrefs?.hideEmpty) return null;
   return (
-    <SectionCard icon={Fingerprint} title="Traços e descrição" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
-      <div className="space-y-4">
-        <dl className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-          {traits.map(([label, value]) => (
-            <div key={label} className="min-w-0 rounded-xl border bg-background/40 px-3 py-2">
-              <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
-              <dd className={cn("mt-0.5 text-sm font-medium", !value && "text-muted-foreground/60")}>{value || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-        {physical.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {physical.map((p) => (
-              <span key={p} className="rounded-md border bg-muted/50 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {p}
-              </span>
-            ))}
-          </div>
-        )}
-        {info.description?.trim() ? (
-          <Markdown className="text-foreground/90">{info.description}</Markdown>
-        ) : player.sheetPrefs?.hideEmpty ? null : (
-          <Empty>Sem descrição.</Empty>
-        )}
-      </div>
+    <SectionCard icon={Fingerprint} title="Descrição" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
+      {text ? <Markdown className="text-foreground/90">{info.description}</Markdown> : <Empty>Sem descrição.</Empty>}
     </SectionCard>
   );
 }

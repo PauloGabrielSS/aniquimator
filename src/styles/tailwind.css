@@ -65,6 +65,8 @@
    * com linear(), que imita a curva de uma mola criticamente amortecida. */
   --aq-spring: linear(0, 0.09, 0.263, 0.441, 0.593, 0.711, 0.8, 0.863, 0.908, 0.938, 0.959, 0.973, 0.982, 0.989, 0.993, 0.995, 0.997, 0.998, 1);
   --aq-spring-time: 0.42s;
+  /* Saídas de UI: sai rápido no começo, quando a pessoa ainda está olhando (nunca ease-in). */
+  --aq-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
@@ -286,11 +288,11 @@ html body[style*="padding-right"] {
 [data-slot="sheet-content"] { will-change: translate; }
 [data-slot="sheet-content"][data-side="left"] { --aq-side: -100%; }
 [data-slot="sheet-content"][data-state="open"] { animation: aq-side-in var(--aq-spring-time) var(--aq-spring); }
-[data-slot="sheet-content"][data-state="closed"] { animation: aq-side-out 0.18s ease-in forwards; }
+[data-slot="sheet-content"][data-state="closed"] { animation: aq-side-out 0.18s var(--aq-ease-out) forwards; }
 [data-slot="sheet-overlay"][data-state="open"] { animation: aq-fade-in 0.26s ease-out; }
-[data-slot="sheet-overlay"][data-state="closed"] { animation: aq-fade-out 0.18s ease-in forwards; }
+[data-slot="sheet-overlay"][data-state="closed"] { animation: aq-fade-out 0.18s var(--aq-ease-out) forwards; }
 html[data-motion="soft"] [data-slot="sheet-content"][data-state="open"] { animation: aq-fade-in 0.16s ease-out; }
-html[data-motion="soft"] [data-slot="sheet-content"][data-state="closed"] { animation: aq-fade-out 0.12s ease-in forwards; }
+html[data-motion="soft"] [data-slot="sheet-content"][data-state="closed"] { animation: aq-fade-out 0.12s var(--aq-ease-out) forwards; }
 html[data-motion="soft"] [data-slot="sheet-overlay"][data-state="closed"] { animation-duration: 0.12s; }
 @media (prefers-reduced-motion: reduce) {
   [data-slot^="sheet-"],
@@ -971,10 +973,10 @@ html.aq-hero::view-transition-new(root) { animation: aq-fade-in 0.3s ease-out bo
   [data-slot="dialog-content"][data-sheet] { padding-bottom: max(var(--sheet-pb, 1.5rem), env(safe-area-inset-bottom)); overscroll-behavior: contain; }
   [data-slot="dialog-content"][data-sheet].p-0 { --sheet-pb: 0px; }
   [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-sheet-in var(--aq-spring-time) var(--aq-spring); }
-  [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-sheet-out 0.2s ease-in forwards; }
+  [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-sheet-out 0.2s var(--aq-ease-out) forwards; }
   [data-slot="dialog-content"][data-sheet] [data-slot="dialog-header"] { touch-action: none; }
   html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="open"] { animation: aq-fade-in 0.16s ease-out; }
-  html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-fade-out 0.12s ease-in forwards; }
+  html[data-motion="soft"] [data-slot="dialog-content"][data-sheet][data-state="closed"] { animation: aq-fade-out 0.12s var(--aq-ease-out) forwards; }
 }
 
 /* ---------- Tipo de dano no card da arma equipada (equipment/DamageAura.jsx) ---------- */
@@ -1615,7 +1617,7 @@ html[data-titlebar-mini] [data-mini-emblem] { display: none; }
   animation: aq-materialize var(--aq-spring-time) var(--aq-spring);
 }
 :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="context-menu-content"])[data-state="closed"] {
-  animation: aq-dematerialize 0.14s ease-in forwards;
+  animation: aq-dematerialize 0.14s var(--aq-ease-out) forwards;
 }
 @keyframes aq-materialize { from { opacity: 0; scale: 0.94; filter: blur(6px); } }
 @keyframes aq-dematerialize { to { opacity: 0; scale: 0.97; filter: blur(4px); } }
