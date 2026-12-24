@@ -94,7 +94,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
   return (
     <section className={cn("overflow-hidden rounded-2xl border bg-card", myTurn && "border-emerald-500/60 ring-2 ring-emerald-500/30")}>
       <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 min-w-0 flex-1 basis-40 items-center gap-2 text-left">
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
           <span className="min-w-0 break-words text-sm font-semibold">Ações de {player.name}</span>
         </button>

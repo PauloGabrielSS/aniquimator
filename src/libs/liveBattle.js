@@ -38,6 +38,15 @@ function zonesFor(enc, npcs, live) {
   return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)) }));
 }
 
+/** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */
+function roundLog(enc, npcs, live) {
+  const pcs = new Set((enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => m.id));
+  const seen = new Set(npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId));
+  return (enc.turnLog || [])
+    .filter((x) => (x.pc ? pcs.has(x.pc) : seen.has(x.npc)))
+    .map((x) => ({ ...(x.pc ? { pc: x.pc } : { npc: x.npc }), ...(x.skip && { skip: true }) }));
+}
+
 /** live = { groupId, title, showHp, showConds } */
 export function battleSnapshot(enc, npcs, live, side) {
   const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
@@ -72,5 +81,6 @@ export function battleSnapshot(enc, npcs, live, side) {
     clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted })),
     zones: zonesFor(enc, npcs, live),
+    log: roundLog(enc, npcs, live),
   };
 }

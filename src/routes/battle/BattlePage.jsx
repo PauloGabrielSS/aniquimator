@@ -3,7 +3,7 @@ import ZonesBoard, { zoneTokens } from "../../components/combatSim/ZonesBoard";
 import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Droplet, Eye, FileText, Heart, HeartCrack, PawPrint, Skull, Swords, WifiOff, Boxes } from "lucide-react";
+import { Check, Droplet, Eye, FileText, Heart, HeartCrack, PawPrint, Skull, Swords, WifiOff, Boxes, LayoutGrid, ListOrdered } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import SuperiorityBar from "@/components/battle/SuperiorityBar";
 import useChanged from "@/hooks/useChanged";
 import CastFlash from "@/components/player/spells/CastFlash";
 import MyActions from "@/components/battle/MyActions";
+import RoundPanel from "@/components/battle/RoundPanel";
 import { statusName } from "@/libs/combat";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 
@@ -179,12 +180,36 @@ const Title = ({ children, count, turns, on }) => (
   </h2>
 );
 
+// "Tudo" (cards de todos) ou "Rodada" (só o painel da rodada), lembrado no aparelho.
+const VIEW_KEY = "aniq.battleView";
+function useBattleView() {
+  const [view, setView] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === "round" ? "round" : "all";
+    } catch {
+      return "all";
+    }
+  });
+  const pick = (v) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* opcional */
+    }
+  };
+  return [view, pick];
+}
+
+const VIEWS = [["all", "Tudo", LayoutGrid], ["round", "Só a rodada", ListOrdered]];
+
 /** O combate como os jogadores veem: só acompanha, quem controla é o mestre. */
 export default function BattlePage() {
   const { groupId } = useParams();
   const navigate = useNavigate();
   const { group, loaded: groupLoaded } = useGroup(groupId);
   const { battle, loaded, offline } = useBattle(groupId);
+  const [view, setView] = useBattleView();
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
   const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Ir para a mesa" : "Ver minhas mesas"}</Button>;
 
@@ -223,12 +248,22 @@ export default function BattlePage() {
           </div>
         </header>
 
-        {whose && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
+        <div role="radiogroup" aria-label="O que mostrar" className="-mt-1 inline-flex self-start rounded-xl bg-muted p-1">
+          {VIEWS.map(([v, label, Icon]) => (
+            <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              <Icon className="size-4" /> {label}
+            </button>
+          ))}
+        </div>
+
+        {(whose === "Sua vez!" || battle.init) && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
         {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
         {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
         {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} leaderName={chars.get(battle.init?.leader)?.name} />)}
 
-        {party.length > 0 && (
+        <RoundPanel battle={battle} chars={chars} />
+
+        {view === "all" && party.length > 0 && (
           <section>
             <Title count={party.length} turns={sumTurns(party.filter((m) => m.acted || m.state?.v?.hp?.[0] !== 0).map((m) => [m.acted]))} on={battle.side === "pc"}>Aliados</Title>
             <ul className="aq-cards m-0 gap-2.5 p-0">
@@ -239,6 +274,7 @@ export default function BattlePage() {
           </section>
         )}
 
+        {view === "all" && (
         <section>
           <Title count={battle.npcs.length} turns={sumTurns(battle.npcs.map((n) => (n.state === "down" ? (n.turns || []).filter(Boolean) : n.turns || [])))} on={battle.side === "npc"}>Adversários</Title>
           {battle.npcs.length ? (
@@ -249,15 +285,16 @@ export default function BattlePage() {
             <p className="m-0 rounded-2xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém à vista.</p>
           )}
         </section>
+        )}
 
-        {battle.zones?.length > 0 && (
+        {view === "all" && battle.zones?.length > 0 && (
           <section>
             <Title count={battle.zones.length}>Zonas</Title>
             <ZonesBoard zones={battle.zones} tokens={zoneTokens(battle, chars)} />
           </section>
         )}
 
-        {battle.clocks.length > 0 && (
+        {view === "all" && battle.clocks.length > 0 && (
           <section>
             <Title count={battle.clocks.length}>Relógios</Title>
             <ul className="aq-cards m-0 gap-2.5 p-0">

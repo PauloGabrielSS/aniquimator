@@ -64,6 +64,10 @@ export function cleanBattle(b = {}) {
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),
     party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted })),
+    // Quem agiu nesta rodada, em ordem (só personagens e NPCs deste combate).
+    log: list(b.log, 60)
+      .map((x) => ({ ...(x.pc ? { pc: str(x.pc, 100) } : { npc: str(x.npc, 160) }), ...(x.skip === true && { skip: true }) }))
+      .filter((x) => known.has(x.pc ? `pc:${x.pc}` : x.npc)),
     // De quem é a vez: um personagem ou um NPC que os jogadores veem.
     turn: b.turn?.pc ? { pc: str(b.turn.pc, 100) } : b.turn?.npc ? { npc: str(b.turn.npc, 160) } : undefined,
     // Lado que age agora, quando a iniciativa já foi decidida.
@@ -140,7 +144,9 @@ export function createBattles(groups, now = Date.now) {
       // Outro encontro tomou o lugar, ou foi encerrado em outro aparelho.
       if (!open && cur?.encounterId !== encounterId) return null;
       const same = cur?.encounterId === encounterId;
-      const b = { encounterId, openedAt: same ? cur.openedAt : now(), at: now(), data, actions: same ? cur.actions || [] : [], hits: same ? cur.hits || [] : [] };
+      // Quando a rodada atual começou (para "começou há 3 min"), sem ida ao banco além da de sempre.
+      const roundAt = same && cur.data?.round === data.round && cur.roundAt ? cur.roundAt : now();
+      const b = { encounterId, openedAt: same ? cur.openedAt : now(), roundAt, at: now(), data, actions: same ? cur.actions || [] : [], hits: same ? cur.hits || [] : [] };
       live.set(gid, b);
       await groups.saveBattle(gid, b);
       return b;

@@ -287,6 +287,13 @@ sequenceDiagram
 Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/BattlePage.jsx`](../src/routes/battle/BattlePage.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
 
 
+### Painel da rodada
+
+Na tela de combate dos jogadores ([`RoundPanel.jsx`](../src/components/battle/RoundPanel.jsx)): rodada, há quanto tempo ela começou e há quanto o combate está aberto, o turno atual, cada lado com turnos feitos (barra e "Turnos 2/4") e, para cada um, Agindo, Vai agir, Já agiu, Pulou ou Caído, com a posição em que agiu e os pontinhos de quem tem mais de um turno. Embaixo, a **Ordem desta rodada**. Um seletor no topo troca entre **Tudo** (painel e cards) e **Só a rodada** (painel e as suas ações), lembrado no aparelho (`aniq.battleView`).
+
+- A ordem vem de `encounters.turnLog`: `battleSnapshot` manda `log` só com personagens da mesa e NPCs visíveis, `cleanBattle` confere de novo, e o `GET` tira personagens que a pessoa não vê.
+- `roundAt` (quando a rodada atual começou) é marcado pela API ao ver a rodada mudar no `PUT`, sem ida extra ao banco.
+
 ### Zonas do combate
 
 Fabula Ultima usa zonas, não quadradinhos. No combate do mestre, o bloco **Zonas** ([`ZonesBoard.jsx`](../src/components/combatSim/ZonesBoard.jsx), recolhível, um dos blocos do Organizar) cria até 8 zonas com nome e põe cada personagem e NPC numa delas: arrastando a ficha, ou tocando na ficha e depois na zona. Fica no encontro (`zones: [{ id, name, tokens: ["pc:<id>" | chave do NPC] }]`). Com o combate aberto para a mesa, `battleSnapshot` manda só as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa), `cleanBattle` confere de novo, e as zonas aparecem na tela de combate dos jogadores e na tela da mesa. Só o mestre move as fichas.

@@ -16,8 +16,24 @@ test("só passa o que os jogadores podem ver", () => {
     npcs: [{ key: "k", npcId: "n1", name: "Lobo", state: "ok", conds: ["slow"], turns: [true] }],
     clocks: [{ name: "Fuga", sections: 4, filled: 4 }],
     party: [{ id: "c1", acted: true }],
+    log: [],
   });
   assert.deepEqual(cleanBattle({ showHp: true, npcs: [{ hp: [10, 40] }] }).npcs[0].hp, [10, 40]);
+});
+
+test("ordem da rodada: só quem está no combate", () => {
+  const b = cleanBattle({ npcs: [{ key: "k" }], party: [{ id: "c1" }], log: [{ pc: "c1" }, { npc: "escondido" }, { npc: "k", skip: true }, { pc: "outro" }, "lixo"] });
+  assert.deepEqual(b.log, [{ pc: "c1" }, { npc: "k", skip: true }]);
+});
+
+test("a rodada guarda quando começou", async () => {
+  let now = 1000;
+  const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [] }, () => now);
+  await b.put("g1", "e1", { round: 1 }, true);
+  now = 5000;
+  assert.equal((await b.put("g1", "e1", { round: 1 }, false)).roundAt, 1000, "mesma rodada");
+  now = 9000;
+  assert.equal((await b.put("g1", "e1", { round: 2 }, false)).roundAt, 9000, "rodada nova");
 });
 
 test("combate esquecido aberto some sozinho", async () => {

@@ -436,7 +436,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     let battle = null;
     if (b) {
       const { states } = await statesOf(gid, PLAYER_VIEW);
-      battle = { ...b.data, openedAt: b.openedAt, actions: [], hits: [], party: b.data.party.filter((m) => shown.has(m.id)).map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })) };
+      battle = { ...b.data, openedAt: b.openedAt, roundAt: b.roundAt, actions: [], hits: [], party: b.data.party.filter((m) => shown.has(m.id)).map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })), log: (b.data.log || []).filter((x) => !x.pc || shown.has(x.pc)) };
       // Fichas ocultas também saem das zonas.
       if (Array.isArray(battle.zones)) battle.zones = battle.zones.map((z) => ({ ...z, tokens: (z.tokens || []).filter((k) => !String(k).startsWith("pc:") || shown.has(String(k).slice(3))) }));
     }
@@ -1383,14 +1383,19 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (!b) return send(res, 200, { battle: null }, cors);
         const { states } = await statesOf(gid, user.uid);
         const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
+        const party = b.data.party.filter((m) => inParty(chars.get(m.id), master, user.uid));
+        const inView = new Set(party.map((m) => m.id));
         const battle = {
           ...b.data,
           openedAt: b.openedAt,
+          roundAt: b.roundAt,
+          // Personagem que esta pessoa não vê também sai da ordem da rodada.
+          log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
           encounterId: master ? b.encounterId : undefined,
           // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
           actions: (b.actions || []).filter((a) => (master ? a.status === "pending" : a.uid === user.uid)).slice(-12),
           hits: (b.hits || []).filter((h) => (master ? true : h.uid === user.uid && h.status === "pending")).slice(-12),
-          party: b.data.party.filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => ({ ...m, acted: m.acted || (b.actions || []).some((a) => a.kind === "turn" && a.charId === m.id && a.status === "pending"), mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
+          party: party.map((m) => ({ ...m, acted: m.acted || (b.actions || []).some((a) => a.kind === "turn" && a.charId === m.id && a.status === "pending"), mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
         };
         const v = crypto.createHash("md5").update(JSON.stringify(battle)).digest("hex").slice(0, 12);
         return send(res, 200, url.searchParams.get("v") === v ? { same: true } : { battle, v }, cors);
