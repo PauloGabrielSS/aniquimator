@@ -415,7 +415,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
                   aria-label={it.hint ? `${it.label}: ${it.hint}` : it.label}
                   className={cn(
                     "grid cursor-pointer place-items-center rounded-full border outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring",
-                    inline ? "size-[22px] [&_svg]:size-3" : "size-7",
+                    inline ? "size-6 [&_svg]:size-3.5" : "size-7",
                     it.cls
                   )}
                   style={it.style}
@@ -689,7 +689,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <button
               type="button"
               onClick={() => setPhotoOpen(true)}
-              className="group absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/0 to-transparent outline-none transition-colors hover:from-black/55 focus-visible:from-black/55"
+              className="group absolute inset-0 flex items-end justify-center rounded-xl bg-gradient-to-t from-black/0 to-transparent outline-none transition-colors hover:from-black/55 focus-visible:from-black/55 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               aria-label="Trocar imagem do personagem"
             >
               <span className="mb-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">

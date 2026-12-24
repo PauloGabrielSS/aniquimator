@@ -69,7 +69,7 @@ export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-6 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={m ? `${label}: ${m.label || m.emoji}. Mudar` : `Escolher ${label.toLowerCase()}`}
           >
             <span className="text-sm leading-none">{m ? m.emoji : "💭"}</span>

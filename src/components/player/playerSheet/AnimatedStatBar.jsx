@@ -254,7 +254,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
 
   if (barOnly) {
     return (
-      <div className={cn("relative", onScrub && "group/scrub -my-1.5 cursor-ew-resize rounded-full py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined} {...scrub}>
+      <div className={cn("relative", onScrub && "group/scrub -my-2.5 cursor-ew-resize rounded-full py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined} {...scrub}>
         {bar("h-2")}
         <span className="pointer-events-none absolute -top-0.5 right-0 h-0 text-[11px]">{deltaChip("mr-1 -translate-y-full leading-4")}</span>
       </div>

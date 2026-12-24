@@ -192,7 +192,8 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                               key={k}
                               type="button"
                               onClick={() => setCannonType(k)}
-                              className={cn("flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "opacity-70 hover:opacity-100")}
+                              aria-pressed={on}
+                              className={cn("flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "opacity-70 hover:opacity-100")}
                               style={on ? { borderColor: dt.color, background: dt.color + "22", color: dt.color } : undefined}
                             >
                               <TypeIcon type={k} /> {dt.label}

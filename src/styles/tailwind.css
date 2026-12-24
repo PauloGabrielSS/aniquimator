@@ -169,6 +169,11 @@
   }
 }
 
+/* Toque: caixas de marcar dentro de um rótulo ganham 44 px de altura no dedo (o rótulo inteiro é o alvo). */
+@media (pointer: coarse) {
+  .tw label:has(> input[type="checkbox"]) { min-height: 2.75rem; }
+}
+
 /* PV, PM e PI voando entre o topo e os Controles na troca de modo (lib/barFlight.js):
    as barras de destino esperam escondidas até as cópias pousarem. */
 html[data-bar-flight="controls"] [data-fly-slot="controls"],

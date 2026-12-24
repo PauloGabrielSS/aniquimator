@@ -180,14 +180,17 @@ export default function CharacterTabs({ activeKey }) {
 
   // Abas com largura fixa: as que não cabem vão para o botão "+N".
   // A aba ativa sempre fica entre as visíveis.
-  const TAB_W = wide ? 150 : 56;
+  const TAB_W = wide ? 150 : 52;
   const GAP = 4;
   const MORE_W = 48;
   // Celular apertado: o "+" vai para dentro da lista do "+N".
   const merged = !wide && tabs.length > 1 && width > 0 && width < 152;
   const ADD_W = merged ? -GAP : 36; // botão "+" de abrir outra aba
   const fit = (w) => Math.max(1, Math.floor((w + GAP) / (TAB_W + GAP)));
-  const room = width - ADD_W - GAP;
+  // No celular só a aba ativa tem o "×" (24 px) e ganha 8 px para caber: as outras ficam
+  // inteiras como link (52 px de toque, em vez de 10 px espremidos ao lado do ×).
+  const ACTIVE_X = wide ? 0 : 8;
+  const room = width - ADD_W - GAP - ACTIVE_X;
   let cap = width ? fit(room) : tabs.length;
   if (cap < tabs.length || merged) cap = fit(room - MORE_W - GAP); // é na lista que fica o "+"
   let visible = tabs.slice(0, cap);
@@ -270,9 +273,9 @@ export default function CharacterTabs({ activeKey }) {
                 <Popover open={menu === t.key} onOpenChange={(v) => !v && setMenu(null)}>
                   <PopoverAnchor asChild>
                     <span
-                      style={{ width: TAB_W }}
+                      style={{ width: TAB_W + (on ? ACTIVE_X : 0) }}
                       className={cn(
-                        "group relative flex h-9 items-center gap-1.5 rounded-lg border pl-1.5 pr-1 text-sm transition-colors",
+                        "group relative flex h-9 items-center gap-1 rounded-lg border pl-1.5 pr-1 text-sm transition-colors sm:gap-1.5",
                         on ? "border-primary/50 bg-primary/12 font-semibold text-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -292,14 +295,16 @@ export default function CharacterTabs({ activeKey }) {
                         <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
                         <span className="hidden truncate sm:inline">{t.name}</span>
                       </Link>
+                      {(wide || on) && (
                       <button
                         type="button"
                         aria-label={`Fechar ${t.name}`}
                         onClick={() => close(t.key)}
-                        className={cn("grid size-7 shrink-0 place-items-center rounded sm:size-5 hover:bg-foreground/10", !on && "sm:opacity-0 sm:group-hover:opacity-100")}
+                        className={cn("grid size-6 shrink-0 place-items-center rounded sm:size-5 hover:bg-foreground/10", !on && "sm:opacity-0 sm:group-hover:opacity-100")}
                       >
                         <X className="size-3" />
                       </button>
+                      )}
                       {on && <motion.span layoutId="char-tab-line" layoutDependency={activeKey} className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
                     </span>
                   </PopoverAnchor>
