@@ -161,7 +161,7 @@ export default function EndSession({ open, onClose, group, characters }) {
                         <span className="block break-words text-sm font-medium leading-tight">{c.name || "Sem nome"}</span>
                         <span className="flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-muted-foreground">
                           {on ? `${Number(c.info?.exp) || 0} → ${total} EXP` : "Não recebe EXP"}
-                          {on && total >= 10 && (c.lvl || 0) < 50 && <span className="inline-flex items-center font-semibold text-amber-600 dark:text-amber-400"><ChevronUp className="size-3" /> sobe de nível</span>}
+                          {on && total >= 10 && (c.lvl || 0) < 50 && <span className="inline-flex items-center font-semibold text-amber-700 dark:text-amber-400"><ChevronUp className="size-3" /> sobe de nível</span>}
                           {on && extrasOf(c).map(([k, n]) => <span key={k}>+{n} {k}</span>)}
                         </span>
                       </span>

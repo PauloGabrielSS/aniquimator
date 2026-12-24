@@ -298,7 +298,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
               <NumberBox value={info.zenit ?? 0} readOnly={!isEditMode} label="zênites" onChange={(v) => setInfo("zenit", v)} />
               <p className="text-[11px] text-muted-foreground">Dinheiro do personagem.</p>
             </StatBox>
-            <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-600 dark:text-sky-400">
+            <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-700 dark:text-sky-400">
               <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
               <FabulaCard player={player} setPlayer={setPlayer} can={isEditMode} className="text-[11px] font-medium text-primary">Como gastar e ganhar</FabulaCard>
             </StatBox>

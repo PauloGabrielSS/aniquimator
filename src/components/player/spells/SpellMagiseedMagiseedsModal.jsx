@@ -58,7 +58,7 @@ export default function SpellMagiseedMagiseedsModal({ open, onClose, onSave, mag
             <div className="grid gap-1.5 sm:grid-cols-2">
               {[0, 1, 2, 3].map((k) => (
                 <label key={k} className="flex items-start gap-2 text-xs">
-                  <span className="mt-1.5 rounded bg-emerald-500/15 px-1.5 font-bold text-emerald-700 dark:text-emerald-300">T{k}</span>
+                  <span className="mt-1.5 rounded bg-emerald-500/15 px-1.5 font-bold text-emerald-800 dark:text-emerald-300">T{k}</span>
                   <textarea value={s.effects?.[k] || ""} onChange={(e) => setCustom(i, { effects: { ...(s.effects || {}), [k]: e.target.value } })} rows={2} placeholder="Efeito (vazio = nenhum)" className="flex-1 rounded-md border bg-background px-2 py-1 font-[inherit] text-sm" />
                 </label>
               ))}

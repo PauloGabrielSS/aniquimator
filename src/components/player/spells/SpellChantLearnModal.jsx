@@ -81,7 +81,7 @@ export default function SpellChantLearnModal({ open, tab: first = "keys", onClos
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Segmented value={tab} onChange={setTab} options={[["keys", `Escalas (${draft.keys.length})`], ["tones", `Tons (${draft.tones.length})`]]} />
-          {limit > 0 && <span role="status" className={cn("rounded-lg px-2 py-1 text-xs font-semibold tabular-nums", total > limit ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground")}>{total} de {limit} aprendidos{total > limit ? ": passou do seu NH em Magicanto" : total < limit ? `, ${limit - total === 1 ? "falta" : "faltam"} ${limit - total}` : ""}</span>}
+          {limit > 0 && <span role="status" className={cn("rounded-lg px-2 py-1 text-xs font-semibold tabular-nums", total > limit ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-muted text-muted-foreground")}>{total} de {limit} aprendidos{total > limit ? ": passou do seu NH em Magicanto" : total < limit ? `, ${limit - total === 1 ? "falta" : "faltam"} ${limit - total}` : ""}</span>}
           <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm"><Switch checked={show} onCheckedChange={setShow} aria-label="Mostrar na ficha" /> Mostrar na ficha</label>
         </div>
         <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">

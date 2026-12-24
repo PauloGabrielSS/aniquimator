@@ -229,7 +229,7 @@ export default function CharacterCard({
             </Badge>
             )}
             {isSessionCopy(c) && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-700 dark:text-amber-300" title={`Cópia de sessão: ${sessionLeft(c)}`}>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-800 dark:text-amber-300" title={`Cópia de sessão: ${sessionLeft(c)}`}>
                 <Hourglass className="size-3" /> Sessão
               </span>
             )}

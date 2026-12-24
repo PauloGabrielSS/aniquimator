@@ -15,7 +15,7 @@ export default function DieBoosts({ value = {}, onChange, className }) {
       {NPC_ATTRS.map(([k, short]) => {
         const n = value[k] || 0;
         return (
-          <span key={k} title="Cada passo muda o dado em um tamanho (d6 ↔ d8 ↔ d10 ↔ d12)" className={cn("inline-flex items-center rounded-full border text-xs transition-colors", n > 0 ? "border-emerald-500/50 bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-300" : n < 0 ? "border-rose-500/50 bg-rose-500/10 font-semibold text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
+          <span key={k} title="Cada passo muda o dado em um tamanho (d6 ↔ d8 ↔ d10 ↔ d12)" className={cn("inline-flex items-center rounded-full border text-xs transition-colors", n > 0 ? "border-emerald-500/50 bg-emerald-500/10 font-semibold text-emerald-800 dark:text-emerald-300" : n < 0 ? "border-rose-500/50 bg-rose-500/10 font-semibold text-rose-700 dark:text-rose-300" : "text-muted-foreground")}>
             <button type="button" aria-label={`Diminuir o dado de ${short}`} disabled={n <= -DIE_STEPS} onClick={() => set(k, n - 1)} className="grid size-7 place-items-center rounded-l-full outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"><Minus className="size-3" /></button>
             <span className="tabular-nums">{short}{n ? ` ${n > 0 ? "+" : "−"}${Math.abs(n)}` : ""}</span>
             <button type="button" aria-label={`Aumentar o dado de ${short}`} disabled={n >= DIE_STEPS} onClick={() => set(k, n + 1)} className="grid size-7 place-items-center rounded-r-full outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"><Plus className="size-3" /></button>

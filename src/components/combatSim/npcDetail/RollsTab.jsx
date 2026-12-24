@@ -84,7 +84,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
         return (
           <li key={x.id} aria-current={picked === x.id || undefined} className={cn("rounded-xl border bg-background/60 p-3", picked === x.id && "border-primary ring-2 ring-primary/40")}>
             <div className="flex items-start gap-2.5">
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", off ? "bg-rose-500/15 text-rose-600 dark:text-rose-400" : "bg-primary/15 text-primary")} title={x.spell ? (off ? "Feitiço ofensivo" : "Feitiço") : x.far ? "À distância" : "Corpo a corpo"}><Icon className="size-4" /></span>
+              <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", off ? "bg-rose-500/15 text-rose-700 dark:text-rose-400" : "bg-primary/15 text-primary")} title={x.spell ? (off ? "Feitiço ofensivo" : "Feitiço") : x.far ? "À distância" : "Corpo a corpo"}><Icon className="size-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 break-words text-sm font-semibold">{x.name}</p>
                 <div className="mt-1 flex flex-wrap gap-1">

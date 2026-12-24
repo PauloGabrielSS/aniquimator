@@ -25,10 +25,10 @@ import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
 
 const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const AFF = {
-  vu: ["VU", "bg-rose-500 text-white", "Vulnerável"],
-  rs: ["RS", "bg-sky-500 text-white", "Resistente"],
-  im: ["IM", "bg-violet-500 text-white", "Imune"],
-  ab: ["AB", "bg-emerald-500 text-white", "Absorve"],
+  vu: ["VU", "bg-rose-600 text-white", "Vulnerável"],
+  rs: ["RS", "bg-sky-700 text-white", "Resistente"],
+  im: ["IM", "bg-violet-600 text-white", "Imune"],
+  ab: ["AB", "bg-emerald-700 text-white", "Absorve"],
 };
 
 function Section({ icon: Icon, title, children }) {
@@ -116,7 +116,7 @@ function PcCard({ player, edit, setPlayer }) {
 
       {/* Números, como no NPC */}
       <div className="grid grid-cols-4 gap-px border-y bg-border text-center">
-        {Object.values(d.attrs).map((a) => tile(a.short, `d${a.current}`, { sub: a.current !== a.base ? `(d${a.base})` : null, color: a.current < a.base ? "text-rose-600 dark:text-rose-400" : a.current > a.base ? "text-emerald-700 dark:text-emerald-300" : "" }))}
+        {Object.values(d.attrs).map((a) => tile(a.short, `d${a.current}`, { sub: a.current !== a.base ? `(d${a.base})` : null, color: a.current < a.base ? "text-rose-700 dark:text-rose-400" : a.current > a.base ? "text-emerald-700 dark:text-emerald-300" : "" }))}
       </div>
       <div className="grid grid-cols-3 gap-px border-b bg-border text-center">
         {tile("PV", `${hp.current}/${hp.max}`, { icon: <VitalIcon kind="hp" value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" className="size-2.5" />, color: "text-[var(--aq-hp,#e11d48)]", onClick: edit ? () => setStat("hp", "PV") : undefined })}

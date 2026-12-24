@@ -66,8 +66,8 @@ export const STATUS_DOT = {
   offline: "bg-muted-foreground/40",
 };
 export const STATUS_TEXT = {
-  online: "text-emerald-600 dark:text-emerald-400",
-  away: "text-amber-600 dark:text-amber-400",
+  online: "text-emerald-700 dark:text-emerald-400",
+  away: "text-amber-700 dark:text-amber-400",
   offline: "",
 };
 

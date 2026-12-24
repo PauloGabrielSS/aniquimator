@@ -415,7 +415,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                           {w.original?.evolution && (
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={() => evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-600 dark:text-emerald-400">
+                                <Button variant="ghost" size="icon" onClick={() => evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-700 dark:text-emerald-400">
                                   <Sprout />
                                 </Button>
                               </TooltipTrigger>
@@ -494,7 +494,7 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
         <span className="text-xs text-muted-foreground">{kind}</span>
         {item.martial && <Badge variant="outline" className="text-[10px]">Marcial</Badge>}
       </div>
-      {muted && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Substituída pelo módulo de armadura do veículo.</p>}
+      {muted && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Substituída pelo módulo de armadura do veículo.</p>}
       <div className="mt-2 grid grid-cols-3 gap-1.5">
         <Stat label="DEF" value={defText} hint={isArmor && !item.martial ? "Soma à sua Destreza atual." : isArmor ? "Armadura marcial: valor fixo." : "Soma à sua Defesa."} />
         <Stat label="DEF M." value={mdefText} hint={isArmor ? "Soma à sua Astúcia atual." : "Soma à sua Defesa Mágica."} />

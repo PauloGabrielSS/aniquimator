@@ -363,9 +363,9 @@ export default function PlayerClassCard({
   const skillsOk = skillSum === lvl;
   const b = classItem.benefits || {};
   const benefitChips = [
-    fixedHp !== 0 && { icon: Heart, text: `PV máx. +${fixedHp}`, tone: "text-rose-600 dark:text-rose-400" },
-    fixedMp !== 0 && { icon: Droplet, text: `PM máx. +${fixedMp}`, tone: "text-sky-600 dark:text-sky-400" },
-    (b.ipplus || 0) !== 0 && { icon: Boxes, text: `PI máx. +${b.ipplus}`, tone: "text-emerald-600 dark:text-emerald-400" },
+    fixedHp !== 0 && { icon: Heart, text: `PV máx. +${fixedHp}`, tone: "text-rose-700 dark:text-rose-400" },
+    fixedMp !== 0 && { icon: Droplet, text: `PM máx. +${fixedMp}`, tone: "text-sky-700 dark:text-sky-400" },
+    (b.ipplus || 0) !== 0 && { icon: Boxes, text: `PI máx. +${b.ipplus}`, tone: "text-emerald-700 dark:text-emerald-400" },
     b.rituals?.ritualism && { icon: Sparkles, text: "Rituais de Ritualismo" },
     b.rituals?.arcanism && { icon: Sparkles, text: "Rituais de Arcanismo" },
     b.rituals?.elementalism && { icon: Sparkles, text: "Rituais de Elementalismo" },
@@ -407,7 +407,7 @@ export default function PlayerClassCard({
                 </button>
               )}
               {mastered && (
-                <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Dominada</span>
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">Dominada</span>
               )}
             </div>
             <div className="mt-2 flex max-w-xs gap-0.5" role="img" aria-label={`Nível ${lvl} de 10`}>
@@ -511,7 +511,7 @@ export default function PlayerClassCard({
                           );
                         })}
                       </div>
-                      {!b.hpmpChoice && <span className="w-full text-xs font-medium text-amber-600 dark:text-amber-400">Escolha um para aplicar o bônus.</span>}
+                      {!b.hpmpChoice && <span className="w-full text-xs font-medium text-amber-700 dark:text-amber-400">Escolha um para aplicar o bônus.</span>}
                     </div>
                   ) : (
                     <p key={index} className="flex items-start gap-2 text-sm">
@@ -533,7 +533,7 @@ export default function PlayerClassCard({
               <span
                 className={cn(
                   "rounded-md px-1.5 py-px text-[11px] normal-case tracking-normal tabular-nums",
-                  skillsOk ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  skillsOk ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                 )}
                 title="A soma dos níveis das habilidades deve ser igual ao nível da classe."
               >
@@ -547,7 +547,7 @@ export default function PlayerClassCard({
             )}
           </div>
           {!skillsOk && (
-            <p className="mb-2 flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <p className="mb-2 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <TriangleAlert className="size-3.5" />
               {skillSum < lvl ? `Ainda ${lvl - skillSum === 1 ? "falta 1 nível" : `faltam ${lvl - skillSum} níveis`} para distribuir nas habilidades.` : `Há ${skillSum - lvl} nível(is) a mais nas habilidades.`}
             </p>

@@ -239,7 +239,7 @@ export default function MarkdownField({
         )}
         <div className="flex items-center justify-between border-t px-3 py-1 text-[11px] text-muted-foreground">
           <span>Aceita markdown · Ctrl+B / Ctrl+I / Ctrl+Z</span>
-          <span className={cn("tabular-nums", text.length > maxLength * 0.9 && "text-amber-600 dark:text-amber-400")}>
+          <span className={cn("tabular-nums", text.length > maxLength * 0.9 && "text-amber-700 dark:text-amber-400")}>
             {text.length}/{maxLength}
           </span>
         </div>

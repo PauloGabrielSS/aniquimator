@@ -32,7 +32,7 @@ export default function SpellTinkererInfusion({ infusion, onEdit, isEditMode }) 
 
       <RankLadder rank={rank} onEdit={onEdit} isEditMode={isEditMode} hidden={hidden} />
 
-      <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+      <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
         <Zap className="size-4" /> Ao acertar um ataque: gaste <b>2 PI</b> e aplique uma infusão (uma por ataque).
       </div>
 

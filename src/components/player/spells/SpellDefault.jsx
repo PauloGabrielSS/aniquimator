@@ -166,7 +166,7 @@ export default function SpellDefault({
               <span className="mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
                 <Droplet className="size-2.5" /> PM
               </span>
-              {crisisMp != null && !reduced && <span className="mt-0.5 text-[9px] font-semibold leading-none text-rose-600 dark:text-rose-400">Crise: {crisisMp}</span>}
+              {crisisMp != null && !reduced && <span className="mt-0.5 text-[9px] font-semibold leading-none text-rose-700 dark:text-rose-400">Crise: {crisisMp}</span>}
               {reduced && <span className="mt-0.5 text-[9px] font-bold uppercase leading-none">Em Crise</span>}
             </span>
           </TooltipTrigger>

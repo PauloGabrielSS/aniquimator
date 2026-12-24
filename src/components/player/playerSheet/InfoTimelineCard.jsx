@@ -8,7 +8,7 @@ import { HISTORY_AVAILABLE, listVersions } from "@local-db/history";
 import { KIND_LABEL, TIMELINE_MAX, backfill, mergeTimeline, milestones, summarize, summaryKey } from "../../../libs/timeline";
 
 const ICON = { start: Flag, level: Award, class: GraduationCap, bond: Link2, item: Sparkles, manual: History };
-const TONE = { level: "bg-amber-500/15 text-amber-700 dark:text-amber-300", class: "bg-sky-500/15 text-sky-700 dark:text-sky-300", bond: "bg-rose-500/15 text-rose-700 dark:text-rose-300", item: "bg-violet-500/15 text-violet-700 dark:text-violet-300" };
+const TONE = { level: "bg-amber-500/15 text-amber-800 dark:text-amber-300", class: "bg-sky-500/15 text-sky-700 dark:text-sky-300", bond: "bg-rose-500/15 text-rose-700 dark:text-rose-300", item: "bg-violet-500/15 text-violet-700 dark:text-violet-300" };
 const STABLE_MS = 20_000; // espera a ficha parar de mudar (digitar um nome não vira dez marcos)
 
 /**

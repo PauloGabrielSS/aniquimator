@@ -163,7 +163,12 @@ function settle(t: Tokens): Tokens {
     primary,
     primaryForeground: readableOn(primary),
     accentForeground: legible(t.accentForeground, t.accent, luminance(t.accent) > 0.4 ? INK : WHITE),
-    mutedForeground: legible(legible(t.mutedForeground, t.muted, luminance(t.muted) > 0.4 ? INK : WHITE), t.background, luminance(t.background) > 0.4 ? INK : WHITE),
+    // Também legível sobre a faixa tingida dos cabeçalhos dos cards (bg-primary/15 ≈ 20% no pior caso).
+    mutedForeground: legible(
+      legible(legible(t.mutedForeground, t.muted, luminance(t.muted) > 0.4 ? INK : WHITE), t.background, luminance(t.background) > 0.4 ? INK : WHITE),
+      mix(t.card || t.background, primary, 0.2),
+      luminance(t.background) > 0.4 ? INK : WHITE
+    ),
   };
 }
 

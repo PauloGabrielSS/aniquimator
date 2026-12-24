@@ -65,7 +65,7 @@ export default function BattleHeader({
         )}
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           {isDirty ? (
-            <span className="text-amber-600 dark:text-amber-400">Alterações não salvas</span>
+            <span className="text-amber-700 dark:text-amber-400">Alterações não salvas</span>
           ) : saved ? (
             <>
               <CloudCheck className="size-3.5" /> Salvo {ago(saved)}

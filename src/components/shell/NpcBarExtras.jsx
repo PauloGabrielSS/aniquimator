@@ -74,7 +74,7 @@ function SkillChip({ npc }) {
         <p
           className={cn(
             "mb-2 text-sm font-semibold",
-            tone === "over" ? "text-rose-600 dark:text-rose-400" : tone === "exact" ? "text-emerald-600 dark:text-emerald-400" : ""
+            tone === "over" ? "text-rose-700 dark:text-rose-400" : tone === "exact" ? "text-emerald-700 dark:text-emerald-400" : ""
           )}
         >
           {tone === "over" ? `${fmtSP(-left)} acima do limite` : tone === "exact" ? "Tudo distribuído" : `${fmtSP(left)} para gastar`}

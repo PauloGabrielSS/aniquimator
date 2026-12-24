@@ -277,7 +277,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           {dealt.damage != null && (
             <div className="flex flex-col items-center">
               <span className="text-[10px] font-bold uppercase text-muted-foreground">Dano</span>
-              <span className="flex items-center gap-1 text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
+              <span className="flex items-center gap-1 text-2xl font-bold tabular-nums text-red-700 dark:text-red-400">
                 {dealt.damage}
                 {dealt.type && <span className="flex scale-75"><TypeIcon type={dealt.type} /></span>}
               </span>

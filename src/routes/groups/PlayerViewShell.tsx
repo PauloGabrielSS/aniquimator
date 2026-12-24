@@ -12,7 +12,7 @@ export default function PlayerViewShell({ onExit, children }: { onExit: () => vo
     <PlayerView.Provider value={null}>
       <Layout>
         <div role="status" className="tw sticky top-16 z-30 mb-4 flex items-center gap-3 rounded-2xl border border-amber-500/60 bg-card p-3 shadow-md">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300"><Eye className="size-5" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300"><Eye className="size-5" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">Você está vendo como jogador</span>
             <span className="hidden text-xs text-muted-foreground sm:block">Nada do que você fizer aqui é enviado. Cada jogador também vê os próprios personagens por inteiro.</span>

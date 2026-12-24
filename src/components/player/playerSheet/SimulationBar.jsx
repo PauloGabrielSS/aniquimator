@@ -20,7 +20,7 @@ export default function SimulationBar({ onReset, onExit, show = true }) {
           style={{ overflow: "hidden" }}
         >
           <section aria-label="Modo simulação" className="tw my-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border-2 border-dashed border-violet-500 bg-popover px-3 py-1.5 text-popover-foreground shadow-sm">
-            <FlaskConical className="size-4 shrink-0 text-violet-600 dark:text-violet-300" />
+            <FlaskConical className="size-4 shrink-0 text-violet-700 dark:text-violet-300" />
             <p className="m-0 min-w-0 flex-1 text-sm" role="status"><b>Modo simulação</b> <span className="text-xs text-muted-foreground">Nada é salvo<span className="max-sm:hidden"> nem vai para a mesa</span>.</span></p>
             <span className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={onReset} title="Voltar à ficha salva e continuar simulando"><RotateCcw /> <span className="max-sm:sr-only">Recomeçar</span></Button>

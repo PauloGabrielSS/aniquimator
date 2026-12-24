@@ -222,7 +222,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                       <span key={i}>
                         {i > 0 && " · "}
                         {s.label}
-                        {s.limited && <span className="text-amber-600 dark:text-amber-400"> (com restrições)</span>}
+                        {s.limited && <span className="text-amber-700 dark:text-amber-400"> (com restrições)</span>}
                       </span>
                     ))}
                   </span>
@@ -313,7 +313,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
           {/* Resultado */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              ["Custo", `${pm} PM`, "text-sky-600 dark:text-sky-300"],
+              ["Custo", `${pm} PM`, "text-sky-700 dark:text-sky-300"],
               ["ND", nd, ""],
               ["Relógio", `${clock} seções`, ""],
               ["Teste", `【${short(attrs[0])} + ${short(attrs[1])}】`, ""],
@@ -359,11 +359,11 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 <span className="text-3xl font-black tabular-nums">{roll.total}</span>
               </div>
               <div className="min-w-44 flex-1 text-sm">
-                <b className={roll.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
+                <b className={roll.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>
                   {roll.crit ? "Sucesso crítico!" : roll.fumble ? "Falha crítica!" : roll.ok ? "Sucesso" : "Falha"}
                 </b>{" "}
                 {roll.ok ? "O ritual tem o efeito desejado." : "O mestre descreve como o efeito se distorce de forma catastrófica."}
-                {roll.pm ? <span className="ml-1 text-xs text-sky-600 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
+                {roll.pm ? <span className="ml-1 text-xs text-sky-700 dark:text-sky-400">(−{roll.pm} PM)</span> : null}
                 {roll.trait && <span className="block text-xs text-muted-foreground">Evocou {roll.trait}</span>}
               </div>
               <button type="button" onClick={() => setRoll(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">

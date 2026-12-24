@@ -66,7 +66,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
       };
     }),
     ...effects.map((e) => ({
-      key: `g:${e.id}`, raw: e, title: e.title, text: e.text, duration: e.duration, icon: Sparkles, cls: "border-violet-500/40 bg-violet-500/5 text-violet-600 dark:text-violet-300",
+      key: `g:${e.id}`, raw: e, title: e.title, text: e.text, duration: e.duration, icon: Sparkles, cls: "border-violet-500/40 bg-violet-500/5 text-violet-700 dark:text-violet-300",
       info: `de ${e.fromName}${e.duration ? ` · ${e.duration}` : ""} · ${e.groupName}`,
       can: e.isMaster || e.fromUid === uid || e.targetOwner === uid,
     })),

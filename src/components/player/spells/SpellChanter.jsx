@@ -38,7 +38,7 @@ export default function SpellChanter({ magichant, player, onEditKeys, onEditTone
       </HowItWorks>
       {(magichant.showInPlayerSheet === false || (limit > 0 && left !== 0)) && (
         <div className="flex flex-wrap gap-2 text-xs">
-          {limit > 0 && left !== 0 && <span className={cn("rounded-lg px-2 py-1 font-semibold", left > 0 ? "bg-primary/12 text-primary" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>{left > 0 ? `Você ainda pode aprender ${left} ${left === 1 ? "escala ou tom" : "escalas ou tons"}` : `${-left} a mais do que o seu NH em Magicanto permite`}</span>}
+          {limit > 0 && left !== 0 && <span className={cn("rounded-lg px-2 py-1 font-semibold", left > 0 ? "bg-primary/12 text-primary" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>{left > 0 ? `Você ainda pode aprender ${left} ${left === 1 ? "escala ou tom" : "escalas ou tons"}` : `${-left} a mais do que o seu NH em Magicanto permite`}</span>}
           {magichant.showInPlayerSheet === false && <span className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-1 text-muted-foreground"><EyeOff className="size-3.5" /> Oculto na ficha</span>}
         </div>
       )}

@@ -89,7 +89,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
               </span>
             )}
             {champion && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> {npc.villain ? t(`${npc.villain}_villain`) : "Campeão"}
               </span>
             )}
@@ -110,8 +110,8 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
 
       <div className="pointer-events-none mt-auto grid grid-cols-4 gap-px border-t bg-border text-center">
         {[
-          ["PV", stats.hp, "text-rose-600 dark:text-rose-400"],
-          ["PM", stats.mp, "text-sky-600 dark:text-sky-400"],
+          ["PV", stats.hp, "text-rose-700 dark:text-rose-400"],
+          ["PM", stats.mp, "text-sky-700 dark:text-sky-400"],
           ["DEF", stats.def, ""],
           ["DEF M", stats.mdef, ""],
         ].map(([k, v, c]) => (
@@ -135,7 +135,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
           )}
         </span>
         <span
-          className={cn("shrink-0 text-[11px] tabular-nums", over ? "font-semibold text-rose-600 dark:text-rose-400" : "text-muted-foreground")}
+          className={cn("shrink-0 text-[11px] tabular-nums", over ? "font-semibold text-rose-700 dark:text-rose-400" : "text-muted-foreground")}
           title="Pontos de habilidade usados / disponíveis"
         >
           ★ {stats.used}/{stats.avail}

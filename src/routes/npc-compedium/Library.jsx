@@ -33,7 +33,7 @@ function EntryIcon({ e }) {
   }
   return (
     <span
-      className={cn("grid size-9 shrink-0 place-items-center rounded-xl", e.kind === "heroic" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : e.condition ? "bg-rose-500/12 text-rose-600 dark:text-rose-300" : "bg-primary/12 text-primary")}
+      className={cn("grid size-9 shrink-0 place-items-center rounded-xl", e.kind === "heroic" ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : e.condition ? "bg-rose-500/12 text-rose-700 dark:text-rose-300" : "bg-primary/12 text-primary")}
       style={color ? { background: `${color}22`, color } : undefined}
     >
       {icon}

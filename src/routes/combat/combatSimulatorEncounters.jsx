@@ -356,7 +356,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
             <NotebookPen className="size-3.5" /> {notes} nota{notes === 1 ? "" : "s"}
           </span>
           {down > 0 && down === npcs.length && (
-            <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+            <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400">
               <Skull className="size-3.5" /> Encerrado
             </span>
           )}

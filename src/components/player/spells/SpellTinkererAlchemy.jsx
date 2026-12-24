@@ -40,7 +40,7 @@ function Die({ value, role, onClick, disabled }) {
       </svg>
       <span className="relative text-base font-bold tabular-nums">{value}</span>
       {role && (
-        <span className={cn("absolute -bottom-1.5 rounded px-1 text-[9px] font-bold uppercase text-white", role === "target" ? "bg-sky-500" : "bg-emerald-500")}>
+        <span className={cn("absolute -bottom-1.5 rounded px-1 text-[9px] font-bold uppercase text-white", role === "target" ? "bg-sky-700" : "bg-emerald-700")}>
           {role === "target" ? "alvo" : "efeito"}
         </span>
       )}
@@ -228,7 +228,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
               <div className="flex items-center gap-2">
                 <FlaskConical className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} />
                 <span className="text-sm font-bold">Mistura {MIX[i]}</span>
-                <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-300">{i + 3} PI</span>
+                <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">{i + 3} PI</span>
               </div>
               <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
                 <Dices className="size-3.5" /> Role {DICE[i]}d20 · use 1 no alvo e 1 no efeito
@@ -253,7 +253,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
             const hit = r === tRow;
             return (
               <li key={i} className={cn("flex items-center gap-3 rounded-lg border p-2 text-sm transition-colors", hit && "border-sky-500 bg-sky-500/10")}>
-                <span className="w-14 shrink-0 rounded-md bg-sky-500/15 py-1 text-center text-xs font-bold tabular-nums text-sky-600 dark:text-sky-300">
+                <span className="w-14 shrink-0 rounded-md bg-sky-500/15 py-1 text-center text-xs font-bold tabular-nums text-sky-700 dark:text-sky-300">
                   {r.rangeFrom}–{r.rangeTo}
                 </span>
                 <InlineMd>{currentText(r.effect, t)}</InlineMd>
@@ -293,7 +293,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
                   key={i}
                   className={cn("flex items-start gap-3 rounded-lg border p-2 text-sm transition-colors", hit && "border-emerald-500 bg-emerald-500/10")}
                 >
-                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/15 text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-300">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-emerald-500/15 text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {e.dieValue}
                   </span>
                   <span className="flex flex-col gap-1">

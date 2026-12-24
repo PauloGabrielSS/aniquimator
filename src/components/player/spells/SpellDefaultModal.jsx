@@ -264,7 +264,7 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
               )}
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={s.crisisMp != null && s.crisisMp !== ""} onCheckedChange={(v) => set("crisisMp", v ? Math.max(0, Math.floor((Number(s.mp) || 0) / 2)) : null)} />
-                Custo menor em <span className="font-semibold text-rose-600 dark:text-rose-400">Crise</span>
+                Custo menor em <span className="font-semibold text-rose-700 dark:text-rose-400">Crise</span>
               </label>
               {s.crisisMp != null && s.crisisMp !== "" && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">

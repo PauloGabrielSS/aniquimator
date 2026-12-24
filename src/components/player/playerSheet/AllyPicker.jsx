@@ -138,7 +138,7 @@ function NpcWindow({ open, onClose, npcs, selected, onToggle, max }) {
                     <span className="block break-words font-medium leading-tight">{n.name}</span>
                     <span className="block text-xs text-muted-foreground">{[n.status !== "alive" && st.label, n.hidden && "oculto dos jogadores", many && n.groupName].filter(Boolean).join(" · ")}</span>
                   </span>
-                  {on && <Check className="size-4 shrink-0 text-violet-600 dark:text-violet-300" />}
+                  {on && <Check className="size-4 shrink-0 text-violet-700 dark:text-violet-300" />}
                 </button>
               </li>
             );

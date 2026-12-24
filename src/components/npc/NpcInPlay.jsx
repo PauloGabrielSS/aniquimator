@@ -41,7 +41,7 @@ export default function NpcInPlay({ npc, encounters, ...sheet }) {
     <>
       {list.length > 0 && (
         <div role="group" aria-label="Condições do combate" className="tw mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <Swords className="size-3.5 text-rose-600 dark:text-rose-400" />
+          <Swords className="size-3.5 text-rose-700 dark:text-rose-400" />
           {now ? <span className="text-muted-foreground">Como está em <Link to={`/combat-sim/${now.combat}`} className="font-semibold text-foreground underline underline-offset-2">{now.title}</Link></span> : <span className="text-muted-foreground">Sem as condições do combate</span>}
           <span className="ml-auto flex flex-wrap gap-1">
             {list.map((x) => (

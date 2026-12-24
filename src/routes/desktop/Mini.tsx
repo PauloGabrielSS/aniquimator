@@ -82,7 +82,7 @@ function MyCharacter({ c }: { c: any }) {
           <p className="m-0 truncate text-sm font-semibold leading-tight">{c.name || "Sem nome"}</p>
           <p className="m-0 text-[11px] text-muted-foreground">
             Nível {c.lvl || 1}
-            {crisis && <b className="ml-1.5 text-rose-600 dark:text-rose-400">Em crise</b>}
+            {crisis && <b className="ml-1.5 text-rose-700 dark:text-rose-400">Em crise</b>}
           </p>
         </div>
       </div>
@@ -213,8 +213,8 @@ function QuickDice({ c }: { c?: any }) {
             {roll.dice.map((x: any) => `${x.attr ? `${x.attr} ` : ""}${x.value}/d${x.size}`).join(" + ")}
             {roll.mod ? ` ${roll.mod > 0 ? "+" : "−"} ${Math.abs(roll.mod)}` : ""}
             {roll.dice.length > 1 && <> · MD {roll.high}</>}
-            {roll.critSuccess && <b className="block text-amber-600 dark:text-amber-300">Crítico!</b>}
-            {roll.critFail && <b className="block text-rose-600 dark:text-rose-300">Falha crítica</b>}
+            {roll.critSuccess && <b className="block text-amber-700 dark:text-amber-300">Crítico!</b>}
+            {roll.critFail && <b className="block text-rose-700 dark:text-rose-300">Falha crítica</b>}
           </span>
         </div>
       )}

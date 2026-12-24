@@ -63,7 +63,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
       >
         <div className="flex flex-col gap-4">
           {martial && (
-            <p className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+            <p className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
               <AlertTriangle className="size-4" /> Você está com uma armadura marcial equipada: não pode apresentar danças.
             </p>
           )}

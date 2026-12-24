@@ -58,7 +58,7 @@ export default function useNpcTest(npc, container) {
         <div className="text-[11px] font-semibold text-muted-foreground">DANO</div>
         {dealt?.damage != null ? (
           <>
-            <div className="flex items-center justify-center gap-1 text-3xl font-bold tabular-nums text-red-600 dark:text-red-400">
+            <div className="flex items-center justify-center gap-1 text-3xl font-bold tabular-nums text-red-700 dark:text-red-400">
               {dealt.damage} {dealt.type && <span className="scale-75"><TypeIcon type={dealt.type} /></span>}
             </div>
             <div className="text-[11px] text-muted-foreground">{dealt.type ? t(dealt.type) : "dano"}{roll.critFail ? " · erra na falha crítica" : ""}</div>

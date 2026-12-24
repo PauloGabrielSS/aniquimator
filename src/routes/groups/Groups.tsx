@@ -78,11 +78,11 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
               </span>
             )}
           </div>
-          <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400" title="Online agora">
+          <span className="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400" title="Online agora">
             <span className="size-1.5 rounded-full bg-emerald-500" />
             {group.members.filter((m: any) => memberStatus(m) === "online").length} online
             {group.members.some((m: any) => memberStatus(m) === "away") && (
-              <span className="text-amber-600 dark:text-amber-400">
+              <span className="text-amber-700 dark:text-amber-400">
                 · {group.members.filter((m: any) => memberStatus(m) === "away").length} ausente(s)
               </span>
             )}

@@ -630,7 +630,7 @@ function GroupScreen() {
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
               {online.length} de {group.members.length} online
-              {away.length > 0 && <span className="text-amber-600 dark:text-amber-400">· {away.length} ausente{away.length > 1 ? "s" : ""}</span>}
+              {away.length > 0 && <span className="text-amber-700 dark:text-amber-400">· {away.length} ausente{away.length > 1 ? "s" : ""}</span>}
             </span>}
           </span>
         }

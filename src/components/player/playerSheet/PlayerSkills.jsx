@@ -248,7 +248,7 @@ function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
             {tag && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{tag}</span>}
             <TargetBadges targets={targets} limit={limit} />
             {skill.heroic && (
-              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> Heroica
               </span>
             )}

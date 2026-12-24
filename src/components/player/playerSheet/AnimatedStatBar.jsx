@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
  */
 // Aviso de recurso baixo (≤ 25%) ou esgotado, com um efeito próprio para cada um.
 const LOW = {
-  hp: { low: "Crítico", empty: "Sem PV", bar: "aq-low-hp", icon: "aq-low-hp-icon", chip: "bg-rose-500/15 text-rose-600 dark:text-rose-400" },
+  hp: { low: "Crítico", empty: "Sem PV", bar: "aq-low-hp", icon: "aq-low-hp-icon", chip: "bg-rose-500/15 text-rose-700 dark:text-rose-400" },
   mp: { low: "Mana baixa", empty: "Sem PM", bar: "aq-low-mp", icon: "aq-low-mp-icon", chip: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  ip: { low: "Poucos PI", empty: "Sem PI", bar: "aq-low-ip", icon: "aq-low-ip-icon", chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  ip: { low: "Poucos PI", empty: "Sem PI", bar: "aq-low-ip", icon: "aq-low-ip-icon", chip: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" },
 };
 
 /**
@@ -115,7 +115,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
           className={cn(
             "pointer-events-none absolute right-full top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md px-1 font-bold",
             cls,
-            d.diff < 0 ? "bg-rose-500/12 text-rose-600 dark:text-rose-400" : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+            d.diff < 0 ? "bg-rose-500/12 text-rose-700 dark:text-rose-400" : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
           )}
         >
           {d.diff > 0 ? `+${d.diff}` : d.diff}

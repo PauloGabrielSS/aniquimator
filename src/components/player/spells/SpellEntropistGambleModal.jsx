@@ -164,7 +164,7 @@ export default function SpellEntropistGambleModal({ open, onClose, onSave, onDel
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Faces do dado</h4>
-                <span className={cn("flex items-center gap-1 text-xs", error ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")}>
+                <span className={cn("flex items-center gap-1 text-xs", error ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>
                   {error ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
                   {error || "Tabela completa"}
                 </span>

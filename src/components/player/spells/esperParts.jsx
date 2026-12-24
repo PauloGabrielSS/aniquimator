@@ -192,7 +192,7 @@ export function EsperPanel({ data = {}, player, onUpdate, onSpendMp, editable, s
         <div className="flex items-center gap-3 rounded-xl border-2 border-violet-500 bg-violet-500/10 p-3 text-sm">
           <Brain className="size-5 shrink-0 text-violet-500" />
           <div className="min-w-0 flex-1">
-            <b>{giftName(last.g, t)}</b> com relógio em {last.C}{last.cost ? <span className="text-xs text-sky-600 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
+            <b>{giftName(last.g, t)}</b> com relógio em {last.C}{last.cost ? <span className="text-xs text-sky-700 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
             <div className="mt-1"><Quick g={last.g} C={last.C} level={level} wlp={wlp} /></div>
           </div>
           <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setLast(null)}>ok</button>

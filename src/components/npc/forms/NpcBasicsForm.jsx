@@ -242,7 +242,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           icon={Sparkles}
           title="Atributos"
           action={
-            <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", profile ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
+            <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", profile ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
               {profile ? t(profile[0]) : "Fora dos perfis"}
             </span>
           }

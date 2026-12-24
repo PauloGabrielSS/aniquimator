@@ -112,7 +112,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
                 return (
                   <li key={s.key} className="list-none rounded-xl border p-2.5">
                     <div className="flex items-start gap-2.5">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400"><Icon className="size-4" /></span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-400"><Icon className="size-4" /></span>
                       <div className="min-w-0 flex-1">
                         <p className="m-0 text-sm font-semibold">{s.title} <span className="text-[11px] font-normal text-muted-foreground">p. {s.page}</span></p>
                         <p className="m-0 text-xs leading-snug text-muted-foreground">{s.text}</p>

@@ -92,7 +92,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
                     <span className="break-words sm:truncate text-sm font-semibold">{t(c.name)}</span>
                   </span>
                   {mastered ? (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                       <Crown className="size-3" /> Dominada
                     </span>
                   ) : (
@@ -123,7 +123,7 @@ function Feelings({ list }) {
       key={f.key}
       className={cn(
         "rounded-md px-1.5 py-0.5 text-[11px] font-medium",
-        f.good ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+        f.good ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
       )}
     >
       {f.label}

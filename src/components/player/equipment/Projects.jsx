@@ -78,7 +78,7 @@ function ProjectDialog({ initial, player, onClose, onSave }) {
               {covered > 0 && <p>Visionário cobre {covered} z.</p>}
               <MaterialPicker player={player} value={mats} onChange={setMats} />
               <label className="flex items-center gap-2"><Switch checked={free} onCheckedChange={setFree} /> Não descontar zênites desta ficha</label>
-              <p className={cn("font-semibold", pay > zenit && "text-rose-600 dark:text-rose-400")}>A pagar: {pay} z (você tem {zenit} z)</p>
+              <p className={cn("font-semibold", pay > zenit && "text-rose-700 dark:text-rose-400")}>A pagar: {pay} z (você tem {zenit} z)</p>
             </div>
           )}
         </div>

@@ -150,7 +150,7 @@ export default function ResourceCard({ kind, player, setPlayer, can, className, 
               {can && <Button size="icon-sm" variant="ghost" disabled={current >= max} aria-label={`Somar 1 ${r.short}`} onClick={() => set(current + 1)}><Plus /></Button>}
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><SpringFill as="div" pct={pct} color={r.color} /></div>
-            {state && <p className={cn("m-0 mt-2 flex items-center justify-center gap-1 text-xs font-semibold", alert ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>{alert && kind === "hp" && <HeartCrack className="size-3.5" />} {state}</p>}
+            {state && <p className={cn("m-0 mt-2 flex items-center justify-center gap-1 text-xs font-semibold", alert ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground")}>{alert && kind === "hp" && <HeartCrack className="size-3.5" />} {state}</p>}
             <details className="mt-2 text-xs text-muted-foreground">
               <summary className="cursor-pointer">De onde vem o máximo de {max}</summary>
               <ul className="m-0 mt-1 pl-4">{d.maxes[kind].map((l) => <li key={l}>{l}</li>)}</ul>

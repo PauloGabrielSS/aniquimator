@@ -29,10 +29,10 @@ const ATTRS = [
 const SHORT = Object.fromEntries(ATTRS);
 const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const AFF = {
-  vu: ["VU", "bg-rose-500 text-white", "Vulnerável"],
-  rs: ["RS", "bg-sky-500 text-white", "Resistente"],
-  im: ["IM", "bg-violet-500 text-white", "Imune"],
-  ab: ["AB", "bg-emerald-500 text-white", "Absorve"],
+  vu: ["VU", "bg-rose-600 text-white", "Vulnerável"],
+  rs: ["RS", "bg-sky-700 text-white", "Resistente"],
+  im: ["IM", "bg-violet-600 text-white", "Imune"],
+  ab: ["AB", "bg-emerald-700 text-white", "Absorve"],
 };
 const STATUS = [
   ["slow", "Lento"],
@@ -83,9 +83,9 @@ const AttrDie = ({ short, size, base, count, over = 0, onClick }) => (
     )}
   >
     <span className="block text-[9px] font-bold tracking-wider text-muted-foreground">{short}</span>
-    <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-600 dark:text-emerald-400", size < base && "text-rose-600 dark:text-rose-400")}>
+    <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-700 dark:text-emerald-400", size < base && "text-rose-700 dark:text-rose-400")}>
       d{size}
-      {over !== 0 && <sup className={cn("ml-px text-[9px] font-bold", over > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
+      {over !== 0 && <sup className={cn("ml-px text-[9px] font-bold", over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
     </span>
     {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">×{count}</span>}
   </button>
@@ -303,7 +303,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           <div className="mt-1.5 flex flex-wrap gap-1">
             {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[10px]" />}
             {n.villain && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}
                 {villainUltima(n.villain) != null && <span className="ml-1 font-semibold" title="Pontos de Ultima">· {villainUltima(n.villain)} PU</span>}
               </span>
@@ -342,8 +342,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           />
         ))}
         {[
-          ["PV", hp, "hp", "text-rose-600 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
-          ["PM", mp, "mp", "text-sky-600 dark:text-sky-400"],
+          ["PV", hp, "hp", "text-rose-700 dark:text-rose-400", typeof hp === "number" ? Math.floor(hp / 2) : null],
+          ["PM", mp, "mp", "text-sky-700 dark:text-sky-400"],
           ["INIC", safe(() => calcInit(n)), Zap, ""],
           ["DEF", def, Shield, ""],
           ["DEF M", mdef, Sparkles, ""],

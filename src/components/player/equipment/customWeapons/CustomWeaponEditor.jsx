@@ -210,7 +210,7 @@ function FormFields({ form, setForm, second, noTransform, namePlaceholder, child
       </Section>
       {children}
       {doubled.length > 0 && (
-        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+        <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
           A personalização já soma +2 em {doubled.join(" e ")}. Se você tinha colocado esse bônus à mão em Modificadores extras, tire-o de lá para não contar duas vezes.
         </p>
       )}

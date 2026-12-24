@@ -18,8 +18,8 @@ import { closeCharTab, closeOtherCharTabs, openCharTab, orderCharTabs, tabKey, t
 /** Ícone e cor de cada tipo de aba. */
 const KIND = {
   pc: { icon: UserRound, label: "Personagens", one: "personagem", collection: "player-personal", cls: "" },
-  npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-500 text-white" },
-  combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-500 text-white" },
+  npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-600 text-white" },
+  combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-600 text-white" },
   group: { icon: UsersRound, label: "Mesas", one: "mesa", cls: "bg-emerald-600 text-white" },
 };
 
@@ -28,7 +28,7 @@ function Avatar({ type = "pc", img, name, className }) {
   const K = KIND[type] || KIND.pc;
   if (type === "combat")
     return (
-      <span className={cn("grid shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400", className)}>
+      <span className={cn("grid shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-400", className)}>
         <Swords className="size-3.5" />
       </span>
     );

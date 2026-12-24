@@ -151,7 +151,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
         </span>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold uppercase tracking-wide text-muted-foreground">Mananciais da cena</span>
-          <span className={cn("rounded-full px-2 py-0.5 font-bold", active.length === 2 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
+          <span className={cn("rounded-full px-2 py-0.5 font-bold", active.length === 2 ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
             {active.length}/2
           </span>
           {inner && <span className="text-muted-foreground">+ Manancial Interior: {WELLSPRINGS[inner]?.label}</span>}
@@ -223,7 +223,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
         <div className="flex items-center gap-3 rounded-xl border-2 p-3" style={{ borderColor: WELLSPRINGS[last.inv.ws].color, background: WELLSPRINGS[last.inv.ws].color + "14" }}>
           {React.createElement(WELLSPRINGS[last.inv.ws].icon, { className: "size-6 shrink-0", style: { color: WELLSPRINGS[last.inv.ws].color } })}
           <div className="min-w-0 flex-1 text-sm">
-            <b>{last.inv.name}</b> em {last.targets} alvo{last.targets > 1 ? "s" : ""}{last.cost ? <span className="text-xs text-sky-600 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
+            <b>{last.inv.name}</b> em {last.targets} alvo{last.targets > 1 ? "s" : ""}{last.cost ? <span className="text-xs text-sky-700 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
             <div className="text-muted-foreground"><Effect inv={last.inv} level={level} expand={expandLvl} /></div>
           </div>
           <button type="button" onClick={() => setLast(null)} className="text-xs text-muted-foreground hover:text-foreground">ok</button>

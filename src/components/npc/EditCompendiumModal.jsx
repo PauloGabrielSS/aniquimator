@@ -47,7 +47,7 @@ export default function EditCompendiumModal({ open, onClose, typeName = "spell",
             return (
               <li key={x.name + x.category} className={cn("list-none rounded-xl border", on && "border-primary/60 bg-primary/5")}>
                 <button type="button" aria-expanded={on} onClick={() => setPicked(on ? null : x)} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
-                  <Icon className={cn("size-4 shrink-0", off ? "text-rose-600 dark:text-rose-400" : "text-primary")} />
+                  <Icon className={cn("size-4 shrink-0", off ? "text-rose-700 dark:text-rose-400" : "text-primary")} />
                   <span className="min-w-0 flex-1 text-sm font-semibold">{x.name}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{kind === "spell" ? `${x.mp} PM` : x.category}</span>
                 </button>

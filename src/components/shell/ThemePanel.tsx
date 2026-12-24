@@ -391,7 +391,7 @@ export function CustomColorEditor({ value, onChange, preview, hint = "Todo o res
         ))}
       </div>
       <p className="text-[11px] text-muted-foreground">{hint}</p>
-      {warn && <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">{warn}</p>}
+      {warn && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">{warn}</p>}
     </div>
   );
 }

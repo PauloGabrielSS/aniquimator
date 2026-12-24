@@ -176,12 +176,12 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                 </div>
                 {isRework && merged.pulseDesc && (
                   <div className={cn("rounded-xl border bg-background/70 p-3", player.arcanum.pulseNow ? "border-sky-500 ring-2 ring-sky-500/30" : "border-sky-500/30")}>
-                    <div className="text-xs font-bold uppercase text-sky-600 dark:text-sky-300">{player.arcanum.pulseNow ? "Pulsar agora, de graça" : "Pulsar · ação de Habilidade"}{merged.pulse && !/^(pulsar|pulse)$/i.test(merged.pulse) ? ` — ${merged.pulse}` : ""}</div>
+                    <div className="text-xs font-bold uppercase text-sky-700 dark:text-sky-300">{player.arcanum.pulseNow ? "Pulsar agora, de graça" : "Pulsar · ação de Habilidade"}{merged.pulse && !/^(pulsar|pulse)$/i.test(merged.pulse) ? ` — ${merged.pulse}` : ""}</div>
                     <div className="mt-1 text-sm"><Markdown>{merged.pulseDesc}</Markdown></div>
                   </div>
                 )}
                 <div className={cn("rounded-xl border border-amber-500/30 bg-background/70 p-3", noDismiss && "opacity-60")}>
-                  <div className="text-xs font-bold uppercase text-amber-600 dark:text-amber-300">{noDismiss ? "Dispensar indisponível nesta invocação" : "Ao dispensar"}{merged.dismiss && !/^(dispensar|dismiss)$/i.test(merged.dismiss) ? ` — ${merged.dismiss}` : ""}</div>
+                  <div className="text-xs font-bold uppercase text-amber-700 dark:text-amber-300">{noDismiss ? "Dispensar indisponível nesta invocação" : "Ao dispensar"}{merged.dismiss && !/^(dispensar|dismiss)$/i.test(merged.dismiss) ? ` — ${merged.dismiss}` : ""}</div>
                   <div className="mt-1 text-sm"><Markdown>{merged.dismissDesc || "—"}</Markdown></div>
                 </div>
               </div>
@@ -230,7 +230,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
           {can && !merged && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><Sparkles className="size-3.5" /> Invocar usa uma ação e {costs.join(" ou ")} PM{costs.length > 1 ? " (30 nos Arcanos com pulso)" : ""}; só um Arcano fundido por vez.</span>
-              {regen > 0 && arcana.some((a) => a.spellType !== REWORK) && <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><Heart className="size-3.5" /> Regeneração Arcana: +{regen} PV ao invocar</span>}
+              {regen > 0 && arcana.some((a) => a.spellType !== REWORK) && <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><Heart className="size-3.5" /> Regeneração Arcana: +{regen} PV ao invocar</span>}
             </p>
           )}
           {quick && !merged && (

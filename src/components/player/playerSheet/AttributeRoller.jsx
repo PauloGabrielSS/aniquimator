@@ -129,8 +129,8 @@ export function ModStepper({ value, onChange }) {
         className={cn(
           "h-7 bg-transparent text-center text-sm font-semibold tabular-nums outline-none transition-[width] placeholder:text-muted-foreground/60",
           result === null ? "w-10" : "w-20",
-          value > 0 && "text-emerald-600 dark:text-emerald-400",
-          value < 0 && "text-rose-600 dark:text-rose-400"
+          value > 0 && "text-emerald-700 dark:text-emerald-400",
+          value < 0 && "text-rose-700 dark:text-rose-400"
         )}
         aria-label="Modificador"
       />
@@ -365,7 +365,7 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                       <div className="text-3xl font-bold tabular-nums">{roll.total}</div>
                       <div className="text-[11px] text-muted-foreground">
                         {roll.dice.map((d) => d.value).join(" + ")}
-                        {roll.mod ? <span className={roll.mod > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}> {fmtMod(roll.mod)}</span> : null}
+                        {roll.mod ? <span className={roll.mod > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}> {fmtMod(roll.mod)}</span> : null}
                         {roll.bonds?.length ? <span className="text-primary"> +{bondsTotal(roll.bonds)}</span> : null}
                       </div>
                     </div>

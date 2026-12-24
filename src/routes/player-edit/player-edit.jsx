@@ -706,7 +706,7 @@ export default function PlayerEdit() {
         <>
         {isSessionCopy(playerTemp) && (
           <div role="status" className="tw mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-            <Hourglass className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <Hourglass className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
             <span className="min-w-0 flex-1">
               <b>Cópia de sessão</b> · {sessionExpired(playerTemp) ? "venceu e será apagada" : sessionLeft(playerTemp)}. A ficha original não muda.
             </span>

@@ -531,7 +531,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h4 className="break-words sm:truncate font-bold leading-tight">{name || K.label}</h4>
-            {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Marcial</span>}
+            {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
             {item.magicannon && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-bold uppercase text-primary">Magicanhão</span>}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -614,7 +614,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="break-words sm:truncate text-sm font-semibold">{name || K.label}</span>
-              {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300">Marcial</span>}
+              {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
             </span>
             <span className="block break-words sm:truncate text-[11px] text-muted-foreground">
               {K.label}
@@ -883,7 +883,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             <h2 className="text-base font-semibold leading-tight">Equipamento</h2>
             <p className="text-xs text-muted-foreground">{items.length} ite{items.length === 1 ? "m" : "ns"} · {equipped.length} equipado{equipped.length === 1 ? "" : "s"}</p>
           </div>
-          <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+          <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-300">
             {isEditMode ? (
               <ZenitPicker zenit={zenit} onChange={(v) => setPlayer((p) => ({ ...p, info: { ...p.info, zenit: Math.max(0, v) } }))} />
             ) : (
@@ -1007,7 +1007,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
           )}
         </div>
       )}
-      {note && <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">{note}</p>}
+      {note && <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">{note}</p>}
 
       {/* Itens */}
       {items.length === 0 ? (

@@ -44,7 +44,7 @@ export default function BooksPage() {
             const Icon = b.playtest ? FlaskConical : BookOpenText;
             return (
               <li key={b.id} className="flex list-none gap-3.5 rounded-2xl border bg-card p-4 text-card-foreground">
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", b.playtest ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-primary/10 text-primary")}><Icon className="size-5" /></span>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", b.playtest ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-primary/10 text-primary")}><Icon className="size-5" /></span>
                 <div className="min-w-0 flex-1 text-sm">
                   <h2 className="m-0 break-words text-base font-semibold leading-tight">{b.title}</h2>
                   {(b.en || b.note) && <p className="m-0 text-xs text-muted-foreground">{[b.en, b.note].filter(Boolean).join(" · ")}</p>}

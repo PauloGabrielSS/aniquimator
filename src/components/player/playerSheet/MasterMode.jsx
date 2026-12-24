@@ -12,7 +12,7 @@ export default function MasterMode({ editing, onChange, owner }) {
   return (
     <div className={cn("tw mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border px-3 py-2 transition-colors", editing ? "border-amber-500/60 bg-amber-500/10" : "bg-card")}>
       <div className="flex min-w-0 flex-1 basis-52 items-center gap-2.5">
-        <Crown className={cn("size-4 shrink-0", editing ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")} aria-hidden />
+        <Crown className={cn("size-4 shrink-0", editing ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground")} aria-hidden />
         <p className="m-0 min-w-0 text-sm leading-snug" role="status">
           <b className="font-semibold">{editing ? "Editando como mestre" : "Você é o mestre"}</b>
           <span className="block text-xs text-muted-foreground">

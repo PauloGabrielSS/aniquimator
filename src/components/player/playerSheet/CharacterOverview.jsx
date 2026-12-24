@@ -316,7 +316,7 @@ function CounterIconPicker({ value, onChange, Icon, color = "var(--brand)", own 
 }
 
 const AFF_CLS = {
-  vu: "bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/40",
+  vu: "bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/40",
   rs: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/40",
   im: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40",
   ab: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
@@ -382,7 +382,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
   const boosts = activeBoosts(statuses);
   const arcanum = arcanumStatusItem(player);
   const items = [
-    ...(crisis ? [{ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
+    ...(crisis ? [{ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
     ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } })),
     ...boosts.map((b) => ({
       key: b.key,
@@ -435,10 +435,10 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
 }
 
 export const AFFINITY = {
-  vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-600 dark:text-rose-400 bg-rose-500/10" },
+  vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-700 dark:text-rose-400 bg-rose-500/10" },
   rs: { label: "RS", name: "Resistente", effect: "sofre metade do dano", tone: "text-sky-700 dark:text-sky-300 bg-sky-500/10" },
   im: { label: "IM", name: "Imune", effect: "não sofre dano", tone: "text-violet-700 dark:text-violet-300 bg-violet-500/10" },
-  ab: { label: "AB", name: "Absorve", effect: "recupera PV em vez de sofrer dano", tone: "text-emerald-700 dark:text-emerald-300 bg-emerald-500/10" },
+  ab: { label: "AB", name: "Absorve", effect: "recupera PV em vez de sofrer dano", tone: "text-emerald-800 dark:text-emerald-300 bg-emerald-500/10" },
 };
 
 const ATTR_USES = {
@@ -874,7 +874,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       <div className="border-t px-4 py-3 sm:px-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Condições</h3>
-          <span className={cn("text-xs", active.length ? "font-medium text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
+          <span className={cn("text-xs", active.length ? "font-medium text-rose-700 dark:text-rose-400" : "text-muted-foreground")}>
             {active.length
               ? `${active.length} ativa${active.length > 1 ? "s" : ""}: ${active.map((c) => c.name).join(", ")}`
               : isEditMode
@@ -1044,7 +1044,7 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
           const n = boostSteps(statuses[b.key]);
           const tone =
             n > 0
-              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
               : n < 0
                 ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 : "text-muted-foreground";
@@ -1130,14 +1130,14 @@ export function AttrTiles({ d, selection = [], onToggle }) {
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
               d{at.current}
               {at.over ? (
-                <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
                   {at.over > 0 ? `+${at.over}` : `−${-at.over}`}
                 </sup>
               ) : null}
             </motion.span>
           }
           sub={changed ? <span className="line-through">d{at.base}</span> : null}
-          tone={at.current < at.base ? "text-rose-600 dark:text-rose-400" : at.current > at.base ? "text-emerald-600 dark:text-emerald-400" : ""}
+          tone={at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base ? "text-emerald-700 dark:text-emerald-400" : ""}
         />
       </Hint>
     );
@@ -1209,8 +1209,8 @@ function InitiativeTile({ d, sizes, player }) {
             </motion.div>
           )}
         </AnimatePresence>
-        {res?.critSuccess && <p className="mt-1 text-center text-xs font-semibold text-amber-600 dark:text-amber-400">Crítico!</p>}
-        {res?.critFail && <p className="mt-1 text-center text-xs font-semibold text-rose-600 dark:text-rose-400">Falha crítica</p>}
+        {res?.critSuccess && <p className="mt-1 text-center text-xs font-semibold text-amber-700 dark:text-amber-400">Crítico!</p>}
+        {res?.critFail && <p className="mt-1 text-center text-xs font-semibold text-rose-700 dark:text-rose-400">Falha crítica</p>}
         <LiquidButton className="mt-3 w-full" onClick={roll}>
           <Dices /> {res ? "Rolar de novo" : "Rolar iniciativa"}
         </LiquidButton>

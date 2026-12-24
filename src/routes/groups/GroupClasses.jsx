@@ -60,7 +60,7 @@ function ClassCard({ c, master, users, onEdit }) {
           ))}
           {c.heroics.map((h) => (
             <div key={h.name}>
-              <p className="m-0 flex items-center gap-1.5 font-semibold"><Crown className="size-3.5 text-amber-600 dark:text-amber-400" /> {h.name}</p>
+              <p className="m-0 flex items-center gap-1.5 font-semibold"><Crown className="size-3.5 text-amber-700 dark:text-amber-400" /> {h.name}</p>
               <Markdown className="text-sm text-muted-foreground">{h.description}</Markdown>
             </div>
           ))}

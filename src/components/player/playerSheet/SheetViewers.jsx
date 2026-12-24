@@ -32,7 +32,7 @@ export default function SheetViewers({ viewers, groups = [] }) {
           aria-label={`Vendo esta ficha agora: ${names}`}
           className="tw flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-card py-0.5 pl-2 pr-1 text-[11px] font-semibold text-foreground shadow-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Icon className={cn("size-3.5", Icon === Pencil ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")} aria-hidden />
+          <Icon className={cn("size-3.5", Icon === Pencil ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")} aria-hidden />
           <span className="flex -space-x-1.5">
             {people.slice(0, 4).map((p) => (
               <Face key={p.uid} person={p} className="size-5 text-[8px] ring-2 ring-card" />

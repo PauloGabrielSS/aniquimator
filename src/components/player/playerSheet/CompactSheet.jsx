@@ -413,7 +413,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                             </Button>
                           )}
                           {w.original?.evolution && (
-                            <Button size="icon-sm" variant="ghost" onClick={() => attack.evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} title={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-600 dark:text-emerald-400">
+                            <Button size="icon-sm" variant="ghost" onClick={() => attack.evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} title={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-700 dark:text-emerald-400">
                               <Sprout />
                             </Button>
                           )}

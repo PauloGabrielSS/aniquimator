@@ -134,7 +134,7 @@ export default function PartyChest({ group }) {
   return (
     <div className="flex flex-col gap-4">
       <section className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-300"><Coins className="size-6" /></span>
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300"><Coins className="size-6" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Zênites do grupo</span>
           <span className="block text-2xl font-bold tabular-nums">{chest.zenit} z</span>

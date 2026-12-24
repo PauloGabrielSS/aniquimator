@@ -30,7 +30,7 @@ export default function SaveStatus() {
     saving: { label: "Salvando", icon: LoaderCircle, tone: "text-muted-foreground", spin: true },
     saved: { label: "Salvo", icon: Check, tone: "text-primary", spin: false },
     error: { label: "Erro ao salvar", icon: TriangleAlert, tone: "text-destructive", spin: false },
-    offline: { label: down === "net" ? "Guardado no aparelho" : "Aguardando servidor", icon: CloudOff, tone: "text-amber-600 dark:text-amber-400", spin: false },
+    offline: { label: down === "net" ? "Guardado no aparelho" : "Aguardando servidor", icon: CloudOff, tone: "text-amber-700 dark:text-amber-400", spin: false },
   }[status.state as "saving" | "saved" | "error" | "offline"];
 
   const tip =

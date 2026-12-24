@@ -9,7 +9,7 @@ import { useTranslate } from "../../../translation/translate";
 function Gain({ icon: Icon, strong, title, children }) {
   return (
     <li className="flex list-none items-start gap-2.5 text-sm">
-      <span className={cn("grid size-7 shrink-0 place-items-center rounded-md border", strong ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+      <span className={cn("grid size-7 shrink-0 place-items-center rounded-md border", strong ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400" : "text-muted-foreground")}>
         <Icon className="size-3.5" />
       </span>
       <span className="min-w-0 flex-1">

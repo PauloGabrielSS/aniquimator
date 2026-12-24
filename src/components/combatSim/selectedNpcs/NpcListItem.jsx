@@ -132,14 +132,14 @@ export default function NpcListItem({
           {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
             </span>
           )}
         </div>
         <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
           Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
-          {statuses.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
+          {statuses.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
         </p>
         {npc.id && (
           <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>
@@ -149,7 +149,7 @@ export default function NpcListItem({
               value={hp}
               max={maxHp}
               color={"var(--aq-hp, #e11d48)"}
-              alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""}
+              alert={crisis || down ? "text-rose-700 dark:text-rose-400" : ""}
               onClick={() => handleHpMpClick("HP", npc)}
             />
             <MiniBar icon={Droplet} label="PM" value={mp} max={maxMp} color={"var(--aq-mp, #0284c7)"} onClick={() => handleHpMpClick("MP", npc)} />

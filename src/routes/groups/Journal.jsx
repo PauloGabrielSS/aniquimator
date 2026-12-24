@@ -16,11 +16,11 @@ import { globalConfirm } from "../../utility/globalConfirm";
 // [tipo, nome no singular, no plural, ícone, cor, perguntas para começar]
 export const KINDS = [
   ["session", "Sessão", "Sessões", ScrollText, "text-primary", ["O que aconteceu?", "Quem apareceu?", "O que ficou em aberto?"]],
-  ["world", "Mundo", "Mundo", Globe2, "text-sky-600 dark:text-sky-400", ["Qual é o papel da magia e da tecnologia?", "Que evento mudou a história?", "Que povos ou reinos existem?"]],
-  ["place", "Lugar", "Lugares", MapPin, "text-emerald-600 dark:text-emerald-400", ["Como é chegar lá?", "Quem manda?", "O que há de estranho?"]],
-  ["npc", "Personagem", "Personagens", UserRound, "text-amber-600 dark:text-amber-400", ["Como fala e se veste?", "O que quer?", "Onde encontrar?"]],
-  ["villain", "Vilão", "Vilões", Crown, "text-rose-600 dark:text-rose-400", ["O que ele quer?", "Do que é capaz por isso?", "Como cruza o caminho do grupo?"]],
-  ["mystery", "Mistério", "Mistérios", MessageCircleQuestion, "text-violet-600 dark:text-violet-400", ["O que ninguém sabe explicar?", "Que pistas já apareceram?", "Quem ganha com o segredo?"]],
+  ["world", "Mundo", "Mundo", Globe2, "text-sky-700 dark:text-sky-400", ["Qual é o papel da magia e da tecnologia?", "Que evento mudou a história?", "Que povos ou reinos existem?"]],
+  ["place", "Lugar", "Lugares", MapPin, "text-emerald-700 dark:text-emerald-400", ["Como é chegar lá?", "Quem manda?", "O que há de estranho?"]],
+  ["npc", "Personagem", "Personagens", UserRound, "text-amber-700 dark:text-amber-400", ["Como fala e se veste?", "O que quer?", "Onde encontrar?"]],
+  ["villain", "Vilão", "Vilões", Crown, "text-rose-700 dark:text-rose-400", ["O que ele quer?", "Do que é capaz por isso?", "Como cruza o caminho do grupo?"]],
+  ["mystery", "Mistério", "Mistérios", MessageCircleQuestion, "text-violet-700 dark:text-violet-400", ["O que ninguém sabe explicar?", "Que pistas já apareceram?", "Quem ganha com o segredo?"]],
 ];
 export const KIND = Object.fromEntries(KINDS.map(([key, one, many, Icon, tone, asks]) => [key, { key, one, many, Icon, tone, asks }]));
 const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

@@ -54,7 +54,7 @@ export default function KnownProfile({ p }) {
           {p.spells.map((s, i) => (
             <li key={`s${i}`} className="list-none">
               <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-xs">
-                {s.off ? <Zap className="size-3.5 text-rose-600 dark:text-rose-400" /> : <Sparkles className="size-3.5" />} <b className="text-sm">{s.name}</b>
+                {s.off ? <Zap className="size-3.5 text-rose-700 dark:text-rose-400" /> : <Sparkles className="size-3.5" />} <b className="text-sm">{s.name}</b>
                 <span>{[`${s.mp} PM`, s.off && `【${attrShort(s.a1)} + ${attrShort(s.a2)}】${plus(s.bonus)}`, s.target, s.duration].filter(Boolean).join(" · ")}</span>
               </p>
               {s.text && <Markdown className="text-xs text-muted-foreground">{s.text}</Markdown>}

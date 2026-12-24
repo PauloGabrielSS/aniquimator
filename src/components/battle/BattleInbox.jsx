@@ -64,7 +64,7 @@ function Hit({ hit, groupId, queue }) {
           <AmountField value={amount} onChange={setAmount} className="h-10 w-24 max-sm:w-36" inputClassName="text-lg" />
           <span className="inline-flex items-center gap-1">{label}{hit.type && <><TypeIcon type={hit.type} /> {damageType(hit.type)?.label}</>}</span>
           {AFFINITY[aff] && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", AFFINITY[aff].tone)}>{AFFINITY[aff].name}</span>}
-          <span className="ml-auto font-bold tabular-nums">{st.current} → <span className={cn(after < st.current ? "text-rose-600 dark:text-rose-400" : after > st.current && "text-emerald-600 dark:text-emerald-400")}>{after}</span> <span className="text-xs font-normal text-muted-foreground">{UNIT[pool]}</span></span>
+          <span className="ml-auto font-bold tabular-nums">{st.current} → <span className={cn(after < st.current ? "text-rose-700 dark:text-rose-400" : after > st.current && "text-emerald-700 dark:text-emerald-400")}>{after}</span> <span className="text-xs font-normal text-muted-foreground">{UNIT[pool]}</span></span>
         </div>
       )}
       {(conds.length > 0 || immune.length > 0) && (

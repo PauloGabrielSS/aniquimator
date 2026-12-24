@@ -43,7 +43,7 @@ const EMPTY_BOND = {
 function AxisPicker({ axis, bond, onPick, disabled }) {
   const value = bond[axis.positive.key] ? "positive" : bond[axis.negative.key] ? "negative" : "none";
   const options = [
-    { id: "positive", label: axis.positive.label, tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
+    { id: "positive", label: axis.positive.label, tone: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40" },
     { id: "none", label: "—", tone: "bg-background text-muted-foreground border-border" },
     { id: "negative", label: axis.negative.label, tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40" },
   ];

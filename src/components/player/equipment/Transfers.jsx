@@ -94,7 +94,7 @@ export function OffersPanel({ player, setPlayer, isEditMode }) {
     <section className="tw space-y-2 rounded-2xl border border-violet-500/40 bg-violet-500/5 p-3">
       {incoming.map((o) => (
         <div key={o.id} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2.5">
-          <span className="grid size-9 place-items-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
+          <span className="grid size-9 place-items-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
             <Gift className="size-4" />
           </span>
           <div className="min-w-0 flex-1">

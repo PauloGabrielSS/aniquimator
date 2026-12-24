@@ -171,7 +171,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
         <div className="min-w-36 flex-1">
           <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">
             {npc.name}
-            {crisis && <span className="inline-flex items-center gap-0.5 text-[11px] text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+            {crisis && <span className="inline-flex items-center gap-0.5 text-[11px] text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           </p>
           {/* Mesma barra de PV da ficha: vermelha, com o coração que racha e os efeitos de quando cai. */}
           <div className="mt-1 flex min-h-7 items-center text-xs" title={c.hpLines.join(" · ")}>

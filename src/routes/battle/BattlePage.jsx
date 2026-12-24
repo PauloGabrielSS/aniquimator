@@ -139,7 +139,7 @@ function Ally({ m, c, onOpen, turn, i }) {
         <div className="min-w-0 flex-1">
           <p className="m-0 break-words text-sm font-semibold leading-tight">{c?.name || "Personagem"}</p>
           {m.mine && <p className="m-0 text-[11px] font-medium text-primary">Seu personagem</p>}
-          {!m.mine && health === "crisis" && <p className="m-0 text-[11px] font-semibold text-rose-600 dark:text-rose-400">Em crise</p>}
+          {!m.mine && health === "crisis" && <p className="m-0 text-[11px] font-semibold text-rose-700 dark:text-rose-400">Em crise</p>}
         </div>
         <Turns turns={[m.acted]} />
       </div>
@@ -208,7 +208,7 @@ export default function BattlePage() {
             <h1 className="m-0 break-words text-lg font-bold leading-tight">{battle.title}</h1>
             <p className="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
               {offline ? (
-                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><WifiOff className="size-3.5" /> Sem conexão, tentando de novo</span>
+                <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><WifiOff className="size-3.5" /> Sem conexão, tentando de novo</span>
               ) : (
                 <><span className="size-2 rounded-full bg-emerald-500" /> Ao vivo</>
               )}

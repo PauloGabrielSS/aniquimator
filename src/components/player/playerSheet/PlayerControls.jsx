@@ -228,7 +228,7 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
                   onStep={(n) => setZenit((z) => String(Math.max(0, Math.min(99999999, (parseInt(z, 10) || 0) + n)) || ""))}
                 />
               </div>
-              <Button type="button" variant="outline" size="sm" className="text-rose-600 dark:text-rose-400" onClick={() => changeZenit(-1)} disabled={!zenit}>
+              <Button type="button" variant="outline" size="sm" className="text-rose-700 dark:text-rose-400" onClick={() => changeZenit(-1)} disabled={!zenit}>
                 Gastar
               </Button>
               <Button type="submit" variant="outline" size="sm" className="text-emerald-700 dark:text-emerald-400" disabled={!zenit}>

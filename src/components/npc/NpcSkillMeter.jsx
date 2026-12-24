@@ -59,7 +59,7 @@ export function SkillBreakdown({ data, className }) {
   return (
     <div className={cn("grid gap-3 text-xs", className)}>
       <dl className="space-y-0.5">
-        <dt className="mb-1 font-semibold text-emerald-600 dark:text-emerald-400">Ganhos</dt>
+        <dt className="mb-1 font-semibold text-emerald-700 dark:text-emerald-400">Ganhos</dt>
         {data.gains.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-2">
             <dd className="text-muted-foreground">{k}</dd>
@@ -68,7 +68,7 @@ export function SkillBreakdown({ data, className }) {
         ))}
       </dl>
       <dl className="space-y-0.5">
-        <dt className="mb-1 font-semibold text-rose-600 dark:text-rose-400">Gastos</dt>
+        <dt className="mb-1 font-semibold text-rose-700 dark:text-rose-400">Gastos</dt>
         {data.costs.length ? (
           data.costs.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-2">
@@ -105,7 +105,7 @@ export default function NpcSkillMeter({ npc }) {
           <p
             className={cn(
               "text-xs",
-              tone === "over" ? "font-semibold text-rose-600 dark:text-rose-400" : tone === "exact" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+              tone === "over" ? "font-semibold text-rose-700 dark:text-rose-400" : tone === "exact" ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
             )}
           >
             {tone === "over" ? `${fmt(-left)} acima do limite` : tone === "exact" ? "Tudo distribuído" : `${fmt(left)} para gastar`}

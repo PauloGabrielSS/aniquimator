@@ -69,7 +69,7 @@ export default function EditPublish({
           <h3 className="text-sm font-semibold leading-tight">Compêndio de NPCs</h3>
           <p className="text-xs text-muted-foreground">{npc.published ? "Publicado para a comunidade." : "Compartilhe seu NPC pronto com todos."}</p>
         </div>
-        {npc.published && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Publicado</span>}
+        {npc.published && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">Publicado</span>}
         {!open && !npc.published && <span className="text-xs tabular-nums text-muted-foreground">{reqs.length - missing.length}/{reqs.length}</span>}
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
@@ -106,7 +106,7 @@ export default function EditPublish({
             <div className="rounded-xl border bg-muted/30 p-2.5">
               <p className="mb-1.5 flex items-center justify-between text-xs font-semibold">
                 Para publicar
-                <span className={cn("tabular-nums", ready ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
+                <span className={cn("tabular-nums", ready ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>
                   {reqs.length - missing.length}/{reqs.length}
                 </span>
               </p>

@@ -373,7 +373,7 @@ export function NpcSpellsForm({ npc, setNpc }) {
               onDown={i < list.length - 1 ? () => move(i, 1) : null}
               preview={
                 <>
-                  {off && <Chip className="border-red-500/40 text-red-600 dark:text-red-400">⚡ Ofensiva</Chip>}
+                  {off && <Chip className="border-red-500/40 text-red-700 dark:text-red-400">⚡ Ofensiva</Chip>}
                   <Chip>{s.mp || 0} PM{s.maxTargets ? ` × até ${s.maxTargets}` : ""}</Chip>
                   {off && (
                     <Chip>

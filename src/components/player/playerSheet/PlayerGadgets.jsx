@@ -193,8 +193,8 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                               type="button"
                               onClick={() => setCannonType(k)}
                               aria-pressed={on}
-                              className={cn("flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "opacity-70 hover:opacity-100")}
-                              style={on ? { borderColor: dt.color, background: dt.color + "22", color: dt.color } : undefined}
+                              className={cn("flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "text-muted-foreground hover:text-foreground")}
+                              style={on ? { borderColor: dt.color, background: dt.color + "22", color: `color-mix(in oklab, ${dt.color} 55%, var(--foreground))` } : undefined}
                             >
                               <TypeIcon type={k} /> {dt.label}
                             </button>

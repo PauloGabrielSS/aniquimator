@@ -64,7 +64,7 @@ export function SeedBadge({ name, active, size = "md" }) {
       className={cn(
         "grid shrink-0 place-items-center rounded-2xl border-2 transition-colors",
         size === "sm" ? "size-9" : "size-12",
-        active ? "border-emerald-500 bg-gradient-to-br from-emerald-500 to-lime-600 text-white shadow-[0_0_16px_rgba(16,185,129,.4)]" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+        active ? "border-emerald-500 bg-gradient-to-br from-emerald-500 to-lime-600 text-white shadow-[0_0_16px_rgba(16,185,129,.4)]" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
       )}
     >
       <SkillIcon skillName={name} className={size === "sm" ? "size-5" : "size-7"} />
@@ -82,7 +82,7 @@ function EffectLadder({ seed, current, t }) {
         const on = current === k;
         return (
           <li key={k} className={cn("flex gap-2.5 rounded-lg border p-2", on ? "border-emerald-500 bg-emerald-500/10" : "opacity-70")}>
-            <span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-xs font-black", on ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground")}>T{k}</span>
+            <span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-xs font-black", on ? "bg-emerald-700 text-white" : "bg-muted text-muted-foreground")}>T{k}</span>
             <div className={cn(md, "min-w-0 flex-1")}>
               <ReactMarkdown>{isCustom(seed) ? fx[k] : tx(t, fx[k])}</ReactMarkdown>
             </div>

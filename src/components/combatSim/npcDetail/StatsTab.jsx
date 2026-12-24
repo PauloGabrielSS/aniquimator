@@ -16,7 +16,7 @@ function Bar({ icon: Icon, label, now, max, color, alert, onClick, action }) {
       <div className="flex items-center gap-2">
         <Icon className="size-4 shrink-0" style={{ color }} />
         <span className="text-sm font-semibold">{label}</span>
-        {alert && <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3.5" /> {alert}</span>}
+        {alert && <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3.5" /> {alert}</span>}
         <span className="ml-auto text-lg font-bold tabular-nums">{now}<span className="text-sm font-normal text-muted-foreground">/{max}</span></span>
       </div>
       <div className="my-2 h-2.5 overflow-hidden rounded-full bg-muted"><SpringFill as="div" pct={pct} color={color} /></div>
@@ -41,7 +41,7 @@ export default function StatsTab({ npc, onStat, onStatus, onUltima, onPhase }) {
       {phases > 1 && (
         <div className={cn("flex flex-col gap-2 rounded-xl border p-3", hp <= 0 && hasNextPhase(npc) ? "border-violet-500/60 bg-violet-500/10" : "bg-background/60")}>
           <div className="flex items-center gap-2">
-            <Layers className="size-4 text-violet-600 dark:text-violet-400" />
+            <Layers className="size-4 text-violet-700 dark:text-violet-400" />
             <span className="flex-1 text-sm font-semibold">Fase {phase + 1} de {phases}</span>
             {onPhase && (
               <div role="group" aria-label="Trocar de fase" className="flex gap-1">

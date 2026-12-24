@@ -141,7 +141,7 @@ export default function PotionShop({ player, setPlayer, only }) {
               </div>
             )}
             {stat && gain < potion.amount && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
+              <p className="text-xs text-amber-700 dark:text-amber-400">
                 {gain === 0 ? "Você já está no máximo: a poção não recupera nada." : `Só ${gain} cabem até o máximo; o resto se perde.`}
               </p>
             )}
@@ -172,7 +172,7 @@ export default function PotionShop({ player, setPlayer, only }) {
                 <p className="text-xs text-muted-foreground">Você não está com nenhuma condição agora.</p>
               ))}
 
-            {!enough && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">PI insuficientes para esta poção.</p>}
+            {!enough && <p className="text-xs font-medium text-rose-700 dark:text-rose-400">PI insuficientes para esta poção.</p>}
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(null)}>

@@ -6,10 +6,10 @@ import { useTranslate } from "../../../translation/translate";
 const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const OPTIONS = [
   ["", "—", "Normal", ""],
-  ["vu", "VU", "Vulnerável: sofre o dobro do dano (dá pontos de habilidade)", "bg-rose-500 text-white"],
-  ["rs", "RS", "Resistente: sofre metade do dano", "bg-sky-500 text-white"],
-  ["im", "IM", "Imune: não sofre dano", "bg-violet-500 text-white"],
-  ["ab", "AB", "Absorve: recupera PV em vez de sofrer dano", "bg-emerald-500 text-white"],
+  ["vu", "VU", "Vulnerável: sofre o dobro do dano (dá pontos de habilidade)", "bg-rose-600 text-white"],
+  ["rs", "RS", "Resistente: sofre metade do dano", "bg-sky-700 text-white"],
+  ["im", "IM", "Imune: não sofre dano", "bg-violet-600 text-white"],
+  ["ab", "AB", "Absorve: recupera PV em vez de sofrer dano", "bg-emerald-700 text-white"],
 ];
 const CARD = {
   vu: "border-rose-500/50 bg-rose-500/5",

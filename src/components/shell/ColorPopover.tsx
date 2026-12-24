@@ -149,7 +149,7 @@ export default function ColorPopover({ value, onChange, label, swatches = DEFAUL
           )}
         </div>
         {against && (
-          <p className={cn("m-0 text-[0.6875rem]", ratio < 3 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground")}>
+          <p className={cn("m-0 text-[0.6875rem]", ratio < 3 ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground")}>
             Contraste com o fundo: {ratio.toFixed(1)}:1 {ratio < 3 ? "(baixo: pode ficar difícil de ver)" : ratio < 4.5 ? "(bom para barras e ícones)" : "(ótimo)"}
           </p>
         )}

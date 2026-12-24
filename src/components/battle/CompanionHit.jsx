@@ -57,7 +57,7 @@ export default function CompanionHit({ c, onApply, className }) {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {f.mode === "damage" && <button type="button" aria-pressed={f.guard} onClick={() => set({ guard: !f.guard })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium", f.guard ? "border-primary bg-primary/12" : "text-muted-foreground hover:bg-muted")}><ShieldHalf className="size-3.5" /> Está guardando</button>}
               {AFFINITY[aff] && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", AFFINITY[aff].tone)}>{AFFINITY[aff].name}</span>}
-              <span className="ml-auto font-bold tabular-nums">{r.before} → <span className={cn(r.after < r.before ? "text-rose-600 dark:text-rose-400" : r.after > r.before && "text-emerald-600 dark:text-emerald-400")}>{r.after}</span> <span className="text-xs font-normal text-muted-foreground">{unit}</span></span>
+              <span className="ml-auto font-bold tabular-nums">{r.before} → <span className={cn(r.after < r.before ? "text-rose-700 dark:text-rose-400" : r.after > r.before && "text-emerald-700 dark:text-emerald-400")}>{r.after}</span> <span className="text-xs font-normal text-muted-foreground">{unit}</span></span>
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>

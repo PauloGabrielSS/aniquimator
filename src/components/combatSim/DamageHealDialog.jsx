@@ -11,7 +11,7 @@ import { TypeIcon } from "../player/stats/types";
 import AmountField from "../shell/AmountField";
 
 const AFF = { vu: "VU", rs: "RS", im: "IM", ab: "AB" };
-const AFF_CLS = { vu: "bg-rose-500 text-white", rs: "bg-sky-500 text-white", im: "bg-violet-500 text-white", ab: "bg-emerald-500 text-white" };
+const AFF_CLS = { vu: "bg-rose-600 text-white", rs: "bg-sky-700 text-white", im: "bg-violet-600 text-white", ab: "bg-emerald-700 text-white" };
 const FRESH = { amount: "", type: "", guard: false, ignoreResistance: false, ignoreImmunity: false };
 
 /** Outros NPCs que recebem o mesmo golpe, cada um com a sua conta. */
@@ -32,7 +32,7 @@ function Others({ npcs, picked, onToggle, guards, onGuard, results, canGuard }) 
               <button type="button" aria-pressed={on} onClick={() => onToggle(n.combatId)} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 px-2.5 text-left text-sm">
                 <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on && "border-primary bg-primary text-primary-foreground")}>{on && <Check className="size-3" />}</span>
                 <span className="min-w-0 flex-1 break-words leading-tight">{npcLabel(n)}</span>
-                {on && r && <span className="shrink-0 text-xs tabular-nums"><b className={cn(r.delta < 0 ? "text-rose-600 dark:text-rose-400" : r.delta > 0 && "text-emerald-600 dark:text-emerald-400")}>{r.delta > 0 ? "+" : r.delta < 0 ? "−" : ""}{Math.abs(r.delta)}</b> → {r.after}</span>}
+                {on && r && <span className="shrink-0 text-xs tabular-nums"><b className={cn(r.delta < 0 ? "text-rose-700 dark:text-rose-400" : r.delta > 0 && "text-emerald-700 dark:text-emerald-400")}>{r.delta > 0 ? "+" : r.delta < 0 ? "−" : ""}{Math.abs(r.delta)}</b> → {r.after}</span>}
               </button>
               {on && canGuard && (
                 <button type="button" aria-pressed={guards.includes(n.combatId)} title="Está guardando" aria-label={`${n.name} está guardando`} onClick={() => onGuard(n.combatId)} className={cn("grid size-8 shrink-0 place-items-center rounded-md", guards.includes(n.combatId) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}><ShieldHalf className="size-4" /></button>
@@ -137,10 +137,10 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }
           <div role="status" className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 px-4 py-3">
             <span className="text-sm text-muted-foreground">{why ? <span className="inline-block first-letter:uppercase">{why}</span> : chosen.length ? npcLabel(npc) : "Vai ficar com"}</span>
             <span className="text-xl font-bold tabular-nums">
-              <span className={cn(delta < 0 ? "text-rose-600 dark:text-rose-400" : delta > 0 && "text-emerald-600 dark:text-emerald-400")}>{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}</span>
+              <span className={cn(delta < 0 ? "text-rose-700 dark:text-rose-400" : delta > 0 && "text-emerald-700 dark:text-emerald-400")}>{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}</span>
               <span className="px-1.5 text-sm font-normal text-muted-foreground">→</span>
               {after}
-              {hp && after === 0 && now > 0 && <span className="ml-1.5 text-sm text-rose-600 dark:text-rose-400">cai</span>}
+              {hp && after === 0 && now > 0 && <span className="ml-1.5 text-sm text-rose-700 dark:text-rose-400">cai</span>}
             </span>
           </div>
           <DialogFooter>

@@ -583,7 +583,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold">{selected.length} carta{selected.length > 1 ? "s" : ""} selecionada{selected.length > 1 ? "s" : ""}</span>
             {onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} amount={mpCost} have={mp} />}
-            {onSpendMp && spend && <span className={cn("text-xs", useMp ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground/60")}>{useMp ? `Custa ${mpCost} PM` : "Sem gastar PM"}</span>}
+            {onSpendMp && spend && <span className={cn("text-xs", useMp ? "text-sky-700 dark:text-sky-400" : "text-muted-foreground/60")}>{useMp ? `Custa ${mpCost} PM` : "Sem gastar PM"}</span>}
             <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => discardCards(selected)}>
               Só descartar
             </Button>
@@ -599,7 +599,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                 return (
                   <article key={s.id} className="flex flex-col gap-1.5 rounded-xl border border-emerald-500/60 bg-card p-3">
                     <div className="flex items-center gap-2">
-                      <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-lg text-emerald-600 dark:text-emerald-300">{s.icon}</span>
+                      <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-lg text-emerald-700 dark:text-emerald-300">{s.icon}</span>
                       <div className="min-w-0 flex-1">
                         <div className="font-bold leading-tight">{s.name}</div>
                         <div className="text-[11px] text-muted-foreground">{s.req}</div>
@@ -695,7 +695,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-bold">
                   {e.title}
-                  {e.mp ? <span className="ml-1.5 text-xs font-medium text-sky-600 dark:text-sky-400">−{e.mp} PM</span> : null}
+                  {e.mp ? <span className="ml-1.5 text-xs font-medium text-sky-700 dark:text-sky-400">−{e.mp} PM</span> : null}
                 </div>
                 {e.text && <Md className="text-sm text-muted-foreground">{e.text}</Md>}
               </div>

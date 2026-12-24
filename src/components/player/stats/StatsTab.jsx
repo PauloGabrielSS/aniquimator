@@ -98,7 +98,7 @@ function LockToggle({ locked, onToggle, isEditMode }) {
           className={cn(
             "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
             locked
-              ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+              ? "border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-300"
               : "bg-background/60 text-muted-foreground hover:text-foreground"
           )}
         >
@@ -148,7 +148,7 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
                         tabIndex={0}
                         className={cn(
                           "cursor-help rounded-md px-1.5 py-0.5 text-[11px] font-semibold",
-                          cur < base ? "bg-rose-500/15 text-rose-700 dark:text-rose-300" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          cur < base ? "bg-rose-500/15 text-rose-700 dark:text-rose-300" : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
                         )}
                       >
                         agora d{cur}
@@ -368,7 +368,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
               <span
                 className={cn(
                   "grid size-9 shrink-0 place-items-center rounded-lg",
-                  on ? "bg-rose-500/20 text-rose-600 dark:text-rose-300" : "bg-muted text-muted-foreground"
+                  on ? "bg-rose-500/20 text-rose-700 dark:text-rose-300" : "bg-muted text-muted-foreground"
                 )}
               >
                 <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />

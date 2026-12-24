@@ -366,8 +366,8 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             </div>
             <div className="grid grid-cols-2 gap-1.5 text-center">
               {[
-                ["PV", stats.hp, "text-rose-600 dark:text-rose-400"],
-                ["PM", stats.mp, "text-sky-600 dark:text-sky-400"],
+                ["PV", stats.hp, "text-rose-700 dark:text-rose-400"],
+                ["PM", stats.mp, "text-sky-700 dark:text-sky-400"],
                 ["DEF", stats.def, ""],
                 ["DEF M.", stats.mdef, ""],
                 ["INIC", stats.init, ""],

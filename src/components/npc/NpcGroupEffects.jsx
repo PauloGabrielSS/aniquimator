@@ -32,7 +32,7 @@ export default function NpcGroupEffects({ npcId }) {
   return (
     <section aria-label="Efeitos aplicados" className="tw mt-3 overflow-hidden rounded-2xl border bg-card">
       <h3 className="m-0 flex items-center gap-2 border-b px-4 py-2.5 text-sm font-semibold">
-        <Sparkles className="size-4 text-violet-600 dark:text-violet-300" /> Efeitos aplicados
+        <Sparkles className="size-4 text-violet-700 dark:text-violet-300" /> Efeitos aplicados
         <span className="text-xs font-normal text-muted-foreground">{effects.length} na mesa</span>
       </h3>
       <ul className="m-0 flex flex-col gap-2 p-3">

@@ -103,12 +103,12 @@ export default function NpcHitChance({ npc }) {
         </div>
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-2.5">
           <p className="text-[11px] font-semibold text-muted-foreground">Crítico</p>
-          <p className="text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">{pct(main.crit)}</p>
+          <p className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{pct(main.crit)}</p>
           <p className="text-[10px] text-muted-foreground">dados iguais, 6+</p>
         </div>
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-2.5">
           <p className="text-[11px] font-semibold text-muted-foreground">Falha crítica</p>
-          <p className="text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">{pct(main.fumble)}</p>
+          <p className="text-2xl font-bold tabular-nums text-rose-700 dark:text-rose-400">{pct(main.fumble)}</p>
           <p className="text-[10px] text-muted-foreground">dois 1</p>
         </div>
       </div>

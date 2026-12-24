@@ -243,7 +243,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
       <div className="flex flex-wrap items-center gap-2">
         <Flame className="size-4 text-primary" />
         <span className="text-sm font-semibold">Ativos</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", limit && active.length >= limit ? "bg-amber-500/20 text-amber-600 dark:text-amber-300" : "bg-primary/15 text-primary")}>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", limit && active.length >= limit ? "bg-amber-500/20 text-amber-700 dark:text-amber-300" : "bg-primary/15 text-primary")}>
           {active.length} / {limit || "—"}
         </span>
         {limit > 0 && (

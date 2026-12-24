@@ -24,7 +24,7 @@ const POOL = rareItems.filter((x) => x.kind !== "module");
 const Diff = ({ from, to, label }) => {
   if (from == null || to == null) return null;
   const d = to - from;
-  return <span className="tabular-nums"><span className="text-muted-foreground">{label}</span> {from} → {to} {d !== 0 && <b className={d < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}>({d > 0 ? "+" : "−"}{Math.abs(d)})</b>}</span>;
+  return <span className="tabular-nums"><span className="text-muted-foreground">{label}</span> {from} → {to} {d !== 0 && <b className={d < 0 ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"}>({d > 0 ? "+" : "−"}{Math.abs(d)})</b>}</span>;
 };
 
 function Hero({ member, state, dealt }) {
@@ -36,7 +36,7 @@ function Hero({ member, state, dealt }) {
     <li className="flex list-none items-start gap-2.5 py-2">
       <span className="size-9 shrink-0 rounded-lg bg-muted bg-cover bg-center" style={pc.info?.imgurl ? { backgroundImage: `url("${pc.info.imgurl}")` } : undefined} />
       <div className="min-w-0 flex-1 text-xs">
-        <p className="m-0 break-words text-sm font-semibold">{pc.name} {now("hp") === 0 && <span className="text-xs text-rose-600 dark:text-rose-400">caído</span>}</p>
+        <p className="m-0 break-words text-sm font-semibold">{pc.name} {now("hp") === 0 && <span className="text-xs text-rose-700 dark:text-rose-400">caído</span>}</p>
         <p className="m-0 flex flex-wrap gap-x-3 gap-y-0.5"><Diff label="PV" from={b.hp} to={now("hp")} /><Diff label="PM" from={b.mp} to={now("mp")} /><Diff label="PI" from={b.ip} to={now("ip")} /></p>
       </div>
       {dealt > 0 && <span className="shrink-0 text-right text-xs text-muted-foreground"><b className="block text-sm tabular-nums text-foreground">{dealt}</b> de dano</span>}

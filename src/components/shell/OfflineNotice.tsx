@@ -61,7 +61,7 @@ export default function OfflineNotice() {
                     small ? "size-9 justify-center" : "h-9 px-3.5"
                   )}
                 >
-                  <Icon className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <Icon className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
                   {!small && (
                     <span>
                       {label}

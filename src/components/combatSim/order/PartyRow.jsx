@@ -87,17 +87,17 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
           )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
-          {down && <span className="shrink-0 text-[10px] font-semibold text-rose-600 dark:text-rose-400">Caído</span>}
+          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          {down && <span className="shrink-0 text-[10px] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
         </div>
         {pc && (
           <>
             <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
               Nv {pc.lvl ?? 5} · Jogador
-              {conds.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
+              {conds.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-1">
-              <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={"var(--aq-hp, #e11d48)"} alert={crisis || down ? "text-rose-600 dark:text-rose-400" : ""} />
+              <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={"var(--aq-hp, #e11d48)"} alert={crisis || down ? "text-rose-700 dark:text-rose-400" : ""} />
               <MiniBar className="min-w-[5.75rem]" icon={Droplet} label="PM" value={mp.current} max={mp.max} color={"var(--aq-mp, #0284c7)"} />
               <MiniBar className="min-w-[5.75rem]" icon={Boxes} label="PI" value={ip.current} max={ip.max} color={"var(--aq-ip, #059669)"} />
             </div>
@@ -105,7 +105,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         )}
         {pet?.on && (
           <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
-            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[10px] text-rose-600 dark:text-rose-400">Fugiu</span>}</span>
+            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[10px] text-rose-700 dark:text-rose-400">Fugiu</span>}</span>
             <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={"var(--aq-hp, #e11d48)"} />
             {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
           </div>

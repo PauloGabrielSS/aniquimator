@@ -37,8 +37,8 @@ const tagMap = {
   ),
   "{{spell-icon}}": <Sparkles className={IC} />,
   "{{fainted-icon}}": <Skull className={IC} />,
-  "{{crit-failure}}": <b className="text-rose-600 dark:text-rose-400">{t("Critical Failure")}</b>,
-  "{{crit-success}}": <b className="text-emerald-600 dark:text-emerald-400">{t("Critical Success")}</b>,
+  "{{crit-failure}}": <b className="text-rose-700 dark:text-rose-400">{t("Critical Failure")}</b>,
+  "{{crit-success}}": <b className="text-emerald-700 dark:text-emerald-400">{t("Critical Success")}</b>,
 };
 
 const SpanMarkdown = ({ children, ...props }) => {

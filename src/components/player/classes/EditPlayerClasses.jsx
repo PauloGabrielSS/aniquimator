@@ -429,7 +429,7 @@ export default function EditPlayerClasses({
           <div>
             <div className="mb-1.5 flex items-baseline justify-between text-xs">
               <span className="font-medium text-muted-foreground">Níveis distribuídos</span>
-              <span className={cn("font-semibold tabular-nums", totalLevels === player.lvl ? "text-primary" : "text-amber-600 dark:text-amber-400")}>
+              <span className={cn("font-semibold tabular-nums", totalLevels === player.lvl ? "text-primary" : "text-amber-700 dark:text-amber-400")}>
                 {totalLevels} / {player.lvl}
               </span>
             </div>
@@ -453,7 +453,7 @@ export default function EditPlayerClasses({
                   r.ok ? "border-primary/25 bg-primary/5" : "border-amber-500/40 bg-amber-500/10"
                 )}
               >
-                {r.ok ? <CircleCheck className="mt-px size-3.5 shrink-0 text-primary" /> : <TriangleAlert className="mt-px size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
+                {r.ok ? <CircleCheck className="mt-px size-3.5 shrink-0 text-primary" /> : <TriangleAlert className="mt-px size-3.5 shrink-0 text-amber-700 dark:text-amber-400" />}
                 <span>
                   <span className="font-medium">{r.text}</span>
                   <span className="block text-muted-foreground">{r.detail}</span>
