@@ -124,3 +124,7 @@ Depois do primeiro deploy do site, cadastre o endereço dele em **Trusted domain
 ## Teste de casos extremos
 
 `server/scripts/pior-caso.js` grava duas fichas no Postgres **local** (recusa endereços do Neon/Render): `pior-caso-a`, com nome de 47 letras, identidade e origem no limite de 50 (uma sem espaços), 9999 anos, PV/PM 999, 9.999.999 zênites, 99 Fabula, as 6 condições, emoção comprida, laços enorme e "Jo" e contadores com nome longo; e `pior-caso-b`, "Jo", sem imagem, sem classes, nível 1 e caído. Com `--grupo` elas entram na mesa. Depois de mexer em layout, abra as duas em 320, 360 e 390 px, no PC e com "Texto: Bem maior", e confira que nenhum botão sai do card. `--apagar` tira as duas.
+
+## Repositório
+
+`PauloGabrielSS/aniquimator` é independente desde 24/12/2026: saiu da rede de forks do Fultimator ("Leave fork network"). O histórico, as branches, as tags e as Releases (de onde o app do Windows tira as atualizações) continuaram iguais, e o Render segue ligado pelo mesmo endereço. Os workflows `firebase-hosting-*.yml` vieram do projeto original e não são usados.
