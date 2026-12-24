@@ -5,7 +5,7 @@ import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
 
 /** Topo da ordem do combate: contagem, maior iniciativa e atalhos. */
-export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs }) {
+export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs, tools }) {
   const alive = selectedNPCs.filter((n) => n.id);
   const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
   const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
@@ -33,6 +33,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
         <Button size="sm" variant="outline" onClick={handleResetTurns} title="Avança a rodada e limpa os turnos de todos">
           <RotateCcw /> {!isMobile && "Nova rodada"}
         </Button>
+        {tools}
       </div>
     </div>
   );

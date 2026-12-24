@@ -10,10 +10,13 @@ import { useSyncExternalStore } from "react";
  *   sizes: { order: 6.4, detail: 3.2 }, heights: { "detail+order+selector": 720 } }.
  * `sizes`: largura relativa dos blocos que dividem uma linha (arrastando a borda no Organizar);
  * `heights`: altura de uma linha em px, pela chave dos blocos dela em ordem alfabética.
+ * `collapsed`: painéis recolhidos (só o título; numa linha com outros, viram uma faixa vertical).
+ * `orient`: { [painel]: "v" | "h" } para os painéis que mudam de direção (ORIENTABLE).
  * O formato antigo ({ top: [...], main: [...] }) vira linhas na leitura.
  */
 export const COMBAT_BLOCKS = [
-  ["initiative", "Iniciativa e turnos", "Aparece com algum NPC no combate."],
+  ["initiative", "Rodada e turnos", "Aparece com algum NPC no combate."],
+  ["preview", "Tela dos jogadores", "O que a mesa vê: aparece com o combate aberto para a mesa."],
   ["superiority", "Superioridade", "Aparece com a regra opcional de superioridade ligada."],
   ["inbox", "Pedidos dos jogadores", "Aparece com o combate aberto para a mesa."],
   ["zones", "Zonas do combate", ""],
@@ -28,8 +31,18 @@ export const TALL = ["selector", "order", "detail"];
 /** Sem a ordem do combate não há combate: ela não pode ser escondida. */
 export const REQUIRED = ["order"];
 export const MAX_PER_ROW = 4;
+/** Painéis que podem ficar na vertical ou na horizontal (e o padrão de cada um). */
+export const ORIENTABLE = { initiative: "h", preview: "v", order: "auto" };
+/** Modelos prontos no Organizar. */
+export const PRESETS = [
+  { id: "classic", label: "Clássico", hint: "Rodada em cima; NPCs, ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["zones"], ["selector", "order", "detail"]], hidden: ["preview"], orient: { initiative: "h" } },
+  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"], ["zones"]], hidden: ["selector"], orient: { initiative: "h", preview: "v" } },
+  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"], ["zones"]], hidden: ["selector", "preview"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
+  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail"], ["zones", "preview"]], hidden: ["selector"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4 } },
+];
 const ALL = COMBAT_BLOCKS.map((b) => b[0]);
-const DEFAULT_ROWS = [["initiative"], ["superiority"], ["inbox"], ["zones"], ["selector", "order", "detail"]];
+const DEFAULT_ROWS = PRESETS[0].rows;
+const DEFAULT_HIDDEN = PRESETS[0].hidden;
 
 const KEY = "aniq.combatLayout";
 const read = () => {
@@ -52,7 +65,10 @@ export function normalize(s) {
     // Formato antigo: os blocos de cima, um por linha, e depois as colunas.
     const pick = (list, from) => [...(Array.isArray(list) ? list.filter((id) => from.includes(id)) : []), ...from.filter((id) => !(list || []).includes(id))];
     rows = [...pick(s.top, ["initiative", "superiority", "inbox", "zones"]).map((id) => [id]), pick(s.main, TALL)];
-  } else rows = DEFAULT_ROWS.map((r) => [...r]);
+  } else {
+    rows = DEFAULT_ROWS.map((r) => [...r]);
+    hidden = [...DEFAULT_HIDDEN];
+  }
   const seen = new Set();
   rows = rows
     .map((r) => r.filter((id) => !seen.has(id) && !hidden.includes(id) && seen.add(id)).slice(0, MAX_PER_ROW))
@@ -60,7 +76,14 @@ export function normalize(s) {
   hidden = hidden.filter((id) => !seen.has(id));
   // Bloco novo (de uma versão mais nova do site) ou perdido: volta numa linha própria.
   ALL.filter((id) => !seen.has(id) && !hidden.includes(id)).forEach((id) => rows.push([id]));
-  return { rows, hidden, sizes: cleanSizes(s?.sizes), heights: cleanHeights(s?.heights) };
+  // Painel novo de uma versão mais nova num layout já salvo: a "Tela dos jogadores" começa escondida.
+  if (Array.isArray(s?.rows) && !s.rows.flat().includes("preview") && !(s.hidden || []).includes("preview") && !s.knows?.includes("preview")) {
+    rows = rows.map((r) => r.filter((id) => id !== "preview")).filter((r) => r.length);
+    hidden = [...hidden, "preview"];
+  }
+  const collapsed = Array.isArray(s?.collapsed) ? s.collapsed.filter((id) => ALL.includes(id)) : [];
+  const orient = Object.fromEntries(Object.entries(s?.orient && typeof s.orient === "object" ? s.orient : {}).filter(([id, o]) => id in ORIENTABLE && ["v", "h", "auto"].includes(o)));
+  return { rows, hidden, sizes: cleanSizes(s?.sizes), heights: cleanHeights(s?.heights), collapsed, orient };
 }
 const cleanSizes = (v) => Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter(([id, n]) => ALL.includes(id) && Number.isFinite(n) && n > 0).map(([id, n]) => [id, Math.min(100, Math.max(0.5, n))]));
 const cleanHeights = (v) => Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter(([k, n]) => /^[a-z+]{3,80}$/.test(k) && Number.isFinite(n)).slice(0, 20).map(([k, n]) => [k, Math.round(Math.min(2400, Math.max(160, n)))]));
@@ -91,9 +114,26 @@ const save = (next) => {
 
 /** { rows, hidden, custom } */
 export const useCombatLayout = () => useSyncExternalStore(subscribe, snapshot);
-export function setCombatLayout({ rows, hidden, sizes, heights }) {
+export function setCombatLayout({ rows, hidden, sizes, heights, collapsed, orient }) {
   const cur = normalize(state);
-  save({ v: 2, ...normalize({ rows, hidden, sizes: sizes ?? cur.sizes, heights: heights ?? cur.heights }) });
+  const cur2 = { rows: rows ?? cur.rows, hidden: hidden ?? cur.hidden };
+  save({ v: 2, knows: ["preview"], ...normalize({ ...cur2, sizes: sizes ?? cur.sizes, heights: heights ?? cur.heights, collapsed: collapsed ?? cur.collapsed, orient: orient ?? cur.orient }) });
+}
+/** Recolhe ou abre um painel. */
+export function toggleCollapsed(id) {
+  const cur = normalize(state);
+  setCombatLayout({ collapsed: cur.collapsed.includes(id) ? cur.collapsed.filter((x) => x !== id) : [...cur.collapsed, id] });
+}
+/** Vertical ou horizontal (ou "auto", que decide pela largura). */
+export function setOrient(id, o) {
+  setCombatLayout({ orient: { ...normalize(state).orient, [id]: o } });
+}
+export const orientOf = (layout, id) => layout.orient?.[id] || ORIENTABLE[id];
+/** Aplica um modelo pronto (guarda as alturas, que dependem da tela). */
+export function applyPreset(id) {
+  const p = PRESETS.find((x) => x.id === id);
+  if (!p) return;
+  setCombatLayout({ rows: p.rows.map((r) => [...r]), hidden: [...p.hidden], sizes: p.sizes || {}, orient: { ...p.orient }, collapsed: [] });
 }
 export const resetCombatLayout = () => save({});
 // O sincronizador da conta troca o valor guardado: lê de novo.

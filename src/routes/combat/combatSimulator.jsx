@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, LayoutDashboard, Lock, Radio, SearchX, Tv, Undo2 } from "lucide-react";
+import { Flag, GripVertical, RotateCcw, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, Swords, Tv, Undo2 } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -22,7 +22,7 @@ import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
 import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
-import InitiativeBar from "../../components/combatSim/InitiativeBar";
+import InitiativeBar, { TurnButtons } from "../../components/combatSim/InitiativeBar";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
 import NpcSelector from "../../components/combatSim/NpcSelector";
@@ -47,7 +47,10 @@ import { globalConfirm } from "../../utility/globalConfirm";
 import { guard } from "@/components/shell/ConfirmHost";
 import ArrangeRows from "@/components/combatSim/ArrangeRows";
 import PcDetail from "@/components/combatSim/PcDetail";
-import { resetCombatLayout, setCombatLayout, useCombatLayout } from "@/lib/combatLayout";
+import { PRESETS, applyPreset, orientOf, resetCombatLayout, setCombatLayout, useCombatLayout } from "@/lib/combatLayout";
+import CombatPanel, { OrientTools } from "@/components/combatSim/CombatPanel";
+import RoundPanel from "@/components/battle/RoundPanel";
+import { cn } from "@/lib/utils";
 
 const MAX_NPCS = 30;
 const MAX_LOGS = 50;
@@ -687,6 +690,31 @@ function CombatSim({ id, user, onDirty }) {
     }
     navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}`, phase: selected.phaseAt || 0 } });
   };
+  // O que os painéis "Rodada e turnos" (tudo, até o escondido) e "Tela dos jogadores" (só o que a mesa vê) mostram.
+  const hpOf = (n) => healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n));
+  const gmBattle = {
+    round: enc.round || 1,
+    turn: enc.turn,
+    side: turns.side,
+    init: enc.init,
+    roundAt: tableView?.roundAt,
+    openedAt: tableView?.openedAt,
+    party: party.map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })),
+    npcs: npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), img: n.imgurl, state: hpOf(n), turns: n.combatStats.turns || [], hidden: !!n.combatStats.hidden })),
+    log: enc.turnLog || [],
+  };
+  const previewOpts = live ? onTable(live) : { groupId: party[0]?.groupId, showHp: false, showConds: true, superiority: rule("superiority") };
+  const snap = battleSnapshot(enc, npcs, previewOpts, turns.side);
+  const imgOf = new Map(npcs.map((n) => [n.combatId, n.imgurl]));
+  const preview = { ...snap, roundAt: tableView?.roundAt, openedAt: tableView?.openedAt, npcs: snap.npcs.map((n) => ({ ...n, img: imgOf.get(n.key) })), party: snap.party.map((m) => ({ ...m, state: states[m.id] })) };
+  const presetBar = (
+    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Modelos prontos">
+      <span className="text-xs text-muted-foreground">Modelos:</span>
+      {PRESETS.map((p) => (
+        <Button key={p.id} size="sm" variant="outline" className="h-7 px-2 text-xs" title={p.hint} onClick={() => applyPreset(p.id)}>{p.label}</Button>
+      ))}
+    </span>
+  );
   const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={(npcId) => addNpc(npcId)} loading={loadingNpcs} />;
 
   return (
@@ -737,8 +765,11 @@ function CombatSim({ id, user, onDirty }) {
         const blocks = {};
         [
 
-          { id: "initiative", label: "Iniciativa e turnos", node: npcs.some((n) => n.id) && !readOnly && (
+          { id: "initiative", label: "Rodada e turnos", icon: Swords, node: npcs.some((n) => n.id) && !readOnly && (
+        <CombatPanel id="initiative" icon={Swords} title="Rodada e turnos" className="h-full" bodyClassName="flex flex-col gap-3 overflow-y-auto">
         <InitiativeBar
+          bare
+          compact={!!enc.first && !enc.init}
           enc={enc}
           npcs={npcs}
           names={names}
@@ -755,9 +786,50 @@ function CombatSim({ id, user, onDirty }) {
           onBack={back ? goBack : null}
           current={whoIs(enc.turn)}
         />
+        {((enc.first && !enc.init) || !party.length) && (
+          <RoundPanel
+            battle={gmBattle}
+            chars={chars}
+            bare
+            orient={orientOf(layout, "initiative")}
+            onPick={(w) => giveTurn(w.ref)}
+            actions={
+              turns.side === "end" && !enc.turn ? (
+                <Button size="sm" onClick={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}><RotateCcw /> Nova rodada</Button>
+              ) : (
+                <TurnButtons
+                  onBack={back ? goBack : null}
+                  onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
+                  onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
+                  current={whoIs(enc.turn)}
+                />
+              )
+            }
+          />
+        )}
+        </CombatPanel>
       ) },
+          {
+            id: "preview",
+            label: "Tela dos jogadores",
+            icon: MonitorPlay,
+            node: npcs.some((n) => n.id) && !readOnly && party.length > 0 && (
+              <CombatPanel
+                id="preview"
+                icon={MonitorPlay}
+                title="Tela dos jogadores"
+                className="h-full"
+                bodyClassName="flex flex-col gap-3 overflow-y-auto"
+                actions={live ? <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"><span className="size-2 rounded-full bg-emerald-500" /> Ao vivo</span> : null}
+              >
+                <p className="m-0 text-xs text-muted-foreground">{live ? "É isto que a mesa vê agora: sem NPCs escondidos, PM, anotações nem afinidades." : "Prévia: assim a mesa vai ver quando você abrir o combate."}</p>
+                <RoundPanel battle={preview} chars={chars} bare orient={orientOf(layout, "preview")} />
+                <PreviewFoes npcs={preview.npcs} />
+              </CombatPanel>
+            ),
+          },
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
-          { id: "zones", label: "Zonas do combate", node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
+          { id: "zones", label: "Zonas do combate", icon: MapIcon, count: (enc.zones || []).length || null, node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
           { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} /> },
 
           { id: "selector", label: "Seus NPCs", node: !isMobile && !readOnly ? selector : null, className: "shrink-0" },
@@ -805,6 +877,8 @@ function CombatSim({ id, user, onDirty }) {
                   pcs={pcLevels}
                   hitTypes={hitTypes}
                   onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
+                  orient={orientOf(layout, "order")}
+                  tools={readOnly ? null : <OrientTools id="order" />}
                 />
                 {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
               </section>
@@ -838,7 +912,13 @@ function CombatSim({ id, user, onDirty }) {
             <GripVertical className="size-3.5" />
           </div>
         )}
-                {pcView && !selected ? (
+                {!selected && !pcView && !isMobile ? (
+                  <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-card/40 p-6 text-center">
+                    <MousePointerClick className="size-6 text-muted-foreground" />
+                    <p className="m-0 text-sm font-semibold">Ficha do NPC</p>
+                    <p className="m-0 max-w-56 text-xs text-muted-foreground">Toque num NPC ou no retrato de um jogador na ordem do combate para ver a ficha aqui.</p>
+                  </div>
+                ) : pcView && !selected ? (
                   <PcDetail id={pcView} isMobile={isMobile} width={alone ? "100%" : `${width}%`} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
@@ -904,6 +984,8 @@ function CombatSim({ id, user, onDirty }) {
                 onReset={resetCombatLayout}
                 onDone={() => setArranging(false)}
                 heights={layout.heights}
+                collapsed={layout.collapsed}
+                bar={presetBar}
                 blocks={blocks}
                 arranging={arranging}
                 onChange={setCombatLayout}
@@ -958,40 +1040,41 @@ function CombatSim({ id, user, onDirty }) {
   );
 }
 
-/** Zonas no combate do mestre: fecha e abre (lembra a escolha), e mostra as fichas de todos. */
+/** Adversários como a mesa vê: estado de saúde (e PV, se liberados) e condições. */
+function PreviewFoes({ npcs }) {
+  if (!npcs.length) return <p className="m-0 text-xs text-muted-foreground">Nenhum adversário à vista da mesa.</p>;
+  const TONE = { ok: "text-emerald-700 dark:text-emerald-300", hurt: "text-amber-700 dark:text-amber-300", crisis: "text-rose-700 dark:text-rose-300", down: "text-muted-foreground" };
+  const LABEL = { ok: "Ileso", hurt: "Ferido", crisis: "Em crise", down: "Caído" };
+  return (
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(11rem,100%),1fr))] gap-1.5 p-0">
+      {npcs.map((n) => (
+        <li key={n.key} className={cn("flex min-w-0 items-center gap-2 rounded-xl border bg-background/60 px-2 py-1.5", n.state === "down" && "opacity-60")}>
+          <span className="size-7 shrink-0 rounded-full bg-muted bg-cover bg-center" style={n.img ? { backgroundImage: `url("${n.img}")` } : undefined} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-semibold" title={n.name}>{n.name}</span>
+            <span className={cn("block text-[0.6875rem] font-medium", TONE[n.state])}>
+              {LABEL[n.state]}
+              {n.hp && <span className="ml-1 tabular-nums text-muted-foreground">{n.hp[0]}/{n.hp[1]}</span>}
+              {n.conds?.length > 0 && <span className="ml-1 text-muted-foreground">· {n.conds.length} {n.conds.length === 1 ? "condição" : "condições"}</span>}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Zonas no combate do mestre, no painel comum (recolher fica no título). */
 function ZonesPanel({ enc, names, npcs, onChange }) {
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem("aniq.zones.open") !== "0";
-    } catch {
-      return true;
-    }
-  });
   const zones = enc.zones || [];
-  const toggle = () => {
-    setOpen(!open);
-    try {
-      localStorage.setItem("aniq.zones.open", open ? "0" : "1");
-    } catch {
-      /* vale até fechar */
-    }
-  };
   const tokens = [
     ...(enc.party || []).map((m) => ({ key: `pc:${m.id}`, name: names[m.id] || "Personagem", side: "pc", active: enc.turn?.pc === m.id })),
     ...npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), side: "npc", hidden: !!n.combatStats.hidden, down: healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down", active: enc.turn?.npc === n.combatId })),
   ];
   return (
-    <section className="tw rounded-2xl border bg-card/60 px-3 py-2">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-2 text-left text-sm font-semibold">
-        <span className="flex-1">Zonas{zones.length ? ` · ${zones.length}` : ""}</span>
-        <span className="text-xs font-normal text-muted-foreground">{open ? "Recolher" : zones.length ? "Mostrar" : "Usar zonas"}</span>
-      </button>
-      {open && (
-        <div className="pt-2">
-          <ZonesBoard zones={zones} tokens={tokens} editable onChange={onChange} />
-          {!zones.length && <p className="m-0 mt-1 text-xs text-muted-foreground">Crie as zonas da cena (ex.: Ponte, Margem norte, Torre) e arraste cada um para onde está. Com o combate aberto para a mesa, os jogadores veem as zonas e a tela da mesa também.</p>}
-        </div>
-      )}
-    </section>
+    <CombatPanel id="zones" icon={MapIcon} title="Zonas do combate" count={zones.length || null}>
+      <ZonesBoard zones={zones} tokens={tokens} editable onChange={onChange} />
+      {!zones.length && <p className="m-0 mt-1 text-xs text-muted-foreground">Crie as zonas da cena (ex.: Ponte, Margem norte, Torre) e arraste cada um para onde está. Com o combate aberto para a mesa, os jogadores veem as zonas e a tela da mesa também.</p>}
+    </CombatPanel>
   );
 }

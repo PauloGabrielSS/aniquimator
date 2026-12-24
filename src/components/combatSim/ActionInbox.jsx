@@ -139,9 +139,9 @@ function Objective({ action: a, clocks, onObjective, onDecline }) {
 export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline }) {
   if (!actions.length) return null;
   return (
-    <section aria-label="Pedidos dos jogadores" className="rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-3">
+    <section aria-label="Pedidos dos jogadores" className="@container rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-3">
       <h2 className="m-0 mb-2 flex items-center gap-2 text-sm font-semibold"><Inbox className="size-4 text-emerald-700 dark:text-emerald-400" /> Pedidos dos jogadores <span className="rounded-md bg-emerald-600 px-1.5 text-[0.6875rem] tabular-nums text-white">{actions.length}</span></h2>
-      <ul className="m-0 grid grid-cols-1 items-start gap-2 p-0 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="m-0 grid grid-cols-1 items-start gap-2 p-0 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {actions.map((a) => {
           const key = `${a.id}:${a.at}`;
           if (a.kind === "study") return <Study key={key} action={a} npcs={npcs} dls={dls} onStudy={onStudy} onDecline={onDecline} />;

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
 import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL, rowKey } from "@/lib/combatLayout";
+import { PanelRail } from "./CombatPanel";
 
 /**
  * A tela de combate em linhas (cada linha com um ou mais blocos lado a lado).
@@ -154,13 +155,14 @@ function HiddenChip({ id, onShow }) {
 }
 
 /** Barra do Organizar: explicação, blocos escondidos, Como era e Pronto. */
-export function ArrangeBar({ hidden, custom, onShow, onReset, onDone }) {
+export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, extra }) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
       <LayoutDashboard className="size-4 shrink-0 text-primary" />
       <span className="min-w-48 flex-1">
-        Arraste cada bloco pela etiqueta: sobre outro bloco fica ao lado dele, como coluna; numa faixa entre linhas vira uma linha só dele. Vale para todos os seus combates.
+        Arraste cada painel pela etiqueta: sobre outro fica ao lado dele, como coluna; numa faixa entre linhas vira uma linha só dele. As bordas mudam largura e altura. Vale para todos os seus combates.
       </span>
+      {extra}
       {hidden.length > 0 && (
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Escondidos:</span>
@@ -175,7 +177,7 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone }) {
   );
 }
 
-export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, onChange, rowStyle, custom, onReset, onDone }) {
+export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, bar }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -267,8 +269,10 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const body = (
     <div className="flex flex-col gap-2">
       {shown.map((r, i) => {
-        const tall = r.some((id) => TALL.includes(id));
         const many = r.length > 1;
+        // Recolhido ao lado de outros vira uma faixa de pé; não conta para a altura da linha.
+        const railed = (id) => !arranging && many && collapsed.includes(id) && blocks[id]?.collapsible !== false;
+        const tall = r.some((id) => TALL.includes(id) && !railed(id));
         const stack = narrow && many;
         // Larguras escolhidas (sizes) ou as do arrasto em andamento: valem para a linha inteira.
         const widths = liveSizes && r.some((id) => id in liveSizes) ? liveSizes : r.some((id) => sizes[id]) ? sizes : null;
@@ -282,9 +286,11 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
             <div data-row="" className={cn("relative flex gap-3", (stack || (!tall && many)) && "flex-col md:flex-row")} style={stack ? undefined : rowCss}>
               {r.map((id, j) => {
                 const b = blocks[id];
+                if (railed(id)) return <PanelRail key={id} id={id} icon={b.icon} title={BLOCK_LABEL[id]} count={b.count} />;
                 const alone = !many || weighted || (id === "detail" && !r.includes("order"));
                 const style = weighted ? { flex: `${widths[id] || avg} 1 0%`, minWidth: 0 } : id === "detail" && !alone ? b?.style : undefined;
-                const cls = cn("min-w-0", b && tall ? b.className : many ? "flex-1" : "", id === "detail" && alone && "flex min-w-0 flex-1");
+                // Sozinho na linha, o painel ocupa a largura toda.
+                const cls = cn("min-w-0", b && tall ? b.className : "flex flex-1 flex-col", id === "detail" && alone && "flex min-w-0 flex-1");
                 return (
                   <Block
                     key={id}
@@ -326,7 +332,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
       onDragCancel={() => setDragging(null)}
     >
       <div className="mb-2">
-        <ArrangeBar hidden={hidden} custom={custom} onShow={(bid) => onChange({ rows: [...rows, [bid]], hidden: hidden.filter((x) => x !== bid) })} onReset={onReset} onDone={onDone} />
+        <ArrangeBar hidden={hidden} custom={custom} onShow={(bid) => onChange({ rows: [...rows, [bid]], hidden: hidden.filter((x) => x !== bid) })} onReset={onReset} onDone={onDone} extra={bar} />
       </div>
       {body}
       <DragOverlay dropAnimation={null}>

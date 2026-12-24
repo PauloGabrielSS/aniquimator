@@ -11,7 +11,7 @@ const Chip = ({ on, onClick, children, title }) => (
 );
 
 /** Voltar, pular e avançar o turno. */
-function TurnButtons({ onBack, onSkip, onNext, current }) {
+export function TurnButtons({ onBack, onSkip, onNext, current }) {
   return (
     <span className="ml-auto flex items-center gap-1" role="group" aria-label="Turnos">
       <Button size="sm" variant="outline" disabled={!onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior"><ChevronLeft /> Voltar</Button>
@@ -22,9 +22,10 @@ function TurnButtons({ onBack, onSkip, onNext, current }) {
 }
 
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact }) {
   const init = enc.init;
-  const box = "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
+  // `bare`: dentro do painel "Rodada e turnos" (sem o próprio card). `compact`: sem os nomes e a trilha, que o painel da rodada já mostra.
+  const box = bare ? "flex flex-wrap items-center gap-2 text-sm" : "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
   const buttons = <TurnButtons onBack={onBack} onSkip={onSkip} onNext={onNext} current={current} />;
   // Sem jogadores no encontro não há Iniciativa: só a fila dos NPCs.
   if (!enc.party?.length)
@@ -84,18 +85,27 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
     );
   const { side, pcLeft, npcLeft } = round;
   const track = turnTrack(enc.first, round);
+  // Dentro do painel da rodada: só quem começou (e trocar), o resto o painel mostra.
+  if (compact)
+    return (
+      <p className="m-0 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+        <Zap className="size-3.5 text-amber-500" />
+        {enc.surprise ? `Rodada surpresa: só os ${SIDE[enc.surprise].toLowerCase()} agem` : `${SIDE[enc.first]} começam a rodada`}
+        <button type="button" onClick={() => onFirst(null)} className="font-medium text-foreground/80 underline-offset-2 hover:underline">Escolher de novo</button>
+      </p>
+    );
   return (
     <section aria-label="De quem é a vez" className={cn(box, side === "pc" && "border-emerald-500/50", side === "npc" && "border-rose-500/40")}>
       <span className="flex items-center gap-1.5 font-semibold">
         {side === "end" ? <Flag className="size-4 text-primary" /> : <Hand className={cn("size-4", side === "pc" ? "text-emerald-600" : "text-rose-500")} />}
         {side === "end" ? "Todos agiram" : `Vez dos ${SIDE[side].toLowerCase()}`}
       </span>
-      {side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
-      {side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
+      {!compact && side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
+      {!compact && side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
       {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
       <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{enc.surprise ? `Rodada surpresa: só os ${SIDE[enc.surprise].toLowerCase()} agem` : `${SIDE[enc.first]} começam a rodada`}</button>
       {buttons}
-      {track.done.length + track.next.length > 0 && (
+      {!compact && track.done.length + track.next.length > 0 && (
         <div className="flex basis-full flex-wrap items-center gap-1" role="img" aria-label={`Turnos da rodada: ${track.done.length} feitos, ${track.next.length} por fazer`}>
           {[...track.done, ...track.next].map((who, i) => {
             const past = i < track.done.length;
