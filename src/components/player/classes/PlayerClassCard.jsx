@@ -410,7 +410,7 @@ export default function PlayerClassCard({
                 <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Dominada</span>
               )}
             </div>
-            <div className="mt-2 flex max-w-xs gap-0.5" aria-label={`Nível ${lvl} de 10`}>
+            <div className="mt-2 flex max-w-xs gap-0.5" role="img" aria-label={`Nível ${lvl} de 10`}>
               {Array.from({ length: 10 }, (_, k) => (
                 <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < lvl ? (mastered ? "bg-amber-500" : "bg-primary") : "bg-foreground/10")} />
               ))}

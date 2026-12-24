@@ -5,7 +5,8 @@ import VillainAura from "./VillainAura";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
-import { calcAvailableSkills, calcDef, calcHP, calcMDef, calcMP, calcUsedSkills } from "../../libs/npcs";
+import { calcAvailableSkills, calcHP, calcMP, calcUsedSkills } from "../../libs/npcs";
+import { npcDefenses } from "../../libs/combat";
 
 export const RANK_LABEL = {
   soldier: "Soldier",
@@ -39,8 +40,9 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
     return {
       hp: safe(calcHP, n),
       mp: safe(calcMP, n),
-      def: safe(calcDef, n),
-      mdef: safe(calcMDef, n),
+      // Defesa de verdade: o dado de DES/AST mais os bônus (a mesma conta do combate).
+      def: safe((x) => npcDefenses(x).def, n),
+      mdef: safe((x) => npcDefenses(x).mdef, n),
       used: safe(calcUsedSkills, n),
       avail: safe(calcAvailableSkills, n),
     };

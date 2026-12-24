@@ -49,7 +49,8 @@ function Step({ value, onClick, label }) {
 }
 
 /** Painel de controles da ficha de batalha. */
-export default function PlayerControls({ player, setPlayer }) {
+/** `bare`: sem a borda do card, para entrar dentro do topo da ficha (Combate no celular). */
+export default function PlayerControls({ player, setPlayer, bare = false }) {
   const [zenit, setZenit] = useState("");
 
   const setStat = (stat, value) =>
@@ -92,7 +93,7 @@ export default function PlayerControls({ player, setPlayer }) {
   };
 
   return (
-    <section data-slot="player-controls" className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground">
+    <section data-slot="player-controls" className={bare ? "tw border-t bg-card text-card-foreground" : "tw overflow-hidden rounded-2xl border bg-card text-card-foreground"}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
@@ -100,7 +101,7 @@ export default function PlayerControls({ player, setPlayer }) {
           </span>
           <div>
             <h2 className="text-base font-semibold leading-tight">Controles</h2>
-            <p className="text-xs text-muted-foreground">Ajustes rápidos durante a sessão. Digite no campo ou use os botões.</p>
+            <p className="text-xs text-foreground/70">Ajustes rápidos durante a sessão. Digite no campo ou use os botões.</p>
           </div>
         </div>
         <Tooltip>

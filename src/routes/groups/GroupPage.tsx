@@ -662,7 +662,7 @@ function GroupScreen() {
             const Icon = SECTION_ICON[x.id];
             const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : x.id === "grupo" ? requests : 0;
             return (
-              <TabsTrigger key={x.id} value={x.id} className="gap-1.5">
+              <TabsTrigger key={x.id} value={x.id} className="gap-1.5" aria-controls="mesa-conteudo">
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
                 {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
@@ -673,7 +673,8 @@ function GroupScreen() {
       {group.isOwner && <MasterGuide group={group} characters={allChars} tab={tab} onGo={setTab} />}
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} className="tw">
+      {/* As seções de cima controlam este bloco (aria-controls="mesa-conteudo"): o conteúdo mora aqui, não nas abas de cima. */}
+      <Tabs id="mesa-conteudo" value={tab} onValueChange={setTab} className="tw">
         {section.tabs.length > 1 && (
           <TabsList variant="line" className="mt-3 max-w-full justify-start border-b px-0">
             {section.tabs.map((k) => (

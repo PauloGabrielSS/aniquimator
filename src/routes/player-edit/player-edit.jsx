@@ -67,6 +67,7 @@ import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
 import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import { startBarFlight } from "@/lib/barFlight";
+import { useMedia } from "@/hooks/useMedia";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
@@ -509,6 +510,8 @@ export default function PlayerEdit() {
 
   // Ordem e cards escondidos da ficha (Organizar), nos dois modos.
   const battleLayout = useSheetLayout("battle");
+  // Celular: no Combate os Controles sobem para dentro do topo da ficha, sem rolar por Condições e Afinidades.
+  const narrow = useMedia("(max-width: 639px)");
   const infoLayout = useSheetLayout("info");
   if (!playerTemp) {
     return (
@@ -757,6 +760,7 @@ export default function PlayerEdit() {
                 effects={receivedEffects}
                 uid={user?.uid}
                 lean={battleMode && canEdit && !battleLayout.hidden.has("controls")}
+                afterHero={battleMode && canEdit && narrow && !battleLayout.hidden.has("controls") ? <PlayerControls bare player={playerTemp} setPlayer={setPlayerTemp} /> : null}
                 nameExtra={musicChips.length ? musicChips : null}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
@@ -783,7 +787,7 @@ export default function PlayerEdit() {
                 })}
               {battleMode &&
                 arrange(battleLayout, {
-                  controls: canEdit ? <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} /> : null,
+                  controls: canEdit && !narrow ? <PlayerControls key="controls" player={playerTemp} setPlayer={setPlayerTemp} /> : null,
                   equipment: (
                     <div key="equipment" style={{ marginTop: 12 }}>
                       <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />

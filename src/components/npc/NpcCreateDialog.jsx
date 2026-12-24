@@ -1,4 +1,4 @@
-import { rankSummary } from "../../libs/combat";
+import { npcDefenses, rankSummary } from "../../libs/combat";
 import React, { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Check, Crown, LoaderCircle, Sparkles, Swords } from "lucide-react";
@@ -11,7 +11,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { COMPANION_SPECIES } from "../../libs/companion";
-import { calcAvailableSkills, calcDef, calcHP, calcInit, calcMDef, calcMP } from "../../libs/npcs";
+import { calcAvailableSkills, calcHP, calcInit, calcMP } from "../../libs/npcs";
 
 /* ---------- Regras usadas na criação (as mesmas do editor e do Livro Básico) ---------- */
 
@@ -197,8 +197,9 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
       hp: safe(calcHP),
       mp: safe(calcMP),
       init: safe(calcInit),
-      def: safe(calcDef),
-      mdef: safe(calcMDef),
+      // Defesa de verdade: o dado de DES/AST mais os bônus (a mesma conta do combate).
+      def: safe((n) => npcDefenses(n).def),
+      mdef: safe((n) => npcDefenses(n).mdef),
       skills: safe(calcAvailableSkills),
     };
   }, [npc]);

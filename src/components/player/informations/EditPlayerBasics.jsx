@@ -27,14 +27,15 @@ import { playSfx } from "@/lib/sfx";
 export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
   return (
     <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground", className)}>
-      <header className="flex items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Em tela estreita as ações (busca, botões) descem para a linha de baixo em vez de espremer o título. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+        <div className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
             <h3 className="break-words text-base font-semibold leading-tight">{title}</h3>
-            {subtitle && <p className="text-xs leading-snug text-muted-foreground sm:truncate">{subtitle}</p>}
+            {subtitle && <p className="text-xs leading-snug text-foreground/70 sm:truncate">{subtitle}</p>}
           </div>
         </div>
         {action}

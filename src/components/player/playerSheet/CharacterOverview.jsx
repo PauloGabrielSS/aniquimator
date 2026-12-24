@@ -620,7 +620,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * `lean`: o cartão Controles está logo abaixo (modo Combate de quem edita), então o
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -866,6 +866,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           />}
         </div>
       </div>
+
+      {/* No Combate pelo celular os Controles entram aqui, antes de Condições e Afinidades. */}
+      {afterHero}
 
       {/* ---------- Condições ---------- */}
       <div className="border-t px-4 py-3 sm:px-5">

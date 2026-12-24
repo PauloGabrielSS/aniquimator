@@ -99,7 +99,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
                     <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">Nv. {lvl}</span>
                   )}
                 </div>
-                <div className="flex gap-0.5" aria-label={`Nível ${lvl} de 10`}>
+                <div className="flex gap-0.5" role="img" aria-label={`Nível ${lvl} de 10`}>
                   {Array.from({ length: 10 }, (_, k) => (
                     <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < lvl ? (mastered ? "bg-amber-500" : "bg-primary") : "bg-muted")} />
                   ))}

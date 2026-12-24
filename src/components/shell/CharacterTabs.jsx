@@ -229,7 +229,8 @@ export default function CharacterTabs({ activeKey }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
       <div ref={strip} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-      <div role="tablist" aria-label="Abas abertas" className="flex min-w-0 items-center gap-1">
+      {/* São links de navegação (com fechar e arrastar), não abas de verdade: nav + aria-current. */}
+      <nav aria-label="Abas abertas" className="flex min-w-0 items-center gap-1">
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -278,8 +279,7 @@ export default function CharacterTabs({ activeKey }) {
                       <Link
                         to={tabPath(t)}
                         draggable={false}
-                        role="tab"
-                        aria-selected={on}
+                        aria-current={on ? "page" : undefined}
                         title={`${t.name} · ${KIND[t.type]?.one || ""}`}
                         onAuxClick={(e) => {
                           if (e.button === 1) {
@@ -336,7 +336,7 @@ export default function CharacterTabs({ activeKey }) {
         </AnimatePresence>
         </SortableContext>
         </DndContext>
-      </div>
+      </nav>
       {hidden.length > 0 && (
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
           <PopoverTrigger asChild>
