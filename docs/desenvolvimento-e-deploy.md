@@ -61,6 +61,7 @@ O esquema é criado ou atualizado quando a API sobe (veja [Modelo de dados](mode
 cd server
 npm test                          # node --test: todos os arquivos de server/test/
 node --test test/groups.test.js   # um arquivo
+DATABASE_URL=<postgres local> node scripts/pior-caso.js --dono <uid> [--grupo <id>]   # fichas de pior caso (nomes enormes, 999, "Jo"); --apagar tira
 ```
 
 Os testes não precisam de banco: usam pools e `fetch` falsos.
@@ -119,3 +120,7 @@ Depois do primeiro deploy do site, cadastre o endereço dele em **Trusted domain
 - Mudou uma função de grupo: `FEATURE_DEFAULTS` no servidor e `GroupFeatures.tsx` no site.
 - Mudou o contrato entre o site e o app de computador (`window.aniqDesktop`, o endereço `/#/desktop-login?c=`, o link `aniquimator://login?code=`, `public/desktop.json`): o app instalado nas máquinas continua com o código antigo até atualizar, então o site precisa aceitar as duas versões por um tempo.
 - Rode `cd server && npm test` e, se mexeu no app, `cd desktop && npm test`.
+
+## Teste de casos extremos
+
+`server/scripts/pior-caso.js` grava duas fichas no Postgres **local** (recusa endereços do Neon/Render): `pior-caso-a`, com nome de 47 letras, identidade e origem no limite de 50 (uma sem espaços), 9999 anos, PV/PM 999, 9.999.999 zênites, 99 Fabula, as 6 condições, emoção comprida, laços enorme e "Jo" e contadores com nome longo; e `pior-caso-b`, "Jo", sem imagem, sem classes, nível 1 e caído. Com `--grupo` elas entram na mesa. Depois de mexer em layout, abra as duas em 320, 360 e 390 px, no PC e com "Texto: Bem maior", e confira que nenhum botão sai do card. `--apagar` tira as duas.

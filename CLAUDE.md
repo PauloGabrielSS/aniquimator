@@ -40,6 +40,7 @@ VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=<url do neon auth> npm st
 npm start              # precisa de DATABASE_URL, NEON_AUTH_URL, ALLOWED_EMAILS, SESSION_SECRET (≥16 caracteres); porta 10000
 npm test               # node --test (todos os arquivos de server/test/; não precisa de banco)
 node --test test/groups.test.js   # um arquivo só
+DATABASE_URL=<postgres local> node scripts/pior-caso.js --dono <uid> [--grupo <id>]   # fichas de pior caso (nomes enormes, 999, "Jo"); --apagar tira
 
 # App (desktop/)
 npm start                                  # abre o site publicado
