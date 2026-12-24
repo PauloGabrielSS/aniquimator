@@ -127,4 +127,4 @@ Depois do primeiro deploy do site, cadastre o endereço dele em **Trusted domain
 
 ## Repositório
 
-`PauloGabrielSS/aniquimator` é independente desde 24/12/2026: saiu da rede de forks do projeto de origem ("Leave fork network") e deixou de ter qualquer ligação com ele, como a exportação no formato de lá. O histórico, as branches, as tags e as Releases (de onde o app do Windows tira as atualizações) continuaram iguais, e o Render segue ligado pelo mesmo endereço. A branch `main` ainda guarda o código antigo do projeto de origem; o que vale é a branch de deploy.
+`PauloGabrielSS/aniquimator` é independente desde 24/12/2026: saiu da rede de forks do projeto de origem ("Leave fork network") e deixou de ter qualquer ligação com ele, como a exportação no formato de lá. O histórico, as branches, as tags e as Releases (de onde o app do Windows tira as atualizações) continuaram iguais, e o Render segue ligado pelo mesmo endereço. A branch `main` aponta para o mesmo código da branch de deploy (`aniquimator-sqlite-autosave`), que é onde se trabalha e de onde o Render publica.
