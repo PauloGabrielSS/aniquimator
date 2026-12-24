@@ -1,11 +1,11 @@
 import * as React from "react";
 import DiscordIcon from "@/components/shell/DiscordIcon";
-import { AppWindow, Bell, Copy, FlaskConical, FolderOpen, HardDriveDownload, Keyboard, MonitorUp, PanelBottom, PictureInPicture2, Power, RefreshCw, Video, Zap } from "lucide-react";
+import { AppWindow, Bell, Cpu, Copy, FlaskConical, FolderOpen, HardDriveDownload, Keyboard, MonitorUp, PanelBottom, PictureInPicture2, Power, RefreshCw, Video, Zap } from "lucide-react";
 import { toast } from "@/components/shell/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { desktop } from "@/lib/desktop";
+import { BETA_DOWNLOAD, BETA_PAGE, desktop } from "@/lib/desktop";
 import { useDesktopState } from "@/lib/useDesktopState";
 
 const DISCORD: Record<string, string> = {
@@ -163,6 +163,19 @@ export function DesktopSettingsBody() {
               <p className="m-0 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">Notificações do Windows, ícone piscando e mini-janela chegam com a próxima versão do app.</p>
             )}
             {desktop?.takeFile && <WindowsOptions s={s} set={set} setState={setState} />}
+            {s.engine !== "tauri" && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
+                <Cpu className="size-5 shrink-0" />
+                <span className="min-w-40 flex-1">
+                  <span className="block text-sm font-semibold">Experimentar a versão nova do app (beta)</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Refeita em Rust, com o navegador que já vem no Windows: o instalador tem cerca de 2 MB, contra 113 MB deste. Instala ao lado deste, com a mesma conta. Ainda não tem bandeja, atalho, backup em pasta e fonte do OBS. Se gostar, desinstale este nas configurações do Windows (Aplicativos); suas fichas continuam na conta.{" "}
+                    <a href={BETA_PAGE} target="_blank" rel="noreferrer" className="underline underline-offset-2">Ver no GitHub</a>
+                  </span>
+                </span>
+                <Button size="sm" variant="outline" asChild><a href={BETA_DOWNLOAD} target="_blank" rel="noreferrer">Baixar o beta</a></Button>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="min-w-40 flex-1" role="status">
                 <span className="block text-sm font-semibold">Versão {s.version}{s.engine === "tauri" ? " · beta" : ""}</span>

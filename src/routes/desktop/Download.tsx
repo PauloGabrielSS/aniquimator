@@ -4,7 +4,7 @@ import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import Layout from "@/components/Layout";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
-import { desktop, isWindows } from "@/lib/desktop";
+import { BETA_DOWNLOAD, desktop, isWindows } from "@/lib/desktop";
 
 const REPO = "PauloGabrielSS/aniquimator";
 const FILE = "Aniquimator-Setup.exe";
@@ -39,9 +39,6 @@ function useRelease() {
   }, []);
   return r;
 }
-
-/** Releases do beta em Tauri (repositório separado, para não misturar com as atualizações deste app). */
-const BETA = "https://github.com/PauloGabrielSS/aniquimator-beta/releases/latest";
 
 const PERKS: [React.ElementType, string, string][] = [
   [RefreshCw, "Sempre atualizado", "Versões novas baixam sozinhas e entram na próxima vez que você abrir."],
@@ -84,7 +81,7 @@ export default function DownloadPage() {
             {!desktop && (
               <p className="m-0 border-t pt-4 text-sm text-muted-foreground">
                 <b className="text-foreground">Versão de teste:</b> um app novo, bem menor e mais leve, que instala ao lado deste e usa a mesma conta. Pode ter problemas.{" "}
-                <a href={BETA} target="_blank" rel="noreferrer" className="underline underline-offset-2">Baixar o beta no GitHub</a>
+                <a href={BETA_DOWNLOAD} className="underline underline-offset-2">Baixar o beta (Aniquimator-Beta-Setup.exe)</a>
               </p>
             )}
           </section>

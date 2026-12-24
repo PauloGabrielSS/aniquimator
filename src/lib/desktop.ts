@@ -74,3 +74,7 @@ if (desktop) document.documentElement.dataset.desktop = "";
 
 /** Navegador num PC com Windows (celular e Mac não veem o convite para baixar). */
 export const isWindows = /Windows NT/.test(navigator.userAgent);
+
+/** Beta do app em Tauri (desktop-tauri/): Releases num repositório separado. */
+export const BETA_PAGE = "https://github.com/PauloGabrielSS/aniquimator-beta/releases/latest";
+export const BETA_DOWNLOAD = `${BETA_PAGE}/download/Aniquimator-Beta-Setup.exe`;
