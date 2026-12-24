@@ -67,14 +67,44 @@ function loadPending() {
   }
 }
 
+/** A fila como fica guardada, só com as chaves pedidas (todas, sem `keys`). */
+function pendingOut(keys) {
+  const out = {};
+  Object.entries(pending).forEach(([key, item]) => {
+    if (keys && !keys.has(key)) return;
+    const base = bases.get(key);
+    // Fichas enormes vão sem a cópia de partida, para caber no aparelho.
+    out[key] = base ? { ...item, base: { seq: base.seq, ...(base.json?.length < 200000 && { json: base.json }) } } : item;
+  });
+  return out;
+}
+
+// De quem é a fila guardada. Com várias contas no aparelho, a fila de uma
+// nunca pode ser enviada com o login de outra: fica guardada à parte até
+// aquela conta voltar.
+const OWNER_KEY = "aniquimator.pending.owner";
+const stashKey = (uid) => `pending@${uid}`;
+function queueOwner() {
+  try {
+    return localStorage.getItem(OWNER_KEY);
+  } catch (e) {
+    return null;
+  }
+}
+function setQueueOwner(uid) {
+  try {
+    if (uid) localStorage.setItem(OWNER_KEY, uid);
+    else localStorage.removeItem(OWNER_KEY);
+  } catch (e) {
+    /* opcional */
+  }
+}
+
 function savePending() {
   try {
-    const out = {};
-    Object.entries(pending).forEach(([key, item]) => {
-      const base = bases.get(key);
-      // Fichas enormes vão sem a cópia de partida, para caber no aparelho.
-      out[key] = base ? { ...item, base: { seq: base.seq, ...(base.json?.length < 200000 && { json: base.json }) } } : item;
-    });
+    const out = pendingOut();
+    const uid = getSession()?.user?.uid;
+    if (uid && Object.keys(out).length && !adopting) setQueueOwner(uid);
     try {
       localStorage.setItem(PENDING_KEY, JSON.stringify(out));
       if (spilled) dropCopy(SPILL_KEY);
@@ -91,6 +121,7 @@ function savePending() {
 }
 
 // Fila que não coube no localStorage da última vez.
+const fromSpill = new Set();
 const restored = getCopy(SPILL_KEY).then((saved) => {
   if (!saved) return;
   spilled = true;
@@ -98,8 +129,53 @@ const restored = getCopy(SPILL_KEY).then((saved) => {
     if (pending[key]) return;
     if (base) bases.set(key, base);
     pending[key] = item;
+    fromSpill.add(key);
   });
 });
+
+/**
+ * Liga a fila à conta que está entrando: o que sobrou de outra conta vai para
+ * a reserva dela, e o que esta conta deixou guardado antes volta para a fila.
+ */
+let adopting = null;
+function adopt() {
+  const uid = getSession()?.user?.uid;
+  if (!uid) return Promise.resolve();
+  const before = new Set(Object.keys(pending)); // o que já estava antes desta conta mexer
+  adopting = (async () => {
+    await restored;
+    fromSpill.forEach((k) => before.add(k));
+    const was = queueOwner();
+    if (was && was !== uid) {
+      const theirs = pendingOut(new Set([...before].filter((k) => pending[k])));
+      if (Object.keys(theirs).length) {
+        const old = (await getCopy(stashKey(was))) || {};
+        await putCopy(stashKey(was), { ...old, ...theirs });
+        Object.keys(theirs).forEach((k) => {
+          delete pending[k];
+          bases.delete(k);
+        });
+      }
+      const mine = await getCopy(stashKey(uid));
+      if (mine) {
+        Object.entries(mine).forEach(([key, { base, ...item }]) => {
+          if (pending[key]) return;
+          if (base) bases.set(key, base);
+          pending[key] = item;
+        });
+        await dropCopy(stashKey(uid));
+      }
+    }
+    setQueueOwner(uid);
+  })()
+    .catch((e) => console.warn("Não foi possível separar a fila de salvamento por conta:", e))
+    .finally(() => {
+      adopting = null;
+      savePending();
+    });
+  return adopting;
+}
+adopt();
 
 /** Quantas alterações ainda não chegaram ao servidor. */
 export const pendingCount = () => new Set([...Object.keys(pending), ...inflight.keys()]).size;
@@ -377,6 +453,10 @@ function mergeConflict(key, item, theirs) {
 }
 
 export async function flush() {
+  if (adopting) {
+    adopting.then(() => flush());
+    return;
+  }
   if (flushing || !getSession()) return;
   clearTimeout(flushTimer);
   flushing = true;
@@ -550,7 +630,7 @@ if (typeof window !== "undefined") {
 
 onSessionChange((s) => {
   if (s) {
-    flush();
+    adopt().then(() => flush());
     return;
   }
   // Saiu: limpa a cópia em memória (a fila fica guardada até entrar de novo).

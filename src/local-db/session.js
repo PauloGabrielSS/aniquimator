@@ -18,6 +18,73 @@ function load() {
 
 let session = load(); // { token, user }
 
+/* ---------- Contas salvas neste aparelho (para trocar sem entrar de novo) ---------- */
+
+const ACCOUNTS_KEY = "aniquimator.accounts";
+export const MAX_ACCOUNTS = 5;
+const accountListeners = new Set();
+
+function readAccounts() {
+  try {
+    const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+    return Array.isArray(list) ? list.filter((a) => a?.token && a?.user?.uid) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeAccounts(list) {
+  try {
+    if (list.length) localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list.slice(0, MAX_ACCOUNTS)));
+    else localStorage.removeItem(ACCOUNTS_KEY);
+  } catch (e) {
+    /* opcional */
+  }
+  accountListeners.forEach((fn) => fn());
+}
+
+/** A conta atual vai para o começo da lista (a mais recente). */
+function remember(s) {
+  writeAccounts([{ token: s.token, user: s.user }, ...readAccounts().filter((a) => a.user.uid !== s.user.uid)]);
+}
+
+function forget(uid) {
+  writeAccounts(readAccounts().filter((a) => a.user.uid !== uid));
+}
+
+if (session) remember(session); // quem já estava logado antes desta versão
+
+/** As outras contas salvas neste aparelho (só nome, e-mail e foto; o token fica aqui). */
+export function savedAccounts() {
+  return readAccounts()
+    .filter((a) => a.user.uid !== session?.user?.uid)
+    .map((a) => a.user);
+}
+
+export function onAccountsChange(fn) {
+  accountListeners.add(fn);
+  return () => accountListeners.delete(fn);
+}
+
+/** Tira uma conta salva deste aparelho (não sai dela em outros lugares). */
+export const forgetAccount = (uid) => forget(uid);
+
+/**
+ * Passa a usar outra conta salva. Recarrega a página para nada da conta
+ * anterior ficar na memória. Antes, espere as alterações chegarem ao servidor.
+ */
+export function switchAccount(uid) {
+  const acc = readAccounts().find((a) => a.user.uid === uid);
+  if (!acc) return false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(acc));
+  } catch (e) {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 export function getSession() {
   return session;
 }
@@ -27,8 +94,11 @@ export function onSessionChange(fn) {
   return () => listeners.delete(fn);
 }
 
-function setSession(next) {
+function setSession(next, { keep = false } = {}) {
+  const was = session;
   session = next;
+  if (next) remember(next);
+  else if (was && !keep) forget(was.user.uid); // saiu ou a sessão venceu: some da lista
   if (!next) {
     // Saiu da conta: nada dela fica neste aparelho.
     lastKept.clear();
@@ -160,6 +230,7 @@ export function patchSessionUser(patch) {
   setSession({ ...session, user: { ...session.user, ...patch } });
 }
 
-export function logout() {
-  setSession(null);
+/** `keep`: a conta continua salva para voltar depois (ao adicionar outra). */
+export function logout({ keep = false } = {}) {
+  setSession(null, { keep });
 }

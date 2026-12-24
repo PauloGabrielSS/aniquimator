@@ -40,6 +40,16 @@ Duas camadas de sessão:
 
 [`session.js`](../src/local-db/session.js) guarda `{ token, user }` e expõe `api()`. Qualquer resposta 401 numa chamada autenticada apaga a sessão e o app volta à tela de entrada. `signOut()` em `auth.js` sai do Neon e da API.
 
+## Várias contas no mesmo aparelho
+
+Menu ☰ → **Trocar de conta** ([`SwitchAccountDialog.tsx`](../src/components/shell/SwitchAccountDialog.tsx)). As sessões da API de até 5 contas ficam em `localStorage` (`aniquimator.accounts`, em [`session.js`](../src/local-db/session.js)); a interface só recebe nome, e-mail e foto.
+
+- **Entrar** numa conta (qualquer forma) põe ela no começo da lista. **Sair** tira só a conta atual; uma sessão vencida (401) também sai da lista.
+- **Trocar:** espera as alterações chegarem ao servidor (`settle`), grava a sessão escolhida e recarrega a página, para nada da conta anterior ficar na memória.
+- **Adicionar outra conta:** sai do Neon e volta à tela de entrada, mantendo a atual salva (`addAccount` em `auth.js`). A tela de entrada mostra as contas salvas para voltar com um toque.
+- **Fila de salvamento por conta:** [`engine-cloud.js`](../src/local-db/engine-cloud.js) guarda de quem é a fila (`aniquimator.pending.owner`). Se entrar outra conta com alterações de alguém ainda na fila, elas vão para uma reserva no IndexedDB (`pending@<uid>`) e só são enviadas quando aquela conta voltar. Assim a alteração de uma conta nunca sai com o login de outra.
+- No app para Windows, a página `/#/desktop-login` tem **Usar outra conta**: entra com outra conta no navegador e volta para a confirmação.
+
 ## Na API
 
 [`server/src/auth.js`](../server/src/auth.js):

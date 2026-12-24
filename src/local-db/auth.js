@@ -85,15 +85,18 @@ export async function signInWithPopup() {
 }
 export const signInWithRedirect = signInWithPopup;
 
-export async function signOut() {
+export async function signOut({ keep = false } = {}) {
   if (!CLOUD) return;
   try {
     await getNeonAuth().signOut(); // senão a tela de entrada entraria de novo sozinha
   } catch (e) {
     /* sem conexão: sai só deste aparelho */
   }
-  logout();
+  logout({ keep });
 }
+
+/** Volta à tela de entrada para entrar com outra conta; a atual fica salva para trocar depois. */
+export const addAccount = () => signOut({ keep: true });
 
 export class GoogleAuthProvider {
   setCustomParameters() {}

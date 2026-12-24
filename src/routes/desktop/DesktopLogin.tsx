@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
-import { AppWindow, LogIn } from "lucide-react";
+import { AppWindow, ArrowLeftRight, LogIn } from "lucide-react";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser } from "@local-db/auth";
+import { addAccount, getCurrentUser } from "@local-db/auth";
 import { CLOUD, setGuestMode } from "@local-db/config";
 import { desktopLoginCode } from "@local-db/session";
 
@@ -59,6 +59,8 @@ export default function DesktopLogin() {
             </p>
             {error && <p role="alert" className="m-0 text-sm text-destructive">{error}</p>}
             <Button className="w-full" disabled={state === "busy"} onClick={confirm}>{state === "busy" ? "Confirmando…" : "Entrar no aplicativo"}</Button>
+            {/* A conta atual fica salva; depois de entrar com a outra, esta página volta sozinha. */}
+            <Button variant="ghost" className="w-full" disabled={state === "busy"} onClick={() => addAccount()}><ArrowLeftRight /> Usar outra conta</Button>
           </>
         )}
       </div>

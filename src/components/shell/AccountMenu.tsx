@@ -12,11 +12,13 @@ import {
   Settings2,
   Database,
   Link2,
+  ArrowLeftRight,
 } from "lucide-react";
 import SettingsDialog from "./SettingsDialog";
 import ConnectedAccountsDialog from "./ConnectedAccountsDialog";
 import DriveBackupDialog from "./DriveBackupDialog";
 import ProfileDialog from "./ProfileDialog";
+import SwitchAccountDialog, { useSavedAccounts } from "./SwitchAccountDialog";
 import { syncProfile } from "@local-db/profile";
 import { startPresence } from "@local-db/presence";
 import { IS_AUX } from "@/lib/desktopNotify";
@@ -65,6 +67,8 @@ export default function AccountMenu() {
   const [driveOpen, setDriveOpen] = React.useState(false);
   const [prefsOpen, setPrefsOpen] = React.useState(false);
   const [accountsOpen, setAccountsOpen] = React.useState(false);
+  const [switchOpen, setSwitchOpen] = React.useState(false);
+  const others = useSavedAccounts();
   const modeRef = React.useRef<"merge" | "replace">("merge");
   const handleExport = async () => {
     try {
@@ -106,7 +110,8 @@ export default function AccountMenu() {
   };
 
   const logout = async () => {
-    if (await appConfirm({ title: "Sair da sua conta neste aparelho?", ok: "Sair", danger: true })) await signOut();
+    const text = others.length ? "As outras contas salvas continuam neste aparelho." : undefined;
+    if (await appConfirm({ title: "Sair desta conta neste aparelho?", text, ok: "Sair", danger: true })) await signOut();
   };
 
   return (
@@ -148,6 +153,12 @@ export default function AccountMenu() {
           {CLOUD && (
             <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
               <UserPen /> Meu perfil
+            </DropdownMenuItem>
+          )}
+          {CLOUD && (
+            <DropdownMenuItem onSelect={() => setSwitchOpen(true)}>
+              <ArrowLeftRight /> Trocar de conta
+              {others.length > 0 && <span className="ml-auto text-xs text-muted-foreground">{others.length + 1}</span>}
             </DropdownMenuItem>
           )}
           {!CLOUD && (
@@ -211,6 +222,7 @@ export default function AccountMenu() {
       />
       <SettingsDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
       {CLOUD && <ConnectedAccountsDialog open={accountsOpen} onOpenChange={setAccountsOpen} />}
+      {CLOUD && <SwitchAccountDialog open={switchOpen} onOpenChange={setSwitchOpen} />}
       {!CLOUD && (
         <NameDialog
           open={nameOpen}

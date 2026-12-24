@@ -21,7 +21,50 @@ import { API_URL, CLOUD, DISCORD_LOGIN, setGuestMode } from "@local-db/config";
 import { inviteCode, keepInvite, takeInvite } from "@/lib/pendingInvite";
 import { getSession, onSessionChange, loginWithDesktopCode, loginWithNeonToken } from "@local-db/session";
 import { desktop } from "@/lib/desktop";
+import { enterSaved, initials, useSavedAccounts } from "@/components/shell/SwitchAccountDialog";
 import { getNeonAuth, getNeonToken, authErrorMessage, takeSocialError } from "@local-db/neon-auth";
+
+/** Contas que já entraram neste aparelho: um toque e volta para ela, sem senha. */
+function SavedAccounts() {
+  const list = useSavedAccounts();
+  if (!list.length) return null;
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Contas salvas neste aparelho
+      </Typography>
+      <Stack spacing={1}>
+        {list.map((a) => (
+          <Button
+            key={a.uid}
+            variant="outlined"
+            onClick={() => enterSaved(a.uid, false)}
+            sx={{ justifyContent: "flex-start", textTransform: "none", gap: 1.5, py: 1 }}
+          >
+            {a.picture ? (
+              <img src={a.picture} alt="" style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0 }} />
+            ) : (
+              <Box component="span" sx={{ width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "action.selected", fontSize: 12, fontWeight: 600, flexShrink: 0 }}>
+                {initials(a.name || a.email)}
+              </Box>
+            )}
+            <Box component="span" sx={{ minWidth: 0, textAlign: "left" }}>
+              <Box component="span" sx={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {a.name || a.email}
+              </Box>
+              {a.email && a.name && (
+                <Box component="span" sx={{ display: "block", fontSize: 12, color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {a.email}
+                </Box>
+              )}
+            </Box>
+          </Button>
+        ))}
+      </Stack>
+      <Divider sx={{ mt: 2 }}>ou entre com outra conta</Divider>
+    </Box>
+  );
+}
 
 function LoginScreen() {
   const invited = !!inviteCode();
@@ -235,6 +278,8 @@ function LoginScreen() {
             {info}
           </Alert>
         )}
+
+        {!busy && mode === "signin" && <SavedAccounts />}
 
         {!busy && mode !== "verify" && (
           <>
