@@ -103,7 +103,7 @@ const SkillGlyph = ({ skill, className }) =>
 export function UseToggle({ skill, limit, player, setPlayer, full }) {
   if (!canTrack(limit)) return null;
   const used = isUsed(player, skill);
-  if (!setPlayer) return used ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Usada</span> : null;
+  if (!setPlayer) return used ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-semibold text-muted-foreground">Usada</span> : null;
   return (
     <Button
       size="sm"
@@ -177,7 +177,7 @@ function SkillCard({ skill, info, cls, onOpen, used }) {
       <span className="relative block w-full">
         <SkillArt skill={skill} name={name} cls={cls} className={cn("h-24 w-full", used && "grayscale")} />
         {used && <span className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-black uppercase tracking-[0.2em] text-white">Usada</span>}
-        <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white">{levelText(skill)}</span>
+        <span className="absolute left-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-white">{levelText(skill)}</span>
       </span>
       <span className="flex w-full flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
         <span className="text-sm font-bold leading-tight">{name}</span>
@@ -245,16 +245,16 @@ function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
-            {tag && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{tag}</span>}
+            {tag && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{tag}</span>}
             <TargetBadges targets={targets} limit={limit} />
             {skill.heroic && (
-              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-800 dark:text-amber-300">
+              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-bold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> Heroica
               </span>
             )}
           </span>
           {!skill.heroic && (
-            <span className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="mt-1 flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
               <LevelPips value={skill.currentLvl} max={skill.maxLvl} />
               <span className="tabular-nums">
                 NH {skill.currentLvl}
@@ -302,14 +302,14 @@ const shortLimit = (key) => (LIMITS[key] || "").replace(/^Uma vez por /, "1x ");
 function ClassTag({ skill, tag, cls, className }) {
   if (skill.heroic)
     return (
-      <span className={cn("shrink-0 items-center gap-0.5 rounded bg-amber-500 px-1.5 py-px text-[10px] font-semibold text-amber-950", className)}>
+      <span className={cn("shrink-0 items-center gap-0.5 rounded bg-amber-500 px-1.5 py-px text-[0.625rem] font-semibold text-amber-950", className)}>
         <Crown className="size-2.5" /> Heroica
       </span>
     );
   if (!tag) return null;
   const color = classColor(cls);
   return (
-    <span className={cn("shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-semibold", className)} style={color ? { background: color, color: readableOn(color) } : undefined}>
+    <span className={cn("shrink-0 rounded bg-muted px-1.5 py-px text-[0.625rem] font-semibold", className)} style={color ? { background: color, color: readableOn(color) } : undefined}>
       {tag}
     </span>
   );
@@ -416,7 +416,7 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, active }) {
               <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
               {!skill.heroic && <LevelPips value={skill.currentLvl} max={skill.maxLvl} />}
               <TargetBadges targets={targets} />
-              {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
+              {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
             </span>
             {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{line}</span>}
           </span>
@@ -652,7 +652,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <ClassBadge name={g.key} look={g.look} size="sm" mastered={g.mastered} />
               <span className="text-sm normal-case tracking-normal text-foreground">{g.name}</span>
-              <span className="rounded-md bg-muted px-1.5 py-px text-[10px] tabular-nums">Nv. {g.lvl}</span>
+              <span className="rounded-md bg-muted px-1.5 py-px text-[0.625rem] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />
             </p>
             {view === "cards" ? (

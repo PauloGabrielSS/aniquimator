@@ -133,7 +133,7 @@ export default function DeckHand({ count, enabled, renderCard, actionsFor, onJoi
                   >
                     <span className="text-xl leading-none [&_svg]:size-5">{z.icon}</span>
                     <span className="text-sm font-bold leading-tight">{z.label}</span>
-                    <span className="line-clamp-3 text-[11px] leading-snug text-muted-foreground">{z.hint}</span>
+                    <span className="line-clamp-3 text-[0.6875rem] leading-snug text-muted-foreground">{z.hint}</span>
                   </div>
                 );
               })}

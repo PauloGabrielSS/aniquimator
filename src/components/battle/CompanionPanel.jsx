@@ -171,7 +171,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
         <div className="min-w-36 flex-1">
           <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">
             {npc.name}
-            {crisis && <span className="inline-flex items-center gap-0.5 text-[11px] text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+            {crisis && <span className="inline-flex items-center gap-0.5 text-[0.6875rem] text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           </p>
           {/* Mesma barra de PV da ficha: vermelha, com o coração que racha e os efeitos de quando cai. */}
           <div className="mt-1 flex min-h-7 items-center text-xs" title={c.hpLines.join(" · ")}>
@@ -219,7 +219,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
               {COMPANION_CONDS.map(([k, name]) => {
                 const on = c.conds.includes(k);
                 return (
-                  <button key={k} type="button" aria-pressed={on} disabled={!on && !!npc.immunities?.[k]} title={npc.immunities?.[k] ? "Imune" : undefined} onClick={() => patch((x) => ({ conds: on ? x.conds.filter((y) => y !== k) : [...x.conds, k] }))} className={cn("inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium disabled:opacity-40", on ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-muted")}>
+                  <button key={k} type="button" aria-pressed={on} disabled={!on && !!npc.immunities?.[k]} title={npc.immunities?.[k] ? "Imune" : undefined} onClick={() => patch((x) => ({ conds: on ? x.conds.filter((y) => y !== k) : [...x.conds, k] }))} className={cn("inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[0.6875rem] font-medium disabled:opacity-40", on ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-muted")}>
                     <CondIcon icon={CONDITION_ICON[k]} cond={k} on={on} className="size-3" /> {name}
                   </button>
                 );

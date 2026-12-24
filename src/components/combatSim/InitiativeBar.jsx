@@ -101,7 +101,7 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
             const past = i < track.done.length;
             const current = i === track.done.length;
             return (
-              <span key={i} title={`Turno ${i + 1}: ${SIDE[who].toLowerCase()}${past ? " (feito)" : current ? " (agora)" : ""}`} className={cn("grid h-5 min-w-5 place-items-center rounded-md px-1 text-[10px] font-bold", who === "pc" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white", past && "opacity-35", !past && !current && "opacity-75", current && (who === "pc" ? "ring-2 ring-emerald-500/50 ring-offset-1 ring-offset-card" : "ring-2 ring-rose-500/50 ring-offset-1 ring-offset-card"))}>
+              <span key={i} title={`Turno ${i + 1}: ${SIDE[who].toLowerCase()}${past ? " (feito)" : current ? " (agora)" : ""}`} className={cn("grid h-5 min-w-5 place-items-center rounded-md px-1 text-[0.625rem] font-bold", who === "pc" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white", past && "opacity-35", !past && !current && "opacity-75", current && (who === "pc" ? "ring-2 ring-emerald-500/50 ring-offset-1 ring-offset-card" : "ring-2 ring-rose-500/50 ring-offset-1 ring-offset-card"))}>
                 {past ? "✓" : who === "pc" ? "J" : "A"}
               </span>
             );

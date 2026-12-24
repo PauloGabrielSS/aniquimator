@@ -34,13 +34,13 @@ export function ThoughtBubble({ mood, size = "sm", className }) {
     >
       <span className="aq-bubble block">
         {tiny ? (
-          <span className="grid size-5 place-items-center rounded-full border bg-card text-[11px] shadow-md">
+          <span className="grid size-5 place-items-center rounded-full border bg-card text-[0.6875rem] shadow-md">
             <span className="leading-none">{m.emoji}</span>
           </span>
         ) : (
           <span className="flex items-center gap-1 whitespace-nowrap rounded-full border bg-card py-0.5 pl-1 pr-1.5 shadow-md">
             <span className="text-sm leading-none">{m.emoji}</span>
-            {m.label && <span className="max-w-[7.5rem] truncate text-[10px] font-semibold leading-none text-foreground/80">{m.label}</span>}
+            {m.label && <span className="max-w-[7.5rem] truncate text-[0.625rem] font-semibold leading-none text-foreground/80">{m.label}</span>}
           </span>
         )}
         {/* Bolinhas do pensamento, descendo até o retrato */}
@@ -65,16 +65,17 @@ export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
     setOpen(false);
   };
   return (
-    <span className={cn("inline-flex items-center gap-0.5", className)}>
+    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-0.5", className)}>
       <Popover open={open} onOpenChange={(o) => (setOpen(o), o && (setCustom(m && !MOODS.some((x) => x.label === m.label) ? m.label : ""), setAll(false)))}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex min-h-6 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-6 min-w-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={m ? `${label}: ${m.label || m.emoji}. Mudar` : `Escolher ${label.toLowerCase()}`}
           >
-            <span className="text-sm leading-none">{m ? m.emoji : "💭"}</span>
-            {m ? m.label || label : label}
+            <span className="shrink-0 text-sm leading-none">{m ? m.emoji : "💭"}</span>
+            {/* Uma linha só: rótulo comprido termina em reticências (o texto inteiro fica no title). */}
+            <span className="min-w-0 truncate" title={m?.label || undefined}>{m ? m.label || label : label}</span>
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="tw w-80 p-2">
@@ -108,7 +109,7 @@ export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
                   type="button"
                   onClick={() => pick(custom.trim() ? { emoji: x.emoji, label: custom.trim().slice(0, 30) } : x)}
                   aria-pressed={m?.label === x.label}
-                  className={cn("flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[10px] font-medium leading-tight", m?.label === x.label ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted")}
+                  className={cn("flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[0.625rem] font-medium leading-tight", m?.label === x.label ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted")}
                 >
                   <span className="text-lg leading-none">{x.emoji}</span>
                   {x.label}
@@ -116,11 +117,11 @@ export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
               ))}
             </div>
           )}
-          <p className="mt-1.5 px-0.5 text-[10px] text-muted-foreground">Aparece num balão no retrato, nas outras abas, na galeria e na mesa.</p>
+          <p className="mt-1.5 px-0.5 text-[0.625rem] text-muted-foreground">Aparece num balão no retrato, nas outras abas, na galeria e na mesa.</p>
         </PopoverContent>
       </Popover>
       {m && (
-        <button type="button" onClick={() => onChange(null)} title="Tirar a emoção" aria-label="Tirar a emoção" className="grid size-5 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" onClick={() => onChange(null)} title="Tirar a emoção" aria-label="Tirar a emoção" className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-3" />
         </button>
       )}

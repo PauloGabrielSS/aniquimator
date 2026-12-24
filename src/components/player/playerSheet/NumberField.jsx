@@ -60,7 +60,7 @@ export default function NumberField({ value, max, min = 0, onCommit, ariaLabel, 
         )}
       />
       {isExpr && (
-        <span className="pointer-events-none absolute left-1/2 top-full z-30 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-background shadow">
+        <span className="pointer-events-none absolute left-1/2 top-full z-30 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-background shadow">
           = {clamp(raw)}
           {raw !== clamp(raw) && <span className="opacity-70"> (limite)</span>}
         </span>

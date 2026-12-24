@@ -105,7 +105,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
               </header>
               <div className={cn("flex flex-wrap gap-1", tv && "gap-2 text-lg")}>
                 {list.map((t) => <Chip key={t.key} t={t} zone={z.id} editable={editable} selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
-                {!list.length && <span className="text-[11px] text-muted-foreground/70">vazia</span>}
+                {!list.length && <span className="text-[0.6875rem] text-muted-foreground/70">vazia</span>}
               </div>
             </section>
           );
@@ -115,7 +115,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
         <div className="flex flex-wrap items-center gap-2">
           {loose.length > 0 && (
             <div {...dropProps(null)} className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-xl border border-dashed p-2", picked && "cursor-pointer border-primary/60")} aria-label="Fora das zonas">
-              <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Fora das zonas</span>
+              <span className="mr-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">Fora das zonas</span>
               {loose.map((t) => <Chip key={t.key} t={t} zone="fora" editable selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
             </div>
           )}

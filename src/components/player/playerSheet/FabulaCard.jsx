@@ -53,7 +53,7 @@ function Story({ player, fp, onSpend }) {
       </div>
       <Textarea value={text} maxLength={300} rows={2} aria-label="O que muda na história" placeholder="O que passa a ser verdade?" onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 flex-1 text-[11px] text-muted-foreground">{tables.length ? `O texto vai para o chat da mesa (${tables.map((g) => g.name).join(", ")}).` : "Combine a mudança com o mestre."}</span>
+        <span className="min-w-0 flex-1 text-[0.6875rem] text-muted-foreground">{tables.length ? `O texto vai para o chat da mesa (${tables.map((g) => g.name).join(", ")}).` : "Combine a mudança com o mestre."}</span>
         <Button size="sm" disabled={fp < 1 || busy} onClick={go}><Feather /> Gastar 1</Button>
       </div>
     </div>
@@ -94,7 +94,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
             {flash > 0 && <CastFlash key={flash} kind="arcane" color="#38bdf8" />}
             {[["Você tem", fp, "de pontos", (n) => setPlayer((p) => gainFabula(p, n)), fp], ["Gastos na sessão", spent, "de pontos gastos", (n) => setPlayer((p) => setSpent(p, (p.fabulaLog || []).length + n)), spent]].map(([label, value, name, change, min], i) => (
               <div key={label} className={cn("min-w-0", i && "border-l")}>
-                <p className="m-0 text-[11px] font-semibold text-muted-foreground">{label}</p>
+                <p className="m-0 text-[0.6875rem] font-semibold text-muted-foreground">{label}</p>
                 <div className="flex items-center justify-center gap-1.5">
                   {can && <Button size="icon-sm" variant="ghost" disabled={min < 1} aria-label={`Corrigir total ${name}: menos 1`} onClick={() => change(-1)}><Minus /></Button>}
                   <b key={value} className="aq-pop min-w-8 text-3xl tabular-nums">{value}</b>
@@ -102,7 +102,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
                 </div>
               </div>
             ))}
-            {can && <p className="col-span-2 m-0 mt-1 text-[11px] text-muted-foreground">Estes − e + só corrigem os números. Para usar um ponto, toque em Gastar.</p>}
+            {can && <p className="col-span-2 m-0 mt-1 text-[0.6875rem] text-muted-foreground">Estes − e + só corrigem os números. Para usar um ponto, toque em Gastar.</p>}
           </div>
           <section>
             <h3 className="m-0 mb-1.5 text-sm font-semibold">Como gastar</h3>
@@ -114,7 +114,7 @@ export default function FabulaCard({ player, setPlayer, can, className, children
                     <div className="flex items-start gap-2.5">
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-400"><Icon className="size-4" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="m-0 text-sm font-semibold">{s.title} <span className="text-[11px] font-normal text-muted-foreground">p. {s.page}</span></p>
+                        <p className="m-0 text-sm font-semibold">{s.title} <span className="text-[0.6875rem] font-normal text-muted-foreground">p. {s.page}</span></p>
                         <p className="m-0 text-xs leading-snug text-muted-foreground">{s.text}</p>
                       </div>
                       {can && (s.key === "story"

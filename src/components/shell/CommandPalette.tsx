@@ -150,7 +150,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           spellCheck={false}
           className="h-[52px] min-w-0 flex-1 border-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button type="button" onClick={onClose} className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onClose} className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground hover:text-foreground">
           <span className="max-sm:hidden">Esc</span>
           <span className="sm:hidden">Fechar</span>
         </button>
@@ -159,7 +159,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         {found.map((it, i) => (
           <React.Fragment key={`${it.section}:${it.key}`}>
             {found[i - 1]?.section !== it.section && (
-              <p role="presentation" className="m-0 px-2.5 pb-1 pt-2.5 text-[11px] font-semibold text-muted-foreground">{it.section}</p>
+              <p role="presentation" className="m-0 px-2.5 pb-1 pt-2.5 text-[0.6875rem] font-semibold text-muted-foreground">{it.section}</p>
             )}
             <div
               id={`aq-search-${i}`}

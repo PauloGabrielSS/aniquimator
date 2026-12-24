@@ -26,7 +26,7 @@ const PLAN_KEY = "aniq.masterPanel.plan";
 const OPEN_KEY = "aniq.masterPanel.more";
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 text-[11px] font-semibold text-muted-foreground">{children}</p>;
+  return <p className="m-0 text-[0.6875rem] font-semibold text-muted-foreground">{children}</p>;
 }
 
 function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: string; status?: "online" | "away" | "offline"; icons: any[]; more: boolean; onOpen: () => void }) {
@@ -68,7 +68,7 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
       <dl className="m-0 grid grid-cols-3 gap-1.5 text-center">
         {[["Defesa", d.def.value], ["Def. Mágica", d.mdef.value], ["Iniciativa", `${d.init.value >= 0 ? "+" : "−"}${Math.abs(d.init.value)}`]].map(([label, v]) => (
           <div key={label} className="flex flex-col-reverse rounded-lg bg-muted/60 py-1">
-            <dt className="text-[11px] text-muted-foreground">{label}</dt>
+            <dt className="text-[0.6875rem] text-muted-foreground">{label}</dt>
             <dd className="m-0 text-base font-bold tabular-nums leading-tight">{v}</dd>
           </div>
         ))}
@@ -88,17 +88,17 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
       {icons.length > 0 && (
         <ul aria-label="Condições e efeitos" className="m-0 flex flex-wrap gap-1 p-0">
           {icons.slice(0, 14).map((it) => (
-            <li key={it.key} title={it.hint ? `${it.label}: ${it.hint}` : it.label} className={cn("inline-flex max-w-full list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium", it.cls)} style={it.style}>
+            <li key={it.key} title={it.hint ? `${it.label}: ${it.hint}` : it.label} className={cn("inline-flex max-w-full list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-medium", it.cls)} style={it.style}>
               <it.icon className="size-3 shrink-0" /> <span className="truncate">{it.label}</span>
             </li>
           ))}
-          {icons.length > 14 && <li className="list-none self-center text-[11px] text-muted-foreground">+{icons.length - 14}</li>}
+          {icons.length > 14 && <li className="list-none self-center text-[0.6875rem] text-muted-foreground">+{icons.length - 14}</li>}
         </ul>
       )}
       {affinities.length > 0 && (
         <ul aria-label="Afinidades" className="m-0 flex flex-wrap gap-1 p-0">
           {affinities.map(([t, v]) => (
-            <li key={t.key} title={`${(AFFINITY as any)[v].name} a ${t.label}`} className={cn("inline-flex list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold [&_svg]:!size-3.5", AFF_CLS[v])}>
+            <li key={t.key} title={`${(AFFINITY as any)[v].name} a ${t.label}`} className={cn("inline-flex list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold [&_svg]:!size-3.5", AFF_CLS[v])}>
               <TypeIcon type={t.key} /> {(AFFINITY as any)[v].label}<span className="sr-only"> {t.label}</span>
             </li>
           ))}

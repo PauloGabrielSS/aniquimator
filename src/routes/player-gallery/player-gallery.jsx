@@ -274,7 +274,7 @@ export default function PlayerGallery() {
             <FolderRail F={F} empty="Crie pastas para separar campanhas, personagens antigos ou rascunhos." tip="Dica: arraste um personagem para uma pasta, ou use o botão direito nele.">
               {GROUPS_AVAILABLE && groups.length > 0 && (
                 <div>
-                  <div className="mb-1 px-2.5 text-[11px] font-semibold tracking-wide text-muted-foreground">MESAS</div>
+                  <div className="mb-1 px-2.5 text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">MESAS</div>
                   <div className="space-y-0.5">
                     {groups.map((g) => (
                       <SideItem
@@ -381,7 +381,7 @@ export default function PlayerGallery() {
                         onOpen={() => open(c)}
                         meta={
                           c.folder && view.type !== "folder" ? (
-                            <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 truncate text-[0.6875rem] text-muted-foreground">
                               <Folder className="size-3" /> {c.folder}
                             </span>
                           ) : null

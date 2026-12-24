@@ -12,7 +12,7 @@ const VIEWS = [["grid", LayoutGrid, "Galeria"], ["list", List, "Lista"]] as cons
 
 function Avatar({ img, name, className }: { img?: string; name?: string; className?: string }) {
   return (
-    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-[10px] font-bold text-primary ring-2 ring-card", className)}>
+    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 text-[0.625rem] font-bold text-primary ring-2 ring-card", className)}>
       {img ? <img src={img} alt="" loading="lazy" className="size-full object-cover" /> : initials(name)}
     </span>
   );
@@ -28,7 +28,7 @@ function useParties(e: any, characters: any[], members: any[]) {
 }
 
 const Who = ({ e, self }: { e: any; self: boolean }) => <>{self ? e.targetName : `${e.fromName} → ${e.targetName}`}</>;
-const Duration = ({ text }: { text?: string }) => (text ? <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold leading-4 text-foreground/80">{text}</span> : null);
+const Duration = ({ text }: { text?: string }) => (text ? <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-semibold leading-4 text-foreground/80">{text}</span> : null);
 
 function RemoveButton({ e, onRemove }: { e: any; onRemove?: () => void }) {
   if (!onRemove) return null;
@@ -115,7 +115,7 @@ export default function TableEffects({ effects, characters, members, canRemove, 
         <h2 className="m-0 min-w-0 flex-1 text-sm font-semibold">
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Sparkles className="size-4 shrink-0 text-primary" /> Efeitos ativos na mesa
-            <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{effects.length}</span>
+            <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] tabular-nums text-muted-foreground">{effects.length}</span>
             <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
           </button>
         </h2>

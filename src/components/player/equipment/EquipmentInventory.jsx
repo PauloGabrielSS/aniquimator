@@ -194,7 +194,7 @@ function ReorderRow({ entry, t, pos, total, onMove, onDrop }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block break-words sm:truncate text-sm font-semibold">{itemName(entry, t)}</span>
-        <span className="block text-[11px] text-muted-foreground">
+        <span className="block text-[0.6875rem] text-muted-foreground">
           {K.label}
           {entry.item.isEquipped ? " · equipado" : ""}
         </span>
@@ -274,7 +274,7 @@ function ReorderList({ items, t, setPlayer, onDone }) {
 
 function Stat({ label, children, className }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px]", className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[0.6875rem]", className)}>
       <span className="text-muted-foreground">{label}</span>
       <span className="font-semibold">{children}</span>
     </span>
@@ -285,7 +285,7 @@ function TypeChip({ type }) {
   const d = damageType(type);
   if (!d) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
+    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
       <TypeIcon type={type} /> {d.label}
     </span>
   );
@@ -495,7 +495,7 @@ function ItemDescription({ text }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-0.5 text-[0.6875rem] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {open ? "Recolher" : "Ver tudo"} <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
         </button>
@@ -531,8 +531,8 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h4 className="break-words sm:truncate font-bold leading-tight">{name || K.label}</h4>
-            {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
-            {item.magicannon && <span className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-bold uppercase text-primary">Magicanhão</span>}
+            {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[0.625rem] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
+            {item.magicannon && <span className="shrink-0 rounded bg-primary/15 px-1 text-[0.625rem] font-bold uppercase text-primary">Magicanhão</span>}
           </div>
           <p className="text-xs text-muted-foreground">
             {category}
@@ -556,10 +556,10 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
         ) : isEditMode ? (
           <label className="flex shrink-0 cursor-pointer flex-col items-center gap-0.5">
             <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} />
-            <span className={cn("text-[10px] font-semibold uppercase", on ? "text-primary" : "text-muted-foreground")}>{on ? "Equipado" : "Guardado"}</span>
+            <span className={cn("text-[0.625rem] font-semibold uppercase", on ? "text-primary" : "text-muted-foreground")}>{on ? "Equipado" : "Guardado"}</span>
           </label>
         ) : (
-          on && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">Equipado</span>
+          on && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.625rem] font-bold uppercase text-primary-foreground">Equipado</span>
         )}
       </div>
       <div className="flex flex-wrap gap-1">
@@ -614,9 +614,9 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="break-words sm:truncate text-sm font-semibold">{name || K.label}</span>
-              {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
+              {item.martial && <span className="shrink-0 rounded bg-amber-500/15 px-1 text-[0.5625rem] font-bold uppercase text-amber-800 dark:text-amber-300">Marcial</span>}
             </span>
-            <span className="block break-words sm:truncate text-[11px] text-muted-foreground">
+            <span className="block break-words sm:truncate text-[0.6875rem] text-muted-foreground">
               {K.label}
               {item.cost ? ` · ${item.cost} z` : ""}
               {quality ? ` · ${quality}` : ""}
@@ -643,7 +643,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
         ) : isEditMode ? (
           <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} title={on ? "Equipado" : "Guardado"} className="shrink-0" />
         ) : (
-          on && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase text-primary-foreground">Equipado</span>
+          on && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[0.625rem] font-bold uppercase text-primary-foreground">Equipado</span>
         )}
         {isEditMode && (
           <div className="flex shrink-0">
@@ -719,7 +719,7 @@ function SlotPicker({ editable, label, items, kinds, current, onToggle, t, class
               >
                 <Icon className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{nameOf(e)}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {on ? (elsewhere ? "na outra mão" : "guardar") : e.kind === "shield" ? "1 mão" : e.kind === "weapon" || e.kind === "custom" ? `${handsOf(e.kind, e.item)} ${handsOf(e.kind, e.item) === 1 ? "mão" : "mãos"}` : "equipar"}
                 </span>
               </button>
@@ -771,7 +771,7 @@ function ZenitPicker({ zenit, onChange }) {
             Definir
           </Button>
         </div>
-        {Number(zenit) - amount < 0 && amount > 0 && <p className="m-0 text-[11px] text-amber-700 dark:text-amber-300">Gastar mais do que tem deixa em 0.</p>}
+        {Number(zenit) - amount < 0 && amount > 0 && <p className="m-0 text-[0.6875rem] text-amber-700 dark:text-amber-300">Gastar mais do que tem deixa em 0.</p>}
       </PopoverContent>
     </Popover>
   );
@@ -906,7 +906,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               const same = i === 1 && e && e === handSlots[0];
               return (
                 <SlotPicker key={i} editable={isEditMode} label={`Mão ${i === 0 ? "principal" : "secundária"}`} items={items} kinds={["weapon", "custom", "shield"]} current={e} onToggle={toggle} t={t} className={cn("min-h-16", e && "border-solid border-primary/40 bg-primary/5")}>
-                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <span className="flex items-center gap-1 text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">
                     <Hand className={cn("size-3", i === 0 && "-scale-x-100")} /> Mão {i === 0 ? "principal" : "secundária"}
                   </span>
                   <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>
@@ -917,7 +917,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             })}
             {[["Armadura", armor, Shirt, "armor"], ["Acessório", accessory, Gem, "accessory"]].map(([label, e, I, kind]) => (
               <SlotPicker key={label} editable={isEditMode} label={label} items={items} kinds={[kind]} current={e} onToggle={toggle} t={t} className={cn("min-h-12", e && "border-solid border-primary/40 bg-primary/5")}>
-                <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <span className="flex items-center gap-1 text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">
                   <I className="size-3" /> {label}
                 </span>
                 <span className={cn("break-words sm:truncate text-sm font-semibold", !e && "text-muted-foreground")}>{e ? t(e.item.name || "") : "Nenhum"}</span>
@@ -930,7 +930,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               <div key={label} className="flex flex-col items-center justify-center rounded-xl border bg-muted/30 p-2">
                 <I className="size-4 text-muted-foreground" />
                 <span className="text-2xl font-black tabular-nums">{v ?? "—"}</span>
-                <span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+                <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">{label}</span>
               </div>
             ))}
           </div>

@@ -218,9 +218,9 @@ export default function SpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, 
                             <span className={cn("min-w-0 flex-1 break-words text-sm font-semibold", isEditMode && type === "weapon" && m.equipped && "basis-full sm:basis-0")}>
                               {moduleName(m)}
                               {m.cumbersome && (
-                                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>
+                                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>
                               )}
-                              {m.isComplex && <span className="ml-1.5 text-[11px] font-medium text-muted-foreground">2 espaços</span>}
+                              {m.isComplex && <span className="ml-1.5 text-[0.6875rem] font-medium text-muted-foreground">2 espaços</span>}
                             </span>
                             {isEditMode && m.equipped && type === "weapon" && (
                               m.cumbersome ? (

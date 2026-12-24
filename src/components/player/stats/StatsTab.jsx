@@ -58,7 +58,7 @@ function DistributionHint({ player }) {
                 <span className="text-xs font-semibold">{p.name}</span>
                 <span className="flex gap-0.5">
                   {p.dice.map((d, i) => (
-                    <span key={i} className="rounded bg-muted px-1 text-[11px] font-bold tabular-nums">
+                    <span key={i} className="rounded bg-muted px-1 text-[0.6875rem] font-bold tabular-nums">
                       d{d}
                     </span>
                   ))}
@@ -139,7 +139,7 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-baseline gap-2">
                   <span className="text-sm font-semibold">{a.name}</span>
-                  <span className="text-[11px] font-bold tracking-wider text-muted-foreground">{a.short}</span>
+                  <span className="text-[0.6875rem] font-bold tracking-wider text-muted-foreground">{a.short}</span>
                 </span>
                 {changed && (
                   <Tooltip>
@@ -147,7 +147,7 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
                       <span
                         tabIndex={0}
                         className={cn(
-                          "cursor-help rounded-md px-1.5 py-0.5 text-[11px] font-semibold",
+                          "cursor-help rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold",
                           cur < base ? "bg-rose-500/15 text-rose-700 dark:text-rose-300" : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
                         )}
                       >
@@ -219,7 +219,7 @@ function ResourcesCard({ player, setPlayer, isEditMode, d }) {
                 </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span tabIndex={0} className="cursor-help rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                    <span tabIndex={0} className="cursor-help rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">
                       máx. {s.max}
                     </span>
                   </TooltipTrigger>
@@ -306,7 +306,7 @@ function AffinitiesCard({ player, setPlayer, isEditMode: canEdit }) {
                           aria-disabled={!isEditMode}
                           onClick={() => isEditMode && setAff(type, o.key)}
                           className={cn(
-                            "rounded-md py-1 text-[11px] font-bold transition-colors",
+                            "rounded-md py-1 text-[0.6875rem] font-bold transition-colors",
                             active ? (o.key ? o.tone : "bg-background text-foreground shadow-sm") : "text-muted-foreground/70",
                             !active && isEditMode && "hover:bg-background/70 hover:text-foreground",
                             !isEditMode && "cursor-default"
@@ -377,7 +377,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
                 <p className="text-sm font-semibold">{c.name}</p>
                 <p className="text-xs leading-snug text-muted-foreground">{c.effect}</p>
               </div>
-              <label className={cn("flex flex-col items-center gap-1 text-[10px] font-medium text-muted-foreground", (immune || !isEditMode) && "opacity-50")}>
+              <label className={cn("flex flex-col items-center gap-1 text-[0.625rem] font-medium text-muted-foreground", (immune || !isEditMode) && "opacity-50")}>
                 <Switch checked={on} disabled={immune || !isEditMode} onCheckedChange={(v) => setActive(c.key, v)} aria-label={`${c.name} ativo`} />
                 Ativa
               </label>
@@ -389,7 +389,7 @@ function ConditionsCard({ player, setPlayer, isEditMode: canEdit }) {
                     disabled={!isEditMode}
                     onClick={() => setImmune(c.key, !immune)}
                     className={cn(
-                      "flex flex-col items-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors disabled:cursor-default",
+                      "flex flex-col items-center gap-0.5 rounded-lg border px-2 py-1 text-[0.625rem] font-semibold transition-colors disabled:cursor-default",
                       immune ? "border-sky-500/50 bg-sky-500/15 text-sky-700 dark:text-sky-300" : "text-muted-foreground hover:bg-muted"
                     )}
                   >

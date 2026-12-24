@@ -34,7 +34,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
         {npc[key]?.name && !list.some((x) => x.name === npc[key].name) && <option value={npc[key].name}>{npc[key].name}</option>}
         {list.map((x) => <option key={x.name} value={x.name}>{x.name}{x.martial ? " (marcial)" : ""}</option>)}
       </NativeSelect>
-      {!fixed && gearBonus(npc[key]) && <p className="m-0 text-[11px] leading-tight text-muted-foreground">{gearBonus(npc[key])}</p>}
+      {!fixed && gearBonus(npc[key]) && <p className="m-0 text-[0.6875rem] leading-tight text-muted-foreground">{gearBonus(npc[key])}</p>}
     </Field>
   );
   return (
@@ -79,7 +79,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
             return (
               <button key={k} type="button" aria-pressed={on} onClick={() => setNpc((p) => ({ ...p, immunities: { ...p.immunities, [k]: !p.immunities?.[k] } }))} className={cn("flex min-h-10 items-center gap-2 rounded-lg border px-2.5 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/10" : "text-muted-foreground hover:bg-muted")}>
                 <Icon className="size-4 shrink-0" /> <span className="min-w-0 flex-1">{name}</span>
-                {free.includes(k) && <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">grátis</span>}
+                {free.includes(k) && <span className="text-[0.625rem] font-semibold text-emerald-700 dark:text-emerald-300">grátis</span>}
               </button>
             );
           })}

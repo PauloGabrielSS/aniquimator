@@ -53,7 +53,7 @@ function Resource({ r, stat, can, onSet, player, setPlayer }) {
   const step = "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30";
   return (
     <div className="min-w-0 rounded-xl border bg-background/60 p-1.5">
-      <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={can} className="flex min-h-6 w-full items-center justify-between whitespace-nowrap rounded px-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+      <ResourceCard kind={r.key} player={player} setPlayer={setPlayer} can={can} className="flex min-h-6 w-full items-center justify-between whitespace-nowrap rounded px-0.5 text-[0.6875rem] font-semibold text-muted-foreground hover:bg-muted">
           <span className="flex items-center gap-1">
             <VitalIcon kind={r.key} value={cur} max={max} color={r.color} className={cn("size-3.5", max > 0 && pct <= 25 && "animate-pulse")} /> {r.label}
           </span>
@@ -118,7 +118,7 @@ function Row({ aura, icon, title, tags, meta, action, children, forceOpen, dim }
               <span className="min-w-0 break-words text-sm font-medium leading-tight">{title}</span>
               {tags}
             </span>
-            {meta && <span className="block text-[11px] leading-snug text-muted-foreground">{meta}</span>}
+            {meta && <span className="block text-[0.6875rem] leading-snug text-muted-foreground">{meta}</span>}
           </span>
           {has && <ChevronDown className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", shown && "rotate-180")} />}
         </button>
@@ -129,7 +129,7 @@ function Row({ aura, icon, title, tags, meta, action, children, forceOpen, dim }
   );
 }
 
-const Tag = ({ children, className }) => <span className={cn("shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground", className)}>{children}</span>;
+const Tag = ({ children, className }) => <span className={cn("shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground", className)}>{children}</span>;
 
 const Text = ({ children }) => (String(children || "").trim() ? <Markdown className="text-xs text-foreground/90">{String(children)}</Markdown> : null);
 
@@ -248,7 +248,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                 <h2 data-hero-name={player.id} className="min-w-0 break-words text-lg font-semibold leading-tight">{player.name || "Sem nome"}</h2>
                 <span className="shrink-0 rounded-md bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">Nível {player.lvl}</span>
                 {!hideStats && d.crisis && (
-                  <span className="flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                  <span className="flex shrink-0 items-center gap-1 rounded-md bg-rose-600 px-1.5 py-0.5 text-[0.625rem] font-bold uppercase text-white">
                     <HeartCrack className="size-3" /> Crise
                   </span>
                 )}
@@ -256,7 +256,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
               <p className="text-xs text-muted-foreground">{[info.identity, info.theme && t(info.theme), info.origin].filter(Boolean).join(" · ") || "Sem Traços definidos"}</p>
               <div className="flex flex-wrap gap-1">
                 {(player.classes || []).map((c, i) => (
-                  <span key={`${c.name}-${i}`} className="inline-flex items-center gap-1 rounded-md border bg-muted/40 py-px pl-0.5 pr-1.5 text-[11px] font-medium">
+                  <span key={`${c.name}-${i}`} className="inline-flex items-center gap-1 rounded-md border bg-muted/40 py-px pl-0.5 pr-1.5 text-[0.6875rem] font-medium">
                     <ClassBadge name={c.name} look={c.look} size="sm" mastered={c.lvl >= 10} /> {t(c.name)} <b className="tabular-nums">{c.lvl}</b>
                   </span>
                 ))}

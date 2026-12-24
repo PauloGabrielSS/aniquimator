@@ -46,7 +46,7 @@ export function Section({ title, hint, children, className, right }) {
   return (
     <section className={cn("min-w-0 space-y-2", className)}>
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{title}</h4>
+        <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">{title}</h4>
         {right}
       </div>
       {hint && <p className="-mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -106,7 +106,7 @@ function BasePicker({ kind, bases, value, onPick, t }) {
       <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
         {groups.map((g) => (
           <div key={g || "all"} className="space-y-1">
-            {g && <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t(g)}</p>}
+            {g && <p className="text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">{t(g)}</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5">
               {shown
                 .filter((b) => !g || b.category === g)
@@ -123,7 +123,7 @@ function BasePicker({ kind, bases, value, onPick, t }) {
                         {on && <Check className="size-3.5 shrink-0 text-primary" />}
                         <span className="truncate">{t(b.name)}</span>
                       </span>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[0.6875rem] text-muted-foreground">
                         {kind === "weapon"
                           ? `${b.prec ? `+${b.prec} prec · ` : ""}RA+${b.damage} · ${b.hands === 2 ? "2 mãos" : "1 mão"}`
                           : `DEF ${kind === "armor" && !b.martial ? `DES+${b.def}` : b.def} · DEF M ${kind === "armor" && !b.martial ? `AST+${b.mdef}` : b.mdef}`}
@@ -447,7 +447,7 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
                         ))}
                       </select>
                     </Section>
-                    <Section title="Mãos" right={f.base && f.hands !== f.base.hands ? <span className="text-[11px] text-muted-foreground">{f.hands === 2 ? "+4 dano" : "−4 dano"}</span> : null}>
+                    <Section title="Mãos" right={f.base && f.hands !== f.base.hands ? <span className="text-[0.6875rem] text-muted-foreground">{f.hands === 2 ? "+4 dano" : "−4 dano"}</span> : null}>
                       <Segmented value={f.hands} onChange={(v) => set("hands", v)} options={[[1, "Uma mão"], [2, "Duas mãos"]]} />
                     </Section>
                   </div>
@@ -570,10 +570,10 @@ export default function GearEditor({ kind, open, item, preset, onClose, onSave, 
 export function Big({ label, value, sub, color, small }) {
   return (
     <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border bg-background/60 px-1.5 py-2">
-      <span className="text-[10px] font-bold uppercase text-muted-foreground">{label}</span>
+      <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">{label}</span>
       <span className={cn("max-w-full truncate font-black tabular-nums", small ? "text-xs" : "text-sm")}>{value}</span>
       {sub && (
-        <span className="text-[10px] font-semibold" style={color ? { color } : undefined}>
+        <span className="text-[0.625rem] font-semibold" style={color ? { color } : undefined}>
           {sub}
         </span>
       )}

@@ -163,7 +163,7 @@ function LevelHero({ player, level, exp, isEditMode, onChange, canLevelUp, onLev
             />
           </svg>
           <div className="relative flex flex-col items-center leading-none">
-            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Nível</span>
+            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.2em] text-primary">Nível</span>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={level}
@@ -297,11 +297,11 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
             </StatBox>
             <StatBox icon={Coins} label="Zênites" tone="text-yellow-600 dark:text-yellow-400">
               <NumberBox value={info.zenit ?? 0} readOnly={!isEditMode} label="zênites" onChange={(v) => setInfo("zenit", v)} />
-              <p className="text-[11px] text-muted-foreground">Dinheiro do personagem.</p>
+              <p className="text-[0.6875rem] text-muted-foreground">Dinheiro do personagem.</p>
             </StatBox>
             <StatBox icon={Feather} label="Pontos de Fabula" tone="text-sky-700 dark:text-sky-400">
               <NumberBox value={info.fabulapoints ?? 0} max={9999} readOnly={!isEditMode} label="pontos de Fabula" onChange={(v) => setInfo("fabulapoints", v)} />
-              <FabulaCard player={player} setPlayer={setPlayer} can={isEditMode} className="text-[11px] font-medium text-primary">Como gastar e ganhar</FabulaCard>
+              <FabulaCard player={player} setPlayer={setPlayer} can={isEditMode} className="text-[0.6875rem] font-medium text-primary">Como gastar e ganhar</FabulaCard>
             </StatBox>
           </div>
         </div>

@@ -56,7 +56,7 @@ function DieFace({ value, size, label, tone }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
       <div className={cn("grid size-12 place-items-center rounded-xl border-2 text-xl font-bold tabular-nums", tone)}>{value}</div>
-      <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+      <span className="text-[0.625rem] font-semibold uppercase text-muted-foreground">
         {label} · d{size}
       </span>
     </div>
@@ -234,7 +234,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             className={cn("inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-medium transition-colors", useArtillery ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted")}
           >
             <Crosshair className="size-3.5" /> Artilharia Mágica +{artillery.bonus}
-            {!artillery.armed && <span className="text-[10px] opacity-70">(sem arma arcana)</span>}
+            {!artillery.armed && <span className="text-[0.625rem] opacity-70">(sem arma arcana)</span>}
           </button>
         )}
         {spell.isMagisphere && (
@@ -268,16 +268,16 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           <DieFace value={result.d2} size={result.s2} label={a2} tone="border-red-500/50" />
           {bonus !== 0 && <span className="text-sm font-semibold text-muted-foreground">{bonus > 0 ? `+ ${bonus}` : `− ${-bonus}`}</span>}
           <div className="flex flex-col items-center">
-            <span className="text-[10px] font-bold uppercase text-muted-foreground">Precisão</span>
+            <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">Precisão</span>
             <span className="text-3xl font-black tabular-nums">{result.total}</span>
           </div>
           <div className="flex flex-col items-center">
-            <span className="text-[10px] font-bold uppercase text-muted-foreground">RA</span>
+            <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">RA</span>
             <span className="text-2xl font-bold tabular-nums">{result.hr}</span>
           </div>
           {dealt.damage != null && (
             <div className="flex flex-col items-center">
-              <span className="text-[10px] font-bold uppercase text-muted-foreground">Dano</span>
+              <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">Dano</span>
               <span className="flex items-center gap-1 text-2xl font-bold tabular-nums text-red-700 dark:text-red-400">
                 {dealt.damage}
                 {dealt.type && <span className="flex scale-75"><TypeIcon type={dealt.type} /></span>}
@@ -320,7 +320,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             <span className="text-xs font-semibold">
               {result.chosen == null ? "Toque no resultado que você quer usar:" : "Resultado escolhido"}
             </span>
-            {result.chosen != null && result.rolls.length > 1 && <span className="text-[11px] text-muted-foreground">Enviado para a mesa</span>}
+            {result.chosen != null && result.rolls.length > 1 && <span className="text-[0.6875rem] text-muted-foreground">Enviado para a mesa</span>}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {result.rolls.map((r, i) => {
@@ -344,14 +344,14 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                 >
                   <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-xl font-black tabular-nums text-white shadow-sm", tone ? tone.bg : "bg-muted-foreground")}>{r.first}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                    <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase text-muted-foreground">
                       d{r.size}
                       {chosen && <span className="rounded-full bg-primary px-1.5 text-primary-foreground">Escolhido</span>}
                     </span>
                     <InlineMd className="block leading-snug">{t(r.effect)}</InlineMd>
                     {r.second != null && (
                       <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="grid size-5 place-items-center rounded bg-muted text-[11px] font-bold tabular-nums text-foreground">{r.second}</span>
+                        <span className="grid size-5 place-items-center rounded bg-muted text-[0.6875rem] font-bold tabular-nums text-foreground">{r.second}</span>
                         d6 · {t(r.secondEffect)}
                       </span>
                     )}
@@ -383,7 +383,7 @@ function GambleCard({ spell, action, footer, size }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate font-bold">{spell.spellName || spell.name || "Aposta"}</div>
-          <div className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap gap-1 text-[0.6875rem] text-muted-foreground">
             <span className="rounded-md bg-purple-500/12 px-1.5 py-0.5 font-semibold text-purple-700 dark:text-purple-300">Aposta</span>
             <span className="rounded-md bg-muted/70 px-1.5 py-0.5">
               {attributes[spell.attr]?.shortcaps}
@@ -395,7 +395,7 @@ function GambleCard({ spell, action, footer, size }) {
         </div>
         <span className="flex shrink-0 flex-col items-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300">
           <span className="text-lg font-bold leading-none tabular-nums">{spell.mp}<span className="text-xs">×D</span></span>
-          <span className="text-[10px] font-semibold uppercase">PM</span>
+          <span className="text-[0.625rem] font-semibold uppercase">PM</span>
         </span>
         {action}
         <button type="button" onClick={() => setOpen((v) => !v)} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label="Ver tabela">

@@ -4,6 +4,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { EyeOff, GripVertical, LayoutDashboard, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useMedia } from "@/hooks/useMedia";
 import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL, rowKey } from "@/lib/combatLayout";
 
 /**
@@ -182,6 +183,8 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   );
   const [dragging, setDragging] = useState(null);
   // Enquanto arrasta uma borda: larguras (px) e alturas ao vivo; gravam ao soltar.
+  // Celular: blocos da mesma linha sempre um embaixo do outro, sem as larguras e alturas do PC.
+  const narrow = useMedia("(max-width: 767px)");
   const [liveSizes, setLiveSizes] = useState(null);
   const [liveHeights, setLiveHeights] = useState(null);
   const base = useRef(null);
@@ -266,6 +269,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
       {shown.map((r, i) => {
         const tall = r.some((id) => TALL.includes(id));
         const many = r.length > 1;
+        const stack = narrow && many;
         // Larguras escolhidas (sizes) ou as do arrasto em andamento: valem para a linha inteira.
         const widths = liveSizes && r.some((id) => id in liveSizes) ? liveSizes : r.some((id) => sizes[id]) ? sizes : null;
         const weighted = many && !!widths;
@@ -275,7 +279,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
         return (
           <React.Fragment key={r.join()}>
             <Gap index={i} active={!!dragging} />
-            <div data-row="" className={cn("relative flex gap-3", !tall && many && "flex-col md:flex-row")} style={rowCss}>
+            <div data-row="" className={cn("relative flex gap-3", (stack || (!tall && many)) && "flex-col md:flex-row")} style={stack ? undefined : rowCss}>
               {r.map((id, j) => {
                 const b = blocks[id];
                 const alone = !many || weighted || (id === "detail" && !r.includes("order"));
@@ -288,8 +292,8 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
                     arranging={arranging}
                     dragging={dragging}
                     side={side}
-                    className={cls}
-                    style={style}
+                    className={stack ? cn("min-w-0", id === "detail" && "flex") : cls}
+                    style={stack ? undefined : style}
                     onHide={() => hide(id)}
                     edge={arranging && j > 0 && !dragging ? <EdgeHandle axis="x" label={`Largura entre ${BLOCK_LABEL[r[j - 1]]} e ${BLOCK_LABEL[id]}`} onDrag={resizeCol(r, j)} onDone={doneResize} /> : null}
                   >

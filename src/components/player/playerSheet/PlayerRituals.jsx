@@ -50,7 +50,7 @@ export function RitualClock({ sections = 4, filled = 0, onSet, size = 128 }) {
         />
       ))}
       <circle cx={c} cy={c} r="15" className="fill-card stroke-border" strokeWidth="1" />
-      <text x={c} y={c + 1} textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[11px] font-black">
+      <text x={c} y={c + 1} textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[0.6875rem] font-black">
         {filled}/{n}
       </text>
     </svg>
@@ -215,9 +215,9 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                   <span className="flex items-center gap-2">
                     <Sparkles className="size-4" style={{ color: x.tone }} />
                     <span className="font-bold">{x.label}</span>
-                    <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold">【{short(at[0])} + {short(at[1])}】</span>
+                    <span className="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-semibold">【{short(at[0])} + {short(at[1])}】</span>
                   </span>
-                  <span className="text-[11px] leading-snug text-muted-foreground">
+                  <span className="text-[0.6875rem] leading-snug text-muted-foreground">
                     {x.sources.map((s, i) => (
                       <span key={i}>
                         {i > 0 && " · "}
@@ -264,7 +264,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               render={(p) => (
                 <>
                   <span className="text-sm font-bold">{p.label}</span>
-                  <span className="text-[11px] text-muted-foreground">{p.pm} PM · ND {p.nd} · {p.clock} seções</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{p.pm} PM · ND {p.nd} · {p.clock} seções</span>
                 </>
               )}
             />
@@ -279,7 +279,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               render={(a) => (
                 <>
                   <span className="text-sm font-bold">{a.label}</span>
-                  <span className="text-[11px] text-muted-foreground">PM ×{a.mult}</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">PM ×{a.mult}</span>
                 </>
               )}
             />
@@ -319,7 +319,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               ["Teste", `【${short(attrs[0])} + ${short(attrs[1])}】`, ""],
             ].map(([l, v, c]) => (
               <div key={l} className="flex flex-col items-center rounded-xl border bg-muted/30 p-2.5">
-                <span className="text-[10px] font-bold uppercase text-muted-foreground">{l}</span>
+                <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">{l}</span>
                 <span className={cn("text-xl font-black tabular-nums", c)}>{v}</span>
               </div>
             ))}
@@ -327,7 +327,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
 
           {/* Ações */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="ml-auto flex gap-1.5">
+            <div className="ml-auto flex flex-wrap justify-end gap-1.5">
               {setClockSections && (
                 <Button size="sm" variant="outline" onClick={newClock}>
                   <ClockIcon className="size-4" /> Relógio de {clock}
@@ -355,7 +355,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                 {roll.bond && <span className="text-sm font-semibold text-primary">+{roll.bond.value}</span>}
               </div>
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold uppercase text-muted-foreground">Resultado</span>
+                <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">Resultado</span>
                 <span className="text-3xl font-black tabular-nums">{roll.total}</span>
               </div>
               <div className="min-w-44 flex-1 text-sm">
@@ -379,12 +379,13 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
             const n = clockSections || clockState.length || 4;
             const setFilled = (k) => setClockState(Array.from({ length: n }, (_, i) => i < Math.max(0, Math.min(n, k))));
             const done = filled >= n;
+            // No celular o relógio fica em cima e o texto ocupa a largura do card (antes, centralizado, ele vazava).
             return (
               <div className={cn("flex flex-col items-center gap-4 rounded-xl border p-4 sm:flex-row", done ? "border-emerald-500 bg-emerald-500/10" : "bg-muted/20")}>
                 <RitualClock sections={n} filled={filled} onSet={setFilled} />
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex w-full min-w-0 flex-1 flex-col gap-2 sm:w-auto">
                   <span className="text-sm font-bold">{done ? "Relógio completo! Faça o teste de Magia." : `Relógio de ritual: ${filled} de ${n} seções`}</span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => setFilled(filled - 1)} disabled={filled <= 0} aria-label="Voltar uma seção">
                       <Minus className="size-4" /> Voltar
                     </Button>
@@ -402,7 +403,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
               </div>
             );
           })()}
-          <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+          <p className="flex items-start gap-1.5 text-[0.6875rem] text-muted-foreground">
             <Info className="mt-px size-3.5 shrink-0" /> O mestre define potência e área do ritual. Outros personagens podem apoiar, tornando o teste um teste em grupo (Livro Básico, p. 120).
           </p>
         </div>

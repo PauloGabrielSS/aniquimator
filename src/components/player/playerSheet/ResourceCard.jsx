@@ -180,7 +180,7 @@ export default function ResourceCard({ kind, player, setPlayer, can, className, 
                 {kind !== "ip" && <Button size="sm" variant="outline" onClick={() => rest(false)}><BedDouble /> Descansar</Button>}
                 <Button size="sm" variant="outline" disabled={(player.stats?.ip?.current || 0) < TENT} title={`Gasta ${TENT} PI para o grupo descansar nos ermos`} onClick={() => rest(true)}><Tent /> Barraca ({TENT} PI)</Button>
               </div>
-              <p className="m-0 text-[11px] text-muted-foreground">Você tem {player.stats?.ip?.current || 0} PI. Descansar também encerra a cena.</p>
+              <p className="m-0 text-[0.6875rem] text-muted-foreground">Você tem {player.stats?.ip?.current || 0} PI. Descansar também encerra a cena.</p>
             </section>
           )}
         </DialogContent>

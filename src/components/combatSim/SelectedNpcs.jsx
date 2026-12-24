@@ -40,8 +40,8 @@ function Side({ side, round, extra, children }) {
     <section aria-label={title} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <h3 className={cn("m-0 flex items-center gap-1.5 text-sm font-semibold", text)}><Icon className="size-4" /> {title}</h3>
-        {total > 0 && <span className="rounded-md bg-background px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
-        {active && <span className={cn("text-[11px] font-bold", text)}>É a vez deles</span>}
+        {total > 0 && <span className="rounded-md bg-background px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
+        {active && <span className={cn("text-[0.6875rem] font-bold", text)}>É a vez deles</span>}
         {extra && <span className="ml-auto">{extra}</span>}
       </div>
       {children}

@@ -65,7 +65,7 @@ export function FormCard({ form, action, active, selected, onSelect, scene }) {
         <FormBadge name={form.name} active={active || selected} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{formName(form, t)}</h4>
-          {geno && <p className="mt-0.5 text-[11px] italic text-muted-foreground"><Dna className="mr-1 inline size-3" /><InlineMd>{geno}</InlineMd></p>}
+          {geno && <p className="mt-0.5 text-[0.6875rem] italic text-muted-foreground"><Dna className="mr-1 inline size-3" /><InlineMd>{geno}</InlineMd></p>}
         </div>
         {scene && <FormScene name={form.name} className="-mb-3 -mr-3 -mt-3" />}
         {action}
@@ -125,7 +125,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
           <DamageAura type="bio" color="#84cc16" />
           {burst && <CastFlash kind="bio" color="#84cc16" strong />}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">Teriomorfose ativa · até o fim da cena</span>
+            <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-lime-700 dark:text-lime-300">Teriomorfose ativa · até o fim da cena</span>
             {can && (
               <div className="ml-auto flex gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => { stat("mp", -10); }} title="No fim da cena, gaste 10 PM para manter a terioforma na próxima">
@@ -140,7 +140,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
           <div className="grid items-start gap-2 md:grid-cols-2">
             {active.map((f, i) => <FormCard key={i} form={f} active scene />)}
           </div>
-          <p className="text-[11px] text-muted-foreground">Termina se você morrer, ficar inconsciente, usar a ação Guarda ou usar Teriomorfose de novo.</p>
+          <p className="text-[0.6875rem] text-muted-foreground">Termina se você morrer, ficar inconsciente, usar a ação Guarda ou usar Teriomorfose de novo.</p>
         </div>
       ) : (
         <p className="rounded-xl border border-dashed p-3 text-center text-sm text-muted-foreground">Nenhuma terioforma manifestada.</p>
@@ -154,7 +154,7 @@ export function MutantPanel({ data = {}, player, onUpdate, setPlayer, editable, 
             <span className="flex flex-wrap items-center gap-2">
               <span><b>Biofagia:</b> em crise, recupere {bio * 5} PV quando um ataque ou feitiço ofensivo fizer inimigos perderem PV.</span>
               {can && setPlayer && (
-                <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" disabled={!crisis} onClick={() => stat("hp", bio * 5)} title={crisis ? "" : "Só em crise"}>
+                <Button size="sm" variant="outline" className="h-6 px-2 text-[0.6875rem]" disabled={!crisis} onClick={() => stat("hp", bio * 5)} title={crisis ? "" : "Só em crise"}>
                   <Heart className="size-3" /> +{bio * 5} PV
                 </Button>
               )}

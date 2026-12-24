@@ -32,7 +32,7 @@ function WikiText({ text, byTitle, onOpen, onMissing }) {
   const paras = String(text || "").split(/\n{2,}/).filter((p) => p.trim());
   if (!paras.length) return <p className="m-0 text-sm text-muted-foreground">Página sem texto ainda.</p>;
   return (
-    <div className="flex flex-col gap-3 text-[15px] leading-relaxed">
+    <div className="flex flex-col gap-3 text-[0.9375rem] leading-relaxed">
       {paras.map((p, i) => (
         <p key={i} className="m-0 whitespace-pre-line">
           {p.split(TOKEN).map((part, j) => {

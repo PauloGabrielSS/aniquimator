@@ -11,7 +11,7 @@ export default function DieBoosts({ value = {}, onChange, className }) {
   };
   return (
     <div role="group" aria-label="Aumentos de dado" className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <span className="text-[11px] font-medium text-muted-foreground">Aumentos:</span>
+      <span className="text-[0.6875rem] font-medium text-muted-foreground">Aumentos:</span>
       {NPC_ATTRS.map(([k, short]) => {
         const n = value[k] || 0;
         return (

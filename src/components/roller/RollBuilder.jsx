@@ -94,7 +94,7 @@ export default function RollBuilder({ characters = [], charId, onChar, onRoll, o
             <div className="grid grid-cols-4 gap-1.5">
               {["DES", "AST", "VIG", "VON"].map((k) => (
                 <button key={k} type="button" onClick={() => add(attrs[k].current, k)} aria-label={`Juntar ${k}, d${attrs[k].current}`} className="rounded-xl border bg-background/60 py-1.5 text-center outline-none transition-colors hover:border-primary hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="block text-[11px] font-semibold text-muted-foreground">{k}</span>
+                  <span className="block text-[0.6875rem] font-semibold text-muted-foreground">{k}</span>
                   <span className="block text-lg font-bold leading-tight">d{attrs[k].current}</span>
                 </button>
               ))}
@@ -116,7 +116,7 @@ export default function RollBuilder({ characters = [], charId, onChar, onRoll, o
         {r.dice.map((d, i) => (
           <button key={i} type="button" onClick={() => remove(i)} title="Tirar este dado" aria-label={`Tirar d${d.size}${d.attr ? ` de ${d.attr}` : ""}`} className="group relative rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Die size={d.size} value={`d${d.size}`} className="text-xs" />
-            {d.attr && <span className="block text-center text-[10px] font-semibold text-muted-foreground">{d.attr}</span>}
+            {d.attr && <span className="block text-center text-[0.625rem] font-semibold text-muted-foreground">{d.attr}</span>}
           </button>
         ))}
         {ready && <Button type="button" size="icon-sm" variant="ghost" className="ml-auto" aria-label="Limpar a rolagem" onClick={() => setR(EMPTY)}><X /></Button>}

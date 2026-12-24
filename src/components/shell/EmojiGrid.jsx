@@ -17,7 +17,7 @@ export default function EmojiGrid({ onPick }) {
           className="select-none pb-1"
           components={{
             CategoryHeader: ({ category, ...props }) => (
-              <div className="bg-popover px-1 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground" {...props}>
+              <div className="bg-popover px-1 pb-1 pt-2 text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground" {...props}>
                 {category.label}
               </div>
             ),

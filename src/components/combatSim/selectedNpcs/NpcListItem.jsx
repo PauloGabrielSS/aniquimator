@@ -107,7 +107,7 @@ export default function NpcListItem({
         ) : (
           <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(npc.name || "?").slice(0, 2).toUpperCase()}</span>
         )}
-        <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[10px] font-bold tabular-nums backdrop-blur">
+        <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums backdrop-blur">
           {index + 1}
         </span>
         {down && (
@@ -120,25 +120,25 @@ export default function NpcListItem({
 
       <div className="min-w-0 flex-1">
         <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
-          <p className="aq-unclip m-0 min-w-12 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+          <p className="aq-unclip m-0 min-w-24 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
           {npc.combatStats?.combatNotes && (
-            // A etiqueta separa NPCs iguais (ex.: "capa azul"): ela fica legível e o nome é que encolhe.
-            <span className="max-w-28 shrink-0 truncate rounded bg-primary/10 px-1 text-[10px] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
+            // A etiqueta separa NPCs iguais (ex.: "capa azul"): o nome guarda ~6 rem e a etiqueta encolhe depois (com o texto inteiro no title).
+            <span className="min-w-10 max-w-28 truncate rounded bg-primary/10 px-1 text-[0.625rem] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
           )}
           {live && npc.id && hidden && (
-            <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para mostrar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">
+            <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para mostrar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">
               <EyeOff className="size-3" /> Escondido
             </button>
           )}
-          {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
-          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
+          {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[0.625rem] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
+          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-400">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
             </span>
           )}
         </div>
-        <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
+        <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
           Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
           {statuses.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
         </p>
@@ -234,7 +234,7 @@ export default function NpcListItem({
                   handleUpdateNpcTurns(npc.combatId, next);
                 }}
                 className={cn(
-                  "aq-hit grid size-6 place-items-center rounded-md border text-[10px] font-bold transition-colors",
+                  "aq-hit grid size-6 place-items-center rounded-md border text-[0.625rem] font-bold transition-colors",
                   taken ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground"
                 )}
               >

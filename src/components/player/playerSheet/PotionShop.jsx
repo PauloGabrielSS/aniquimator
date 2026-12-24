@@ -45,7 +45,7 @@ function PotionButton({ potion, disabled, onClick }) {
           style={{ borderColor: potion.color + "66" }}
         >
           <PotionIcon color={potion.color} className="size-6" />
-          <span className="absolute -right-1.5 -top-1.5 rounded-full border bg-background px-1 text-[10px] font-bold leading-4 tabular-nums">{potion.cost}</span>
+          <span className="absolute -right-1.5 -top-1.5 rounded-full border bg-background px-1 text-[0.625rem] font-bold leading-4 tabular-nums">{potion.cost}</span>
         </motion.button>
       </TooltipTrigger>
       <TooltipContent>

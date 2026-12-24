@@ -61,7 +61,7 @@ function TypeChip({ k }) {
   const d = damageType(k);
   if (!d) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
+    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
       <TypeIcon type={k} /> {d.label}
     </span>
   );
@@ -182,7 +182,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
             );
           })}
         </div>
-        {active.length < 2 && onUpdate && <span className="text-[11px] text-muted-foreground">Marque os 2 mananciais que o mestre disser que estão na cena.</span>}
+        {active.length < 2 && onUpdate && <span className="text-[0.6875rem] text-muted-foreground">Marque os 2 mananciais que o mestre disser que estão na cena.</span>}
       </div>
 
       {/* Nível e ajustes */}
@@ -253,7 +253,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
                   </span>
                   <div className="min-w-28 flex-1">
                     <h4 className="font-bold leading-tight">{inv.name}</h4>
-                    <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
+                    <div className="mt-1 flex flex-wrap gap-1 text-[0.6875rem]">
                       <span className={cn("rounded px-1.5 py-px font-semibold", T.cls)}>{T.label}</span>
                       <span className="rounded bg-muted px-1.5 py-px">Manancial de {w.label}</span>
                     </div>
@@ -272,7 +272,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
           })}
         </div>
       )}
-      <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+      <p className="flex items-start gap-1.5 text-[0.6875rem] text-muted-foreground">
         <Info className="mt-px size-3.5 shrink-0" /> Invocar usa uma ação e 5 PM; o efeito vai para uma criatura que você possa ver. Números já incluem o bônus do 20º/40º nível.
       </p>
     </div>

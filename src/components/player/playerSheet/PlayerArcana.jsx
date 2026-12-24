@@ -135,7 +135,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
               <div className="relative flex flex-wrap items-center gap-3">
                 <ArcanaBadge arcana={merged} />
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Fundido</span>
+                  <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-primary">Fundido</span>
                   <h4 className="text-xl font-black leading-tight">{merged.name}</h4>
                 </div>
                 {can && (
@@ -151,7 +151,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                 </div>
               )}
               {isRework && (tier > 0 || phantom > 0) && (
-                <div className="relative mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                <div className="relative mt-3 flex flex-wrap gap-1.5 text-[0.6875rem] font-semibold">
                   {tier + phantom > 0 && <span className="rounded-full border border-sky-500/40 bg-background/70 px-2 py-0.5">Dano do pulso +{tier + phantom}</span>}
                   {tier > 0 && <span className="rounded-full border border-amber-500/40 bg-background/70 px-2 py-0.5">Dano ao dispensar +{tier}</span>}
                   {phantom > 0 && <span className="rounded-full border border-primary/40 bg-background/70 px-2 py-0.5">Ataques livres e feitiços +{phantom}</span>}

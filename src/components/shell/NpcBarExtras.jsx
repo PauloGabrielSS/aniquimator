@@ -53,7 +53,7 @@ function SkillChip({ npc }) {
             <Star className="size-3.5" />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="text-[10px] font-medium text-muted-foreground">Pontos de habilidade</span>
+            <span className="text-[0.625rem] font-medium text-muted-foreground">Pontos de habilidade</span>
             <span className="mt-0.5 flex items-center gap-1.5">
               <span className="text-sm font-bold tabular-nums">
                 {fmtSP(data.used)}

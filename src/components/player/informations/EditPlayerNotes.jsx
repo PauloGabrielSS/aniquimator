@@ -259,7 +259,7 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
                         </span>
                         <span className="line-clamp-2 text-xs text-muted-foreground">{plain(n.description) || "Vazia"}</span>
                         {(total > 0 || n.updatedAt) && (
-                          <span className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+                          <span className="mt-1 flex items-center gap-2 text-[0.625rem] text-muted-foreground">
                             {total > 0 && (
                               <span className="flex items-center gap-0.5">
                                 <Clock3 className="size-3" /> {filled}/{total}

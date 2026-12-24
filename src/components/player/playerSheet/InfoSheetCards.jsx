@@ -49,7 +49,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
     <SectionCard
       icon={GraduationCap}
       title="Classes"
-      subtitle={classes.length ? `${total} de ${player.lvl} níveis distribuídos` : undefined}
+      subtitle={classes.length ? `${total} de ${player.lvl} ${Number(player.lvl) === 1 ? "nível distribuído" : "níveis distribuídos"}` : undefined}
       action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}
     >
       {classes.length === 0 ? (
@@ -67,7 +67,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
                     <span className="break-words sm:truncate text-sm font-semibold">{t(c.name)}</span>
                   </span>
                   {mastered ? (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-800 dark:text-amber-300">
                       <Crown className="size-3" /> Dominada
                     </span>
                   ) : (
@@ -92,12 +92,12 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
 const bondFeelings = (b) => BOND_AXES.flatMap((a) => (b[a.positive.key] ? [{ ...a.positive, good: true }] : b[a.negative.key] ? [{ ...a.negative, good: false }] : []));
 
 function Feelings({ list }) {
-  if (!list.length) return <span className="text-[11px] text-muted-foreground">Sem sentimentos marcados</span>;
+  if (!list.length) return <span className="text-[0.6875rem] text-muted-foreground">Sem sentimentos marcados</span>;
   return list.map((f) => (
     <span
       key={f.key}
       className={cn(
-        "rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+        "rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium",
         f.good ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
       )}
     >
@@ -108,7 +108,7 @@ function Feelings({ list }) {
 
 function StrengthDots({ value }) {
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+    <span className="flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-semibold text-muted-foreground">
       <span className="flex gap-0.5">
         {[0, 1, 2].map((k) => (
           <span key={k} className={cn("size-1.5 rounded-full", k < value ? "bg-primary" : "bg-muted-foreground/25")} />
@@ -167,7 +167,7 @@ function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
               placeholder="Quem é, como vocês se conheceram, o que pesa nesse laço…"
               className="w-full resize-y rounded-lg border bg-background px-3 py-2 font-sans text-sm outline-none focus:border-primary"
             />
-            <span className="mt-1 block text-right text-[11px] tabular-nums text-muted-foreground">{(bond.note || "").length}/400</span>
+            <span className="mt-1 block text-right text-[0.6875rem] tabular-nums text-muted-foreground">{(bond.note || "").length}/400</span>
           </label>
           <div>
             <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Imagem</span>
@@ -240,7 +240,7 @@ export function InfoQuirkCard({ player, isEditMode, onEdit }) {
           ["Efeito", q.effect],
         ].map(([label, text]) => (
           <div key={label} className="rounded-xl border bg-background/40 px-3 py-2.5">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+            <p className="mb-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
             {text?.trim() ? <Markdown>{text}</Markdown> : <p className="text-sm text-muted-foreground/60">—</p>}
           </div>
         ))}

@@ -80,7 +80,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
               <article key={`${x.ci}-${x.si}-${x.vi}`} aria-label={title(v)} className="overflow-hidden rounded-2xl border bg-card">
                 <Dashboard on={on}>
                   <div className="min-w-0 flex-1 basis-40">
-                    <p className="m-0 text-[11px] font-semibold text-slate-300">{on ? "Sistemas ligados" : "Desligado"}</p>
+                    <p className="m-0 text-[0.6875rem] font-semibold text-slate-300">{on ? "Sistemas ligados" : "Desligado"}</p>
                     <h4 className="m-0 break-words text-lg font-bold leading-tight text-white">{title(v)}</h4>
                     <p className="m-0 text-xs text-slate-300">{t(frame?.name || "pilot_frame_exoskeleton")} · {PASSENGERS[frame?.passengers] || "sem passageiros"}{frame?.distance > 1 ? ` · distância ×${frame.distance}` : ""}</p>
                   </div>
@@ -103,7 +103,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
                       return (
                         <li key={i} className="flex list-none flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5">
                           <div className="min-w-48 flex-1">
-                            <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">{nameOf(m)}{m.cumbersome && <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>}</p>
+                            <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">{nameOf(m)}{m.cumbersome && <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>}</p>
                             {facts.length > 0 && <p className="m-0 text-xs text-muted-foreground">{facts.join(" · ")}</p>}
                             {textOf(m).trim() && <Md className="mt-0.5 text-foreground/85">{textOf(m)}</Md>}
                           </div>

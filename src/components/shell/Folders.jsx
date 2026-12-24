@@ -241,7 +241,7 @@ export function FolderRail({ F, empty, tip, children }) {
       </div>
       <div>
         <div className="mb-1 flex items-center justify-between px-2.5">
-          <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">PASTAS</span>
+          <span className="text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">PASTAS</span>
           <Button variant="ghost" size="icon-xs" aria-label="Nova pasta" onClick={() => F.openNew()}><FolderPlus /></Button>
         </div>
         <div className="space-y-0.5">
@@ -278,7 +278,7 @@ export function FolderRail({ F, empty, tip, children }) {
         </div>
       </div>
       {children}
-      <p className="px-2.5 text-[11px] text-muted-foreground">{tip}</p>
+      <p className="px-2.5 text-[0.6875rem] text-muted-foreground">{tip}</p>
     </nav>
   );
 }

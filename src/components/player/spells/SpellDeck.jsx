@@ -227,14 +227,14 @@ export function PlayingCard({ card, deck, size = "md", selected, preview, onClic
           <path d="M17 6.5H43.5V51M6.5 19V63.5H33" fill="none" stroke="currentColor" strokeWidth="0.6" vectorEffect="non-scaling-stroke" opacity="0.85" />
         </svg>
         {/* índices: só o número */}
-        <span className={cn("absolute font-sans font-medium leading-none tracking-tight", small ? "left-[3px] top-[3px] text-[11px]" : "left-[5px] top-[5px] text-[17px]")}>{label}</span>
-        <span className={cn("absolute rotate-180 font-sans font-medium leading-none tracking-tight", small ? "bottom-[3px] right-[3px] text-[11px]" : "bottom-[5px] right-[5px] text-[17px]")}>{label}</span>
+        <span className={cn("absolute font-sans font-medium leading-none tracking-tight", small ? "left-[3px] top-[3px] text-[0.6875rem]" : "left-[5px] top-[5px] text-[1.0625rem]")}>{label}</span>
+        <span className={cn("absolute rotate-180 font-sans font-medium leading-none tracking-tight", small ? "bottom-[3px] right-[3px] text-[0.6875rem]" : "bottom-[5px] right-[5px] text-[1.0625rem]")}>{label}</span>
         {/* centro */}
         <span className="absolute inset-0 flex flex-col items-center justify-center" style={{ transform: tilt ? "translateZ(18px)" : undefined }}>
           {joker && !assigned ? (
             <>
               <span className={cn("leading-none drop-shadow-sm", small ? "text-xl" : "text-[2.6rem]")}>★</span>
-              {!small && <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.2em]">Curinga</span>}
+              {!small && <span className="mt-0.5 text-[0.5rem] font-semibold uppercase tracking-[0.2em]">Curinga</span>}
             </>
           ) : (
             <SuitIcon suit={card.suit} className={small ? "size-5" : "size-10"} />
@@ -483,7 +483,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
               <SuitIcon suit={k} className={cn("size-6 shrink-0", s.red ? "text-[#e53935]" : "text-foreground")} />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold">{s.name}</span>
-                <span className="flex items-center gap-0.5 text-[11px] font-semibold [&_svg]:size-3" style={{ color: dt?.color }}>
+                <span className="flex items-center gap-0.5 text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: dt?.color }}>
                   <TypeIcon type={el} /> {dt?.label}
                 </span>
               </span>
@@ -602,7 +602,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                       <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-lg text-emerald-700 dark:text-emerald-300">{s.icon}</span>
                       <div className="min-w-0 flex-1">
                         <div className="font-bold leading-tight">{s.name}</div>
-                        <div className="text-[11px] text-muted-foreground">{s.req}</div>
+                        <div className="text-[0.6875rem] text-muted-foreground">{s.req}</div>
                       </div>
                       <Button size="sm" disabled={lackMp} onClick={() => playCards(s, selected)} className="bg-emerald-600 text-white hover:bg-emerald-700">
                         <Sparkles className="size-3.5" /> Usar
@@ -612,14 +612,14 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                     {eff.types && (
                       <span className="flex flex-wrap gap-1">
                         {[...new Set(eff.types)].map((k) => (
-                          <span key={k} className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-semibold [&_svg]:size-3" style={{ color: damageType(k)?.color, borderColor: damageType(k)?.color + "70" }}>
+                          <span key={k} className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: damageType(k)?.color, borderColor: damageType(k)?.color + "70" }}>
                             <TypeIcon type={k} /> {damageType(k)?.label}
                           </span>
                         ))}
                       </span>
                     )}
                     {s.cards.some((c) => c.isJoker) && (
-                      <span className="text-[11px] text-fuchsia-600 dark:text-fuchsia-300">
+                      <span className="text-[0.6875rem] text-fuchsia-600 dark:text-fuchsia-300">
                         Curinga como: {s.cards.filter((c) => c.isJoker).map((c) => `${c.value}${SUITS[c.suit].sym}`).join(", ")}
                       </span>
                     )}

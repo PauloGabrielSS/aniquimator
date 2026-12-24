@@ -68,7 +68,7 @@ export default function StatsTab({ npc, onStat, onStatus, onUltima, onPhase }) {
             return (
               <button key={key} type="button" aria-pressed={active} onClick={() => onStatus(npc, key)} title={immune ? `${npc.name} é imune a esta condição` : undefined} className={cn("flex min-h-10 items-center gap-2 rounded-xl border px-3 text-left text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", active ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-muted hover:text-foreground", immune && !active && "border-dashed opacity-60")}>
                 <CondIcon icon={Icon} cond={key} on={active} className="size-4" /> <span className="min-w-0 flex-1">{name}</span>
-                {immune && <span className="text-[10px] font-semibold">Imune</span>}
+                {immune && <span className="text-[0.625rem] font-semibold">Imune</span>}
               </button>
             );
           })}

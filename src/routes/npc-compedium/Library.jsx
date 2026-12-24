@@ -49,7 +49,7 @@ function EntryCard({ e, showKind, onOpen }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-2">
             <b className="min-w-0 break-words text-sm font-semibold leading-tight">{e.name}</b>
-            {showKind && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{KIND_LABEL[e.kind]}</span>}
+            {showKind && <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">{KIND_LABEL[e.kind]}</span>}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">{e.sub}</span>
           <span className="mt-1.5 line-clamp-2 text-xs leading-snug text-foreground/80">{plain(e.brief || e.text)}</span>
@@ -88,7 +88,7 @@ function EntryDialog({ e, onClose, onFind }) {
               <dl className="m-0 grid gap-1.5 sm:grid-cols-2">
                 {x.facts.map(([k, v]) => (
                   <div key={k} className={cn("rounded-lg bg-muted/60 px-2.5 py-1.5", String(v).length > 32 && "sm:col-span-2")}>
-                    <dt className="text-[11px] font-medium text-muted-foreground">{k}</dt>
+                    <dt className="text-[0.6875rem] font-medium text-muted-foreground">{k}</dt>
                     <dd className="m-0 text-sm font-semibold">{v}</dd>
                   </div>
                 ))}

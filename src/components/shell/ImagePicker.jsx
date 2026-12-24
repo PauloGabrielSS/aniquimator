@@ -82,7 +82,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
           {value ? (
             <img src={value} alt="" className={cn("absolute inset-0 size-full", cfg.whole ? "object-contain" : "object-cover")} />
           ) : (
-            <span className="flex flex-col items-center gap-1 p-2 text-center text-[11px]">
+            <span className="flex flex-col items-center gap-1 p-2 text-center text-[0.6875rem]">
               <ImagePlus className="size-5" />
               {!compact && "Clique, arraste ou cole"}
             </span>

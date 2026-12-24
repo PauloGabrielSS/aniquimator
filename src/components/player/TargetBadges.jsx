@@ -18,7 +18,7 @@ function IconTip({ icon: Icon, label, hint, cls, labeled }) {
   const [open, setOpen] = useState(false);
   if (labeled)
     return (
-      <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", cls)}>
+      <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", cls)}>
         <Icon className="size-3.5 shrink-0" aria-hidden /> {label}
       </span>
     );
@@ -67,7 +67,7 @@ export function LimitLegend({ keys }) {
   const shown = Object.keys(LIMITS).filter((k) => keys.has(k));
   if (!shown.length) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
       {shown.map((k) => {
         const I = LIMIT_ICONS[k];
         return (

@@ -163,7 +163,7 @@ export default function SpellEntropistGambleModal({ open, onClose, onSave, onDel
 
             <section className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Faces do dado</h4>
+                <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Faces do dado</h4>
                 <span className={cn("flex items-center gap-1 text-xs", error ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>
                   {error ? <AlertTriangle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
                   {error || "Tabela completa"}
@@ -173,7 +173,7 @@ export default function SpellEntropistGambleModal({ open, onClose, onSave, onDel
             </section>
 
             <section className="space-y-2">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Resultados</h4>
+              <h4 className="text-[0.6875rem] font-bold uppercase tracking-wider text-muted-foreground">Resultados</h4>
               {targets.map((r, i) => {
                 const tone = gambleTone(sortedIdx[i] ?? i);
                 const second = r.secondEffects?.length ? r.secondEffects : blankSecond();

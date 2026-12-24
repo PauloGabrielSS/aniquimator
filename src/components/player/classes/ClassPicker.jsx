@@ -116,10 +116,10 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
                         <ClassBadge name={c.name} look={c.look} size="md" />
                         <span className="min-w-0 flex-1">
                           <span className="block break-words sm:truncate text-sm font-semibold">{blank ? "Classe em branco" : t(c.name)}</span>
-                          <span className="block break-words sm:truncate text-[11px] text-muted-foreground">{blank ? "Crie a sua própria" : c.groupId ? `Só em ${c.groupName}` : (t(c.book) || c.book).trim()}</span>
+                          <span className="block break-words sm:truncate text-[0.6875rem] text-muted-foreground">{blank ? "Crie a sua própria" : c.groupId ? `Só em ${c.groupName}` : (t(c.book) || c.book).trim()}</span>
                         </span>
                         {has ? (
-                          <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-primary">
+                          <span className="flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-medium text-primary">
                             <Check className="size-3" /> Na ficha
                           </span>
                         ) : (
@@ -129,7 +129,7 @@ export default function ClassPicker({ open, onOpenChange, owned, onPick, playtes
                       {chips.length > 0 && (
                         <span className="flex flex-wrap gap-1">
                           {chips.map((ch) => (
-                            <span key={ch.text} className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span key={ch.text} className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
                               <ch.icon className="size-3" />
                               {ch.text}
                             </span>

@@ -40,7 +40,7 @@ export function FaceStrip({ targets, highlight = [], size, className }) {
             key={f}
             title={out ? `O d${size} não chega a ${f}` : undefined}
             className={cn(
-              "grid h-6 place-items-center rounded text-[11px] font-bold tabular-nums transition-all",
+              "grid h-6 place-items-center rounded text-[0.6875rem] font-bold tabular-nums transition-all",
               k >= 0 ? cn(gambleTone(k).soft, gambleTone(k).text) : "bg-muted text-muted-foreground",
               out && "opacity-30",
               hit && cn("scale-110 text-white ring-2 ring-offset-1 ring-offset-background", k >= 0 ? cn(gambleTone(k).bg, gambleTone(k).ring) : "bg-foreground")
@@ -83,11 +83,11 @@ export function GambleTable({ gamble, highlight = [], secondHighlight = {}, size
                         key={e.dieValue}
                         className={cn("flex items-center gap-1.5 rounded-md border bg-background/70 px-1.5 py-0.5 text-xs", sec === e.dieValue && "border-primary bg-primary/15 font-semibold text-foreground")}
                       >
-                        <span className="grid size-4 shrink-0 place-items-center rounded bg-muted text-[10px] font-bold tabular-nums">{e.dieValue}</span>
+                        <span className="grid size-4 shrink-0 place-items-center rounded bg-muted text-[0.625rem] font-bold tabular-nums">{e.dieValue}</span>
                         <InlineMd className="min-w-0 break-words">{t(e.effect)}</InlineMd>
                       </span>
                     ))}
-                  <span className="col-span-full text-[10px] text-muted-foreground">Rola-se 1d6 para o efeito extra.</span>
+                  <span className="col-span-full text-[0.625rem] text-muted-foreground">Rola-se 1d6 para o efeito extra.</span>
                 </div>
               )}
             </li>
@@ -140,7 +140,7 @@ function Stat({ label, value, className }) {
   return (
     <span className={cn("flex flex-col items-center rounded-lg bg-muted/60 px-2 py-0.5", className)}>
       <span className="text-sm font-bold leading-tight tabular-nums">{value}</span>
-      <span className="text-[9px] font-semibold uppercase opacity-80">{label}</span>
+      <span className="text-[0.5625rem] font-semibold uppercase opacity-80">{label}</span>
     </span>
   );
 }

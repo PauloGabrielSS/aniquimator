@@ -152,7 +152,7 @@ export default function Journal({ group, me }) {
                       <span className="block break-words text-sm font-semibold">{e.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">{e.kind === "session" ? day(e.createdAt) : on ? `Por ${author(e.uid)}` : e.body.replace(/[*_#[\]]/g, "").replace(/\s+/g, " ").slice(0, 120) || "Sem texto"}</span>
                     </span>
-                    {e.secret && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"><EyeOff className="size-3" /> Segredo</span>}
+                    {e.secret && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground"><EyeOff className="size-3" /> Segredo</span>}
                   </button>
                   {on && (
                     <div className="space-y-2.5 px-3 pb-3">

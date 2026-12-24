@@ -65,9 +65,9 @@ export default function SpellTinkererMagitech({ magitech, onEdit, isEditMode }) 
               </span>
               <div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{RANK_LABELS[i]}</span>
+                  <span className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">{RANK_LABELS[i]}</span>
                   <span className="text-base font-bold">{t(tier.title)}</span>
-                  <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{tier.tag}</span>
+                  <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{tier.tag}</span>
                 </div>
                 {locked ? (
                   <p className="text-xs text-muted-foreground">Disponível no grau {RANK_LABELS[i]}.</p>

@@ -83,7 +83,7 @@ export default function BattleHeader({
           <ChevronLeft />
         </Button>
         <div className="min-w-24 px-1 text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rodada</p>
+          <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Rodada</p>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.p
               key={round}

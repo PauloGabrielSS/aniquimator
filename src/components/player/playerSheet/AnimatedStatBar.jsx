@@ -187,7 +187,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
         className={cn("pointer-events-none absolute top-1/2 z-10 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-background shadow-sm transition-opacity", scrubbing ? "opacity-100" : "opacity-0 group-hover/scrub:opacity-100 group-focus-visible/scrub:opacity-100")}
         style={{ left: fillW, borderColor: color }}
       >
-        {scrubbing && <span className="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-md bg-foreground px-1.5 text-[11px] font-semibold leading-5 tabular-nums text-background">{value}</span>}
+        {scrubbing && <span className="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-md bg-foreground px-1.5 text-[0.6875rem] font-semibold leading-5 tabular-nums text-background">{value}</span>}
       </motion.span>
     )}
     {particles}
@@ -256,7 +256,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     return (
       <div className={cn("relative", onScrub && "group/scrub -my-2.5 cursor-ew-resize rounded-full py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined} {...scrub}>
         {bar("h-2")}
-        <span className="pointer-events-none absolute -top-0.5 right-0 h-0 text-[11px]">{deltaChip("mr-1 -translate-y-full leading-4")}</span>
+        <span className="pointer-events-none absolute -top-0.5 right-0 h-0 text-[0.6875rem]">{deltaChip("mr-1 -translate-y-full leading-4")}</span>
       </div>
     );
   }
@@ -266,10 +266,10 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
       <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap", className)} data-slot="stat-bar" data-low={lowState || undefined} title={low ? (lowState === "empty" ? low.empty : low.low) : undefined}>
         {isVital(kind) ? <VitalIcon kind={kind} value={value} max={max} color={color} className={cn("size-3", low && low.icon)} /> : Icon && <Icon className={cn("size-3 shrink-0", low && low.icon)} style={{ color }} />}
         <div className="order-last w-full sm:order-none sm:w-auto sm:min-w-8 sm:flex-1">{bar("h-1 sm:h-1.5")}</div>
-        <span className="relative shrink-0 text-[11px] font-semibold tabular-nums text-foreground/80">
+        <span className="relative shrink-0 text-[0.6875rem] font-semibold tabular-nums text-foreground/80">
           {display}
           <span className="font-normal text-muted-foreground">/{max}</span>
-          {deltaChip("mr-1 text-[10px] leading-4")}
+          {deltaChip("mr-1 text-[0.625rem] leading-4")}
         </span>
       </div>
     );
@@ -288,7 +288,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.8 }}
-                className={cn("rounded-full px-1.5 text-[9px] font-bold uppercase leading-4 tracking-wide", low.chip)}
+                className={cn("rounded-full px-1.5 text-[0.5625rem] font-bold uppercase leading-4 tracking-wide", low.chip)}
               >
                 {lowState === "empty" ? low.empty : low.low}
               </motion.span>
@@ -298,7 +298,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
         <span className="relative text-sm font-semibold tabular-nums text-foreground">
           {display}
           <span className="font-normal text-muted-foreground">/{max}</span>
-          {deltaChip("mr-1.5 text-[11px] leading-4")}
+          {deltaChip("mr-1.5 text-[0.6875rem] leading-4")}
         </span>
       </div>
       {bar("h-2.5")}

@@ -101,7 +101,7 @@ export default function SpellDeckModal({ open, onClose, onSave, onDelete, deck }
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground">Recomendado para baralho comum: ouros = ar, copas = fogo, espadas = gelo, paus = terra.</p>
+          <p className="text-[0.6875rem] text-muted-foreground">Recomendado para baralho comum: ouros = ar, copas = fogo, espadas = gelo, paus = terra.</p>
         </section>
 
         <label className="flex items-center gap-2 text-sm"><Switch checked={show} onCheckedChange={setShow} /> Mostrar na ficha</label>

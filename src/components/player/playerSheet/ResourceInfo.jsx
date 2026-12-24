@@ -33,7 +33,7 @@ function Amount({ label, value, can, onChange, suffix }) {
   const [draft, setDraft] = useState(null);
   return (
     <div className="rounded-xl border p-3 text-center">
-      <p className="m-0 text-[11px] font-semibold text-muted-foreground">{label}</p>
+      <p className="m-0 text-[0.6875rem] font-semibold text-muted-foreground">{label}</p>
       {can ? (
         <AmountField
           label={label}
@@ -48,7 +48,7 @@ function Amount({ label, value, can, onChange, suffix }) {
       ) : (
         <b className="text-3xl tabular-nums">{value.toLocaleString("pt-BR")}</b>
       )}
-      {suffix && <p className="m-0 mt-1 text-[11px] text-muted-foreground">{suffix}</p>}
+      {suffix && <p className="m-0 mt-1 text-[0.6875rem] text-muted-foreground">{suffix}</p>}
     </div>
   );
 }

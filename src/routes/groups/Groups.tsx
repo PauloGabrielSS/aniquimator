@@ -69,11 +69,11 @@ function GroupCard({ group, index }: { group: Group; index: number }) {
             {group.members.slice(0, 5).map((m) => (
               <Avatar key={m.uid} className="size-7 border-2 border-card">
                 {m.picture && <AvatarImage src={m.picture} alt="" />}
-                <AvatarFallback className="text-[10px] font-semibold">{initials(m.name)}</AvatarFallback>
+                <AvatarFallback className="text-[0.625rem] font-semibold">{initials(m.name)}</AvatarFallback>
               </Avatar>
             ))}
             {group.members.length > 5 && (
-              <span className="grid size-7 place-items-center rounded-full border-2 border-card bg-muted text-[10px] font-medium">
+              <span className="grid size-7 place-items-center rounded-full border-2 border-card bg-muted text-[0.625rem] font-medium">
                 +{group.members.length - 5}
               </span>
             )}

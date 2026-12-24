@@ -94,22 +94,22 @@ export default function NpcHitChance({ npc }) {
 
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl border bg-background/60 p-2.5">
-          <p className="text-[11px] font-semibold text-muted-foreground">Acerta</p>
+          <p className="text-[0.6875rem] font-semibold text-muted-foreground">Acerta</p>
           <p className="text-2xl font-bold tabular-nums text-primary">{pct(main.hit)}</p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[0.625rem] text-muted-foreground">
             d{a} + d{b}
             {bonus ? ` ${bonus > 0 ? "+" : "−"} ${Math.abs(bonus)}` : ""} ≥ {target}
           </p>
         </div>
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-2.5">
-          <p className="text-[11px] font-semibold text-muted-foreground">Crítico</p>
+          <p className="text-[0.6875rem] font-semibold text-muted-foreground">Crítico</p>
           <p className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{pct(main.crit)}</p>
-          <p className="text-[10px] text-muted-foreground">dados iguais, 6+</p>
+          <p className="text-[0.625rem] text-muted-foreground">dados iguais, 6+</p>
         </div>
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/5 p-2.5">
-          <p className="text-[11px] font-semibold text-muted-foreground">Falha crítica</p>
+          <p className="text-[0.6875rem] font-semibold text-muted-foreground">Falha crítica</p>
           <p className="text-2xl font-bold tabular-nums text-rose-700 dark:text-rose-400">{pct(main.fumble)}</p>
-          <p className="text-[10px] text-muted-foreground">dois 1</p>
+          <p className="text-[0.625rem] text-muted-foreground">dois 1</p>
         </div>
       </div>
 
@@ -128,12 +128,12 @@ export default function NpcHitChance({ npc }) {
                 className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
                 title={`DEF ${d}: ${pct(o.hit)}`}
               >
-                <span className="text-[9px] font-semibold tabular-nums text-muted-foreground group-hover:text-foreground">{pct(o.hit)}</span>
+                <span className="text-[0.5625rem] font-semibold tabular-nums text-muted-foreground group-hover:text-foreground">{pct(o.hit)}</span>
                 <span
                   className={cn("w-full rounded-t-md transition-all", d === target ? "bg-primary" : "bg-primary/35 group-hover:bg-primary/60")}
                   style={{ height: `${Math.max(4, o.hit * 64)}px` }}
                 />
-                <span className={cn("text-[10px] tabular-nums", d === target ? "font-bold text-foreground" : "text-muted-foreground")}>{d}</span>
+                <span className={cn("text-[0.625rem] tabular-nums", d === target ? "font-bold text-foreground" : "text-muted-foreground")}>{d}</span>
               </button>
             );
           })}

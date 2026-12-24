@@ -13,12 +13,12 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
     <div className="tw flex flex-wrap items-center gap-2 border-b pb-2.5">
       <ListOrdered className="size-4 text-primary" />
       <p className="text-sm font-semibold">Ordem do combate</p>
-      <span className="rounded-md bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+      <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">
         {alive.length + (pcs?.length || 0)}
         {down ? ` · ${down} caído${down > 1 ? "s" : ""}` : ""}
       </span>
       {alive.length > 0 && (
-        <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold" title="Maior iniciativa entre os NPCs">
+        <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold" title="Maior iniciativa entre os NPCs">
           <Zap className="size-3 text-amber-500" /> Iniciativa {highestInit}
         </span>
       )}

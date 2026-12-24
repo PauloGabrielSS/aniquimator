@@ -103,7 +103,7 @@ export function FabulaReroll({ count, selected, fp, onReroll }) {
       </p>
       <Button size="sm" variant="outline" disabled={none || fp < 1} onClick={onReroll} className="gap-1.5">
         <Feather /> Re-rolar (1 PF)
-        <span className="text-[11px] font-normal text-muted-foreground">· {fp} PF</span>
+        <span className="text-[0.6875rem] font-normal text-muted-foreground">· {fp} PF</span>
       </Button>
     </div>
   );
@@ -167,7 +167,7 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="tw z-[1200] w-64 p-2">
         <p className="px-1.5 pb-1 text-xs font-semibold">Invocar Laço</p>
-        <p className="px-1.5 pb-2 text-[11px] text-muted-foreground">A força do laço (número de sentimentos) soma ao resultado.</p>
+        <p className="px-1.5 pb-2 text-[0.6875rem] text-muted-foreground">A força do laço (número de sentimentos) soma ao resultado.</p>
         <div className="flex flex-col gap-0.5">
           {bonds.map((b) => {
             const on = value.includes(b.name);
@@ -227,7 +227,7 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
           aria-label="Rolagem de atributos"
         >
           <div className="min-w-0 max-sm:basis-full">
-            <div className="max-w-40 truncate text-[10px] font-semibold tracking-wide text-muted-foreground">{who || "TESTE"}</div>
+            <div className="max-w-40 truncate text-[0.625rem] font-semibold tracking-wide text-muted-foreground">{who || "TESTE"}</div>
             <div className="truncate text-sm font-semibold tabular-nums">{label}</div>
           </div>
           {selection.length === 1 && (
@@ -247,7 +247,7 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
               aria-label={discord.on ? "Rolagens vão para o Discord" : "Rolagens fora do Discord"}
               className={discord.on ? "" : "text-muted-foreground"}
             >
-              <DiscordIcon tone={discord.on ? "color" : "mono"} /> <span className="text-[11px] font-semibold">{discord.on ? "ON" : "OFF"}</span>
+              <DiscordIcon tone={discord.on ? "color" : "mono"} /> <span className="text-[0.6875rem] font-semibold">{discord.on ? "ON" : "OFF"}</span>
             </Button>
           )}
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">
@@ -345,7 +345,7 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                   )}
                   <div className="text-center leading-none">
                     {faces[i] ?? d.value}
-                    <div className="mt-1 text-[10px] font-semibold text-muted-foreground">
+                    <div className="mt-1 text-[0.625rem] font-semibold text-muted-foreground">
                       d{d.size} {d.attr}
                     </div>
                   </div>
@@ -362,18 +362,18 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                   )}
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-xl border p-3">
-                      <div className="text-[11px] font-semibold text-muted-foreground">RESULTADO</div>
+                      <div className="text-[0.6875rem] font-semibold text-muted-foreground">RESULTADO</div>
                       <div className="text-3xl font-bold tabular-nums">{roll.total}</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[0.6875rem] text-muted-foreground">
                         {roll.dice.map((d) => d.value).join(" + ")}
                         {roll.mod ? <span className={roll.mod > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}> {fmtMod(roll.mod)}</span> : null}
                         {roll.bonds?.length ? <span className="text-primary"> +{bondsTotal(roll.bonds)}</span> : null}
                       </div>
                     </div>
                     <div className="rounded-xl border p-3">
-                      <div className="text-[11px] font-semibold text-muted-foreground">ROLAGEM ALTA</div>
+                      <div className="text-[0.6875rem] font-semibold text-muted-foreground">ROLAGEM ALTA</div>
                       <div className="text-3xl font-bold tabular-nums">{roll.high}</div>
-                      <div className="text-[11px] text-muted-foreground">usada no dano</div>
+                      <div className="text-[0.6875rem] text-muted-foreground">usada no dano</div>
                     </div>
                   </div>
                   {(roll.bonds?.length > 0 || (onAddBond && bonds?.some((b) => b.value > 0))) && (

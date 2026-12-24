@@ -50,18 +50,18 @@ export default function useNpcTest(npc, container) {
   const extra = roll?.action && (
     <div className="grid grid-cols-2 gap-2 text-center">
       <div className="rounded-xl border p-3">
-        <div className="text-[11px] font-semibold text-muted-foreground">CONTRA</div>
+        <div className="text-[0.6875rem] font-semibold text-muted-foreground">CONTRA</div>
         <div className="text-xl font-bold">{roll.action.vs}</div>
-        <div className="text-[11px] text-muted-foreground">acerta se o resultado for igual ou maior</div>
+        <div className="text-[0.6875rem] text-muted-foreground">acerta se o resultado for igual ou maior</div>
       </div>
       <div className="rounded-xl border border-red-500/40 bg-red-500/5 p-3">
-        <div className="text-[11px] font-semibold text-muted-foreground">DANO</div>
+        <div className="text-[0.6875rem] font-semibold text-muted-foreground">DANO</div>
         {dealt?.damage != null ? (
           <>
             <div className="flex items-center justify-center gap-1 text-3xl font-bold tabular-nums text-red-700 dark:text-red-400">
               {dealt.damage} {dealt.type && <span className="scale-75"><TypeIcon type={dealt.type} /></span>}
             </div>
-            <div className="text-[11px] text-muted-foreground">{dealt.type ? t(dealt.type) : "dano"}{roll.critFail ? " · erra na falha crítica" : ""}</div>
+            <div className="text-[0.6875rem] text-muted-foreground">{dealt.type ? t(dealt.type) : "dano"}{roll.critFail ? " · erra na falha crítica" : ""}</div>
           </>
         ) : (
           <div className="text-sm font-semibold text-muted-foreground">sem dano</div>

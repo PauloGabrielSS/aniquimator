@@ -118,7 +118,7 @@ export default function CombatHelp() {
                       {s.items.map(([Icon, name, text]) => (
                         <li key={name} className="flex list-none items-start gap-2.5 text-sm">
                           <span className="grid size-7 shrink-0 place-items-center rounded-md border text-muted-foreground"><Icon className="size-3.5" /></span>
-                          <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug">{name}</b><span className="block text-[13px] leading-snug text-muted-foreground">{text}</span></span>
+                          <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug">{name}</b><span className="block text-[0.8125rem] leading-snug text-muted-foreground">{text}</span></span>
                         </li>
                       ))}
                     </ul>

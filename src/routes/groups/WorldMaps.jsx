@@ -239,7 +239,7 @@ export default function WorldMaps({ group, onOpenPage }) {
             <span className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full" style={{ left: `${map.party.x * 100}%`, top: `${map.party.y * 100}%` }}>
               <span className="flex flex-col items-center">
                 <span className="grid size-9 place-items-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-lg"><Users className="size-5" /></span>
-                <span className="mt-0.5 rounded bg-black/70 px-1.5 text-[11px] font-semibold text-white">Grupo</span>
+                <span className="mt-0.5 rounded bg-black/70 px-1.5 text-[0.6875rem] font-semibold text-white">Grupo</span>
               </span>
             </span>
           )}
@@ -260,7 +260,7 @@ export default function WorldMaps({ group, onOpenPage }) {
                 <span className={cn("grid size-7 place-items-center rounded-full border-2 border-white text-white shadow-md", kind.bg, !k.revealed && "border-dashed", focus?.id === k.id && "ring-2 ring-primary")}>
                   <kind.Icon className="size-3.5" />
                 </span>
-                <span className="mt-0.5 max-w-36 truncate rounded bg-black/70 px-1.5 text-[11px] font-medium text-white">{k.label}</span>
+                <span className="mt-0.5 max-w-36 truncate rounded bg-black/70 px-1.5 text-[0.6875rem] font-medium text-white">{k.label}</span>
               </button>
             );
           })}

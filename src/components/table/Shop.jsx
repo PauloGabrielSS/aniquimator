@@ -212,7 +212,7 @@ function Shop({ groupId, shop, master, onBuy, onAdd }) {
             <h3 className="m-0 min-w-32 flex-1 text-sm font-semibold">
               <button type="button" aria-expanded={!shut} onClick={toggle} className="flex min-h-9 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Store className="size-4 shrink-0 text-primary" /> <span className="min-w-0 break-words">{title}</span>
-                <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{items.length}</span>
+                <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] tabular-nums text-muted-foreground">{items.length}</span>
                 <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !shut && "rotate-180")} />
               </button>
             </h3>

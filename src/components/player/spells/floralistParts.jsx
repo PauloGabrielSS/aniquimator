@@ -50,7 +50,7 @@ function GrowthClock({ value }) {
         );
       })}
       <circle cx="50" cy="50" r="14" className="fill-card stroke-border" strokeWidth="1" />
-      <text x="50" y="51" textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[12px] font-black">
+      <text x="50" y="51" textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[0.75rem] font-black">
         {value}/4
       </text>
     </svg>
@@ -108,7 +108,7 @@ export function SeedCard({ seed, action, active, compact }) {
           {keys.length > 0 && (
             <div className="mt-1 flex gap-1">
               {keys.map((k) => (
-                <span key={k} className="rounded bg-emerald-500/12 px-1.5 py-px text-[10px] font-bold text-emerald-700 dark:text-emerald-300">T{k}</span>
+                <span key={k} className="rounded bg-emerald-500/12 px-1.5 py-px text-[0.625rem] font-bold text-emerald-700 dark:text-emerald-300">T{k}</span>
               ))}
             </div>
           )}
@@ -205,7 +205,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
           <GardenPlant seed={seed || bloom} stage={seed ? T : 3} leaving={!seed && !!bloom} className="size-32 shrink-0 sm:size-36" />
           <div className="flex flex-col items-center gap-2">
           <GrowthClock value={T} />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Germinação</span>
+          <span className="text-[0.625rem] font-bold uppercase tracking-widest text-muted-foreground">Germinação</span>
           {can && (
             <div className="flex gap-1">
               <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.max(0, T - 1) })} disabled={T <= 0} title="Voltar uma seção">
@@ -219,7 +219,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
           </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Jardim</span>
+          <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Jardim</span>
           {seed ? (
             <>
               <div className="flex items-center gap-3">
@@ -230,7 +230,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
                 </div>
               </div>
               <EffectLadder seed={seed} current={T} t={t} />
-              {level >= 30 && <p className="text-[11px] text-muted-foreground">Nível 30+: dano +5 e recuperação/perda de PV ou PM +10.</p>}
+              {level >= 30 && <p className="text-[0.6875rem] text-muted-foreground">Nível 30+: dano +5 e recuperação/perda de PV ou PM +10.</p>}
             </>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">

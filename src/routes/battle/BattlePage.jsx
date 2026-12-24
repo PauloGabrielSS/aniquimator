@@ -40,7 +40,7 @@ function Conds({ list }) {
     <div className="flex flex-wrap gap-1">
       {on.map((c) => {
         return (
-          <span key={c} className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+          <span key={c} className="inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-rose-700 dark:text-rose-300">
             <CondIcon icon={CONDITION_ICON[c]} cond={c} on className="size-3" /> {statusName(c)}
           </span>
         );
@@ -72,7 +72,7 @@ function Turns({ turns }) {
   const left = turns.filter((x) => !x).length;
   const done = !left;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", done ? "bg-muted text-muted-foreground" : "bg-primary/12 text-primary")}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold", done ? "bg-muted text-muted-foreground" : "bg-primary/12 text-primary")}>
       {done ? <><Check className="size-3" /> Já agiu</> : turns.length > 1 ? (left > 1 ? `Faltam ${left} turnos` : "Falta 1 turno") : "Vai agir"}
     </span>
   );
@@ -138,8 +138,8 @@ function Ally({ m, c, onOpen, turn, i }) {
         <Portrait img={c?.info?.imgurl} name={c?.name} down={health === "down"} hp={v?.hp ? v.hp[0] : null} className="size-11" />
         <div className="min-w-0 flex-1">
           <p className="m-0 break-words text-sm font-semibold leading-tight">{c?.name || "Personagem"}</p>
-          {m.mine && <p className="m-0 text-[11px] font-medium text-primary">Seu personagem</p>}
-          {!m.mine && health === "crisis" && <p className="m-0 text-[11px] font-semibold text-rose-700 dark:text-rose-400">Em crise</p>}
+          {m.mine && <p className="m-0 text-[0.6875rem] font-medium text-primary">Seu personagem</p>}
+          {!m.mine && health === "crisis" && <p className="m-0 text-[0.6875rem] font-semibold text-rose-700 dark:text-rose-400">Em crise</p>}
         </div>
         <Turns turns={[m.acted]} />
       </div>
@@ -173,9 +173,9 @@ const sumTurns = (list) => ({ done: list.flat().filter(Boolean).length, total: l
 
 const Title = ({ children, count, turns, on }) => (
   <h2 className="m-0 mb-2 flex items-center gap-1.5 text-sm font-semibold">
-    {children} <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{count}</span>
-    {turns?.total > 0 && <span className="text-[11px] font-medium tabular-nums text-muted-foreground">Turnos {turns.done}/{turns.total}</span>}
-    {on && <span className="rounded-md bg-emerald-600 px-1.5 text-[11px] font-bold text-white">É a vez deles</span>}
+    {children} <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] tabular-nums text-muted-foreground">{count}</span>
+    {turns?.total > 0 && <span className="text-[0.6875rem] font-medium tabular-nums text-muted-foreground">Turnos {turns.done}/{turns.total}</span>}
+    {on && <span className="rounded-md bg-emerald-600 px-1.5 text-[0.6875rem] font-bold text-white">É a vez deles</span>}
   </h2>
 );
 
@@ -216,7 +216,7 @@ export default function BattlePage() {
             </p>
           </div>
           <div className="text-center">
-            <p className="m-0 text-[11px] font-medium text-muted-foreground">Rodada</p>
+            <p className="m-0 text-[0.6875rem] font-medium text-muted-foreground">Rodada</p>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.p key={battle.round} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} className="m-0 text-2xl font-bold leading-none tabular-nums">{battle.round}</motion.p>
             </AnimatePresence>

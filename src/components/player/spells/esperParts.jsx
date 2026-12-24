@@ -42,14 +42,14 @@ function skillLevel(player, name) {
 function Quick({ g, C, level, wlp }) {
   const m = meta(g);
   const lv = level >= 40 ? 20 : level >= 20 ? 10 : 0;
-  const chip = "inline-flex items-center gap-1 rounded-md bg-violet-500/12 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:text-violet-300";
+  const chip = "inline-flex items-center gap-1 rounded-md bg-violet-500/12 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-violet-700 dark:text-violet-300";
   switch (m.kind) {
     case "dmg":
       return (
         <span className="flex flex-wrap items-center gap-1">
           <span className={chip}>+{2 + C} de dano</span>
           {m.types.map((k) => (
-            <span key={k} className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-semibold [&_svg]:size-3" style={{ color: damageType(k)?.color, borderColor: damageType(k)?.color + "70" }}>
+            <span key={k} className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: damageType(k)?.color, borderColor: damageType(k)?.color + "70" }}>
               <TypeIcon type={k} /> {damageType(k)?.label}
             </span>
           ))}
@@ -83,7 +83,7 @@ function MindClock({ value }) {
       {[0, 1, 2, 3].map((i) => (
         <path key={i} d={seg(i)} className={cn("transition-colors duration-300", i < value ? "fill-violet-500" : "fill-muted-foreground/25")} />
       ))}
-      <text x="50" y="51" textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[15px] font-black">{value}</text>
+      <text x="50" y="51" textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-[0.9375rem] font-black">{value}</text>
     </svg>
   );
 }
@@ -113,7 +113,7 @@ export function GiftCard({ gift, action, active, C = 0, level = 0, wlp = 6 }) {
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{giftName(gift, t)}</h4>
           {ev && (
-            <div className="mt-1 flex gap-1 text-[11px] text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground">
+            <div className="mt-1 flex gap-1 text-[0.6875rem] text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground">
               <Zap className="mt-0.5 size-3 shrink-0 text-amber-500" />
               <ReactMarkdown>{ev}</ReactMarkdown>
             </div>
@@ -161,7 +161,7 @@ export function EsperPanel({ data = {}, player, onUpdate, onSpendMp, editable, s
       <div className="flex flex-col gap-3 rounded-2xl border bg-gradient-to-br from-violet-900/25 via-fuchsia-950/10 to-transparent p-4 sm:flex-row sm:items-center">
         <MindClock value={C} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-300">Relógio Mental</span>
+          <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-300">Relógio Mental</span>
           <span className="text-sm">
             Próximo dom custa <b className="text-[#0284c7] dark:text-sky-400">{cost} PM</b> e usa <b>{C}</b> seç{C === 1 ? "ão" : "ões"} na fórmula. Depois de usar, preencha 1 seção.
           </span>
@@ -223,7 +223,7 @@ export function EsperPanel({ data = {}, player, onUpdate, onSpendMp, editable, s
           ))}
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">Um dom por evento. Números já incluem o bônus do 20º/40º nível.</p>
+      <p className="text-[0.6875rem] text-muted-foreground">Um dom por evento. Números já incluem o bônus do 20º/40º nível.</p>
     </div>
   );
 }

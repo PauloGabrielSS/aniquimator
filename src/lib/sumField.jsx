@@ -92,7 +92,7 @@ export function useSumField({ value, onChange, min = -Infinity, max = Infinity, 
 /** Balão com o resultado da conta. O elemento em volta precisa ser `relative`. */
 export const SumResult = ({ value, above }) =>
   value === null ? null : (
-    <span className={cn("pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-background shadow", above ? "bottom-full mb-1" : "top-full mt-1")}>
+    <span className={cn("pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-background shadow", above ? "bottom-full mb-1" : "top-full mt-1")}>
       = {value < 0 ? `−${-value}` : value}
     </span>
   );

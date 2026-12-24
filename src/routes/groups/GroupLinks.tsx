@@ -139,7 +139,7 @@ export default function GroupLinks({ group }: { group: { id: string; isOwner: bo
           {links.length ? (
             <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-8 w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Link2 className="size-4 text-primary" /> Links úteis
-              <span className="rounded-md bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{links.length}</span>
+              <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] tabular-nums text-muted-foreground">{links.length}</span>
               <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
             </button>
           ) : (
@@ -165,7 +165,7 @@ export default function GroupLinks({ group }: { group: { id: string; isOwner: bo
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-sm font-medium leading-snug">{l.title}</span>
                   {l.note && <span className="block break-words text-xs text-muted-foreground">{l.note}</span>}
-                  {hostOf(l.url) !== l.title && <span className="block truncate text-[11px] text-muted-foreground">{hostOf(l.url)}</span>}
+                  {hostOf(l.url) !== l.title && <span className="block truncate text-[0.6875rem] text-muted-foreground">{hostOf(l.url)}</span>}
                 </span>
               </a>
               {group.isOwner && (

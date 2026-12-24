@@ -64,7 +64,7 @@ function SceneNpcs({ scene, npcs, editing, set, from }) {
             return (
               <li key={x.id} className="flex max-w-full list-none items-center gap-1 rounded-xl border bg-background/60 p-1">
                 <button type="button" disabled={!n} title={n ? "Abrir a ficha" : "Este NPC foi excluído"} onClick={() => navigate(`/npc-gallery/${x.id}`, { state: { from } })} className="flex min-w-0 items-center gap-2 rounded-lg pr-1.5 text-left text-sm outline-none enabled:hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted bg-cover bg-center text-[10px] font-bold text-muted-foreground" style={n?.imgurl ? { backgroundImage: `url("${n.imgurl}")` } : undefined}>{!n?.imgurl && (n?.name || "?").slice(0, 2).toUpperCase()}</span>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted bg-cover bg-center text-[0.625rem] font-bold text-muted-foreground" style={n?.imgurl ? { backgroundImage: `url("${n.imgurl}")` } : undefined}>{!n?.imgurl && (n?.name || "?").slice(0, 2).toUpperCase()}</span>
                   <span className="min-w-0 break-words font-medium">{n ? n.name || "Sem nome" : "NPC excluído"}{x.n > 1 && <b className="ml-1 tabular-nums text-primary">×{x.n}</b>}</span>
                 </button>
                 {editing && n && <Button size="icon-sm" variant="ghost" aria-label={`Mais um ${n.name}`} onClick={() => change(x.id, 1)}><Plus /></Button>}

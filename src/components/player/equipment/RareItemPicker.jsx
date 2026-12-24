@@ -133,11 +133,11 @@ export default function RareItemPicker({ open, onOpenChange, player, setPlayer }
                 <div className="min-w-56 flex-1">
                   <p className="text-sm font-semibold">
                     {it.name}
-                    {it.martial && <span className="ml-1.5 rounded bg-rose-500/12 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">Marcial</span>}
+                    {it.martial && <span className="ml-1.5 rounded bg-rose-500/12 px-1.5 py-0.5 text-[0.625rem] font-bold text-rose-700 dark:text-rose-300">Marcial</span>}
                   </p>
                   <p className="text-xs text-muted-foreground"><Stats it={it} t={t} /></p>
                   {it.quality && <Markdown className="mt-1 text-sm">{it.quality}</Markdown>}
-                  <p className="mt-1 text-[11px] text-muted-foreground">{rareSource(it)}</p>
+                  <p className="mt-1 text-[0.6875rem] text-muted-foreground">{rareSource(it)}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   <span className="flex items-center gap-1 text-sm font-bold tabular-nums text-amber-700 dark:text-amber-300"><Coins className="size-3.5" /> {it.cost} z</span>

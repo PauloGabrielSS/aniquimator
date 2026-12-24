@@ -73,7 +73,7 @@ export default function SpellTinkererInfusion({ infusion, onEdit, isEditMode }) 
                       )}
                       <span className="font-bold">{infusionName(e.name, t)}</span>
                       {d && (
-                        <span className="ml-auto rounded-full px-1.5 py-px text-[11px] font-semibold" style={{ color, background: color + "1a" }}>
+                        <span className="ml-auto rounded-full px-1.5 py-px text-[0.6875rem] font-semibold" style={{ color, background: color + "1a" }}>
                           {d.label}
                         </span>
                       )}

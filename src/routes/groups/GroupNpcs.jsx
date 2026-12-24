@@ -216,7 +216,7 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
           {effects.map((e) => {
             const can = master || e.fromUid === me;
             const body = <><Sparkles className="size-3 shrink-0" /> <span className="truncate">{e.title}</span></>;
-            const cls = "inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[11px] font-medium text-violet-700 dark:text-violet-300";
+            const cls = "inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[0.6875rem] font-medium text-violet-700 dark:text-violet-300";
             const title = [`De ${e.fromName}`, e.duration, e.text].filter(Boolean).join("\n");
             return <li key={e.id} className="max-w-full list-none">{can ? <button type="button" title={`${title}\nToque para remover`} aria-label={`Remover ${e.title} de ${n.name}`} onClick={() => onRemoveEffect(e)} className={cn(cls, "hover:bg-violet-500/20")}>{body}</button> : <span title={title} className={cls}>{body}</span>}</li>;
           })}

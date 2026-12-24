@@ -28,7 +28,7 @@ export function Brand({ mark }: { mark?: boolean }) {
     <Link to="/" aria-label="Aniquimator" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <img src="/aniquimator-emblem.svg" alt="" className="size-7" />
       {/* No celular, com o botão da mesa ou o de entrar no topo, só o emblema cabe. */}
-      {!mark && <span className={cn("text-[15px] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden", GUEST && "max-[480px]:hidden")}>Aniquimator</span>}
+      {!mark && <span className={cn("text-[0.9375rem] font-semibold tracking-tight max-[480px]:group-has-[[data-table-button]]/bar:hidden", GUEST && "max-[480px]:hidden")}>Aniquimator</span>}
     </Link>
   );
 }
@@ -128,7 +128,7 @@ export default function TopBar({ showBack, onBack, compact, extra }: TopBarProps
                 <Search className="size-[18px]" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Buscar <kbd className="ml-1 rounded border border-current/30 px-1 font-sans text-[10px]">{SEARCH_KEYS}</kbd></TooltipContent>
+            <TooltipContent>Buscar <kbd className="ml-1 rounded border border-current/30 px-1 font-sans text-[0.625rem]">{SEARCH_KEYS}</kbd></TooltipContent>
           </Tooltip>
           <GuestBadge />
           {/* No celular com abas e o botão da mesa, a aparência fica nas outras páginas. */}

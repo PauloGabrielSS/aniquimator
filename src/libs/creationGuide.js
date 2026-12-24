@@ -38,7 +38,7 @@ export function guideSteps(player, { bonds = false } = {}) {
       key: "classes", tab: 3, title: "Classes", page: 160, done: levels === lvl && classes.length >= 2 && (lvl > 5 || classes.length <= 3),
       text: `Escolha duas ou três classes e divida ${lvl} níveis entre elas.`,
       tip: "Nenhuma combinação é errada. Uma classe para o que o personagem faz na luta e outra para o resto já funciona bem.",
-      status: classes.length < 2 ? `${classes.length} de pelo menos 2 classes` : levels !== lvl ? `${levels} de ${lvl} níveis distribuídos` : lvl <= 5 && classes.length > 3 ? "No começo são no máximo 3 classes" : `${classes.length} classes, ${levels} níveis`,
+      status: classes.length < 2 ? `${classes.length} de pelo menos 2 classes` : levels !== lvl ? `${levels} de ${lvl} ${Number(lvl) === 1 ? "nível distribuído" : "níveis distribuídos"}` : lvl <= 5 && classes.length > 3 ? "No começo são no máximo 3 classes" : `${classes.length} classes, ${levels} níveis`,
     },
     {
       key: "skills", tab: 3, title: "Poderes", page: 160, done: classes.length > 0 && !missing.length,

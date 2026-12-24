@@ -92,7 +92,7 @@ const hasMods = (form) => form.overrideDamageType || MOD_KEYS.some((k) => num(fo
 function CustomizationPicker({ form, onToggle, second, noTransform, t }) {
   const used = form.customizations.reduce((s, c) => s + (c.customCost || 0), 0);
   return (
-    <Section title="Personalizações" right={<span className={cn("text-[11px] font-semibold tabular-nums", used > MAX_POINTS ? "text-rose-500" : "text-muted-foreground")}>{used}/{MAX_POINTS} pontos</span>}>
+    <Section title="Personalizações" right={<span className={cn("text-[0.6875rem] font-semibold tabular-nums", used > MAX_POINTS ? "text-rose-500" : "text-muted-foreground")}>{used}/{MAX_POINTS} pontos</span>}>
       <div className="grid gap-1.5 sm:grid-cols-2">
         {customizations.map((c) => {
           const on = has(form.customizations, c.name);
@@ -114,12 +114,12 @@ function CustomizationPicker({ form, onToggle, second, noTransform, t }) {
               <span className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border", on && "border-primary bg-primary text-primary-foreground")}>{on && <Check className="size-3" />}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{t(c.name)}</span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-[0.6875rem] text-muted-foreground">
                   {HINTS[c.name]}
                   {c.martial ? " · Marcial" : ""}
                 </span>
               </span>
-              <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">{c.customCost} pt{c.customCost > 1 ? "s" : ""}</span>
+              <span className="text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">{c.customCost} pt{c.customCost > 1 ? "s" : ""}</span>
             </button>
           );
         })}
@@ -282,7 +282,7 @@ function FormPreview({ weapon, quality, label, t, onJump, icon, onIcon }) {
           </span>
         )}
         <div className="min-w-0">
-          {label && <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{label}</p>}
+          {label && <p className="text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">{label}</p>}
           {onJump ? (
             <button type="button" onClick={() => onJump("name")} title="Editar o nome" className="block max-w-full truncate text-left text-base font-bold leading-tight hover:underline">
               {weapon.name || "Sem nome"}
@@ -420,7 +420,7 @@ function WeaponSpells({ spells, onChange, second }) {
     <section className="rounded-xl border">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold">
         <Sparkles className="size-4 text-primary" /> {second ? "Feitiços da segunda forma" : "Feitiços da arma"}
-        {spells.length > 0 && <span className="rounded-full bg-primary/10 px-1.5 text-[11px] font-semibold tabular-nums text-primary">{spells.length}</span>}
+        {spells.length > 0 && <span className="rounded-full bg-primary/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-primary">{spells.length}</span>}
         <ChevronDown className={cn("ml-auto size-4 shrink-0 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -435,7 +435,7 @@ function WeaponSpells({ spells, onChange, second }) {
               <button type="button" aria-expanded={editing === i} onClick={() => setEditing(editing === i ? null : i)} className="flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm">
                 <Sparkles className="size-3.5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1 truncate font-medium">{sp.name || "Feitiço sem nome"}</span>
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground">
                   {Number(sp.mp) || 0} PM{sp.isOffensive ? " · ofensivo" : ""}
                 </span>
                 <ChevronDown className={cn("size-4 shrink-0 transition-transform", editing === i && "rotate-180")} />

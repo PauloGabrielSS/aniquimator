@@ -14,7 +14,7 @@ import { TypeIcon } from "../stats/types";
 
 function Meta({ icon: Icon, label, children, className }) {
   return (
-    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px]", className)}>
+    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-[0.6875rem]", className)}>
       <Icon className="size-3 shrink-0 text-muted-foreground" />
       <span className="text-muted-foreground">{label}</span>
       <span className="min-w-0 font-semibold text-foreground">{children}</span>
@@ -97,7 +97,7 @@ export default function SpellDefault({
             <h4 className="text-sm font-semibold">{name}</h4>
             <TargetBadges targets={spellTargets({ name: spellName || name, targetDesc, isOffensive }, t)} limit={limitFromText(description)} />
             {isMagisphere && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 px-1.5 py-px text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 px-1.5 py-px text-[0.625rem] font-semibold text-sky-700 dark:text-sky-300">
                 <Cog className="size-3" /> Magisfera
               </span>
             )}
@@ -116,7 +116,7 @@ export default function SpellDefault({
               return (
                 <span
                   key={k}
-                  className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold"
+                  className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold"
                   style={{
                     background: `color-mix(in oklab, ${dt.color} 18%, transparent)`,
                     borderColor: `color-mix(in oklab, ${dt.color} 55%, transparent)`,
@@ -163,11 +163,11 @@ export default function SpellDefault({
                 {shownMp}
                 {maxTargets !== 1 && <span className="text-xs font-semibold">×A</span>}
               </span>
-              <span className="mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
+              <span className="mt-0.5 flex items-center gap-0.5 text-[0.625rem] font-semibold uppercase tracking-wide opacity-80">
                 <Droplet className="size-2.5" /> PM
               </span>
-              {crisisMp != null && !reduced && <span className="mt-0.5 text-[9px] font-semibold leading-none text-rose-700 dark:text-rose-400">Crise: {crisisMp}</span>}
-              {reduced && <span className="mt-0.5 text-[9px] font-bold uppercase leading-none">Em Crise</span>}
+              {crisisMp != null && !reduced && <span className="mt-0.5 text-[0.5625rem] font-semibold leading-none text-rose-700 dark:text-rose-400">Crise: {crisisMp}</span>}
+              {reduced && <span className="mt-0.5 text-[0.5625rem] font-bold uppercase leading-none">Em Crise</span>}
             </span>
           </TooltipTrigger>
           <TooltipContent>

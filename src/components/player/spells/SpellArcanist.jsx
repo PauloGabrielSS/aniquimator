@@ -32,7 +32,7 @@ function Phase({ icon: Icon, label, title, children, tone }) {
   return (
     <div className={cn("rounded-xl border px-3 py-2.5", tone)}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider">
+        <span className="flex items-center gap-1 text-[0.6875rem] font-bold uppercase tracking-wider">
           <Icon className="size-3.5" />
           {label}
         </span>
@@ -59,11 +59,12 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode, acti
   return (
     <article className={cn("tw mb-3 overflow-hidden rounded-2xl border bg-background/40 text-left", !showInPlayerSheet && "opacity-75", className)}>
       {banner}
-      <header className="flex items-start gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-3 py-3">
+      {/* Sem espaço (celular estreito), Invocar desce para baixo do nome em vez de espremê-lo letra por letra. */}
+      <header className="flex flex-wrap items-start gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-3 py-3">
         <ArcanaBadge arcana={arcana} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[min(9rem,100%)] flex-1">
           {fromBook && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {arcanaBooks[fromBook.book]} · p. {fromBook.page}
             </p>
           )}
@@ -82,14 +83,14 @@ export default function SpellArcanist({ arcana, rework, onEdit, isEditMode, acti
           {domains.length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {domains.map((d) => (
-                <span key={d} className="rounded-full border border-primary/25 bg-primary/10 px-2 py-px text-[11px] font-medium text-primary">
+                <span key={d} className="rounded-full border border-primary/25 bg-primary/10 px-2 py-px text-[0.6875rem] font-medium text-primary">
                   <InlineMd>{d}</InlineMd>
                 </span>
               ))}
             </div>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
           {action}
           {isEditMode && onEdit && (
             <button type="button" aria-label={`Editar ${name}`} onClick={onEdit} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">

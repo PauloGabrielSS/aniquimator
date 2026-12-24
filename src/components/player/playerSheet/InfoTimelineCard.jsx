@@ -115,7 +115,7 @@ export default function InfoTimelineCard({ player, setPlayer, isEditMode }) {
                 </span>
                 <span className="min-w-0 flex-1 pt-1">
                   <span className="block break-words text-sm font-medium">{ev.text}</span>
-                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarDays className="size-3" /> {fmt(ev.at)}</span>
+                  <span className="flex items-center gap-1 text-[0.6875rem] text-muted-foreground"><CalendarDays className="size-3" /> {fmt(ev.at)}</span>
                 </span>
                 {isEditMode && (
                   <Button type="button" size="icon-sm" variant="ghost" aria-label={`Tirar da linha do tempo: ${ev.text}`} className="opacity-60 hover:opacity-100" onClick={() => remove(ev.id)}>

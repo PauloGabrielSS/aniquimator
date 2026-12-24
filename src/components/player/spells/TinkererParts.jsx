@@ -93,7 +93,7 @@ export function DamageChips({ text, className }) {
         return (
           <span
             key={k}
-            className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-semibold"
+            className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold"
             style={{ borderColor: d.color + "80", color: d.color, background: d.color + "14" }}
           >
             <span className="inline-flex size-3.5 items-center [&_svg]:size-3.5">

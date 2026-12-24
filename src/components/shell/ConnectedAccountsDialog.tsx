@@ -112,7 +112,7 @@ export default function ConnectedAccountsDialog({ open, onOpenChange }: { open: 
                   <label key={s.key} className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border p-2.5">
                     <span className="min-w-0">
                       <span className="block text-xs font-medium">{s.label}</span>
-                      <span className="block text-[11px] text-muted-foreground">{s.hint}</span>
+                      <span className="block text-[0.6875rem] text-muted-foreground">{s.hint}</span>
                     </span>
                     <Switch checked={!!prefs[s.key]} onCheckedChange={(v) => save({ [s.key]: v } as Partial<Prefs>)} aria-label={s.label} />
                   </label>
@@ -153,7 +153,7 @@ function CharOption({ on, onPick, name, hint, image, color }: { on: boolean; onP
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{name}</span>
-        {hint && <span className="block truncate text-[11px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="block truncate text-[0.6875rem] text-muted-foreground">{hint}</span>}
       </span>
       {on && <Check className="size-4 shrink-0 text-primary" />}
     </button>
@@ -223,7 +223,7 @@ export function DiscordLinkGuide({ onLinked }: { onLinked: (profile: any) => voi
       <Step n={2} title="Mande este comando">
         <span className="block">Em qualquer canal em que o DRolling responda. O código é só seu: não mande para outras pessoas.</span>
         <span className="mt-1.5 flex flex-wrap items-center gap-2">
-          <code className="rounded-lg border bg-muted px-2.5 py-1.5 font-mono text-[13px]">{command}</code>
+          <code className="rounded-lg border bg-muted px-2.5 py-1.5 font-mono text-[0.8125rem]">{command}</code>
           <Button type="button" variant="outline" size="sm" onClick={copy}>
             {copied ? <><Check /> Copiado</> : "Copiar"}
           </Button>

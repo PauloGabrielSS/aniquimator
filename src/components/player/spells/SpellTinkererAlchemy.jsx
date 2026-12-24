@@ -40,7 +40,7 @@ function Die({ value, role, onClick, disabled }) {
       </svg>
       <span className="relative text-base font-bold tabular-nums">{value}</span>
       {role && (
-        <span className={cn("absolute -bottom-1.5 rounded px-1 text-[9px] font-bold uppercase text-white", role === "target" ? "bg-sky-700" : "bg-emerald-700")}>
+        <span className={cn("absolute -bottom-1.5 rounded px-1 text-[0.5625rem] font-bold uppercase text-white", role === "target" ? "bg-sky-700" : "bg-emerald-700")}>
           {role === "target" ? "alvo" : "efeito"}
         </span>
       )}
@@ -163,7 +163,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
           </div>
           {anyEffects.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold uppercase text-muted-foreground">Efeito {t("Any")}:</span>
+              <span className="text-[0.6875rem] font-semibold uppercase text-muted-foreground">Efeito {t("Any")}:</span>
               {anyEffects.map((e, i) => (
                 <button
                   key={i}
@@ -275,7 +275,7 @@ export default function SpellTinkererAlchemy({ alchemy, onEditRank, onEditTarget
           <div className="flex flex-wrap gap-1.5">
             {anyEffects.map((e, i) => (
               <span key={i} className={cn("flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs", e === eRow && "border-solid border-emerald-500 bg-emerald-500/10")}>
-                <span className="rounded bg-foreground px-1.5 py-px text-[10px] font-bold uppercase text-background">{t("Any")}</span>
+                <span className="rounded bg-foreground px-1.5 py-px text-[0.625rem] font-bold uppercase text-background">{t("Any")}</span>
                 <InlineMd>{currentText(e.effect, t)}</InlineMd>
                 <DamageChips text={currentText(e.effect, t)} />
               </span>

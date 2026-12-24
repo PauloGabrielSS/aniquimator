@@ -19,7 +19,7 @@ export default function DifficultyMeter({ npcs, pcs = [] }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" title="Dificuldade do encontro" className="inline-flex min-h-7 items-center gap-1.5 rounded-md border px-1.5 text-[11px] font-semibold hover:bg-muted">
+        <button type="button" title="Dificuldade do encontro" className="inline-flex min-h-7 items-center gap-1.5 rounded-md border px-1.5 text-[0.6875rem] font-semibold hover:bg-muted">
           <Gauge className="size-3 text-muted-foreground" /> {d.label}
           <span className={cn("size-2 rounded-full", COLOR[d.step])} />
         </button>

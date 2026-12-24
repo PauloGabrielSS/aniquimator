@@ -69,7 +69,7 @@ export default function CreationGuide({ player, setPlayer, tab, onGo }) {
             {steps.map((s, i) => (
               <li key={s.key} className="list-none">
                 <button type="button" aria-current={cur?.key === s.key ? "step" : undefined} onClick={() => setPick(s.key)} className={cn("flex min-h-10 w-full items-center gap-2 rounded-xl border px-2 text-left text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", cur?.key === s.key ? "border-primary bg-primary/10" : "hover:bg-muted")}>
-                  <span key={String(s.done)} className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold", s.done ? "aq-pop bg-primary text-primary-foreground" : "border text-muted-foreground")}>{s.done ? <Check className="size-3" /> : i + 1}</span>
+                  <span key={String(s.done)} className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[0.6875rem] font-bold", s.done ? "aq-pop bg-primary text-primary-foreground" : "border text-muted-foreground")}>{s.done ? <Check className="size-3" /> : i + 1}</span>
                   {s.title}
                 </button>
               </li>

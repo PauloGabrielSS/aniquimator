@@ -102,7 +102,7 @@ export function ShortcutsDialog({ open, onOpenChange, here }: { open: boolean; o
                   <li key={i.label} className={cn("flex items-center justify-between gap-3 rounded-md px-2 py-1 text-sm", i.attr && here?.has(i.attr) && "bg-primary/10")}>
                     <span className="min-w-0">
                       {i.label}
-                      {i.attr && here?.has(i.attr) && <span className="ml-1.5 text-[11px] font-medium text-primary">nesta tela</span>}
+                      {i.attr && here?.has(i.attr) && <span className="ml-1.5 text-[0.6875rem] font-medium text-primary">nesta tela</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {i.keys.map((k) => (k === "…" ? <span key={k} className="text-xs text-muted-foreground">a</span> : <kbd key={k} className="min-w-6 rounded border border-b-2 bg-muted px-1.5 py-0.5 text-center font-mono text-xs">{k}</kbd>))}

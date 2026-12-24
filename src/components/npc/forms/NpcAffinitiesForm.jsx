@@ -42,7 +42,7 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
 
   return (
     <div className="tw space-y-3">
-      <div className="flex flex-wrap gap-1.5 text-[11px]">
+      <div className="flex flex-wrap gap-1.5 text-[0.6875rem]">
         {OPTIONS.slice(1).map(([v, short, hint, cls]) => (
           <span key={v} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5" title={hint}>
             <span className={cn("rounded px-1 font-bold", cls)}>{short}</span>
@@ -73,7 +73,7 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
                     title={hint}
                     onClick={() => setAff(type, val)}
                     className={cn(
-                      "h-6 min-w-7 rounded-md px-1 text-[10px] font-bold transition-colors",
+                      "h-6 min-w-7 rounded-md px-1 text-[0.625rem] font-bold transition-colors",
                       v === val ? cls || "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
                     )}
                   >

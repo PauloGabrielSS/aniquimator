@@ -60,7 +60,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         <button
           type="button"
           onClick={toggle}
-          className="inline-flex items-center gap-1 rounded-full border bg-card/80 px-2 py-0.5 text-[10px] text-muted-foreground backdrop-blur hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-full border bg-card/80 px-2 py-0.5 text-[0.625rem] text-muted-foreground backdrop-blur hover:text-foreground"
           title="Mostrar o estado do personagem"
         >
           <Eye className="size-3" /> Estado
@@ -85,7 +85,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
           {player.info?.imgurl ? (
             <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${player.info.imgurl}")` }} />
           ) : (
-            <span className="grid size-full place-items-center text-[10px] font-bold">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
+            <span className="grid size-full place-items-center text-[0.625rem] font-bold">{(player.name || "?").slice(0, 2).toUpperCase()}</span>
           )}
         </span>
         <ThoughtBubble mood={player.mood} size="xs" className="-right-4 -top-2.5" />
@@ -111,7 +111,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
                 </Tooltip>
               );
             })}
-            {icons.length > 8 && <button type="button" aria-label="Ver os outros status" onClick={() => setOpenKey(icons[8].key)} className="text-[10px] text-muted-foreground hover:text-foreground">+{icons.length - 8}</button>}
+            {icons.length > 8 && <button type="button" aria-label="Ver os outros status" onClick={() => setOpenKey(icons[8].key)} className="text-[0.625rem] text-muted-foreground hover:text-foreground">+{icons.length - 8}</button>}
           </div>
         )}
         <button

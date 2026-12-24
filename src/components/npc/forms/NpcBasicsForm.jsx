@@ -18,7 +18,7 @@ export function Field({ label, hint, children, className }) {
     <div className={cn("space-y-1.5", className)}>
       {label && <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>}
       {children}
-      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-[0.6875rem] text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -242,7 +242,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           icon={Sparkles}
           title="Atributos"
           action={
-            <span className={cn("rounded-md px-1.5 py-px text-[11px] font-semibold", profile ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
+            <span className={cn("rounded-md px-1.5 py-px text-[0.6875rem] font-semibold", profile ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
               {profile ? t(profile[0]) : "Fora dos perfis"}
             </span>
           }
@@ -250,7 +250,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {ATTRS.map(([key, short, name]) => (
               <div key={key} className="rounded-lg border bg-card p-2 text-center">
-                <p className="text-[11px] font-semibold text-muted-foreground" title={name}>
+                <p className="text-[0.6875rem] font-semibold text-muted-foreground" title={name}>
                   {short}
                 </p>
                 <p className="text-xl font-bold tabular-nums">d{attrs[key]}</p>
@@ -261,7 +261,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
                       type="button"
                       onClick={() => setNpc((p) => ({ ...p, attributes: { ...(p.attributes || attrs), [key]: d } }))}
                       className={cn(
-                        "rounded px-1 text-[10px] font-semibold tabular-nums",
+                        "rounded px-1 text-[0.625rem] font-semibold tabular-nums",
                         attrs[key] === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -282,7 +282,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11px] text-muted-foreground">Nos níveis 20, 40 e 60, o NPC aumenta um atributo em um tamanho de dado (máximo d12).</p>
+          <p className="mt-2 text-[0.6875rem] text-muted-foreground">Nos níveis 20, 40 e 60, o NPC aumenta um atributo em um tamanho de dado (máximo d12).</p>
         </SubCard>
       </div>
 

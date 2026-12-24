@@ -70,7 +70,7 @@ function Section({ icon: Icon, title, children, aside }) {
 function Stat({ label, value, hint }) {
   const body = (
     <div tabIndex={hint ? 0 : undefined} className={cn("min-w-0 rounded-lg bg-muted/60 px-2.5 py-1.5 outline-none", hint && "cursor-help")}>
-      <div className="text-[10px] font-semibold tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-[0.625rem] font-semibold tracking-wide text-muted-foreground">{label}</div>
       <div className="flex items-center gap-1 text-sm font-semibold tabular-nums">{value}</div>
     </div>
   );
@@ -232,7 +232,7 @@ function QuickEquip({ player, setPlayer, t }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="tw w-72 p-1.5">
         <p className="px-2 pb-1 pt-1 text-xs font-semibold">Do inventário</p>
-        <p className="px-2 pb-1.5 text-[11px] text-muted-foreground">Sem mãos livres, o que está nas mãos volta para o inventário.</p>
+        <p className="px-2 pb-1.5 text-[0.6875rem] text-muted-foreground">Sem mãos livres, o que está nas mãos volta para o inventário.</p>
         <div className="max-h-72 overflow-y-auto">
           {stowed.map((e) => {
             const w = e.kind === "custom" ? normalizeCustom(e.item) : e.item;
@@ -242,7 +242,7 @@ function QuickEquip({ player, setPlayer, t }) {
               <button key={e.key} type="button" onClick={() => equip(e)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate">{t(w.name || "") || "Sem nome"}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {e.kind === "shield" ? "escudo" : `${attrShort(w.att1)}+${attrShort(w.att2)}`} · {hands} {hands === 1 ? "mão" : "mãos"}
                 </span>
               </button>
@@ -263,16 +263,16 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
       <div className="flex flex-wrap items-center gap-2">
         <Sparkles className="size-4 shrink-0 text-primary" />
         <span className="text-sm font-semibold">{spell.name}</span>
-        <Badge variant="secondary" className={cn("text-[11px]", reduced && "text-amber-700 dark:text-amber-300")} title={reduced ? "Custo reduzido em Crise" : undefined}>
+        <Badge variant="secondary" className={cn("text-[0.6875rem]", reduced && "text-amber-700 dark:text-amber-300")} title={reduced ? "Custo reduzido em Crise" : undefined}>
           {mp} PM{reduced ? " · Crise" : ""}
         </Badge>
         {spell.isOffensive && (
-          <Badge variant="outline" className="text-[11px]">
+          <Badge variant="outline" className="text-[0.6875rem]">
             {attrShort(spell.attr1)} + {attrShort(spell.attr2)}
             {spell.damage !== "" && spell.damage != null ? ` · RA ${signed(Number(spell.damage))}` : ""}
           </Badge>
         )}
-        <span className="text-[11px] text-muted-foreground">{[spell.targetDesc, spell.duration].filter(Boolean).join(" · ")}</span>
+        <span className="text-[0.6875rem] text-muted-foreground">{[spell.targetDesc, spell.duration].filter(Boolean).join(" · ")}</span>
         {isEditMode && (
           <Button size="sm" variant={casting ? "secondary" : "outline"} className="ml-auto" onClick={() => setCasting((v) => !v)}>
             <Wand2 /> {casting ? "Fechar" : "Lançar"}
@@ -358,8 +358,8 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                       <div className="min-w-0 flex-1 basis-40">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-semibold">{t(w.name)}</span>
-                          {w.martial && <Badge variant="outline" className="text-[10px]">Marcial</Badge>}
-                          {w.isSecondaryForm && <Badge variant="outline" className="text-[10px]">Forma 2</Badge>}
+                          {w.martial && <Badge variant="outline" className="text-[0.625rem]">Marcial</Badge>}
+                          {w.isSecondaryForm && <Badge variant="outline" className="text-[0.625rem]">Forma 2</Badge>}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {t(w.category)} · {w.melee ? "Corpo a corpo" : "À distância"} · {w.hands === 2 ? "Duas mãos" : "Uma mão"}
@@ -493,7 +493,7 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
         <Icon className="size-4 text-muted-foreground" />
         <span className="font-semibold">{t(item.name)}</span>
         <span className="text-xs text-muted-foreground">{kind}</span>
-        {item.martial && <Badge variant="outline" className="text-[10px]">Marcial</Badge>}
+        {item.martial && <Badge variant="outline" className="text-[0.625rem]">Marcial</Badge>}
       </div>
       {muted && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Substituída pelo módulo de armadura do veículo.</p>}
       <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -580,7 +580,7 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                   )}
                   <div className="text-center leading-none">
                     {faces[i]}
-                    <div className="mt-1 text-[10px] font-semibold text-muted-foreground">
+                    <div className="mt-1 text-[0.625rem] font-semibold text-muted-foreground">
                       d{d.size} {d.attr}
                     </div>
                   </div>
@@ -602,9 +602,9 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                   )}
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="rounded-xl border p-3">
-                      <div className="text-[11px] font-semibold text-muted-foreground">PRECISÃO</div>
+                      <div className="text-[0.6875rem] font-semibold text-muted-foreground">PRECISÃO</div>
                       <div className="text-3xl font-bold tabular-nums">{r.precision}</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[0.6875rem] text-muted-foreground">
                         {r.dice[0].value} + {r.dice[1].value}
                         {r.precParts.weapon ? ` ${signed(r.precParts.weapon)}` : ""}
                         {r.precParts.bonus ? ` ${signed(r.precParts.bonus)}` : ""}
@@ -612,14 +612,14 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                       </div>
                     </div>
                     <div className="rounded-xl border p-3">
-                      <div className="text-[11px] font-semibold text-muted-foreground">DANO</div>
+                      <div className="text-[0.6875rem] font-semibold text-muted-foreground">DANO</div>
                       <div className="flex items-center justify-center gap-1 text-3xl font-bold tabular-nums">
                         {r.damage}
                         <span className="flex scale-90">
                           <TypeIcon type={r.type} />
                         </span>
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[0.6875rem] text-muted-foreground">
                         RA {r.damageParts.high} + {r.damageParts.weapon}
                         {r.damageParts.bonus ? ` ${signed(r.damageParts.bonus)}` : ""} · <TypeName type={r.type} />
                       </div>
@@ -639,7 +639,7 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                         <Link2 className="size-3.5 text-primary" /> Invocar Laço
                         {r.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(r.bonds)}</span>}
                       </div>
-                      <p className="m-0 text-[11px] text-muted-foreground">Se quiser, some a força de um Laço (até +3) à Precisão.</p>
+                      <p className="m-0 text-[0.6875rem] text-muted-foreground">Se quiser, some a força de um Laço (até +3) à Precisão.</p>
                       <div className="flex flex-wrap gap-1.5">
                         {(bonds || []).filter((b) => b.value > 0).map((b) => {
                           const used = (r.bonds || []).some((x) => x.name === b.name);

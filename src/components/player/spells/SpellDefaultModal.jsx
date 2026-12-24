@@ -37,7 +37,7 @@ function Section({ title, hint, children, className }) {
     <section className={cn("space-y-2", className)}>
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
-        {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
+        {hint && <span className="text-[0.6875rem] text-muted-foreground">{hint}</span>}
       </div>
       {children}
     </section>
@@ -156,7 +156,7 @@ function IconPicker({ spell, value, onChange }) {
           </button>
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[0.6875rem] text-muted-foreground">
         {value ? `Escolhido: ${(icons || []).find((i) => i.id === value)?.label || value}` : `Automático: ${auto?.label || "…"} (muda conforme o nome e o efeito)`}
       </p>
     </div>
@@ -218,7 +218,7 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           <div className="rounded-xl border border-dashed bg-muted/30 p-2">
-            <p className="mb-1.5 flex items-center gap-1 px-1 text-[11px] font-medium text-muted-foreground">
+            <p className="mb-1.5 flex items-center gap-1 px-1 text-[0.6875rem] font-medium text-muted-foreground">
               <Eye className="size-3" /> Prévia
             </p>
             <SpellDefault

@@ -62,7 +62,7 @@ function Conds({ list }: { list: string[] }) {
   return (
     <div className="flex flex-wrap gap-1">
       {list.map((c) => (
-        <span key={c} className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">{statusName(c)}</span>
+        <span key={c} className="rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-rose-700 dark:text-rose-300">{statusName(c)}</span>
       ))}
     </div>
   );
@@ -80,7 +80,7 @@ function MyCharacter({ c }: { c: any }) {
         {img ? <img src={img} alt="" className="size-10 shrink-0 rounded-xl object-cover" /> : <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-sm font-bold">{(c.name || "?").slice(0, 1)}</span>}
         <div className="min-w-0 flex-1">
           <p className="m-0 truncate text-sm font-semibold leading-tight">{c.name || "Sem nome"}</p>
-          <p className="m-0 text-[11px] text-muted-foreground">
+          <p className="m-0 text-[0.6875rem] text-muted-foreground">
             Nível {c.lvl || 1}
             {crisis && <b className="ml-1.5 text-rose-700 dark:text-rose-400">Em crise</b>}
           </p>
@@ -218,7 +218,7 @@ function QuickDice({ c }: { c?: any }) {
           </span>
         </div>
       )}
-      {c && <p className="m-0 text-[11px] text-muted-foreground">Com Discord ligado na mesa, o teste também vai para o canal, como na ficha.</p>}
+      {c && <p className="m-0 text-[0.6875rem] text-muted-foreground">Com Discord ligado na mesa, o teste também vai para o canal, como na ficha.</p>}
     </section>
   );
 }

@@ -181,7 +181,7 @@ function DiscordSettings({ group }: { group: any }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <p className="flex items-center gap-2 text-sm font-medium"><DiscordIcon className="size-5" /> Rolagens no Discord (DRolling)</p>
-        {group.discord && <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px]">Conectado</Badge>}
+        {group.discord && <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[0.6875rem]">Conectado</Badge>}
       </div>
 
       {linked ? (
@@ -664,7 +664,7 @@ function GroupScreen() {
             return (
               <TabsTrigger key={x.id} value={x.id} className="gap-1.5" aria-controls="mesa-conteudo">
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
-                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">{badge}</span>}
+                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
             );
           })}

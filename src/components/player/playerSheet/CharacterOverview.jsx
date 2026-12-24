@@ -174,19 +174,19 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can, lean
   const exp = info.exp ?? 0;
   const ready = exp >= 10 && (level ?? 0) < 50;
   const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
-  const row = cn("flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs", wide && "flex-wrap content-start gap-y-0.5 text-xs [&>b]:w-full [&>b]:text-sm");
+  const row = cn("flex w-full cursor-help items-center gap-1.5 rounded-lg border bg-muted/30 px-2 py-1 text-[0.6875rem] outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs", wide && "flex-wrap content-start gap-y-0.5 text-xs [&>b]:w-full [&>b]:text-sm");
   return (
     <div className={cn("grid gap-1", wide && !lean && "grid-cols-3 gap-2", wide && lean && "gap-2")}>
       {!lean && (
-      <FabulaCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer hover:border-sky-500/60 hover:no-underline")}>
+      <FabulaCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer flex-wrap hover:border-sky-500/60 hover:no-underline")}>
           <Feather className="size-3.5 shrink-0 text-sky-500" />
-          <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">Fabula</span>
-          <b className="tabular-nums">{info.fabulapoints ?? 0}</b>
+          <span className="flex-1 whitespace-nowrap text-left text-muted-foreground">Fabula</span>
+          <b className="ml-auto tabular-nums">{info.fabulapoints ?? 0}</b>
       </FabulaCard>
       )}
         <ExpCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer flex-wrap gap-y-1 hover:border-amber-500/60 hover:no-underline", ready && "border-amber-500/60 bg-amber-500/10")}>
           <Star className={cn("size-3.5 shrink-0", ready ? "fill-amber-400 text-amber-500" : "text-amber-500")} />
-          <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">EXP</span>
+          <span className="flex-1 whitespace-nowrap text-left text-muted-foreground">EXP</span>
           <b className="tabular-nums">
             {exp}
             <span className="font-normal text-muted-foreground">/10</span>
@@ -201,10 +201,11 @@ function ResourceStack({ info, level, wide = false, player, setPlayer, can, lean
           </span>
         </ExpCard>
       {!lean && (
-      <ZenitCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer hover:border-amber-500/60 hover:no-underline")}>
+      // Rótulo nunca corta ("Zênit…"): sem espaço, o número desce para a linha de baixo.
+      <ZenitCard player={player} setPlayer={setPlayer} can={can} className={cn(row, "cursor-pointer flex-wrap hover:border-amber-500/60 hover:no-underline")}>
         <Coins className="size-3.5 shrink-0 text-amber-500" />
-        <span className="min-w-0 flex-1 truncate text-left text-muted-foreground">Zênites</span>
-        <b className="tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b>
+        <span className="flex-1 whitespace-nowrap text-left text-muted-foreground">Zênites</span>
+        <b className="ml-auto tabular-nums">{(info.zenit ?? 0).toLocaleString("pt-BR")}</b>
       </ZenitCard>
       )}
     </div>
@@ -279,7 +280,7 @@ function CounterIconPicker({ value, onChange, Icon, color = "var(--brand)", own 
         </button>
       </PopoverTrigger>
       <PopoverContent className="tw w-auto p-2" align="start">
-        <p className="mb-1.5 px-0.5 text-[11px] font-semibold text-muted-foreground">Ícone do contador</p>
+        <p className="mb-1.5 px-0.5 text-[0.6875rem] font-semibold text-muted-foreground">Ícone do contador</p>
         <div className="grid grid-cols-5 gap-1">
           {own && (
             <button
@@ -348,9 +349,9 @@ export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.la
     .map(([type, v]) => ({
       key: `aff-${type}`,
       node: (
-        <span className="relative grid place-items-center [&_svg]:!size-3.5 [&_svg]:!text-[14px]">
+        <span className="relative grid place-items-center [&_svg]:!size-3.5 [&_svg]:!text-[0.875rem]">
           <TypeIcon type={type} />
-          <span className="absolute -bottom-2 -right-2.5 rounded-sm bg-background px-px text-[7px] font-black leading-none">{AFFINITY[v].label}</span>
+          <span className="absolute -bottom-2 -right-2.5 rounded-sm bg-background px-px text-[0.4375rem] font-black leading-none">{AFFINITY[v].label}</span>
         </span>
       ),
       label: `${AFFINITY[v].name} a ${typeLabel(type)}`,
@@ -402,7 +403,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
   ];
   return (
     <div className={inline ? "contents" : "mt-auto flex flex-col gap-1.5 pt-1"}>
-      {!inline && <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Status</span>}
+      {!inline && <span className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Status</span>}
       {items.length ? (
         <div className={cn("flex flex-wrap", inline ? "gap-1" : "gap-1.5")}>
           {items.map((it) => {
@@ -478,16 +479,16 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, ref, ...r
       )}
     >
       {badge && (
-        <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground">
+        <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-5 text-primary-foreground">
           {badge}
         </span>
       )}
-      <span className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
+      <span className="flex items-center gap-1 text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
         {Icon && <Icon className="size-3.5" />}
         {label}
       </span>
       <span className={cn("text-xl font-semibold tabular-nums leading-tight", tone)}>{value}</span>
-      {sub && <span className="text-[11px] text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-[0.6875rem] text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -704,7 +705,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
-                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-600/90 py-1 text-[11px] font-bold tracking-widest text-white"
+                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-rose-600/90 py-1 text-[0.6875rem] font-bold tracking-widest text-white"
               >
                 <TriangleAlert className="size-3.5" /> EM CRISE
               </motion.div>
@@ -726,7 +727,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} />}
                   {physicalParts(info).map((part) => (
-                    <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[11px] font-medium leading-4 text-muted-foreground">
+                    <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[0.6875rem] font-medium leading-4 text-muted-foreground">
                       {part}
                     </span>
                   ))}
@@ -758,7 +759,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
             {traits.map(([k, v]) => (
               <div key={k} className="min-w-0">
-                <dt className="text-[11px] font-medium text-muted-foreground">{k}</dt>
+                <dt className="text-[0.6875rem] font-medium text-muted-foreground">{k}</dt>
                 <dd className="break-words" title={v || ""}>
                   {v || <span className="text-muted-foreground/60">—</span>}
                 </dd>
@@ -883,7 +884,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               : "Nenhuma ativa"}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {/* Colunas pela largura (não fixas em 6): com o texto grande, os nomes não cortam. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2">
           {CONDITIONS.map((c) => {
             const Icon = CONDITION_ICON[c.key];
             const on = !!statuses[c.key];
@@ -920,14 +922,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                   >
                     {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
                   </motion.span>
-                  <span className="min-w-0 flex-1 font-medium">{c.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
                   {on && (
-                    <span className="relative hidden size-2 sm:flex">
+                    <span className="relative hidden size-2 shrink-0 sm:flex">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
                       <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
                     </span>
                   )}
-                  {immune && <span className="text-[10px] font-semibold uppercase">Imune</span>}
+                  {immune && <span className="text-[0.625rem] font-semibold uppercase">Imune</span>}
                 </ConditionButton>
               </Hint>
             );
@@ -997,7 +999,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                         <span className={cn("w-6 rounded text-center text-xs font-bold", a.tone)}>{a.label}</span>
                         <span className="flex flex-col leading-tight">
                           {a.name}
-                          <span className="text-[11px] text-muted-foreground">{a.effect}</span>
+                          <span className="text-[0.6875rem] text-muted-foreground">{a.effect}</span>
                         </span>
                       </DropdownMenuRadioItem>
                     ))}
@@ -1040,7 +1042,7 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
   };
   return (
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[11px] font-medium text-muted-foreground">Aumentos:</span>
+        <span className="mr-1 text-[0.6875rem] font-medium text-muted-foreground">Aumentos:</span>
         {BOOSTS.map((b) => {
           const n = boostSteps(statuses[b.key]);
           const tone =

@@ -77,7 +77,7 @@ export default function ClassHelp({ kind, player }) {
               {help.steps.map(([Icon, name, text]) => (
                 <li key={name} className="flex list-none items-start gap-2.5 text-sm">
                   <span className="grid size-7 shrink-0 place-items-center rounded-md border text-muted-foreground"><Icon className="size-3.5" /></span>
-                  <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug">{name}</b><span className="block text-[13px] leading-snug text-muted-foreground">{text}</span></span>
+                  <span className="min-w-0 flex-1"><b className="block font-semibold leading-snug">{name}</b><span className="block text-[0.8125rem] leading-snug text-muted-foreground">{text}</span></span>
                 </li>
               ))}
             </ul>
@@ -92,9 +92,9 @@ export default function ClassHelp({ kind, player }) {
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-baseline gap-x-2">
                           <b className="font-semibold leading-snug">{t(key)}</b>
-                          <span className={cn("text-[11px]", n ? "font-semibold text-primary" : "text-muted-foreground")}>{n ? `NP ${n}` : "não aprendido"}</span>
+                          <span className={cn("text-[0.6875rem]", n ? "font-semibold text-primary" : "text-muted-foreground")}>{n ? `NP ${n}` : "não aprendido"}</span>
                         </span>
-                        <span className="block text-[13px] leading-snug text-muted-foreground">{text(n)}</span>
+                        <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{text(n)}</span>
                       </span>
                     </li>
                   );

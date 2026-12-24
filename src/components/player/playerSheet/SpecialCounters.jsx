@@ -136,11 +136,12 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
           const color = counterColor(c.key);
           return (
           <div key={c.key} className="flex flex-col gap-2 rounded-xl border px-3 py-2" style={{ borderColor: `color-mix(in oklab, ${color} 35%, var(--border))` }}>
-          <div className="flex items-center gap-2">
+          {/* Sem espaço, os botões descem para a linha de baixo (à direita) em vez de sair do card. */}
+          <div className="flex flex-wrap items-center gap-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ color, background: `color-mix(in oklab, ${color} 14%, transparent)` }}>
               <CIcon className="size-5" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[min(8rem,100%)] flex-1">
               <div className="flex items-center gap-1">
                 <span className="break-words sm:truncate text-sm font-semibold">{c.name}</span>
                 {c.resource && (
@@ -164,7 +165,7 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
               </p>
             </div>
             {isEditMode ? (
-              <div className="flex items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-1">
                 <Button variant="outline" size="icon-sm" aria-label={`Diminuir ${c.name}`} onClick={() => setValue(c.key, c.current - 1, c.max)}>
                   <Minus />
                 </Button>

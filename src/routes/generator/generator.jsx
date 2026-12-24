@@ -38,7 +38,7 @@ const Choice = ({ title, items, value, onChange, sub }) => (
       render={(x) => (
         <>
           <span className="text-sm font-bold">{x.label}</span>
-          <span className="text-[11px] text-muted-foreground">{sub(x)}</span>
+          <span className="text-[0.6875rem] text-muted-foreground">{sub(x)}</span>
         </>
       )}
     />

@@ -320,7 +320,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
                     key={n.combatId || `${n.id}-${i}`}
                     title={`${n.data?.name || "NPC"}${dead ? " (derrotado)" : ""}`}
                     className={cn(
-                      "relative grid size-8 place-items-center overflow-hidden rounded-full border-2 border-card bg-muted text-[10px] font-bold",
+                      "relative grid size-8 place-items-center overflow-hidden rounded-full border-2 border-card bg-muted text-[0.625rem] font-bold",
                       dead && "grayscale opacity-60"
                     )}
                   >
@@ -333,7 +333,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
                 );
               })}
               {npcs.length > 6 && (
-                <span className="grid size-8 place-items-center rounded-full border-2 border-card bg-muted text-[10px] font-bold">+{npcs.length - 6}</span>
+                <span className="grid size-8 place-items-center rounded-full border-2 border-card bg-muted text-[0.625rem] font-bold">+{npcs.length - 6}</span>
               )}
             </div>
             <span className="text-xs text-muted-foreground">

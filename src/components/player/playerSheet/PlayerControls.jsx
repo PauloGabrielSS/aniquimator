@@ -180,12 +180,13 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
         )}
 
         <div className="grid gap-3 px-4 py-4 sm:grid-cols-2 sm:px-5">
-          <div className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
+          {/* Fabula e zênites quebram linha em vez de empurrar os botões para fora do card (320 px). */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border px-3 py-2.5">
             <FabulaCard player={player} setPlayer={setPlayer} can className="flex min-h-9 items-center gap-2 text-sm font-semibold">
               <Feather className="size-4 text-sky-500" /> Pontos de Fabula
               <Info className="size-3.5 text-muted-foreground" />
             </FabulaCard>
-            <div className="flex items-center gap-1">
+            <div className="ml-auto flex shrink-0 items-center gap-1">
               <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" disabled={!fabulaPoints(player)} onClick={() => askFabula(() => setPlayer((p) => spendFabula(p)))}>
                 <Minus />
               </Button>
@@ -208,13 +209,13 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
               Zênites <span className="font-normal tabular-nums text-muted-foreground">{(player.info.zenit || 0).toLocaleString("pt-BR")} z</span>
             </span>
             <form
-              className="flex items-center gap-1"
+              className="ml-auto flex flex-wrap items-center justify-end gap-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 changeZenit(1);
               }}
             >
-              <div className="flex h-9 w-36 sm:w-28 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
+              <div className="flex h-9 w-32 sm:w-28 overflow-hidden rounded-lg border bg-background transition-shadow focus-within:border-primary focus-within:ring-[3px] focus-within:ring-ring/25">
                 <input
                   value={zenit}
                   onChange={(e) => setZenit(e.target.value.replace(/\D/g, "").slice(0, 8))}

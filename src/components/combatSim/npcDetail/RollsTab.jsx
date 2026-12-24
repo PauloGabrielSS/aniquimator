@@ -26,12 +26,12 @@ export function RollResult({ roll, onClose, onHitPlayers }) {
       </div>
       {roll.damage != null && (
         <p className="m-0 text-right">
-          <span className="flex items-center justify-end gap-1 text-[11px] text-muted-foreground">Dano {roll.type && <TypeIcon type={roll.type} />}</span>
+          <span className="flex items-center justify-end gap-1 text-[0.6875rem] text-muted-foreground">Dano {roll.type && <TypeIcon type={roll.type} />}</span>
           <b className="text-xl tabular-nums">{roll.damage}</b>
         </p>
       )}
       <p className="m-0 text-right">
-        <span className="block text-[11px] text-muted-foreground">Total</span>
+        <span className="block text-[0.6875rem] text-muted-foreground">Total</span>
         <b className="text-2xl leading-none tabular-nums">{roll.total}</b>
       </p>
       <button type="button" aria-label="Fechar resultado" onClick={onClose} className="-mr-1 grid size-7 place-items-center self-start rounded-md text-muted-foreground hover:bg-muted"><X className="size-4" /></button>

@@ -17,13 +17,13 @@ export default function AttributeBar({ npc, pick, onTap, onClear, mod, onMod, on
           const n = pick.filter((x) => x === k).length;
           return (
             <button key={k} type="button" aria-pressed={n > 0} aria-label={`${short}, d${now}`} onClick={() => onTap(k)} className={cn("relative rounded-xl border bg-background/60 py-1 text-center outline-none transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring", n > 0 && "border-primary bg-primary/10")}>
-              <span className="block text-[11px] font-semibold text-muted-foreground">{short}</span>
+              <span className="block text-[0.6875rem] font-semibold text-muted-foreground">{short}</span>
               <span className={cn("text-base font-bold tabular-nums", now < base && "text-rose-700 dark:text-rose-400", now > base && "text-emerald-700 dark:text-emerald-400")}>
                 d{now}
-                {npcDieOver(npc, k) !== 0 && <sup className={cn("ml-px text-[10px]", npcDieOver(npc, k) > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title="Passos além do limite (d6 a d12)">{overText(npcDieOver(npc, k))}</sup>}
+                {npcDieOver(npc, k) !== 0 && <sup className={cn("ml-px text-[0.625rem]", npcDieOver(npc, k) > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title="Passos além do limite (d6 a d12)">{overText(npcDieOver(npc, k))}</sup>}
               </span>
-              {now !== base && <span className="ml-1 text-[11px] text-muted-foreground line-through">d{base}</span>}
-              {n === 2 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[10px] font-bold text-primary-foreground">×2</span>}
+              {now !== base && <span className="ml-1 text-[0.6875rem] text-muted-foreground line-through">d{base}</span>}
+              {n === 2 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[0.625rem] font-bold text-primary-foreground">×2</span>}
             </button>
           );
         })}

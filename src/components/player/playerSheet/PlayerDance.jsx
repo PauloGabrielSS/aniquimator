@@ -78,7 +78,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                     <DamageAura type="dance" color={danceColor(active)} />
                     <DanceBadge name={active.name} active />
                     <div className="min-w-52 flex-1">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/75">Em efeito · até o início do seu próximo turno</span>
+                      <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-foreground/75">Em efeito · até o início do seu próximo turno</span>
                       <div className="text-lg font-black leading-tight">{danceName(active, t)}</div>
                       <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                         {active.ally && <span className="flex items-center gap-1"><Users className="size-3" /> Também em {active.ally}</span>}

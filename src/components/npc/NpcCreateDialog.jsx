@@ -76,7 +76,7 @@ function Section({ n, title, hint, children }) {
   return (
     <section className="space-y-2.5">
       <div className="flex items-baseline gap-2">
-        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{n}</span>
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[0.6875rem] font-bold text-primary-foreground">{n}</span>
         <h3 className="text-sm font-semibold">{title}</h3>
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </div>
@@ -287,8 +287,8 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                   </Chip>
                 ))}
               </div>
-              <p className="text-[11px] font-medium text-foreground/80">{rankSummary(rank)}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[0.6875rem] font-medium text-foreground/80">{rankSummary(rank)}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">
                 Campeão (N): use o número de personagens jogadores que ele enfrenta. O companheiro do Andarilho é sempre de nível 5. Veículos ficam no editor.
               </p>
               {(
@@ -312,14 +312,14 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                 {PROFILES.map((p) => (
                   <Chip key={p.id} on={profile === p.id} onClick={() => chooseProfile(p.id)} className="text-left">
                     <span className="block">{p.name}</span>
-                    <span className="block text-[10px] font-normal tabular-nums opacity-80">{p.dice.map((d) => `d${d}`).join(" ")}</span>
+                    <span className="block text-[0.625rem] font-normal tabular-nums opacity-80">{p.dice.map((d) => `d${d}`).join(" ")}</span>
                   </Chip>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {ATTRS.map((a) => (
                   <div key={a.key} className="rounded-xl border p-2 text-center">
-                    <div className="text-[11px] font-semibold text-muted-foreground" title={a.name}>
+                    <div className="text-[0.6875rem] font-semibold text-muted-foreground" title={a.name}>
                       {a.short}
                     </div>
                     <div className="text-xl font-bold tabular-nums">d{dice[a.key]}</div>
@@ -331,7 +331,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                             type="button"
                             onClick={() => setDie(a.key, d)}
                             className={cn(
-                              "rounded px-1.5 text-[10px] font-semibold tabular-nums",
+                              "rounded px-1.5 text-[0.625rem] font-semibold tabular-nums",
                               dice[a.key] === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                             )}
                           >
@@ -343,7 +343,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">Ao trocar o dado de um atributo, ele troca de lugar com o atributo que tinha esse dado.</p>
+              <p className="text-[0.6875rem] text-muted-foreground">Ao trocar o dado de um atributo, ele troca de lugar com o atributo que tinha esse dado.</p>
             </Section>
           </div>
 
@@ -374,7 +374,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                 ["Habilid.", stats.skills, "text-primary"],
               ].map(([k, v, c]) => (
                 <div key={k} className="rounded-lg border px-2 py-1.5">
-                  <div className="text-[10px] font-semibold text-muted-foreground">{k}</div>
+                  <div className="text-[0.625rem] font-semibold text-muted-foreground">{k}</div>
                   <div className={cn("text-base font-bold tabular-nums", c)}>{v}</div>
                 </div>
               ))}
@@ -382,14 +382,14 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             {Object.keys(affinities).length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {Object.entries(affinities).map(([type, v]) => (
-                  <span key={type} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]" title={t(type)}>
+                  <span key={type} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem]" title={t(type)}>
                     <TypeIcon type={type} />
                     {v === "im" ? "Imune" : v === "rs" ? "Resiste" : v === "vu" ? "Vulnerável" : "Absorve"}
                   </span>
                 ))}
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[0.6875rem] text-muted-foreground">
               <Sparkles className="mr-1 inline size-3" />
               "Habilid." são os pontos de habilidade para gastar no editor (ataques especiais, magias, defesas extras…).
             </p>

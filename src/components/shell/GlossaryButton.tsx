@@ -37,7 +37,7 @@ export default function GlossaryButton({ open: openProp, onOpenChange, trigger =
               <div key={g.key} className="rounded-xl border bg-card px-3 py-2">
                 <dt className="text-sm font-semibold">{g.term}</dt>
                 <dd className="m-0 text-sm text-muted-foreground">{g.text}</dd>
-                <dd className="m-0 mt-1 text-[11px] text-muted-foreground/80">{sourceOf(g)}</dd>
+                <dd className="m-0 mt-1 text-[0.6875rem] text-muted-foreground/80">{sourceOf(g)}</dd>
               </div>
             ))}
             {!list.length && <p className="m-0 py-6 text-center text-sm text-muted-foreground">Nenhum termo com esse nome.</p>}

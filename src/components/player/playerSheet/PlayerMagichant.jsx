@@ -20,7 +20,7 @@ import AllyPicker, { applyToTargets, useGroupAllies } from "./AllyPicker";
 function Picks({ step, label, className, children }) {
   return (
     <div role="group" aria-label={label}>
-      <p className="m-0 mb-1.5 flex items-center gap-1.5 text-xs font-semibold"><span className="grid size-4.5 place-items-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">{step}</span> {label}</p>
+      <p className="m-0 mb-1.5 flex items-center gap-1.5 text-xs font-semibold"><span className="grid size-4.5 place-items-center rounded-full bg-primary/15 text-[0.625rem] font-bold text-primary">{step}</span> {label}</p>
       <div className={cn("grid gap-1.5", className)}>{children}</div>
     </div>
   );
@@ -38,7 +38,7 @@ function Pick({ on, onClick, color = "var(--primary)", icon, title, children }) 
       <span className="shrink-0 [&_svg]:size-5" style={{ color }}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-semibold leading-tight">{title}</span>
-        {children && <span className="block text-[11px] leading-tight text-muted-foreground">{children}</span>}
+        {children && <span className="block text-[0.6875rem] leading-tight text-muted-foreground">{children}</span>}
       </span>
     </button>
   );
@@ -105,7 +105,7 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
                 <ChantStaff tone={verse.tone} color={verse.color} volume={verse.volume} playing />
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="m-0 text-[11px] font-semibold text-foreground/75">Verso cantado{verse.cost ? ` · −${verse.cost} PM` : ""} · volume {t(`magichant_volume_${verse.volume}`).toLowerCase()}</p>
+                    <p className="m-0 text-[0.6875rem] font-semibold text-foreground/75">Verso cantado{verse.cost ? ` · −${verse.cost} PM` : ""} · volume {t(`magichant_volume_${verse.volume}`).toLowerCase()}</p>
                     <p className="m-0 text-lg font-bold leading-tight">{verse.title}</p>
                     <Md className="mt-0.5">{verse.text}</Md>
                   </div>
@@ -151,7 +151,7 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
                     <Music2 className="size-4" /> {lack ? `Faltam ${cost - mp} PM` : `Cantar verso · ${cost} PM`}
                   </LiquidButton>
                 )}
-                <p className="m-0 text-center text-[11px] text-muted-foreground">Um verso por turno, mesmo com várias ações.</p>
+                <p className="m-0 text-center text-[0.6875rem] text-muted-foreground">Um verso por turno, mesmo com várias ações.</p>
               </section>
             </div>
           </div>

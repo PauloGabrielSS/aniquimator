@@ -37,7 +37,7 @@ function Avatar({ type = "pc", img, name, className }) {
       {img && !bad ? (
         <img src={img} alt="" draggable={false} onError={() => setBad(true)} className="size-full rounded-full object-cover" />
       ) : (
-        <span className="grid size-full place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+        <span className="grid size-full place-items-center rounded-full bg-muted text-[0.625rem] font-bold text-muted-foreground">
           {(name || "?").trim().charAt(0).toUpperCase() || "?"}
         </span>
       )}
@@ -112,8 +112,8 @@ function PickList({ type, openKeys, onPick, list, loading }) {
               >
                 <Avatar type={type} img={imgOf(type, c)} name={c.name} className="size-6" />
                 <span className="min-w-0 flex-1 truncate">{c.name || "Sem nome"}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">{meta(c)}</span>
-                {open && <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground">aberta</span>}
+                <span className="shrink-0 text-[0.625rem] text-muted-foreground">{meta(c)}</span>
+                {open && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] text-muted-foreground">aberta</span>}
               </button>
             );
           })
@@ -185,7 +185,11 @@ export default function CharacterTabs({ activeKey }) {
   const MORE_W = 48;
   // Celular apertado: o "+" vai para dentro da lista do "+N".
   const merged = !wide && tabs.length > 1 && width > 0 && width < 152;
-  const ADD_W = merged ? -GAP : 36; // botão "+" de abrir outra aba
+  // Faixa minúscula (celular de 320 px) com uma aba só: o "+" sai para não cobrir o "×" da aba;
+  // abrir outra continua pelo menu e pelas páginas.
+  const tinyAlone = !wide && tabs.length === 1 && width > 0 && width < TAB_W + 8 + 36 + GAP * 2;
+  const hideAdd = merged || tinyAlone;
+  const ADD_W = hideAdd ? -GAP : 36; // botão "+" de abrir outra aba
   const fit = (w) => Math.max(1, Math.floor((w + GAP) / (TAB_W + GAP)));
   // No celular só a aba ativa tem o "×" (24 px) e ganha 8 px para caber: as outras ficam
   // inteiras como link (52 px de toque, em vez de 10 px espremidos ao lado do ×).
@@ -357,7 +361,7 @@ export default function CharacterTabs({ activeKey }) {
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="tw z-[1200] w-72 p-1">
-            <p className="m-0 px-2 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Abas abertas · {wide ? "arraste" : "segure e arraste"} para mudar a ordem</p>
+            <p className="m-0 px-2 pb-1 pt-1.5 text-[0.6875rem] font-medium text-muted-foreground">Abas abertas · {wide ? "arraste" : "segure e arraste"} para mudar a ordem</p>
             <div className="max-h-80 overflow-y-auto overflow-x-hidden">
               <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[rubberbandListY]} onDragStart={startDrag} onDragEnd={(e) => endDrag(all, e)} onDragCancel={() => endDrag(all)}>
                 <SortableContext items={all} strategy={verticalListSortingStrategy}>
@@ -367,7 +371,7 @@ export default function CharacterTabs({ activeKey }) {
                         <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground/60" />
                         <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
                         <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                        <span className="shrink-0 text-[10px] font-normal text-muted-foreground">{KIND[t.type]?.one}</span>
+                        <span className="shrink-0 text-[0.625rem] font-normal text-muted-foreground">{KIND[t.type]?.one}</span>
                       </Link>
                       <button type="button" aria-label={`Fechar ${t.name}`} onClick={() => close(t.key)} className="mr-1 grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground">
                         <X className="size-3.5" />
@@ -391,8 +395,9 @@ export default function CharacterTabs({ activeKey }) {
             type="button"
             aria-label="Abrir outra aba"
             title="Abrir personagem, NPC, combate ou mesa"
-            tabIndex={merged ? -1 : undefined}
-            className={cn("grid h-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", merged ? "pointer-events-none -ml-1 w-0 overflow-hidden opacity-0" : "w-8")}
+            tabIndex={hideAdd ? -1 : undefined}
+            aria-hidden={tinyAlone || undefined}
+            className={cn("grid h-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", hideAdd ? "pointer-events-none -ml-1 w-0 overflow-hidden opacity-0" : "w-8")}
           >
             <Plus className="size-4" />
           </button>
@@ -407,7 +412,7 @@ export default function CharacterTabs({ activeKey }) {
                 aria-selected={addType === id}
                 onClick={() => setAddType(id)}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors",
+                  "flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[0.6875rem] font-medium transition-colors",
                   addType === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 )}
               >

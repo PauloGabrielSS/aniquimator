@@ -24,7 +24,7 @@ function Block({ icon: Icon, title, badge, children }) {
           <Icon className="size-4" />
         </span>
         <h4 className="text-sm font-bold uppercase tracking-wide">{title}</h4>
-        {badge && <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{badge}</span>}
+        {badge && <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{badge}</span>}
       </div>
       {children}
     </div>
@@ -193,7 +193,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                               type="button"
                               onClick={() => setCannonType(k)}
                               aria-pressed={on}
-                              className={cn("flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium [&_svg]:size-3", on ? "font-bold" : "text-muted-foreground hover:text-foreground")}
+                              className={cn("flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-medium [&_svg]:size-3", on ? "font-bold" : "text-muted-foreground hover:text-foreground")}
                               style={on ? { borderColor: dt.color, background: dt.color + "22", color: `color-mix(in oklab, ${dt.color} 55%, var(--foreground))` } : undefined}
                             >
                               <TypeIcon type={k} /> {dt.label}
@@ -204,11 +204,11 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                       <label className="flex items-center gap-1.5 text-xs">
                         <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={equip} onChange={(e) => setEquip(e.target.checked)} /> Equipar ao criar
                       </label>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[0.6875rem] text-muted-foreground">
                         Criar usa a ação Inventário; em conflito, equipar pede a ação Equipamento.
                       </p>
                       {hasCannon && (
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-[0.6875rem] text-muted-foreground">
                           Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
                         </span>
                       )}

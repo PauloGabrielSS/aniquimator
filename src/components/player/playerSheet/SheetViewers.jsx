@@ -30,12 +30,12 @@ export default function SheetViewers({ viewers, groups = [] }) {
           type="button"
           title={`Vendo agora: ${names}`}
           aria-label={`Vendo esta ficha agora: ${names}`}
-          className="tw flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-card py-0.5 pl-2 pr-1 text-[11px] font-semibold text-foreground shadow-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          className="tw flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-card py-0.5 pl-2 pr-1 text-[0.6875rem] font-semibold text-foreground shadow-md outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Icon className={cn("size-3.5", Icon === Pencil ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")} aria-hidden />
           <span className="flex -space-x-1.5">
             {people.slice(0, 4).map((p) => (
-              <Face key={p.uid} person={p} className="size-5 text-[8px] ring-2 ring-card" />
+              <Face key={p.uid} person={p} className="size-5 text-[0.5rem] ring-2 ring-card" />
             ))}
           </span>
           {people.length > 4 && <span className="pr-1">+{people.length - 4}</span>}
@@ -49,7 +49,7 @@ export default function SheetViewers({ viewers, groups = [] }) {
               <Face person={p} className="size-8 text-xs" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{p.name}</span>
-                <span className="block text-[11px] text-muted-foreground">{role(p)}</span>
+                <span className="block text-[0.6875rem] text-muted-foreground">{role(p)}</span>
               </span>
               <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
             </li>

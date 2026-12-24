@@ -597,7 +597,7 @@ export default function PlayerEdit() {
                   <Icon className="mt-0.5" />
                   <span className="min-w-0">
                     <span className="block">{MOMENTS[kind]}</span>
-                    <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>
+                    <span className="block text-[0.6875rem] leading-snug text-muted-foreground">{hint}</span>
                   </span>
                 </DropdownMenuItem>
               ))}

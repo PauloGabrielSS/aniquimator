@@ -96,7 +96,7 @@ function ModeSwitch() {
           aria-pressed={mode === id}
           title={hint}
           className={cn(
-            "relative flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors",
+            "relative flex flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[0.6875rem] font-medium transition-colors",
             mode === id ? "text-foreground" : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -272,11 +272,11 @@ export function StyleList({ value, onPick, className }: { value: string | null; 
                 </span>}
               </span>
               <span className="block w-full px-1.5 py-1.5">
-                <span className="flex items-center justify-between text-[11px] font-semibold">
+                <span className="flex items-center justify-between text-[0.6875rem] font-semibold">
                   {o.name}
                   {on && <Check className="size-3 shrink-0 text-primary" />}
                 </span>
-                <span className="block text-[10px] text-muted-foreground">{o.hint}</span>
+                <span className="block text-[0.625rem] text-muted-foreground">{o.hint}</span>
               </span>
             </button>
           );
@@ -391,8 +391,8 @@ export function CustomColorEditor({ value, onChange, preview, hint = "Todo o res
           />
         ))}
       </div>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
-      {warn && <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">{warn}</p>}
+      <p className="text-[0.6875rem] text-muted-foreground">{hint}</p>
+      {warn && <p className="text-[0.6875rem] font-medium text-amber-700 dark:text-amber-400">{warn}</p>}
     </div>
   );
 }
@@ -425,7 +425,7 @@ function AdvancedAppearance() {
         <div className="space-y-2 border-t p-3">
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-medium">Cor do fundo</span>
-            <span className="text-[11px] text-muted-foreground">modo {which === "dark" ? "escuro" : "claro"}</span>
+            <span className="text-[0.6875rem] text-muted-foreground">modo {which === "dark" ? "escuro" : "claro"}</span>
           </div>
           <BackgroundPicker key={which} dark={isDarkMode} value={value || (which === "dark" ? "#14161c" : "#f5f1e8")} onChange={setLive} />
           <div className="flex items-center gap-2">
@@ -460,7 +460,7 @@ function AdvancedAppearance() {
               />
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[0.6875rem] text-muted-foreground">
             Só aparecem cores em que o texto continua legível; um código fora disso vira a cor mais próxima. O claro e o escuro guardam cores separadas: troque o modo acima para escolher a do outro.
           </p>
         </div>
@@ -552,7 +552,7 @@ export function SoundSwitch() {
         <label className="mt-3 flex items-center justify-between gap-3 border-t pt-3">
           <span>
             <span className="block text-xs font-medium">Sons da interface</span>
-            <span className="block text-[11px] text-muted-foreground">Ao trocar de seção, nos avisos e nos erros.</span>
+            <span className="block text-[0.6875rem] text-muted-foreground">Ao trocar de seção, nos avisos e nos erros.</span>
           </span>
           <Switch
             checked={uiOn}
@@ -682,7 +682,7 @@ function SiteStyle() {
                       <span className="block truncate text-xs font-semibold" style={title ? { fontFamily: title } : undefined}>
                         {p.name}
                       </span>
-                      <span className="block truncate text-[10px] text-muted-foreground">{p.hint}</span>
+                      <span className="block truncate text-[0.625rem] text-muted-foreground">{p.hint}</span>
                     </span>
                   </button>
                 );
@@ -717,7 +717,7 @@ function SiteStyle() {
           </div>
           <div className="space-y-1.5 border-t pt-3">
             <span className="text-xs font-medium text-muted-foreground">Compartilhar</span>
-            <p className="m-0 text-[11px] text-muted-foreground">O código leva cor, fundo, fontes, cantos, espaçamento e cards. O modo claro/escuro fica de cada um.</p>
+            <p className="m-0 text-[0.6875rem] text-muted-foreground">O código leva cor, fundo, fontes, cantos, espaçamento e cards. O modo claro/escuro fica de cada um.</p>
             <div className="flex gap-1.5">
               <Button size="sm" variant="outline" onClick={share}>
                 <Copy /> Copiar o meu

@@ -92,7 +92,7 @@ export default function AllyPicker({ allies, selected, onChange, label = "Aplica
               a.self && !on && "border-dashed"
             )}
           >
-            {a.img ? <img src={a.img} alt="" className="size-5 rounded-full object-cover" /> : <span className="grid size-5 place-items-center rounded-full bg-muted text-[9px] font-bold">{a.name.slice(0, 1)}</span>}
+            {a.img ? <img src={a.img} alt="" className="size-5 rounded-full object-cover" /> : <span className="grid size-5 place-items-center rounded-full bg-muted text-[0.5625rem] font-bold">{a.name.slice(0, 1)}</span>}
             {a.name}
           </button>
         );

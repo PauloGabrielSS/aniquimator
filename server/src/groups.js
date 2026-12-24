@@ -362,7 +362,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
             .map((c) => ({
               id: c.id,
               uid: c.owner_uid,
-              name: c.name || "Sem nome",
+              name: String(c.name || "Sem nome").slice(0, 80),
               lvl: Number(c.lvl) || undefined,
               info: {
                 imgurl: c.img_hash ? imgPath("char", c.id, c.img_hash) : c.img && c.img.length < 2000 ? c.img : undefined,

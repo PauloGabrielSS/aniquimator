@@ -70,13 +70,13 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
               <Skull className="size-8" />
             </span>
           )}
-          <span className="absolute bottom-1 left-1 rounded-md bg-background/85 px-1.5 text-[11px] font-bold tabular-nums backdrop-blur">
+          <span className="absolute bottom-1 left-1 rounded-md bg-background/85 px-1.5 text-[0.6875rem] font-bold tabular-nums backdrop-blur">
             Nv {npc.lvl ?? 5}
           </span>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-1.5">
-            <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-tight">{npc.name || "Sem nome"}</h3>
+            <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold leading-tight">{npc.name || "Sem nome"}</h3>
             {npc.published && <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-label="Publicado" />}
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -84,12 +84,12 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {folder && (
-              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md border px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md border px-1.5 py-px text-[0.625rem] font-medium text-muted-foreground">
                 <Folder className="size-3 shrink-0" /> {folder}
               </span>
             )}
             {champion && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-semibold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> {npc.villain ? t(`${npc.villain}_villain`) : "Campeão"}
               </span>
             )}
@@ -97,7 +97,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
               .filter((tg) => tg?.name)
               .slice(0, 3)
               .map((tg) => (
-                <span key={tg.name} className="rounded-md bg-muted px-1.5 py-px text-[10px] font-medium uppercase text-muted-foreground">
+                <span key={tg.name} className="rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-medium uppercase text-muted-foreground">
                   {tg.name}
                 </span>
               ))}
@@ -116,7 +116,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
           ["DEF M", stats.mdef, ""],
         ].map(([k, v, c]) => (
           <div key={k} className="bg-card px-1 py-1.5">
-            <div className="text-[9px] font-semibold tracking-wide text-muted-foreground">{k}</div>
+            <div className="text-[0.5625rem] font-semibold tracking-wide text-muted-foreground">{k}</div>
             <div className={cn("text-sm font-bold tabular-nums", c)}>{v}</div>
           </div>
         ))}
@@ -125,17 +125,17 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           {affs.length ? (
             affs.slice(0, 7).map(([type, v]) => (
-              <span key={type} className={cn("inline-flex items-center gap-0.5 text-[10px] font-semibold", AFF[v][1])} title={`${AFF[v][0]}: ${t(type)}`}>
+              <span key={type} className={cn("inline-flex items-center gap-0.5 text-[0.625rem] font-semibold", AFF[v][1])} title={`${AFF[v][0]}: ${t(type)}`}>
                 <TypeIcon type={type} />
                 {v.toUpperCase()}
               </span>
             ))
           ) : (
-            <span className="text-[11px] text-muted-foreground">Sem afinidades</span>
+            <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades</span>
           )}
         </span>
         <span
-          className={cn("shrink-0 text-[11px] tabular-nums", over ? "font-semibold text-rose-700 dark:text-rose-400" : "text-muted-foreground")}
+          className={cn("shrink-0 text-[0.6875rem] tabular-nums", over ? "font-semibold text-rose-700 dark:text-rose-400" : "text-muted-foreground")}
           title="Pontos de habilidade usados / disponíveis"
         >
           ★ {stats.used}/{stats.avail}

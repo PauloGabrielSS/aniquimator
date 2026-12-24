@@ -441,7 +441,7 @@ export default function CombatLog({ logs = [], open, onToggle, clearLogs, readOn
         <ol ref={box} className="m-0 max-h-56 min-h-20 resize-y divide-y overflow-y-auto border-t p-0">
           {list.map((l, i) => (
             <li key={`${l.timestamp}-${i}`} className="group flex items-start gap-2 px-3 py-2 text-sm">
-              <time className="w-11 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted-foreground" title={format(l.timestamp, "dd/MM/yyyy HH:mm:ss")}>{format(l.timestamp, isToday(l.timestamp) ? "HH:mm" : "dd/MM")}</time>
+              <time className="w-11 shrink-0 pt-0.5 text-[0.6875rem] tabular-nums text-muted-foreground" title={format(l.timestamp, "dd/MM/yyyy HH:mm:ss")}>{format(l.timestamp, isToday(l.timestamp) ? "HH:mm" : "dd/MM")}</time>
               <p className="m-0 min-w-0 flex-1 break-words leading-snug">{replaceTagsWithComponents(...args(l)).map((part, k) => <span key={k}>{part}</span>)}</p>
               <button type="button" aria-label="Copiar esta linha" onClick={() => copy(getPlainTextLog(...args(l)))} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"><Copy className="size-3.5" /></button>
             </li>

@@ -72,7 +72,7 @@ export default function NotificationBell() {
             <Bell className="size-[18px]" />
           </motion.span>
           {unread.length > 0 && (
-            <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-4 text-primary-foreground">
+            <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">
               {unread.length > 9 ? "9+" : unread.length}
             </span>
           )}
@@ -106,7 +106,7 @@ export default function NotificationBell() {
                   {peer ? (
                     <Avatar className="size-8 shrink-0">
                       {peer.picture && <AvatarImage src={peer.picture} alt="" />}
-                      <AvatarFallback className="text-[11px] font-semibold">{initials(peer.name)}</AvatarFallback>
+                      <AvatarFallback className="text-[0.6875rem] font-semibold">{initials(peer.name)}</AvatarFallback>
                     </Avatar>
                   ) : (
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
@@ -118,13 +118,13 @@ export default function NotificationBell() {
                       <span className={cn("truncate text-sm", fresh ? "font-semibold" : "font-medium")}>
                         {peer ? peer.name : `Mesa · ${g.name}`}
                       </span>
-                      <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{ago(t.lastAt)}</span>
+                      <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground">{ago(t.lastAt)}</span>
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {t.lastFrom === user.uid ? "Você: " : !t.peer ? `${author?.name?.split(" ")[0] || "Alguém"}: ` : ""}
                       {t.lastText}
                     </span>
-                    {peer && <span className="block truncate text-[11px] text-muted-foreground/80">{g.name}</span>}
+                    {peer && <span className="block truncate text-[0.6875rem] text-muted-foreground/80">{g.name}</span>}
                   </span>
                   {fresh && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}
                 </button>

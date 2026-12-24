@@ -62,7 +62,7 @@ function MemberAvatar({ m, className }: { m?: Member; className?: string }) {
   return (
     <Avatar className={cn("size-8", className)}>
       {m?.picture && <AvatarImage src={m.picture} alt="" />}
-      <AvatarFallback className="text-[11px] font-semibold">{initials(m?.name)}</AvatarFallback>
+      <AvatarFallback className="text-[0.6875rem] font-semibold">{initials(m?.name)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -158,7 +158,7 @@ export default function GroupChat({
               </span>
             }
           />}
-          {others.length > 0 && <div className="px-2.5 pb-1 pt-3 text-[11px] font-semibold text-muted-foreground">PARTICULAR</div>}
+          {others.length > 0 && <div className="px-2.5 pb-1 pt-3 text-[0.6875rem] font-semibold text-muted-foreground">PARTICULAR</div>}
           {others.map((m) => (
             <ThreadButton
               key={m.uid}
@@ -390,7 +390,7 @@ export function Conversation({
               return (
                 <React.Fragment key={m.id}>
                   {newDay && (
-                    <div className="py-2 text-center text-[11px] font-medium text-muted-foreground">{dayOf(m.at)}</div>
+                    <div className="py-2 text-center text-[0.6875rem] font-medium text-muted-foreground">{dayOf(m.at)}</div>
                   )}
                   <div className={cn("group flex items-end gap-2", mine && "flex-row-reverse", !grouped && "pt-2")}>
                     {!mine && !peer ? (
@@ -398,7 +398,7 @@ export function Conversation({
                     ) : null}
                     <div className={cn("flex max-w-[78%] flex-col", mine ? "items-end" : "items-start")}>
                       {!mine && !peer && !grouped && (
-                        <span className="mb-0.5 px-1 text-[11px] font-medium text-muted-foreground">
+                        <span className="mb-0.5 px-1 text-[0.6875rem] font-medium text-muted-foreground">
                           {author?.name || "Ex-membro"}
                           {m.from === group.ownerUid && " · mestre"}
                         </span>
@@ -413,7 +413,7 @@ export function Conversation({
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1 pb-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <span className="text-[10px] tabular-nums text-muted-foreground">{timeOf(m.at)}</span>
+                      <span className="text-[0.625rem] tabular-nums text-muted-foreground">{timeOf(m.at)}</span>
                       {canDelete && (
                         <button
                           type="button"

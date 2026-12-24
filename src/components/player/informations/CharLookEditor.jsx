@@ -56,7 +56,7 @@ export default function CharLookEditor({ player, setPlayer }) {
             <div>
               <p className="mb-1 text-xs font-medium text-muted-foreground">Emblema</p>
               <div className="flex flex-wrap gap-1">
-                <button type="button" onClick={() => setFrame({ emblem: undefined })} aria-pressed={!frame.emblem} className={cn("grid size-8 place-items-center rounded-md border text-[10px]", !frame.emblem && "border-primary bg-primary/10")}>
+                <button type="button" onClick={() => setFrame({ emblem: undefined })} aria-pressed={!frame.emblem} className={cn("grid size-8 place-items-center rounded-md border text-[0.625rem]", !frame.emblem && "border-primary bg-primary/10")}>
                   —
                 </button>
                 {EMBLEMS.map(([k, label, I]) => (

@@ -90,7 +90,7 @@ export default function NpcDrag({ onDrop, children }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm font-semibold">{npc.name || "Sem nome"}</b>
-                  <span className="block truncate text-[11px] text-muted-foreground">{spot ? (spot.at == null ? "Solte para entrar na luta" : `Solte para entrar na posição ${spot.at + 1}`) : "Leve até a ordem do combate"}</span>
+                  <span className="block truncate text-[0.6875rem] text-muted-foreground">{spot ? (spot.at == null ? "Solte para entrar na luta" : `Solte para entrar na posição ${spot.at + 1}`) : "Leve até a ordem do combate"}</span>
                 </span>
                 {spot && <Plus className="mr-1 size-4 shrink-0 text-primary" />}
               </div>

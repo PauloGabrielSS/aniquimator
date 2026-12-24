@@ -25,7 +25,7 @@ export function SymbolDescription({ sym, className }) {
 export function SymbolTitle({ meta, size = "text-lg" }) {
   return (
     <div className="flex max-w-full flex-col items-center text-center leading-tight">
-      <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{meta.prefix}</span>
+      <span className="text-[0.625rem] uppercase tracking-[0.2em] text-muted-foreground">{meta.prefix}</span>
       <span className={cn("aq-sigil-title max-w-full break-words tracking-[0.03em]", size)} style={{ "--sigil": meta.color }}>
         {meta.title}
       </span>
@@ -86,7 +86,7 @@ function SymbolTile({ sym, onChange, onRemove }) {
         </>
       )}
       {meta.options && (
-        <span className="text-center text-[11px] text-muted-foreground">
+        <span className="text-center text-[0.6875rem] text-muted-foreground">
           Escolha ao criar: {meta.options.join(" · ")}
           {meta.modes ? ` (${meta.modes.map((m) => m.label.toLowerCase()).join(" ou ")})` : ""}
         </span>
@@ -201,9 +201,9 @@ export default function SpellSymbolistSymbolsModal({ open, onClose, onSave, symb
                 >
                   <SymbolSigil meta={m} size={96} />
                   <SymbolTitle meta={m} size="text-sm" />
-                  <SymbolDescription sym={{ name: k }} className="text-[11px]" />
-                  {m.options && <span className="text-[10px] text-muted-foreground">{m.options.join(" · ")}</span>}
-                  <span className="mt-auto pt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <SymbolDescription sym={{ name: k }} className="text-[0.6875rem]" />
+                  {m.options && <span className="text-[0.625rem] text-muted-foreground">{m.options.join(" · ")}</span>}
+                  <span className="mt-auto pt-1 flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
                     {has ? <><Check className="size-3" /> Aprendido</> : <><Plus className="size-3" /> Adicionar</>}
                   </span>
                 </button>

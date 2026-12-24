@@ -48,7 +48,7 @@ function PickItem({ npc: n, onPick }) {
             <span className="truncate text-sm font-semibold">{n.name || "Sem nome"}</span>
             {String(n.rank || "").startsWith("champion") && <Crown className="size-3 shrink-0 text-amber-500" />}
           </span>
-          <span className="block truncate text-[11px] text-muted-foreground">
+          <span className="block truncate text-[0.6875rem] text-muted-foreground">
             Nv {n.lvl} · {t(n.species || "")} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
           </span>
         </span>
@@ -82,7 +82,7 @@ function NpcPickList({ npcList, onPick, loading }) {
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, pasta, espécie, tag…" className="pl-8" />
       </div>
-      <div className="flex items-center gap-1 text-[11px]">
+      <div className="flex items-center gap-1 text-[0.6875rem]">
         <span className="text-muted-foreground">Ordenar:</span>
         {[
           ["name", "Nome"],
@@ -151,7 +151,7 @@ export default function NpcSelector({ isMobile, npcList = [], handleSelectNPC, n
         <Button variant="ghost" size="icon-sm" onClick={() => setOpen(true)} aria-label="Mostrar NPCs">
           <ChevronRight />
         </Button>
-        <span className="text-[11px] font-semibold text-muted-foreground [writing-mode:vertical-rl]">NPCs</span>
+        <span className="text-[0.6875rem] font-semibold text-muted-foreground [writing-mode:vertical-rl]">NPCs</span>
       </div>
     );
   }
@@ -165,7 +165,7 @@ export default function NpcSelector({ isMobile, npcList = [], handleSelectNPC, n
           <ChevronLeft />
         </Button>
       </div>
-      <p className="-mt-1 text-[11px] text-muted-foreground">Clique num NPC ou arraste para a luta (pode repetir).</p>
+      <p className="-mt-1 text-[0.6875rem] text-muted-foreground">Clique num NPC ou arraste para a luta (pode repetir).</p>
       <NpcPickList npcList={npcList} loading={loading} onPick={(id) => handleSelectNPC(id)} />
     </aside>
   );

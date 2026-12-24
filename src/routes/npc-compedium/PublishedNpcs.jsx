@@ -139,8 +139,8 @@ export default function PublishedNpcs({ user }) {
             return (
               <button key={k || "all"} type="button" aria-pressed={on} onClick={() => setSpecies(k)} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl border border-transparent px-0.5 py-1.5 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", on && "border-primary/50 bg-primary/10", !n && !on && "opacity-45")}>
                 <img src={img} alt="" className="size-11 rounded-full bg-white object-cover sm:size-14" />
-                <span className={cn("max-w-full truncate text-[11px] sm:text-xs", on ? "font-semibold" : "text-muted-foreground")}>{k ? t(k) : "Todas"}</span>
-                <span className="text-[10px] tabular-nums text-muted-foreground">{n}</span>
+                <span className={cn("max-w-full truncate text-[0.6875rem] sm:text-xs", on ? "font-semibold" : "text-muted-foreground")}>{k ? t(k) : "Todas"}</span>
+                <span className="text-[0.625rem] tabular-nums text-muted-foreground">{n}</span>
               </button>
             );
           })}
@@ -186,7 +186,7 @@ export default function PublishedNpcs({ user }) {
                   />
                 }
               />
-              <p className="m-0 truncate px-2 text-[11px] text-muted-foreground">{npc.uid === user.uid ? "Publicado por você" : npc.createdBy ? `Criado por ${npc.createdBy}` : "Autor não informado"}</p>
+              <p className="m-0 truncate px-2 text-[0.6875rem] text-muted-foreground">{npc.uid === user.uid ? "Publicado por você" : npc.createdBy ? `Criado por ${npc.createdBy}` : "Autor não informado"}</p>
             </li>
           ))}
         </ul>

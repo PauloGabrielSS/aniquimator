@@ -69,7 +69,7 @@ export default function EditPublish({
           <h3 className="text-sm font-semibold leading-tight">Compêndio de NPCs</h3>
           <p className="text-xs text-muted-foreground">{npc.published ? "Publicado para a comunidade." : "Compartilhe seu NPC pronto com todos."}</p>
         </div>
-        {npc.published && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">Publicado</span>}
+        {npc.published && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.625rem] font-bold uppercase text-emerald-800 dark:text-emerald-300">Publicado</span>}
         {!open && !npc.published && <span className="text-xs tabular-nums text-muted-foreground">{reqs.length - missing.length}/{reqs.length}</span>}
         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>

@@ -126,7 +126,7 @@ function ChatWindow({
           {other ? (
             <Avatar className="size-7">
               {other.picture && <AvatarImage src={other.picture} alt="" />}
-              <AvatarFallback className="text-[10px] font-semibold">{initials(other.name)}</AvatarFallback>
+              <AvatarFallback className="text-[0.625rem] font-semibold">{initials(other.name)}</AvatarFallback>
             </Avatar>
           ) : (
             <span className="grid size-7 place-items-center rounded-full bg-primary/10 text-primary">
@@ -139,12 +139,12 @@ function ChatWindow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-tight">{title}</span>
-          <span className="block truncate text-[11px] leading-tight text-muted-foreground">
+          <span className="block truncate text-[0.6875rem] leading-tight text-muted-foreground">
             {other ? `${(STATUS_LABEL as any)[status || "offline"]} · ${group.name}` : "Todos da mesa"}
           </span>
         </span>
         {unread > 0 && win.min && (
-          <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">
+          <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] font-bold leading-5 text-primary-foreground">
             {unread}
           </span>
         )}

@@ -117,10 +117,10 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }
                   {[{ key: "", label: "Nenhum" }, ...DAMAGE_TYPES].map((d) => {
                     const a = npc.affinities?.[d.key];
                     return (
-                      <button key={d.key || "none"} type="button" role="radio" aria-checked={f.type === d.key} onClick={() => set({ type: d.key })} className={cn("relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 text-[11px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", f.type === d.key ? "border-primary bg-primary/10" : "hover:bg-muted")}>
+                      <button key={d.key || "none"} type="button" role="radio" aria-checked={f.type === d.key} onClick={() => set({ type: d.key })} className={cn("relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 text-[0.6875rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", f.type === d.key ? "border-primary bg-primary/10" : "hover:bg-muted")}>
                         {d.key ? <TypeIcon type={d.key} /> : <span className="text-base leading-5 text-muted-foreground">—</span>}
                         {d.label}
-                        {a && <span className={cn("absolute -right-1 -top-1 rounded px-1 text-[9px] font-bold", AFF_CLS[a])}>{AFF[a]}</span>}
+                        {a && <span className={cn("absolute -right-1 -top-1 rounded px-1 text-[0.5625rem] font-bold", AFF_CLS[a])}>{AFF[a]}</span>}
                       </button>
                     );
                   })}

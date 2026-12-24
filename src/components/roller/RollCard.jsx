@@ -70,7 +70,7 @@ export default function RollCard({ roll, index, mine, big, now, onReroll, onRemo
           {r.values.map((v, i) => {
             const size = Number(roll.dice[i].slice(1));
             const face = <Die skin={roll.skin} size={size} value={spinning ? faces[i] : v} tone={tone || (!spinning && r.test && v === r.high ? "high" : null)} className={big ? "size-16 text-2xl" : "size-11 text-base"} />;
-            const under = <span className="block text-center text-[10px] font-semibold text-muted-foreground">{roll.attrs?.[i] ? `${roll.attrs[i]} ` : ""}{roll.dice[i]}</span>;
+            const under = <span className="block text-center text-[0.625rem] font-semibold text-muted-foreground">{roll.attrs?.[i] ? `${roll.attrs[i]} ` : ""}{roll.dice[i]}</span>;
             return mine ? (
               <button key={i} type="button" aria-pressed={pick.includes(i)} title="Escolher para rolar de novo" aria-label={`${roll.dice[i]}: ${v}. Escolher para rolar de novo`} onClick={() => toggle(i)} className={cn("rounded-xl p-0.5 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", pick.includes(i) && "bg-amber-500/20 ring-2 ring-amber-500")}>
                 {face}{under}
@@ -79,9 +79,9 @@ export default function RollCard({ roll, index, mine, big, now, onReroll, onRemo
           })}
         </div>
         <div className={cn("ml-auto flex items-center gap-3 text-right transition-opacity", spinning && "opacity-0")} aria-hidden={spinning}>
-          {r.test && <p className="m-0"><span className="block text-[11px] text-muted-foreground">RA</span><b className={cn("tabular-nums", big ? "text-2xl" : "text-lg")}>{r.high}</b></p>}
+          {r.test && <p className="m-0"><span className="block text-[0.6875rem] text-muted-foreground">RA</span><b className={cn("tabular-nums", big ? "text-2xl" : "text-lg")}>{r.high}</b></p>}
           <p className="m-0" role={big ? "status" : undefined}>
-            <span className="block text-[11px] tabular-nums text-muted-foreground">{r.values.length <= 6 ? r.values.join(" + ") : `${r.values.length} dados`}{r.mod ? signed(r.mod) : ""}</span>
+            <span className="block text-[0.6875rem] tabular-nums text-muted-foreground">{r.values.length <= 6 ? r.values.join(" + ") : `${r.values.length} dados`}{r.mod ? signed(r.mod) : ""}</span>
             <b className={cn("leading-none tabular-nums", big ? "text-4xl" : "text-2xl")}>{r.total}</b>
           </p>
         </div>

@@ -392,7 +392,7 @@ export default function PlayerClassCard({
           </span>
           <div className="min-w-0 flex-1">
             {book && (
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{(t(book) || book).trim()}</p>
+              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{(t(book) || book).trim()}</p>
             )}
             <div className="flex flex-wrap items-center gap-x-1.5">
               <h3 className="min-w-0 break-words text-xl font-bold leading-tight tracking-tight sm:text-[1.7rem]">{t(classItem.name)}</h3>
@@ -407,7 +407,7 @@ export default function PlayerClassCard({
                 </button>
               )}
               {mastered && (
-                <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">Dominada</span>
+                <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-800 dark:text-amber-300">Dominada</span>
               )}
             </div>
             <div className="mt-2 flex max-w-xs gap-0.5" role="img" aria-label={`Nível ${lvl} de 10`}>
@@ -532,7 +532,7 @@ export default function PlayerClassCard({
               Habilidades
               <span
                 className={cn(
-                  "rounded-md px-1.5 py-px text-[11px] normal-case tracking-normal tabular-nums",
+                  "rounded-md px-1.5 py-px text-[0.6875rem] normal-case tracking-normal tabular-nums",
                   skillsOk ? "bg-primary/15 text-primary" : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                 )}
                 title="A soma dos níveis das habilidades deve ser igual ao nível da classe."
@@ -549,7 +549,7 @@ export default function PlayerClassCard({
           {!skillsOk && (
             <p className="mb-2 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <TriangleAlert className="size-3.5" />
-              {skillSum < lvl ? `Ainda ${lvl - skillSum === 1 ? "falta 1 nível" : `faltam ${lvl - skillSum} níveis`} para distribuir nas habilidades.` : `Há ${skillSum - lvl} nível(is) a mais nas habilidades.`}
+              {skillSum < lvl ? `Ainda ${lvl - skillSum === 1 ? "falta 1 nível" : `faltam ${lvl - skillSum} níveis`} para distribuir nas habilidades.` : `Há ${skillSum - lvl === 1 ? "1 nível" : `${skillSum - lvl} níveis`} a mais nas habilidades.`}
             </p>
           )}
           {noSkills && isEditMode && (
@@ -644,7 +644,7 @@ export default function PlayerClassCard({
           {isEditMode && shapeEdit && (
             <Button type="button" variant="outline" size="sm" onClick={() => setOpenEditSpellClassesModal(true)}>
               <WandSparkles /> Tipos de feitiço
-              {(b.spellClasses || []).length > 0 && <span className="rounded bg-primary/15 px-1 text-[11px] text-primary">{b.spellClasses.length}</span>}
+              {(b.spellClasses || []).length > 0 && <span className="rounded bg-primary/15 px-1 text-[0.6875rem] text-primary">{b.spellClasses.length}</span>}
             </Button>
           )}
           <div className="[&_button]:!text-xs">

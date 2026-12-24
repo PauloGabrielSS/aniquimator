@@ -12,7 +12,7 @@ import { TypeIcon } from "../player/stats/types";
 const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
 const Cell = ({ label, children }) => (
   <div className="rounded-lg bg-muted/60 px-2 py-1 text-center">
-    <div className="text-[10px] font-semibold text-muted-foreground">{label}</div>
+    <div className="text-[0.625rem] font-semibold text-muted-foreground">{label}</div>
     <div className="text-sm font-bold tabular-nums">{children}</div>
   </div>
 );

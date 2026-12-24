@@ -43,7 +43,7 @@ function ClassCard({ c, master, users, onEdit }) {
         )}
       </div>
       <div className="flex flex-wrap gap-1">
-        {quickBenefits(c.benefits).map((x) => <span key={x.text} className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"><x.icon className="size-3" /> {x.text}</span>)}
+        {quickBenefits(c.benefits).map((x) => <span key={x.text} className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground"><x.icon className="size-3" /> {x.text}</span>)}
       </div>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 items-center gap-1.5 rounded-md text-left text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
         {open ? "Fechar" : `Ver ${c.skills.length} ${c.skills.length === 1 ? "habilidade" : "habilidades"}${c.heroics.length ? ` e ${c.heroics.length} ${c.heroics.length === 1 ? "poder heroico" : "poderes heroicos"}` : ""}`}

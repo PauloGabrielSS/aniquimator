@@ -118,7 +118,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
 
         {/* Demais abas: configurações, mais discretas */}
         <div className="flex min-w-0 flex-1 items-center gap-0.5">
-          <span className="hidden shrink-0 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 xl:block">
+          <span className="hidden shrink-0 px-1.5 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground/70 xl:block">
             Editar
           </span>
           {config.map((tab) => {
@@ -134,7 +134,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
                 aria-keyshortcuts={String(tab.value + 1)}
                 onClick={(e) => onChange(e, tab.value)}
                 className={cn(
-                  "group relative flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  "group relative flex min-w-fit flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   active ? "text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >

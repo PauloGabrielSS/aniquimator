@@ -49,7 +49,7 @@ export function ListShell({ icon: Icon, title, count, onAdd, addLabel = "Adicion
       <div className="flex flex-wrap items-center gap-2">
         {Icon && <Icon className="size-4 text-primary" />}
         <p className="text-sm font-semibold">{title}</p>
-        <span className="rounded-md bg-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{count}</span>
+        <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground">{count}</span>
         <span className="ml-auto flex gap-1.5">
           {onCompendium && (
             <Button type="button" size="sm" variant="ghost" onClick={onCompendium}>
@@ -480,7 +480,7 @@ export function NpcTextListForm({ npc, setNpc, cost, field, title, icon = Sparkl
   const list = npc[field] || [];
   return (
     <ListShell icon={icon} title={title} count={list.length} addLabel={addLabel} onAdd={() => add({ name: "", effect: "", ...(cost && { spCost: 1 }) })} empty={empty}>
-      {hint && <p className="-mt-1 text-[11px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="-mt-1 text-[0.6875rem] text-muted-foreground">{hint}</p>}
       {list.map((it, i) => (
         <ItemCard key={i} onRemove={() => remove(i, list[i]?.name)} onUp={i > 0 ? () => move(i, -1) : null} onDown={i < list.length - 1 ? () => move(i, 1) : null}>
           <div className="mr-20 space-y-2">

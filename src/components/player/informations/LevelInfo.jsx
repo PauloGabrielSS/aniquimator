@@ -14,7 +14,7 @@ function Gain({ icon: Icon, strong, title, children }) {
       </span>
       <span className="min-w-0 flex-1">
         <b className="block font-semibold leading-snug">{title}</b>
-        {children && <span className="block text-[13px] leading-snug text-muted-foreground">{children}</span>}
+        {children && <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{children}</span>}
       </span>
     </li>
   );
@@ -142,7 +142,7 @@ export default function LevelInfo({ player, className }) {
                         <b className="text-sm font-semibold">{x.name}</b>
                         <span className="text-xs text-muted-foreground">{x.from}</span>
                       </span>
-                      <span className="block text-[13px] leading-snug text-muted-foreground">{x.text}</span>
+                      <span className="block text-[0.8125rem] leading-snug text-muted-foreground">{x.text}</span>
                     </li>
                   ))}
                 </ul>
@@ -163,7 +163,7 @@ export default function LevelInfo({ player, className }) {
                   {classes.open.map((c) => (
                     <ClassRow key={c.key} c={c} t={t} />
                   ))}
-                  <li className="flex list-none items-start gap-2 rounded-lg border border-dashed px-3 py-2 text-[13px] leading-snug text-muted-foreground">
+                  <li className="flex list-none items-start gap-2 rounded-lg border border-dashed px-3 py-2 text-[0.8125rem] leading-snug text-muted-foreground">
                     <Plus className="mt-0.5 size-3.5 shrink-0" />
                     {classes.canStartNew
                       ? "Classe nova: dá um poder e os benefícios iniciais dela, como PV, PM ou PI máximos e equipamento marcial."

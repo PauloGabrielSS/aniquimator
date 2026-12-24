@@ -46,7 +46,7 @@ function Meter({ label, stat, className }: { label: string; stat: Stat; classNam
   const pct = max ? Math.round((cur / max) * 100) : 0;
   return (
     <div className="min-w-0 flex-1">
-      <div className="mb-1 flex items-baseline justify-between text-[11px] text-muted-foreground">
+      <div className="mb-1 flex items-baseline justify-between text-[0.6875rem] text-muted-foreground">
         <span className="font-medium">{label}</span>
         <span className="tabular-nums">
           {max ? `${cur}/${max}` : "—"}
@@ -212,10 +212,11 @@ export default function CharacterCard({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 data-hero-name={c.id} title={c.name || undefined} className="aq-unclip min-w-0 truncate text-[15px] font-semibold leading-tight">{c.name || "Sem nome"}</h3>
+            {/* O nome identifica a pessoa na mesa: quebra em até duas linhas antes de cortar. */}
+            <h3 data-hero-name={c.id} title={c.name || undefined} className="min-w-0 break-words text-[0.9375rem] font-semibold leading-tight line-clamp-2">{c.name || "Sem nome"}</h3>
             {readOnly && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Somente leitura" />}
             {hidden && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-semibold text-muted-foreground" title="Visível só para o dono e o mestre">
                 <EyeOff className="size-3" /> Oculto
               </span>
             )}
@@ -225,12 +226,12 @@ export default function CharacterCard({
           </p>
           <div className="mt-2 flex min-h-5 min-w-0 items-center gap-1.5 overflow-hidden">
             {!hideLevel && (
-            <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[11px] font-medium">
+            <Badge variant="secondary" className="rounded-md px-1.5 py-0 text-[0.6875rem] font-medium">
               Nível {c.lvl ?? 5}
             </Badge>
             )}
             {isSessionCopy(c) && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[11px] font-medium text-amber-800 dark:text-amber-300" title={`Cópia de sessão: ${sessionLeft(c)}`}>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-px text-[0.6875rem] font-medium text-amber-800 dark:text-amber-300" title={`Cópia de sessão: ${sessionLeft(c)}`}>
                 <Hourglass className="size-3" /> Sessão
               </span>
             )}
@@ -256,7 +257,7 @@ export default function CharacterCard({
       </div>
       <div className="mt-auto flex flex-col gap-3">
       {hideStats ? (
-        <p className="pointer-events-none m-0 flex min-h-[26px] items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="pointer-events-none m-0 flex min-h-[26px] items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
           <EyeOff className="size-3.5" /> PV, PM e PI visíveis só para o dono e o mestre
         </p>
       ) : (
@@ -292,7 +293,7 @@ export default function CharacterCard({
               aria-label={`Mais ${statusIcons.length - STATUS_MAX + 1} status`}
               title={statusIcons.slice(STATUS_MAX - 1).map((x) => x.label).join(", ")}
               onClick={() => setStatusKey(statusIcons[STATUS_MAX - 1].key)}
-              className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full border bg-muted px-1.5 text-[11px] font-bold tabular-nums text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full border bg-muted px-1.5 text-[0.6875rem] font-bold tabular-nums text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               +{statusIcons.length - STATUS_MAX + 1}
             </button>
@@ -314,7 +315,7 @@ export default function CharacterCard({
                 {physicalParts(c.info || {}).length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {physicalParts(c.info || {}).map((part: string) => (
-                      <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                      <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[0.6875rem] font-medium text-muted-foreground">
                         {part}
                       </span>
                     ))}

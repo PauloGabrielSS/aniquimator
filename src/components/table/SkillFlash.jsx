@@ -30,12 +30,12 @@ export function SkillCardView({ card }) {
           <DialogTitle className="text-xl font-semibold leading-tight">{card.name}</DialogTitle>
           <span className="mt-2 flex flex-wrap items-center gap-2">
             {card.heroic ? (
-              <span className="flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+              <span className="flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-950">
                 <Crown className="size-3" /> Heroica
               </span>
             ) : (
               card.cls && (
-                <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold" style={color ? { background: color, color: readableOn(color) } : undefined}>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem] font-semibold" style={color ? { background: color, color: readableOn(color) } : undefined}>
                   {card.cls}
                 </span>
               )
@@ -47,13 +47,13 @@ export function SkillCardView({ card }) {
       <div className="aq-scroll-fade max-h-[55dvh] overflow-y-auto px-6 py-5">
         <span className="mb-3 flex flex-wrap items-center gap-2">
           <TargetBadges targets={Object.fromEntries((card.targets || []).map((k) => [k, true]))} labeled />
-          {card.limit && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">{card.limit}</span>}
+          {card.limit && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-amber-800 dark:text-amber-300">{card.limit}</span>}
         </span>
         {card.facts?.length > 0 && (
           <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {card.facts.map(([k, v]) => (
               <div key={k} className="rounded-lg border bg-muted/30 px-2.5 py-1.5">
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
+                <dt className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
                 <dd className="m-0 text-sm font-medium">{v}</dd>
               </div>
             ))}

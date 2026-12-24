@@ -74,7 +74,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           ) : (
             <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(pc?.name || "?").slice(0, 2).toUpperCase()}</span>
           )}
-          <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[10px] font-bold tabular-nums">{index + 1}</span>
+          <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums">{index + 1}</span>
           {down && <span className="aq-fall absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200"><Skull className="size-5" /></span>}
         </div>
       </HitSpot>
@@ -86,13 +86,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           ) : (
             <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
           )}
-          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[10px] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
-          {down && <span className="shrink-0 text-[10px] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
+          {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
+          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
         </div>
         {pc && (
           <>
-            <p className="aq-unclip m-0 break-words text-[11px] text-muted-foreground sm:truncate">
+            <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
               Nv {pc.lvl ?? 5} · Jogador
               {conds.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
             </p>
@@ -105,13 +105,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         )}
         {pet?.on && (
           <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
-            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[10px] text-rose-700 dark:text-rose-400">Fugiu</span>}</span>
+            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[0.625rem] text-rose-700 dark:text-rose-400">Fugiu</span>}</span>
             <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={"var(--aq-hp, #e11d48)"} />
             {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
           </div>
         )}
         {hit && (
-          <p className="m-0 mt-0.5 flex items-center gap-1 px-1 text-[11px]">
+          <p className="m-0 mt-0.5 flex items-center gap-1 px-1 text-[0.6875rem]">
             {hit.status === "pending" ? (
               <>
                 <Clock className="size-3 shrink-0 text-amber-600" /> <span className="min-w-0 flex-1">Esperando aceitar{hit.amount ? ` (${hit.amount})` : ""}</span>
@@ -146,7 +146,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               <button type="button" onClick={live.onHit} aria-label={`Dano em ${name}`} title="Dano, cura ou condição" className="aq-hit grid size-6 place-items-center rounded-md border text-muted-foreground hover:border-primary/50 hover:text-foreground"><Swords className="size-3.5" /></button>
             )}
             <button type="button" aria-pressed={!!onTheClock} onClick={onTurn} aria-label={`É a vez de ${name}`} title={onTheClock ? "Não é mais a vez" : "É a vez deste"} className={cn("aq-hit grid size-6 place-items-center rounded-md border", onTheClock ? "border-emerald-600 bg-emerald-600 text-white" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Hand className="size-3.5" /></button>
-            <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("aq-hit grid size-6 place-items-center rounded-md border text-[10px] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
+            <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("aq-hit grid size-6 place-items-center rounded-md border text-[0.625rem] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
           </div>
         </div>
       )}

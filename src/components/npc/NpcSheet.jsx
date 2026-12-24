@@ -82,12 +82,12 @@ const AttrDie = ({ short, size, base, count, over = 0, onClick }) => (
       count > 0 && "bg-accent ring-2 ring-inset ring-primary"
     )}
   >
-    <span className="block text-[9px] font-bold tracking-wider text-muted-foreground">{short}</span>
+    <span className="block text-[0.5625rem] font-bold tracking-wider text-muted-foreground">{short}</span>
     <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-700 dark:text-emerald-400", size < base && "text-rose-700 dark:text-rose-400")}>
       d{size}
-      {over !== 0 && <sup className={cn("ml-px text-[9px] font-bold", over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
+      {over !== 0 && <sup className={cn("ml-px text-[0.5625rem] font-bold", over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
     </span>
-    {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[9px] font-bold text-primary-foreground">×{count}</span>}
+    {count > 1 && <span className="absolute right-1 top-1 rounded bg-primary px-1 text-[0.5625rem] font-bold text-primary-foreground">×{count}</span>}
   </button>
 );
 
@@ -123,7 +123,7 @@ function Gear({ kind, item }) {
 function Section({ icon: Icon, title, count, children }) {
   return (
     <section className="border-t px-4 py-3">
-      <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
+      <h4 className="mb-2 flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-wider text-primary">
         <Icon className="size-3.5" /> {title}
         {count > 1 && <span className="rounded bg-primary/10 px-1 tabular-nums">{count}</span>}
       </h4>
@@ -152,7 +152,7 @@ function AffinityPicker({ d, a, value, cls, inner, onPick, t }) {
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="tw w-auto p-2">
-        <p className="mb-1.5 flex items-center gap-1 px-0.5 text-[11px] font-semibold text-muted-foreground"><TypeIcon type={d} /> Afinidade a {t(d)}</p>
+        <p className="mb-1.5 flex items-center gap-1 px-0.5 text-[0.6875rem] font-semibold text-muted-foreground"><TypeIcon type={d} /> Afinidade a {t(d)}</p>
         <div className="flex gap-1">
           {[["", "—", "", "Nenhuma"], ...Object.entries(AFF).map(([k, [s, c, l]]) => [k, s, c, l])].map(([k, s, c, l]) => (
             <button
@@ -164,9 +164,9 @@ function AffinityPicker({ d, a, value, cls, inner, onPick, t }) {
               }}
               aria-pressed={value === k}
               title={l}
-              className={cn("flex min-w-11 flex-col items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[10px] font-semibold", value === k ? "border-primary bg-primary/10" : "hover:bg-muted")}
+              className={cn("flex min-w-11 flex-col items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[0.625rem] font-semibold", value === k ? "border-primary bg-primary/10" : "hover:bg-muted")}
             >
-              <span className={cn("rounded px-1 text-[11px] font-bold", c || "text-muted-foreground")}>{s}</span>
+              <span className={cn("rounded px-1 text-[0.6875rem] font-bold", c || "text-muted-foreground")}>{s}</span>
               {l}
             </button>
           ))}
@@ -301,18 +301,18 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
-            {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[10px]" />}
+            {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[0.625rem]" />}
             {n.villain && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-bold text-amber-800 dark:text-amber-300">
                 <Crown className="size-3" /> {t(`${n.villain}_villain`)}
                 {villainUltima(n.villain) != null && <span className="ml-1 font-semibold" title="Pontos de Ultima">· {villainUltima(n.villain)} PU</span>}
               </span>
             )}
             {!study && (n.tags || []).map((tg, i) => (
-              <span key={`tag${i}`} className="rounded-md border px-1.5 py-px text-[10px] font-semibold text-muted-foreground">{tg.name}</span>
+              <span key={`tag${i}`} className="rounded-md border px-1.5 py-px text-[0.625rem] font-semibold text-muted-foreground">{tg.name}</span>
             ))}
-            {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">{phaseCount(n) > 1 ? `Fase ${(n.phaseAt || 0) + 1} de ${phaseCount(n)}` : `${n.phases} fase${n.phases > 1 ? "s" : ""}`}</span>}
-            {n.multipart && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[10px] font-semibold">Multiparte: {n.multipart}</span>}
+            {n.phases > 0 && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-semibold">{phaseCount(n) > 1 ? `Fase ${(n.phaseAt || 0) + 1} de ${phaseCount(n)}` : `${n.phases} fase${n.phases > 1 ? "s" : ""}`}</span>}
+            {n.multipart && !study && <span className="rounded-md bg-muted px-1.5 py-px text-[0.625rem] font-semibold">Multiparte: {n.multipart}</span>}
           </div>
           {n.description && !compact && !study && (
             <button type="button" onClick={() => setDescOpen((v) => !v)} className="mt-1.5 block text-left text-xs text-muted-foreground">
@@ -349,10 +349,10 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           ["DEF M", mdef, Sparkles, ""],
         ].filter((_, i) => i < 2 || sees(2)).map(([k, v, Icon, c, sub], _i, all) => (
           <button type="button" key={k} onClick={() => typeof v === "number" && setStatInfo([k, v])} aria-label={`${STAT_TITLE[k]}: ${v}. Ver como é calculado`} className={cn("bg-card px-1 py-1.5 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", all.length === 5 && "col-span-4 @xl:col-span-1")} title={sub != null ? `Em crise com ${sub} ou menos` : undefined}>
-            <div className="flex items-center justify-center gap-0.5 text-[9px] font-bold tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-center gap-0.5 whitespace-nowrap text-[0.5625rem] font-bold tracking-wide text-muted-foreground">
               {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "var(--aq-hp, #e11d48)" : "var(--aq-mp, #0284c7)"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
             </div>
-            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[10px] font-semibold text-muted-foreground"> · {sub}</span>}</div>
+            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[0.625rem] font-semibold text-muted-foreground"> · {sub}</span>}</div>
           </button>
         ))}
       </div>
@@ -372,7 +372,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       {sees(2) && <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
         {DAMAGE.map((d) => {
           const a = AFF[n.affinities?.[d]];
-          const chipCls = cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[10px] font-bold", !a && "opacity-35");
+          const chipCls = cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[0.625rem] font-bold", !a && "opacity-35");
           const inner = (
             <>
               <TypeIcon type={d} />
@@ -389,11 +389,11 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           return <AffinityPicker key={d} d={d} a={a} value={n.affinities?.[d] || ""} cls={chipCls} inner={inner} onPick={(k) => onAffinity(d, k)} t={t} />;
         })}
         {immune.length > 0 && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
             <ShieldCheck className="size-3.5" /> Imune a {immune.map(([, l]) => l.toLowerCase()).join(", ")}
           </span>
         )}
-        {!affs.length && !immune.length && <span className="text-[11px] text-muted-foreground">Sem afinidades.</span>}
+        {!affs.length && !immune.length && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
       </div>}
 
       {compact ? (

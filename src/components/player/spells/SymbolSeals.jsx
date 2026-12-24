@@ -26,7 +26,7 @@ export default function SymbolSeals({ symbols = [], size = 120, compact = false 
           >
             <SymbolSigil meta={meta} size={size} />
             <SymbolTitle meta={meta} size={compact ? "text-sm" : "text-base"} />
-            <SymbolDescription sym={sym} className={compact ? "text-[11px]" : undefined} />
+            <SymbolDescription sym={sym} className={compact ? "text-[0.6875rem]" : undefined} />
           </div>
         );
       })}

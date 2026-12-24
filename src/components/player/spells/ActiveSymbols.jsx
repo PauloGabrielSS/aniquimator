@@ -40,7 +40,7 @@ function BearerFace({ ally }) {
   return ally.img ? (
     <img src={ally.img} alt="" title={ally.name} className="size-7 shrink-0 rounded-full border object-cover" />
   ) : (
-    <span title={ally.name} aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border bg-muted text-[11px] font-bold">{ally.name.slice(0, 1).toUpperCase()}</span>
+    <span title={ally.name} aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full border bg-muted text-[0.6875rem] font-bold">{ally.name.slice(0, 1).toUpperCase()}</span>
   );
 }
 
@@ -188,7 +188,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
                 )}
               </div>
             )}
-            {how === "enemy" && <span className="text-[11px] text-muted-foreground">Cada cópia conta como um símbolo ativo.</span>}
+            {how === "enemy" && <span className="text-[0.6875rem] text-muted-foreground">Cada cópia conta como um símbolo ativo.</span>}
             {over && (
               <span className="text-xs font-medium text-red-500">
                 Limite atingido: destrua {count - free} símbolo{count - free > 1 ? "s" : ""} ativo{count - free > 1 ? "s" : ""} antes.
@@ -289,7 +289,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="text-left">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{meta.prefix} </span>
+                      <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">{meta.prefix} </span>
                       <span className="aq-sigil-title break-words text-base leading-tight tracking-[0.03em]">{meta.title}</span>
                     </button>
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
