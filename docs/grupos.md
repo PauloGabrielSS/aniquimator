@@ -290,7 +290,7 @@ Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatS
 
 ### Painel da rodada
 
-Na tela de combate dos jogadores ([`RoundPanel.jsx`](../src/components/battle/RoundPanel.jsx)): rodada, há quanto tempo ela começou e há quanto o combate está aberto, o turno atual, cada lado com turnos feitos (barra e "Turnos 2/4") e, para cada um, Agindo, Vai agir, Já agiu, Pulou ou Caído, com a posição em que agiu e os pontinhos de quem tem mais de um turno. Embaixo, a **Ordem desta rodada**. Um seletor no topo troca entre **Tudo** (painel e cards) e **Só a rodada** (painel e as suas ações), lembrado no aparelho (`aniq.battleView`).
+Na tela de combate dos jogadores ([`PlayerCombat.jsx`](../src/routes/battle/PlayerCombat.jsx)), a ordem segue a do mestre: em cada grupo, quem age, quem vai agir, depois "Já agiram" e "Caídos", com as marcas dos turnos. A situação de cada um (Agindo, Vai agir, Já agiu, Pulou, Caído) sai de `roundState` em [`RoundPanel.jsx`](../src/components/battle/RoundPanel.jsx), que também mostra o painel da rodada na Tela da mesa.
 
 - **Grupos do combate:** os dois lados que se alternam têm nome e membros definidos pelo mestre (`encounters.groups: { pc, npc }` e `encounters.groupOf: { "pc:<id>" | combatId: "pc" | "npc" }`, só quem está fora do grupo de sempre). `battleSnapshot` manda `groups` (só se renomeados) e `g` nos NPCs aliados (`g: "pc"`) e nos personagens do outro grupo (`g: "npc"`); `cleanBattle` corta os nomes em 30 letras. O painel da rodada dos jogadores agrupa por isso e usa os nomes.
 - A ordem vem de `encounters.turnLog`: `battleSnapshot` manda `log` só com personagens da mesa e NPCs visíveis, `cleanBattle` confere de novo, e o `GET` tira personagens que a pessoa não vê.
