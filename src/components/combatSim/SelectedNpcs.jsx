@@ -352,7 +352,7 @@ export default function SelectedNpcs({
           <div className="tw pointer-events-auto fixed inset-x-0 bottom-20 z-50 flex flex-wrap justify-center gap-3 px-3">
             {(dragged.kind === "npc" || onPickPc) && <DropTarget id="drop:sheet" icon={FileText} label="Ver a ficha" tone="border-primary/60 text-primary" />}
             <DropTarget id="drop:remove" icon={Trash2} label="Tirar do combate" tone="border-rose-500/60 text-rose-700 dark:text-rose-300" />
-            {dragged.kind === "npc" && live && onToggleHidden && <DropTarget id="drop:hide" icon={dragged.hidden ? Eye : EyeOff} label={dragged.hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"} tone="border-muted-foreground/50 text-foreground" />}
+            {dragged.kind === "npc" && live && onToggleHidden && <DropTarget id="drop:hide" icon={dragged.hidden ? Eye : EyeOff} label={dragged.hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"} tone="border-muted-foreground/50 text-foreground" />}
             <p className="m-0 w-full text-center text-xs font-medium text-muted-foreground">ou solte no outro grupo para mudar de time</p>
           </div>
         )}

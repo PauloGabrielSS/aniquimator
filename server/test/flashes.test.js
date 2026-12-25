@@ -35,3 +35,12 @@ test("cartão de feitiço: tipo, ofensivo e fatos com limite", () => {
   assert.equal(c.facts.length, 6);
   assert.equal(cleanCard({ kind: "hack", name: "x" }).kind, "skill");
 });
+
+test("personagem revelado: nome, apelido e só retrato válido", () => {
+  const ok = cleanCard({ kind: "reveal", name: "Golem", sub: "capa azul", img: "data:image/webp;base64,AAAA", text: "x" });
+  assert.deepEqual(ok, { kind: "reveal", name: "Golem", sub: "capa azul", by: "", img: "data:image/webp;base64,AAAA" });
+  assert.equal(cleanCard({ kind: "reveal", name: "G", img: "javascript:alert(1)" }).img, "");
+  assert.equal(cleanCard({ kind: "reveal", name: "G", img: "https://x.y/a.png" }).img, "https://x.y/a.png");
+  assert.equal(cleanCard({ kind: "reveal", name: "G", img: "data:image/png;base64," + "A".repeat(170 * 1024) }).img, "");
+  assert.throws(() => cleanCard({ kind: "reveal", name: " " }));
+});

@@ -38,6 +38,7 @@ import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, groupIds, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
+import { showToTable } from "@/local-db/flashes";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
@@ -732,7 +733,21 @@ function CombatSim({ id, user, onDirty }) {
 
   // Mostrar um NPC escondido pede confirmação: a mesa passa a vê-lo na hora. Esconder de novo não pergunta.
   const toggleHidden = async (npc) => {
-    if (npc.combatStats.hidden && enc.live && !(await appConfirm({ title: `Mostrar ${npcLabel(npc)} aos jogadores?`, text: "Ele aparece na tela da mesa e na de cada jogador assim que você confirmar.", ok: "Mostrar" }))) return;
+    if (npc.combatStats.hidden && enc.live) {
+      const how = await appConfirm({
+        title: `Revelar ${npcLabel(npc)}?`,
+        text: "Revelar: ele aparece na tela da mesa e na de cada jogador.\nRevelar e mostrar: além disso, cada jogador recebe um aviso e pode abrir o retrato dele no meio da tela.",
+        ok: "Revelar",
+        alt: "Revelar e mostrar",
+      });
+      if (!how) return;
+      patchNpc(npc.combatId, { hidden: false });
+      if (how === "alt" && live?.groupId)
+        showToTable(live.groupId, { kind: "reveal", name: npc.name || npcLabel(npc), sub: npc.combatStats?.combatNotes || "", img: npc.imgurl || "" })
+          .then(() => toast(`${npc.name || "O NPC"} foi revelado e mostrado aos jogadores.`, "success"))
+          .catch((e) => toast(e.message || "Revelado, mas não deu para mostrar o retrato agora.", "error"));
+      return;
+    }
     patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
   };
   const toggleClock = (i) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, public: !c.public } : c)) }));
@@ -1546,11 +1561,14 @@ function LayoutMenu({ arranging, onArrange, layout }) {
   // "Em uso": linhas, escondidos e larguras iguais às do modelo (mexer depois deixa de marcar).
   const same = (p) => JSON.stringify(p.rows) === JSON.stringify(layout.rows) && [...(p.hidden || [])].sort().join() === [...layout.hidden].sort().join() && keys(p.sizes) === keys(layout.sizes);
   const hover = { onMouseEnter: () => show(true, 120), onMouseLeave: () => show(false, 200) };
+  // O padrão é o Clássico (o mesmo de "voltar ao padrão"): fora dele, um ponto no botão avisa.
+  const off = !same(PRESETS[1]);
   return (
     <Popover open={open && !arranging} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <Button {...hover} variant={arranging ? "default" : "outline"} size="icon" onClick={() => { setOpen(false); onArrange(); }} aria-pressed={arranging} aria-label="Organizar o layout" aria-haspopup="menu" title={arranging ? "Terminar de organizar" : undefined}>
+        <Button {...hover} variant={arranging ? "default" : "outline"} size="icon" onClick={() => { setOpen(false); onArrange(); }} aria-pressed={arranging} aria-label={off ? "Organizar o layout (fora do padrão)" : "Organizar o layout"} aria-haspopup="menu" title={arranging ? "Terminar de organizar" : undefined} className="relative">
           <LayoutDashboard />
+          {off && !arranging && <span aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full bg-amber-500 ring-2 ring-card" />}
         </Button>
       </PopoverAnchor>
       <PopoverContent {...hover} align="end" sideOffset={6} onOpenAutoFocus={(e) => e.preventDefault()} className="tw w-72 p-1.5">
@@ -1559,7 +1577,7 @@ function LayoutMenu({ arranging, onArrange, layout }) {
           {PRESETS.map((p) => (
             <li key={p.id}>
               <button type="button" role="menuitemradio" aria-checked={same(p)} onClick={() => { applyPreset(p.id); setOpen(false); }} className={cn("flex w-full flex-col rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted", same(p) && "bg-primary/10")}>
-                <span className="text-sm font-medium">{p.label}{same(p) && <span className="ml-1.5 text-[0.6875rem] font-normal text-primary">em uso</span>}</span>
+                <span className="text-sm font-medium">{p.label}{p === PRESETS[1] && <span className="ml-1.5 text-[0.6875rem] font-normal text-muted-foreground">padrão</span>}{same(p) && <span className="ml-1.5 text-[0.6875rem] font-normal text-primary">em uso</span>}</span>
                 <span className="text-[0.6875rem] text-muted-foreground">{p.hint}</span>
               </button>
             </li>

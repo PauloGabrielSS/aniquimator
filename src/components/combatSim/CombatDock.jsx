@@ -38,13 +38,15 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
   // "Aparece ao passar o mouse": a lateral fica escondida na borda e desliza por cima do quadro.
   const [shown, setShown] = useState(false);
   const hideTimer = useRef(null);
+  const navRef = useRef(null);
   const show = () => {
     clearTimeout(hideTimer.current);
     setShown(true);
   };
   const hideLater = () => {
     clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setShown(false), 350);
+    // Com um menu aberto (o "⋯", que abre em outra camada), a lateral espera ele fechar.
+    hideTimer.current = setTimeout(() => (navRef.current?.querySelector('[aria-expanded="true"]') ? hideLater() : setShown(false)), 350);
   };
   useEffect(() => () => clearTimeout(hideTimer.current), []);
   // "^" recolhe os nomes das abas: só o ícone, com o nome ao passar o mouse ou na aba aberta.
@@ -117,8 +119,8 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
   if (autoHide)
     return (
       <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
-        <div className="relative w-12 shrink-0" onMouseEnter={show} onMouseLeave={hideLater} onFocusCapture={show} onBlurCapture={hideLater}>
-          <nav aria-label="Lateral do combate" className={cn("absolute left-0 top-0 z-40 flex h-full flex-col gap-1.5 overflow-hidden rounded-2xl border bg-card p-1 text-card-foreground transition-[width,box-shadow] duration-200 ease-out motion-reduce:transition-none", shown ? "w-56 shadow-xl" : "w-12")}>
+        <div className="relative w-12 shrink-0" onMouseEnter={show} onMouseLeave={hideLater} onFocusCapture={(e) => e.target.matches?.(":focus-visible") && show()} onBlurCapture={hideLater}>
+          <nav ref={navRef} aria-label="Lateral do combate" className={cn("absolute left-0 top-0 z-40 flex h-full flex-col gap-1.5 overflow-hidden rounded-2xl border bg-card p-1 text-card-foreground transition-[width,box-shadow] duration-200 ease-out motion-reduce:transition-none", shown ? "w-56 shadow-xl" : "w-12")}>
             <div role="tablist" aria-orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
               {list.map((t) => (
                 <React.Fragment key={t.id}>

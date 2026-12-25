@@ -8,6 +8,14 @@ const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) |
 
 /** Só os campos conhecidos, com limites. */
 export function cleanCard(b) {
+  // Personagem revelado no combate: nome, apelido e o retrato (URL ou imagem pequena).
+  if (b?.kind === "reveal") {
+    const name = str(b?.name, 80);
+    if (!name) throw new Error("O personagem precisa de um nome.");
+    const img = String(b?.img || "");
+    const okImg = img.length <= 160 * 1024 && (/^https:\/\/\S+$/i.test(img) || /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(img));
+    return { kind: "reveal", name, sub: str(b?.sub, 60), by: str(b?.by, 60), img: okImg ? img : "" };
+  }
   const name = str(b?.name, 80);
   if (!name) throw new Error("A habilidade precisa de um nome.");
   // Fatos curtos do cartão (feitiços: PM, alvo, duração, teste).

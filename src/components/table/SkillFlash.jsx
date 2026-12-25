@@ -9,6 +9,7 @@ import { SpellIcon } from "@/libs/spellIcons";
 import { SkillStars } from "../player/classes/PlayerClassCard";
 import { Markdown } from "../shell/MarkdownField";
 import TargetBadges from "../player/TargetBadges";
+import { showPortrait } from "./PortraitCard";
 
 /** Cartão de uma habilidade mostrada à mesa: abre no meio da tela e some ao fechar. */
 export function SkillCardView({ card }) {
@@ -71,7 +72,9 @@ export default function SkillFlashHost() {
   useEffect(
     () =>
       onFlash((f) =>
-        toast(`${f.card.by || "Alguém"} mostrou ${f.card.name} à mesa`, "info", 9000, { action: { label: "Ver", run: () => setCard(f.card) } })
+        f.card.kind === "reveal"
+          ? toast(`${f.card.by || "O mestre"} revelou ${f.card.name} no combate`, "info", 15000, { action: { label: "Ver", run: () => showPortrait({ ...f.card, by: "Revelado no combate" }) } })
+          : toast(`${f.card.by || "Alguém"} mostrou ${f.card.name} à mesa`, "info", 9000, { action: { label: "Ver", run: () => setCard(f.card) } })
       ),
     []
   );

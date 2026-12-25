@@ -1,3 +1,4 @@
+import { showPortrait } from "@/components/table/PortraitCard";
 import React, { useEffect, useState } from "react";
 import { useCombatView } from "@/lib/combatView";
 import CondTags from "../CondTags";
@@ -106,7 +107,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         </span>
       )}
       <HitSpot key={live?.state ? "live" : "ficha"} value={hp.max > 0 ? hp.current : null} className="size-12">
-        <div className={cn("relative size-12 overflow-hidden rounded-lg bg-muted", onPick && pc && "cursor-pointer")} onClick={onPick && pc ? onPick : undefined}>
+        <div
+          className={cn("relative size-12 overflow-hidden rounded-lg bg-muted", pc && (pc.info?.imgurl ? "cursor-zoom-in" : onPick && "cursor-pointer"))}
+          title={pc?.info?.imgurl ? "Ver o retrato" : undefined}
+          onClick={pc ? (e) => (pc.info?.imgurl ? (e.stopPropagation(), showPortrait({ name: pc.name || "Personagem", img: pc.info.imgurl, sub: [pc.lvl ? `Nv ${pc.lvl}` : "", pc.info?.identity || ""].filter(Boolean).join(" · ") })) : onPick?.(e)) : undefined}
+        >
           {pc?.info?.imgurl ? (
             <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${pc.info.imgurl}")` }} />
           ) : (

@@ -36,6 +36,7 @@ import CommandPalette from "./components/shell/CommandPalette";
 import ThemeScene from "./components/shell/ThemeScene";
 import MainMenu from "./components/shell/MainMenu";
 import SkillFlashHost from "./components/table/SkillFlash";
+import PortraitHost from "./components/table/PortraitCard";
 import LiveBattleNotice from "./components/shell/LiveBattleNotice";
 import TableLive from "./components/table/TableLive";
 import ErrorBoundary from "./ErrorBoundary";
@@ -177,6 +178,7 @@ const App = () => {
               <TableLive />
               <Suspense fallback={null}><GroupCheck /></Suspense>
               {CLOUD && <SkillFlashHost />}
+              <PortraitHost />
               <BattleInbox />
               <Alerts />
               <MomentAsk />

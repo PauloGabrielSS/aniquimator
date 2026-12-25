@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
  *   appCopy("Copie o link", url)                       → mostra o texto para copiar
  * Uma de cada vez: os pedidos seguintes esperam na fila. <AppDialogHost /> fica montado uma vez.
  */
-type Opts = { title?: string; text?: string; ok?: string; cancel?: string; danger?: boolean };
+type Opts = { title?: string; text?: string; ok?: string; cancel?: string; danger?: boolean; alt?: string };
 type Req =
-  | { kind: "confirm"; o: Opts; done: (v: boolean) => void }
+  | { kind: "confirm"; o: Opts; done: (v: boolean | "alt") => void }
   | { kind: "alert"; o: Opts; done: (v: boolean) => void }
   | { kind: "prompt"; o: Opts & { value?: string; placeholder?: string }; done: (v: string | null) => void }
   | { kind: "copy"; o: Opts & { value: string }; done: (v: boolean) => void };
@@ -32,7 +32,8 @@ const opts = (m: string | Opts): Opts => (typeof m === "string" ? { title: m } :
 // Palavras que pedem o botão vermelho, para quem chama só com a frase.
 const DANGER = /\b(excluir|apagar|remover|tirar|descartar|sair|desfazer|limpar|deletar|delete|remove)\b/i;
 
-export function appConfirm(m: string | Opts): Promise<boolean> {
+/** Com `alt`, um terceiro botão (ao lado do principal) devolve "alt". */
+export function appConfirm(m: string | Opts): Promise<boolean | "alt"> {
   const o = opts(m);
   return new Promise((done) => push({ kind: "confirm", o: { danger: DANGER.test(o.title || ""), ...o }, done }));
 }
@@ -66,7 +67,7 @@ export default function AppDialogHost() {
     return () => void (wake = null);
   }, [next]);
   const answered = React.useRef<Req | null>(null);
-  const finish = (v: boolean | string | null) => {
+  const finish = (v: boolean | string | null | "alt") => {
     if (!cur || answered.current === cur) return; // Cancelar também fecha pelo onOpenChange
     answered.current = cur;
     (cur.done as (x: unknown) => void)(v);
@@ -114,6 +115,11 @@ export default function AppDialogHost() {
           )}
           <AlertDialogFooter>
             {(cur?.kind === "confirm" || cur?.kind === "prompt") && <AlertDialogCancel type="button" onClick={() => finish(cancelValue)}>{o.cancel || "Cancelar"}</AlertDialogCancel>}
+            {cur?.kind === "confirm" && o.alt && (
+              <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => finish("alt")}>
+                {o.alt}
+              </button>
+            )}
             <AlertDialogAction type="submit" autoFocus={cur?.kind !== "prompt" && cur?.kind !== "copy"} onClick={(e) => (e.preventDefault(), finish(cur?.kind === "prompt" ? text : true))} variant={o.danger ? "destructive" : "default"}>
               {o.ok || (cur?.kind === "confirm" ? (o.danger ? (/^\s*(remover|tirar)/i.test(title) ? "Remover" : /^\s*(excluir|apagar|deletar)/i.test(title) ? "Excluir" : "Confirmar") : "OK") : cur?.kind === "prompt" ? "Salvar" : "Entendi")}
             </AlertDialogAction>

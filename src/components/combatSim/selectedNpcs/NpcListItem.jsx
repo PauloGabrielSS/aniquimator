@@ -1,3 +1,4 @@
+import { showPortrait } from "@/components/table/PortraitCard";
 import React from "react";
 import { useCombatView } from "@/lib/combatView";
 import CondTags, { npcBoosts } from "../CondTags";
@@ -119,6 +120,9 @@ export default function NpcListItem({
 
       <HitSpot value={npc.id ? hp : null} typeOf={() => hitTypes?.current[npc.combatId]} className="size-12">
       <div className="relative size-12 overflow-hidden rounded-lg bg-muted">
+        {npc.id && (
+          <button type="button" aria-label={`Ver o retrato de ${npc.name || "NPC"}`} title="Ver o retrato" onClick={(e) => (e.stopPropagation(), showPortrait({ name: npc.name || "Sem nome", img: npc.imgurl, sub: npc.combatStats?.combatNotes || "" }))} className="absolute inset-0 z-[1] cursor-zoom-in rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
+        )}
         {npc.imgurl ? (
           <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter,opacity] duration-1000", down && "grayscale", live && hidden && !down && "opacity-60 saturate-50")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
         ) : (
@@ -151,7 +155,7 @@ export default function NpcListItem({
             <span className="min-w-10 max-w-28 truncate rounded bg-primary/10 px-1 text-[0.625rem] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
           )}
           {live && npc.id && hidden && (
-            <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para mostrar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">
+            <button type="button" onClick={(e) => (e.stopPropagation(), onToggleHidden?.(npc))} title="Os jogadores não veem este NPC. Clique para revelar." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground hover:bg-primary/15 hover:text-primary">
               <EyeOff className="size-3" /> Escondido
             </button>
           )}
@@ -219,7 +223,7 @@ export default function NpcListItem({
                 )}
                 {live && onToggleHidden && (
                   <DropdownMenuItem onSelect={() => onToggleHidden(npc)}>
-                    {hidden ? <Eye /> : <EyeOff />} {hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"}
+                    {hidden ? <Eye /> : <EyeOff />} {hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"}
                   </DropdownMenuItem>
                 )}
                 {onPhase && phases > 1 && <DropdownMenuSeparator />}
