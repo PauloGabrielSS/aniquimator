@@ -56,13 +56,9 @@ function Note({ note, index, total, drag, maxLength, onChange, onRemove, onMove,
   );
 }
 
-/** Anotações do encontro. Cada mudança é salva sozinha, como o resto do combate. */
-export default function GeneralNotesDialog({ open, onClose, onSave, notes: initial = [], useDragAndDrop = true, maxNotesCount = null, maxNoteLength = null, readOnly }) {
+/** Lista de anotações (na janela ou na lateral do combate). Cada mudança é salva sozinha. */
+export function NotesBody({ onSave, notes: initial = [], useDragAndDrop = true, maxNotesCount = null, maxNoteLength = null, readOnly }) {
   const [notes, setNotes] = useState(() => withIds(initial));
-  useEffect(() => {
-    if (open) setNotes(withIds(initial));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
   const commit = (next) => {
     setNotes(next);
     onSave(next);
@@ -75,25 +71,34 @@ export default function GeneralNotesDialog({ open, onClose, onSave, notes: initi
     commit(next);
   };
   return (
+    <>
+      {notes.length > 0 ? (
+        <Reorder.Group axis="y" values={notes} onReorder={commit} className="m-0 space-y-2.5 p-0">
+          {notes.map((n, i) => (
+            <Note key={n.id} note={n} index={i} total={notes.length} drag={useDragAndDrop} maxLength={maxNoteLength} readOnly={readOnly} onChange={(patch) => commit(notes.map((x) => (x.id === n.id ? { ...x, ...patch } : x)))} onRemove={() => commit(notes.filter((x) => x.id !== n.id))} onMove={(step) => move(i, step)} />
+          ))}
+        </Reorder.Group>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center">
+          <NotebookPen className="size-8 text-muted-foreground/60" />
+          <p className="m-0 text-sm text-muted-foreground">Guarde aqui táticas, terreno e o que não pode esquecer na cena.</p>
+        </div>
+      )}
+      {!readOnly && <Button variant="outline" disabled={full} onClick={add}><Plus /> {full ? `Limite de ${maxNotesCount} anotações` : "Nova anotação"}</Button>}
+    </>
+  );
+}
+
+/** Anotações do encontro numa janela. */
+export default function GeneralNotesDialog({ open, onClose, ...props }) {
+  return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Anotações do encontro</DialogTitle>
           <DialogDescription>Só você vê. Salvam sozinhas.</DialogDescription>
         </DialogHeader>
-        {notes.length > 0 ? (
-          <Reorder.Group axis="y" values={notes} onReorder={commit} className="m-0 space-y-2.5 p-0">
-            {notes.map((n, i) => (
-              <Note key={n.id} note={n} index={i} total={notes.length} drag={useDragAndDrop} maxLength={maxNoteLength} readOnly={readOnly} onChange={(patch) => commit(notes.map((x) => (x.id === n.id ? { ...x, ...patch } : x)))} onRemove={() => commit(notes.filter((x) => x.id !== n.id))} onMove={(step) => move(i, step)} />
-            ))}
-          </Reorder.Group>
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center">
-            <NotebookPen className="size-8 text-muted-foreground/60" />
-            <p className="m-0 text-sm text-muted-foreground">Guarde aqui táticas, terreno e o que não pode esquecer na cena.</p>
-          </div>
-        )}
-        {!readOnly && <Button variant="outline" disabled={full} onClick={add}><Plus /> {full ? `Limite de ${maxNotesCount} anotações` : "Nova anotação"}</Button>}
+        <NotesBody {...props} />
       </DialogContent>
     </Dialog>
   );

@@ -56,7 +56,7 @@ function Side({ side, round, extra, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info,
 }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
@@ -141,7 +141,8 @@ export default function SelectedNpcs({
   );
   return (
     <>
-      <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} tools={tools} />
+      <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} tools={tools} info={info} />
+      {top}
       <div data-npc-scroll className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
         {/* Quem começa a rodada vem primeiro. Com espaço e jogadores na luta, os lados ficam frente a frente. */}
         {/* Vertical: um lado embaixo do outro; horizontal: lado a lado; automático: decide pela largura do painel. */}

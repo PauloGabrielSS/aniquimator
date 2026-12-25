@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Clock, Flag, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -22,7 +22,9 @@ import { ClocksBody } from "../../components/combatSim/CombatSimClocks";
 import CombatDock, { useCombatDock } from "../../components/combatSim/CombatDock";
 import { PartyPicker } from "../../components/combatSim/order/AddParty";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
-import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
+import { NotesBody } from "../../components/combatSim/GeneralNotesDialog";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { since, useNow } from "../../components/battle/RoundPanel";
 import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
 import InitiativeBar from "../../components/combatSim/InitiativeBar";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
@@ -33,7 +35,7 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, withTurns } from "../../libs/combat";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
@@ -299,6 +301,7 @@ function CombatSim({ id, user, onDirty }) {
     const round = Math.max(1, (enc.round || 1) + by);
     change((e) => ({
       round,
+      roundAt: Date.now(),
       ...(e.turn && { turn: null }),
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
       ...(by === 1 && { lastRound: roundMemory(e) }),
@@ -351,6 +354,16 @@ function CombatSim({ id, user, onDirty }) {
     const name = whoIs(e.turn);
     applyTurn(skip ? `${name} pulou o turno` : "avançar o turno", advanceTurn(ruled(e), npcs, downPcs, { skip }), skip ? `${name} pulou o turno` : null);
   };
+  /** O que o Avançar faria agora e quem pode ficar com a vez depois (para a lista de escolha). */
+  const planNext = () => {
+    const e = latest.current;
+    const patch = advanceTurn(ruled(e), npcs, downPcs);
+    const after = ruled({ ...e, ...patch });
+    const st = roundState(after, withTurns(after, npcs), downPcs);
+    const pick = st.side === "pc" || (!st.side && st.pcLeft.length) ? st.pcLeft.map((pc) => ({ pc })) : st.npcLeft.map((npc) => ({ npc }));
+    return { patch, choices: st.side === "end" ? [] : pick };
+  };
+  const chooseNext = (patch, turn) => applyTurn("avançar o turno", { ...patch, turn }, null);
   const back = enc && !readOnly ? backTurn(enc, npcs) : null;
   const goBack = () => back && applyTurn("voltar o turno", back);
 
@@ -410,7 +423,6 @@ function CombatSim({ id, user, onDirty }) {
   });
 
   /* ---------- Relógios e anotações ---------- */
-  const [notesOpen, setNotesOpen] = useState(false);
   const clocks = enc?.clocks || [];
   const logClock = (key, clock, state = clock.state) =>
     addLog(key, "--isClock--", { name: clock.name, current: (state || []).filter(Boolean).length, max: clock.sections });
@@ -614,7 +626,7 @@ function CombatSim({ id, user, onDirty }) {
     });
   };
   const setFirst = (first, total, surprise = false) => {
-    saveNow({ first, init: null, turn: null, surprise: surprise ? first : null });
+    saveNow({ first, init: null, turn: null, surprise: surprise ? first : null, ...(first && !latest.current.fightAt && { fightAt: Date.now(), roundAt: latest.current.roundAt || Date.now() }) });
     if (surprise) addLog(`Rodada surpresa: só ${first === "pc" ? "os jogadores agem" : "os adversários agem"}`);
     else if (first) addLog(`Iniciativa${total != null ? ` ${total}` : ""}: ${first === "pc" ? "os jogadores" : "os adversários"} começam`);
   };
@@ -692,19 +704,7 @@ function CombatSim({ id, user, onDirty }) {
     }
     navigate(`/npc-gallery/${selected.id}`, { state: { from: `/combat-sim/${id}`, phase: selected.phaseAt || 0 } });
   };
-  // O que os painéis "Rodada e turnos" (tudo, até o escondido) e "Tela dos jogadores" (só o que a mesa vê) mostram.
-  const hpOf = (n) => healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n));
-  const gmBattle = {
-    round: enc.round || 1,
-    turn: enc.turn,
-    side: turns.side,
-    init: enc.init,
-    roundAt: tableView?.roundAt,
-    openedAt: tableView?.openedAt,
-    party: party.map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })),
-    npcs: npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), img: n.imgurl, state: hpOf(n), turns: n.combatStats.turns || [], hidden: !!n.combatStats.hidden })),
-    log: enc.turnLog || [],
-  };
+
   const previewOpts = live ? onTable(live) : { groupId: party[0]?.groupId, showHp: false, showConds: true, superiority: rule("superiority") };
   const snap = battleSnapshot(enc, npcs, previewOpts, turns.side);
   const imgOf = new Map(npcs.map((n) => [n.combatId, n.imgurl]));
@@ -773,40 +773,6 @@ function CombatSim({ id, user, onDirty }) {
         const blocks = {};
         [
 
-          { id: "initiative", label: "Rodada e turnos", icon: Swords, node: npcs.some((n) => n.id) && !readOnly && (
-        <CombatPanel id="initiative" icon={Swords} title="Rodada e turnos" className="h-full" bodyClassName="flex flex-col gap-3 overflow-y-auto">
-        <InitiativeBar
-          bare
-          compact={!!enc.first && !enc.init}
-          enc={enc}
-          npcs={npcs}
-          names={names}
-          round={turns}
-          highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
-          canAsk={livePcs.length > 0}
-          onFirst={setFirst}
-          canSurprise={rule("surprise")}
-          onInit={(init) => saveNow({ init })}
-          onTurn={giveTurn}
-          onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
-          onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
-          onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
-          onBack={back ? goBack : null}
-          current={whoIs(enc.turn)}
-          noButtons
-        />
-        {((enc.first && !enc.init) || !party.length) && (
-          <RoundPanel
-            battle={gmBattle}
-            chars={chars}
-            bare
-            orient={orientOf(layout, "initiative")}
-            onPick={(w) => giveTurn(w.ref)}
-            actions={null}
-          />
-        )}
-        </CombatPanel>
-      ) },
           {
             id: "preview",
             label: "Tela dos jogadores",
@@ -827,7 +793,6 @@ function CombatSim({ id, user, onDirty }) {
             ),
           },
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
-          { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={turnPc ? openRequests.filter((a) => a.charId !== turnPc) : openRequests} {...inboxProps} /> },
           {
             id: "turn",
             label: "Turno atual",
@@ -889,7 +854,7 @@ function CombatSim({ id, user, onDirty }) {
                   onStat={openStat}
                   onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
                   onClocks={() => toggleDock("clocks", true)}
-                  onNotes={() => setNotesOpen(true)}
+                  onNotes={() => toggleDock("notes", true)}
                   live={!!enc.live}
                   onToggleHidden={readOnly ? null : toggleHidden}
                   onPhase={readOnly ? null : goToPhase}
@@ -915,6 +880,31 @@ function CombatSim({ id, user, onDirty }) {
                   orient={orientOf(layout, "order")}
                   tools={readOnly ? null : <OrientTools id="order" />}
                   onAddParty={readOnly ? null : () => toggleDock("players", true)}
+                  info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.pcLeft.length + turns.npcLeft.length : null} />}
+                  top={
+                    !readOnly && party.length > 0 && npcs.some((n) => n.id) && (
+                      <div className={cn("border-b py-2", enc.init && "rounded-xl")}>
+                        <InitiativeBar
+                          bare
+                          compact={!!enc.first && !enc.init}
+                          enc={enc}
+                          npcs={npcs}
+                          names={names}
+                          round={turns}
+                          highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
+                          canAsk={livePcs.length > 0}
+                          onFirst={setFirst}
+                          canSurprise={rule("surprise")}
+                          onInit={(init) => saveNow({ init })}
+                          onTurn={giveTurn}
+                          onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+                          onNext={() => {}}
+                          current={whoIs(enc.turn)}
+                          noButtons
+                        />
+                      </div>
+                    )
+                  }
                 />
               </section>
             ),
@@ -1007,7 +997,22 @@ function CombatSim({ id, user, onDirty }) {
         ].forEach((b) => (blocks[b.id] = b));
         const clearLog = () => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; });
         const mastered = (groups || []).filter((g) => g.isOwner);
+        const inboxList = turnPc ? openRequests.filter((a) => a.charId !== turnPc) : openRequests;
         const dockTabs = [
+          !readOnly && {
+            id: "inbox",
+            label: "Pedidos",
+            title: "Pedidos dos jogadores",
+            icon: Inbox,
+            count: live ? inboxList.length : null,
+            ping: live && inboxList.length > 0,
+            divider: true,
+            body: live ? (
+              inboxList.length ? <ActionInbox actions={inboxList} {...inboxProps} /> : <p className="m-0 text-sm text-muted-foreground">Nenhum pedido agora. Quando um jogador pedir um teste, um ataque ou um feitiço, ele chega aqui e a aba pisca.</p>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">Os pedidos dos jogadores chegam aqui quando o combate está aberto para a mesa (botão "Abrir para a mesa").</p>
+            ),
+          },
           !readOnly && {
             id: "npcs",
             label: "NPCs",
@@ -1049,6 +1054,19 @@ function CombatSim({ id, user, onDirty }) {
             icon: Clock,
             count: clocks.length,
             body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+          },
+          {
+            id: "notes",
+            label: "Anotações",
+            title: "Anotações do encontro",
+            icon: NotebookPen,
+            count: (enc.notes || []).length,
+            body: (
+              <>
+                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Só você vê. Salvam sozinhas.</p>
+                <NotesBody onSave={(notes) => change(() => ({ notes }))} notes={enc.notes || []} useDragAndDrop={s.noteReorderingMethod === "dragAndDrop"} maxNotesCount={5} maxNoteLength={500} readOnly={readOnly} />
+              </>
+            ),
           },
           !s.hideLogs && {
             id: "log",
@@ -1095,6 +1113,11 @@ function CombatSim({ id, user, onDirty }) {
         <TurnDock
           waiting={party.length > 0 && (!enc.first || !!enc.init)}
           current={whoIs(enc.turn)}
+          img={enc.turn?.pc ? chars.get(enc.turn.pc)?.info?.imgurl : enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc)?.imgurl : null}
+          tone={enc.turn?.pc ? "pc" : enc.turn?.npc ? "npc" : null}
+          plan={planNext}
+          onChoose={chooseNext}
+          who={(t) => ({ name: whoIs(t), img: t.pc ? chars.get(t.pc)?.info?.imgurl : npcs.find((n) => n.combatId === t.npc)?.imgurl, side: t.pc ? "pc" : "npc" })}
           side={turns.side}
           onBack={back ? goBack : null}
           onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
@@ -1123,16 +1146,6 @@ function CombatSim({ id, user, onDirty }) {
           onEndLive={live ? endLive : null}
         />
       )}
-      <GeneralNotesDialog
-        open={notesOpen}
-        onClose={() => setNotesOpen(false)}
-        onSave={(notes) => change(() => ({ notes }))}
-        notes={enc.notes || []}
-        useDragAndDrop={s.noteReorderingMethod === "dragAndDrop"}
-        maxNotesCount={5}
-        maxNoteLength={500}
-        readOnly={readOnly}
-      />
     </div>
   );
 }
@@ -1176,21 +1189,82 @@ function ZonesPanel({ enc, names, npcs, onChange }) {
   );
 }
 
-/** Barra de baixo, no meio: voltar, pular e avançar o turno (ou começar a nova rodada). */
-function TurnDock({ current, side, onBack, onSkip, onNext, onNewRound, waiting }) {
+/** Tempo da rodada e do combate, e quantos faltam agir (no topo da ordem do combate). */
+function RoundInfo({ roundAt, fightAt, left }) {
+  const now = useNow();
+  const r = since(roundAt, now);
+  const f = since(fightAt, now);
+  if (!r && !f && left == null) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-muted-foreground">
+      {r && <span className="inline-flex items-center gap-1" title="Quando a rodada começou"><Clock className="size-3" /> rodada {r}</span>}
+      {f && f !== r && <span className="inline-flex items-center gap-1" title="Quando o combate começou"><Hourglass className="size-3" /> combate {f}</span>}
+      {left != null && <span className="font-medium tabular-nums">{left ? (left === 1 ? "falta 1 agir" : `faltam ${left} agir`) : "todos agiram"}</span>}
+    </span>
+  );
+}
+
+const DockFace = ({ img, name, tone, className }) => (
+  <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold text-muted-foreground ring-2", tone === "pc" ? "ring-emerald-500/70" : tone === "npc" ? "ring-rose-500/70" : "ring-transparent", className)} style={img ? { backgroundImage: `url("${img}")` } : undefined} aria-hidden="true">
+    {!img && (name || "?").slice(0, 2).toUpperCase()}
+  </span>
+);
+
+/**
+ * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
+ * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
+ */
+function TurnDock({ current, img, tone, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
+  const [pick, setPick] = useState(null); // { patch, choices }
+  const advance = () => {
+    const p = plan();
+    if (p.choices.length > 1) return setPick(p);
+    if (p.choices.length === 1) return onChoose(p.patch, p.choices[0]);
+    onNext();
+  };
   return (
     <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
-        <span className="hidden min-w-0 max-w-56 truncate px-2 text-sm font-medium sm:block" title={current || undefined}>
-          {waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}
+        <span className="hidden min-w-0 max-w-64 items-center gap-2 pl-1 pr-2 text-sm font-medium sm:flex" title={current || undefined}>
+          {current && <DockFace img={img} name={current} tone={tone} className="size-8" />}
+          <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
         </span>
         <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
         <Button variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
         {end ? (
           <Button onClick={onNewRound}><RotateCcw /> Nova rodada</Button>
         ) : (
-          <Button disabled={waiting} onClick={onNext} data-shortcut="n" aria-keyshortcuts="N" title={current ? `Encerrar o turno de ${current} e chamar o próximo (N)` : "Chamar o próximo a agir (N)"}>Avançar <ChevronRight /></Button>
+          <Popover open={!!pick} onOpenChange={(v) => !v && setPick(null)}>
+            <PopoverAnchor asChild>
+              <Button disabled={waiting} onClick={advance} data-shortcut="n" aria-keyshortcuts="N" aria-haspopup="dialog" aria-expanded={!!pick} title={current ? `Encerrar o turno de ${current} e escolher o próximo (N)` : "Escolher quem age (N)"}>Avançar <ChevronRight /></Button>
+            </PopoverAnchor>
+            <PopoverContent side="top" align="end" sideOffset={10} className="tw w-72 p-1.5">
+              <p className="m-0 px-2 pb-1.5 pt-1 text-xs font-semibold text-muted-foreground">{current ? `${current} termina. Quem age agora?` : "Quem age agora?"}</p>
+              <ul className="m-0 flex max-h-72 list-none flex-col gap-0.5 overflow-y-auto p-0">
+                {(pick?.choices || []).map((t, i) => {
+                  const w = who(t);
+                  return (
+                    <li key={t.pc || t.npc}>
+                      <button
+                        type="button"
+                        autoFocus={i === 0}
+                        onClick={() => {
+                          onChoose(pick.patch, t);
+                          setPick(null);
+                        }}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <DockFace img={w.img} name={w.name} tone={w.side} className="size-8" />
+                        <span className="min-w-0 flex-1 truncate font-medium">{w.name}</span>
+                        {i === 0 && <span className="shrink-0 text-[0.6875rem] text-muted-foreground">próximo da lista</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverContent>
+          </Popover>
         )}
       </div>
     </div>

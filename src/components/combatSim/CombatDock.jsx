@@ -52,7 +52,10 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
       <div className="tw flex flex-col gap-2">
         <div role="tablist" aria-label="Lateral do combate" className="flex gap-1.5 overflow-x-auto pb-0.5">
           {list.map((t) => (
-            <Tab key={t.id} tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} flat />
+            <React.Fragment key={t.id}>
+              <Tab tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} flat />
+              {t.divider && <span aria-hidden="true" className="my-1.5 w-px shrink-0 bg-border" />}
+            </React.Fragment>
           ))}
         </div>
         {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} className="max-h-[70vh] w-full" />}
@@ -62,7 +65,10 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
     <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
       <div role="tablist" aria-label="Lateral do combate" aria-orientation="vertical" className="flex w-11 shrink-0 flex-col gap-1.5 overflow-y-auto rounded-2xl border bg-card p-1 text-card-foreground">
         {list.map((t) => (
-          <Tab key={t.id} tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} />
+          <React.Fragment key={t.id}>
+            <Tab tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} />
+            {t.divider && <span aria-hidden="true" className="mx-1.5 h-px shrink-0 bg-border" />}
+          </React.Fragment>
         ))}
       </div>
       {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} style={{ width: cur.width || "20rem" }} />}
@@ -81,15 +87,27 @@ function Tab({ tab: t, on, onClick, flat }) {
       aria-controls={`lateral-${t.id}`}
       onClick={onClick}
       title={on ? `Fechar: ${t.label}` : t.label}
+      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : undefined}
       className={cn(
         "relative flex shrink-0 items-center rounded-xl text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-        flat ? "min-h-10 gap-1.5 border px-3" : "flex-col gap-1.5 px-1 py-2.5",
+        flat ? "min-h-10 gap-1.5 border px-3" : "flex-col gap-1 px-1 py-2 text-[0.6875rem]",
         on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
       )}
     >
-      {Icon && <Icon className="size-4 shrink-0" />}
+      {Icon && (
+        <span className="relative">
+          <Icon className="size-4 shrink-0" />
+          {/* Aviso de coisa nova (pedidos): ponto que pulsa no canto do ícone. Sem animação, fica só o ponto. */}
+          {t.ping && (
+            <span className="absolute -right-1.5 -top-1.5 flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-500 opacity-75 motion-reduce:hidden" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-amber-500 ring-2 ring-card" />
+            </span>
+          )}
+        </span>
+      )}
       <span className={cn("whitespace-nowrap", !flat && "[writing-mode:vertical-rl]")}>{t.label}</span>
-      {count != null && <span className={cn("rounded-md px-1 text-[0.625rem] tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{count}</span>}
+      {count != null && (flat || t.ping) && <span className={cn("rounded-md px-1 text-[0.625rem] tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{count}</span>}
     </button>
   );
 }

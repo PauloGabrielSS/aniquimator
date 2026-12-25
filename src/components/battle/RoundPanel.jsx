@@ -9,7 +9,7 @@ import { SPRING } from "@/lib/motion";
 import { healthOf } from "@/libs/liveBattle";
 
 /** Relógio que anda sozinho (a cada 30 s basta para "há 3 min"). */
-function useNow(every = 30000) {
+export function useNow(every = 30000) {
   const [now, setNow] = React.useState(Date.now);
   React.useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), every);

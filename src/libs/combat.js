@@ -199,7 +199,7 @@ function markTurn(enc, npcs, who, undo) {
 }
 
 /** Junta os turnos do encontro aos NPCs já montados na tela. */
-const withTurns = (enc, npcs) => {
+export const withTurns = (enc, npcs) => {
   const refs = new Map((enc.selectedNPCs || []).map((r) => [r.combatId, r.combatStats?.turns]));
   return npcs.map((n) => ({ ...n, combatStats: { ...n.combatStats, turns: refs.get(n.combatId)?.length ? refs.get(n.combatId) : n.combatStats.turns } }));
 };

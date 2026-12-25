@@ -6,21 +6,20 @@ import { useSyncExternalStore } from "react";
  * (ArrangeRows.jsx): arrasta os próprios blocos para o lado de outro ou para uma
  * linha nova, esconde e volta a mostrar blocos. Fica em "aniq.combatLayout" e vai para a conta (prefsSync).
  *
- * Formato: { v: 2, rows: [["initiative"], ["selector", "order", "detail"]], hidden: ["superiority"],
+ * Formato: { v: 2, rows: [["superiority"], ["order", "detail"]], hidden: ["preview"],
  *   sizes: { order: 6.4, detail: 3.2 }, heights: { "detail+order+selector": 720 } }.
  * `sizes`: largura relativa dos blocos que dividem uma linha (arrastando a borda no Organizar);
  * `heights`: altura de uma linha em px, pela chave dos blocos dela em ordem alfabética.
  * `collapsed`: painéis recolhidos (só o título; numa linha com outros, viram uma faixa vertical).
  * `orient`: { [painel]: "v" | "h" } para os painéis que mudam de direção (ORIENTABLE).
  * O formato antigo ({ top: [...], main: [...] }) vira linhas na leitura.
- * Seus NPCs e Zonas ficaram na lateral do combate (CombatDock.jsx): num layout salvo, somem das linhas.
+ * Seus NPCs, Zonas e Pedidos ficaram na lateral do combate (CombatDock.jsx), e a "Rodada e turnos" virou parte da
+ * ordem do combate: num layout salvo, somem das linhas.
  */
 export const COMBAT_BLOCKS = [
-  ["initiative", "Rodada e turnos", "Aparece com algum NPC no combate."],
   ["turn", "Turno atual", "Quem está agindo em destaque: ações, alvos, pedidos e quem age depois."],
   ["preview", "Tela dos jogadores", "O que a mesa vê: aparece com o combate aberto para a mesa."],
   ["superiority", "Superioridade", "Aparece com a regra opcional de superioridade ligada."],
-  ["inbox", "Pedidos dos jogadores", "Aparece com o combate aberto para a mesa."],
   ["order", "Ordem do combate", ""],
   ["detail", "Ficha do NPC", "Aparece quando você abre um NPC ou um jogador."],
 ];
@@ -34,14 +33,13 @@ const NEW_BLOCKS = ["preview", "turn"];
 export const REQUIRED = ["order"];
 export const MAX_PER_ROW = 4;
 /** Painéis que podem ficar na vertical ou na horizontal (e o padrão de cada um). */
-export const ORIENTABLE = { initiative: "h", preview: "v", order: "auto" };
+export const ORIENTABLE = { preview: "v", order: "auto" };
 /** Modelos prontos no Organizar. */
 export const PRESETS = [
-  { id: "turn", label: "Foco no turno", hint: "Rodada numa coluna à esquerda, o turno atual no centro e a ordem à direita.", rows: [["superiority"], ["inbox"], ["initiative", "turn", "order", "detail"]], hidden: ["preview"], orient: { initiative: "v", order: "v" }, sizes: { initiative: 2.4, turn: 6, order: 3.4, detail: 3.8 } },
-  { id: "classic", label: "Clássico", hint: "Rodada em cima; ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h" } },
-  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"]], hidden: ["turn"], orient: { initiative: "h", preview: "v" } },
-  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
-  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail", "preview"]], hidden: ["turn"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4, preview: 3.4 } },
+  { id: "turn", label: "Foco no turno", hint: "O turno atual no centro, a ordem e a ficha ao lado.", rows: [["superiority"], ["turn", "order", "detail"]], hidden: ["preview"], orient: { order: "v" }, sizes: { turn: 6, order: 3.6, detail: 4 } },
+  { id: "classic", label: "Clássico", hint: "Ordem do combate e ficha lado a lado.", rows: [["superiority"], ["order", "detail"]], hidden: ["preview", "turn"], orient: {} },
+  { id: "table", label: "Mesa ao vivo", hint: "A tela dos jogadores ao lado da ordem.", rows: [["superiority"], ["order", "detail", "preview"]], hidden: ["turn"], orient: { preview: "v" } },
+  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["superiority"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { order: "v" }, sizes: { order: 4, detail: 6 } },
 ];
 const ALL = COMBAT_BLOCKS.map((b) => b[0]);
 const DEFAULT_ROWS = PRESETS[1].rows; // Clássico (o primeiro da lista é o Foco no turno)
@@ -74,7 +72,7 @@ export function normalize(s) {
   }
   const seen = new Set();
   rows = rows
-    .map((r) => r.filter((id) => !seen.has(id) && !hidden.includes(id) && seen.add(id)).slice(0, MAX_PER_ROW))
+    .map((r) => r.filter((id) => ALL.includes(id) && !seen.has(id) && !hidden.includes(id) && seen.add(id)).slice(0, MAX_PER_ROW))
     .filter((r) => r.length);
   hidden = hidden.filter((id) => !seen.has(id));
   // Bloco novo (de uma versão mais nova do site) ou perdido: volta numa linha própria.
