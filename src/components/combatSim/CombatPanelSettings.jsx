@@ -8,7 +8,10 @@ import { cn } from "@/lib/utils";
 import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
 /** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
-export default function CombatPanelSettings({ open, onClose, look, onLook }) {
+/** Opções que valem na tela do jogador (as outras são de quem conduz). */
+const PLAYER_KEYS = new Set(["roundTime", "fightTime", "left", "actionTypes", "tags", "nickname", "ip"]);
+
+export default function CombatPanelSettings({ open, onClose, look, onLook, player = false }) {
   const v = useCombatView();
   const [tab, setTab] = useState("vis");
   return (
@@ -16,7 +19,7 @@ export default function CombatPanelSettings({ open, onClose, look, onLook }) {
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Configurações do painel</DialogTitle>
-          <DialogDescription>Valem para a sua tela de combate neste aparelho. Os jogadores não são afetados.</DialogDescription>
+          <DialogDescription>{player ? "Valem para a sua tela de combate, em todos os seus aparelhos. O mestre e os outros jogadores não são afetados." : "Valem para a sua tela de combate, em todos os seus aparelhos. Os jogadores não são afetados."}</DialogDescription>
         </DialogHeader>
         <div role="tablist" aria-label="Configurações do painel" className={cn("grid rounded-lg bg-muted p-0.5", onLook ? "grid-cols-3" : "grid-cols-2")}>
           {[["vis", "Visibilidade", Eye], ["look", "Aparência", Palette], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
@@ -36,7 +39,7 @@ export default function CombatPanelSettings({ open, onClose, look, onLook }) {
             <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
               <Choice title="Barra lateral" hint="Fixa ao lado do quadro ou escondida, aparecendo ao passar o mouse." list={DOCK_MODES} value={v.dockMode} onPick={(dockMode) => setCombatView({ dockMode })} />
               <Choice title="Efeito de turno atual" hint="Como o cartão de quem está com a vez é destacado." list={TURN_FX} value={v.turnFx} onPick={(turnFx) => setCombatView({ turnFx })} />
-              <li>
+              {!player && <li>
                 <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 text-sm font-medium">
@@ -47,18 +50,18 @@ export default function CombatPanelSettings({ open, onClose, look, onLook }) {
                   </span>
                   <Switch checked={!!v.moreGroups} onCheckedChange={(on) => setCombatView({ moreGroups: on })} aria-label="Mais de dois grupos" />
                 </label>
-              </li>
+              </li>}
             </ul>
           </section>
         )}
         {tab === "vis" && (
         <section aria-labelledby="vis-title" className="flex flex-col gap-2">
           <h3 id="vis-title" className="sr-only">Visibilidade</h3>
-          {VIEW_GROUPS.map(([cat, title]) => (
+          {VIEW_GROUPS.filter(([cat]) => !player || cat === "cards" || VIEW_OPTIONS.some((o) => o[3] === cat && PLAYER_KEYS.has(o[0]))).map(([cat, title]) => (
             <div key={cat} className="flex flex-col gap-1.5">
               <h4 className="m-0 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
               <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
-                {VIEW_OPTIONS.filter((o) => o[3] === cat).map(([k, label, hint]) => (
+                {VIEW_OPTIONS.filter((o) => o[3] === cat && (!player || PLAYER_KEYS.has(o[0]))).map(([k, label, hint]) => (
                   <li key={k}>
                     <label className="flex cursor-pointer items-center gap-3 px-3 py-2">
                       <span className="min-w-0 flex-1">

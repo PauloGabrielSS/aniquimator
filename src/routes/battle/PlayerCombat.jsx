@@ -2,9 +2,9 @@
 // grupos, barra de baixo), montado só com o que o combate aberto manda para a mesa, e sem as
 // funções de mestre. O jogador pede ações, aceita golpes, abre a própria ficha ao lado e vê
 // o resumo dos outros.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Boxes, Clock, Droplet, FileText, Heart, HeartCrack, NotebookPen, PawPrint, Skull, Swords, Users, WifiOff, X } from "lucide-react";
+import { Boxes, Clock, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
@@ -13,8 +13,18 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
 import { useCombatView } from "@/lib/combatView";
-import { battleKey, useBattle } from "@local-db/battles";
-import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
+import { battleKey, sendAction, useBattle } from "@local-db/battles";
+import { GROUPS_AVAILABLE, removeGroupEffect, useGroup } from "@local-db/groups";
+import { useAuthState } from "@local-db/hooks-auth";
+import { auth } from "@/firebase";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import CombatPanelSettings from "@/components/combatSim/CombatPanelSettings";
+import { appConfirm } from "@/components/shell/appDialog";
+import { toast } from "@/components/shell/toast";
+import { damageType } from "@/libs/damageTypes";
+import { statusName } from "@/libs/combat";
+
+
 import BattleHeader from "@/components/combatSim/BattleHeader";
 import CombatDock, { useCombatDock } from "@/components/combatSim/CombatDock";
 import CombatPanel from "@/components/combatSim/CombatPanel";
@@ -228,6 +238,167 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull }) {
   return <aside aria-label={name} className="tw flex h-full w-80 min-w-[280px] shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground">{body}</aside>;
 }
 
+/** Preferência guardada (vai para a conta pelo prefsSync). */
+function useStored(key, initial) {
+  const [v, setV] = useState(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw == null ? initial : JSON.parse(raw);
+    } catch {
+      return initial;
+    }
+  });
+  const set = (x) => {
+    setV(x);
+    try {
+      localStorage.setItem(key, JSON.stringify(x));
+    } catch {
+      /* só nesta tela */
+    }
+  };
+  return [v, set];
+}
+
+const ACTION_STATUS = { pending: ["Esperando o mestre", "text-amber-700 dark:text-amber-300"], done: ["Feito", "text-emerald-700 dark:text-emerald-300"], declined: ["Recusado", "text-rose-700 dark:text-rose-300"], cancelled: ["Cancelado", "text-muted-foreground"] };
+const HIT_STATUS = { pending: ["Para aceitar", "text-amber-700 dark:text-amber-300"], accepted: ["Aceito", "text-emerald-700 dark:text-emerald-300"], declined: ["Recusado", "text-rose-700 dark:text-rose-300"], cancelled: ["Cancelado pelo mestre", "text-muted-foreground"] };
+const HIT_WHAT = { damage: "de dano", heal: "PV de cura", mploss: "PM perdidos", mpgain: "PM recuperados" };
+const clock = (at) => (at ? new Date(at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+
+/** Histórico do seu personagem neste combate: os seus pedidos e o que o mestre mandou. */
+function History({ battle, chars }) {
+  const npcName = (k) => battle.npcs.find((n) => n.key === k)?.name || "alvo";
+  const items = [
+    ...(battle.actions || []).map((a) => ({ at: a.at, key: `a${a.id}`, a })),
+    ...(battle.hits || []).map((h) => ({ at: h.at, key: `h${h.id}`, h })),
+  ].sort((x, y) => (y.at || 0) - (x.at || 0));
+  if (!items.length) return <p className="m-0 text-sm text-muted-foreground">Ainda nada neste combate. Os seus pedidos e o que o mestre mandar para o seu personagem aparecem aqui.</p>;
+  return (
+    <ol className="m-0 flex list-none flex-col gap-2 p-0">
+      {items.map(({ key, a, h, at }) => {
+        if (a) {
+          const [label, tone] = ACTION_STATUS[a.status] || ACTION_STATUS.pending;
+          return (
+            <li key={key} className="flex flex-col gap-1 rounded-xl border p-2.5 text-sm">
+              <span className="flex items-start gap-2">
+                <Swords className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 break-words font-medium">{a.title}{a.name && <span className="font-normal text-muted-foreground"> · {a.name}</span>}</span>
+                <span className="shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground">{clock(at)}</span>
+              </span>
+              <span className={cn("text-xs font-semibold", tone)}>{label}{a.total != null && <span className="ml-1.5 font-normal text-muted-foreground">resultado {a.total}</span>}</span>
+              {a.results && Object.keys(a.results).length > 0 && (
+                <span className="flex flex-wrap gap-1.5 text-xs">
+                  {Object.entries(a.results).map(([k, r]) => <span key={k} className={cn("rounded-md px-1.5", r === "hit" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>{npcName(k)}: {r === "hit" ? "acertou" : "errou"}</span>)}
+                </span>
+              )}
+              {a.note && <span className="text-xs text-muted-foreground">Mestre: {a.note}</span>}
+            </li>
+          );
+        }
+        const [label, tone] = HIT_STATUS[h.status] || HIT_STATUS.pending;
+        return (
+          <li key={key} className="flex flex-col gap-1 rounded-xl border p-2.5 text-sm">
+            <span className="flex items-start gap-2">
+              <Inbox className="mt-0.5 size-3.5 shrink-0 text-rose-600" />
+              <span className="min-w-0 flex-1 break-words font-medium">
+                {h.from || "O mestre"} → {chars.get(h.charId)?.name || "seu personagem"}
+                <span className="font-normal text-muted-foreground">{h.amount ? ` · ${h.amount} ${HIT_WHAT[h.mode] || ""}${h.type ? ` (${damageType(h.type)?.label || h.type})` : ""}` : ""}{h.conds?.length ? ` · ${h.conds.map(statusName).join(", ")}` : ""}</span>
+              </span>
+              <span className="shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground">{clock(at)}</span>
+            </span>
+            <span className={cn("text-xs font-semibold", tone)}>{label}{h.taken && <span className="ml-1.5 font-normal text-muted-foreground">{h.taken}</span>}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Pedidos: o que o mestre mandou para aceitar e o que os aliados ativaram nos seus personagens. */
+function Requests({ hits, effects, bref, groupId, chars }) {
+  if (!hits.length && !effects.length)
+    return <p className="m-0 text-sm text-muted-foreground">Nenhum pedido agora. Quando o mestre mandar dano, cura ou condição, ou um aliado ativar uma magia ou habilidade no seu personagem, aparece aqui.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      {hits.map((h) => <Hit key={h.id} hit={h} groupId={bref} queue={1} />)}
+      {effects.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Dos aliados</h3>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {effects.map((e) => (
+              <li key={e.id} className="flex items-start gap-2 rounded-xl border border-violet-500/40 bg-violet-500/5 p-2.5 text-sm">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium">{e.title}</span>
+                  <span className="block text-xs text-muted-foreground">{e.fromName || "Um aliado"} em {chars.get(e.targetId)?.name || "você"}{e.duration ? ` · ${e.duration}` : ""}</span>
+                  {e.text && <span className="mt-1 block whitespace-pre-line break-words text-xs">{e.text}</span>}
+                </span>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Tirar ${e.title}`}
+                  title="Tirar este efeito"
+                  onClick={async () => {
+                    if (!(await appConfirm({ title: `Tirar ${e.title}?`, text: "O efeito sai da sua ficha e da lista da mesa.", ok: "Tirar", danger: true }))) return;
+                    removeGroupEffect(groupId, e.id).catch((err) => toast.error(err.message));
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** A ficha completa ao lado, com a divisão do meio arrastável. */
+function SplitSheet({ id, ratio, onRatio, onCompact, onClose, onPage, children }) {
+  const box = useRef(null);
+  const [dragging, setDragging] = useState(false); // a janela da ficha não pode engolir o arrasto
+  const drag = (e) => {
+    const rect = box.current?.getBoundingClientRect();
+    if (!rect) return;
+    e.preventDefault();
+    const move = (ev) => onRatio(Math.min(0.7, Math.max(0.3, (ev.clientX - rect.left) / rect.width)));
+    const up = () => (setDragging(false), window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up));
+    setDragging(true);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return (
+    <div ref={box} className="flex min-w-0 flex-1 gap-0">
+      <div className="flex min-w-0 flex-col" style={{ flexBasis: `${ratio * 100}%`, flexGrow: 0, flexShrink: 0 }}>{children}</div>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Divisão entre a ordem do combate e a ficha"
+        aria-valuemin={30}
+        aria-valuemax={70}
+        aria-valuenow={Math.round(ratio * 100)}
+        tabIndex={0}
+        onPointerDown={drag}
+        onKeyDown={(e) => (e.key === "ArrowLeft" ? onRatio(Math.max(0.3, ratio - 0.05)) : e.key === "ArrowRight" ? onRatio(Math.min(0.7, ratio + 0.05)) : null)}
+        className="group flex w-3 shrink-0 cursor-col-resize touch-none items-center justify-center outline-none"
+      >
+        <span className="h-16 w-1 rounded-full bg-border transition-colors group-hover:bg-primary/60 group-focus-visible:bg-primary" />
+      </div>
+      <section aria-label="Ficha completa" className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground">
+        <header className="flex items-center gap-1 border-b px-3 py-1.5">
+          <FileText className="size-4 text-primary" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">Ficha completa</span>
+          <Button size="sm" variant="ghost" onClick={onCompact} title="Voltar para a ficha compacta"><Minimize2 /> Compacta</Button>
+          <Button size="icon-sm" variant="ghost" onClick={onPage} aria-label="Abrir a ficha na página dela" title="Abrir na página"><ExternalLink /></Button>
+          <Button size="icon-sm" variant="ghost" onClick={onClose} aria-label="Fechar a ficha"><X /></Button>
+        </header>
+        {/* A ficha completa numa janela embutida: ela se ajusta à largura do painel como numa tela daquele tamanho. */}
+        <iframe key={id} title="Ficha completa" src={`${window.location.pathname}?janela=extra#/pc-gallery/${encodeURIComponent(id)}?embed=1`} className={cn("min-h-0 w-full flex-1 border-0 bg-background", dragging && "pointer-events-none")} />
+      </section>
+    </div>
+  );
+}
+
 export default function PlayerCombat() {
   const { groupId, encounterId } = useParams();
   const bref = battleKey(groupId, encounterId);
@@ -240,10 +411,15 @@ export default function PlayerCombat() {
   const [dock, toggleDock] = useCombatDock();
   const [peek, setPeek] = useState(null);
   const [notes, setNotes] = useNotes(bref);
+  const [user] = useAuthState(auth);
+  const [sheetMode, setSheetMode] = useStored("aniq.battleSheet", "compact"); // ficha ao lado: compacta ou completa
+  const [ratio, setRatio] = useStored("aniq.battleSplit", 0.5); // divisão entre a ordem e a ficha completa
+  const [settings, setSettings] = useState(false);
+  const [joining, setJoining] = useState(false);
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
   // Ao entrar no combate, a lateral abre nas ações (uma vez), se nada estiver aberto.
   useEffect(() => {
-    if (battle && !dock) toggleDock("acoes", true);
+    if (battle && !dock) toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
   const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
@@ -258,31 +434,65 @@ export default function PlayerCombat() {
   const data = new Map([...battle.party.map((m) => [`pc:${m.id}`, m]), ...battle.npcs.map((n) => [n.key, n])]);
   const mine = battle.party.filter((m) => m.mine && chars.has(m.id));
   const hits = (battle.hits || []).filter((h) => h.status === "pending");
+  // Efeitos que os aliados ativaram nos seus personagens da luta.
+  const myIds = new Set(mine.map((m) => m.id));
+  const allyEffects = ((group && group.effects) || []).filter((e) => myIds.has(e.targetId) && e.fromUid !== user?.uid);
+  // Personagens seus na mesa que ainda não estão no combate: podem pedir para entrar.
+  const outside = [...chars.values()].filter((c) => c.uid === user?.uid && !battle.party.some((m) => m.id === c.id));
+  const joinPending = (battle.actions || []).filter((a) => a.kind === "join" && a.status === "pending").map((a) => a.charId);
+  const askJoin = async (c) => {
+    setJoining(true);
+    try {
+      await sendAction(bref, { ref: `join-${battle.openedAt}-${c.id}`, charId: c.id, name: c.name, kind: "join", title: "Quer entrar no combate" });
+      toast.success(`Pedido enviado: ${c.name} quer entrar no combate.`);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setJoining(false);
+    }
+  };
   const t = battle.turn;
   const myTurn = !!t?.pc && battle.party.find((m) => m.id === t.pc)?.mine;
   const all = [...allies, ...enemies];
   const current = all.find((w) => w.status === "now");
   const left = all.filter((w) => w.status === "wait").length;
   const names = { pc: battle.groups?.pc || "Jogadores", npc: battle.groups?.npc || "Adversários" };
+  const fullOwn = !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
   const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
 
   const tabs = [
     {
+      id: "pedidos",
+      label: "Pedidos",
+      title: "Pedidos para você",
+      icon: Inbox,
+      count: hits.length + allyEffects.length || null,
+      ping: hits.length > 0,
+      pingLabel: `Pedidos: ${hits.length} para aceitar`,
+      divider: true,
+      body: <Requests hits={hits} effects={allyEffects} bref={bref} groupId={groupId} chars={chars} />,
+      width: "24rem",
+    },
+    {
       id: "acoes",
       label: "Ações",
-      title: "Minhas ações e golpes",
+      title: "Minhas ações",
       icon: Swords,
-      count: hits.length || null,
-      ping: hits.length > 0 || myTurn,
-      pingLabel: hits.length ? `Ações: ${hits.length} para aceitar` : "Ações: é a sua vez",
-      divider: true,
-      body: (
-        <div className="flex flex-col gap-3">
-          {hits.map((h) => <Hit key={h.id} hit={h} groupId={bref} queue={1} />)}
-          {mine.length ? mine.map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} battleRef={bref} leaderName={chars.get(battle.init?.leader)?.name} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum personagem seu está neste combate. Você pode acompanhar daqui.</p>}
-        </div>
+      ping: myTurn,
+      pingLabel: "Ações: é a sua vez",
+      body: mine.length ? (
+        <div className="flex flex-col gap-3">{mine.map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} battleRef={bref} leaderName={chars.get(battle.init?.leader)?.name} />)}</div>
+      ) : (
+        <p className="m-0 text-sm text-muted-foreground">Nenhum personagem seu está neste combate. Peça para entrar pela barra de baixo.</p>
       ),
       width: "24rem",
+    },
+    {
+      id: "history",
+      label: "Histórico",
+      title: "Histórico do seu personagem",
+      icon: ScrollText,
+      body: <History battle={battle} chars={chars} />,
     },
     {
       id: "zones",
@@ -340,8 +550,56 @@ export default function PlayerCombat() {
           actions={<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button>}
         />
         <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
-          <CombatDock tabs={tabs} open={dock} onToggle={toggleDock} isMobile={isMobile} bottomGap={64} autoHide={view.dockMode === "hover"} />
-          <div className="flex min-w-0 flex-1 gap-2">
+          <CombatDock
+            tabs={tabs}
+            open={dock}
+            onToggle={toggleDock}
+            isMobile={isMobile}
+            bottomGap={64}
+            autoHide={view.dockMode === "hover"}
+            menu={
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    <MoreHorizontal className="size-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="right" align="end" className="w-56">
+                  <DropdownMenuItem onSelect={() => setSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
+          />
+          {fullOwn ? (
+            <SplitSheet id={peek.pc} ratio={ratio} onRatio={setRatio} onCompact={() => setSheetMode("compact")} onClose={() => setPeek(null)} onPage={() => navigate(`/pc-gallery/${peek.pc}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })}>
+            <CombatPanel
+              id="order"
+              icon={Swords}
+              title="Ordem do combate"
+              count={all.length}
+              collapsible={false}
+              className="min-h-0 min-w-0 flex-1"
+              actions={
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {view.roundTime !== false && battle.roundAt && <span>rodada {since(battle.roundAt, now)}</span>}
+                  {view.fightTime !== false && battle.openedAt && <span>combate {since(battle.openedAt, now)}</span>}
+                  {view.left !== false && left > 0 && <span>faltam {left} agir</span>}
+                  {view.actionTypes !== false && <ActionTypes isMobile={isMobile} />}
+                </span>
+              }
+              bodyClassName="flex flex-col gap-3 p-3"
+            >
+              {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
+              {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
+              {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
+              <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
+                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} />
+                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} />
+              </div></div>
+            </CombatPanel>
+            </SplitSheet>
+          ) : (
+            <div className="flex min-w-0 flex-1 gap-2">
             <CombatPanel
               id="order"
               icon={Swords}
@@ -362,15 +620,17 @@ export default function PlayerCombat() {
               {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
-              <div className="grid gap-3 lg:grid-cols-2">
+              <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
                 <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} />
                 <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} />
-              </div>
+              </div></div>
             </CombatPanel>
-            {!isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })} />}
-          </div>
+              {!isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={() => setSheetMode("full")} />}
+            </div>
+          )}
         </div>
         {isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })} />}
+        <CombatPanelSettings open={settings} onClose={() => setSettings(false)} player />
       </div>
 
       {/* Barra de baixo: de quem é a vez. As ações ficam na lateral. */}
@@ -384,9 +644,25 @@ export default function PlayerCombat() {
           ) : (
             <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
           )}
-          <Button size="sm" variant={myTurn || hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}>
-            <Swords /> {hits.length ? `Aceitar (${hits.length})` : "Minhas ações"}
-          </Button>
+          {hits.length > 0 && <Button size="sm" onClick={() => toggleDock("pedidos", true)}><Inbox /> Pedidos ({hits.length})</Button>}
+          {mine.length > 0 && <Button size="sm" variant={myTurn && !hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}><Swords /> Minhas ações</Button>}
+          {outside.length > 0 &&
+            (outside.length === 1 ? (
+              <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining || joinPending.includes(outside[0].id)} onClick={() => askJoin(outside[0])}>
+                {joinPending.includes(outside[0].id) ? "Pedido enviado" : mine.length ? `Pedir para ${outside[0].name} entrar` : "Pedir para entrar"}
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining}>Pedir para entrar</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="center" className="w-56">
+                  {outside.map((c) => (
+                    <DropdownMenuItem key={c.id} disabled={joinPending.includes(c.id)} onSelect={() => askJoin(c)}>{c.name}{joinPending.includes(c.id) ? " · pedido enviado" : ""}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ))}
           {mine.length > 0 && <Button size="icon-sm" variant="ghost" aria-label="Abrir a minha ficha ao lado" title="Minha ficha" onClick={() => setPeek({ pc: mine[0].id })}><FileText /></Button>}
         </div>
       </div>

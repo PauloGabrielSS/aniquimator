@@ -853,7 +853,13 @@ function CombatSim({ id, user, onDirty }) {
   const turnShown = layout.rows.some((r) => r.includes("turn"));
   const openRequests = requests.filter((a) => !["turn", "claim", "init"].includes(a.kind));
   const turnPc = turnShown && enc.turn?.pc;
-  const inboxProps = { npcs, clocks, dls: s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16], onApply: applyRequest, onStudy: applyStudy, onObjective: applyObjective, onDecline: (a) => answer(a, "declined") };
+  // Pedir para entrar: o personagem da mesa vai para o grupo escolhido.
+  const applyJoin = async (a, g) => {
+    if (!(await answer(a, "done", {}, "Entrou no combate"))) return;
+    addPc({ id: a.charId, groupId: live?.groupId }, g);
+    addLog(`${a.name} entrou no combate`);
+  };
+  const inboxProps = { npcs, clocks, dls: s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16], onApply: applyRequest, onStudy: applyStudy, onObjective: applyObjective, onDecline: (a) => answer(a, "declined"), onJoin: applyJoin, groups: gIds.map((g) => [g, gNames[g]]) };
   const mine = turnPc ? openRequests.filter((a) => a.charId === turnPc) : [];
   const patchNpcAct = (cid, patch) => {
     const n = npcs.find((x) => x.combatId === cid);

@@ -473,8 +473,12 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     const bySelf = (list) => list.filter((x) => x.uid === user.uid && x.status === "pending").length;
 
     if (what === "actions" && !itemId) {
-      const c = inFight(String(body.charId || ""));
-      if (!c || c.owner !== user.uid) throw httpError(403, "Esse personagem não está na luta ou não é seu.");
+      // Pedir para entrar: o personagem é da pessoa e da mesa, mas ainda não está no combate.
+      const join = body.kind === "join";
+      const charId = String(body.charId || "");
+      const c = join ? charStates.ofGroup(gid).find((x) => x.id === charId) : inFight(charId);
+      if (!c || c.owner !== user.uid) throw httpError(403, join ? "Esse personagem não é seu ou não está nesta mesa." : "Esse personagem não está na luta ou não é seu.");
+      if (join && b.data.party.some((m) => m.id === charId)) throw httpError(409, "Esse personagem já está no combate.");
       const a = cleanAction(body, b.data.npcs.map((n) => n.key));
       const out = await battles.edit(gid, b.encounterId, (x) => {
         // Re-rolou ou clicou duas vezes: troca o pedido que ainda espera.
@@ -1445,7 +1449,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           watchers: master ? watchersOf(wkey) : undefined,
           // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
           actions: (b.actions || []).filter((a) => (master ? a.status === "pending" : a.uid === user.uid)).slice(-12),
-          hits: (b.hits || []).filter((h) => (master ? true : h.uid === user.uid && h.status === "pending")).slice(-12),
+          // Cada jogador recebe os golpes dele, inclusive os já respondidos (histórico da tela de combate).
+          hits: (b.hits || []).filter((h) => master || h.uid === user.uid).slice(-12),
           party: party.map((m) => ({ ...m, acted: m.acted || (b.actions || []).some((a) => a.kind === "turn" && a.charId === m.id && a.status === "pending"), mine: chars.get(m.id).owner === user.uid, state: states[m.id] })),
         };
         const v = crypto.createHash("md5").update(JSON.stringify(battle)).digest("hex").slice(0, 12);

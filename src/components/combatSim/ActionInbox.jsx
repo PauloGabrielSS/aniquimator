@@ -135,8 +135,22 @@ function Objective({ action: a, clocks, onObjective, onDecline }) {
   );
 }
 
+/** Um jogador pede para entrar no combate com um personagem da mesa: o mestre escolhe o grupo. */
+function Join({ action: a, groups = [], onJoin, onDecline }) {
+  const [g, setG] = useState(groups[0]?.[0] || "pc");
+  return (
+    <li className="flex list-none flex-col gap-2 rounded-xl border bg-background/70 p-3">
+      <Head action={a}>quer entrar no combate</Head>
+      {groups.length > 1 && (
+        <span className="flex flex-wrap items-center gap-1.5 text-xs">Entra em <Segmented value={g} onChange={setG} options={groups} /></span>
+      )}
+      <Buttons yes="Colocar no combate" onYes={() => onJoin(a, g)} onNo={() => onDecline(a)} />
+    </li>
+  );
+}
+
 /** Pedidos dos jogadores esperando o mestre, do mais antigo para o mais novo. */
-export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline }) {
+export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline, onJoin, groups }) {
   if (!actions.length) return null;
   return (
     <section aria-label="Pedidos dos jogadores" className="@container rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-3">
@@ -146,6 +160,7 @@ export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStu
           const key = `${a.id}:${a.at}`;
           if (a.kind === "study") return <Study key={key} action={a} npcs={npcs} dls={dls} onStudy={onStudy} onDecline={onDecline} />;
           if (a.kind === "objective") return <Objective key={key} action={a} clocks={clocks} onObjective={onObjective} onDecline={onDecline} />;
+          if (a.kind === "join") return <Join key={key} action={a} groups={groups} onJoin={onJoin} onDecline={onDecline} />;
           return <Request key={key} action={a} npcs={npcs} onApply={onApply} onDecline={onDecline} />;
         })}
       </ul>

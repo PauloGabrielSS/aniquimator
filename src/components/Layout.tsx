@@ -1,3 +1,4 @@
+import { IS_EMBED } from "@/lib/desktopNotify";
 import React, { useEffect } from "react";
 import { Container } from "@mui/material";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -137,6 +138,9 @@ const Layout: React.FC<LayoutProps> = ({
 
   // Determine if the current path is the homepage
   const isHomepage = location.pathname === "/";
+
+  // Dentro da tela de combate (ficha completa ao lado): só o conteúdo, com a largura do painel.
+  if (IS_EMBED) return <div style={{ padding: "8px 12px 48px" }}>{children}</div>;
 
   return (
     <>

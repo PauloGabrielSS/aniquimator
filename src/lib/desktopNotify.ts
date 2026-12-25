@@ -9,6 +9,8 @@ export const IS_MINI = !!W && /^#\/mini(\/|\?|$)/.test(W.location.hash);
 export const IS_TV = !!W && /^#\/tv\//.test(W.location.hash);
 /** Outra janela do app (?janela=extra ou tv): mostra o site, mas avisos, Discord e presença ficam com a principal. */
 export const IS_AUX = !!W && /(^|[?&])janela=(extra|tv)(&|$)/.test(W.location.search.slice(1));
+/** Ficha completa embutida na tela de combate do jogador (iframe com ?embed=1): só a página, sem a barra do site. */
+export const IS_EMBED = !!W && W.self !== W.top && /[?&]embed=1(&|$)/.test(W.location.hash);
 /** Janela que só mostra um painel, sem menu nem barra do site. */
 export const IS_PANEL = IS_MINI || IS_TV;
 export const hasOsNotice = !!desktop?.notify && !IS_PANEL && !IS_AUX;

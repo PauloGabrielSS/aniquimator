@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createApp } from "../src/app.js";
-import { cleanBattle, createBattles } from "../src/battles.js";
+import { cleanAction, cleanBattle, createBattles } from "../src/battles.js";
 
 test("só passa o que os jogadores podem ver", () => {
   const b = cleanBattle({
@@ -212,4 +212,8 @@ test("cores, ícones dos grupos e ícone do combate só com nomes curtos", () =>
   assert.deepEqual(b.styles, { pc: { color: "sky", icon: "shield" }, npc: { color: undefined, icon: "skull" } });
   assert.equal(b.icon, "crown");
   assert.equal(cleanBattle({ icon: "javascript:x" }).icon, undefined);
+});
+
+test("pedir para entrar no combate é um pedido aceito pela limpeza", () => {
+  assert.equal(cleanAction({ kind: "join", title: "Quer entrar no combate" }).kind, "join");
 });

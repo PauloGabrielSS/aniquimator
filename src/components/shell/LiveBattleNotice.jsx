@@ -22,7 +22,9 @@ export default function LiveBattleNotice() {
   const [seen, setSeen] = useState(seenBefore);
   const id = (b) => `${liveKey(b)}:${b.openedAt}`;
   // Quem abriu o combate (o mestre) não precisa de aviso.
-  const b = battles.find((x) => !x.own && !seen.includes(id(x)) && pathname !== battlePath(liveKey(x)) && pathname !== `/groups/${x.groupId}`);
+  // Dentro de uma tela de combate o aviso cobriria a barra de baixo: os outros combates ficam na aba Combates.
+  const inFight = pathname.startsWith("/battle/") || pathname.startsWith("/combat-sim/");
+  const b = inFight ? null : battles.find((x) => !x.own && !seen.includes(id(x)) && pathname !== battlePath(liveKey(x)) && pathname !== `/groups/${x.groupId}`);
   const hide = (x) => {
     const next = [...seen, id(x)].slice(-20);
     setSeen(next);
