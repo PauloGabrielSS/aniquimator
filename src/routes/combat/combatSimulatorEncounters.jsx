@@ -26,7 +26,8 @@ import {
   doc,
 } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
-import { closeBattle } from "@local-db/battles";
+import { closeBattle, useLiveBattles } from "@local-db/battles";
+import { useGroups } from "@local-db/groups";
 import { SPRING } from "@/lib/motion";
 
 // Quantos encontros cada pessoa pode guardar.
@@ -181,6 +182,8 @@ const CombatSimEncounters = ({ user }) => {
           </UIButton>
         }
       />
+
+      <TableBattles />
 
       {/* Novo encontro */}
       <form
@@ -364,5 +367,32 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu }) {
         </div>
       </div>
     </motion.article>
+  );
+}
+
+/** Combates abertos nas mesas em que a pessoa joga (de outro mestre): o mesmo endereço, sem as funções de mestre. */
+function TableBattles() {
+  const navigate = useNavigate();
+  const live = useLiveBattles().filter((b) => !b.own && b.encounterId);
+  const { groups } = useGroups();
+  if (!live.length) return null;
+  return (
+    <section aria-label="Combates das suas mesas" className="mb-4 flex flex-col gap-2">
+      <h2 className="m-0 px-1 text-sm font-semibold">Combates das suas mesas</h2>
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        {live.map((b) => (
+          <li key={`${b.groupId}~${b.encounterId}`}>
+            <button type="button" onClick={() => navigate(`/combat-sim/${b.encounterId}`)} className="flex w-full items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-3 text-left outline-none hover:bg-emerald-500/10 focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{b.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{groups.find((g) => g.id === b.groupId)?.name || "Mesa"}{b.round ? ` · rodada ${b.round}` : ""}</span>
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">Entrar</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

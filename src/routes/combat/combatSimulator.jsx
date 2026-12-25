@@ -8,7 +8,9 @@ import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { dismissScope, toast } from "@/components/shell/toast";
-import { answerAction, battleKey, battlePath, cancelHit, closeBattle, liveKey as keyOfLive, publishBattle, useBattle, useLiveBattles } from "@local-db/battles";
+import { answerAction, battleKey, cancelHit, closeBattle, liveBattlesReady, publishBattle, useBattle, useLiveBattles } from "@local-db/battles";
+import PlayerCombat from "../battle/PlayerCombat";
+import { CLOUD } from "@local-db/config";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
@@ -34,7 +36,7 @@ import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
 import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
-import { closeCharTab, openCharTab, tabKey } from "../../libs/charTabs";
+import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, groupIds, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
@@ -664,6 +666,20 @@ function CombatSim({ id, user, onDirty }) {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requests]);
+  // Votos dos jogadores em quem age: quando todos votaram e um personagem tem mais votos, ele recebe a vez.
+  const voted = useRef("");
+  useEffect(() => {
+    const v = tableView?.votes;
+    if (readOnly || !v || !v.voters || v.cast < v.voters || latest.current?.turn) return;
+    const best = Object.entries(v.count || {}).sort((a, b) => b[1] - a[1]);
+    if (!best.length || (best[1] && best[1][1] === best[0][1])) return; // empate: o mestre decide
+    const tag = `${enc?.round}:${best[0][0]}:${v.cast}`;
+    if (voted.current === tag) return;
+    voted.current = tag;
+    giveTurn({ pc: best[0][0] });
+    toast(`${names[best[0][0]] || "Um personagem"} foi o mais votado e vai agir`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tableView?.votes]);
   const answer = async (a, status, results, note) => {
     try {
       await answerAction(liveKey, a.id, status, results, note);
@@ -762,6 +778,13 @@ function CombatSim({ id, user, onDirty }) {
     patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
   };
   const toggleClock = (i) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, public: !c.public } : c)) }));
+  // Pela aba Relógios: mostrar aos jogadores pede confirmação; esconder, não.
+  const publicClock = async (i) => {
+    const c = clocks[i];
+    if (!c) return;
+    if (!c.public && !(await appConfirm({ title: `Mostrar ${c.name} aos jogadores?`, text: enc.live ? "Ele aparece na tela de combate de cada jogador e na Tela da mesa, com as seções preenchidas, assim que você confirmar." : "Ele aparece para os jogadores quando você abrir o combate para a mesa.", ok: "Mostrar" }))) return;
+    toggleClock(i);
+  };
 
   // Ctrl+Z desfaz, menos dentro de campos de texto e com janela aberta.
   const undoRef = useRef(null);
@@ -822,16 +845,12 @@ function CombatSim({ id, user, onDirty }) {
   useEffect(() => {
     if (enc?.uid) openCharTab({ type: "combat", id, name: enc.name || "Combate" });
   }, [id, enc?.uid, enc?.name]);
-  // Aba de combate de outra conta (trocou de conta no aparelho): se for um combate aberto na
-  // mesa desta pessoa, leva para a tela do jogador e troca a aba.
+  // O mesmo endereço para todos: quem não é o dono do encontro, mas está na mesa em que ele
+  // está aberto, vê a tela do jogador (sem as funções de mestre).
   const asPlayer = useLiveBattles().find((b) => b.encounterId === id && !b.own);
-  useEffect(() => {
-    if (enc || loadingSaved || !asPlayer) return;
-    closeCharTab(tabKey("combat", id));
-    navigate(battlePath(keyOfLive(asPlayer)), { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!enc, loadingSaved, asPlayer && keyOfLive(asPlayer)]);
 
+  if (!enc && !loadingSaved && asPlayer) return <PlayerCombat groupId={asPlayer.groupId} encounterId={id} bare />;
+  if (!enc && !loadingSaved && CLOUD && !liveBattlesReady()) return <Loading />;
   if (!enc) return loadingSaved || saved ? <Loading /> : <div className="tw py-8"><EmptyState icon={SearchX} title="Encontro não encontrado" description="Ele pode ter sido excluído. Volte à lista para abrir outro." /></div>;
   if (readOnly && enc.private !== false) return <div className="tw py-8"><EmptyState icon={Lock} title="Este encontro é particular" description="Só quem criou pode abrir." /></div>;
   if (!source) return <Loading />;
@@ -1028,7 +1047,7 @@ function CombatSim({ id, user, onDirty }) {
                   skipped={(enc.turnLog || []).filter((x) => x.skip).map((x) => x.pc || x.npc)}
                   round={turns}
                   readOnly={readOnly}
-                  pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(liveKey, h).catch((e) => toast.error(e.message)) } : null}
+                  pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], votes: tableView?.votes, states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(liveKey, h).catch((e) => toast.error(e.message)) } : null}
                   onParty={updateParty}
                   onBase={setBase}
                   onPcTurn={(pc) => giveTurn({ pc })}
@@ -1260,7 +1279,7 @@ function CombatSim({ id, user, onDirty }) {
             ping: clockPing,
             pingLabel: "Relógios: um relógio completou sozinho",
             count: clocks.length,
-            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onPublic={readOnly ? undefined : publicClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
           {
             id: "notes",

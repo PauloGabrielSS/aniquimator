@@ -47,7 +47,7 @@ const EXACT = new Set([
   "aniq.battleSheet",
   "aniq.battleSplit",
 ]);
-const PREFIXES = ["aniq:a11y:"];
+const PREFIXES = ["aniq:a11y:", "aniq.battleNotes."];
 export const isSyncedPref = (k) => typeof k === "string" && (EXACT.has(k) || PREFIXES.some((p) => k.startsWith(p)));
 
 const AT_KEY = "aniq:prefsAt";

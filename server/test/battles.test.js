@@ -217,3 +217,13 @@ test("cores, ícones dos grupos e ícone do combate só com nomes curtos", () =>
 test("pedir para entrar no combate é um pedido aceito pela limpeza", () => {
   assert.equal(cleanAction({ kind: "join", title: "Quer entrar no combate" }).kind, "join");
 });
+
+test("votos de quem age somem quando a vez, o lado ou a rodada mudam", async () => {
+  const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [] });
+  await b.put("g1", "e1", { round: 1, side: "pc" }, true);
+  await b.edit("g1", "e1", (x) => (x.votes = { ana: "c1" }));
+  await b.put("g1", "e1", { round: 1, side: "pc" }, false);
+  assert.deepEqual((await b.get("g1", "e1")).votes, { ana: "c1" }, "mesma vez: ficam");
+  await b.put("g1", "e1", { round: 1, side: "pc", turn: { pc: "c1" } }, false);
+  assert.deepEqual((await b.get("g1", "e1")).votes, {}, "alguém pegou a vez: zera");
+});

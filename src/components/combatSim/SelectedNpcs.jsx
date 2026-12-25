@@ -230,7 +230,7 @@ export default function SelectedNpcs({
         readOnly={readOnly}
         onTheClock={x.now}
         skipped={skipped.includes(x.pc.id)}
-        live={pcLive && x.pc.groupId === pcLive.groupId ? { state: pcLive.states[x.pc.id], hit: pcLive.hits.filter((h) => h.charId === x.pc.id && h.status !== "cancelled").at(-1), onHit: () => pcLive.onHit(x.pc.id), onCancel: pcLive.onCancel } : null}
+        live={pcLive && x.pc.groupId === pcLive.groupId ? { state: pcLive.states[x.pc.id], hit: pcLive.hits.filter((h) => h.charId === x.pc.id && h.status !== "cancelled").at(-1), votes: pcLive.votes?.count?.[x.pc.id] || 0, onHit: () => pcLive.onHit(x.pc.id), onCancel: pcLive.onCancel } : null}
         onBase={onBase}
         onTurn={() => onPcTurn(x.pc.id)}
         onActed={() => onParty(party.map((y) => (y.id === x.pc.id ? { ...y, acted: !y.acted } : y)))}
@@ -284,7 +284,7 @@ export default function SelectedNpcs({
                 {/* Traço leve entre quem ainda vai agir e quem já agiu (ou caiu); e outro antes dos escondidos dos jogadores. */}
                 {(() => {
                   const prev = list[i - 1];
-                  const label = !prev ? null : x.hid ? (!prev.hid ? "escondidos" : null) : rank(x) >= 2 && rank(prev) < 2 ? (rank(x) === 2 ? "já agiram" : "caídos") : null;
+                  const label = !prev ? null : x.hid ? (!prev.hid ? "escondidos" : null) : rank(x) >= 2 && rank(x) !== rank(prev) ? (rank(x) === 2 ? "já agiram" : "caídos") : null;
                   return label && (
                     <li role="separator" aria-label={label} className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground/70">
                       <span className="h-px flex-1 bg-border" /> {label === "escondidos" && <EyeOff className="size-3" />}{label} <span className="h-px flex-1 bg-border" />

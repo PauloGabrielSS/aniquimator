@@ -4,8 +4,8 @@
 // o resumo dos outros.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Boxes, Clock, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
-import Layout from "@/components/Layout";
+import { Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
+import PageLayout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
 import { useCombatView } from "@/lib/combatView";
-import { battleKey, sendAction, useBattle } from "@local-db/battles";
+import { battleKey, battlePath, sendAction, sendVote, useBattle } from "@local-db/battles";
 import { openCharTab } from "@/libs/charTabs";
 import { GROUPS_AVAILABLE, removeGroupEffect, useGroup } from "@local-db/groups";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -43,6 +43,7 @@ import MyActions from "@/components/battle/MyActions";
 import { Hit } from "@/components/battle/BattleInbox";
 import { roundState, since, useNow } from "@/components/battle/RoundPanel";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
+import { NotesBody } from "@/components/combatSim/GeneralNotesDialog";
 import { showPortrait } from "@/components/table/PortraitCard";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
 
@@ -50,26 +51,31 @@ const RANK = { now: 0, wait: 1, done: 2, skip: 2, down: 3 };
 const STATE_TONE = { ok: "text-emerald-700 dark:text-emerald-300", hurt: "text-amber-700 dark:text-amber-300", crisis: "text-rose-700 dark:text-rose-300", down: "text-muted-foreground" };
 const ROUGH = { ok: 100, hurt: 75, crisis: 40, down: 0 };
 
-/** Anotações do jogador para este combate: só neste aparelho. */
+/** Anotações do jogador para este combate, no mesmo formato das do mestre (vão para a conta). */
 function useNotes(key) {
   const k = `aniq.battleNotes.${key}`;
-  const [text, setText] = useState(() => {
+  const [list, setList] = useState(() => {
     try {
-      return localStorage.getItem(k) || "";
+      const raw = localStorage.getItem(k);
+      if (!raw) return [];
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v : [];
     } catch {
-      return "";
+      // Formato antigo: um texto só vira uma anotação.
+      const raw = localStorage.getItem(k);
+      return raw ? [{ id: "note-1", title: "", body: raw, color: "default", createdAt: new Date().toISOString() }] : [];
     }
   });
   const save = (v) => {
-    setText(v);
+    setList(v);
     try {
-      if (v) localStorage.setItem(k, v);
+      if (v.length) localStorage.setItem(k, JSON.stringify(v));
       else localStorage.removeItem(k);
     } catch {
       /* fica só nesta tela */
     }
   };
-  return [text, save];
+  return [list, save];
 }
 
 function Face({ img, name, down, onClick, label }) {
@@ -94,7 +100,7 @@ function Dots({ turns, used }) {
 }
 
 /** Um cartão da ordem do combate, no formato do mestre. */
-function Row({ w, data, chars, view, onOpen, pcName }) {
+function Row({ w, data, chars, view, onOpen, vote }) {
   const isPc = !!w.ref.pc;
   const down = w.status === "down";
   const now = w.status === "now";
@@ -156,6 +162,19 @@ function Row({ w, data, chars, view, onOpen, pcName }) {
             </div>
           )}
         </div>
+        {vote && (
+          <button
+            type="button"
+            onClick={(e) => (e.stopPropagation(), vote.onVote())}
+            aria-pressed={vote.mine}
+            aria-label={vote.mine ? `Tirar o seu voto em ${w.name} (${vote.n} votos)` : `Votar em ${w.name} para agir (${vote.n} votos)`}
+            title={vote.mine ? "Seu voto (tocar tira)" : "Votar para agir"}
+            className={cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring", vote.mine ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}
+          >
+            <Vote className="size-3.5" /> {vote.mine ? "Seu voto" : "Votar"}
+            {vote.n > 0 && <span className={cn("rounded px-1 tabular-nums", vote.mine ? "bg-primary-foreground/20" : "bg-muted")}>{vote.n}</span>}
+          </button>
+        )}
         {!down && <Dots turns={w.turns} used={w.used} />}
       </div>
     </li>
@@ -169,7 +188,7 @@ const Sep = ({ children }) => (
 );
 
 /** Um grupo do combate: título com cor e ícone, turnos e os cartões em ordem. */
-function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen }) {
+function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen, voteOf }) {
   const st = groupStyle({ groupStyle: battle.styles }, g);
   const Icon = st.Icon;
   const used = list.reduce((s, w) => s + w.used, 0);
@@ -181,7 +200,7 @@ function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen }) 
     const band = RANK[w.status];
     if (last !== null && band !== last && band >= 2) items.push(<Sep key={`sep${band}`}>{band === 2 ? "Já agiram" : "Caídos"}</Sep>);
     last = band;
-    items.push(<Row key={w.key} w={w} data={data.get(w.key)} chars={chars} view={view} onOpen={() => onOpen(w.ref)} />);
+    items.push(<Row key={w.key} w={w} data={data.get(w.key)} chars={chars} view={view} onOpen={() => onOpen(w.ref)} vote={voteOf?.(w)} />);
   });
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2.5", st.soft)}>
@@ -402,8 +421,17 @@ function SplitSheet({ id, ratio, onRatio, onCompact, onClose, onPage, children }
   );
 }
 
-export default function PlayerCombat() {
-  const { groupId, encounterId } = useParams();
+const Bare = ({ children }) => <>{children}</>;
+
+/**
+ * Sem props, lê a mesa e o encontro do endereço antigo (/battle/...). Com `bare`, vem de dentro
+ * da tela do combate (/combat-sim/<encontro>), que já tem o Layout.
+ */
+export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, bare = false } = {}) {
+  const params = useParams();
+  const groupId = gidProp || params.groupId;
+  const encounterId = eidProp || params.encounterId;
+  const Layout = bare ? Bare : PageLayout;
   const bref = battleKey(groupId, encounterId);
   const navigate = useNavigate();
   const isMobile = useMedia("(max-width: 899.95px)");
@@ -423,7 +451,7 @@ export default function PlayerCombat() {
   // Ao entrar no combate, a lateral abre nas ações (uma vez), se nada estiver aberto.
   // Como o combate do mestre, a tela do jogador vira uma aba na barra do topo.
   useEffect(() => {
-    if (battle?.title) openCharTab({ type: "battle", id: bref, name: battle.title });
+    if (battle?.title) openCharTab(encounterId ? { type: "combat", id: encounterId, name: battle.title } : { type: "battle", id: bref, name: battle.title });
   }, [bref, battle?.title]);
   useEffect(() => {
     if (battle && !dock) toggleDock("pedidos", true);
@@ -446,6 +474,16 @@ export default function PlayerCombat() {
   const allyEffects = ((group && group.effects) || []).filter((e) => myIds.has(e.targetId) && e.fromUid !== user?.uid);
   // Personagens seus na mesa que ainda não estão no combate: podem pedir para entrar.
   const outside = [...chars.values()].filter((c) => c.uid === user?.uid && !battle.party.some((m) => m.id === c.id));
+  // Vez dos jogadores sem ninguém agindo: cada um vota em quem age (o mais votado age) ou toma a ação.
+  const votes = battle.votes;
+  const voteOf = (w) =>
+    votes && w.ref.pc && w.status === "wait" && mine.length
+      ? { n: votes.count?.[w.ref.pc] || 0, mine: votes.mine === w.ref.pc, onVote: () => sendVote(bref, votes.mine === w.ref.pc ? null : w.ref.pc).catch((e) => toast.error(e.message)) }
+      : null;
+  const myWaiting = mine.find((m) => !m.acted && allies.some((w) => w.ref.pc === m.id && w.status === "wait"));
+  const claimed = myWaiting && (battle.actions || []).some((a) => a.kind === "claim" && a.charId === myWaiting.id && a.status === "pending");
+  const takeTurn = () =>
+    sendAction(bref, { ref: `claim-${battle.openedAt}-${myWaiting.id}-${battle.round}`, charId: myWaiting.id, name: chars.get(myWaiting.id)?.name || "Personagem", kind: "claim", title: "Vai agir" }).catch((e) => toast.error(e.message));
   const joinPending = (battle.actions || []).filter((a) => a.kind === "join" && a.status === "pending").map((a) => a.charId);
   const askJoin = async (c) => {
     setJoining(true);
@@ -523,11 +561,12 @@ export default function PlayerCombat() {
       id: "notes",
       label: "Anotações",
       icon: NotebookPen,
+      count: notes.length || null,
       body: (
-        <label className="flex h-full flex-col gap-1.5 text-xs text-muted-foreground">
-          Só você vê, neste aparelho.
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Fraquezas que percebeu, planos para o próximo turno…" className="min-h-48 flex-1 resize-none rounded-xl border bg-background p-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        </label>
+        <>
+          <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Só você vê. Salvam sozinhas.</p>
+          <NotesBody key={bref} onSave={setNotes} notes={notes} maxNotesCount={5} maxNoteLength={500} />
+        </>
       ),
     },
   ];
@@ -578,7 +617,7 @@ export default function PlayerCombat() {
             }
           />
           {fullOwn ? (
-            <SplitSheet id={peek.pc} ratio={ratio} onRatio={setRatio} onCompact={() => setSheetMode("compact")} onClose={() => setPeek(null)} onPage={() => navigate(`/pc-gallery/${peek.pc}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })}>
+            <SplitSheet id={peek.pc} ratio={ratio} onRatio={setRatio} onCompact={() => setSheetMode("compact")} onClose={() => setPeek(null)} onPage={() => navigate(`/pc-gallery/${peek.pc}`, { state: { from: battlePath(bref) } })}>
             <CombatPanel
               id="order"
               icon={Swords}
@@ -600,8 +639,8 @@ export default function PlayerCombat() {
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
               <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
-                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} />
-                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} />
+                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
+                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
               </div></div>
             </CombatPanel>
             </SplitSheet>
@@ -628,15 +667,15 @@ export default function PlayerCombat() {
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
               <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
-                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} />
-                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} />
+                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
+                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
               </div></div>
             </CombatPanel>
               {!isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={() => setSheetMode("full")} />}
             </div>
           )}
         </div>
-        {isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })} />}
+        {isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
         <CombatPanelSettings open={settings} onClose={() => setSettings(false)} player />
       </div>
 
@@ -651,6 +690,8 @@ export default function PlayerCombat() {
           ) : (
             <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
           )}
+          {votes && votes.voters > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground" title="Votos em quem age">Votos {votes.cast}/{votes.voters}</span>}
+          {votes && myWaiting && <Button size="sm" disabled={claimed} onClick={takeTurn}><Hand /> {claimed ? "Pedindo a vez…" : "Tomar a ação"}</Button>}
           {hits.length > 0 && <Button size="sm" onClick={() => toggleDock("pedidos", true)}><Inbox /> Pedidos ({hits.length})</Button>}
           {mine.length > 0 && <Button size="sm" variant={myTurn && !hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}><Swords /> Minhas ações</Button>}
           {outside.length > 0 &&

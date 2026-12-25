@@ -179,7 +179,9 @@ export function createBattles(groups, now = Date.now) {
       if (!cur && list.length >= MAX_OPEN) return false;
       // Quando a rodada atual começou (para "começou há 3 min"), sem ida ao banco além da de sempre.
       const roundAt = cur && cur.data?.round === data.round && cur.roundAt ? cur.roundAt : now();
-      const b = { encounterId, by: cur?.by || by, openedAt: cur ? cur.openedAt : now(), roundAt, at: now(), data, actions: cur?.actions || [], hits: cur?.hits || [] };
+      // Votos de quem age: valem só enquanto a vez, o lado e a rodada não mudam.
+      const same = cur && JSON.stringify(cur.data?.turn || null) === JSON.stringify(data.turn || null) && cur.data?.side === data.side && cur.data?.round === data.round;
+      const b = { encounterId, by: cur?.by || by, openedAt: cur ? cur.openedAt : now(), roundAt, at: now(), data, actions: cur?.actions || [], hits: cur?.hits || [], votes: same ? cur.votes || {} : {} };
       if (!live.has(gid)) live.set(gid, new Map());
       live.get(gid).set(encounterId, b);
       await save(gid);

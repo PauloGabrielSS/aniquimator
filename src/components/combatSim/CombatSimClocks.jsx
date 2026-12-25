@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, GripVertical, MessageSquareText, Pencil, Plus, X, Zap } from "lucide-react";
+import { Clock, GripVertical, MessageSquareText, Pencil, Plus, X, Zap, Eye, EyeOff } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { clockAuto, isAutoClock } from "../../libs/combat";
@@ -18,7 +18,7 @@ const newId = () => `clk${Date.now().toString(36)}${Math.random().toString(36).s
  * Como nas anotações: "Novo relógio" embaixo cria um já aberto para dar nome e seções.
  * A alça à esquerda muda a ordem (arrastando, ou com as setas ↑ ↓ do teclado).
  */
-export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, onEdit, onDiscard, onMove, narrow }) {
+export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, onEdit, onDiscard, onMove, onPublic, narrow }) {
   const [editing, setEditing] = useState(null); // { i, isNew, before }
   const full = clocks.length >= MAX;
   const add = () => {
@@ -67,6 +67,11 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
                     actions={
                       <>
                         {onAuto && <AutoAdvance clock={c} onChange={(auto) => onAuto(i, auto)} />}
+                        {onPublic && (
+                          <Button size="icon-sm" variant="ghost" className={cn("size-7", c.public ? "text-primary" : "text-muted-foreground")} aria-pressed={!!c.public} aria-label={c.public ? `${c.name}: visível para os jogadores. Esconder` : `Mostrar ${c.name} aos jogadores`} title={c.public ? "Visível para os jogadores (tocar esconde)" : "Mostrar aos jogadores"} onClick={() => onPublic(i)}>
+                            {c.public ? <Eye /> : <EyeOff />}
+                          </Button>
+                        )}
                         {onLog && <Button size="icon-sm" variant="ghost" className="size-7 text-muted-foreground" aria-label="Anotar no histórico" title="Anotar o estado no histórico" onClick={() => onLog(i)}><MessageSquareText /></Button>}
                         {onEdit && <Button size="icon-sm" variant="ghost" className="size-7 text-muted-foreground" aria-label={`Editar ${c.name}`} title="Nome e seções" onClick={() => { if (!c.id) onEdit(i, { id: newId() }); setEditing({ i, isNew: false, before: c }); }}><Pencil /></Button>}
                       </>

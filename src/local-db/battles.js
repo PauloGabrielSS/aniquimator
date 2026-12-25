@@ -12,7 +12,8 @@ export const battleKey = (groupId, encounterId) => (encounterId ? `${groupId}~${
 /** Endereço da tela do combate para o jogador. */
 export const battlePath = (ref) => {
   const { gid, eid } = split(ref);
-  return `/battle/${encodeURIComponent(gid)}${eid ? `/${encodeURIComponent(eid)}` : ""}`;
+  // O mesmo endereço do mestre: /combat-sim/<encontro>. Quem não é o dono vê a tela do jogador.
+  return eid ? `/combat-sim/${encodeURIComponent(eid)}` : `/battle/${encodeURIComponent(gid)}`;
 };
 export const liveKey = (b) => battleKey(b.groupId, b.encounterId);
 const split = (ref) => {
@@ -30,8 +31,13 @@ const path = (ref, suffix = "", extra = "") => {
 
 let live = []; // [{ groupId, encounterId, title, round, openedAt, own, chars }]
 const listeners = new Set();
+let ready = false; // a primeira resposta da presença já chegou
+export const liveBattlesReady = () => ready;
 export function setLiveBattles(list) {
+  const first = !ready;
+  ready = true;
   const next = Array.isArray(list) ? list : [];
+  if (first) listeners.forEach((fn) => fn());
   if (JSON.stringify(next) === JSON.stringify(live)) return;
   live = next;
   listeners.forEach((fn) => fn());
@@ -99,6 +105,13 @@ export async function sendAction(groupId, action) {
   const res = await api("POST", path(groupId, "/actions"), action);
   refreshBattle(groupId);
   return res.action;
+}
+
+/** Voto em quem age na vez dos jogadores (null tira o voto). */
+export async function sendVote(groupId, target) {
+  blockInSimulation();
+  await api("POST", path(groupId, "/vote"), { target });
+  refreshBattle(groupId);
 }
 
 export async function answerHit(groupId, id, status, taken) {

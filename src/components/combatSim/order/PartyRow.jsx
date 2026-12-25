@@ -7,7 +7,7 @@ import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes , ArrowRightLeft } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes, ArrowRightLeft, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -135,6 +135,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               {pet.npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pet.npc.imgurl}")` }} /> : <PawPrint className="size-3 text-emerald-600" />}
             </button>
           )}
+          {live?.votes > 0 && <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-primary/12 px-1 text-[0.625rem] font-semibold text-primary" title="Votos dos jogadores para agir"><Vote className="size-3" /> {live.votes} {live.votes === 1 ? "voto" : "votos"}</span>}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && view.statusMode !== "none" && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}

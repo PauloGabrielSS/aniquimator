@@ -155,6 +155,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | GET | `/api/groups/:id/battle?encounter=&v=` | membro | `{ battle, v }` ou `{ same: true }` se a versão `v` não mudou. Sem `encounter`, o combate mexido por último. `battle.id` é o encontro, e `own` diz se a pessoa abriu |
 | PUT | `/api/groups/:id/battle` | mestre | `{ encounterId, battle, open }`. `open: true` abre mais um combate (409 passando de 6), sem fechar os outros |
 | DELETE | `/api/groups/:id/battle?encounter=` | mestre | Encerra esse combate (sem `encounter`, todos da mesa) |
+| POST | `/api/groups/:id/battle/vote?encounter=` | quem tem personagem na luta | `{ target }` (id do personagem ou null): voto em quem age na vez dos jogadores |
 | POST | `/api/groups/:id/battle/actions?encounter=` | dono do personagem | Pedido do jogador: ataque, feitiço, nota ou fim de turno. Até 8 pendentes por pessoa |
 | POST | `/api/groups/:id/battle/actions/:id` | mestre (`done`/`declined`) ou autor (`cancelled`) | Ao concluir, o jogador só fica sabendo se acertou cada alvo |
 | POST | `/api/groups/:id/battle/hits` | mestre | `{ charIds, mode, amount, type, conds, from }`: dano, cura ou condição |

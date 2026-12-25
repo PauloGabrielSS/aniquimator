@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import { HashRouter, Routes, Route, useParams } from "react-router-dom";
+import { HashRouter, Navigate, Routes, Route, useParams } from "react-router-dom";
 import { upgradeLegacyUrl } from "./lib/appUrl";
 import "./lib/textSize"; // aplica o tamanho do texto escolhido antes de desenhar
 import CssBaseline from "@mui/material/CssBaseline";
@@ -88,6 +88,12 @@ function NpcEditKeyed() {
   const { npcId } = useParams();
   return <NpcEdit key={npcId} />;
 }
+/** Endereço antigo do combate do jogador: o combate agora é o mesmo endereço do mestre. */
+function OldBattleRoute() {
+  const { encounterId } = useParams();
+  return encounterId ? <Navigate to={`/combat-sim/${encodeURIComponent(encounterId)}`} replace /> : <PlayerCombat />;
+}
+
 function CombatSimulatorKeyed() {
   const { id } = useParams();
   return <CombatSimulator key={id} />;
@@ -241,7 +247,7 @@ const App = () => {
                 path="/battle/:groupId/:encounterId?"
                 element={
                   <Suspense fallback={<LoadingPage kind="battle" />}>
-                    <PlayerCombat />
+                    <OldBattleRoute />
                   </Suspense>
                 }
               />

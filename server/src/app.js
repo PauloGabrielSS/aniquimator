@@ -461,13 +461,37 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     return since === v ? { same: true } : { ...out, v };
   }
 
+  /** Contagem dos votos de quem age (só quando há votos ou é hora de votar). */
+  function voteTally(b, gid, uid) {
+    if (b.data.side !== "pc" || b.data.turn || b.data.init) return undefined;
+    const owners = new Map(charStates.ofGroup(gid).map((c) => [c.id, c.owner]));
+    const voters = new Set(b.data.party.map((m) => owners.get(m.id)).filter(Boolean));
+    const count = {};
+    for (const [v, t] of Object.entries(b.votes || {})) if (voters.has(v) && b.data.party.some((m) => m.id === t && !m.acted)) count[t] = (count[t] || 0) + 1;
+    return { count, mine: b.votes?.[uid] || null, voters: voters.size, cast: Object.values(count).reduce((a, n) => a + n, 0) };
+  }
+
   // Pedidos dos jogadores e golpes do mestre no combate aberto.
   async function battleAction(req, res, gid, what, itemId, method, user, master, eid) {
-    if (method !== "POST" || !["actions", "hits"].includes(what)) throw httpError(404, "Rota não encontrada.");
+    if (method !== "POST" || !["actions", "hits", "vote"].includes(what)) throw httpError(404, "Rota não encontrada.");
     const b = await battles.get(gid, eid);
     if (!b) throw httpError(409, "Não há combate aberto nesta mesa.");
     const body = await readJson(req);
     await statesOf(gid, user.uid); // garante os personagens do grupo na memória
+    // Voto em quem age na vez dos jogadores: quem tem personagem na luta vota num personagem que ainda não agiu.
+    if (what === "vote") {
+      const owners = new Map(charStates.ofGroup(gid).map((c) => [c.id, c.owner]));
+      if (!b.data.party.some((m) => owners.get(m.id) === user.uid)) throw httpError(403, "Só quem tem personagem neste combate vota.");
+      if (b.data.side !== "pc" || b.data.turn || b.data.init) throw httpError(409, "Agora não é hora de votar em quem age.");
+      const target = body.target == null ? null : String(body.target);
+      if (target && !b.data.party.some((m) => m.id === target && !m.acted)) throw httpError(400, "Esse personagem não pode agir agora.");
+      await battles.edit(gid, b.encounterId, (x) => {
+        x.votes ||= {};
+        if (target) x.votes[user.uid] = target;
+        else delete x.votes[user.uid];
+      });
+      return send(res, 200, { ok: true }, cors);
+    }
     const inFight = (id) => b.data.party.some((m) => m.id === id) && charStates.ofGroup(gid).find((c) => c.id === id);
     const newId = () => crypto.randomBytes(6).toString("hex");
     const bySelf = (list) => list.filter((x) => x.uid === user.uid && x.status === "pending").length;
@@ -1441,6 +1465,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           roundAt: b.roundAt,
           // Personagem que esta pessoa não vê também sai da ordem da rodada.
           log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
+          // Votos em quem age: a contagem por personagem, o voto da pessoa e quantos podem votar.
+          votes: voteTally(b, gid, user.uid),
           // O id do encontro endereça o combate (pedidos, golpes); o encontro em si continua só do mestre.
           id: b.encounterId,
           encounterId: master ? b.encounterId : undefined,
