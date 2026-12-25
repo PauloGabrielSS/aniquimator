@@ -59,7 +59,8 @@ function SpellTargets({ spell, mp, free, onCast, onCancel }) {
 }
 
 /** Ataques e feitiços do NPC, cada um com o seu botão de rolar. */
-export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell, picked, onWeight }) {
+/** `grid`: cards lado a lado (painel do turno), com o texto em até 3 linhas. */
+export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell, picked, onWeight, grid }) {
   const [asking, setAsking] = useState(null);
   const mp = npc.combatStats?.currentMp ?? 0;
   const items = [
@@ -75,7 +76,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
   };
   if (!items.length) return <p className="m-0 rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Este NPC não tem ataques nem feitiços. Use Editar para criar.</p>;
   return (
-    <ul className="m-0 space-y-2">
+    <ul className={cn("m-0 p-0", grid ? "grid list-none grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2" : "space-y-2")}>
       {items.map((x) => {
         const off = x.spell && x.a.type === "offensive";
         const short = x.spell && autoUseMP && (Number(x.a.mp) || 0) > mp;
@@ -105,7 +106,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
                 {x.spell ? <Sparkles /> : <Dices />} {x.spell ? "Lançar" : "Rolar"}
               </Button>
             </div>
-            {x.text?.trim() && <div className="mt-2 text-sm text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground"><ReactMarkdown>{x.text}</ReactMarkdown></div>}
+            {x.text?.trim() && <div className={cn("mt-2 text-sm text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground", grid && "line-clamp-3")} title={grid ? x.text : undefined}><ReactMarkdown>{x.text}</ReactMarkdown></div>}
             {asking === x.id && <SpellTargets spell={x.a} mp={mp} free={!autoUseMP} onCast={(n) => cast(x, n)} onCancel={() => setAsking(null)} />}
           </li>
         );

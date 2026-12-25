@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { closestCenter, DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { EyeOff, GripVertical, LayoutDashboard, Plus, RotateCcw } from "lucide-react";
@@ -35,7 +35,7 @@ function Gap({ index, active }) {
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-9 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-xs text-muted-foreground transition-colors",
+        "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-xs text-muted-foreground transition-colors",
         isOver ? "border-primary bg-primary/10 text-primary" : "border-primary/25"
       )}
     >
@@ -177,7 +177,14 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, extra }) {
   );
 }
 
-export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, bar }) {
+/**
+ * `fit`: tudo cabe na altura da janela, sem rolar a página. As linhas dividem a
+ * altura: as de painéis altos (ordem, ficha, NPCs, turno) crescem e a última delas
+ * fica com o que sobrar; as outras ocupam o que precisam, até 40%. Cada painel rola
+ * por dentro. A altura que a pessoa arrasta vira o tamanho preferido da linha, que
+ * ainda encolhe se faltar espaço. No celular a página rola como antes.
+ */
+export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, bar, fit }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -196,6 +203,29 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   // No Organizar, também os blocos vazios (ex.: pedidos sem mesa aberta) aparecem, para ter lugar.
   const shown = rows.map((r) => r.filter((id) => arranging || blocks[id]?.node)).filter((r) => r.length);
   const lastTall = shown.reduce((at, r, i) => (r.some((id) => TALL.includes(id)) ? i : at), -1);
+  // Encaixar na janela: a altura do quadro é do topo dele até o fim da tela.
+  const fits = fit && !narrow;
+  const boxRef = useRef(null);
+  const [fitH, setFitH] = useState(null);
+  useLayoutEffect(() => {
+    if (!fits) return setFitH(null);
+    const calc = () => {
+      const el = boxRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setFitH(Math.max(360, Math.floor(window.innerHeight - top - 12)));
+    };
+    calc();
+    const raf = requestAnimationFrame(calc);
+    window.addEventListener("resize", calc);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", calc);
+    };
+  }, [fits, arranging, rows.length]);
+  // A linha que fica com o que sobra: a do turno atual, se houver; senão a última de painéis altos.
+  const turnRow = shown.findIndex((r) => r.includes("turn"));
+  const grow = turnRow >= 0 ? turnRow : lastTall >= 0 ? lastTall : shown.length - 1;
 
   const pointerX = (e) => start.current.x + (e.delta?.x || 0);
   const onMove = (e) => {
@@ -251,7 +281,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const resizeRow = (row) => (dy, el, dragging2) => {
     const k = rowKey(row);
     if (!base.current || !dragging2) base.current = { h: el.closest("[data-row]").getBoundingClientRect().height };
-    const hs = { [k]: Math.max(160, base.current.h + dy) };
+    const hs = { [k]: Math.max(fits ? 72 : 160, base.current.h + dy) };
     live.current.heights = hs;
     setLiveHeights(hs);
   };
@@ -267,7 +297,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const hide = (id) => onChange({ rows: rows.map((r) => r.filter((x) => x !== id)).filter((r) => r.length), hidden: [...hidden, id] });
 
   const body = (
-    <div className="flex flex-col gap-2">
+    <div ref={boxRef} className={cn("flex flex-col gap-2", fits && "min-h-0 overflow-hidden")} style={fits && fitH ? { height: fitH } : undefined}>
       {shown.map((r, i) => {
         const many = r.length > 1;
         // Recolhido ao lado de outros vira uma faixa de pé; não conta para a altura da linha.
@@ -279,7 +309,17 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
         const weighted = many && !!widths;
         const avg = weighted ? r.reduce((t, id) => t + (widths[id] || 0), 0) / Math.max(1, r.filter((id) => widths[id]).length) : 1;
         const h = liveHeights?.[rowKey(r)] ?? heights[rowKey(r)];
-        const rowCss = tall ? { ...rowStyle(i === lastTall && i === shown.length - 1), ...(h ? { height: h, minHeight: 160 } : {}) } : h ? { minHeight: h } : undefined;
+        const rowCss = fits
+          ? i === grow
+            ? { flex: "3 1 0", minHeight: 120 }
+            : tall
+              ? { flex: h ? `0 1 ${h}px` : "1 1 0", minHeight: 120 }
+              : { flex: h ? `0 1 ${h}px` : "0 1 auto", minHeight: 0, maxHeight: h ? undefined : "40%" }
+          : tall
+            ? { ...rowStyle(i === lastTall && i === shown.length - 1), ...(h ? { height: h, minHeight: 160 } : {}) }
+            : h
+              ? { minHeight: h }
+              : undefined;
         return (
           <React.Fragment key={r.join()}>
             <Gap index={i} active={!!dragging} />
@@ -290,7 +330,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
                 const alone = !many || weighted || (id === "detail" && !r.includes("order"));
                 const style = weighted ? { flex: `${widths[id] || avg} 1 0%`, minWidth: 0 } : id === "detail" && !alone ? b?.style : undefined;
                 // Sozinho na linha, o painel ocupa a largura toda.
-                const cls = cn("min-w-0", b && tall ? b.className : "flex flex-1 flex-col", id === "detail" && alone && "flex min-w-0 flex-1");
+                const cls = cn("min-w-0", b && tall ? b.className : "flex flex-1 flex-col", id === "detail" && alone && "flex min-w-0 flex-1", fits && "min-h-0", fits && !tall && "overflow-y-auto");
                 return (
                   <Block
                     key={id}
@@ -307,7 +347,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
                   </Block>
                 );
               })}
-              {arranging && !dragging && <EdgeHandle axis="y" label={`Altura da linha ${i + 1}`} onDrag={resizeRow(r)} onDone={doneResize} />}
+              {arranging && !dragging && !(fits && i === grow) && <EdgeHandle axis="y" label={`Altura da linha ${i + 1}`} onDrag={resizeRow(r)} onDone={doneResize} />}
             </div>
           </React.Fragment>
         );

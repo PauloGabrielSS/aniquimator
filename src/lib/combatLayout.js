@@ -16,6 +16,7 @@ import { useSyncExternalStore } from "react";
  */
 export const COMBAT_BLOCKS = [
   ["initiative", "Rodada e turnos", "Aparece com algum NPC no combate."],
+  ["turn", "Turno atual", "Quem está agindo em destaque: ações, alvos, pedidos e quem age depois."],
   ["preview", "Tela dos jogadores", "O que a mesa vê: aparece com o combate aberto para a mesa."],
   ["superiority", "Superioridade", "Aparece com a regra opcional de superioridade ligada."],
   ["inbox", "Pedidos dos jogadores", "Aparece com o combate aberto para a mesa."],
@@ -27,7 +28,9 @@ export const COMBAT_BLOCKS = [
 export const BLOCK_LABEL = Object.fromEntries(COMBAT_BLOCKS.map(([id, label]) => [id, label]));
 export const BLOCK_HINT = Object.fromEntries(COMBAT_BLOCKS.map(([id, , hint]) => [id, hint]));
 /** Blocos altos: a linha que tem um deles ocupa a altura da tela. */
-export const TALL = ["selector", "order", "detail"];
+export const TALL = ["selector", "order", "detail", "turn"];
+/** Painéis novos: num layout já salvo, começam escondidos (a pessoa traz em Organizar ou num modelo). */
+const NEW_BLOCKS = ["preview", "turn"];
 /** Sem a ordem do combate não há combate: ela não pode ser escondida. */
 export const REQUIRED = ["order"];
 export const MAX_PER_ROW = 4;
@@ -35,14 +38,15 @@ export const MAX_PER_ROW = 4;
 export const ORIENTABLE = { initiative: "h", preview: "v", order: "auto" };
 /** Modelos prontos no Organizar. */
 export const PRESETS = [
-  { id: "classic", label: "Clássico", hint: "Rodada em cima; NPCs, ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["zones"], ["selector", "order", "detail"]], hidden: ["preview"], orient: { initiative: "h" } },
-  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"], ["zones"]], hidden: ["selector"], orient: { initiative: "h", preview: "v" } },
-  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"], ["zones"]], hidden: ["selector", "preview"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
-  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail"], ["zones", "preview"]], hidden: ["selector"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4 } },
+  { id: "turn", label: "Foco no turno", hint: "Rodada numa coluna à esquerda, o turno atual no centro e a ordem à direita.", rows: [["superiority"], ["inbox"], ["initiative", "turn", "order"], ["selector", "detail", "zones"]], hidden: ["preview"], orient: { initiative: "v", order: "v" }, sizes: { initiative: 2.6, turn: 6.4, order: 3.4, selector: 3, detail: 4, zones: 5 } },
+  { id: "classic", label: "Clássico", hint: "Rodada em cima; NPCs, ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["zones"], ["selector", "order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h" } },
+  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"], ["zones"]], hidden: ["selector", "turn"], orient: { initiative: "h", preview: "v" } },
+  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"], ["zones"]], hidden: ["selector", "preview", "turn"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
+  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail"], ["zones", "preview"]], hidden: ["selector", "turn"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4 } },
 ];
 const ALL = COMBAT_BLOCKS.map((b) => b[0]);
-const DEFAULT_ROWS = PRESETS[0].rows;
-const DEFAULT_HIDDEN = PRESETS[0].hidden;
+const DEFAULT_ROWS = PRESETS[1].rows; // Clássico (o primeiro da lista é o Foco no turno)
+const DEFAULT_HIDDEN = PRESETS[1].hidden;
 
 const KEY = "aniq.combatLayout";
 const read = () => {
@@ -77,10 +81,11 @@ export function normalize(s) {
   // Bloco novo (de uma versão mais nova do site) ou perdido: volta numa linha própria.
   ALL.filter((id) => !seen.has(id) && !hidden.includes(id)).forEach((id) => rows.push([id]));
   // Painel novo de uma versão mais nova num layout já salvo: a "Tela dos jogadores" começa escondida.
-  if (Array.isArray(s?.rows) && !s.rows.flat().includes("preview") && !(s.hidden || []).includes("preview") && !s.knows?.includes("preview")) {
-    rows = rows.map((r) => r.filter((id) => id !== "preview")).filter((r) => r.length);
-    hidden = [...hidden, "preview"];
-  }
+  for (const id of NEW_BLOCKS)
+    if (Array.isArray(s?.rows) && !s.rows.flat().includes(id) && !(s.hidden || []).includes(id) && !s.knows?.includes(id)) {
+      rows = rows.map((r) => r.filter((x) => x !== id)).filter((r) => r.length);
+      if (!hidden.includes(id)) hidden = [...hidden, id];
+    }
   const collapsed = Array.isArray(s?.collapsed) ? s.collapsed.filter((id) => ALL.includes(id)) : [];
   const orient = Object.fromEntries(Object.entries(s?.orient && typeof s.orient === "object" ? s.orient : {}).filter(([id, o]) => id in ORIENTABLE && ["v", "h", "auto"].includes(o)));
   return { rows, hidden, sizes: cleanSizes(s?.sizes), heights: cleanHeights(s?.heights), collapsed, orient };
@@ -117,7 +122,7 @@ export const useCombatLayout = () => useSyncExternalStore(subscribe, snapshot);
 export function setCombatLayout({ rows, hidden, sizes, heights, collapsed, orient }) {
   const cur = normalize(state);
   const cur2 = { rows: rows ?? cur.rows, hidden: hidden ?? cur.hidden };
-  save({ v: 2, knows: ["preview"], ...normalize({ ...cur2, sizes: sizes ?? cur.sizes, heights: heights ?? cur.heights, collapsed: collapsed ?? cur.collapsed, orient: orient ?? cur.orient }) });
+  save({ v: 2, knows: NEW_BLOCKS, ...normalize({ ...cur2, sizes: sizes ?? cur.sizes, heights: heights ?? cur.heights, collapsed: collapsed ?? cur.collapsed, orient: orient ?? cur.orient }) });
 }
 /** Recolhe ou abre um painel. */
 export function toggleCollapsed(id) {

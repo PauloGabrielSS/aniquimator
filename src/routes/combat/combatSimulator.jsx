@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, RotateCcw, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, Swords, Tv, Undo2 } from "lucide-react";
+import { Flag, GripVertical, RotateCcw, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, Swords, Tv, Undo2 } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -49,6 +49,7 @@ import ArrangeRows from "@/components/combatSim/ArrangeRows";
 import PcDetail from "@/components/combatSim/PcDetail";
 import { PRESETS, applyPreset, orientOf, resetCombatLayout, setCombatLayout, useCombatLayout } from "@/lib/combatLayout";
 import CombatPanel, { OrientTools } from "@/components/combatSim/CombatPanel";
+import TurnFocus from "@/components/combatSim/TurnFocus";
 import RoundPanel from "@/components/battle/RoundPanel";
 import { cn } from "@/lib/utils";
 
@@ -707,6 +708,21 @@ function CombatSim({ id, user, onDirty }) {
   const snap = battleSnapshot(enc, npcs, previewOpts, turns.side);
   const imgOf = new Map(npcs.map((n) => [n.combatId, n.imgurl]));
   const preview = { ...snap, roundAt: tableView?.roundAt, openedAt: tableView?.openedAt, npcs: snap.npcs.map((n) => ({ ...n, img: imgOf.get(n.key) })), party: snap.party.map((m) => ({ ...m, state: states[m.id] })) };
+  // Quem pode ser alvo de um NPC: personagens em pé (e o companheiro do Andarilho, com a mesa aberta).
+  const hitTargets = party.flatMap((m) => {
+    const pet = states[m.id]?.p;
+    return [...(downPcs.includes(m.id) ? [] : [{ id: m.id, name: names[m.id] || "Personagem" }]), ...(pet && pet.hp?.[0] !== 0 ? [{ id: `${m.id}:pet`, name: pet.n }] : [])];
+  });
+  // Com o painel "Turno atual" na tela, os pedidos de quem está na vez aparecem nele, não na lista geral.
+  const turnShown = layout.rows.some((r) => r.includes("turn"));
+  const openRequests = requests.filter((a) => !["turn", "claim", "init"].includes(a.kind));
+  const turnPc = turnShown && enc.turn?.pc;
+  const inboxProps = { npcs, clocks, dls: s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16], onApply: applyRequest, onStudy: applyStudy, onObjective: applyObjective, onDecline: (a) => answer(a, "declined") };
+  const mine = turnPc ? openRequests.filter((a) => a.charId === turnPc) : [];
+  const patchNpcAct = (cid, patch) => {
+    const n = npcs.find((x) => x.combatId === cid);
+    return "currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${n?.name || "NPC"}`, () => patchNpc(cid, patch)) : patchNpc(cid, patch);
+  };
   const presetBar = (
     <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Modelos prontos">
       <span className="text-xs text-muted-foreground">Modelos:</span>
@@ -794,7 +810,7 @@ function CombatSim({ id, user, onDirty }) {
             orient={orientOf(layout, "initiative")}
             onPick={(w) => giveTurn(w.ref)}
             actions={
-              turns.side === "end" && !enc.turn ? (
+              turnShown && enc.turn ? null : turns.side === "end" && !enc.turn ? (
                 <Button size="sm" onClick={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}><RotateCcw /> Nova rodada</Button>
               ) : (
                 <TurnButtons
@@ -830,7 +846,48 @@ function CombatSim({ id, user, onDirty }) {
           },
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
           { id: "zones", label: "Zonas do combate", icon: MapIcon, count: (enc.zones || []).length || null, node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
-          { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={requests.filter((a) => !["turn", "claim", "init"].includes(a.kind))} npcs={npcs} clocks={clocks} dls={s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16]} onApply={applyRequest} onStudy={applyStudy} onObjective={applyObjective} onDecline={(a) => answer(a, "declined")} /> },
+          { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={turnPc ? openRequests.filter((a) => a.charId !== turnPc) : openRequests} {...inboxProps} /> },
+          {
+            id: "turn",
+            label: "Turno atual",
+            icon: Target,
+            node: npcs.some((n) => n.id) && !readOnly && (
+              <CombatPanel id="turn" icon={Target} title="Turno atual" className="h-full" bodyClassName="overflow-y-auto">
+                <TurnFocus
+                  enc={enc}
+                  npcs={npcs}
+                  party={party}
+                  names={names}
+                  chars={chars}
+                  states={states}
+                  side={turns.side}
+                  settings={s}
+                  isMobile={isMobile}
+                  downPcs={downPcs}
+                  targets={hitTargets}
+                  onGive={giveTurn}
+                  onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
+                  onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
+                  onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+                  onStat={openStat}
+                  onHit={live && livePcs.length ? (t) => setHitTarget(t) : null}
+                  onPatchNpc={patchNpcAct}
+                  onTurnMark={markTurn}
+                  addLog={addLog}
+                  openLogs={() => setLogOpen(true)}
+                  onOpenNpc={(cid) => {
+                    setPcView(null);
+                    setSelectedId(cid);
+                  }}
+                  onOpenPc={(pid) => {
+                    setSelectedId(null);
+                    setPcView(pid);
+                  }}
+                  inbox={mine.length ? <ActionInbox actions={mine} {...inboxProps} /> : null}
+                />
+              </CombatPanel>
+            ),
+          },
 
           { id: "selector", label: "Seus NPCs", node: !isMobile && !readOnly ? selector : null, className: "shrink-0" },
           {
@@ -928,15 +985,12 @@ function CombatSim({ id, user, onDirty }) {
                   width={alone ? "100%" : `${width}%`}
                   readOnly={readOnly}
                   onClose={() => setSelectedId(null)}
-                  onPatch={(patch) => ("currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${selected.name}`, () => patchNpc(selected.combatId, patch)) : patchNpc(selected.combatId, patch))}
+                  onPatch={(patch) => patchNpcAct(selected.combatId, patch)}
                   onStat={openStat}
                   onStatus={toggleStatus}
                   onPhase={readOnly ? null : (to) => goToPhase(selected.combatId, to)}
                   onUltima={changeUltima}
-                  targets={party.flatMap((m) => {
-                    const pet = states[m.id]?.p; // companheiro do Andarilho na luta, com a mesa aberta
-                    return [...(downPcs.includes(m.id) ? [] : [{ id: m.id, name: names[m.id] || "Personagem" }]), ...(pet && pet.hp?.[0] !== 0 ? [{ id: `${m.id}:pet`, name: pet.n }] : [])];
-                  })}
+                  targets={hitTargets}
                   partySize={party.length}
                   onSetting={useCombatSimSettingsStore.getState().updateSetting}
                   onEdit={edit}
@@ -990,6 +1044,7 @@ function CombatSim({ id, user, onDirty }) {
                 arranging={arranging}
                 onChange={setCombatLayout}
                 rowStyle={(last) => ({ height: last ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 })}
+                fit={!isMobile}
               />
             </NpcDrag>
           </>

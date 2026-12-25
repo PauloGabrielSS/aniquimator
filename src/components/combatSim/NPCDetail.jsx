@@ -3,8 +3,7 @@ import { Dices, Download, HeartPulse, NotebookPen, Pencil, ScrollText, X } from 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { npcLabel, rollNpc, spellDamage } from "../../libs/combat";
-import { calcDamage, calcMagic, calcPrecision } from "../../libs/npcs";
+import { npcLabel, rollNpc } from "../../libs/combat";
 import NpcSheet from "../npc/NpcSheet";
 import { Segmented } from "../player/equipment/GearEditor";
 import { fmtMod } from "../player/playerSheet/AttributeRoller";
@@ -13,6 +12,7 @@ import EnemyTurn from "./npcDetail/EnemyTurn";
 import NotesTab from "./npcDetail/NotesTab";
 import RollsTab, { RollResult } from "./npcDetail/RollsTab";
 import StatsTab from "./npcDetail/StatsTab";
+import useNpcRolls from "./npcDetail/useNpcRolls";
 
 const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], ["rolls", "Rolagens", Dices], ["notes", "Notas", NotebookPen]];
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
@@ -21,7 +21,8 @@ const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting }) {
   const [tab, setTab] = useState("sheet");
   const [study, setStudy] = useState(0);
-  const [last, setLast] = useState(null);
+  const rolls = useNpcRolls({ npc, settings: s, addLog, onPatch, onTurn, openLogs, isMobile });
+  const { last, setLast, attack, spell, finish } = rolls;
   const [picked, setPicked] = useState(null); // ação sugerida
   const [aimed, setAimed] = useState([]); // alvos sorteados
   const [pick, setPick] = useState([]); // atributos do próximo teste
@@ -35,54 +36,12 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
   useEffect(() => {
     clearTest();
     setStudy(0);
-    setLast(null);
     setPicked(null);
     setAimed([]);
   }, [npc?.combatId]);
   if (!npc) return null;
 
   const name = npcLabel(npc);
-  // Depois de qualquer rolagem: resultado no painel, críticos no registro, turno.
-  const finish = (roll) => {
-    setLast(roll);
-    if (roll.fumble && s.logCritFailure) addLog("combat_sim_log_crit_failure", name);
-    if (roll.crit && s.logCritSuccess) addLog("combat_sim_log_crit_success", name);
-    after();
-  };
-  const after = () => {
-    if (s.autoOpenLogs && !isMobile) openLogs();
-    if (s.autoCheckTurnAfterRoll) onTurn(npc.combatId);
-  };
-  const attack = (a, info) => {
-    const prec = calcPrecision(a, npc);
-    const extra = calcDamage(a, npc);
-    const roll = rollNpc(npc, info.at[0], info.at[1], prec);
-    const damage = info.type === "nodmg" ? 0 : roll.high + extra;
-    if (s.logAttack)
-      addLog("combat_sim_log_attack", "--isAttack--", {
-        npcName: name, attackName: info.name, range: info.far ? "distance" : "melee", damageType: info.type, dice1: roll.d1, dice2: roll.d2, prec: prec ? ` + ${prec}` : "",
-        totalHitScore: roll.total, hr: roll.high, extraDamage: extra, damage, attackType: info.weapon ? "weapon" : "attack",
-        effect: ((info.weapon ? s.showWeaponAttackEffect : s.showBaseAttackEffect) && a.special?.[0]) || "",
-      });
-    finish({ ...roll, vs: "def", name: info.name, type: info.type === "nodmg" ? null : info.type, damage: info.type === "nodmg" ? null : damage });
-  };
-  const spell = (a, targets) => {
-    const cost = (Number(a.mp) || 0) * targets;
-    if (s.autoUseMP && cost) onPatch({ currentMp: Math.max(0, (npc.combatStats?.currentMp ?? 0) - cost) });
-    const effect = (s.showSpellEffect && a.effect) || "";
-    if (a.type !== "offensive") {
-      if (s.logSpellUse) addLog("combat_sim_log_spell_use", name, a.name, targets, { effect, markdown: true });
-      return after();
-    }
-    const magic = calcMagic(npc);
-    const roll = rollNpc(npc, a.attr1, a.attr2, magic);
-    if (s.logSpellOffensiveRoll) addLog("combat_sim_log_spell_offensive_roll", "--isSpell--", { npcName: name, spellName: a.name, targets, dice1: roll.d1, dice2: roll.d2, extraMagic: magic ? ` + ${magic}` : "", totalHitScore: roll.total, hr: roll.high, effect });
-    // Dano fixo do editor (【RA + N】); sem ele, o dano vem do texto do efeito.
-    const fixed = a.damage != null && a.damage !== "" && a.damagetype !== "nodmg";
-    const found = fixed ? { damage: roll.high + Number(a.damage), type: a.damagetype || "physical" } : spellDamage(a.effect, roll.high);
-    const dealt = { ...found, type: found.type || (found.damage != null && a.damagetype !== "nodmg" ? a.damagetype : null) };
-    return finish({ ...roll, vs: "mdef", name: a.name, type: dealt.type || null, damage: dealt.damage ?? null });
-  };
   const standard = (a1, a2) => {
     const roll = rollNpc(npc, a1, a2, mod);
     if (s.logStandardRoll) addLog("combat_sim_log_standard_roll", "--isStandardRoll--", { npcName: name, dice1: roll.d1, dice2: mod ? `${roll.d2} ${fmtMod(mod)}` : roll.d2, dice1Label: LABEL[a1], dice2Label: LABEL[a2], totalHitScore: roll.total });

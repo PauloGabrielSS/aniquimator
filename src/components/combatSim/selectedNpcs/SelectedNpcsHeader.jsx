@@ -23,7 +23,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
         </span>
       )}
       {alive.length > 0 && <DifficultyMeter npcs={alive} pcs={pcs} />}
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
         <Button size="sm" variant="ghost" onClick={onNotesClick} title="Anotações">
           <NotebookPen /> {!isMobile && "Anotações"}
         </Button>
