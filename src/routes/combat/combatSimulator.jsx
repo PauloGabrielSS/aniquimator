@@ -723,14 +723,6 @@ function CombatSim({ id, user, onDirty }) {
     const n = npcs.find((x) => x.combatId === cid);
     return "currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${n?.name || "NPC"}`, () => patchNpc(cid, patch)) : patchNpc(cid, patch);
   };
-  const presetBar = (
-    <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Modelos prontos">
-      <span className="text-xs text-muted-foreground">Modelos:</span>
-      {PRESETS.map((p) => (
-        <Button key={p.id} size="sm" variant="outline" className="h-7 px-2 text-xs" title={p.hint} onClick={() => applyPreset(p.id)}>{p.label}</Button>
-      ))}
-    </span>
-  );
   const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={(npcId) => addNpc(npcId)} loading={loadingNpcs} />;
 
   return (
@@ -1039,7 +1031,8 @@ function CombatSim({ id, user, onDirty }) {
                 onDone={() => setArranging(false)}
                 heights={layout.heights}
                 collapsed={layout.collapsed}
-                bar={presetBar}
+                presets={PRESETS}
+                onPreset={applyPreset}
                 blocks={blocks}
                 arranging={arranging}
                 onChange={setCombatLayout}

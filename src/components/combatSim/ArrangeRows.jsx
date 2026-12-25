@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { closestCenter, DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { EyeOff, GripVertical, LayoutDashboard, Plus, RotateCcw } from "lucide-react";
+import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDraggable, useSensor, useSensors } from "@dnd-kit/core";
+import { ChevronDown, Eye, EyeOff, GripVertical, LayoutDashboard, LayoutTemplate, RotateCcw } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
@@ -9,69 +9,55 @@ import { BLOCK_HINT, BLOCK_LABEL, MAX_PER_ROW, REQUIRED, TALL, rowKey } from "@/
 import { PanelRail } from "./CombatPanel";
 
 /**
- * A tela de combate em linhas (cada linha com um ou mais blocos lado a lado).
- * Com `arranging`, cada bloco ganha uma etiqueta para arrastar: soltar sobre outro
- * bloco põe o arrastado à esquerda ou à direita dele (na mesma linha, como coluna);
- * soltar numa faixa entre linhas cria uma linha só para ele. A etiqueta também esconde
- * o bloco, e a barra de cima devolve os escondidos.
+ * A tela de combate em linhas (cada linha com um ou mais painéis lado a lado).
+ * No Organizar, cada painel tem uma alça pequena com o nome: arrastando, a tela se
+ * rearruma na hora, mostrando onde ele vai ficar. Sobre a metade esquerda ou direita
+ * de outro painel, entra ao lado dele; na faixa de cima ou de baixo, vira uma linha
+ * própria acima ou abaixo. Soltar confirma; Esc desfaz. Setas na alça também movem
+ * (Shift + ↑/↓ cria uma linha própria). A barra flutuante embaixo tem os modelos, os
+ * escondidos, "Como era" e "Pronto".
  *
- * O bloco de verdade não se mexe durante o arrasto: quem acompanha o ponteiro é uma
- * etiqueta pequena (DragOverlay, posição fixa). Assim a página não cresce e não rola
- * sem parar, e nada muda de lugar até soltar (sem o vai e volta entre linhas).
- *
- * `blocks[id]`: { node, render?(alone), className?, style? }; um bloco sem `node` só
+ * `blocks[id]`: { node, render?(alone), className?, style? }; um painel sem `node` só
  * aparece no Organizar, como um espaço tracejado com o nome.
  */
 
-const collide = (args) => {
-  const hit = pointerWithin(args);
-  return hit.length ? hit : closestCenter(args);
-};
-
-function Gap({ index, active }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `gap:${index}` });
-  if (!active) return null;
-  return (
-    <div
-      ref={setNodeRef}
-      className={cn(
-        "flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-xs text-muted-foreground transition-colors",
-        isOver ? "border-primary bg-primary/10 text-primary" : "border-primary/25"
-      )}
-    >
-      <Plus className="size-3.5" /> Solte aqui para virar uma linha
-    </div>
-  );
+/** Tira `id` de onde está e põe junto de `target`: "left"/"right" na mesma linha, "above"/"below" numa linha nova. */
+export function moveBlock(rows, id, target, zone) {
+  const out = rows.map((r) => r.filter((x) => x !== id));
+  if (zone === "top") out.unshift([id]);
+  else if (zone === "end" || !target) out.push([id]);
+  else {
+    const ri = out.findIndex((r) => r.includes(target));
+    if (ri < 0) out.push([id]);
+    else if (zone === "above") out.splice(ri, 0, [id]);
+    else if (zone === "below") out.splice(ri + 1, 0, [id]);
+    else if (out[ri].length >= MAX_PER_ROW) out.splice(ri + 1, 0, [id]);
+    else out[ri].splice(out[ri].indexOf(target) + (zone === "right" ? 1 : 0), 0, id);
+  }
+  return out.filter((r) => r.length);
 }
 
-function Block({ id, arranging, dragging, side, className, style, onHide, edge, children }) {
+
+function Block({ id, arranging, moving, className, style, onHide, onKey, edge, children }) {
   const drag = useDraggable({ id, disabled: !arranging });
-  const drop = useDroppable({ id: `b:${id}`, disabled: !arranging });
-  const ref = (el) => {
-    drag.setNodeRef(el);
-    drop.setNodeRef(el);
-  };
   if (!arranging) return <div data-block={id} className={className} style={style}>{children}</div>;
-  const target = drop.isOver && dragging && dragging !== id;
   return (
-    <div ref={ref} data-block={id} style={style} className={cn("relative rounded-2xl outline-2 outline-dashed outline-offset-2 outline-primary/40", drag.isDragging && "opacity-40", className)}>
-      <div className="absolute left-1/2 top-1 z-40 flex -translate-x-1/2 items-center overflow-hidden whitespace-nowrap rounded-full border bg-primary text-xs font-semibold text-primary-foreground shadow-md">
-        <button type="button" {...drag.attributes} {...drag.listeners} aria-label={`Arrastar: ${BLOCK_LABEL[id]}`} className="flex cursor-grab touch-none items-center gap-1 py-1 pl-2.5 pr-2 outline-none focus-visible:bg-primary-foreground/20 active:cursor-grabbing">
-          <GripVertical className="size-3.5" /> {BLOCK_LABEL[id]}
+    <div ref={drag.setNodeRef} data-block={id} style={style} className={cn("relative rounded-2xl ring-1 ring-primary/25 transition-shadow", moving && "ring-2 ring-primary", className)}>
+      {/* Alça em cima da borda, no meio: não cobre o título nem os botões do painel. */}
+      <div className="absolute left-1/2 top-0 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center overflow-hidden whitespace-nowrap rounded-lg border bg-background text-xs font-medium shadow-sm">
+        <button type="button" {...drag.attributes} {...drag.listeners} onKeyDown={onKey} aria-label={`Mover ${BLOCK_LABEL[id]} (arraste ou use as setas)`} title="Arraste para mover" className="flex min-h-7 cursor-grab touch-none items-center gap-1 pl-1.5 pr-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing">
+          <GripVertical className="size-3.5 text-muted-foreground" /> {BLOCK_LABEL[id]}
         </button>
         {!REQUIRED.includes(id) && (
-          <button type="button" aria-label={`Esconder ${BLOCK_LABEL[id]}`} title="Esconder" onClick={onHide} className="grid size-7 place-items-center border-l border-primary-foreground/25 outline-none hover:bg-primary-foreground/15 focus-visible:bg-primary-foreground/20">
+          <button type="button" aria-label={`Esconder ${BLOCK_LABEL[id]}`} title="Esconder" onClick={onHide} className="grid size-7 place-items-center border-l text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <EyeOff className="size-3.5" />
           </button>
         )}
       </div>
       {edge}
-      {/* Onde vai cair: uma barra no lado esquerdo ou direito do bloco. */}
-      {target && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-2 z-30 w-1.5 rounded-full bg-primary shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_25%,transparent)]", side === "left" ? "-left-2" : "-right-2")} />}
-      {/* Mesmo jeito de ocupar espaço de fora do Organizar: o filho estica como antes. */}
-      <div className={cn("pointer-events-none flex h-full min-w-0 flex-1 select-none brightness-[0.82] saturate-[0.8] transition-[filter] duration-300", id === "detail" ? "flex-row" : "flex-col")}>{children}</div>
-      {/* Véu escuro: o bloco está parado, em edição; a etiqueta e as bordas continuam vivas. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-background/35" />
+      {/* O painel fica parado enquanto organiza: os toques vão para a alça e as bordas. */}
+      <div className={cn("pointer-events-none flex h-full min-w-0 flex-1 select-none transition-opacity", moving && "opacity-50", id === "detail" ? "flex-row" : "flex-col")}>{children}</div>
+      {moving && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 rounded-2xl bg-primary/8" />}
     </div>
   );
 }
@@ -126,50 +112,49 @@ function EdgeHandle({ axis, label, onDrag, onDone }) {
   );
 }
 
+/** Painel sem nada para mostrar agora: só no Organizar, numa faixa baixa, para ter lugar. */
 function Placeholder({ id }) {
   return (
-    <div className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 pt-9 text-center text-xs text-muted-foreground">
-      <b className="text-sm text-foreground/80">{BLOCK_LABEL[id]}</b>
+    <div className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-3 text-center text-xs text-muted-foreground">
       {BLOCK_HINT[id] || "Aparece aqui quando houver o que mostrar."}
     </div>
   );
 }
 
-/** Bloco escondido na barra: arrasta para o lugar desejado ou toca para pôr no fim. */
-function HiddenChip({ id, onShow }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
+/** Barra flutuante do Organizar: modelos, escondidos, Como era e Pronto. Não ocupa lugar na tela. */
+export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, presets = [], onPreset }) {
   return (
-    <Button
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      size="sm"
-      variant="outline"
-      className={cn("h-7 cursor-grab touch-none px-2 text-xs active:cursor-grabbing", isDragging && "opacity-40")}
-      title={`${BLOCK_HINT[id] ? `${BLOCK_HINT[id]} ` : ""}Arraste até onde quer, ou toque para pôr no fim.`}
-      onClick={() => onShow(id)}
-    >
-      <GripVertical /> {BLOCK_LABEL[id]}
-    </Button>
-  );
-}
-
-/** Barra do Organizar: explicação, blocos escondidos, Como era e Pronto. */
-export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, extra }) {
-  return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
-      <LayoutDashboard className="size-4 shrink-0 text-primary" />
-      <span className="min-w-48 flex-1">
-        Arraste cada painel pela etiqueta: sobre outro fica ao lado dele, como coluna; numa faixa entre linhas vira uma linha só dele. As bordas mudam largura e altura. Vale para todos os seus combates.
-      </span>
-      {extra}
+    <div role="toolbar" aria-label="Organizar o combate" className="tw fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 text-sm shadow-lg backdrop-blur">
+      <span className="flex items-center gap-1.5 px-2 text-xs font-medium text-muted-foreground"><LayoutDashboard className="size-4 text-primary" /> Arraste pela alça</span>
+      {presets.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost"><LayoutTemplate /> Modelos <ChevronDown className="opacity-60" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="center" className="w-72">
+            {presets.map((p) => (
+              <DropdownMenuItem key={p.id} onSelect={() => onPreset(p.id)} className="flex-col items-start gap-0.5">
+                <span className="font-medium">{p.label}</span>
+                <span className="text-xs text-muted-foreground">{p.hint}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {hidden.length > 0 && (
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted-foreground">Escondidos:</span>
-          {hidden.map((id) => (
-            <HiddenChip key={id} id={id} onShow={onShow} />
-          ))}
-        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost"><Eye /> Escondidos ({hidden.length}) <ChevronDown className="opacity-60" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="center" className="w-64">
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Toque para mostrar; depois arraste para o lugar.</DropdownMenuLabel>
+            {hidden.map((id) => (
+              <DropdownMenuItem key={id} onSelect={() => onShow(id)}>
+                <Eye /> {BLOCK_LABEL[id]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       {custom && <Button size="sm" variant="ghost" onClick={onReset}><RotateCcw /> Como era</Button>}
       <Button size="sm" onClick={onDone}>Pronto</Button>
@@ -184,11 +169,10 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, extra }) {
  * por dentro. A altura que a pessoa arrasta vira o tamanho preferido da linha, que
  * ainda encolhe se faltar espaço. No celular a página rola como antes.
  */
-export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, bar, fit }) {
+export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, presets, onPreset, fit }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } })
   );
   const [dragging, setDragging] = useState(null);
   // Enquanto arrasta uma borda: larguras (px) e alturas ao vivo; gravam ao soltar.
@@ -198,10 +182,13 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const [liveHeights, setLiveHeights] = useState(null);
   const base = useRef(null);
   const live = useRef({ sizes: null, heights: null }); // o mesmo, para o soltar ler o valor atual
-  const [side, setSide] = useState("right");
   const start = useRef({ x: 0, y: 0 });
-  // No Organizar, também os blocos vazios (ex.: pedidos sem mesa aberta) aparecem, para ter lugar.
-  const shown = rows.map((r) => r.filter((id) => arranging || blocks[id]?.node)).filter((r) => r.length);
+  // Arrastando: a tela já mostra onde o painel vai ficar (preview); soltar grava.
+  const [preview, setPreview] = useState(null);
+  const intent = useRef({ key: "", at: 0 });
+  const cur = preview || rows;
+  // No Organizar, também os painéis vazios (ex.: pedidos sem mesa aberta) aparecem, para ter lugar.
+  const shown = cur.map((r) => r.filter((id) => arranging || blocks[id]?.node)).filter((r) => r.length);
   const lastTall = shown.reduce((at, r, i) => (r.some((id) => TALL.includes(id)) ? i : at), -1);
   // Encaixar na janela: a altura do quadro é do topo dele até o fim da tela.
   const fits = fit && !narrow;
@@ -227,40 +214,88 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const turnRow = shown.findIndex((r) => r.includes("turn"));
   const grow = turnRow >= 0 ? turnRow : lastTall >= 0 ? lastTall : shown.length - 1;
 
-  const pointerX = (e) => start.current.x + (e.delta?.x || 0);
+  // Onde o ponteiro está: sobre qual painel e em que parte dele.
   const onMove = (e) => {
-    const r = e.over?.rect;
-    if (r && String(e.over.id).startsWith("b:")) setSide(pointerX(e) < r.left + r.width / 2 ? "left" : "right");
-  };
-  const onEnd = (e) => {
-    setDragging(null);
     const id = e.active.id;
-    const o = e.over && String(e.over.id);
-    if (!o) return;
-    const marked = rows.map((r) => r.filter((x) => x !== id));
-    // Vindo dos escondidos: deixa de estar escondido onde quer que caia.
-    const nowHidden = hidden.filter((x) => x !== id);
-    if (o.startsWith("gap:")) {
-      // A faixa i fica antes da linha mostrada i: acha a linha guardada correspondente.
-      const i = Number(o.slice(4));
-      const before = shown[i]?.[0];
-      const at = before == null ? marked.length : Math.max(0, marked.findIndex((r) => r.includes(before)));
-      marked.splice(at < 0 ? marked.length : at, 0, [id]);
-      return onChange({ rows: marked.filter((r) => r.length), hidden: nowHidden });
+    const x = start.current.x + (e.delta?.x || 0);
+    const y = start.current.y + (e.delta?.y || 0);
+    let target = null;
+    let zone = null;
+    for (const el of boxRef.current?.querySelectorAll("[data-block]") || []) {
+      if (el.dataset.block === id) continue;
+      const r = el.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const ry = (y - r.top) / r.height;
+      target = el.dataset.block;
+      // Faixas de cima e de baixo (até 70 px) viram linha nova; o resto, ao lado.
+      const band = Math.min(70, r.height * 0.25);
+      zone = y - r.top < band ? "above" : r.bottom - y < band ? "below" : x < r.left + r.width / 2 ? "left" : "right";
+      if (ry < 0) zone = "above";
+      break;
     }
-    const target = o.slice(2);
-    if (target === id) return;
-    if (!marked.some((r) => r.includes(target))) return;
-    const ri = marked.findIndex((r) => r.includes(target));
+    if (!target) {
+      const box = boxRef.current?.getBoundingClientRect();
+      if (!box) return;
+      if (y < box.top + 8) zone = "top";
+      else if (y > box.bottom - 24) zone = "end";
+      else return; // num vão entre painéis: fica como está
+    }
+    want({ key: `${target}:${zone}`, id, target, zone });
+  };
+  // Pequena trava: depois de rearrumar, espera um instante antes de mudar de novo (sem vai e volta).
+  // O último pedido nunca se perde: se chegou durante a trava, entra quando ela acaba.
+  const timer = useRef(0);
+  const latest = useRef(null);
+  const apply = (w) => {
+    intent.current = { key: w.key, at: performance.now() };
+    const next = moveBlock(rows, w.id, w.target, w.zone);
+    latest.current = next.length ? next : null;
+    setPreview(latest.current);
+  };
+  const want = (w) => {
+    if (w.key === intent.current.key) return clearTimeout(timer.current);
+    const wait = 140 - (performance.now() - intent.current.at);
+    clearTimeout(timer.current);
+    if (wait <= 0) apply(w);
+    else timer.current = setTimeout(() => apply(w), wait);
+  };
+  const endDrag = (commit) => {
+    clearTimeout(timer.current);
+    setDragging(null);
+    if (commit && latest.current) onChange({ rows: latest.current, hidden });
+    latest.current = null;
+    setPreview(null);
+    intent.current = { key: "", at: 0 };
+  };
+  // Teclado na alça: ← → trocam de lugar na linha; ↑ ↓ vão para a linha de cima/baixo; com Shift, linha própria.
+  const keyMove = (id) => (e) => {
+    const ri = rows.findIndex((r) => r.includes(id));
     if (ri < 0) return;
-    const r = marked[ri];
-    if (r.length >= MAX_PER_ROW) marked.splice(ri + 1, 0, [id]);
-    else {
-      const ti = r.indexOf(target);
-      const left = pointerX(e) < e.over.rect.left + e.over.rect.width / 2;
-      r.splice(left ? ti : ti + 1, 0, id);
+    const row = rows[ri];
+    const ci = row.indexOf(id);
+    let next = null;
+    if (e.key === "ArrowLeft" && ci > 0) next = moveBlock(rows, id, row[ci - 1], "left");
+    else if (e.key === "ArrowRight" && ci < row.length - 1) next = moveBlock(rows, id, row[ci + 1], "right");
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      const up = e.key === "ArrowUp";
+      const alone = row.length === 1;
+      if (e.shiftKey) {
+        // Linha própria logo acima ou abaixo.
+        if (alone && (up ? ri === 0 : ri === rows.length - 1)) return;
+        const out = rows.map((r) => r.filter((x) => x !== id)).filter((r) => r.length);
+        const at = alone ? (up ? ri - 1 : ri + 1) : up ? ri : ri + 1;
+        out.splice(Math.max(0, Math.min(out.length, at)), 0, [id]);
+        next = out;
+      } else {
+        const other = rows[ri + (up ? -1 : 1)];
+        if (other) next = moveBlock(rows, id, other.at(-1), "right");
+        else if (!alone) next = moveBlock(rows, id, null, up ? "top" : "end");
+      }
     }
-    onChange({ rows: marked.filter((x) => x.length), hidden: nowHidden });
+    if (!next) return;
+    e.preventDefault();
+    onChange({ rows: next, hidden });
+    requestAnimationFrame(() => boxRef.current?.querySelector(`[data-block="${id}"] button`)?.focus());
   };
   // Largura: mede os blocos da linha no começo do arrasto e passa espaço de um para o vizinho.
   const resizeCol = (row, i) => (dx, el, dragging2) => {
@@ -297,7 +332,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
   const hide = (id) => onChange({ rows: rows.map((r) => r.filter((x) => x !== id)).filter((r) => r.length), hidden: [...hidden, id] });
 
   const body = (
-    <div ref={boxRef} className={cn("flex flex-col gap-2", fits && "min-h-0 overflow-hidden")} style={fits && fitH ? { height: fitH } : undefined}>
+    <div ref={boxRef} className={cn("flex flex-col", arranging ? "select-none gap-5 pt-3.5" : "gap-2", fits && "min-h-0 overflow-hidden")} style={fits && fitH ? { height: fitH } : undefined}>
       {shown.map((r, i) => {
         const many = r.length > 1;
         // Recolhido ao lado de outros vira uma faixa de pé; não conta para a altura da linha.
@@ -322,7 +357,6 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
               : undefined;
         return (
           <React.Fragment key={r.join()}>
-            <Gap index={i} active={!!dragging} />
             <div data-row="" className={cn("relative flex gap-3", (stack || (!tall && many)) && "flex-col md:flex-row")} style={stack ? undefined : rowCss}>
               {r.map((id, j) => {
                 const b = blocks[id];
@@ -330,14 +364,14 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
                 const alone = !many || weighted || (id === "detail" && !r.includes("order"));
                 const style = weighted ? { flex: `${widths[id] || avg} 1 0%`, minWidth: 0 } : id === "detail" && !alone ? b?.style : undefined;
                 // Sozinho na linha, o painel ocupa a largura toda.
-                const cls = cn("min-w-0", b && tall ? b.className : "flex flex-1 flex-col", id === "detail" && alone && "flex min-w-0 flex-1", fits && "min-h-0", fits && !tall && "overflow-y-auto");
+                const cls = cn("min-w-0", b && tall && b.className ? b.className : "flex flex-1 flex-col", id === "detail" && alone && "flex min-w-0 flex-1", fits && "min-h-0", fits && !tall && !arranging && "overflow-y-auto");
                 return (
                   <Block
                     key={id}
                     id={id}
                     arranging={arranging}
-                    dragging={dragging}
-                    side={side}
+                    moving={dragging === id}
+                    onKey={keyMove(id)}
                     className={stack ? cn("min-w-0", id === "detail" && "flex") : cls}
                     style={stack ? undefined : style}
                     onHide={() => hide(id)}
@@ -352,15 +386,13 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
           </React.Fragment>
         );
       })}
-      <Gap index={shown.length} active={!!dragging} />
     </div>
   );
   if (!arranging) return body;
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={collide}
-      autoScroll={{ threshold: { x: 0, y: 0.06 }, acceleration: 5 }}
+      autoScroll={false}
       onDragStart={(e) => {
         setDragging(e.active.id);
         const ev = e.activatorEvent;
@@ -368,16 +400,14 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
         start.current = { x: t?.clientX ?? 0, y: t?.clientY ?? 0 };
       }}
       onDragMove={onMove}
-      onDragEnd={onEnd}
-      onDragCancel={() => setDragging(null)}
+      onDragEnd={() => endDrag(true)}
+      onDragCancel={() => endDrag(false)}
     >
-      <div className="mb-2">
-        <ArrangeBar hidden={hidden} custom={custom} onShow={(bid) => onChange({ rows: [...rows, [bid]], hidden: hidden.filter((x) => x !== bid) })} onReset={onReset} onDone={onDone} extra={bar} />
-      </div>
+      <ArrangeBar hidden={hidden} custom={custom} presets={presets} onPreset={onPreset} onShow={(bid) => onChange({ rows: [...rows, [bid]], hidden: hidden.filter((x) => x !== bid) })} onReset={onReset} onDone={onDone} />
       {body}
       <DragOverlay dropAnimation={null}>
         {dragging ? (
-          <div className="inline-flex cursor-grabbing items-center gap-1 rounded-full border bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xl ring-4 ring-primary/25">
+          <div className="inline-flex cursor-grabbing items-center gap-1 rounded-lg border bg-background px-2 py-1 text-xs font-medium shadow-lg">
             <GripVertical className="size-3.5" /> {BLOCK_LABEL[dragging]}
           </div>
         ) : null}
