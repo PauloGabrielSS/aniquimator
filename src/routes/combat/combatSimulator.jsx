@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -38,7 +38,7 @@ import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
-import GroupsDialog from "../../components/combatSim/GroupsDialog";
+import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
@@ -821,6 +821,9 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" size="icon" onClick={() => setSummaryOpen(true)} aria-label="Resumo e recompensas" title="Resumo e recompensas">
                 <Flag />
               </Button>
+              <Button variant="outline" onClick={() => setGroupsOpen(true)} title="Nome, cor, ícone e quem está em cada grupo">
+                <UsersRound /> Grupos
+              </Button>
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
@@ -954,10 +957,12 @@ function CombatSim({ id, user, onDirty }) {
                   groupStyles={gStyles}
                   onConds={onPcConds}
                   onSwitchGroup={readOnly ? null : switchGroup}
-                  onRenameGroup={readOnly ? null : (g, name) => setGroups({ groups: { ...(enc.groups || {}), [g]: name.slice(0, 30) } })}
+                  groupEditor={readOnly ? null : (g) => <GroupLookEditor enc={enc} g={g} onChange={setGroups} autoFocus />}
+                  pcNames={names}
                   info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
                   top={
-                    !readOnly && party.length > 0 && npcs.some((n) => n.id) && (
+                    // Quem começa vale para o combate todo: a faixa só fica na primeira rodada (ou enquanto ninguém escolheu).
+                    !readOnly && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || enc.init || (enc.round || 1) === 1) && (
                       <div className={cn("border-b py-2", enc.init && "rounded-xl")}>
                         <InitiativeBar
                           bare
@@ -977,7 +982,6 @@ function CombatSim({ id, user, onDirty }) {
                           current={whoIs(enc.turn)}
                           noButtons
                           groupNames={gNames}
-                          onGroups={() => setGroupsOpen(true)}
                         />
                       </div>
                     )

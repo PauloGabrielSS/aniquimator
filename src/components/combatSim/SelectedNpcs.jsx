@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Crown, Feather, Pencil, Skull, UserPlus, Users } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
@@ -23,67 +24,103 @@ function StaticList({ ids, children }) {
 
 const PLAIN = { pc: { Icon: Users, text: "text-emerald-700 dark:text-emerald-300", on: "border-emerald-500/60 bg-emerald-500/5" }, npc: { Icon: Skull, text: "text-rose-700 dark:text-rose-300", on: "border-rose-500/50 bg-rose-500/5" } };
 
-/** Pontos de Fabula (jogadores) e de Ultima (vilões) que o grupo tem agora. */
-function GroupPoints({ fp, up }) {
+/** Regra resumida dos pontos, com a página do livro (resumo próprio, nunca o texto do livro). */
+const POINT_RULES = {
+  fp: {
+    title: "Pontos de Fabula",
+    lines: [
+      ["Evocar um Traço", "depois de um teste, gaste 1 para rolar de novo um ou os dois dados, usando a Identidade, o Tema ou a Origem (p. 46)."],
+      ["Evocar um Laço", "gaste 1 para somar ao teste a força de um Laço ligado à situação (p. 47)."],
+      ["Mudar a história", "gaste para pôr na cena um detalhe a favor do grupo, com o mestre de acordo (p. 96–98)."],
+      ["Poderes", "alguns feitiços, habilidades e Artes cobram Pontos de Fabula."],
+      ["Como ganha", "cada personagem começa a sessão com 3, e ganha 1 a cada falha crítica."],
+      ["Fim da sessão", "os pontos gastos pela mesa, divididos pelos personagens, viram EXP (p. 226)."],
+    ],
+  },
+  up: {
+    title: "Pontos de Ultima",
+    lines: [
+      ["O que são", "os Pontos de Fabula dos vilões: 5 para um vilão menor, 10 para um maior e 15 para um supremo."],
+      ["Escapar", "o vilão gasta para fugir de uma derrota e deixar a cena, voltando mais tarde."],
+      ["Recuperar-se", "gasta para se levantar de um momento ruim e continuar a luta."],
+      ["Como os PF", "também servem para rolar de novo e para alguns poderes que aceitam 1 Ponto de Ultima no lugar de 1 de Fabula."],
+      ["Fim da sessão", "cada Ponto de Ultima gasto pelos vilões vira EXP para cada personagem (p. 226)."],
+    ],
+  },
+};
+
+function PointChip({ kind, total, people }) {
+  const r = POINT_RULES[kind];
+  const fp = kind === "fp";
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" title={`${r.title}: como funcionam`} className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 text-[0.6875rem] font-semibold tabular-nums outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring", fp ? "border-teal-500/40 bg-teal-500/10 text-teal-800 dark:text-teal-300" : "border-violet-500/40 bg-violet-500/10 text-violet-800 dark:text-violet-300")}>
+          {fp ? <Feather className="size-3" /> : <Crown className="size-3" />} {total} {fp ? "PF" : "PU"}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw flex w-80 flex-col gap-2.5 p-3 text-sm">
+        <p className={cn("m-0 flex items-center gap-1.5 font-semibold", fp ? "text-teal-800 dark:text-teal-300" : "text-violet-800 dark:text-violet-300")}>
+          {fp ? <Feather className="size-4" /> : <Crown className="size-4" />} {r.title} do grupo: {total}
+        </p>
+        {people.length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-0.5 rounded-lg bg-muted/50 p-2 text-xs">
+            {people.map(([name, n], i) => (
+              <li key={i} className="flex justify-between gap-2"><span className="truncate">{name}</span><b className="tabular-nums">{n}</b></li>
+            ))}
+          </ul>
+        )}
+        <dl className="m-0 flex flex-col gap-1.5 text-xs">
+          {r.lines.map(([t, d]) => (
+            <div key={t}>
+              <dt className="inline font-semibold">{t}: </dt>
+              <dd className="m-0 inline text-muted-foreground">{d}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="m-0 text-[0.625rem] text-muted-foreground">Resumo do Livro Básico de Fabula Ultima.</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Pontos de Fabula (jogadores) e de Ultima (vilões) que o grupo tem agora; tocar explica. */
+function GroupPoints({ fp, up, fpPeople = [], upPeople = [] }) {
   return (
     <>
-      {fp != null && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-teal-500/40 bg-teal-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-teal-800 dark:text-teal-300" title="Pontos de Fabula dos jogadores deste grupo">
-          <Feather className="size-3" /> {fp} PF
-        </span>
-      )}
-      {up != null && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-violet-800 dark:text-violet-300" title="Pontos de Ultima dos vilões deste grupo">
-          <Crown className="size-3" /> {up} PU
-        </span>
-      )}
+      {fp != null && <PointChip kind="fp" total={fp} people={fpPeople} />}
+      {up != null && <PointChip kind="up" total={up} people={upPeople} />}
     </>
   );
 }
 
-/** Nome do grupo: clicar troca por um campo para renomear (Enter ou sair do campo grava). */
-function GroupTitle({ look, name, onRename }) {
-  const [draft, setDraft] = useState(null);
+/** Nome do grupo: tocar abre nome, cor e ícone desse grupo. */
+function GroupTitle({ look, name, editor }) {
   const { Icon, text } = look;
-  if (draft !== null)
-    return (
-      <input
-        autoFocus
-        value={draft}
-        maxLength={30}
-        aria-label="Nome do grupo"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => {
-          onRename(draft.trim());
-          setDraft(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") setDraft(null);
-        }}
-        className="h-7 w-40 rounded-md border bg-background px-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      />
-    );
   const label = <><Icon className="size-4" /> {name}</>;
-  return onRename ? (
-    <button type="button" onClick={() => setDraft(name)} title="Renomear o grupo" className={cn("group/t m-0 flex items-center gap-1.5 rounded-md text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring", text)}>
-      {label}
-      <Pencil className="size-3 opacity-0 transition-opacity group-hover/t:opacity-60" />
-    </button>
-  ) : (
-    <h3 className={cn("m-0 flex items-center gap-1.5 text-sm font-semibold", text)}>{label}</h3>
+  if (!editor) return <h3 className={cn("m-0 flex items-center gap-1.5 text-sm font-semibold", text)}>{label}</h3>;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" title="Nome, cor e ícone do grupo" className={cn("group/t m-0 flex items-center gap-1.5 rounded-md text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring", text)}>
+          {label}
+          <Pencil className="size-3 opacity-0 transition-opacity group-hover/t:opacity-60" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw w-80 p-3">{editor}</PopoverContent>
+    </Popover>
   );
 }
 
 /** Um grupo do combate: nome, turnos da rodada e quem luta nele. */
-function Side({ side, look, name, round, extra, onRename, points, children }) {
+function Side({ side, look, name, round, extra, editor, points, children }) {
   const { on, text } = look;
   const total = round.taken[side] + round.left[side];
   const active = round.side === side;
   return (
     <section aria-label={name} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
-        <GroupTitle look={look} name={name} onRename={onRename} />
+        <GroupTitle look={look} name={name} editor={editor} />
         {points}
         {total > 0 && <span className="rounded-md bg-background px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
         {active && <span className={cn("text-[0.6875rem] font-bold", text)}>É a vez deles</span>}
@@ -100,7 +137,7 @@ function Side({ side, look, name, round, extra, onRename, points, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, onRenameGroup, groupStyles = PLAIN, onConds,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {},
 }) {
   const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
   const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
@@ -173,7 +210,7 @@ export default function SelectedNpcs({
     const fp = pcsIn.length && pcsIn.some((x) => fabula[x.pc.id] != null) ? pcsIn.reduce((t, x) => t + (fabula[x.pc.id] || 0), 0) : null;
     const up = villains.length ? villains.reduce((t, x) => t + (Number(x.npc.combatStats.ultima) || 0), 0) : null;
     return (
-      <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} />} name={groupNames[g]} round={round} onRename={onRenameGroup ? (name) => onRenameGroup(g, name) : null} extra={g === "pc" ? add : null}>
+      <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} fpPeople={pcsIn.filter((x) => fabula[x.pc.id] != null).map((x) => [pcNames[x.pc.id] || "Personagem", fabula[x.pc.id]])} upPeople={villains.map((x) => [x.npc.name, Number(x.npc.combatStats.ultima) || 0])} />} name={groupNames[g]} round={round} editor={groupEditor ? groupEditor(g) : null} extra={g === "pc" ? add : null}>
         {list.length ? (
           <StaticList ids={list.map((x) => x.key)}>
             {list.map((x, i) => (
