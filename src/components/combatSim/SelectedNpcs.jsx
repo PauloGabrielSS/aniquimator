@@ -47,8 +47,9 @@ const POINT_RULES = {
     title: "Pontos de Ultima",
     lines: [
       ["O que são", "os Pontos de Fabula dos vilões: 5 para um vilão menor, 10 para um maior e 15 para um supremo."],
-      ["Escapar", "o vilão gasta para fugir de uma derrota e deixar a cena, voltando mais tarde."],
-      ["Recuperar-se", "gasta para se levantar de um momento ruim e continuar a luta."],
+      ["Como gasta", "o vilão tem três jeitos de gastar Pontos de Ultima (p. 101)."],
+      ["Escapar", "1 ponto: sai da cena em segurança, e o mestre narra como."],
+      ["Recuperar-se", "1 ponto: se livra de todas as condições."],
       ["Como os PF", "também servem para rolar de novo e para alguns poderes que aceitam 1 Ponto de Ultima no lugar de 1 de Fabula."],
       ["Fim da sessão", "cada Ponto de Ultima gasto pelos vilões vira EXP para cada personagem (p. 226)."],
     ],
