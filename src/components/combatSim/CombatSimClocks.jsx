@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Clock, MessageSquareText, Plus } from "lucide-react";
+import { Clock, MessageSquareText, Plus, Zap } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { clockAuto, isAutoClock } from "../../libs/combat";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,7 +12,7 @@ import { ProgressClock } from "../player/informations/EditPlayerNotes";
 const MAX = 9;
 
 /** Criar, preencher, zerar e anotar relógios (na janela ou na lateral do combate). `narrow`: uma coluna. */
-export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, narrow }) {
+export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, narrow }) {
   const [name, setName] = useState("");
   const [n, setN] = useState(6);
   const full = clocks.length >= MAX;
@@ -40,7 +42,10 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
             {clocks.map((c, i) => (
               <li key={i} className="flex flex-col gap-1">
                 <ProgressClock clock={c} editable onChange={(state) => onUpdate(i, state)} onReset={() => onReset(i)} onRemove={() => onRemove(i)} />
-                {onLog && <Button size="sm" variant="ghost" className="self-end text-muted-foreground" onClick={() => onLog(i)}><MessageSquareText /> Anotar no registro</Button>}
+                <div className="flex flex-wrap items-center justify-end gap-1">
+                  {onAuto && <AutoAdvance clock={c} onChange={(auto) => onAuto(i, auto)} />}
+                  {onLog && <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => onLog(i)}><MessageSquareText /> Anotar no registro</Button>}
+                </div>
               </li>
             ))}
           </ul>
@@ -51,6 +56,47 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
           </div>
         )}
       </>
+  );
+}
+
+/**
+ * Avanço automático (Livro Básico, p. 53): pelos testes de Objetivo dos jogadores, contra
+ * uma dificuldade, e/ou algumas seções a cada nova rodada.
+ */
+function AutoAdvance({ clock, onChange }) {
+  const a = clockAuto(clock);
+  const on = isAutoClock(clock);
+  const seg = (value, list, set, label) => (
+    <span role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-muted p-0.5">
+      {list.map(([v, t]) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => set(v)} className={cn("min-h-7 min-w-8 rounded-md px-1.5 text-xs font-semibold tabular-nums", value === v ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>{t}</button>
+      ))}
+    </span>
+  );
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button size="sm" variant={on ? "secondary" : "ghost"} className={cn(!on && "text-muted-foreground")} title="Avanço automático">
+          <Zap /> {on ? [a.checks && `testes ND ${a.dl}`, a.round && `+${a.round}/rodada`].filter(Boolean).join(" · ") : "Automático"}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="tw flex w-72 flex-col gap-3 p-3 text-sm">
+        <p className="m-0 text-xs text-muted-foreground">Livro Básico, p. 53: um teste bem-sucedido enche 1 seção, mais 1 se passar da dificuldade por 3 ou mais, ou mais 2 se passar por 6 ou mais.</p>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" checked={a.checks} onChange={(e) => onChange({ checks: e.target.checked })} className="mt-0.5 size-4 accent-[var(--primary)]" />
+          <span>
+            <b className="block text-sm">Pelos testes de Objetivo</b>
+            <span className="text-xs text-muted-foreground">O pedido de um jogador para este relógio se resolve sozinho. A oportunidade de um crítico continua com você.</span>
+          </span>
+        </label>
+        {a.checks && <span className="flex items-center gap-2 pl-6 text-xs">ND {seg(a.dl, [7, 10, 13, 16].map((x) => [x, String(x)]), (dl) => onChange({ dl }), "Dificuldade do teste")}</span>}
+        <div className="flex flex-col gap-1.5">
+          <b className="text-sm">A cada nova rodada</b>
+          <span className="text-xs text-muted-foreground">Para o que avança com o tempo: reforços chegando, a ponte cedendo, o ritual.</span>
+          {seg(a.round, [[0, "Não"], [1, "+1"], [2, "+2"], [3, "+3"]], (round) => onChange({ round }), "Seções por rodada")}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

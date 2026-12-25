@@ -324,6 +324,27 @@ export function clockSections(roll, dl) {
   return over >= 6 ? 3 : over >= 3 ? 2 : 1;
 }
 
+/**
+ * Avanço automático de um relógio (Livro Básico, p. 53: relógios andam com testes e
+ * também com o tempo ou outros acontecimentos). `clock.auto`:
+ *  - `checks`: pedidos de Objetivo deste relógio se resolvem sozinhos contra `dl`,
+ *    com as seções de clockSections (a oportunidade de um crítico fica com o mestre);
+ *  - `round`: seções que enchem sozinhas a cada nova rodada (0 a 3).
+ */
+export const clockAuto = (c) => {
+  const a = c?.auto || {};
+  return { checks: !!a.checks, dl: [7, 10, 13, 16].includes(a.dl) ? a.dl : 10, round: Math.max(0, Math.min(3, Number(a.round) || 0)) };
+};
+export const isAutoClock = (c) => {
+  const a = clockAuto(c);
+  return a.checks || a.round > 0;
+};
+/** Estado de um relógio com mais `n` seções (negativo apaga). */
+export const fillClockBy = (c, n) => {
+  const filled = Math.max(0, Math.min(c.sections, (c.state || []).filter(Boolean).length + n));
+  return Array.from({ length: c.sections }, (_, j) => j < filled);
+};
+
 /** Nível de Estudo pelo resultado: 0 nada, 1 básico, 2 completo, 3 tudo. */
 export const studyLevel = (total, dls = [10, 13, 16]) => dls.filter((d) => total >= d).length;
 export const STUDY_GIVES = ["Nada de novo", "Patente, espécie, PV e PM máximos", "Também traços, atributos, defesas e afinidades", "Também ataques e feitiços"];

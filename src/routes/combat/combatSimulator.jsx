@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -35,7 +35,8 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock } from "../../libs/combat";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import GroupsDialog from "../../components/combatSim/GroupsDialog";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { askMoment } from "@/components/shell/MomentAsk";
@@ -309,6 +310,12 @@ function CombatSim({ id, user, onDirty }) {
   // Nova rodada: todo mundo volta a poder agir.
   const goToRound = (by, log, freshTurns = false) => act("rodada", () => {
     const round = Math.max(1, (enc.round || 1) + by);
+    if (by === 1)
+      (latest.current?.clocks || []).forEach((c) => {
+        const n = clockAuto(c).round;
+        const now = (c.state || []).filter(Boolean).length;
+        if (n && now < c.sections) addLog(`Relógio ${c.name}: +${Math.min(n, c.sections - now)} pela nova rodada (${Math.min(c.sections, now + n)}/${c.sections})`);
+      });
     change((e) => ({
       round,
       roundAt: Date.now(),
@@ -316,6 +323,8 @@ function CombatSim({ id, user, onDirty }) {
       ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
       ...(by === 1 && { lastRound: roundMemory(e) }),
       ...(by === 1 && e.surprise && { surprise: null, first: null }),
+      // Relógios com avanço automático por rodada enchem ao virar a rodada.
+      ...(by === 1 && (e.clocks || []).some((c) => clockAuto(c).round) && { clocks: e.clocks.map((c) => (clockAuto(c).round ? { ...c, state: fillClockBy(c, clockAuto(c).round) } : c)) }),
       ...(freshTurns && { turnLog: [], selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
@@ -469,6 +478,7 @@ function CombatSim({ id, user, onDirty }) {
       if (s.logClockReset) logClock("combat_sim_log_clock_reset", clocks[i], state);
     });
   };
+  const setClockAuto = (i, auto) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, auto: { ...clockAuto(c), ...auto } } : c)) }));
   const removeClock = async (i) => {
     if (s.askBeforeRemoveClock && !(await globalConfirm(t("combat_sim_remove_clock_confirm")))) return;
     act(`relógio ${clocks[i].name}`, () => {
@@ -650,6 +660,23 @@ function CombatSim({ id, user, onDirty }) {
       if (s.logClockUpdate) logClock("combat_sim_log_clock_updated", c, state);
     });
   };
+  // Relógios com "pelos testes": o pedido de Objetivo se resolve sozinho, pela dificuldade escolhida no relógio.
+  const autoDone = useRef(new Set());
+  useEffect(() => {
+    if (readOnly) return;
+    requests.forEach((a) => {
+      if (a.kind !== "objective" || (a.status && a.status !== "pending") || autoDone.current.has(a.id)) return;
+      const list = latest.current?.clocks || [];
+      const i = list[a.clock?.i]?.name === a.clock?.name ? a.clock.i : list.findIndex((c) => c.name === a.clock?.name);
+      const c = list[i];
+      if (!c || !clockAuto(c).checks) return;
+      autoDone.current.add(a.id);
+      const n = clockSections(a, clockAuto(c).dl);
+      applyObjective(a, i, n);
+      if (a.crit) toast(`Crítico de ${names[a.charId] || "um jogador"} no relógio ${c.name}: a oportunidade (até 2 seções a mais) fica com você.`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests]);
   const setFirst = (first, total, surprise = false) => {
     saveNow({ first, init: null, turn: null, surprise: surprise ? first : null, ...(first && !latest.current.fightAt && { fightAt: Date.now(), roundAt: latest.current.roundAt || Date.now() }) });
     if (surprise) addLog(`Rodada surpresa: só ${first === "pc" ? "os jogadores agem" : "os adversários agem"}`);
@@ -1093,7 +1120,7 @@ function CombatSim({ id, user, onDirty }) {
             label: "Relógios",
             icon: Clock,
             count: clocks.length,
-            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
           {
             id: "notes",
@@ -1151,8 +1178,8 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
-          openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).length}
-          notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim()).length}
+          openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }))}
+          notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim())}
           onClocks={() => toggleDock("clocks", true)}
           onNotes={() => toggleDock("notes", true)}
           waiting={party.length > 0 && (!enc.first || !!enc.init)}
@@ -1259,7 +1286,7 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
-function TurnDock({ openClocks = 0, notes = 0, onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1275,17 +1302,41 @@ function TurnDock({ openClocks = 0, notes = 0, onClocks, onNotes, current, img, 
           {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
           <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
         </span>
-        {(openClocks > 0 || notes > 0) && (
+        {(openClocks.length > 0 || notes.length > 0) && (
           <span className="flex items-center gap-1 border-r pr-1.5">
-            {openClocks > 0 && (
-              <Button variant="ghost" size="sm" onClick={onClocks} title={`${openClocks} ${openClocks === 1 ? "relógio em aberto" : "relógios em aberto"}: abrir na lateral`} aria-label={`Relógios em aberto: ${openClocks}`}>
-                <Clock /> <span className="tabular-nums">{openClocks}</span>
-              </Button>
+            {openClocks.length > 0 && (
+              <Peek
+                label={`Relógios em aberto: ${openClocks.length}`}
+                trigger={<Button variant="ghost" size="sm" onClick={onClocks} aria-label={`Relógios em aberto: ${openClocks.length}`}><Clock /> <span className="tabular-nums">{openClocks.length}</span></Button>}
+              >
+                <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Relógios em aberto</p>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {openClocks.map((c, i) => (
+                    <li key={i} className="flex items-center gap-2 text-sm">
+                      <span className="size-5 shrink-0 rounded-full border" style={{ background: `conic-gradient(var(--primary) ${(c.filled / c.sections) * 360}deg, transparent 0)` }} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                      {c.auto && <Zap className="size-3 shrink-0 text-amber-500" aria-label="Avanço automático" />}
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{c.filled}/{c.sections}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Peek>
             )}
-            {notes > 0 && (
-              <Button variant="ghost" size="sm" onClick={onNotes} title={`${notes} ${notes === 1 ? "anotação" : "anotações"}: abrir na lateral`} aria-label={`Anotações: ${notes}`}>
-                <NotebookPen /> <span className="tabular-nums">{notes}</span>
-              </Button>
+            {notes.length > 0 && (
+              <Peek
+                label={`Anotações: ${notes.length}`}
+                trigger={<Button variant="ghost" size="sm" onClick={onNotes} aria-label={`Anotações: ${notes.length}`}><NotebookPen /> <span className="tabular-nums">{notes.length}</span></Button>}
+              >
+                <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Anotações</p>
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {notes.map((n, i) => (
+                    <li key={n.id || i} className="min-w-0 text-sm">
+                      {(n.title || "").trim() && <b className="block truncate">{n.title}</b>}
+                      {(n.body || "").trim() && <span className="line-clamp-2 text-xs text-muted-foreground">{n.body}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </Peek>
             )}
           </span>
         )}
@@ -1327,5 +1378,17 @@ function TurnDock({ openClocks = 0, notes = 0, onClocks, onNotes, current, img, 
         )}
       </div>
     </div>
+  );
+}
+
+/** Prévia ao passar o mouse (ou focar) num botão da barra de baixo; clicar continua abrindo a aba. */
+function Peek({ trigger, children }) {
+  return (
+    <Tooltip delayDuration={150}>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+      <TooltipContent side="top" sideOffset={10} className="w-64 rounded-xl border bg-popover p-3 text-left text-popover-foreground shadow-lg [&>span]:hidden">
+        <div>{children}</div>
+      </TooltipContent>
+    </Tooltip>
   );
 }
