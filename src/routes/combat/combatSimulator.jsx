@@ -321,6 +321,7 @@ function CombatSim({ id, user, onDirty }) {
         const n = clockAuto(c).round;
         const now = (c.state || []).filter(Boolean).length;
         if (n && now < c.sections) addLog(`Relógio ${c.name}: +${Math.min(n, c.sections - now)} pela nova rodada (${Math.min(c.sections, now + n)}/${c.sections})`);
+        if (n && now < c.sections && now + n >= c.sections) (setClockPing(true), toast(`Relógio completo: ${c.name} encheu com a nova rodada.`, "success", 9000, { action: { label: "Ver", run: () => toggleDock("clocks", true) } }));
       });
     change((e) => ({
       round,
@@ -710,6 +711,8 @@ function CombatSim({ id, user, onDirty }) {
   };
   // Relógios com "pelos testes": o pedido de Objetivo se resolve sozinho, pela dificuldade escolhida no relógio.
   const autoDone = useRef(new Set());
+  // Relógio que encheu sozinho (avanço automático): ping na aba Relógios até o mestre abri-la.
+  const [clockPing, setClockPing] = useState(false);
   useEffect(() => {
     if (readOnly) return;
     requests.forEach((a) => {
@@ -721,6 +724,11 @@ function CombatSim({ id, user, onDirty }) {
       autoDone.current.add(a.id);
       const n = clockSections(a, clockAuto(c).dl);
       applyObjective(a, i, n);
+      const had = (c.state || []).filter(Boolean).length;
+      if (had < c.sections && had + n >= c.sections) {
+        setClockPing(true);
+        toast(`Relógio completo: ${c.name} encheu com o teste de ${names[a.charId] || "um jogador"}.`, "success", 9000, { action: { label: "Ver", run: () => toggleDock("clocks", true) } });
+      }
       if (a.crit) toast(`Crítico de ${names[a.charId] || "um jogador"} no relógio ${c.name}: a oportunidade (até 2 seções a mais) fica com você.`);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -780,6 +788,9 @@ function CombatSim({ id, user, onDirty }) {
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
+  useEffect(() => {
+    if (dock === "clocks") setClockPing(false);
+  }, [dock]);
   const view = useCombatView();
   const [arranging, setArranging] = useState(false);
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
@@ -860,7 +871,7 @@ function CombatSim({ id, user, onDirty }) {
         handleDecreaseRound={() => goToRound(-1, s.logRoundDecrease && "combat_sim_log_round_decrease")}
         isMobile={isMobile}
         isDifferentUser={readOnly}
-        clocks={openClocksOf(clocks)}
+        clocks={clocksOf(clocks)}
         onClocks={() => toggleDock("clocks", true)}
         isAutoSaveEnabled={s.autosaveEnabled}
         lastAutoSaved={savedAt}
@@ -1221,6 +1232,8 @@ function CombatSim({ id, user, onDirty }) {
             id: "clocks",
             label: "Relógios",
             icon: Clock,
+            ping: clockPing,
+            pingLabel: "Relógios: um relógio completou sozinho",
             count: clocks.length,
             body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
@@ -1416,6 +1429,14 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
+/** Todos os relógios no formato das prévias (os em aberto primeiro, depois os completos). */
+const clocksOf = (clocks = []) => {
+  const all = clocks.map((c) => {
+    const filled = (c.state || []).filter(Boolean).length;
+    return { name: c.name, filled, sections: c.sections, auto: isAutoClock(c), done: filled >= c.sections };
+  });
+  return [...all.filter((c) => !c.done), ...all.filter((c) => c.done)];
+};
 /** Relógios ainda não completos, no formato das prévias. */
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));

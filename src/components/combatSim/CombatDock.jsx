@@ -152,7 +152,7 @@ function RowTab({ tab: t, on, open, onClick }) {
       role="tab"
       aria-selected={on}
       aria-controls={`lateral-${t.id}`}
-      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
+      aria-label={t.ping ? t.pingLabel || `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
       onClick={onClick}
       className={cn("relative flex min-h-10 shrink-0 items-center gap-3 rounded-xl px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
     >
@@ -182,7 +182,7 @@ function Tab({ tab: t, on, onClick, flat, compact }) {
       aria-controls={`lateral-${t.id}`}
       onClick={onClick}
       title={compact && !on && !flat ? undefined : on ? `Fechar: ${t.label}` : t.label}
-      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
+      aria-label={t.ping ? t.pingLabel || `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
       className={cn(
         "relative flex shrink-0 items-center rounded-xl text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
         flat ? "min-h-10 gap-1.5 border px-3" : "flex-col gap-1 px-1 py-2 text-[0.6875rem]",
