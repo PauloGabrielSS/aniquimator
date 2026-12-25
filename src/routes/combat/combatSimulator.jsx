@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -39,6 +39,9 @@ import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npc
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
+import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
+import { useCombatView } from "@/lib/combatView";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
@@ -387,6 +390,7 @@ function CombatSim({ id, user, onDirty }) {
     return { patch, choices: nextChoices(ruled({ ...e, ...patch }), npcs, downPcs) };
   };
   const [groupsOpen, setGroupsOpen] = useState(false);
+  const [panelSettings, setPanelSettings] = useState(false);
   const [addTo, setAddTo] = useState("pc"); // grupo em que entra quem é adicionado pela aba Jogadores
   const [pcConds, setPcConds] = useState({}); // condições de cada personagem, lidas da ficha pela linha dele
   const onPcConds = useCallback((id, list) => setPcConds((m) => (String(m[id] || "") === String(list) ? m : { ...m, [id]: list })), []);
@@ -1193,7 +1197,25 @@ function CombatSim({ id, user, onDirty }) {
         return (
           <NpcDrag onDrop={(item, group) => (item.npc ? addNpc(item.npc.id, undefined, group) : addPc(item.pc, group))}>
             <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
-              <CombatDock tabs={dockTabs} open={dock} onToggle={toggleDock} isMobile={isMobile} bottomGap={64} />
+              <CombatDock
+                tabs={dockTabs}
+                open={dock}
+                onToggle={toggleDock}
+                isMobile={isMobile}
+                bottomGap={64}
+                menu={
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                        <MoreHorizontal className="size-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent side="right" align="end" className="w-56">
+                      <DropdownMenuItem onSelect={() => setPanelSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                }
+              />
               <div className="min-w-0 flex-1">
                 <ArrangeRows
                   rows={layout.rows}
@@ -1242,6 +1264,7 @@ function CombatSim({ id, user, onDirty }) {
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
         />
       )}
+      <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} />
       {!readOnly && <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
@@ -1308,8 +1331,12 @@ function ZonesPanel({ enc, names, npcs, onChange }) {
 }
 
 /** Tempo da rodada e do combate, e quantos faltam agir (no topo da ordem do combate). */
-function RoundInfo({ roundAt, fightAt, left }) {
+function RoundInfo({ roundAt, fightAt, left: leftIn }) {
+  const view = useCombatView();
   const now = useNow();
+  if (!view.roundTime) roundAt = null;
+  if (!view.fightTime) fightAt = null;
+  const left = view.left ? leftIn : null;
   const r = since(roundAt, now);
   const f = since(fightAt, now);
   if (!r && !f && left == null) return null;

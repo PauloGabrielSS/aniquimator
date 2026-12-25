@@ -1,4 +1,5 @@
 import React from "react";
+import { useCombatView } from "@/lib/combatView";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -68,7 +69,8 @@ export default function NpcListItem({
   const done = turns.length > 0 && turns.every(Boolean);
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
   const hidden = !!npc.combatStats?.hidden;
-  const statuses = (npc.combatStats?.statusEffects || []).filter(Boolean);
+  const view = useCombatView();
+  const statuses = view.status ? (npc.combatStats?.statusEffects || []).filter(Boolean) : [];
 
   return (
     <li
@@ -125,8 +127,8 @@ export default function NpcListItem({
       <div className="min-w-0 flex-1">
         <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
           <p className="aq-unclip m-0 min-w-24 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
-          <span className="shrink-0 rounded border border-muted-foreground/30 bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">NPC</span>
-          {npc.combatStats?.combatNotes && (
+          {view.tags && <span className="shrink-0 rounded border border-muted-foreground/30 bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">NPC</span>}
+          {view.nickname && npc.combatStats?.combatNotes && (
             // A etiqueta separa NPCs iguais (ex.: "capa azul"): o nome guarda ~6 rem e a etiqueta encolhe depois (com o texto inteiro no title).
             <span className="min-w-10 max-w-28 truncate rounded bg-primary/10 px-1 text-[0.625rem] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
           )}
@@ -137,15 +139,15 @@ export default function NpcListItem({
           )}
           {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[0.625rem] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && (
+          {crisis && view.status && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
             </span>
           )}
         </div>
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
-          Nv {npc.lvl ?? "?"} · {t(npc.species || "")}
-          {statuses.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {statuses.map(statusName).join(", ")}</span>}
+          {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
+          {statuses.length > 0 && <span className="text-amber-700 dark:text-amber-400">{view.level || view.race ? " · " : ""}{statuses.map(statusName).join(", ")}</span>}
         </p>
         {npc.id && (
           <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>

@@ -1,0 +1,67 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * O que aparece na tela de combate do mestre (Configurações do painel → Visibilidade).
+ * Fica neste aparelho (`aniq.combatView`); muda em todas as abas abertas.
+ */
+export const VIEW_OPTIONS = [
+  ["fp", "Pontos de Fabula", "O total dos jogadores no topo de cada grupo."],
+  ["up", "Pontos de Ultima", "O total dos vilões no topo de cada grupo."],
+  ["roundTime", "Tempo da rodada", "Há quanto tempo a rodada começou."],
+  ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou."],
+  ["left", "Faltam para agir", "Quantos ainda podem agir na rodada."],
+  ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno."],
+  ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores."],
+  ["status", "Status dos personagens", "Crise e condições (lento, fraco…) nos cartões."],
+  ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】."],
+  ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome."],
+  ["level", "Nível do personagem", "O \"Nv\" embaixo do nome."],
+  ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome."],
+];
+export const COMPANION_MODES = [
+  ["with", "Junto do jogador", "A barra do companheiro fica dentro do cartão do dono."],
+  ["separate", "Separado", "O companheiro ganha um cartão próprio, logo abaixo do dono."],
+  ["icon", "Só o ícone", "Um ícone no cartão do dono; tocar nele mostra a barra."],
+];
+
+const KEY = "aniq.combatView";
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with" };
+let cached = null;
+const read = () => {
+  if (cached) return cached;
+  try {
+    cached = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+  } catch {
+    cached = { ...DEFAULTS };
+  }
+  return cached;
+};
+const subs = new Set();
+const emit = () => subs.forEach((f) => f());
+if (typeof window !== "undefined")
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) {
+      cached = null;
+      emit();
+    }
+  });
+
+export function setCombatView(patch) {
+  cached = { ...read(), ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cached));
+  } catch {
+    /* só nesta página */
+  }
+  emit();
+}
+export const resetCombatView = () => setCombatView(DEFAULTS);
+
+/** Preferências de visibilidade do combate ({ fp: true, …, companion: "with" }). */
+export function useCombatView() {
+  return useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    read,
+    () => DEFAULTS
+  );
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const KEY = "aniq.combatDock";
 const readOpen = () => {
@@ -33,7 +34,24 @@ export function useCombatDock() {
  * No celular as abas ficam numa fileira deitada e o conteúdo abre embaixo.
  * `tabs`: [{ id, label, icon, count, width, body }].
  */
-export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0 }) {
+export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu }) {
+  // "^" recolhe os nomes das abas: só o ícone, com o nome ao passar o mouse ou na aba aberta.
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.combatDockCompact") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleCompact = () =>
+    setCompact((c) => {
+      try {
+        localStorage.setItem("aniq.combatDockCompact", c ? "0" : "1");
+      } catch {
+        /* só nesta página */
+      }
+      return !c;
+    });
   const list = tabs.filter(Boolean);
   const cur = list.find((t) => t.id === open);
   // Mesma altura do quadro do combate: do topo dela até o fim da janela (menos a barra de baixo).
@@ -63,31 +81,39 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
     );
   return (
     <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
-      <div role="tablist" aria-label="Lateral do combate" aria-orientation="vertical" className="flex w-11 shrink-0 flex-col gap-1.5 overflow-y-auto rounded-2xl border bg-card p-1 text-card-foreground">
+      <div className="flex w-11 shrink-0 flex-col gap-1.5 rounded-2xl border bg-card p-1 text-card-foreground">
+      <div role="tablist" aria-label="Lateral do combate" aria-orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
         {list.map((t) => (
           <React.Fragment key={t.id}>
-            <Tab tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} />
+            <Tab tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} compact={compact} />
             {t.divider && <span aria-hidden="true" className="mx-1.5 h-px shrink-0 bg-border" />}
           </React.Fragment>
         ))}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1 border-t pt-1.5">
+        {menu}
+        <button type="button" onClick={toggleCompact} aria-pressed={compact} aria-label={compact ? "Mostrar os nomes das abas" : "Recolher os nomes das abas"} title={compact ? "Mostrar os nomes" : "Recolher os nomes"} className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronUp className={cn("size-4 transition-transform", compact && "rotate-180")} />
+        </button>
+      </div>
       </div>
       {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} style={{ width: cur.width || "20rem" }} />}
     </div>
   );
 }
 
-function Tab({ tab: t, on, onClick, flat }) {
+function Tab({ tab: t, on, onClick, flat, compact }) {
   const Icon = t.icon;
   const count = t.count != null && t.count !== false && t.count !== 0 ? t.count : null;
-  return (
+  const btn = (
     <button
       type="button"
       role="tab"
       aria-selected={on}
       aria-controls={`lateral-${t.id}`}
       onClick={onClick}
-      title={on ? `Fechar: ${t.label}` : t.label}
-      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : undefined}
+      title={compact && !on && !flat ? undefined : on ? `Fechar: ${t.label}` : t.label}
+      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
       className={cn(
         "relative flex shrink-0 items-center rounded-xl text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
         flat ? "min-h-10 gap-1.5 border px-3" : "flex-col gap-1 px-1 py-2 text-[0.6875rem]",
@@ -106,11 +132,19 @@ function Tab({ tab: t, on, onClick, flat }) {
           )}
         </span>
       )}
-      <span className={cn("whitespace-nowrap", !flat && "[writing-mode:vertical-rl]")}>{t.label}</span>
+      {(flat || !compact || on) && <span className={cn("whitespace-nowrap", !flat && "[writing-mode:vertical-rl]")}>{t.label}</span>}
       {count != null && (flat || t.ping) && <span className={cn("rounded-md px-1 text-[0.625rem] tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{count}</span>}
     </button>
   );
+  if (!compact || flat || on) return btn;
+  return (
+    <Tooltip delayDuration={100}>
+      <TooltipTrigger asChild>{btn}</TooltipTrigger>
+      <TooltipContent side="right">{t.label}{t.count ? ` · ${t.count}` : ""}</TooltipContent>
+    </Tooltip>
+  );
 }
+
 
 function Panel({ tab: t, onClose, className, style }) {
   const Icon = t.icon;

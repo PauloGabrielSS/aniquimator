@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useCombatView } from "@/lib/combatView";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
@@ -58,9 +59,24 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   // O companheiro do Andarilho fica na ficha do dono: mestre e jogador mexem no mesmo lugar.
   const pet = companionOf(pc);
   const [petOpen, setPetOpen] = useState(false);
+  const view = useCombatView();
+  const [petBar, setPetBar] = useState(false); // modo "só o ícone": tocar no ícone mostra a barra
   const savePet = (patch) => updateDoc(doc(firestore, "player-personal", member.id), { companionCombat: companionState(pc, patch) }).catch((e) => toast.error(e?.message || "Não foi possível salvar o companheiro"));
 
-  return (
+  const petBlock = (cls) => (
+          <div className={cn(cls, "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
+            <button type="button" onClick={() => setPetOpen(true)} title={`Ver a ficha de ${pet.npc.name}`} className="flex min-w-0 items-center gap-1.5 rounded-md text-left text-xs font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+              <span className={cn("relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-md bg-muted", pet.hp <= 0 && "grayscale")}>
+                {pet.npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pet.npc.imgurl}")` }} /> : <PawPrint className="size-3.5 text-emerald-600" />}
+              </span>
+              <span className="break-words">{pet.npc.name}</span>
+              {pet.hp <= 0 && <span className="text-[0.625rem] text-rose-700 dark:text-rose-400">Fugiu</span>}
+            </button>
+            <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={"var(--aq-hp, #e11d48)"} />
+            {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
+          </div>
+  );
+  const row = (
     <li
       ref={setNodeRef}
       // Como nos NPCs: tocar em qualquer parte do cartão abre a ficha ao lado (botões e menus continuam com a sua função).
@@ -102,37 +118,30 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           ) : (
             <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
           )}
-          <span className="shrink-0 rounded border border-sky-500/40 bg-sky-500/10 px-1 text-[0.625rem] font-semibold text-sky-800 dark:text-sky-300">Jogador</span>
+          {view.tags && <span className="shrink-0 rounded border border-sky-500/40 bg-sky-500/10 px-1 text-[0.625rem] font-semibold text-sky-800 dark:text-sky-300">Jogador</span>}
+          {pet?.on && view.companion === "icon" && (
+            <button type="button" onClick={() => setPetBar((v) => !v)} aria-pressed={petBar} aria-label={`${petBar ? "Esconder" : "Mostrar"} ${pet.npc.name}`} title={`${pet.npc.name}: ${pet.hp}/${pet.maxHp} PV`} className={cn("relative grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring", petBar && "ring-2 ring-primary/50", pet.hp <= 0 && "grayscale")}>
+              {pet.npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pet.npc.imgurl}")` }} /> : <PawPrint className="size-3 text-emerald-600" />}
+            </button>
+          )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          {crisis && view.status && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
         </div>
         {pc && (
           <>
             <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
-              Nv {pc.lvl ?? 5}
-              {conds.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
+              {view.level && `Nv ${pc.lvl ?? 5}`}
+              {view.status && conds.length > 0 && <span className="text-amber-700 dark:text-amber-400">{view.level ? " · " : ""}{conds.map(statusName).join(", ")}</span>}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-1">
               <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={"var(--aq-hp, #e11d48)"} alert={crisis || down ? "text-rose-700 dark:text-rose-400" : ""} />
               <MiniBar className="min-w-[5.75rem]" icon={Droplet} label="PM" value={mp.current} max={mp.max} color={"var(--aq-mp, #0284c7)"} />
-              <MiniBar className="min-w-[5.75rem]" icon={Boxes} label="PI" value={ip.current} max={ip.max} color={"var(--aq-ip, #059669)"} />
+              {view.ip && <MiniBar className="min-w-[5.75rem]" icon={Boxes} label="PI" value={ip.current} max={ip.max} color={"var(--aq-ip, #059669)"} />}
             </div>
           </>
         )}
-        {pet?.on && (
-          <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
-            <button type="button" onClick={() => setPetOpen(true)} title={`Ver a ficha de ${pet.npc.name}`} className="flex min-w-0 items-center gap-1.5 rounded-md text-left text-xs font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-              <span className={cn("relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-md bg-muted", pet.hp <= 0 && "grayscale")}>
-                {pet.npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pet.npc.imgurl}")` }} /> : <PawPrint className="size-3.5 text-emerald-600" />}
-              </span>
-              <span className="break-words">{pet.npc.name}</span>
-              {pet.hp <= 0 && <span className="text-[0.625rem] text-rose-700 dark:text-rose-400">Fugiu</span>}
-            </button>
-            <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={"var(--aq-hp, #e11d48)"} />
-            {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
-          </div>
-        )}
+        {pet?.on && (view.companion === "with" || (view.companion === "icon" && petBar)) && petBlock("mt-1")}
         {hit && (
           <p className="m-0 mt-0.5 flex items-center gap-1 px-1 text-[0.6875rem]">
             {hit.status === "pending" ? (
@@ -186,5 +195,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         </Dialog>
       )}
     </li>
+  );
+  if (!(pet?.on && view.companion === "separate")) return row;
+  // Companheiro "separado": um cartão próprio logo abaixo do dono.
+  return (
+    <>
+      {row}
+      <li className="-mt-1 ml-6 list-none">{petBlock("bg-card")}</li>
+    </>
   );
 }

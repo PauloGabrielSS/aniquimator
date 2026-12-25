@@ -1,12 +1,14 @@
 import React from "react";
 import { ListOrdered, RotateCcw, Zap } from "lucide-react";
 import ActionTypes from "../ActionTypes";
+import { useCombatView } from "@/lib/combatView";
 import { Button } from "@/components/ui/button";
 import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
 
 /** Topo da ordem do combate: contagem, maior iniciativa e atalhos. */
 export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs, tools, info }) {
+  const view = useCombatView();
   const alive = selectedNPCs.filter((n) => n.id);
   const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
   const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
@@ -27,7 +29,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
       {info}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {/* Anotações e relógios ficam na lateral e na barra de baixo. */}
-        <ActionTypes isMobile={isMobile} />
+        {view.actionTypes && <ActionTypes isMobile={isMobile} />}
         <Button size="sm" variant="outline" onClick={handleResetTurns} title="Avança a rodada e limpa os turnos de todos">
           <RotateCcw /> {!isMobile && "Nova rodada"}
         </Button>

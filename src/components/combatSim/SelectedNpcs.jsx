@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { Crown, Feather, Pencil, Skull, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useCombatView } from "@/lib/combatView";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
@@ -87,6 +88,9 @@ function PointChip({ kind, total, people }) {
 
 /** Pontos de Fabula (jogadores) e de Ultima (vilões) que o grupo tem agora; tocar explica. */
 function GroupPoints({ fp, up, fpPeople = [], upPeople = [] }) {
+  const view = useCombatView();
+  if (!view.fp) fp = null;
+  if (!view.up) up = null;
   return (
     <>
       {fp != null && <PointChip kind="fp" total={fp} people={fpPeople} />}
