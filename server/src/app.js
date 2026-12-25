@@ -1294,7 +1294,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           await statesOf(gid, user.uid); // garante os personagens em memória (vai ao banco só na primeira vez)
           const seen = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
           for (const b of list)
-            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, own: !!b.by && b.by === user.uid, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
+            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, own: b.by ? b.by === user.uid : master, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
         }
       }
       return send(res, 200, { ok: true, battles: open }, cors);
@@ -1400,7 +1400,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           round: b.data.round,
           openedAt: b.openedAt,
           roundAt: b.roundAt,
-          own: !!b.by && b.by === user.uid,
+          own: b.by ? b.by === user.uid : master,
           side: b.data.side,
           party: (b.data.party || []).filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => m.id),
           npcs: (b.data.npcs || []).length,
@@ -1440,7 +1440,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           // O id do encontro endereça o combate (pedidos, golpes); o encontro em si continua só do mestre.
           id: b.encounterId,
           encounterId: master ? b.encounterId : undefined,
-          own: !!b.by && b.by === user.uid,
+          own: b.by ? b.by === user.uid : master,
           // Para o mestre: quem está com o combate aberto agora (uids; o nome vem da lista da mesa).
           watchers: master ? watchersOf(wkey) : undefined,
           // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
