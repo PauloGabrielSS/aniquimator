@@ -481,6 +481,15 @@ function CombatSim({ id, user, onDirty }) {
       if (s.logClockReset) logClock("combat_sim_log_clock_reset", clocks[i], state);
     });
   };
+  /** Nome e seções de um relógio; mudar as seções guarda o que já estava cheio. */
+  const editClock = (i, patch) =>
+    change((e) => ({
+      clocks: e.clocks.map((c, j) => {
+        if (j !== i) return c;
+        const next = { ...c, ...patch };
+        return patch.sections ? { ...next, state: fillClockBy({ ...next, state: [] }, Math.min(patch.sections, (c.state || []).filter(Boolean).length)) } : next;
+      }),
+    }));
   const setClockAuto = (i, auto) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, auto: { ...clockAuto(c), ...auto } } : c)) }));
   const removeClock = async (i) => {
     if (s.askBeforeRemoveClock && !(await globalConfirm(t("combat_sim_remove_clock_confirm")))) return;
@@ -1128,7 +1137,7 @@ function CombatSim({ id, user, onDirty }) {
             label: "Relógios",
             icon: Clock,
             count: clocks.length,
-            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
           {
             id: "notes",
@@ -1267,8 +1276,8 @@ function ZonesPanel({ enc, names, npcs, onChange }) {
   ];
   return (
     <>
+      <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">{zones.length ? "Arraste cada um para a zona onde está, ou toque nele e depois na zona." : "Com o combate aberto para a mesa, os jogadores também veem as zonas."}</p>
       <ZonesBoard zones={zones} tokens={tokens} editable onChange={onChange} />
-      {!zones.length && <p className="m-0 mt-1 text-xs text-muted-foreground">Crie as zonas da cena (ex.: Ponte, Margem norte, Torre) e arraste cada um para onde está. Com o combate aberto para a mesa, os jogadores veem as zonas e a tela da mesa também.</p>}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, MessageSquareText, Plus, Zap } from "lucide-react";
+import { Clock, MessageSquareText, Pencil, Plus, Zap } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { clockAuto, isAutoClock } from "../../libs/combat";
 import { Button } from "@/components/ui/button";
@@ -11,51 +11,69 @@ import { ProgressClock } from "../player/informations/EditPlayerNotes";
 
 const MAX = 9;
 
-/** Criar, preencher, zerar e anotar relógios (na janela ou na lateral do combate). `narrow`: uma coluna. */
-export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, narrow }) {
-  const [name, setName] = useState("");
-  const [n, setN] = useState(6);
+/**
+ * Criar, preencher, zerar e anotar relógios (na janela ou na lateral do combate). `narrow`: uma coluna.
+ * Como nas anotações: "Novo relógio" embaixo cria um já aberto para dar nome e seções.
+ */
+export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, onEdit, narrow }) {
+  const [editing, setEditing] = useState(null);
   const full = clocks.length >= MAX;
-  const add = (e) => {
-    e.preventDefault();
-    if (!name.trim() || full) return;
-    onSave({ name: name.trim(), sections: n, state: Array(n).fill(false) });
-    setName("");
+  const add = () => {
+    if (full) return;
+    onSave({ name: `Relógio ${clocks.length + 1}`, sections: 6, state: Array(6).fill(false) });
+    if (onEdit) setEditing(clocks.length);
   };
   return (
-      <>
-        <form onSubmit={add} className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3">
-          <div className="flex flex-wrap gap-2">
-            <Input value={name} maxLength={30} disabled={full} onChange={(e) => setName(e.target.value)} aria-label="Nome do relógio" placeholder={full ? `Limite de ${MAX} relógios` : "Ex.: reforços chegando"} className="min-w-40 flex-1" />
-            <Button type="submit" disabled={!name.trim() || full}><Plus /> Criar</Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 text-sm">
-            <span className="text-xs text-muted-foreground">Seções</span>
-            {[4, 6, 8, 10, 12].map((x) => (
-              <button key={x} type="button" aria-pressed={n === x} onClick={() => setN(x)} className={cn("size-8 rounded-lg border text-sm font-semibold tabular-nums", n === x ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{x}</button>
-            ))}
-            <Stepper className="w-28" value={n} min={2} max={30} label="Seções do relógio" onChange={setN} />
-          </div>
-        </form>
-        {clocks.length ? (
-          <ul className={cn("m-0 grid grid-cols-1 gap-2", !narrow && "sm:grid-cols-2")}>
-            {clocks.map((c, i) => (
-              <li key={i} className="flex flex-col gap-1">
+    <>
+      {clocks.length ? (
+        <ul className={cn("m-0 grid grid-cols-1 gap-2.5 p-0", !narrow && "sm:grid-cols-2")}>
+          {clocks.map((c, i) => (
+            <li key={i} className="flex list-none flex-col gap-1">
+              {editing === i && onEdit ? (
+                <ClockForm clock={c} onChange={(patch) => onEdit(i, patch)} onDone={() => setEditing(null)} />
+              ) : (
                 <ProgressClock clock={c} editable onChange={(state) => onUpdate(i, state)} onReset={() => onReset(i)} onRemove={() => onRemove(i)} />
-                <div className="flex flex-wrap items-center justify-end gap-1">
-                  {onAuto && <AutoAdvance clock={c} onChange={(auto) => onAuto(i, auto)} />}
-                  {onLog && <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => onLog(i)}><MessageSquareText /> Anotar no registro</Button>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-8 text-center">
-            <Clock className="size-8 text-muted-foreground/60" />
-            <p className="m-0 text-sm text-muted-foreground">Nenhum relógio. Use para perigos, fugas, rituais e objetivos da cena.</p>
-          </div>
-        )}
-      </>
+              )}
+              <div className="-mt-0.5 flex items-center justify-end gap-0.5">
+                {onAuto && <AutoAdvance clock={c} onChange={(auto) => onAuto(i, auto)} />}
+                {onLog && <Button size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label="Anotar no histórico" title="Anotar o estado no histórico" onClick={() => onLog(i)}><MessageSquareText /></Button>}
+                {onEdit && editing !== i && <Button size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Editar ${c.name}`} title="Nome e seções" onClick={() => setEditing(i)}><Pencil /></Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center">
+          <Clock className="size-8 text-muted-foreground/60" />
+          <p className="m-0 text-sm text-muted-foreground">Use para perigos, fugas, rituais e objetivos da cena.</p>
+        </div>
+      )}
+      <Button variant="outline" disabled={full} onClick={add}><Plus /> {full ? `Limite de ${MAX} relógios` : "Novo relógio"}</Button>
+    </>
+  );
+}
+
+/** Nome e seções de um relógio, no lugar dele na lista. */
+function ClockForm({ clock, onChange, onDone }) {
+  const n = clock.sections;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onDone();
+      }}
+      className="flex flex-col gap-2.5 rounded-xl border border-primary/40 bg-muted/30 p-3"
+    >
+      <Input autoFocus value={clock.name} maxLength={30} onChange={(e) => onChange({ name: e.target.value })} onFocus={(e) => e.target.select()} aria-label="Nome do relógio" placeholder="Ex.: reforços chegando" />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-muted-foreground">Seções</span>
+        {[4, 6, 8, 10, 12].map((x) => (
+          <button key={x} type="button" aria-pressed={n === x} onClick={() => onChange({ sections: x })} className={cn("size-8 rounded-lg border text-sm font-semibold tabular-nums", n === x ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{x}</button>
+        ))}
+        <Stepper className="w-28" value={n} min={2} max={30} label="Seções do relógio" onChange={(x) => onChange({ sections: x })} />
+      </div>
+      <Button type="submit" size="sm" className="self-end" disabled={!clock.name.trim()}>Pronto</Button>
+    </form>
   );
 }
 
@@ -76,8 +94,8 @@ function AutoAdvance({ clock, onChange }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button size="sm" variant={on ? "secondary" : "ghost"} className={cn(!on && "text-muted-foreground")} title="Avanço automático">
-          <Zap /> {on ? [a.checks && `testes ND ${a.dl}`, a.round && `+${a.round}/rodada`].filter(Boolean).join(" · ") : "Automático"}
+        <Button size={on ? "sm" : "icon-sm"} variant={on ? "secondary" : "ghost"} className={cn(on ? "h-8 px-2 text-xs" : "text-muted-foreground")} aria-label="Avanço automático" title="Avanço automático">
+          <Zap /> {on && [a.checks && `ND ${a.dl}`, a.round && `+${a.round}/rod.`].filter(Boolean).join(" · ")}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="tw flex w-72 flex-col gap-3 p-3 text-sm">

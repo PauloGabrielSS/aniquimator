@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { EyeOff, Plus, Skull, Trash2, UserRound, X } from "lucide-react";
+import { EyeOff, Map as MapIcon, Plus, Skull, Trash2, UserRound, X } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { SPRING } from "@/lib/motion";
@@ -12,7 +12,7 @@ import { SPRING } from "@/lib/motion";
 const zid = () => `z${Date.now().toString(36)}${Math.random().toString(36).slice(2, 4)}`;
 export const MAX_ZONES = 8;
 
-function Chip({ t, zone, selected, editable, onPick }) {
+function Chip({ t, zone, selected, editable, onPick, tv }) {
   const Icon = t.side === "pc" ? UserRound : t.down ? Skull : null;
   return (
     <motion.button
@@ -29,9 +29,10 @@ function Chip({ t, zone, selected, editable, onPick }) {
       }}
       onClick={(e) => (e.stopPropagation(), onPick?.(t.key))}
       aria-pressed={editable ? selected : undefined}
-      title={editable ? "Arraste para outra zona, ou toque e depois toque na zona" : undefined}
+      title={editable ? `${t.name}: arraste para outra zona, ou toque e depois toque na zona` : t.name}
       className={cn(
         "inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium disabled:cursor-default",
+        !tv && "max-w-[11rem]",
         t.side === "pc" ? "border-sky-500/40 bg-sky-500/12 text-sky-800 dark:text-sky-200" : "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200",
         t.down && "opacity-50",
         t.hidden && "border-dashed",
@@ -49,7 +50,8 @@ function Chip({ t, zone, selected, editable, onPick }) {
 
 export default function ZonesBoard({ zones = [], tokens = [], editable = false, onChange, tv = false }) {
   const [picked, setPicked] = useState(null);
-  const [name, setName] = useState("");
+  const [fresh, setFresh] = useState(null); // zona recém-criada: o nome já abre para digitar
+  const [allLoose, setAllLoose] = useState(false);
   const byKey = new Map(tokens.map((t) => [t.key, t]));
   const placed = new Set(zones.flatMap((z) => z.tokens));
   const loose = tokens.filter((t) => !placed.has(t.key));
@@ -69,16 +71,25 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
           onClick: () => picked && moveTo(picked, zoneId),
         }
       : {};
-  const addZone = (e) => {
-    e.preventDefault();
-    if (!name.trim() || zones.length >= MAX_ZONES) return;
-    onChange([...zones, { id: zid(), name: name.trim().slice(0, 30), tokens: [] }]);
-    setName("");
+  // Como nas anotações e nos relógios: "Nova zona" embaixo cria uma já com o nome para editar.
+  const addZone = () => {
+    if (zones.length >= MAX_ZONES) return;
+    const id = zid();
+    onChange([...zones, { id, name: `Zona ${zones.length + 1}`, tokens: [] }]);
+    setFresh(id);
   };
+  const LOOSE_MAX = 6;
+  const looseShown = allLoose ? loose : loose.slice(0, LOOSE_MAX);
   if (!editable && !zones.length) return null;
   return (
     <LayoutGroup>
     <div className={cn("flex flex-col gap-2", tv && "gap-3")}>
+      {editable && !zones.length && (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 text-center">
+          <MapIcon className="size-8 text-muted-foreground/60" />
+          <p className="m-0 text-sm text-muted-foreground">Fabula usa zonas, não quadradinhos: a ponte, a margem, o alto da torre.</p>
+        </div>
+      )}
       <div className={cn("grid gap-2", tv ? "grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]" : "grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]")}>
         {zones.map((z) => {
           const list = z.tokens.map((k) => byKey.get(k)).filter(Boolean);
@@ -87,6 +98,8 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
               <header className="flex items-center gap-1">
                 {editable ? (
                   <input
+                    autoFocus={fresh === z.id}
+                    onFocus={(e) => fresh === z.id && (e.target.select(), setFresh(null))}
                     value={z.name}
                     maxLength={30}
                     aria-label="Nome da zona"
@@ -104,31 +117,36 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
                 )}
               </header>
               <div className={cn("flex flex-wrap gap-1", tv && "gap-2 text-lg")}>
-                {list.map((t) => <Chip key={t.key} t={t} zone={z.id} editable={editable} selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
+                {list.map((t) => <Chip key={t.key} t={t} tv={tv} zone={z.id} editable={editable} selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
                 {!list.length && <span className="text-[0.6875rem] text-muted-foreground/70">vazia</span>}
               </div>
             </section>
           );
         })}
       </div>
-      {editable && (
-        <div className="flex flex-wrap items-center gap-2">
-          {loose.length > 0 && (
-            <div {...dropProps(null)} className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-1 rounded-xl border border-dashed p-2", picked && "cursor-pointer border-primary/60")} aria-label="Fora das zonas">
-              <span className="mr-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">Fora das zonas</span>
-              {loose.map((t) => <Chip key={t.key} t={t} zone="fora" editable selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
-            </div>
-          )}
-          {picked && placed.has(picked) && (
-            <button type="button" onClick={() => moveTo(picked, null)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs hover:bg-muted"><X className="size-3.5" /> Tirar da zona</button>
-          )}
-          {zones.length < MAX_ZONES && (
-            <form onSubmit={addZone} className="flex items-center gap-1">
-              <input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder={zones.length ? "Nova zona" : "Primeira zona (ex.: Ponte)"} aria-label="Nome da nova zona" className="h-8 w-52 rounded-lg border bg-background px-2 text-sm" />
-              <button type="submit" disabled={!name.trim()} aria-label="Criar zona" className="grid size-8 place-items-center rounded-lg border hover:bg-muted disabled:opacity-50"><Plus className="size-4" /></button>
-            </form>
-          )}
+      {editable && loose.length > 0 && (
+        <div {...dropProps(null)} aria-label="Fora das zonas" className={cn("flex flex-col gap-1.5 rounded-xl border border-dashed p-2", picked && "cursor-pointer border-primary/60")}>
+          <div className="flex items-center gap-2">
+            <span className="text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">Fora das zonas · {loose.length}</span>
+            {picked && placed.has(picked) && (
+              <button type="button" onClick={(e) => (e.stopPropagation(), moveTo(picked, null))} className="ml-auto inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] hover:bg-muted"><X className="size-3" /> Tirar da zona</button>
+            )}
+          </div>
+          {/* Lista curta: até 6 fichas, o resto num "+N" que abre. */}
+          <div className="flex flex-wrap gap-1">
+            {looseShown.map((t) => <Chip key={t.key} t={t} zone="fora" editable selected={picked === t.key} onPick={(k) => setPicked(picked === k ? null : k)} />)}
+            {loose.length > LOOSE_MAX && (
+              <button type="button" onClick={(e) => (e.stopPropagation(), setAllLoose(!allLoose))} className="rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:bg-muted">
+                {allLoose ? "Mostrar menos" : `+${loose.length - LOOSE_MAX}`}
+              </button>
+            )}
+          </div>
         </div>
+      )}
+      {editable && (
+        <button type="button" disabled={zones.length >= MAX_ZONES} onClick={addZone} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border bg-background text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+          <Plus className="size-4" /> {zones.length >= MAX_ZONES ? `Limite de ${MAX_ZONES} zonas` : "Nova zona"}
+        </button>
       )}
     </div>
     </LayoutGroup>
