@@ -174,7 +174,19 @@ export default function SelectedNpcs({
     return (
       <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} />} name={groupNames[g]} round={round} onRename={onRenameGroup ? (name) => onRenameGroup(g, name) : null} extra={g === "pc" ? add : null}>
         {list.length ? (
-          <StaticList ids={list.map((x) => x.key)}>{list.map(row)}</StaticList>
+          <StaticList ids={list.map((x) => x.key)}>
+            {list.map((x, i) => (
+              <React.Fragment key={x.key}>
+                {/* Traço leve entre quem ainda vai agir e quem já agiu (ou caiu). */}
+                {i > 0 && rank(x) >= 2 && rank(list[i - 1]) < 2 && (
+                  <li role="separator" aria-label={rank(x) === 2 ? "Já agiram" : "Caídos"} className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground/70">
+                    <span className="h-px flex-1 bg-border" /> {rank(x) === 2 ? "já agiram" : "caídos"} <span className="h-px flex-1 bg-border" />
+                  </li>
+                )}
+                {row(x)}
+              </React.Fragment>
+            ))}
+          </StaticList>
         ) : (
           <p className="m-0 px-1 pb-1 text-xs text-muted-foreground">
             {g === "pc"

@@ -20,7 +20,7 @@ import CombatHelp from "../../components/combatSim/CombatHelp";
 import CombatLog from "../../components/combatSim/CombatLog";
 import { ClocksBody } from "../../components/combatSim/CombatSimClocks";
 import CombatDock, { useCombatDock } from "../../components/combatSim/CombatDock";
-import { PartyPicker } from "../../components/combatSim/order/AddParty";
+import PartyPickList from "../../components/combatSim/order/PartyPickList";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import { NotesBody } from "../../components/combatSim/GeneralNotesDialog";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -247,7 +247,14 @@ function CombatSim({ id, user, onDirty }) {
   const patchNpc = (combatId, patch) =>
     change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.combatId === combatId ? { ...r, combatStats: { ...r.combatStats, ...patch } } : r)) }));
 
-  const addNpc = (npcId, at) => {
+  /** groupOf com alguém num grupo (sem entrada quando é o grupo de sempre dele). */
+  const placed = (e, key, group, def) => {
+    const next = { ...(e.groupOf || {}) };
+    if (!group || group === def) delete next[key];
+    else next[key] = group;
+    return next;
+  };
+  const addNpc = (npcId, at, group) => {
     const npc = (myNpcs || []).find((n) => n.id === npcId);
     if (!npc) return;
     if (npcs.length >= MAX_NPCS) {
@@ -259,8 +266,9 @@ function CombatSim({ id, user, onDirty }) {
     act(`${npc.name} entrou`, () => {
       change((e) => {
         const list = [...(e.selectedNPCs || [])];
-        list.splice(at ?? list.length, 0, { id: npcId, combatId: `${npcId}-${Date.now()}`, combatStats });
-        return { selectedNPCs: list };
+        const combatId = `${npcId}-${Date.now()}`;
+        list.splice(at ?? list.length, 0, { id: npcId, combatId, combatStats });
+        return { selectedNPCs: list, ...(group === "pc" && { groupOf: placed(e, combatId, group, "npc") }) };
       });
       if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
     });
@@ -323,6 +331,12 @@ function CombatSim({ id, user, onDirty }) {
   const updateParty = (party) => {
     const on = latest.current.turn?.pc;
     saveNow({ party, ...(on && !party.some((m) => m.id === on && !m.acted) && { turn: null }) });
+  };
+  /** Personagem da aba Jogadores entra na luta (no grupo em que foi solto); se já está, só muda de grupo. */
+  const addPc = (pc, group) => {
+    const e = latest.current;
+    const has = (e.party || []).some((m) => m.id === pc.id);
+    saveNow({ ...(!has && { party: [...(e.party || []), { id: pc.id, groupId: pc.groupId, acted: false }] }), groupOf: placed(e, `pc:${pc.id}`, group || (has ? groupOf(e, { pc: pc.id }) : "pc"), "pc") });
   };
   const setBase = (pcId, base) => saveNow({ party: (latest.current.party || []).map((m) => (m.id === pcId ? { ...m, base } : m)) });
   /** Recomeça a contagem do resumo a partir de agora. */
@@ -1040,7 +1054,7 @@ function CombatSim({ id, user, onDirty }) {
             noScroll: true,
             body: (
               <>
-                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num NPC ou arraste para a luta (pode repetir).</p>
+                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num NPC ou arraste até um grupo da luta (pode repetir).</p>
                 <NpcPickList npcList={myNpcs || []} loading={loadingNpcs} onPick={(npcId) => addNpc(npcId)} />
               </>
             ),
@@ -1057,13 +1071,20 @@ function CombatSim({ id, user, onDirty }) {
           !readOnly && {
             id: "players",
             label: "Jogadores",
-            title: "Jogadores da mesa",
+            title: "Adicionar jogadores",
             icon: Users,
             count: party.length,
+            noScroll: true,
             body: (
               <>
-                {mastered.length > 0 && <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Marque quem participa deste encontro.</p>}
-                <PartyPicker party={party} mastered={mastered} onChange={updateParty} className="-mx-1.5 p-0" />
+                {mastered.length > 0 && <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num personagem ou arraste até um grupo da luta.</p>}
+                <PartyPickList
+                  party={party}
+                  mastered={mastered}
+                  onAdd={(pc) => addPc(pc, null)}
+                  onRemove={(pid) => updateParty(party.filter((m) => m.id !== pid))}
+                  onAddAll={(g) => updateParty([...party, ...(g.characters || []).filter((c) => !party.some((m) => m.id === c.id)).map((c) => ({ id: c.id, groupId: g.id, acted: false }))])}
+                />
               </>
             ),
           },
@@ -1101,7 +1122,7 @@ function CombatSim({ id, user, onDirty }) {
           },
         ];
         return (
-          <NpcDrag onDrop={addNpc}>
+          <NpcDrag onDrop={(item, group) => (item.npc ? addNpc(item.npc.id, undefined, group) : addPc(item.pc, group))}>
             <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
               <CombatDock tabs={dockTabs} open={dock} onToggle={toggleDock} isMobile={isMobile} bottomGap={64} />
               <div className="min-w-0 flex-1">
