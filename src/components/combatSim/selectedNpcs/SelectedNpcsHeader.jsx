@@ -1,5 +1,6 @@
 import React from "react";
-import { Clock, ListOrdered, NotebookPen, RotateCcw, Zap } from "lucide-react";
+import { ListOrdered, RotateCcw, Zap } from "lucide-react";
+import ActionTypes from "../ActionTypes";
 import { Button } from "@/components/ui/button";
 import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
@@ -25,12 +26,8 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
       {alive.length > 0 && <DifficultyMeter npcs={alive} pcs={pcs} />}
       {info}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
-        <Button size="sm" variant="ghost" onClick={onNotesClick} title="Anotações">
-          <NotebookPen /> {!isMobile && "Anotações"}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onClockClick} title="Relógios de progresso">
-          <Clock /> {!isMobile && "Relógios"}
-        </Button>
+        {/* Anotações e relógios ficam na lateral e na barra de baixo. */}
+        <ActionTypes isMobile={isMobile} />
         <Button size="sm" variant="outline" onClick={handleResetTurns} title="Avança a rodada e limpa os turnos de todos">
           <RotateCcw /> {!isMobile && "Nova rodada"}
         </Button>
