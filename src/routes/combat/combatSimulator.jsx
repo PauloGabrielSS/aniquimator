@@ -790,6 +790,7 @@ function CombatSim({ id, user, onDirty }) {
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
   const [lookOpen, setLookOpen] = useState(false);
+  const bgBlur = useBlurred(enc?.look?.bg);
   useEffect(() => {
     if (dock === "clocks") setClockPing(false);
   }, [dock]);
@@ -860,7 +861,7 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div
       className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20", enc.look?.bg && "combat-bg")}
-      style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")` } : undefined}
+      style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}
     >
       <MomentBanner round={enc.round || 1} />
       <BattleHeader
@@ -1437,6 +1438,42 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
+/**
+ * Versão desfocada do plano de fundo, para os cards de vidro: a imagem reduzida e borrada num
+ * canvas (uma vez por imagem). Link de outro site sem permissão de leitura fica sem desfoque.
+ */
+function useBlurred(src) {
+  const [out, setOut] = useState("");
+  useEffect(() => {
+    setOut("");
+    if (!src) return;
+    let gone = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const w = 480;
+        const h = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * w));
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.filter = "blur(10px) saturate(1.2)";
+        // Desenha um pouco maior para a borda borrada não escurecer.
+        ctx.drawImage(img, -20, -20, w + 40, h + 40);
+        if (!gone) setOut(c.toDataURL("image/jpeg", 0.8));
+      } catch {
+        /* imagem de outro site: fica a original */
+      }
+    };
+    img.src = src;
+    return () => {
+      gone = true;
+    };
+  }, [src]);
+  return out;
+}
+
 /** Todos os relógios no formato das prévias (os em aberto primeiro, depois os completos). */
 const clocksOf = (clocks = []) => {
   const all = clocks.map((c) => {
