@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Crown, Pencil, Skull, Sparkle, UserPlus, Users } from "lucide-react";
+import { Crown, Feather, Pencil, Skull, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
@@ -28,8 +28,8 @@ function GroupPoints({ fp, up }) {
   return (
     <>
       {fp != null && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-amber-800 dark:text-amber-300" title="Pontos de Fabula dos jogadores deste grupo">
-          <Sparkle className="size-3" /> {fp} PF
+        <span className="inline-flex items-center gap-1 rounded-md border border-teal-500/40 bg-teal-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-teal-800 dark:text-teal-300" title="Pontos de Fabula dos jogadores deste grupo">
+          <Feather className="size-3" /> {fp} PF
         </span>
       )}
       {up != null && (
