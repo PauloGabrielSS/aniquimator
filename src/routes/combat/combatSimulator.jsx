@@ -39,6 +39,7 @@ import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npc
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
 import { showToTable } from "@/local-db/flashes";
+import CombatLookDialog from "@/components/combatSim/CombatLookDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
@@ -788,6 +789,7 @@ function CombatSim({ id, user, onDirty }) {
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
+  const [lookOpen, setLookOpen] = useState(false);
   useEffect(() => {
     if (dock === "clocks") setClockPing(false);
   }, [dock]);
@@ -856,7 +858,10 @@ function CombatSim({ id, user, onDirty }) {
   };
 
   return (
-    <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20")}>
+    <div
+      className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20", enc.look?.bg && "combat-bg")}
+      style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")` } : undefined}
+    >
       <MomentBanner round={enc.round || 1} />
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
@@ -872,6 +877,8 @@ function CombatSim({ id, user, onDirty }) {
         isMobile={isMobile}
         isDifferentUser={readOnly}
         clocks={clocksOf(clocks)}
+        look={enc.look}
+        onLook={readOnly ? undefined : () => setLookOpen(true)}
         onClocks={() => toggleDock("clocks", true)}
         isAutoSaveEnabled={s.autosaveEnabled}
         lastAutoSaved={savedAt}
@@ -1335,6 +1342,7 @@ function CombatSim({ id, user, onDirty }) {
       )}
       <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} />
       <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
+      {!readOnly && <CombatLookDialog open={lookOpen} onClose={() => setLookOpen(false)} look={enc.look || {}} onChange={(look) => act("Aparência", () => change(() => ({ look })))} />}
       {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />

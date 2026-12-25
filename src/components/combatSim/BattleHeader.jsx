@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Check, CircleCheck, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords, Zap } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ClockPie } from "./CombatSimClocks";
+import { CombatIcon } from "./CombatLookDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -36,14 +37,22 @@ export default function BattleHeader({
   isDirty = false,
   clocks = [],
   onClocks,
+  look,
+  onLook,
   actions = null,
 }) {
   const saved = lastAutoSaved;
   return (
     <div className="tw flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-card-foreground shadow-sm">
-      <span className="hidden size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground sm:grid">
-        <Swords className="size-4" />
-      </span>
+      {onLook ? (
+        <button type="button" onClick={onLook} aria-label="Aparência do combate: ícone e plano de fundo" title="Aparência do combate" className="hidden size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary text-primary-foreground outline-none ring-offset-2 ring-offset-card transition-shadow hover:ring-2 hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring sm:grid">
+          <CombatIcon look={look} />
+        </button>
+      ) : (
+        <span className="hidden size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary text-primary-foreground sm:grid">
+          <CombatIcon look={look} />
+        </span>
+      )}
       <div className="min-w-0 flex-1 basis-full sm:basis-0">
         {isEditing ? (
           <Input

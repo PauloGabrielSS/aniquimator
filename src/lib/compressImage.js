@@ -6,6 +6,8 @@
 export const PRESETS = {
   // Retrato do personagem: proporção 1000 × 1220.
   portrait: { width: 500, height: 610, maxBytes: 80 * 1024, focusY: 0.2 },
+  // Plano de fundo do combate: do tamanho de uma tela, fica só no encontro (do mestre).
+  combatBg: { width: 1920, height: 1080, maxBytes: 320 * 1024, focusY: 0.5 },
   // Capa de pasta: quadrada e pequena.
   folder: { width: 256, height: 256, maxBytes: 24 * 1024, focusY: 0.5 },
   // Foto de perfil da conta: quadrada.

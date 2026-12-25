@@ -1709,3 +1709,17 @@ html[data-plain-terms] .aq-term { text-decoration: none; }
  * A janela muitas vezes fica com a borda de baixo fora da tela. Avisos e
  * mensagens curtas aparecem logo abaixo da barra do topo. */
 html[data-desktop] .aq-above-dock { bottom: auto; top: 4.25rem; }
+
+/* Plano de fundo do combate (enc.look.bg): uma imagem do tamanho da janela que aparece dentro
+   de cada bloco grande (cartões rounded-2xl), como se fosse uma só atrás deles. Fixa à janela,
+   cada bloco mostra o seu pedaço. A transparência segue "Cards sobre o fundo" (data-cards), mas
+   mesmo "Opacos" deixa a imagem aparecer um pouco; os cartões de dentro ficam translúcidos também. */
+.combat-bg { --card: color-mix(in oklab, var(--card-solid) 86%, transparent); }
+html[data-cards="soft"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 72%, transparent); }
+html[data-cards="glass"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 52%, transparent); }
+.combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2xl.border.bg-background\/95) {
+  background-image: linear-gradient(var(--card), var(--card)), var(--combat-bg);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
