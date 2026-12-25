@@ -25,7 +25,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup, onFabula }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup, onFabula, onConds }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
@@ -49,6 +49,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const crisis = !!pc && !down && hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
   const conds = CONDITIONS.filter((k) => (live?.state ? live.state.c?.includes(k) : pc?.statuses?.[k]));
   const name = pc?.name || (loading ? "Carregando…" : "Ficha indisponível");
+  // Condições, para a lista de efeitos ativos da barra de baixo.
+  const condKey = conds.join(",");
+  useEffect(() => {
+    if (pc) onConds?.(member.id, condKey ? condKey.split(",") : []);
+  }, [condKey, !!pc, member.id, onConds]);
   const hit = live?.hit;
   // O companheiro do Andarilho fica na ficha do dono: mestre e jogador mexem no mesmo lugar.
   const pet = companionOf(pc);

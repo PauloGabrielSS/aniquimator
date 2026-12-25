@@ -100,7 +100,7 @@ function Side({ side, look, name, round, extra, onRename, points, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, onRenameGroup, groupStyles = PLAIN,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, onRenameGroup, groupStyles = PLAIN, onConds,
 }) {
   const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
   const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
@@ -140,6 +140,7 @@ export default function SelectedNpcs({
         picked={pickedPc === x.pc.id}
         onPick={onPickPc ? () => onPickPc(x.pc.id) : null}
         onFabula={onFabula}
+        onConds={onConds}
         switchLabel={onSwitchGroup ? groupNames[other(x.g)] : null}
         onSwitchGroup={onSwitchGroup ? () => onSwitchGroup({ pc: x.pc.id }, other(x.g)) : null}
       />

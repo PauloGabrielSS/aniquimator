@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -35,8 +35,9 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { appConfirm } from "@/components/shell/appDialog";
 import GroupsDialog from "../../components/combatSim/GroupsDialog";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { askMoment } from "@/components/shell/MomentAsk";
@@ -386,6 +387,8 @@ function CombatSim({ id, user, onDirty }) {
     return { patch, choices: nextChoices(ruled({ ...e, ...patch }), npcs, downPcs) };
   };
   const [groupsOpen, setGroupsOpen] = useState(false);
+  const [pcConds, setPcConds] = useState({}); // condições de cada personagem, lidas da ficha pela linha dele
+  const onPcConds = useCallback((id, list) => setPcConds((m) => (String(m[id] || "") === String(list) ? m : { ...m, [id]: list })), []);
   /** Nomes dos grupos e quem está em cada um (o combate grava sozinho). */
   const setGroups = (patch) => change(() => patch);
   const switchGroup = (ref, to) => {
@@ -683,7 +686,11 @@ function CombatSim({ id, user, onDirty }) {
     else if (first) addLog(`Iniciativa${total != null ? ` ${total}` : ""}: ${first === "pc" ? "os jogadores" : "os adversários"} começam`);
   };
 
-  const toggleHidden = (npc) => patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
+  // Mostrar um NPC escondido pede confirmação: a mesa passa a vê-lo na hora. Esconder de novo não pergunta.
+  const toggleHidden = async (npc) => {
+    if (npc.combatStats.hidden && enc.live && !(await appConfirm({ title: `Mostrar ${npcLabel(npc)} aos jogadores?`, text: "Ele aparece na tela da mesa e na de cada jogador assim que você confirmar.", ok: "Mostrar" }))) return;
+    patchNpc(npc.combatId, { hidden: !npc.combatStats.hidden });
+  };
   const toggleClock = (i) => change((e) => ({ clocks: e.clocks.map((c, j) => (j === i ? { ...c, public: !c.public } : c)) }));
 
   // Ctrl+Z desfaz, menos dentro de campos de texto e com janela aberta.
@@ -936,6 +943,7 @@ function CombatSim({ id, user, onDirty }) {
                   groupOf={(ref) => groupOf(enc, ref)}
                   groupNames={gNames}
                   groupStyles={gStyles}
+                  onConds={onPcConds}
                   onSwitchGroup={readOnly ? null : switchGroup}
                   onRenameGroup={readOnly ? null : (g, name) => setGroups({ groups: { ...(enc.groups || {}), [g]: name.slice(0, 30) } })}
                   info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
@@ -1178,6 +1186,10 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
+          effects={[
+            ...party.map((m) => ({ name: names[m.id] || "Personagem", img: chars.get(m.id)?.info?.imgurl, list: (pcConds[m.id] || []).map(statusName), ring: gStyles[groupOf(enc, { pc: m.id })].ring })),
+            ...npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0).map((n) => ({ name: npcLabel(n), img: n.imgurl, list: (n.combatStats.statusEffects || []).map(statusName), ring: gStyles[groupOf(enc, { npc: n.combatId })].ring })),
+          ].filter((x) => x.list.length)}
           openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }))}
           notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim())}
           onClocks={() => toggleDock("clocks", true)}
@@ -1286,7 +1298,7 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
-function TurnDock({ openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1302,8 +1314,24 @@ function TurnDock({ openClocks = [], notes = [], onClocks, onNotes, current, img
           {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
           <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
         </span>
-        {(openClocks.length > 0 || notes.length > 0) && (
+        {(openClocks.length > 0 || notes.length > 0 || effects.length > 0) && (
           <span className="flex items-center gap-1 border-r pr-1.5">
+            {effects.length > 0 && (
+              <Peek trigger={<Button variant="ghost" size="sm" aria-label={`Efeitos ativos em ${effects.length} ${effects.length === 1 ? "personagem" : "personagens"}`}><Sparkles /> <span className="tabular-nums">{effects.reduce((t, x) => t + x.list.length, 0)}</span></Button>}>
+                <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Efeitos ativos</p>
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {effects.map((x, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm">
+                      <DockFace img={x.img} name={x.name} ring={x.ring} className="mt-0.5 size-6" />
+                      <span className="min-w-0 flex-1">
+                        <b className="block truncate text-xs">{x.name}</b>
+                        <span className="text-xs text-amber-700 dark:text-amber-400">{x.list.join(", ")}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Peek>
+            )}
             {openClocks.length > 0 && (
               <Peek
                 label={`Relógios em aberto: ${openClocks.length}`}

@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NPC_ATTRS, npcDie, npcDieOver, overText } from "../../../libs/combat";
 import DieBoosts from "../../npc/DieBoosts";
+import FreeDie from "./FreeDie";
 import { ModStepper } from "../../player/playerSheet/AttributeRoller";
 
 /** Atributos atuais. Toque em dois (ou duas vezes no mesmo) e role um teste. A escolha fica no painel, porque a ficha também a muda. */
-export default function AttributeBar({ npc, pick, onTap, onClear, mod, onMod, onRoll, onDice }) {
+export default function AttributeBar({ npc, pick, onTap, onClear, mod, onMod, onRoll, onDice, addLog }) {
   return (
     <div className="shrink-0 space-y-2 border-t pt-2.5">
       <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Atributos: toque em dois para um teste">
@@ -28,7 +29,10 @@ export default function AttributeBar({ npc, pick, onTap, onClear, mod, onMod, on
           );
         })}
       </div>
-      {onDice && <DieBoosts value={npc.combatStats?.dice} onChange={onDice} />}
+      <div className="flex items-center gap-2">
+        {onDice && <DieBoosts value={npc.combatStats?.dice} onChange={onDice} className="min-w-0 flex-1" />}
+        <FreeDie name={npc.name || "NPC"} addLog={addLog} />
+      </div>
       {pick.length > 0 && (
         <div className="flex items-center gap-2">
           <ModStepper value={mod} onChange={onMod} />
