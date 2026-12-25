@@ -1,4 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -50,14 +52,18 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const hit = live?.hit;
   // O companheiro do Andarilho fica na ficha do dono: mestre e jogador mexem no mesmo lugar.
   const pet = companionOf(pc);
+  const [petOpen, setPetOpen] = useState(false);
   const savePet = (patch) => updateDoc(doc(firestore, "player-personal", member.id), { companionCombat: companionState(pc, patch) }).catch((e) => toast.error(e?.message || "Não foi possível salvar o companheiro"));
 
   return (
     <li
       ref={setNodeRef}
+      // Como nos NPCs: tocar em qualquer parte do cartão abre a ficha ao lado (botões e menus continuam com a sua função).
+      onClick={onPick && pc ? (e) => !e.target.closest("button, a, input, [role=menuitem], [role=dialog]") && onPick() : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
       className={cn(
         "relative flex list-none items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        onPick && pc && "cursor-pointer hover:border-primary/40",
         crisis && "border-rose-500/50 bg-rose-500/5",
         down && "border-rose-500/40 opacity-60",
         member.acted && !down && "opacity-70",
@@ -111,7 +117,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         )}
         {pet?.on && (
           <div className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-muted/30 px-2 py-1", pet.hp <= pet.crisisHp && "border-rose-500/40")} role="group" aria-label={`Companheiro ${pet.npc.name}`}>
-            <span className="flex min-w-0 items-center gap-1 text-xs font-semibold"><PawPrint className="size-3.5 shrink-0 text-emerald-600" /> <span className="break-words">{pet.npc.name}</span>{pet.hp <= 0 && <span className="text-[0.625rem] text-rose-700 dark:text-rose-400">Fugiu</span>}</span>
+            <button type="button" onClick={() => setPetOpen(true)} title={`Ver a ficha de ${pet.npc.name}`} className="flex min-w-0 items-center gap-1.5 rounded-md text-left text-xs font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+              <span className={cn("relative grid size-7 shrink-0 place-items-center overflow-hidden rounded-md bg-muted", pet.hp <= 0 && "grayscale")}>
+                {pet.npc.imgurl ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pet.npc.imgurl}")` }} /> : <PawPrint className="size-3.5 text-emerald-600" />}
+              </span>
+              <span className="break-words">{pet.npc.name}</span>
+              {pet.hp <= 0 && <span className="text-[0.625rem] text-rose-700 dark:text-rose-400">Fugiu</span>}
+            </button>
             <MiniBar className="min-w-24" icon={Heart} label="PV" value={pet.hp} max={pet.maxHp} color={"var(--aq-hp, #e11d48)"} />
             {!readOnly && <CompanionHit c={pet} onApply={(f) => savePet(companionHit(pet, f).patch)} />}
           </div>
@@ -156,6 +168,17 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             <button type="button" aria-pressed={!!member.acted} onClick={onActed} aria-label={`${name} já agiu`} title={member.acted ? "Já agiu nesta rodada" : "Marcar que agiu nesta rodada"} className={cn("aq-hit grid size-6 place-items-center rounded-md border text-[0.625rem] font-bold", member.acted ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>{member.acted ? <Check className="size-3.5" /> : 1}</button>
           </div>
         </div>
+      )}
+      {pet && (
+        <Dialog open={petOpen} onOpenChange={setPetOpen}>
+          <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{pet.npc.name}</DialogTitle>
+              <DialogDescription>Companheiro Fiel de {name}. PV e condições mudam no cartão da ordem do combate ou na ficha do jogador.</DialogDescription>
+            </DialogHeader>
+            <NpcSheet npc={pet.npc} maxHp={pet.maxHp} />
+          </DialogContent>
+        </Dialog>
       )}
     </li>
   );

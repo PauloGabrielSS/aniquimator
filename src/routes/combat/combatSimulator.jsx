@@ -1151,6 +1151,10 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
+          openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).length}
+          notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim()).length}
+          onClocks={() => toggleDock("clocks", true)}
+          onNotes={() => toggleDock("notes", true)}
           waiting={party.length > 0 && (!enc.first || !!enc.init)}
           current={whoIs(enc.turn)}
           img={enc.turn?.pc ? chars.get(enc.turn.pc)?.info?.imgurl : enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc)?.imgurl : null}
@@ -1255,7 +1259,7 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
-function TurnDock({ current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ openClocks = 0, notes = 0, onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1271,6 +1275,20 @@ function TurnDock({ current, img, ring, side, onBack, onSkip, onNext, onNewRound
           {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
           <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
         </span>
+        {(openClocks > 0 || notes > 0) && (
+          <span className="flex items-center gap-1 border-r pr-1.5">
+            {openClocks > 0 && (
+              <Button variant="ghost" size="sm" onClick={onClocks} title={`${openClocks} ${openClocks === 1 ? "relógio em aberto" : "relógios em aberto"}: abrir na lateral`} aria-label={`Relógios em aberto: ${openClocks}`}>
+                <Clock /> <span className="tabular-nums">{openClocks}</span>
+              </Button>
+            )}
+            {notes > 0 && (
+              <Button variant="ghost" size="sm" onClick={onNotes} title={`${notes} ${notes === 1 ? "anotação" : "anotações"}: abrir na lateral`} aria-label={`Anotações: ${notes}`}>
+                <NotebookPen /> <span className="tabular-nums">{notes}</span>
+              </Button>
+            )}
+          </span>
+        )}
         <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
         <Button variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
         {end ? (
