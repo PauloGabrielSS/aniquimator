@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-/** Escolhe quem do grupo entra no encontro. Só os grupos em que você é o mestre. */
-export default function AddParty({ party, mastered, onChange }) {
-  const [open, setOpen] = useState(false);
+/** Lista das mesas em que você é mestre, para marcar quem entra no encontro. */
+export function PartyPicker({ party, mastered, onChange, className }) {
   const ids = new Set(party.map((m) => m.id));
   const toggle = (c, groupId) =>
     onChange(ids.has(c.id) ? party.filter((m) => m.id !== c.id) : [...party, { id: c.id, groupId, acted: false }]);
@@ -14,19 +13,9 @@ export default function AddParty({ party, mastered, onChange }) {
     const extra = (g.characters || []).filter((c) => !ids.has(c.id)).map((c) => ({ id: c.id, groupId: g.id, acted: false }));
     onChange([...party, ...extra]);
   };
+  if (!mastered.length) return <p className="m-0 text-xs text-muted-foreground">Para trazer jogadores, você precisa ser o mestre de uma mesa (página Mesas).</p>;
   return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className="h-7">
-            <UserPlus className="size-3.5" /> Adicionar da mesa
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="tw w-80 p-0">
-          <div className="border-b px-3 py-2">
-            <p className="text-sm font-semibold">Mesas em que você é mestre</p>
-            <p className="text-[0.6875rem] text-muted-foreground">Marque quem participa deste encontro.</p>
-          </div>
-          <div className="max-h-80 overflow-y-auto p-1.5">
+          <div className={cn("p-1.5", className)}>
             {mastered.map((g) => (
               <div key={g.id} className="mb-1.5">
                 <div className="flex items-center justify-between px-1.5 py-1">
@@ -62,6 +51,25 @@ export default function AddParty({ party, mastered, onChange }) {
               </div>
             ))}
           </div>
+  );
+}
+
+/** Escolhe quem do grupo entra no encontro. Só os grupos em que você é o mestre. */
+export default function AddParty({ party, mastered, onChange }) {
+  const [open, setOpen] = useState(false);
+  return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button size="sm" variant="outline" className="h-7">
+            <UserPlus className="size-3.5" /> Adicionar da mesa
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="tw w-80 p-0">
+          <div className="border-b px-3 py-2">
+            <p className="text-sm font-semibold">Mesas em que você é mestre</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Marque quem participa deste encontro.</p>
+          </div>
+          <PartyPicker party={party} mastered={mastered} onChange={onChange} className="max-h-80 overflow-y-auto" />
         </PopoverContent>
       </Popover>
   );

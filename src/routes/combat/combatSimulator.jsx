@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Flag, GripVertical, RotateCcw, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, Swords, Tv, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Flag, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -18,14 +18,16 @@ import BattleHeader from "../../components/combatSim/BattleHeader";
 import BattleSummaryDialog from "../../components/combatSim/BattleSummaryDialog";
 import CombatHelp from "../../components/combatSim/CombatHelp";
 import CombatLog from "../../components/combatSim/CombatLog";
-import CombatSimClocks from "../../components/combatSim/CombatSimClocks";
+import { ClocksBody } from "../../components/combatSim/CombatSimClocks";
+import CombatDock, { useCombatDock } from "../../components/combatSim/CombatDock";
+import { PartyPicker } from "../../components/combatSim/order/AddParty";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import GeneralNotesDialog from "../../components/combatSim/GeneralNotesDialog";
 import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
-import InitiativeBar, { TurnButtons } from "../../components/combatSim/InitiativeBar";
+import InitiativeBar from "../../components/combatSim/InitiativeBar";
 import LiveBattleDialog from "../../components/combatSim/LiveBattleDialog";
 import NPCDetail from "../../components/combatSim/NPCDetail";
-import NpcSelector from "../../components/combatSim/NpcSelector";
+import { NpcPickList } from "../../components/combatSim/NpcSelector";
 import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
 import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
@@ -231,7 +233,6 @@ function CombatSim({ id, user, onDirty }) {
   const selected = npcs.find((n) => n.combatId === selectedId && n.id) || null;
 
   /* ---------- Registro ---------- */
-  const [logOpen, setLogOpen] = useState(false);
   const addLog = (text, value1 = null, value2 = null, value3 = null, value4 = null, value5 = null) => {
     if (s.hideLogs) return;
     const entry = { text, timestamp: Date.now(), value1, value2, value3, value4, value5 };
@@ -409,7 +410,6 @@ function CombatSim({ id, user, onDirty }) {
   });
 
   /* ---------- Relógios e anotações ---------- */
-  const [clocksOpen, setClocksOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const clocks = enc?.clocks || [];
   const logClock = (key, clock, state = clock.state) =>
@@ -649,6 +649,7 @@ function CombatSim({ id, user, onDirty }) {
   const [width, setWidth] = useState(32);
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
+  const [dock, toggleDock] = useCombatDock();
   const [arranging, setArranging] = useState(false);
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
@@ -723,10 +724,9 @@ function CombatSim({ id, user, onDirty }) {
     const n = npcs.find((x) => x.combatId === cid);
     return "currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${n?.name || "NPC"}`, () => patchNpc(cid, patch)) : patchNpc(cid, patch);
   };
-  const selector = <NpcSelector isMobile={isMobile} npcDrawerOpen={drawer} setNpcDrawerOpen={setDrawer} npcList={myNpcs || []} handleSelectNPC={(npcId) => addNpc(npcId)} loading={loadingNpcs} />;
 
   return (
-    <div className="tw flex flex-col gap-2 sm:px-2">
+    <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20")}>
       <MomentBanner round={enc.round || 1} />
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
@@ -793,6 +793,7 @@ function CombatSim({ id, user, onDirty }) {
           onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
           onBack={back ? goBack : null}
           current={whoIs(enc.turn)}
+          noButtons
         />
         {((enc.first && !enc.init) || !party.length) && (
           <RoundPanel
@@ -801,18 +802,7 @@ function CombatSim({ id, user, onDirty }) {
             bare
             orient={orientOf(layout, "initiative")}
             onPick={(w) => giveTurn(w.ref)}
-            actions={
-              turnShown && enc.turn ? null : turns.side === "end" && !enc.turn ? (
-                <Button size="sm" onClick={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}><RotateCcw /> Nova rodada</Button>
-              ) : (
-                <TurnButtons
-                  onBack={back ? goBack : null}
-                  onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
-                  onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
-                  current={whoIs(enc.turn)}
-                />
-              )
-            }
+            actions={null}
           />
         )}
         </CombatPanel>
@@ -837,7 +827,6 @@ function CombatSim({ id, user, onDirty }) {
             ),
           },
           { id: "superiority", label: "Superioridade", node: rule("superiority") && !readOnly && <SuperiorityBar value={enc.superiority || 0} onChange={(superiority) => act("Superioridade", () => change(() => ({ superiority })))} /> },
-          { id: "zones", label: "Zonas do combate", icon: MapIcon, count: (enc.zones || []).length || null, node: !readOnly && <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} /> },
           { id: "inbox", label: "Pedidos dos jogadores", node: live && <ActionInbox actions={turnPc ? openRequests.filter((a) => a.charId !== turnPc) : openRequests} {...inboxProps} /> },
           {
             id: "turn",
@@ -858,15 +847,13 @@ function CombatSim({ id, user, onDirty }) {
                   downPcs={downPcs}
                   targets={hitTargets}
                   onGive={giveTurn}
-                  onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
-                  onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
                   onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
                   onStat={openStat}
                   onHit={live && livePcs.length ? (t) => setHitTarget(t) : null}
                   onPatchNpc={patchNpcAct}
                   onTurnMark={markTurn}
                   addLog={addLog}
-                  openLogs={() => setLogOpen(true)}
+                  openLogs={() => toggleDock("log", true)}
                   onOpenNpc={(cid) => {
                     setPcView(null);
                     setSelectedId(cid);
@@ -881,7 +868,6 @@ function CombatSim({ id, user, onDirty }) {
             ),
           },
 
-          { id: "selector", label: "Seus NPCs", node: !isMobile && !readOnly ? selector : null, className: "shrink-0" },
           {
             id: "order",
             label: "Ordem do combate",
@@ -902,7 +888,7 @@ function CombatSim({ id, user, onDirty }) {
                   onTurns={setTurns}
                   onStat={openStat}
                   onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
-                  onClocks={() => setClocksOpen(true)}
+                  onClocks={() => toggleDock("clocks", true)}
                   onNotes={() => setNotesOpen(true)}
                   live={!!enc.live}
                   onToggleHidden={readOnly ? null : toggleHidden}
@@ -928,8 +914,8 @@ function CombatSim({ id, user, onDirty }) {
                   onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
                   orient={orientOf(layout, "order")}
                   tools={readOnly ? null : <OrientTools id="order" />}
+                  onAddParty={readOnly ? null : () => toggleDock("players", true)}
                 />
-                {!s.hideLogs && <CombatLog logs={enc.logs || []} open={logOpen} onToggle={setLogOpen} clearLogs={() => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; })} readOnly={readOnly} />}
               </section>
             ),
           },
@@ -939,7 +925,8 @@ function CombatSim({ id, user, onDirty }) {
             className: "flex shrink-0",
             // Só no Organizar: sem NPC aberto, o bloco ganha largura para a etiqueta caber.
             style: (selected || pcView) && !isMobile ? { width: `${width}%` } : { minWidth: 150 },
-            node: true,
+            // Fechada, a ficha não ocupa lugar: os outros painéis ficam com o espaço (no Organizar, aparece para ter lugar).
+            node: selected || pcView ? true : null,
             render: (alone) => (
               <>
                 {detailFirst || alone ? null : (selected || pcView) && !isMobile && (
@@ -968,13 +955,13 @@ function CombatSim({ id, user, onDirty }) {
                     <p className="m-0 max-w-56 text-xs text-muted-foreground">Toque num NPC ou no retrato de um jogador na ordem do combate para ver a ficha aqui.</p>
                   </div>
                 ) : pcView && !selected ? (
-                  <PcDetail id={pcView} isMobile={isMobile} width={alone ? "100%" : `${width}%`} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
+                  <PcDetail id={pcView} isMobile={isMobile} width={isMobile ? `${width}%` : "100%"} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
                   npc={selected}
                   settings={s}
                   isMobile={isMobile}
-                  width={alone ? "100%" : `${width}%`}
+                  width={isMobile ? `${width}%` : "100%"}
                   readOnly={readOnly}
                   onClose={() => setSelectedId(null)}
                   onPatch={(patch) => patchNpcAct(selected.combatId, patch)}
@@ -988,7 +975,7 @@ function CombatSim({ id, user, onDirty }) {
                   onEdit={edit}
                   onTurn={markTurn}
                   addLog={addLog}
-                  openLogs={() => setLogOpen(true)}
+                  openLogs={() => toggleDock("log", true)}
                   sheetRef={sheetRef}
                   onDownload={downloadImage}
                   onKnown={live ? (level) => setKnown(selected, level) : null}
@@ -1018,43 +1005,105 @@ function CombatSim({ id, user, onDirty }) {
             ),
           },
         ].forEach((b) => (blocks[b.id] = b));
+        const clearLog = () => act("limpar o registro", () => { change(() => ({ logs: [] })); if (step.current) step.current.cleared = true; });
+        const mastered = (groups || []).filter((g) => g.isOwner);
+        const dockTabs = [
+          !readOnly && {
+            id: "npcs",
+            label: "NPCs",
+            title: "Adicionar NPCs",
+            icon: Skull,
+            noScroll: true,
+            body: (
+              <>
+                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num NPC ou arraste para a luta (pode repetir).</p>
+                <NpcPickList npcList={myNpcs || []} loading={loadingNpcs} onPick={(npcId) => addNpc(npcId)} />
+              </>
+            ),
+          },
+          !readOnly && {
+            id: "zones",
+            label: "Zonas",
+            title: "Zonas do combate",
+            icon: MapIcon,
+            count: (enc.zones || []).length,
+            width: "26rem",
+            body: <ZonesPanel enc={enc} names={names} npcs={npcs} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />,
+          },
+          !readOnly && {
+            id: "players",
+            label: "Jogadores",
+            title: "Jogadores da mesa",
+            icon: Users,
+            count: party.length,
+            body: (
+              <>
+                {mastered.length > 0 && <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Marque quem participa deste encontro.</p>}
+                <PartyPicker party={party} mastered={mastered} onChange={updateParty} className="-mx-1.5 p-0" />
+              </>
+            ),
+          },
+          !readOnly && {
+            id: "clocks",
+            label: "Relógios",
+            icon: Clock,
+            count: clocks.length,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+          },
+          !s.hideLogs && {
+            id: "log",
+            label: "Histórico",
+            title: "Histórico do combate",
+            icon: ScrollText,
+            count: (enc.logs || []).length,
+            flush: true,
+            actions: !readOnly && (enc.logs || []).length > 0 && (
+              <Button size="icon-sm" variant="ghost" aria-label="Limpar o histórico" title="Limpar o histórico" onClick={clearLog}><Trash2 /></Button>
+            ),
+            body: <CombatLog bare logs={enc.logs || []} open readOnly={readOnly} />,
+          },
+        ];
         return (
-          <>
-            {isMobile && !readOnly && !layout.hidden.includes("selector") && selector}
-            <NpcDrag onDrop={addNpc}>
-              <ArrangeRows
-                rows={layout.rows}
-                hidden={layout.hidden}
-                sizes={layout.sizes}
-                custom={layout.custom}
-                onReset={resetCombatLayout}
-                onDone={() => setArranging(false)}
-                heights={layout.heights}
-                collapsed={layout.collapsed}
-                presets={PRESETS}
-                onPreset={applyPreset}
-                blocks={blocks}
-                arranging={arranging}
-                onChange={setCombatLayout}
-                rowStyle={(last) => ({ height: last ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 })}
-                fit={!isMobile}
-              />
-            </NpcDrag>
-          </>
+          <NpcDrag onDrop={addNpc}>
+            <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
+              <CombatDock tabs={dockTabs} open={dock} onToggle={toggleDock} isMobile={isMobile} bottomGap={64} />
+              <div className="min-w-0 flex-1">
+                <ArrangeRows
+                  rows={layout.rows}
+                  hidden={layout.hidden}
+                  sizes={layout.sizes}
+                  custom={layout.custom}
+                  onReset={resetCombatLayout}
+                  onDone={() => setArranging(false)}
+                  heights={layout.heights}
+                  collapsed={layout.collapsed}
+                  presets={PRESETS}
+                  onPreset={applyPreset}
+                  blocks={blocks}
+                  arranging={arranging}
+                  onChange={setCombatLayout}
+                  rowStyle={(last) => ({ height: last ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 })}
+                  fit={!isMobile}
+                  bottomGap={64}
+                />
+              </div>
+            </div>
+          </NpcDrag>
         );
       })()}
+      {!readOnly && !arranging && npcs.some((n) => n.id) && (
+        <TurnDock
+          waiting={party.length > 0 && (!enc.first || !!enc.init)}
+          current={whoIs(enc.turn)}
+          side={turns.side}
+          onBack={back ? goBack : null}
+          onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
+          onNext={() => guard({ title: enc.turn ? `Encerrar o turno de ${whoIs(enc.turn)}?` : "Chamar o próximo a agir?", ok: "Avançar" }, () => goForward())}
+          onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+        />
+      )}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
-      <CombatSimClocks
-        open={clocksOpen}
-        onClose={() => setClocksOpen(false)}
-        clocks={clocks}
-        onSave={addClock}
-        onUpdate={fillClock}
-        onRemove={removeClock}
-        onReset={resetClock}
-        onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])}
-      />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (
         <BattleSummaryDialog
@@ -1112,7 +1161,7 @@ function PreviewFoes({ npcs }) {
   );
 }
 
-/** Zonas no combate do mestre, no painel comum (recolher fica no título). */
+/** Zonas no combate do mestre, na lateral. */
 function ZonesPanel({ enc, names, npcs, onChange }) {
   const zones = enc.zones || [];
   const tokens = [
@@ -1120,9 +1169,30 @@ function ZonesPanel({ enc, names, npcs, onChange }) {
     ...npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), side: "npc", hidden: !!n.combatStats.hidden, down: healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down", active: enc.turn?.npc === n.combatId })),
   ];
   return (
-    <CombatPanel id="zones" icon={MapIcon} title="Zonas do combate" count={zones.length || null}>
+    <>
       <ZonesBoard zones={zones} tokens={tokens} editable onChange={onChange} />
       {!zones.length && <p className="m-0 mt-1 text-xs text-muted-foreground">Crie as zonas da cena (ex.: Ponte, Margem norte, Torre) e arraste cada um para onde está. Com o combate aberto para a mesa, os jogadores veem as zonas e a tela da mesa também.</p>}
-    </CombatPanel>
+    </>
+  );
+}
+
+/** Barra de baixo, no meio: voltar, pular e avançar o turno (ou começar a nova rodada). */
+function TurnDock({ current, side, onBack, onSkip, onNext, onNewRound, waiting }) {
+  const end = !waiting && side === "end" && !current;
+  return (
+    <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
+        <span className="hidden min-w-0 max-w-56 truncate px-2 text-sm font-medium sm:block" title={current || undefined}>
+          {waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}
+        </span>
+        <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
+        <Button variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
+        {end ? (
+          <Button onClick={onNewRound}><RotateCcw /> Nova rodada</Button>
+        ) : (
+          <Button disabled={waiting} onClick={onNext} data-shortcut="n" aria-keyshortcuts="N" title={current ? `Encerrar o turno de ${current} e chamar o próximo (N)` : "Chamar o próximo a agir (N)"}>Avançar <ChevronRight /></Button>
+        )}
+      </div>
+    </div>
   );
 }

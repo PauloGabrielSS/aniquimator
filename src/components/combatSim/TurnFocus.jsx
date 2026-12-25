@@ -57,10 +57,12 @@ function Hero({ side, img, name, label, children, buttons, onSkip, onNext }) {
           <h2 className="m-0 break-words text-xl font-bold leading-tight sm:text-2xl">{name}</h2>
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">{children}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {onSkip && <Button variant="outline" onClick={onSkip}><SkipForward /> Pular</Button>}
-          <Button onClick={onNext}>Encerrar turno</Button>
-        </div>
+        {onNext && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onSkip && <Button variant="outline" onClick={onSkip}><SkipForward /> Pular</Button>}
+            <Button onClick={onNext}>Encerrar turno</Button>
+          </div>
+        )}
       </div>
       {buttons && <div className="flex flex-wrap gap-1.5">{buttons}</div>}
     </div>

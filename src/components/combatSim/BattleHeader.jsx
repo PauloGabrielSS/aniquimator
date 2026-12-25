@@ -102,7 +102,7 @@ export default function BattleHeader({
       </div>
 
       {actions}
-      {!isDifferentUser && (
+      {!isDifferentUser && !isAutoSaveEnabled && (
         <LiquidButton onClick={handleSaveState} variant={isDirty ? "default" : "outline"} size={isMobile ? "sm" : "default"}>
           {isDirty ? <Save /> : <Check />} {isDirty ? "Salvar" : "Salvo"}
         </LiquidButton>

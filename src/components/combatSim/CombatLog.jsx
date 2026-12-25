@@ -418,7 +418,7 @@ const getPlainTextLog = (text, value1, value2, value3, value4, value5) => {
 
 
 /** Registro do combate, do mais novo para o mais antigo. */
-export default function CombatLog({ logs = [], open, onToggle, clearLogs, readOnly }) {
+export default function CombatLog({ logs = [], open, onToggle, clearLogs, readOnly, bare }) {
   const box = useRef(null);
   const list = [...logs].sort((a, b) => b.timestamp - a.timestamp);
   useEffect(() => {
@@ -426,6 +426,23 @@ export default function CombatLog({ logs = [], open, onToggle, clearLogs, readOn
   }, [open, logs.length]);
   const copy = (text) => navigator.clipboard?.writeText(text).then(() => toast.success("Copiado"), () => toast.error("Não foi possível copiar"));
   const args = (l) => [l.text, l.value1, l.value2, l.value3, l.value4, l.value5];
+  const items = (
+    <>
+      {list.map((l, i) => (
+        <li key={`${l.timestamp}-${i}`} className="group flex items-start gap-2 px-3 py-2 text-sm">
+          <time className="w-11 shrink-0 pt-0.5 text-[0.6875rem] tabular-nums text-muted-foreground" title={format(l.timestamp, "dd/MM/yyyy HH:mm:ss")}>{format(l.timestamp, isToday(l.timestamp) ? "HH:mm" : "dd/MM")}</time>
+          <p className="m-0 min-w-0 flex-1 break-words leading-snug">{replaceTagsWithComponents(...args(l)).map((part, k) => <span key={k}>{part}</span>)}</p>
+          <button type="button" aria-label="Copiar esta linha" onClick={() => copy(getPlainTextLog(...args(l)))} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"><Copy className="size-3.5" /></button>
+        </li>
+      ))}
+      {!list.length && <li className="px-3 py-5 text-center text-sm text-muted-foreground">Nada aconteceu ainda. Rolagens, dano e turnos aparecem aqui.</li>}
+    </>
+  );
+  // Na lateral do combate: a lista ocupa o painel, do mais novo para o mais antigo.
+  if (bare)
+    return (
+      <ol ref={box} aria-label="Registro de combate" className="tw m-0 min-h-0 flex-1 divide-y overflow-y-auto p-0">{items}</ol>
+    );
   return (
     <section className="tw mt-2 shrink-0 overflow-hidden rounded-xl border bg-background/60" aria-label="Registro de combate">
       <div className="flex items-center gap-1 pr-1">
@@ -439,14 +456,7 @@ export default function CombatLog({ logs = [], open, onToggle, clearLogs, readOn
       </div>
       {open && (
         <ol ref={box} className="m-0 max-h-56 min-h-20 resize-y divide-y overflow-y-auto border-t p-0">
-          {list.map((l, i) => (
-            <li key={`${l.timestamp}-${i}`} className="group flex items-start gap-2 px-3 py-2 text-sm">
-              <time className="w-11 shrink-0 pt-0.5 text-[0.6875rem] tabular-nums text-muted-foreground" title={format(l.timestamp, "dd/MM/yyyy HH:mm:ss")}>{format(l.timestamp, isToday(l.timestamp) ? "HH:mm" : "dd/MM")}</time>
-              <p className="m-0 min-w-0 flex-1 break-words leading-snug">{replaceTagsWithComponents(...args(l)).map((part, k) => <span key={k}>{part}</span>)}</p>
-              <button type="button" aria-label="Copiar esta linha" onClick={() => copy(getPlainTextLog(...args(l)))} className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground opacity-60 hover:bg-muted hover:text-foreground group-hover:opacity-100"><Copy className="size-3.5" /></button>
-            </li>
-          ))}
-          {!list.length && <li className="px-3 py-5 text-center text-sm text-muted-foreground">Nada aconteceu ainda. Rolagens, dano e turnos aparecem aqui.</li>}
+          {items}
         </ol>
       )}
     </section>

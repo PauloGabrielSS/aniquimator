@@ -60,7 +60,7 @@ function PickItem({ npc: n, onPick }) {
   );
 }
 
-function NpcPickList({ npcList, onPick, loading }) {
+export function NpcPickList({ npcList, onPick, loading }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("name");
   const list = useMemo(() => {

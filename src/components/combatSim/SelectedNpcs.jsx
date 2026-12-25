@@ -2,7 +2,8 @@ import React, { useMemo } from "react";
 import { rubberbandListY } from "@/lib/motion";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Skull, Users } from "lucide-react";
+import { Skull, UserPlus, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
 import NpcListItem from "./selectedNpcs/NpcListItem";
@@ -55,7 +56,7 @@ function Side({ side, round, extra, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty,
 }) {
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
@@ -63,7 +64,10 @@ export default function SelectedNpcs({
     const i = npcs.findIndex((n) => n.combatId === id);
     if (i + step >= 0 && i + step < npcs.length) onSort(arrayMove(npcs, i, i + step));
   };
-  const add = !readOnly && mastered.length > 0 && <AddParty party={party} mastered={mastered} onChange={onParty} />;
+  // Com a lateral do combate, o botão abre a aba Jogadores dela; sem ela, a janelinha de sempre.
+  const add = !readOnly && mastered.length > 0 && (onAddParty ? (
+    <Button size="sm" variant="outline" className="h-7" onClick={onAddParty}><UserPlus className="size-3.5" /> Adicionar da mesa</Button>
+  ) : <AddParty party={party} mastered={mastered} onChange={onParty} />);
 
   const players = (party.length > 0 || !readOnly) && (
     <Side key="pc" side="pc" round={round} extra={add}>

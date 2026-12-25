@@ -13,6 +13,7 @@ import { useSyncExternalStore } from "react";
  * `collapsed`: painéis recolhidos (só o título; numa linha com outros, viram uma faixa vertical).
  * `orient`: { [painel]: "v" | "h" } para os painéis que mudam de direção (ORIENTABLE).
  * O formato antigo ({ top: [...], main: [...] }) vira linhas na leitura.
+ * Seus NPCs e Zonas ficaram na lateral do combate (CombatDock.jsx): num layout salvo, somem das linhas.
  */
 export const COMBAT_BLOCKS = [
   ["initiative", "Rodada e turnos", "Aparece com algum NPC no combate."],
@@ -20,15 +21,13 @@ export const COMBAT_BLOCKS = [
   ["preview", "Tela dos jogadores", "O que a mesa vê: aparece com o combate aberto para a mesa."],
   ["superiority", "Superioridade", "Aparece com a regra opcional de superioridade ligada."],
   ["inbox", "Pedidos dos jogadores", "Aparece com o combate aberto para a mesa."],
-  ["zones", "Zonas do combate", ""],
-  ["selector", "Seus NPCs", "Só no computador; no celular fica num botão."],
   ["order", "Ordem do combate", ""],
-  ["detail", "Ficha do NPC", "Mostra o NPC que você abrir."],
+  ["detail", "Ficha do NPC", "Aparece quando você abre um NPC ou um jogador."],
 ];
 export const BLOCK_LABEL = Object.fromEntries(COMBAT_BLOCKS.map(([id, label]) => [id, label]));
 export const BLOCK_HINT = Object.fromEntries(COMBAT_BLOCKS.map(([id, , hint]) => [id, hint]));
 /** Blocos altos: a linha que tem um deles ocupa a altura da tela. */
-export const TALL = ["selector", "order", "detail", "turn"];
+export const TALL = ["order", "detail", "turn"];
 /** Painéis novos: num layout já salvo, começam escondidos (a pessoa traz em Organizar ou num modelo). */
 const NEW_BLOCKS = ["preview", "turn"];
 /** Sem a ordem do combate não há combate: ela não pode ser escondida. */
@@ -38,11 +37,11 @@ export const MAX_PER_ROW = 4;
 export const ORIENTABLE = { initiative: "h", preview: "v", order: "auto" };
 /** Modelos prontos no Organizar. */
 export const PRESETS = [
-  { id: "turn", label: "Foco no turno", hint: "Rodada numa coluna à esquerda, o turno atual no centro e a ordem à direita.", rows: [["superiority"], ["inbox"], ["initiative", "turn", "order"], ["selector", "detail", "zones"]], hidden: ["preview"], orient: { initiative: "v", order: "v" }, sizes: { initiative: 2.6, turn: 6.4, order: 3.4, selector: 3, detail: 4, zones: 5 } },
-  { id: "classic", label: "Clássico", hint: "Rodada em cima; NPCs, ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["zones"], ["selector", "order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h" } },
-  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"], ["zones"]], hidden: ["selector", "turn"], orient: { initiative: "h", preview: "v" } },
-  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"], ["zones"]], hidden: ["selector", "preview", "turn"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
-  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail"], ["zones", "preview"]], hidden: ["selector", "turn"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4 } },
+  { id: "turn", label: "Foco no turno", hint: "Rodada numa coluna à esquerda, o turno atual no centro e a ordem à direita.", rows: [["superiority"], ["inbox"], ["initiative", "turn", "order", "detail"]], hidden: ["preview"], orient: { initiative: "v", order: "v" }, sizes: { initiative: 2.4, turn: 6, order: 3.4, detail: 3.8 } },
+  { id: "classic", label: "Clássico", hint: "Rodada em cima; ordem e ficha lado a lado.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h" } },
+  { id: "table", label: "Mesa ao vivo", hint: "Rodada e pedidos lado a lado, a tela dos jogadores ao lado da ordem.", rows: [["initiative", "inbox"], ["superiority"], ["order", "detail", "preview"]], hidden: ["turn"], orient: { initiative: "h", preview: "v" } },
+  { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["initiative"], ["superiority"], ["inbox"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { initiative: "h", order: "v" }, sizes: { order: 4, detail: 6 } },
+  { id: "wide", label: "Tela larga", hint: "Tudo em colunas: rodada na vertical à esquerda.", rows: [["superiority"], ["inbox"], ["initiative", "order", "detail", "preview"]], hidden: ["turn"], orient: { initiative: "v", order: "auto" }, sizes: { initiative: 2.6, order: 6, detail: 4, preview: 3.4 } },
 ];
 const ALL = COMBAT_BLOCKS.map((b) => b[0]);
 const DEFAULT_ROWS = PRESETS[1].rows; // Clássico (o primeiro da lista é o Foco no turno)

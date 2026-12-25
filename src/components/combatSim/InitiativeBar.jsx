@@ -22,11 +22,11 @@ export function TurnButtons({ onBack, onSkip, onNext, current }) {
 }
 
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact, noButtons }) {
   const init = enc.init;
   // `bare`: dentro do painel "Rodada e turnos" (sem o próprio card). `compact`: sem os nomes e a trilha, que o painel da rodada já mostra.
   const box = bare ? "flex flex-wrap items-center gap-2 text-sm" : "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
-  const buttons = <TurnButtons onBack={onBack} onSkip={onSkip} onNext={onNext} current={current} />;
+  const buttons = noButtons ? null : <TurnButtons onBack={onBack} onSkip={onSkip} onNext={onNext} current={current} />;
   // Sem jogadores no encontro não há Iniciativa: só a fila dos NPCs.
   if (!enc.party?.length)
     return (

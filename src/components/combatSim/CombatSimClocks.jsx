@@ -9,8 +9,8 @@ import { ProgressClock } from "../player/informations/EditPlayerNotes";
 
 const MAX = 9;
 
-/** Relógios do combate: criar, preencher, zerar e mandar o estado ao registro. */
-export default function CombatSimClocks({ open, onClose, clocks, onSave, onUpdate, onRemove, onReset, onLog }) {
+/** Criar, preencher, zerar e anotar relógios (na janela ou na lateral do combate). `narrow`: uma coluna. */
+export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, narrow }) {
   const [name, setName] = useState("");
   const [n, setN] = useState(6);
   const full = clocks.length >= MAX;
@@ -21,12 +21,7 @@ export default function CombatSimClocks({ open, onClose, clocks, onSave, onUpdat
     setName("");
   };
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Relógios</DialogTitle>
-          <DialogDescription>Toque numa fatia para preencher até ela.</DialogDescription>
-        </DialogHeader>
+      <>
         <form onSubmit={add} className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3">
           <div className="flex flex-wrap gap-2">
             <Input value={name} maxLength={30} disabled={full} onChange={(e) => setName(e.target.value)} aria-label="Nome do relógio" placeholder={full ? `Limite de ${MAX} relógios` : "Ex.: reforços chegando"} className="min-w-40 flex-1" />
@@ -41,7 +36,7 @@ export default function CombatSimClocks({ open, onClose, clocks, onSave, onUpdat
           </div>
         </form>
         {clocks.length ? (
-          <ul className="m-0 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className={cn("m-0 grid grid-cols-1 gap-2", !narrow && "sm:grid-cols-2")}>
             {clocks.map((c, i) => (
               <li key={i} className="flex flex-col gap-1">
                 <ProgressClock clock={c} editable onChange={(state) => onUpdate(i, state)} onReset={() => onReset(i)} onRemove={() => onRemove(i)} />
@@ -55,6 +50,20 @@ export default function CombatSimClocks({ open, onClose, clocks, onSave, onUpdat
             <p className="m-0 text-sm text-muted-foreground">Nenhum relógio. Use para perigos, fugas, rituais e objetivos da cena.</p>
           </div>
         )}
+      </>
+  );
+}
+
+/** Relógios do combate numa janela. */
+export default function CombatSimClocks({ open, onClose, ...props }) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Relógios</DialogTitle>
+          <DialogDescription>Toque numa fatia para preencher até ela.</DialogDescription>
+        </DialogHeader>
+        <ClocksBody {...props} />
       </DialogContent>
     </Dialog>
   );

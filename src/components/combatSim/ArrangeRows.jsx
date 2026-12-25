@@ -169,7 +169,7 @@ export function ArrangeBar({ hidden, custom, onShow, onReset, onDone, presets = 
  * por dentro. A altura que a pessoa arrasta vira o tamanho preferido da linha, que
  * ainda encolhe se faltar espaço. No celular a página rola como antes.
  */
-export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, presets, onPreset, fit }) {
+export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {}, heights = {}, collapsed = [], onChange, rowStyle, custom, onReset, onDone, presets, onPreset, fit, bottomGap = 0 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } })
@@ -200,7 +200,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
       const el = boxRef.current;
       if (!el) return;
       const top = el.getBoundingClientRect().top + window.scrollY;
-      setFitH(Math.max(360, Math.floor(window.innerHeight - top - 12)));
+      setFitH(Math.max(360, Math.floor(window.innerHeight - top - 12 - bottomGap)));
     };
     calc();
     const raf = requestAnimationFrame(calc);
@@ -209,7 +209,7 @@ export default function ArrangeRows({ rows, blocks, arranging, hidden, sizes = {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", calc);
     };
-  }, [fits, arranging, rows.length]);
+  }, [fits, arranging, rows.length, bottomGap]);
   // A linha que fica com o que sobra: a do turno atual, se houver; senão a última de painéis altos.
   const turnRow = shown.findIndex((r) => r.includes("turn"));
   const grow = turnRow >= 0 ? turnRow : lastTall >= 0 ? lastTall : shown.length - 1;
