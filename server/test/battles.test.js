@@ -206,3 +206,10 @@ test("o formato antigo do banco (um combate só) ainda é lido", async () => {
   const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [{ id: "g1", battle: { encounterId: "e0", openedAt: 1, at: Date.now(), data: { title: "Velho" } } }] });
   assert.equal((await b.get("g1", "e0")).data.title, "Velho");
 });
+
+test("cores, ícones dos grupos e ícone do combate só com nomes curtos", () => {
+  const b = cleanBattle({ styles: { pc: { color: "sky", icon: "shield" }, npc: { color: "<b>", icon: "skull" } }, icon: "crown" });
+  assert.deepEqual(b.styles, { pc: { color: "sky", icon: "shield" }, npc: { color: undefined, icon: "skull" } });
+  assert.equal(b.icon, "crown");
+  assert.equal(cleanBattle({ icon: "javascript:x" }).icon, undefined);
+});

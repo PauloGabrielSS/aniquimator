@@ -112,7 +112,7 @@ const Groups = React.lazy(() => import("./routes/groups/Groups"));
 const GroupPage = React.lazy(() => import("./routes/groups/GroupPage"));
 const JournalEntryPage = React.lazy(() => import("./routes/groups/JournalEntryPage"));
 const JoinGroup = React.lazy(() => import("./routes/groups/JoinGroup"));
-const BattlePage = React.lazy(() => import("./routes/battle/BattlePage"));
+const BattlePage = React.lazy(() => import("./routes/battle/PlayerCombat"));
 const DesktopLogin = React.lazy(() => import("./routes/desktop/DesktopLogin"));
 const DownloadPage = React.lazy(() => import("./routes/desktop/Download"));
 const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));

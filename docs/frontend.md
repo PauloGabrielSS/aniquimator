@@ -37,7 +37,7 @@ O app usa `HashRouter` (endereços como `/#/groups`): recarregar qualquer págin
 | `/npc-compedium` | [`npc-compedium`](../src/routes/npc-compedium/npc-compedium.jsx) | NPCs publicados por todos |
 | `/combat-sim` | [`combatSimulatorEncounters`](../src/routes/combat/combatSimulatorEncounters.jsx) | Lista de encontros (até 50) |
 | `/combat-sim/:id` | [`combatSimulator`](../src/routes/combat/combatSimulator.jsx) | Simulador de combate |
-| `/battle/:groupId` | [`BattlePage`](../src/routes/battle/BattlePage.jsx) | Combate da mesa visto pelo jogador |
+| `/battle/:groupId/:encounterId?` | [`PlayerCombat`](../src/routes/battle/PlayerCombat.jsx) | Combate da mesa visto pelo jogador: o mesmo painel do mestre (topo, lateral, ordem do combate em grupos com cor e ícone, barra de baixo), montado do retrato do combate e sem funções de mestre. Lateral: Ações (pedidos com `MyActions` e golpes para aceitar com `Hit` de `BattleInbox`), Zonas, Relógios e Anotações (só no aparelho, `aniq.battleNotes.<chave>`). Tocar no próprio personagem abre a ficha ao lado (`PcDetail` com `self`); em outro personagem ou NPC, um resumo com o que a mesa vê (estado, condições, PV/PM/PI se o mestre mostra, `KnownProfile` do Estudo). Segue as Configurações do painel do aparelho (efeito de turno, status, barra de saúde, lateral ao passar o mouse) |
 | `/groups` | [`Groups.tsx`](../src/routes/groups/Groups.tsx) | Seus grupos, criar e entrar por código |
 | `/groups/:groupId` | [`GroupPage.tsx`](../src/routes/groups/GroupPage.tsx) | Página do grupo: membros, personagens, efeitos, chat, links úteis ([`GroupLinks.tsx`](../src/routes/groups/GroupLinks.tsx)), funções, Discord |
 | `/join/:code` | [`JoinGroup.tsx`](../src/routes/groups/JoinGroup.tsx) | Entrar por link de convite |

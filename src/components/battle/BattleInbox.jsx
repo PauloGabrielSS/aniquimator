@@ -20,7 +20,7 @@ const POOL = { damage: "hp", heal: "hp", mploss: "mp", mpgain: "mp" };
 const UNIT = { hp: "PV", mp: "PM" };
 
 /** Um golpe, cura ou condição que o mestre mandou: o dono aceita e a ficha muda. */
-function Hit({ hit, groupId, queue }) {
+export function Hit({ hit, groupId, queue }) {
   const ref = doc(firestore, "player-personal", hit.charId);
   const [pc] = useDocumentData(ref, { idField: "id" });
   const [amount, setAmount] = useState(String(hit.amount));

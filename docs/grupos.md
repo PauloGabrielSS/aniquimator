@@ -255,7 +255,7 @@ O mestre abre um encontro do simulador para os jogadores de um grupo acompanhare
 sequenceDiagram
   participant M as Mestre (combatSimulator)
   participant API
-  participant J as Jogador (BattlePage / BattleInbox)
+  participant J as Jogador (PlayerCombat / BattleInbox)
 
   M->>API: PUT /battle { encounterId, battle, open: true }
   Note over M,API: battleSnapshot: só NPCs visíveis, relógios públicos,<br/>PV só com showHp, sem PM/notas/Pontos Ultima
@@ -273,6 +273,7 @@ sequenceDiagram
 ```
 
 - **O que os jogadores veem** é montado no aparelho do mestre por `battleSnapshot` ([`src/libs/liveBattle.js`](../src/libs/liveBattle.js)) e conferido campo a campo pela API (`cleanBattle` em [`server/src/battles.js`](../server/src/battles.js)). NPC escondido não sai do aparelho do mestre. O estado de saúde aparece como Ileso, Ferido, Em crise ou Caído. PV exatos só com `showHp`.
+- **Cor e ícone:** `battleSnapshot` manda `styles` (cor e ícone dos dois grupos) e `icon` (o ícone do combate, quando não é imagem); `cleanBattle` só aceita nomes curtos de letras.
 - **Vários combates por grupo**, até 6 (`MAX_OPEN`). Cada encontro aberto é um combate, guardado por `encounterId` (`groups.battle` vira `{ [encounterId]: combate }`; o formato antigo, um combate só, ainda é lido). Abrir outro não fecha o primeiro. Um `PUT` sem `open` de um combate que não está aberto é recusado (409). As rotas `/battle`, `/battle/actions` e `/battle/hits` levam `?encounter=<id>`; sem ele vale o mexido por último (TV e telas antigas). `GET /battles` lista os abertos para a aba **Combates**. O combate guarda quem abriu (`by`): só essa pessoa conduz (`own`); o id do encontro sai para todos porque endereça o combate, mas o encontro continua só do mestre. No site, cada combate é a chave `"<mesa>~<encontro>"` (`battleKey` em `local-db/battles.js`), e a tela do jogador fica em `/battle/<mesa>/<encontro>`.
 - **Ações dos jogadores** (`attack`, `spell`, `note`, `turn`): até 8 pendentes por pessoa. Um `ref` igual substitui o pedido anterior que ainda espera (re-rolagem). O jogador só fica sabendo se acertou: o dano final revelaria as afinidades do NPC.
 - **Golpes do mestre** (`damage`, `heal`, `mploss`, `mpgain`, mais condições): cada dono aceita ou recusa no próprio aparelho. Ao aceitar, a ficha muda ali ([`BattleInbox.jsx`](../src/components/battle/BattleInbox.jsx)).
@@ -284,7 +285,7 @@ sequenceDiagram
 - **Persistência:** o combate fica em memória e em `groups.battle`, para sobreviver a um reinício da API. Fica guardado o histórico das 60 ações e 60 golpes mais recentes, sem nunca descartar pendentes. Some sozinho depois de 12 h sem uso.
 - **Aviso em qualquer tela:** os combates abertos chegam na resposta de `/api/presence`, e [`LiveBattleNotice.jsx`](../src/components/shell/LiveBattleNotice.jsx) avisa o jogador. Com `chars`, o [`CharacterCard`](../src/components/shell/CharacterCard.tsx) mostra as espadas no retrato de quem está na luta, em Personagens e no grupo.
 
-Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/BattlePage.jsx`](../src/routes/battle/BattlePage.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
+Arquivos do lado do mestre: [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx), [`LiveBattleDialog.jsx`](../src/components/combatSim/LiveBattleDialog.jsx), [`ActionInbox.jsx`](../src/components/combatSim/ActionInbox.jsx), [`HitPlayersDialog.jsx`](../src/components/combatSim/HitPlayersDialog.jsx). Do lado do jogador: [`routes/battle/PlayerCombat.jsx`](../src/routes/battle/PlayerCombat.jsx), [`components/battle/`](../src/components/battle). Chamadas à API: [`local-db/battles.js`](../src/local-db/battles.js).
 
 
 ### Painel da rodada

@@ -1,0 +1,395 @@
+// Tela de combate do jogador: o mesmo painel do mestre (topo, lateral, ordem do combate em
+// grupos, barra de baixo), montado só com o que o combate aberto manda para a mesa, e sem as
+// funções de mestre. O jogador pede ações, aceita golpes, abre a própria ficha ao lado e vê
+// o resumo dos outros.
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Boxes, Clock, Droplet, FileText, Heart, HeartCrack, NotebookPen, PawPrint, Skull, Swords, Users, WifiOff, X } from "lucide-react";
+import Layout from "@/components/Layout";
+import { EmptyState } from "@/components/shell/PageHeader";
+import PageSkeleton from "@/components/shell/PageSkeleton";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { useMedia } from "@/hooks/useMedia";
+import { useCombatView } from "@/lib/combatView";
+import { battleKey, useBattle } from "@local-db/battles";
+import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
+import BattleHeader from "@/components/combatSim/BattleHeader";
+import CombatDock, { useCombatDock } from "@/components/combatSim/CombatDock";
+import CombatPanel from "@/components/combatSim/CombatPanel";
+import ActionTypes from "@/components/combatSim/ActionTypes";
+import CondTags from "@/components/combatSim/CondTags";
+import MiniBar from "@/components/combatSim/order/MiniBar";
+import ZonesBoard, { zoneTokens } from "@/components/combatSim/ZonesBoard";
+import PcDetail from "@/components/combatSim/PcDetail";
+import { groupStyle } from "@/components/combatSim/groupStyle";
+import { TurnFx } from "@/components/battle/CardFx";
+import { MomentBanner } from "@/components/battle/HitFx";
+import KnownProfile from "@/components/battle/KnownProfile";
+import SuperiorityBar from "@/components/battle/SuperiorityBar";
+import MyActions from "@/components/battle/MyActions";
+import { Hit } from "@/components/battle/BattleInbox";
+import { roundState, since, useNow } from "@/components/battle/RoundPanel";
+import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
+import { showPortrait } from "@/components/table/PortraitCard";
+import { HEALTH, healthOf } from "@/libs/liveBattle";
+
+const RANK = { now: 0, wait: 1, done: 2, skip: 2, down: 3 };
+const STATE_TONE = { ok: "text-emerald-700 dark:text-emerald-300", hurt: "text-amber-700 dark:text-amber-300", crisis: "text-rose-700 dark:text-rose-300", down: "text-muted-foreground" };
+const ROUGH = { ok: 100, hurt: 75, crisis: 40, down: 0 };
+
+/** Anotações do jogador para este combate: só neste aparelho. */
+function useNotes(key) {
+  const k = `aniq.battleNotes.${key}`;
+  const [text, setText] = useState(() => {
+    try {
+      return localStorage.getItem(k) || "";
+    } catch {
+      return "";
+    }
+  });
+  const save = (v) => {
+    setText(v);
+    try {
+      if (v) localStorage.setItem(k, v);
+      else localStorage.removeItem(k);
+    } catch {
+      /* fica só nesta tela */
+    }
+  };
+  return [text, save];
+}
+
+function Face({ img, name, down, onClick, label }) {
+  const Tag = img && onClick ? "button" : "span";
+  return (
+    <Tag {...(Tag === "button" && { type: "button", onClick, "aria-label": label, title: "Ver o retrato" })} className={cn("relative block size-12 shrink-0 overflow-hidden rounded-lg bg-muted", Tag === "button" && "cursor-zoom-in outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
+      {img ? <span className={cn("absolute inset-0 bg-cover bg-center", down && "grayscale")} style={{ backgroundImage: `url("${img}")` }} /> : <span className="grid size-full place-items-center text-sm font-bold text-muted-foreground">{(name || "?").slice(0, 2).toUpperCase()}</span>}
+      {down && <span className="absolute inset-0 grid place-items-center bg-black/45 text-white"><Skull className="size-4" /></span>}
+    </Tag>
+  );
+}
+
+/** Marcas dos turnos: cheias as já usadas. */
+function Dots({ turns, used }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1" aria-label={`${used} de ${turns} turnos`}>
+      {Array.from({ length: turns }, (_, i) => (
+        <span key={i} className={cn("grid size-6 place-items-center rounded-full border text-[0.625rem] font-semibold tabular-nums", i < used ? "border-transparent bg-muted text-muted-foreground" : "border-primary/50 text-primary")}>{i + 1}</span>
+      ))}
+    </span>
+  );
+}
+
+/** Um cartão da ordem do combate, no formato do mestre. */
+function Row({ w, data, chars, view, onOpen, pcName }) {
+  const isPc = !!w.ref.pc;
+  const down = w.status === "down";
+  const now = w.status === "now";
+  const v = isPc ? data.state?.v : null;
+  const state = isPc ? (v?.hp ? healthOf(v.hp[0], v.hp[1]) : null) : data.state;
+  const conds = isPc ? data.state?.c || [] : data.conds || [];
+  const ring = now && !["none", "bar", "tint"].includes(view.turnFx);
+  const img = w.img;
+  return (
+    <li className="list-none">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
+        className={cn(
+          "relative isolate flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-2.5 outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
+          w.mine && "border-primary/50",
+          state === "crisis" && !down && "border-rose-500/50",
+          ring && "ring-2 ring-emerald-500/50",
+          (down || w.status === "done" || w.status === "skip") && !now && "opacity-75"
+        )}
+      >
+        {now && <TurnFx mode={view.turnFx} />}
+        <span onClick={(e) => e.stopPropagation()}>
+          <Face img={img} name={w.name} down={down} label={`Ver o retrato de ${w.name}`} onClick={() => showPortrait({ name: isPc ? w.name : data.name, img, sub: isPc ? "" : data.note || "" })} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="m-0 flex min-w-0 items-center gap-1.5 text-sm font-semibold leading-tight">
+            <span className="min-w-[4rem] truncate" title={w.name}>{isPc ? w.name : data.name}</span>
+            {!isPc && data.note && view.nickname !== false && <span className="min-w-0 max-w-[9rem] shrink truncate font-normal text-primary">{data.note}</span>}
+            {view.tags !== false && (
+              <span className={cn("shrink-0 rounded border px-1 text-[0.625rem] font-semibold", isPc ? "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>{w.mine ? "Seu" : isPc ? "Jogador" : "NPC"}</span>
+            )}
+            {state === "crisis" && !down && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          </p>
+          {isPc && v ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {v.hp && <MiniBar icon={Heart} value={v.hp[0]} max={v.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" className="min-w-28 flex-1" />}
+              {v.mp && <MiniBar icon={Droplet} value={v.mp[0]} max={v.mp[1]} color="var(--aq-mp, #0284c7)" label="PM" className="min-w-28 flex-1" />}
+              {v.ip && view.ip !== false && <MiniBar icon={Boxes} value={v.ip[0]} max={v.ip[1]} color="var(--aq-ip, #059669)" label="PI" className="min-w-28 flex-1" />}
+            </div>
+          ) : !isPc && data.hp ? (
+            <MiniBar icon={Heart} value={data.hp[0]} max={data.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" />
+          ) : state ? (
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className={cn("block h-full rounded-full", down ? "bg-muted-foreground/40" : "bg-[var(--aq-hp,#e11d48)]")} style={{ width: `${ROUGH[state] ?? 100}%` }} /></span>
+              <span className={cn("text-xs font-semibold", STATE_TONE[state])}>{HEALTH[state]}</span>
+            </div>
+          ) : null}
+          {(conds.length > 0 || (isPc && data.state?.p)) && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <CondTags list={conds} mode={view.statusMode} />
+              {isPc && data.state?.p && view.companion !== "separate" && (
+                <span className="inline-flex items-center gap-1 text-muted-foreground"><PawPrint className="size-3 text-emerald-600" /> {data.state.p.n}{data.state.p.hp && <span className="tabular-nums"> {data.state.p.hp[0]}/{data.state.p.hp[1]}</span>}</span>
+              )}
+            </div>
+          )}
+        </div>
+        {!down && <Dots turns={w.turns} used={w.used} />}
+      </div>
+    </li>
+  );
+}
+
+const Sep = ({ children }) => (
+  <li className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground" aria-hidden="true">
+    <span className="h-px flex-1 bg-border" /> {children} <span className="h-px flex-1 bg-border" />
+  </li>
+);
+
+/** Um grupo do combate: título com cor e ícone, turnos e os cartões em ordem. */
+function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen }) {
+  const st = groupStyle({ groupStyle: battle.styles }, g);
+  const Icon = st.Icon;
+  const used = list.reduce((s, w) => s + w.used, 0);
+  const total = list.reduce((s, w) => s + (w.status === "down" ? w.used : w.turns), 0);
+  const sorted = [...list].sort((a, b) => RANK[a.status] - RANK[b.status]);
+  const items = [];
+  let last = null;
+  sorted.forEach((w) => {
+    const band = RANK[w.status];
+    if (last !== null && band !== last && band >= 2) items.push(<Sep key={`sep${band}`}>{band === 2 ? "Já agiram" : "Caídos"}</Sep>);
+    last = band;
+    items.push(<Row key={w.key} w={w} data={data.get(w.key)} chars={chars} view={view} onOpen={() => onOpen(w.ref)} />);
+  });
+  return (
+    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2.5", st.soft)}>
+      <h3 className={cn("m-0 flex flex-wrap items-center gap-2 px-1 text-sm font-semibold", st.text)}>
+        <Icon className="size-4" /> {title}
+        {total > 0 && <span className="rounded-md bg-muted px-1.5 text-[0.6875rem] font-medium tabular-nums text-muted-foreground">Turnos {used}/{total}</span>}
+        {on && <span className="text-[0.6875rem] font-semibold">É a vez deles</span>}
+      </h3>
+      {items.length ? <ul className="m-0 flex flex-col gap-2 p-0">{items}</ul> : <p className="m-0 px-1 py-4 text-center text-xs text-muted-foreground">Ninguém à vista.</p>}
+    </section>
+  );
+}
+
+/** Painel ao lado: a própria ficha (editável) ou o resumo de outro personagem ou NPC. */
+function Peek({ peek, battle, chars, isMobile, onClose, onFull }) {
+  if (!peek) return null;
+  const member = peek.pc ? battle.party.find((m) => m.id === peek.pc) : null;
+  if (member?.mine) return <PcDetail id={peek.pc} isMobile={isMobile} width="24rem" self onClose={onClose} onOpenFull={() => onFull(peek.pc)} />;
+  const n = peek.npc ? battle.npcs.find((x) => x.key === peek.npc) : null;
+  const c = member ? chars.get(member.id) : null;
+  const name = n ? n.name : c?.name || "Personagem";
+  const img = n ? n.img : c?.info?.imgurl;
+  const v = member?.state?.v;
+  const state = n ? n.state : v?.hp ? healthOf(v.hp[0], v.hp[1]) : null;
+  const body = (
+    <>
+      <div className="flex items-center gap-2">
+        <p className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{name}{n?.note && <span className="ml-1 font-normal text-primary">{n.note}</span>}</p>
+        <Button size="icon" variant="ghost" onClick={onClose} aria-label="Fechar"><X /></Button>
+      </div>
+      <div className="aq-scroll-fade -mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-2">
+        {img && <button type="button" onClick={() => showPortrait({ name, img, sub: n?.note || "" })} className="relative aspect-[5/6] w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Ver o retrato de ${name}`}><span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${img}")` }} /></button>}
+        {state && <p className={cn("m-0 text-sm font-semibold", STATE_TONE[state])}>{HEALTH[state]}{n?.hp && <span className="ml-2 font-normal tabular-nums text-foreground">{n.hp[0]}/{n.hp[1]} PV</span>}</p>}
+        {v && (
+          <div className="flex flex-col gap-1.5">
+            {v.hp && <MiniBar icon={Heart} value={v.hp[0]} max={v.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" />}
+            {v.mp && <MiniBar icon={Droplet} value={v.mp[0]} max={v.mp[1]} color="var(--aq-mp, #0284c7)" label="PM" />}
+            {v.ip && <MiniBar icon={Boxes} value={v.ip[0]} max={v.ip[1]} color="var(--aq-ip, #059669)" label="PI" />}
+          </div>
+        )}
+        <CondTags list={n ? n.conds || [] : member?.state?.c || []} mode="full" />
+        {n && (n.known ? <KnownProfile p={n.known} /> : <p className="m-0 rounded-xl border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">A mesa ainda não estudou este adversário. Um teste de Estudo revela patente, PV e o que mais o resultado alcançar.</p>)}
+        {member && !v && <p className="m-0 text-xs text-muted-foreground">O mestre não mostra PV, PM e PI dos outros nesta mesa.</p>}
+      </div>
+    </>
+  );
+  if (isMobile)
+    return (
+      <Dialog open onOpenChange={(x) => !x && onClose()}>
+        <DialogContent className="tw flex max-h-[85vh] flex-col gap-3 p-3">
+          <DialogTitle className="sr-only">{name}</DialogTitle>
+          <DialogDescription className="sr-only">Resumo do personagem</DialogDescription>
+          {body}
+        </DialogContent>
+      </Dialog>
+    );
+  return <aside aria-label={name} className="tw flex h-full w-80 min-w-[280px] shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground">{body}</aside>;
+}
+
+export default function PlayerCombat() {
+  const { groupId, encounterId } = useParams();
+  const bref = battleKey(groupId, encounterId);
+  const navigate = useNavigate();
+  const isMobile = useMedia("(max-width: 899.95px)");
+  const view = useCombatView();
+  const now = useNow(30000);
+  const { group, loaded: groupLoaded } = useGroup(groupId);
+  const { battle, loaded, offline } = useBattle(bref);
+  const [dock, toggleDock] = useCombatDock();
+  const [peek, setPeek] = useState(null);
+  const [notes, setNotes] = useNotes(bref);
+  const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
+  // Ao entrar no combate, a lateral abre nas ações (uma vez), se nada estiver aberto.
+  useEffect(() => {
+    if (battle && !dock) toggleDock("acoes", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!battle]);
+  const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
+
+  if (!GROUPS_AVAILABLE || (groupLoaded && !group))
+    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está nesta mesa" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
+  if (!loaded) return <Layout fullWidth><PageSkeleton kind="battle" /></Layout>;
+  if (!battle)
+    return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Este combate não está aberto" description="O mestre pode ter encerrado. Os combates abertos da mesa ficam na aba Combates." action={back} /></div></Layout>;
+
+  const { allies, enemies } = roundState(battle, chars);
+  const data = new Map([...battle.party.map((m) => [`pc:${m.id}`, m]), ...battle.npcs.map((n) => [n.key, n])]);
+  const mine = battle.party.filter((m) => m.mine && chars.has(m.id));
+  const hits = (battle.hits || []).filter((h) => h.status === "pending");
+  const t = battle.turn;
+  const myTurn = !!t?.pc && battle.party.find((m) => m.id === t.pc)?.mine;
+  const all = [...allies, ...enemies];
+  const current = all.find((w) => w.status === "now");
+  const left = all.filter((w) => w.status === "wait").length;
+  const names = { pc: battle.groups?.pc || "Jogadores", npc: battle.groups?.npc || "Adversários" };
+  const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
+
+  const tabs = [
+    {
+      id: "acoes",
+      label: "Ações",
+      title: "Minhas ações e golpes",
+      icon: Swords,
+      count: hits.length || null,
+      ping: hits.length > 0 || myTurn,
+      pingLabel: hits.length ? `Ações: ${hits.length} para aceitar` : "Ações: é a sua vez",
+      divider: true,
+      body: (
+        <div className="flex flex-col gap-3">
+          {hits.map((h) => <Hit key={h.id} hit={h} groupId={bref} queue={1} />)}
+          {mine.length ? mine.map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} battleRef={bref} leaderName={chars.get(battle.init?.leader)?.name} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum personagem seu está neste combate. Você pode acompanhar daqui.</p>}
+        </div>
+      ),
+      width: "24rem",
+    },
+    {
+      id: "zones",
+      label: "Zonas",
+      icon: Users,
+      count: battle.zones?.length || null,
+      body: battle.zones?.length ? <ZonesBoard zones={battle.zones} tokens={zoneTokens(battle, chars)} /> : <p className="m-0 text-sm text-muted-foreground">O mestre não marcou zonas neste combate.</p>,
+    },
+    {
+      id: "clocks",
+      label: "Relógios",
+      icon: Clock,
+      count: battle.clocks.length || null,
+      body: battle.clocks.length ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {battle.clocks.map((c, i) => <li key={i}><ProgressClock clock={{ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, j) => j < c.filled) }} /></li>)}
+        </ul>
+      ) : <p className="m-0 text-sm text-muted-foreground">Nenhum relógio à vista.</p>,
+    },
+    {
+      id: "notes",
+      label: "Anotações",
+      icon: NotebookPen,
+      body: (
+        <label className="flex h-full flex-col gap-1.5 text-xs text-muted-foreground">
+          Só você vê, neste aparelho.
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Fraquezas que percebeu, planos para o próximo turno…" className="min-h-48 flex-1 resize-none rounded-xl border bg-background p-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        </label>
+      ),
+    },
+  ];
+
+  return (
+    <Layout fullWidth>
+      <MomentBanner round={battle.round} mine={myTurn} init={!!battle.init} />
+      <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && "pb-20")}>
+        <BattleHeader
+          encounterName={battle.title}
+          isEditing={false}
+          round={battle.round}
+          handleIncreaseRound={() => {}}
+          handleDecreaseRound={() => {}}
+          isMobile={isMobile}
+          isDifferentUser
+          clocks={battle.clocks.map((c) => ({ name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
+          onClocks={() => toggleDock("clocks", true)}
+          look={{ icon: battle.icon }}
+          status={
+            offline ? (
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><WifiOff className="size-3.5" /> Sem conexão, tentando de novo</span>
+            ) : (
+              <span className="inline-flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full bg-emerald-500" /> Ao vivo{group && <span className="truncate">· {group.name}</span>}</span>
+            )
+          }
+          actions={<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button>}
+        />
+        <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
+          <CombatDock tabs={tabs} open={dock} onToggle={toggleDock} isMobile={isMobile} bottomGap={64} autoHide={view.dockMode === "hover"} />
+          <div className="flex min-w-0 flex-1 gap-2">
+            <CombatPanel
+              id="order"
+              icon={Swords}
+              title="Ordem do combate"
+              count={all.length}
+              collapsible={false}
+              className="min-w-0 flex-1"
+              actions={
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  {view.roundTime !== false && battle.roundAt && <span>rodada {since(battle.roundAt, now)}</span>}
+                  {view.fightTime !== false && battle.openedAt && <span>combate {since(battle.openedAt, now)}</span>}
+                  {view.left !== false && left > 0 && <span>faltam {left} agir</span>}
+                  {view.actionTypes !== false && <ActionTypes isMobile={isMobile} />}
+                </span>
+              }
+              bodyClassName="flex flex-col gap-3 p-3"
+            >
+              {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
+              {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
+              {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
+              <div className="grid gap-3 lg:grid-cols-2">
+                <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} />
+                <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} />
+              </div>
+            </CombatPanel>
+            {!isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })} />}
+          </div>
+        </div>
+        {isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: `/battle/${groupId}/${encounterId || ""}` } })} />}
+      </div>
+
+      {/* Barra de baixo: de quem é a vez. As ações ficam na lateral. */}
+      <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
+        <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
+          {current ? (
+            <button type="button" onClick={() => setPeek(current.ref)} className="flex min-w-0 max-w-72 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="relative block size-8 shrink-0 overflow-hidden rounded-full bg-muted ring-2 ring-emerald-500/60">{current.img && <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${current.img}")` }} />}</span>
+              <span className="min-w-0 truncate">{myTurn ? <b className="text-emerald-700 dark:text-emerald-300">Sua vez!</b> : <>Vez de <b>{current.name}</b></>}</span>
+            </button>
+          ) : (
+            <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
+          )}
+          <Button size="sm" variant={myTurn || hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}>
+            <Swords /> {hits.length ? `Aceitar (${hits.length})` : "Minhas ações"}
+          </Button>
+          {mine.length > 0 && <Button size="icon-sm" variant="ghost" aria-label="Abrir a minha ficha ao lado" title="Minha ficha" onClick={() => setPeek({ pc: mine[0].id })}><FileText /></Button>}
+        </div>
+      </div>
+    </Layout>
+  );
+}

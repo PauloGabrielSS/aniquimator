@@ -39,6 +39,7 @@ export default function BattleHeader({
   onClocks,
   look,
   onLook,
+  status = null,
   actions = null,
 }) {
   const saved = lastAutoSaved;
@@ -77,7 +78,9 @@ export default function BattleHeader({
           </button>
         )}
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
-          {isDirty ? (
+          {status ? (
+            status
+          ) : isDirty ? (
             <span className="text-amber-700 dark:text-amber-400">Alterações não salvas</span>
           ) : saved ? (
             <>
@@ -122,9 +125,11 @@ export default function BattleHeader({
 
       {/* Rodada */}
       <div className="mr-auto flex items-center rounded-xl border bg-background sm:mr-0">
-        <Button variant="ghost" size="icon-sm" onClick={handleDecreaseRound} disabled={round <= 1 || isDifferentUser} aria-label="Rodada anterior">
-          <ChevronLeft />
-        </Button>
+        {!isDifferentUser && (
+          <Button variant="ghost" size="icon-sm" onClick={handleDecreaseRound} disabled={round <= 1} aria-label="Rodada anterior">
+            <ChevronLeft />
+          </Button>
+        )}
         <div className="min-w-24 px-1 text-center">
           <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">Rodada</p>
           <AnimatePresence mode="popLayout" initial={false}>
@@ -139,9 +144,11 @@ export default function BattleHeader({
             </motion.p>
           </AnimatePresence>
         </div>
-        <Button variant="ghost" size="icon-sm" onClick={handleIncreaseRound} disabled={isDifferentUser} aria-label="Próxima rodada">
+        {!isDifferentUser && (
+          <Button variant="ghost" size="icon-sm" onClick={handleIncreaseRound} disabled={isDifferentUser} aria-label="Próxima rodada">
           <ChevronRight />
         </Button>
+        )}
       </div>
 
       {actions}

@@ -7,6 +7,7 @@ const STATES = ["ok", "hurt", "crisis", "down"];
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
 const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
+const word = (v) => (/^[a-z]{1,16}$/.test(String(v || "")) ? String(v) : undefined);
 const list = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
 
 const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
@@ -48,6 +49,9 @@ export function cleanBattle(b = {}) {
     title: str(b.title, 80) || "Combate",
     // Nomes dos dois grupos do combate (vazio = o padrão de cada um).
     groups: b.groups && typeof b.groups === "object" ? { pc: str(b.groups.pc, 30), npc: str(b.groups.npc, 30) } : undefined,
+    // Cor e ícone de cada grupo e o ícone do combate: só nomes curtos de letras (a lista fica no site).
+    styles: b.styles && typeof b.styles === "object" ? Object.fromEntries(["pc", "npc"].map((g) => [g, { color: word(b.styles[g]?.color), icon: word(b.styles[g]?.icon) }])) : undefined,
+    icon: word(b.icon),
     round: int(b.round, 1, 999),
     npcs: list(b.npcs, 30).map((n) => ({
       key: str(n.key, 160),

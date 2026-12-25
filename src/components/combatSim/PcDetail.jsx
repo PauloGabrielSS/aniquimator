@@ -222,7 +222,7 @@ function PcCard({ player, edit, setPlayer }) {
  * (clicando no personagem na ordem do combate). Abre só para ler; "Editar" deixa
  * mudar PV, PM, PI e condições, gravando na ficha do jogador.
  */
-export default function PcDetail({ id, isMobile, width, onClose, onOpenFull }) {
+export default function PcDetail({ id, isMobile, width, onClose, onOpenFull, self = false }) {
   const ref = doc(firestore, "player-personal", id);
   const [pc, loading] = useDocumentData(ref, { idField: "id" });
   const [draft, setDraft] = useState(null);
@@ -236,15 +236,15 @@ export default function PcDetail({ id, isMobile, width, onClose, onOpenFull }) {
       <div className="flex items-center gap-2">
         <p className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{name}</p>
         {player && (
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium" title="Mudar PV, PM, PI e condições na ficha do jogador">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium" title={self ? "Mudar PV, PM, PI e condições da sua ficha" : "Mudar PV, PM, PI e condições na ficha do jogador"}>
             <Pencil className="size-3.5" /> Editar
-            <Switch checked={edit} onCheckedChange={setEdit} aria-label="Editar como mestre" />
+            <Switch checked={edit} onCheckedChange={setEdit} aria-label={self ? "Editar a ficha" : "Editar como mestre"} />
           </label>
         )}
         <Button size="icon" variant="ghost" onClick={onOpenFull} aria-label="Abrir a ficha completa" title="Ficha completa"><ExternalLink /></Button>
         <Button size="icon" variant="ghost" onClick={onClose} aria-label="Fechar a ficha"><X /></Button>
       </div>
-      {edit && <p className="m-0 -mt-1 text-xs text-muted-foreground">Toque em PV, PM ou PI para mudar, e nas condições para ligar ou desligar. Vai para a ficha do jogador.</p>}
+      {edit && <p className="m-0 -mt-1 text-xs text-muted-foreground">Toque em PV, PM ou PI para mudar, e nas condições para ligar ou desligar. {self ? "Vai direto para a sua ficha." : "Vai para a ficha do jogador."}</p>}
       <div className="aq-scroll-fade -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
         {player ? (
           <PcCard player={player} edit={edit} setPlayer={setDraft} />

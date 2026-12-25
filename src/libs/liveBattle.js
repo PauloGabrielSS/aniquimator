@@ -60,6 +60,9 @@ export function battleSnapshot(enc, npcs, live, side) {
     title: live.title || "Combate",
     // Nomes dos dois grupos, só quando o mestre mudou (os jogadores veem "Aliados" e "Adversários" por padrão).
     groups: enc.groups?.pc || enc.groups?.npc ? { pc: enc.groups.pc || "", npc: enc.groups.npc || "" } : undefined,
+    // Cor e ícone dos dois grupos e o ícone do combate (a imagem de perfil e o fundo ficam com o mestre).
+    styles: enc.groupStyle?.pc || enc.groupStyle?.npc ? { pc: enc.groupStyle.pc || {}, npc: enc.groupStyle.npc || {} } : undefined,
+    icon: !enc.look?.img && enc.look?.icon ? enc.look.icon : undefined,
     round: enc.round || 1,
     showHp: !!live.showHp,
     npcs: npcs
