@@ -164,11 +164,20 @@
  * `scale` é separado de `transform`: não briga com posições e animações. */
 @layer base {
   :is(button, [role="button"], [role="tab"], summary, a[data-press]) {
-    transition: scale 100ms ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+    transition: scale 120ms var(--aq-ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
   }
   html:not([data-motion="off"]) :is(button, [role="button"], [role="tab"], summary, a[data-press]):not(:disabled, [aria-disabled="true"], [data-no-press]):active {
     scale: 0.97;
   }
+}
+
+/* `transition-colors` (utilitário) apaga a transição de cima: sem isto, o afundar do toque
+ * acontece de estalo. Fora das camadas para valer sobre o utilitário; cores com `ease`,
+ * o toque com a curva forte (padrão das animações: 100–160 ms, ease-out). */
+:is(button, [role="button"], [role="tab"], summary, a[data-press]).transition-colors {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, scale;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms, 120ms;
+  transition-timing-function: ease, ease, ease, ease, ease, ease, ease, var(--aq-ease-out);
 }
 
 /* Toque: caixas de marcar dentro de um rótulo ganham 44 px de altura no dedo (o rótulo inteiro é o alvo). */

@@ -89,7 +89,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
       onClick={onPick && pc ? (e) => !e.target.closest("button, a, input, [role=menuitem], [role=dialog]") && onPick() : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
       className={cn(
-        "relative flex list-none items-stretch gap-2 rounded-xl border bg-card select-none p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        "relative flex list-none items-stretch gap-2 rounded-xl border bg-card select-none p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[var(--aq-ease-out)] [&:active:not(:has(button:active,[role=button]:active))]:scale-[0.99]",
         onPick && pc && "cursor-pointer hover:border-primary/40",
         crisis && "border-rose-500/50 bg-rose-500/5",
         down && "border-rose-500/40 opacity-60",

@@ -91,7 +91,7 @@ export default function NpcListItem({
       }}
       onClick={(e) => npc.id && handleListItemClick(e, npc.combatId)}
       className={cn(
-        "tw group relative isolate flex items-stretch gap-2 rounded-xl border bg-card select-none p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        "tw group relative isolate flex items-stretch gap-2 rounded-xl border bg-card select-none p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity,scale] duration-150 ease-[var(--aq-ease-out)] [&:active:not(:has(button:active,[role=button]:active))]:scale-[0.99]",
         npc.id ? "cursor-pointer hover:border-primary/40" : "opacity-60",
         selected && "border-primary ring-2 ring-primary/25",
         down && "aq-defeated bg-muted/50",

@@ -120,7 +120,7 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
     return (
       <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
         <div className="relative w-12 shrink-0" onMouseEnter={show} onMouseLeave={hideLater} onFocusCapture={(e) => e.target.matches?.(":focus-visible") && show()} onBlurCapture={hideLater}>
-          <nav ref={navRef} aria-label="Lateral do combate" className={cn("absolute left-0 top-0 z-40 flex h-full flex-col gap-1.5 overflow-hidden rounded-2xl border bg-card p-1 text-card-foreground transition-[width,box-shadow] duration-200 ease-out motion-reduce:transition-none", shown ? "w-56 shadow-xl" : "w-12")}>
+          <nav ref={navRef} aria-label="Lateral do combate" className={cn("absolute left-0 top-0 z-40 flex h-full flex-col gap-1.5 overflow-hidden rounded-2xl border bg-card p-1 text-card-foreground transition-[width,box-shadow] duration-200 ease-[var(--aq-ease-out)] motion-reduce:transition-none", shown ? "w-56 shadow-xl" : "w-12")}>
             <div role="tablist" aria-orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
               {list.map((t) => (
                 <React.Fragment key={t.id}>

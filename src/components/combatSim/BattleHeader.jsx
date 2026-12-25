@@ -46,7 +46,7 @@ export default function BattleHeader({
   return (
     <div className="tw flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-card-foreground shadow-sm">
       {onLook ? (
-        <button type="button" onClick={onLook} aria-label="Aparência do combate: ícone e plano de fundo" title="Aparência do combate" className="hidden size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary text-primary-foreground outline-none ring-offset-2 ring-offset-card transition-shadow hover:ring-2 hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring sm:grid">
+        <button type="button" onClick={onLook} aria-label="Aparência do combate: ícone e plano de fundo" title="Aparência do combate" className="hidden size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary text-primary-foreground outline-none ring-offset-2 ring-offset-card transition-[box-shadow,scale] duration-150 ease-[var(--aq-ease-out)] hover:ring-2 hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring sm:grid">
           <CombatIcon look={look} />
         </button>
       ) : (

@@ -206,8 +206,8 @@ const CombatSimEncounters = ({ user }) => {
         </LiquidButton>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" title={`${encounters.length}/${MAX_ENCOUNTERS}`}>
           <div
-            className={cn("h-full rounded-full transition-all", full ? "bg-rose-500" : encounters.length > MAX_ENCOUNTERS * 0.8 ? "bg-amber-500" : "bg-primary")}
-            style={{ width: `${(encounters.length / MAX_ENCOUNTERS) * 100}%` }}
+            className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[var(--aq-ease-out)]", full ? "bg-rose-500" : encounters.length > MAX_ENCOUNTERS * 0.8 ? "bg-amber-500" : "bg-primary")}
+            style={{ transform: `scaleX(${Math.min(1, encounters.length / MAX_ENCOUNTERS)})` }}
           />
         </div>
       </form>
