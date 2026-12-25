@@ -735,6 +735,7 @@ function CombatSim({ id, user, onDirty }) {
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
+  const view = useCombatView();
   const [arranging, setArranging] = useState(false);
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
@@ -832,7 +833,7 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
-              {live && (
+              {live && view.tableTv && (
                 <Button variant="outline" size="icon" onClick={() => openTableTv(live.groupId)} aria-label="Tela da mesa" title="Tela da mesa: o combate como os jogadores veem, para um segundo monitor ou a TV">
                   <Tv />
                 </Button>

@@ -20,12 +20,12 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
         {alive.length + (pcs?.length || 0)}
         {down ? ` · ${down} caído${down > 1 ? "s" : ""}` : ""}
       </span>
-      {alive.length > 0 && (
+      {alive.length > 0 && view.initiative && (
         <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold" title="Maior iniciativa entre os NPCs">
           <Zap className="size-3 text-amber-500" /> Iniciativa {highestInit}
         </span>
       )}
-      {alive.length > 0 && <DifficultyMeter npcs={alive} pcs={pcs} />}
+      {alive.length > 0 && view.difficulty && <DifficultyMeter npcs={alive} pcs={pcs} />}
       {info}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {/* Anotações e relógios ficam na lateral e na barra de baixo. */}

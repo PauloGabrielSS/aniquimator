@@ -11,11 +11,19 @@ export const VIEW_OPTIONS = [
   ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou."],
   ["left", "Faltam para agir", "Quantos ainda podem agir na rodada."],
   ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno."],
+  ["initiative", "Iniciativa", "A maior Iniciativa dos NPCs, no topo da ordem."],
+  ["difficulty", "Dificuldade do encontro", "O medidor de dificuldade, no topo da ordem."],
+  ["tableTv", "Botão da Tela da mesa", "O botão da TV no topo, com o combate aberto para a mesa."],
   ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores."],
   ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】."],
   ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome."],
   ["level", "Nível do personagem", "O \"Nv\" embaixo do nome."],
   ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome."],
+];
+export const HEALTH_MODES = [
+  ["full", "Completa", "PV, PM e PI com a barra até onde couber."],
+  ["short", "Reduzida", "Barras curtas, que encolhem mais se o bloco for estreito."],
+  ["numbers", "Só números", "Sem barras."],
 ];
 export const STATUS_MODES = [
   ["full", "Ícone com nome", "O ícone e o nome de cada condição."],
@@ -29,7 +37,7 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full" };
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full" };
 let cached = null;
 const read = () => {
   if (cached) return cached;
