@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
 import { useCombatView } from "@/lib/combatView";
 import { battleKey, sendAction, useBattle } from "@local-db/battles";
+import { openCharTab } from "@/libs/charTabs";
 import { GROUPS_AVAILABLE, removeGroupEffect, useGroup } from "@local-db/groups";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "@/firebase";
@@ -111,14 +112,16 @@ function Row({ w, data, chars, view, onOpen, pcName }) {
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
         className={cn(
           "relative isolate flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-2.5 outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
-          w.mine && "border-primary/50",
+          // O seu personagem: faixa na cor do tema à esquerda, fundo levemente tingido e o retrato com anel.
+          w.mine && "overflow-hidden border-primary/60 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--primary)_9%,var(--card)),var(--card)_55%)]",
           state === "crisis" && !down && "border-rose-500/50",
           ring && "ring-2 ring-emerald-500/50",
           (down || w.status === "done" || w.status === "skip") && !now && "opacity-75"
         )}
       >
         {now && <TurnFx mode={view.turnFx} />}
-        <span onClick={(e) => e.stopPropagation()}>
+        {w.mine && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />}
+        <span onClick={(e) => e.stopPropagation()} className={cn("block shrink-0", w.mine && "rounded-lg ring-2 ring-primary/70 ring-offset-2 ring-offset-card")}>
           <Face img={img} name={w.name} down={down} label={`Ver o retrato de ${w.name}`} onClick={() => showPortrait({ name: isPc ? w.name : data.name, img, sub: isPc ? "" : data.note || "" })} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -126,7 +129,7 @@ function Row({ w, data, chars, view, onOpen, pcName }) {
             <span className="min-w-[4rem] truncate" title={w.name}>{isPc ? w.name : data.name}</span>
             {!isPc && data.note && view.nickname !== false && <span className="min-w-0 max-w-[9rem] shrink truncate font-normal text-primary">{data.note}</span>}
             {view.tags !== false && (
-              <span className={cn("shrink-0 rounded border px-1 text-[0.625rem] font-semibold", isPc ? "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>{w.mine ? "Seu" : isPc ? "Jogador" : "NPC"}</span>
+              <span className={cn("shrink-0 rounded border px-1 text-[0.625rem] font-semibold", w.mine ? "border-primary bg-primary text-primary-foreground" : isPc ? "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>{w.mine ? "Você" : isPc ? "Jogador" : "NPC"}</span>
             )}
             {state === "crisis" && !down && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           </p>
@@ -418,6 +421,10 @@ export default function PlayerCombat() {
   const [joining, setJoining] = useState(false);
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
   // Ao entrar no combate, a lateral abre nas ações (uma vez), se nada estiver aberto.
+  // Como o combate do mestre, a tela do jogador vira uma aba na barra do topo.
+  useEffect(() => {
+    if (battle?.title) openCharTab({ type: "battle", id: bref, name: battle.title });
+  }, [bref, battle?.title]);
   useEffect(() => {
     if (battle && !dock) toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps

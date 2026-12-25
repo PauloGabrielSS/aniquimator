@@ -21,12 +21,13 @@ const KIND = {
   npc: { icon: Ghost, label: "NPCs", one: "NPC", collection: "npc-personal", cls: "bg-violet-600 text-white" },
   combat: { icon: Swords, label: "Combates", one: "combate", collection: "encounters", cls: "bg-rose-600 text-white" },
   group: { icon: UsersRound, label: "Mesas", one: "mesa", cls: "bg-emerald-600 text-white" },
+  battle: { icon: Swords, label: "Combates da mesa", one: "combate da mesa", cls: "bg-rose-600 text-white" },
 };
 
 function Avatar({ type = "pc", img, name, className }) {
   const [bad, setBad] = useState(false);
   const K = KIND[type] || KIND.pc;
-  if (type === "combat")
+  if (type === "combat" || type === "battle")
     return (
       <span className={cn("grid shrink-0 place-items-center rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-400", className)}>
         <Swords className="size-3.5" />
@@ -50,7 +51,8 @@ function Avatar({ type = "pc", img, name, className }) {
   );
 }
 
-const TYPES = Object.entries(KIND).filter(([id]) => id !== "group" || GROUPS_AVAILABLE);
+// Combates da mesa abrem pela aba Combates da mesa, não pela lista de "abrir".
+const TYPES = Object.entries(KIND).filter(([id]) => id !== "battle" && (id !== "group" || GROUPS_AVAILABLE));
 
 /** Listas para abrir em uma nova aba (só carregam quando abertas). */
 function OpenList(props) {

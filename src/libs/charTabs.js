@@ -11,6 +11,8 @@ export const TAB_TYPES = {
   pc: { label: "Personagem", path: (id) => `/pc-gallery/${id}` },
   npc: { label: "NPC", path: (id) => `/npc-gallery/${id}` },
   combat: { label: "Combate", path: (id) => `/combat-sim/${id}` },
+  // Combate da mesa visto pelo jogador: id "<mesa>~<encontro>".
+  battle: { label: "Combate", path: (id) => { const [g, e] = String(id).split("~"); return `/battle/${encodeURIComponent(g)}${e ? `/${encodeURIComponent(e)}` : ""}`; } },
   // O grupo volta na aba em que estava (a seção é o ?aba= da página).
   group: { label: "Mesa", path: (id, section) => `/groups/${id}${section ? `?aba=${section}` : ""}` },
 };
@@ -20,6 +22,11 @@ export const tabPath = (t) => (TAB_TYPES[t.type] || TAB_TYPES.pc).path(t.id, t.s
 
 /** Qual aba corresponde ao endereço atual (ou null). */
 export function tabFromPath(pathname) {
+  const b = String(pathname || "").match(/^\/battle\/([^/?#]+)(?:\/([^/?#]+))?/);
+  if (b) {
+    const id = decodeURIComponent(b[1]) + (b[2] ? `~${decodeURIComponent(b[2])}` : "");
+    return { type: "battle", id, key: tabKey("battle", id) };
+  }
   const m = String(pathname || "").match(/^\/(pc-gallery|npc-gallery|combat-sim|groups)\/([^/?#]+)/);
   if (!m) return null;
   const type = { "pc-gallery": "pc", "npc-gallery": "npc", "combat-sim": "combat", groups: "group" }[m[1]];

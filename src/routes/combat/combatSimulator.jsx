@@ -8,7 +8,7 @@ import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { dismissScope, toast } from "@/components/shell/toast";
-import { answerAction, battleKey, cancelHit, closeBattle, publishBattle, useBattle } from "@local-db/battles";
+import { answerAction, battleKey, battlePath, cancelHit, closeBattle, liveKey as keyOfLive, publishBattle, useBattle, useLiveBattles } from "@local-db/battles";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
@@ -34,7 +34,7 @@ import SelectedNpcs from "../../components/combatSim/SelectedNpcs";
 import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
-import { openCharTab } from "../../libs/charTabs";
+import { closeCharTab, openCharTab, tabKey } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, groupIds, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
@@ -822,6 +822,15 @@ function CombatSim({ id, user, onDirty }) {
   useEffect(() => {
     if (enc?.uid) openCharTab({ type: "combat", id, name: enc.name || "Combate" });
   }, [id, enc?.uid, enc?.name]);
+  // Aba de combate de outra conta (trocou de conta no aparelho): se for um combate aberto na
+  // mesa desta pessoa, leva para a tela do jogador e troca a aba.
+  const asPlayer = useLiveBattles().find((b) => b.encounterId === id && !b.own);
+  useEffect(() => {
+    if (enc || loadingSaved || !asPlayer) return;
+    closeCharTab(tabKey("combat", id));
+    navigate(battlePath(keyOfLive(asPlayer)), { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!enc, loadingSaved, asPlayer && keyOfLive(asPlayer)]);
 
   if (!enc) return loadingSaved || saved ? <Loading /> : <div className="tw py-8"><EmptyState icon={SearchX} title="Encontro não encontrado" description="Ele pode ter sido excluído. Volte à lista para abrir outro." /></div>;
   if (readOnly && enc.private !== false) return <div className="tw py-8"><EmptyState icon={Lock} title="Este encontro é particular" description="Só quem criou pode abrir." /></div>;
