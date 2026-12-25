@@ -832,9 +832,7 @@ function CombatSim({ id, user, onDirty }) {
                   <Tv />
                 </Button>
               )}
-              <Button variant={arranging ? "default" : "outline"} size="icon" onClick={() => setArranging((v) => !v)} aria-pressed={arranging} aria-label="Organizar o layout" title="Organizar o layout (arrastar os blocos)">
-                <LayoutDashboard />
-              </Button>
+              <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} />
               <CombatHelp />
             </>
           )
@@ -1431,5 +1429,49 @@ function Peek({ trigger, children }) {
         <div>{children}</div>
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * Botão do layout: tocar liga o Organizar (arrastar os blocos); passar o mouse (ou focar)
+ * já mostra os modelos para trocar com um toque.
+ */
+function LayoutMenu({ arranging, onArrange, layout }) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef(null);
+  const show = (v, wait) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(v), wait);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const keys = (o) => JSON.stringify(Object.entries(o || {}).filter(([, v]) => v != null).sort());
+  // "Em uso": linhas, escondidos e larguras iguais às do modelo (mexer depois deixa de marcar).
+  const same = (p) => JSON.stringify(p.rows) === JSON.stringify(layout.rows) && [...(p.hidden || [])].sort().join() === [...layout.hidden].sort().join() && keys(p.sizes) === keys(layout.sizes);
+  const hover = { onMouseEnter: () => show(true, 120), onMouseLeave: () => show(false, 200) };
+  return (
+    <Popover open={open && !arranging} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <Button {...hover} variant={arranging ? "default" : "outline"} size="icon" onClick={() => { setOpen(false); onArrange(); }} aria-pressed={arranging} aria-label="Organizar o layout" aria-haspopup="menu" title={arranging ? "Terminar de organizar" : undefined}>
+          <LayoutDashboard />
+        </Button>
+      </PopoverAnchor>
+      <PopoverContent {...hover} align="end" sideOffset={6} onOpenAutoFocus={(e) => e.preventDefault()} className="tw w-72 p-1.5">
+        <p className="m-0 px-2 pb-1 pt-1.5 text-xs font-semibold text-muted-foreground">Modelos</p>
+        <ul role="menu" className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {PRESETS.map((p) => (
+            <li key={p.id}>
+              <button type="button" role="menuitemradio" aria-checked={same(p)} onClick={() => { applyPreset(p.id); setOpen(false); }} className={cn("flex w-full flex-col rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted", same(p) && "bg-primary/10")}>
+                <span className="text-sm font-medium">{p.label}{same(p) && <span className="ml-1.5 text-[0.6875rem] font-normal text-primary">em uso</span>}</span>
+                <span className="text-[0.6875rem] text-muted-foreground">{p.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="my-1 h-px bg-border" />
+        <button type="button" onClick={() => { setOpen(false); onArrange(); }} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted">
+          <GripVertical className="size-4 text-muted-foreground" /> Organizar à mão (arrastar os blocos)
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }

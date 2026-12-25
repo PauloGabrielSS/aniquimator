@@ -87,7 +87,7 @@ A tela do combate do mestre é feita de **painéis** com a mesma moldura ([`Comb
 - **Ficha do NPC** sem nada aberto mostra o que fazer, em vez de um espaço vazio.
 - Painel sozinho numa linha ocupa a largura toda.
 - **Cabe na janela** (`fit` em `ArrangeRows`, só fora do celular): a página não rola. O quadro vai do topo dele até o fim da tela; a linha do Turno atual (ou a última de painéis altos) fica com o que sobra, as outras linhas altas dividem o resto, as baixas ocupam o que precisam (até 40%), e cada painel rola por dentro. A altura arrastada no Organizar vira o tamanho preferido da linha, que encolhe se faltar espaço.
-- **Modelos** na barra flutuante do Organizar (`PRESETS`): Foco no turno, Clássico (o padrão), Mesa ao vivo e Foco na ficha. Trocam linhas, escondidos, larguras e direções; as alturas ficam.
+- **Modelos** ao passar o mouse no botão do layout (`LayoutMenu`, com o modelo em uso marcado) e na barra flutuante do Organizar (`PRESETS`): Foco no turno, Clássico (o padrão), Mesa ao vivo e Foco na ficha. Trocam linhas, escondidos, larguras e direções; as alturas ficam.
 
 O painel da rodada também está na tela dos jogadores, com a própria troca de direção (lembrada em `aniq.roundOrient`).
 
