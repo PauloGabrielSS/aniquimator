@@ -22,7 +22,7 @@ export function TurnButtons({ onBack, onSkip, onNext, current }) {
 }
 
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact, noButtons, groupNames, onGroups }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact, noButtons, groupNames, onGroups, groupOrder = ["pc", "npc"] }) {
   const SIDE = { ...SIDE0, ...groupNames };
   const groupsBtn = onGroups && <Button size="sm" variant="ghost" onClick={onGroups} title="Nomes dos grupos e quem está em cada um"><UsersRound /> Grupos</Button>;
   const init = enc.init;
@@ -74,13 +74,15 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
         <div className="flex flex-wrap gap-1.5 sm:ml-auto">
           {canAsk && <Button size="sm" onClick={() => onInit({ id: String(Date.now()), leader: enc.party[0].id, dl: highest, rolls: {} })}><Dices /> Pedir teste</Button>}
           {groupsBtn}
-          <Button size="sm" variant="outline" onClick={() => onFirst("pc")}>{SIDE.pc}</Button>
-          <Button size="sm" variant="outline" onClick={() => onFirst("npc")}>{SIDE.npc}</Button>
+          {groupOrder.map((g) => (
+            <Button key={g} size="sm" variant="outline" onClick={() => onFirst(g)}>{SIDE[g]}</Button>
+          ))}
           {canSurprise && (
             <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rodada surpresa">
               <span className="text-xs text-muted-foreground">Surpresa:</span>
-              <Button size="sm" variant="outline" title={`Só ${SIDE.pc} age nesta rodada`} onClick={() => onFirst("pc", undefined, true)}><EyeOff /> de {SIDE.pc}</Button>
-              <Button size="sm" variant="outline" title={`Só ${SIDE.npc} age nesta rodada`} onClick={() => onFirst("npc", undefined, true)}><EyeOff /> de {SIDE.npc}</Button>
+              {groupOrder.map((g) => (
+                <Button key={g} size="sm" variant="outline" title={`Só ${SIDE[g]} age nesta rodada`} onClick={() => onFirst(g, undefined, true)}><EyeOff /> de {SIDE[g]}</Button>
+              ))}
             </span>
           )}
         </div>

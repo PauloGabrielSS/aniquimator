@@ -52,7 +52,8 @@ export function battleSnapshot(enc, npcs, live, side) {
   const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
   return {
     turn,
-    side: side || undefined,
+    // Grupos extras (experimental) aparecem para os jogadores do lado dos adversários.
+    side: side ? (["pc", "npc", "end"].includes(side) ? side : "npc") : undefined,
     surprise: enc.surprise || undefined,
     superiority: live.superiority ? enc.superiority || 0 : undefined,
     init: enc.init ? { id: enc.init.id, leader: enc.init.leader, rolls: Object.entries(enc.init.rolls || {}).map(([id, r]) => ({ id, total: r.total })) } : undefined,
@@ -83,7 +84,7 @@ export function battleSnapshot(enc, npcs, live, side) {
         };
       }),
     clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
-    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) === "npc" && { g: "npc" }) })),
+    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),
   };

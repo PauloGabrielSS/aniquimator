@@ -9,6 +9,19 @@ export function TurnGlow() {
   return <span aria-hidden="true" className="aq-turn-glow" />;
 }
 
+/**
+ * Destaque de quem está com a vez, conforme Configurações do painel → Extras → Efeito de turno atual.
+ * glow: luz percorrendo a borda · pulse: borda pulsando · bar: faixa na lateral · tint: fundo colorido ·
+ * border: só a borda (ela vem do próprio cartão) · none: nada.
+ */
+export function TurnFx({ mode = "glow" }) {
+  if (mode === "glow") return <TurnGlow />;
+  if (mode === "pulse") return <span aria-hidden="true" className="pointer-events-none absolute -inset-px rounded-[inherit] ring-2 ring-emerald-500/70 motion-safe:animate-pulse" />;
+  if (mode === "bar") return <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-0 w-1 rounded-r-full bg-emerald-500" />;
+  if (mode === "tint") return <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-emerald-500/12" />;
+  return null;
+}
+
 const CRACKS = [
   "M70 74 112 62 138 78 190 58 222 72 286 48 330 60 398 34 452 46 520 14 620 22",
   "M70 74 96 100 88 128 112 170",

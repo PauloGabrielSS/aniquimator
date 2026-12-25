@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
-import { TurnGlow } from "../../battle/CardFx";
+import { TurnFx } from "../../battle/CardFx";
 import { firestore } from "../../../firebase";
 import { doc, updateDoc } from "@local-db/firestore";
 import { toast } from "@/components/shell/toast";
@@ -27,7 +27,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup, onFabula, onConds }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switches = [], onFabula, onConds }) {
   // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${member.id}`, data: { kind: "pc", id: member.id }, disabled: readOnly });
   const transform = null;
@@ -93,12 +93,13 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         crisis && "border-rose-500/50 bg-rose-500/5",
         down && "border-rose-500/40 opacity-60",
         member.acted && !down && "opacity-70",
-        onTheClock && "border-emerald-500/60 opacity-100 ring-2 ring-emerald-500/40",
+        onTheClock && "opacity-100",
+        onTheClock && view.turnFx !== "none" && view.turnFx !== "bar" && view.turnFx !== "tint" && "border-emerald-500/60 ring-2 ring-emerald-500/40",
         picked && "border-primary ring-2 ring-primary/40",
         isDragging && "opacity-40"
       )}
     >
-      {onTheClock && <TurnGlow />}
+      {onTheClock && <TurnFx mode={view.turnFx} />}
       {drag && !readOnly && (
         <span {...attributes} {...listeners} className="grid w-5 shrink-0 cursor-grab touch-none place-items-center text-muted-foreground hover:text-foreground active:cursor-grabbing" aria-label="Arrastar para reordenar">
           <GripVertical className="size-4" />
@@ -172,7 +173,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             <DropdownMenuContent align="end" className="w-56">
               {onMove && <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp /> Subir na ordem</DropdownMenuItem>}
               {onMove && <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>}
-              {onSwitchGroup && <DropdownMenuItem onSelect={onSwitchGroup}><ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {switchLabel}</span></DropdownMenuItem>}
+              {switches.map((w) => <DropdownMenuItem key={w.label} onSelect={w.onSelect}><ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {w.label}</span></DropdownMenuItem>)}
               {pc && <DropdownMenuItem onSelect={onOpenSheet}><FileText /> Abrir a ficha</DropdownMenuItem>}
               {pet && <DropdownMenuItem onSelect={() => savePet({ on: !pet.on })}><PawPrint /> {pet.on ? `Tirar ${pet.npc.name}` : `Trazer ${pet.npc.name} (companheiro)`}</DropdownMenuItem>}
               <DropdownMenuSeparator />

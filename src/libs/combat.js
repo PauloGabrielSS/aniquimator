@@ -121,11 +121,23 @@ export function rerollNpc(npc, old, which) {
  * `combatId` do NPC). Por dentro, os lados continuam se chamando "pc" e "npc".
  */
 export const GROUP_DEFAULTS = { pc: "Jogadores", npc: "Adversários" };
-export const groupName = (enc, g) => String(enc?.groups?.[g] || "").trim() || GROUP_DEFAULTS[g];
+/**
+ * Grupos do combate, na ordem: os dois de sempre e os extras (`enc.extraGroups`, ids "g3", "g4"…),
+ * que só aparecem com "Mais de dois grupos" (experimental) nas Configurações do painel.
+ */
+export const MAX_GROUPS = 6;
+export const groupIds = (enc) => ["pc", "npc", ...(enc?.extraGroups || []).filter((g) => /^g\d+$/.test(g)).slice(0, MAX_GROUPS - 2)];
+export const groupName = (enc, g) => String(enc?.groups?.[g] || "").trim() || GROUP_DEFAULTS[g] || `Grupo ${groupIds(enc).indexOf(g) + 1}`;
 export const groupKey = (ref) => (ref?.pc ? `pc:${ref.pc}` : ref?.npc);
 export const groupOf = (enc, ref) => {
   const g = enc?.groupOf?.[groupKey(ref)];
-  return g === "pc" || g === "npc" ? g : ref?.pc ? "pc" : "npc";
+  return g && groupIds(enc).includes(g) ? g : ref?.pc ? "pc" : "npc";
+};
+
+/** A lista começando por `from` (e voltando ao começo). */
+const rotate = (list, from) => {
+  const i = Math.max(0, list.indexOf(from));
+  return [...list.slice(i), ...list.slice(0, i)];
 };
 
 /* ---------- Iniciativa e alternância (Livro Básico, p. 60-62) ---------- */
@@ -148,10 +160,11 @@ export function roundState(enc, npcs, downPcs = []) {
   const alive = npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0 && (!only || gNpc(n) === only));
   if (enc.byInit) alive.sort((a, b) => took(a) - took(b) || calcInit(b) - calcInit(a));
   const npcLeft = alive.filter((n) => (n.combatStats.turns || []).some((x) => !x)).map((n) => n.combatId);
-  const zero = () => ({ pc: 0, npc: 0 });
+  const ids = groupIds(enc);
+  const zero = () => Object.fromEntries(ids.map((g) => [g, 0]));
   const taken = zero();
   const left = zero();
-  const leftRefs = { pc: [], npc: [] };
+  const leftRefs = Object.fromEntries(ids.map((g) => [g, []]));
   pcs.forEach((m) => m.acted && taken[gPc(m)]++);
   npcs.forEach((n) => (taken[gNpc(n)] += took(n)));
   pcLeft.forEach((id) => {
@@ -163,9 +176,12 @@ export function roundState(enc, npcs, downPcs = []) {
   alive.forEach((n) => (left[gNpc(n)] += (n.combatStats.turns || []).filter((x) => !x).length));
   npcLeft.forEach((id) => leftRefs[gNpc({ combatId: id })].push({ npc: id }));
   if (!enc.first) return { side: null, pcLeft, npcLeft, taken, left, leftRefs };
-  const other = enc.first === "pc" ? "npc" : "pc";
-  const want = taken[enc.first] <= taken[other] ? enc.first : other;
-  const side = left[want] ? want : left[want === "pc" ? "npc" : "pc"] ? (want === "pc" ? "npc" : "pc") : "end";
+  // Os grupos se alternam a partir de quem começou: a vez é do grupo que fez menos turnos
+  // (empate: o mais perto de quem começou); um grupo sem ninguém para agir passa a vez.
+  const order = rotate(ids, ids.includes(enc.first) ? enc.first : ids[0]);
+  const want = order.reduce((best, g) => (taken[g] < taken[best] ? g : best), order[0]);
+  const after = rotate(order, want);
+  const side = after.find((g) => left[g]) || "end";
   return { side, pcLeft, npcLeft, taken, left, leftRefs };
 }
 
@@ -173,8 +189,10 @@ export function roundState(enc, npcs, downPcs = []) {
 export function turnTrack(first, { side, taken, left }) {
   const alternate = (from, n) => {
     const rest = { ...n };
+    const ring = rotate(Object.keys(rest), from);
     const out = [];
-    for (let at = from; rest.pc + rest.npc > 0; at = at === "pc" ? "npc" : "pc") {
+    for (let i = 0; Object.values(rest).some(Boolean); i = (i + 1) % ring.length) {
+      const at = ring[i];
       if (!rest[at]) continue;
       rest[at]--;
       out.push(at);
@@ -243,7 +261,7 @@ export function nextTurn(enc, npcs, downPcs) {
 export function nextChoices(enc, npcs, downPcs) {
   const { side, leftRefs } = roundState(enc, withTurns(enc, npcs), downPcs);
   if (side === "end") return [];
-  return side ? leftRefs[side] : leftRefs.pc.length ? leftRefs.pc : leftRefs.npc;
+  return side ? leftRefs[side] : Object.values(leftRefs).find((l) => l.length) || [];
 }
 
 /** Encerra o turno de quem está na vez e passa ao próximo. `skip`: a pessoa abriu mão de agir. */

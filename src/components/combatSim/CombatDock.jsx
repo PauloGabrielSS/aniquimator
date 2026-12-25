@@ -34,7 +34,19 @@ export function useCombatDock() {
  * No celular as abas ficam numa fileira deitada e o conteúdo abre embaixo.
  * `tabs`: [{ id, label, icon, count, width, body }].
  */
-export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu }) {
+export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu, autoHide }) {
+  // "Aparece ao passar o mouse": a lateral fica escondida na borda e desliza por cima do quadro.
+  const [shown, setShown] = useState(false);
+  const hideTimer = useRef(null);
+  const show = () => {
+    clearTimeout(hideTimer.current);
+    setShown(true);
+  };
+  const hideLater = () => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setShown(false), 350);
+  };
+  useEffect(() => () => clearTimeout(hideTimer.current), []);
   // "^" recolhe os nomes das abas: só o ícone, com o nome ao passar o mouse ou na aba aberta.
   const [compact, setCompact] = useState(() => {
     try {
@@ -79,9 +91,9 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
         {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} className="max-h-[70vh] w-full" />}
       </div>
     );
-  return (
-    <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
-      <div className="flex w-11 shrink-0 flex-col gap-1.5 rounded-2xl border bg-card p-1 text-card-foreground">
+  const body = (
+    <>
+      <div className={cn("flex w-11 shrink-0 flex-col gap-1.5 rounded-2xl border bg-card p-1 text-card-foreground", autoHide && "shadow-lg")}>
       <div role="tablist" aria-label="Lateral do combate" aria-orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
         {list.map((t) => (
           <React.Fragment key={t.id}>
@@ -97,8 +109,63 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
         </button>
       </div>
       </div>
-      {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} style={{ width: cur.width || "20rem" }} />}
+      {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} style={{ width: cur.width || "20rem" }} className={autoHide ? "shadow-lg" : undefined} />}
+    </>
+  );
+  // "Ao passar o mouse" (como uma sidebar): a fileira fica só com os ícones e, com o mouse
+  // em cima, abre por cima do quadro mostrando os nomes. O painel aberto fica ao lado, como sempre.
+  if (autoHide)
+    return (
+      <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
+        <div className="relative w-12 shrink-0" onMouseEnter={show} onMouseLeave={hideLater} onFocusCapture={show} onBlurCapture={hideLater}>
+          <nav aria-label="Lateral do combate" className={cn("absolute left-0 top-0 z-40 flex h-full flex-col gap-1.5 overflow-hidden rounded-2xl border bg-card p-1 text-card-foreground transition-[width,box-shadow] duration-200 ease-out motion-reduce:transition-none", shown ? "w-56 shadow-xl" : "w-12")}>
+            <div role="tablist" aria-orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden">
+              {list.map((t) => (
+                <React.Fragment key={t.id}>
+                  <RowTab tab={t} on={cur?.id === t.id} open={shown} onClick={() => onToggle(t.id)} />
+                  {t.divider && <span aria-hidden="true" className="mx-1.5 my-0.5 h-px shrink-0 bg-border" />}
+                </React.Fragment>
+              ))}
+            </div>
+            {menu && <div className="flex shrink-0 flex-col gap-1 border-t pt-1.5">{menu}</div>}
+          </nav>
+        </div>
+        {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} style={{ width: cur.width || "20rem" }} />}
+      </div>
+    );
+  return (
+    <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
+      {body}
     </div>
+  );
+}
+
+/** Aba da sidebar: ícone sempre; o nome (e a contagem) aparecem quando ela abre. */
+function RowTab({ tab: t, on, open, onClick }) {
+  const Icon = t.icon;
+  const count = t.count != null && t.count !== false && t.count !== 0 ? t.count : null;
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      aria-controls={`lateral-${t.id}`}
+      aria-label={t.ping ? `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
+      onClick={onClick}
+      className={cn("relative flex min-h-10 shrink-0 items-center gap-3 rounded-xl px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+    >
+      <span className="relative shrink-0">
+        {Icon && <Icon className="size-[1.125rem]" />}
+        {t.ping && (
+          <span className="absolute -right-1.5 -top-1.5 flex size-2.5">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-amber-500 opacity-75 motion-reduce:hidden" />
+            <span className="relative inline-flex size-2.5 rounded-full bg-amber-500 ring-2 ring-card" />
+          </span>
+        )}
+      </span>
+      <span className={cn("min-w-0 flex-1 truncate whitespace-nowrap text-left transition-opacity duration-150", open ? "opacity-100" : "opacity-0")}>{t.label}</span>
+      {count != null && <span className={cn("shrink-0 rounded-md px-1.5 text-[0.6875rem] tabular-nums transition-opacity", on ? "bg-primary-foreground/20" : "bg-muted", open ? "opacity-100" : "opacity-0")}>{count}</span>}
+    </button>
   );
 }
 

@@ -5,25 +5,44 @@ import { useSyncExternalStore } from "react";
  * Fica neste aparelho (`aniq.combatView`); muda em todas as abas abertas.
  */
 export const VIEW_OPTIONS = [
-  ["fp", "Pontos de Fabula", "O total dos jogadores no topo de cada grupo."],
-  ["up", "Pontos de Ultima", "O total dos vilões no topo de cada grupo."],
-  ["roundTime", "Tempo da rodada", "Há quanto tempo a rodada começou."],
-  ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou."],
-  ["left", "Faltam para agir", "Quantos ainda podem agir na rodada."],
-  ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno."],
-  ["initiative", "Iniciativa", "A maior Iniciativa dos NPCs, no topo da ordem."],
-  ["difficulty", "Dificuldade do encontro", "O medidor de dificuldade, no topo da ordem."],
-  ["tableTv", "Botão da Tela da mesa", "O botão da TV no topo, com o combate aberto para a mesa."],
-  ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores."],
-  ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】."],
-  ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome."],
-  ["level", "Nível do personagem", "O \"Nv\" embaixo do nome."],
-  ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome."],
+  ["fp", "Pontos de Fabula", "O total dos jogadores no topo de cada grupo.", "groups"],
+  ["up", "Pontos de Ultima", "O total dos vilões no topo de cada grupo.", "groups"],
+  ["roundTime", "Tempo da rodada", "Há quanto tempo a rodada começou.", "order"],
+  ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou.", "order"],
+  ["left", "Faltam para agir", "Quantos ainda podem agir na rodada.", "order"],
+  ["initiative", "Iniciativa", "A maior Iniciativa dos NPCs.", "order"],
+  ["difficulty", "Dificuldade do encontro", "O medidor de dificuldade.", "order"],
+  ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno.", "order"],
+  ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome.", "cards"],
+  ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】.", "cards"],
+  ["level", "Nível do personagem", "O \"Nv\" embaixo do nome.", "cards"],
+  ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome.", "cards"],
+  ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores.", "cards"],
+  ["tableTv", "Botão da Tela da mesa", "O botão da TV no topo, com o combate aberto para a mesa.", "top"],
+];
+/** Categorias da Visibilidade, na ordem da janela. */
+export const VIEW_GROUPS = [
+  ["order", "Topo da ordem do combate"],
+  ["groups", "Grupos"],
+  ["cards", "Cartões dos personagens"],
+  ["top", "Barra do topo"],
 ];
 export const HEALTH_MODES = [
   ["full", "Completa", "PV, PM e PI com a barra até onde couber."],
   ["short", "Reduzida", "Barras curtas, que encolhem mais se o bloco for estreito."],
   ["numbers", "Só números", "Sem barras."],
+];
+export const DOCK_MODES = [
+  ["fixed", "Fixa", "A lateral fica sempre ao lado do quadro."],
+  ["hover", "Ao passar o mouse", "Só os ícones; com o mouse em cima, abre por cima do quadro com os nomes."],
+];
+export const TURN_FX = [
+  ["glow", "Brilho na borda", "Uma luz percorre a borda do cartão."],
+  ["pulse", "Borda pulsando", "A borda verde pulsa devagar."],
+  ["bar", "Faixa lateral", "Uma faixa verde na esquerda do cartão."],
+  ["tint", "Fundo colorido", "O cartão fica levemente verde."],
+  ["border", "Só a borda", "Borda verde, sem animação."],
+  ["none", "Nenhum", "Só a posição no topo do grupo mostra a vez."],
 ];
 export const STATUS_MODES = [
   ["full", "Ícone com nome", "O ícone e o nome de cada condição."],
@@ -37,7 +56,7 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full" };
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "fixed" };
 let cached = null;
 const read = () => {
   if (cached) return cached;

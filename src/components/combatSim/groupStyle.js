@@ -32,11 +32,15 @@ export const GROUP_ICONS = [
 ];
 
 const DEFAULTS = { pc: { color: "emerald", icon: "users" }, npc: { color: "rose", icon: "skull" } };
+// Grupos extras (experimental): cor e ícone de partida diferentes para cada um.
+const EXTRA = [{ color: "sky", icon: "shield" }, { color: "violet", icon: "flame" }, { color: "amber", icon: "crown" }, { color: "teal", icon: "ghost" }];
+const defaultOf = (g) => DEFAULTS[g] || EXTRA[(Number(String(g).slice(1)) - 3) % EXTRA.length] || EXTRA[0];
 
 /** Cor (classes) e ícone já resolvidos de um grupo. */
 export function groupStyle(enc, g) {
   const s = enc?.groupStyle?.[g] || {};
-  const color = GROUP_COLORS.find((c) => c.id === s.color) || GROUP_COLORS.find((c) => c.id === DEFAULTS[g].color);
-  const icon = (GROUP_ICONS.find((i) => i[0] === s.icon) || GROUP_ICONS.find((i) => i[0] === DEFAULTS[g].icon))[2];
-  return { ...color, color: color.id, iconId: s.icon || DEFAULTS[g].icon, Icon: icon };
+  const d = defaultOf(g);
+  const color = GROUP_COLORS.find((c) => c.id === s.color) || GROUP_COLORS.find((c) => c.id === d.color);
+  const icon = (GROUP_ICONS.find((i) => i[0] === s.icon) || GROUP_ICONS.find((i) => i[0] === d.icon))[2];
+  return { ...color, color: color.id, iconId: s.icon || d.icon, Icon: icon };
 }

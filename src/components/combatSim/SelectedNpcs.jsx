@@ -183,7 +183,7 @@ function Side({ side, look, name, round, extra, editor, points, who = [], droppi
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {},
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
   // Mouse: arrastar começa ao mover 8 px com o botão apertado (clicar continua abrindo a ficha).
@@ -216,7 +216,7 @@ export default function SelectedNpcs({
       return { key: n.combatId, npc: n, i: 1000 + i, g: groupOf({ npc: n.combatId }), now: turn?.npc === n.combatId, hid: !!live && !!n.id && !!n.combatStats?.hidden && turn?.npc !== n.combatId, done: turns.length > 0 && turns.every(Boolean), down: !n.id || (n.combatStats?.currentHp ?? 1) <= 0 };
     }),
   ].sort((a, b) => (a.hid ? 1 : 0) - (b.hid ? 1 : 0) || rank(a) - rank(b) || a.i - b.i);
-  const other = (g) => (g === "pc" ? "npc" : "pc");
+  const switchesOf = (ref, g) => (onSwitchGroup ? groupList.filter((o) => o !== g).map((o) => ({ label: groupNames[o], onSelect: () => onSwitchGroup(ref, o) })) : []);
   const row = (x) =>
     x.pc ? (
       <PartyRow
@@ -235,8 +235,7 @@ export default function SelectedNpcs({
         onPick={onPickPc ? () => onPickPc(x.pc.id) : null}
         onFabula={onFabula}
         onConds={onConds}
-        switchLabel={onSwitchGroup ? groupNames[other(x.g)] : null}
-        onSwitchGroup={onSwitchGroup ? () => onSwitchGroup({ pc: x.pc.id }, other(x.g)) : null}
+        switches={switchesOf({ pc: x.pc.id }, x.g)}
       />
     ) : (
       <NpcListItem
@@ -256,8 +255,7 @@ export default function SelectedNpcs({
         skipped={skipped.includes(x.npc.combatId)}
         onTurnOf={onTurnOf}
         hitTypes={hitTypes}
-        switchLabel={onSwitchGroup ? groupNames[other(x.g)] : null}
-        onSwitchGroup={onSwitchGroup ? () => onSwitchGroup({ npc: x.npc.combatId }, other(x.g)) : null}
+        switches={switchesOf({ npc: x.npc.combatId }, x.g)}
       />
     );
   const group = (g) => {
@@ -335,7 +333,13 @@ export default function SelectedNpcs({
           else if (over.id === "drop:sheet") d.kind === "pc" ? onPickPc?.(d.id) : onOpen(d.id);
         }}
       >
-        <div className={cn("grid grid-cols-1 items-start gap-2", both && (orient === "h" ? "grid-cols-2" : orient === "auto" && "@3xl:grid-cols-2"))}>{(first === "npc" ? ["npc", "pc"] : ["pc", "npc"]).filter((g) => g === "npc" || both || !readOnly).map(group)}</div>
+        {/* Os grupos lado a lado, começando por quem começou a rodada. Com mais de dois (experimental), quantos couberem. */}
+        <div
+          className={cn("grid grid-cols-1 items-start gap-2", groupList.length === 2 && both && (orient === "h" ? "grid-cols-2" : orient === "auto" && "@3xl:grid-cols-2"))}
+          style={groupList.length > 2 && orient !== "v" ? { gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 20rem), 1fr))" } : undefined}
+        >
+          {(groupList.includes(first) ? [...groupList.slice(groupList.indexOf(first)), ...groupList.slice(0, groupList.indexOf(first))] : groupList).filter((g) => g !== "pc" || both || !readOnly).map(group)}
+        </div>
         <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
           {dragged && (
             <div className="tw pointer-events-none inline-flex w-max max-w-64 items-center gap-2 rounded-full border bg-background py-1 pl-1 pr-3 text-sm font-semibold shadow-xl">

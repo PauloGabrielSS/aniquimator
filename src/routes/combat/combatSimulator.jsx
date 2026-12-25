@@ -35,7 +35,7 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, groupIds, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -523,8 +523,9 @@ function CombatSim({ id, user, onDirty }) {
   const ruled = (e) => ({ ...e, byInit: rule("enemyInit") });
   const onTable = (l) => ({ ...l, superiority: rule("superiority") });
   const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 }, leftRefs: { pc: [], npc: [] } };
-  const gNames = { pc: groupName(enc, "pc"), npc: groupName(enc, "npc") };
-  const gStyles = { pc: groupStyle(enc, "pc"), npc: groupStyle(enc, "npc") };
+  const gIds = groupIds(enc);
+  const gNames = Object.fromEntries(gIds.map((g) => [g, groupName(enc, g)]));
+  const gStyles = Object.fromEntries(gIds.map((g) => [g, groupStyle(enc, g)]));
   /** Efeitos ativos de cada um (condições e aumentos de dado), com como tirar cada um. */
   const allChars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
   const effectList = !enc
@@ -994,12 +995,13 @@ function CombatSim({ id, user, onDirty }) {
                   groupOf={(ref) => groupOf(enc, ref)}
                   groupNames={gNames}
                   groupStyles={gStyles}
+                  groupList={gIds}
                   onConds={onPcConds}
                   onSwitchGroup={readOnly ? null : switchGroup}
                   groupEditor={readOnly ? null : (g) => <GroupLookEditor enc={enc} g={g} onChange={setGroups} autoFocus />}
                   pcNames={names}
                   pcImgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))}
-                  info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
+                  info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? Object.values(turns.leftRefs).reduce((t, l) => t + l.length, 0) : null} />}
                   top={
                     // Quem começa vale para o combate todo: a faixa só fica na primeira rodada (ou enquanto ninguém escolheu).
                     !readOnly && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || enc.init || (enc.round || 1) === 1) && (
@@ -1022,6 +1024,7 @@ function CombatSim({ id, user, onDirty }) {
                           current={whoIs(enc.turn)}
                           noButtons
                           groupNames={gNames}
+                          groupOrder={gIds}
                         />
                       </div>
                     )
@@ -1170,8 +1173,8 @@ function CombatSim({ id, user, onDirty }) {
                     <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num personagem ou arraste até um grupo da luta.</p>
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-muted-foreground">Entram em</span>
-                      <span role="radiogroup" aria-label="Grupo em que entram" className="inline-flex min-w-0 rounded-lg bg-muted p-0.5">
-                        {["pc", "npc"].map((g) => {
+                      <span role="radiogroup" aria-label="Grupo em que entram" className="inline-flex min-w-0 flex-wrap rounded-lg bg-muted p-0.5">
+                        {gIds.map((g) => {
                           const G = gStyles[g];
                           return (
                             <button key={g} type="button" role="radio" aria-checked={addTo === g} onClick={() => setAddTo(g)} className={cn("inline-flex min-h-7 min-w-0 items-center gap-1 rounded-md px-2 font-semibold", addTo === g ? cn("bg-background shadow-sm", G.text) : "text-muted-foreground hover:text-foreground")}>
@@ -1239,6 +1242,7 @@ function CombatSim({ id, user, onDirty }) {
                 onToggle={toggleDock}
                 isMobile={isMobile}
                 bottomGap={64}
+                autoHide={view.dockMode === "hover"}
                 menu={
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -1301,7 +1305,7 @@ function CombatSim({ id, user, onDirty }) {
       )}
       <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} />
       <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
-      {!readOnly && <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
+      {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}

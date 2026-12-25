@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { HitSpot } from "../../battle/HitFx";
-import { DefeatCracks, TurnGlow } from "../../battle/CardFx";
+import { DefeatCracks, TurnFx } from "../../battle/CardFx";
 import useTurnedOn from "../../../hooks/useTurnedOn";
 import useChanged from "../../../hooks/useChanged";
 import CastFlash from "../../player/spells/CastFlash";
@@ -50,8 +50,7 @@ export default function NpcListItem({
   skipped,
   onTurnOf,
   hitTypes,
-  switchLabel,
-  onSwitchGroup,
+  switches = [],
 }) {
   // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${npc.combatId}`, data: { kind: "npc", id: npc.combatId }, disabled: !npc.id });
@@ -97,13 +96,13 @@ export default function NpcListItem({
         down && "aq-defeated bg-muted/50",
         fell && "aq-defeated-live",
         done && !down && "opacity-70",
-        onTheClock && "border-emerald-500/60 ring-2 ring-emerald-500/40",
+        onTheClock && view.turnFx !== "none" && view.turnFx !== "bar" && view.turnFx !== "tint" && "border-emerald-500/60 ring-2 ring-emerald-500/40",
         live && hidden && !down && !onTheClock && !selected && "border-dashed border-muted-foreground/45",
         isDragging && "shadow-lg"
       )}
     >
       {!down && <VillainAura npc={npc} />}
-      {onTheClock && !down && <TurnGlow />}
+      {onTheClock && !down && <TurnFx mode={view.turnFx} />}
       {down && <DefeatCracks live={fell} />}
       {changed > 0 && <CastFlash key={changed} kind="arcane" strong />}
       {useDragAndDrop && (
@@ -208,11 +207,11 @@ export default function NpcListItem({
                     <ArrowDown /> Descer na ordem
                   </DropdownMenuItem>
                 )}
-                {onSwitchGroup && (
-                  <DropdownMenuItem onSelect={onSwitchGroup}>
-                    <ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {switchLabel}</span>
+                {switches.map((w) => (
+                  <DropdownMenuItem key={w.label} onSelect={w.onSelect}>
+                    <ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {w.label}</span>
                   </DropdownMenuItem>
-                )}
+                ))}
                 {onTurnOf && (
                   <DropdownMenuItem onSelect={() => onTurnOf(npc.combatId)}>
                     <Hand /> {onTheClock ? "Não é mais a vez" : "É a vez deste"}
