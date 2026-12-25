@@ -252,7 +252,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
             </div>
           )}
           {can && mine && (doing === "study" || doing === "objective") && (
-            <CheckForm key={doing} kind={doing} player={player} setPlayer={setPlayer} battle={mine.battle} groupId={mine.groupId} as={{ name: npc.name, dice: companionDice(npc), reroll: perks.side, bonus: c.next }} onDone={(sent) => (setDoing(null), sent && patch({ ...done, next: 0 }))} />
+            <CheckForm key={doing} kind={doing} player={player} setPlayer={setPlayer} battle={mine.battle} groupId={mine.groupId.split("~")[0]} battleRef={mine.groupId} as={{ name: npc.name, dice: companionDice(npc), reroll: perks.side, bonus: c.next }} onDone={(sent) => (setDoing(null), sent && patch({ ...done, next: 0 }))} />
           )}
           {can && doing === "check" && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 p-2.5">

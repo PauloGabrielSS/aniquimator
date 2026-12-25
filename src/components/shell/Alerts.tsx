@@ -8,7 +8,7 @@ import { Clapperboard, Gift, Inbox, Link2, MessageCircle, Sparkles, UserPlus, X 
 import { cn } from "@/lib/utils";
 import { auth } from "@/firebase";
 import { useAuthState } from "@local-db/hooks-auth";
-import { useBattle, useLiveBattles } from "@local-db/battles";
+import { battleKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { chatKey, openChatWindow, useChatDock } from "@local-db/chatDock";
 import { GROUPS_AVAILABLE, chatLastRead, useFeed, useGroups } from "@local-db/groups";
 import { closeAlert, firstTime, holdAlert, popAlert, releaseAlert, useAlerts } from "./alertStore";
@@ -19,7 +19,7 @@ const first = (name?: string) => (name || "Alguém").split(" ")[0];
 
 /** Pedidos dos jogadores quando o mestre está em outra tela. */
 function MasterRequests({ groupId, encounterId, group }: { groupId: string; encounterId: string; group: any }) {
-  const { battle } = useBattle(groupId) as { battle: any };
+  const { battle } = useBattle(battleKey(groupId, encounterId)) as { battle: any };
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const told = React.useRef(new Set<string>());
@@ -153,7 +153,7 @@ function Watch({ uid }: { uid: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groups, loaded]);
 
-  return <>{battles.filter((b) => b.encounterId).map((b) => <MasterRequests key={b.groupId} groupId={b.groupId} encounterId={b.encounterId} group={groups.find((g) => g.id === b.groupId)} />)}</>;
+  return <>{battles.filter((b) => b.own && b.encounterId).map((b) => <MasterRequests key={`${b.groupId}~${b.encounterId}`} groupId={b.groupId} encounterId={b.encounterId} group={groups.find((g) => g.id === b.groupId)} />)}</>;
 }
 
 /** Avisos temporários no alto da tela, em qualquer página. */

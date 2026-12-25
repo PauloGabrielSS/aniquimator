@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { firestore } from "@/firebase";
 import { doc, updateDoc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
-import { answerHit, useBattle, useLiveBattles } from "@local-db/battles";
+import { answerHit, battlePath, liveKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../player/playerSheet/CharacterOverview";
@@ -110,7 +110,7 @@ function Watcher({ groupId }) {
     // Aviso, som e vibração no mesmo instante.
     playSfx("notice");
     navigator.vibrate?.(200);
-    osNotify({ key: `turn:${groupId}`, title: "É a sua vez no combate!", body: battle?.title || "", flash: true, open: () => (setNotice(""), navigate(`/battle/${groupId}`)) });
+    osNotify({ key: `turn:${groupId}`, title: "É a sua vez no combate!", body: battle?.title || "", flash: true, open: () => (setNotice(""), navigate(battlePath(groupId))) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
   // Golpe, cura ou condição do mestre esperando você aceitar.
@@ -120,7 +120,7 @@ function Watcher({ groupId }) {
       hitsTold.current.add(h.id);
       const what = { damage: `${h.amount} de dano`, heal: `${h.amount} PV de cura`, mploss: `${h.amount} PM a menos`, mpgain: `${h.amount} PM a mais` }[h.mode];
       const conds = (h.conds || []).map(statusName).join(", ");
-      osNotify({ key: `hit:${h.id}`, title: `${h.from || "O mestre"} mandou algo para você aceitar`, body: [h.amount ? what : "", conds].filter(Boolean).join(" · "), flash: true, open: () => navigate(`/battle/${groupId}`) });
+      osNotify({ key: `hit:${h.id}`, title: `${h.from || "O mestre"} mandou algo para você aceitar`, body: [h.amount ? what : "", conds].filter(Boolean).join(" · "), flash: true, open: () => navigate(battlePath(groupId)) });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hits.map((h) => h.id).join()]);
@@ -132,7 +132,7 @@ function Watcher({ groupId }) {
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
         <p className="m-0 min-w-0 flex-1 font-semibold">É a sua vez no combate!</p>
         <Button size="sm" variant="ghost" onClick={() => setNotice("")}>Já vi</Button>
-        <Button size="sm" onClick={() => (setNotice(""), navigate(`/battle/${groupId}`))}>Abrir</Button>
+        <Button size="sm" onClick={() => (setNotice(""), navigate(battlePath(groupId)))}>Abrir</Button>
       </div>
     );
   return null;
@@ -141,5 +141,5 @@ function Watcher({ groupId }) {
 /** Em qualquer tela: golpes do mestre para aceitar e aviso de "sua vez". */
 export default function BattleInbox() {
   const battles = useLiveBattles();
-  return battles.map((b) => <Watcher key={b.groupId} groupId={b.groupId} />);
+  return battles.filter((b) => !b.own).map((b) => <Watcher key={liveKey(b)} groupId={liveKey(b)} />);
 }

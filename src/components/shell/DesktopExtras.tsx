@@ -6,7 +6,7 @@ import { setSfxOn, useSfxOn } from "@/lib/sfx";
 import { TAB_TYPES, tabPath, useCharTabs } from "@/libs/charTabs";
 import { SHEET_FILE, importSheet } from "@/lib/importFile";
 import { recentRolls, subscribeRolls } from "@/lib/rollFeed";
-import { useBattle, useLiveBattles } from "@/local-db/battles";
+import { liveKey, useBattle, useLiveBattles } from "@/local-db/battles";
 import { useGroups } from "@/local-db/groups";
 import { HEALTH } from "@/libs/liveBattle";
 import { toast } from "@/components/shell/toast";
@@ -162,9 +162,9 @@ function WhatsNew() {
 /** Fonte para o OBS: últimas rolagens e o combate aberto, mandados para o app. */
 function ObsFeed() {
   const rolls = React.useSyncExternalStore(subscribeRolls, recentRolls);
-  const battles = useLiveBattles() as { groupId: string }[];
+  const battles = useLiveBattles() as { groupId: string; encounterId?: string }[];
   const gid = battles[0]?.groupId || null;
-  const { battle } = useBattle(gid) as { battle: any };
+  const { battle } = useBattle(battles[0] ? liveKey(battles[0]) : null) as { battle: any };
   const { groups } = useGroups() as { groups: any[] };
   React.useEffect(() => {
     let out = null;

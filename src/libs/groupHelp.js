@@ -3,6 +3,14 @@
 
 /** Cada aba: { title, text, tips }. */
 export const TAB_HELP = {
+  combates: {
+    title: "Combates",
+    text: "Os combates abertos para a mesa agora. A mesa pode ter vários ao mesmo tempo, até 6.",
+    tips: [
+      "Você abre um combate na tela de combate, com “Abrir para a mesa”. Abrir outro não fecha o primeiro.",
+      "No combate que você abriu, “Conduzir” leva à tela completa. Os jogadores entram para acompanhar, pedir ações e aceitar golpes.",
+    ],
+  },
   mesa: {
     title: "Mesa",
     text: "A primeira tela de todos: links da mesa, efeitos ativos e os personagens da mesa.",

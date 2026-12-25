@@ -238,7 +238,7 @@ const App = () => {
                 }
               />
               <Route
-                path="/battle/:groupId"
+                path="/battle/:groupId/:encounterId?"
                 element={
                   <Suspense fallback={<LoadingPage kind="battle" />}>
                     <BattlePage />

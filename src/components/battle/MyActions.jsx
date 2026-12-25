@@ -24,7 +24,7 @@ import CompanionPanel from "./CompanionPanel";
 import { ActionStatus, TargetPicker } from "./SendToBattle";
 import { guard } from "@/components/shell/ConfirmHost";
 
-function OtherAction({ player, battle, groupId, onClose }) {
+function OtherAction({ player, battle, groupId, battleRef, onClose }) {
   const [text, setText] = useState("");
   const [targets, setTargets] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ function OtherAction({ player, battle, groupId, onClose }) {
     e.preventDefault();
     setBusy(true);
     try {
-      await sendAction(groupId, { charId: player.id, name: player.name, kind: "note", title: text.trim(), targets });
+      await sendAction(battleRef || groupId, { charId: player.id, name: player.name, kind: "note", title: text.trim(), targets });
       onClose();
     } catch (err) {
       toast.error(err.message);
@@ -52,7 +52,7 @@ function OtherAction({ player, battle, groupId, onClose }) {
 }
 
 /** As ações de um personagem seu dentro do combate: atacar, lançar, encerrar o turno. */
-export default function MyActions({ member, battle, groupId, leaderName }) {
+export default function MyActions({ member, battle, groupId, battleRef, leaderName }) {
   const { t } = useTranslate();
   const ref = useMemo(() => doc(firestore, "player-personal", member.id), [member.id]);
   const [saved] = useDocumentData(ref, { idField: "id" });
@@ -78,7 +78,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
   const tell = async (kind, title, own) => {
     setBusy(true);
     try {
-      await sendAction(groupId, { ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.round}` : own, charId: member.id, name: player.name, kind, title });
+      await sendAction(battleRef || groupId, { ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.round}` : own, charId: member.id, name: player.name, kind, title });
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -115,7 +115,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
           ) : (
             <>
               <p className="m-0 text-xs text-muted-foreground">{leader ? "Os apoios que passarem somam ao seu resultado." : "Com 10 ou mais, você dá +1 ao líder. O seu Laço com ele também pode contar."}</p>
-              <CheckForm key={battle.init.id} kind="init" player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} leader={leader} leaderName={leaderName} />
+              <CheckForm key={battle.init.id} kind="init" player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} battleRef={battleRef} leader={leader} leaderName={leaderName} />
             </>
           )}
         </div>
@@ -164,9 +164,9 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
           )}
           <CompanionPanel player={player} setPlayer={setPlayer} className="bg-background/60" />
           {other === "note" ? (
-            <OtherAction player={player} battle={battle} groupId={groupId} onClose={() => setOther(null)} />
+            <OtherAction player={player} battle={battle} groupId={groupId} battleRef={battleRef} onClose={() => setOther(null)} />
           ) : other ? (
-            <CheckForm key={other} kind={other} player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} onDone={() => setOther(null)} />
+            <CheckForm key={other} kind={other} player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} battleRef={battleRef} onDone={() => setOther(null)} />
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {battle.npcs.length > 0 && <Button variant="outline" size="sm" onClick={() => setOther("study")}><Eye /> Estudar</Button>}
@@ -180,7 +180,7 @@ export default function MyActions({ member, battle, groupId, leaderName }) {
                 <li key={a.id} className="flex list-none flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                   <b className="break-words">{a.title}</b>
                   <ActionStatus action={a} npcs={battle.npcs} />
-                  {a.status === "pending" && <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => answerAction(groupId, a.id, "cancelled").catch((e) => toast.error(e.message))}>Cancelar</button>}
+                  {a.status === "pending" && <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => answerAction(battleRef || groupId, a.id, "cancelled").catch((e) => toast.error(e.message))}>Cancelar</button>}
                 </li>
               ))}
             </ul>

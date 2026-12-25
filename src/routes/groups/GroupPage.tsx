@@ -115,6 +115,7 @@ import { closeCharTab, openCharTab, setCharTabSection, tabKey } from "@/libs/cha
 import { askMoment } from "@/components/shell/MomentAsk";
 import { momentDetails } from "@/libs/momentDetails";
 import { SECTIONS, TAB_LABEL, groupTab, openSections } from "./groupTabs";
+import GroupBattles from "./GroupBattles";
 import { npcName } from "@/libs/groupNpcs";
 import GroupClasses from "./GroupClasses";
 import TableEffects from "./TableEffects";
@@ -346,7 +347,7 @@ function ShareDialog({
   );
 }
 
-const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, painel: PanelsTopLeft, mundo: Globe2, chat: MessageCircle, grupo: Settings2 };
+const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, combates: Swords, painel: PanelsTopLeft, mundo: Globe2, chat: MessageCircle, grupo: Settings2 };
 
 /** O mestre pode abrir a página com ?ver=jogador: os mesmos componentes, com os dados que um jogador recebe. */
 export default function GroupPage() {
@@ -403,7 +404,8 @@ function GroupScreen() {
   const chatSummaryState = useChatSummary(groupId, view ? undefined : user?.uid);
   const livePresence = useGroupPresence(groupId);
   const table = useTable(groupId);
-  const battle = (useLiveBattles() as { groupId: string; title: string; encounterId?: string }[]).find((b) => b.groupId === groupId);
+  const groupBattles = (useLiveBattles() as { groupId: string; title: string; encounterId?: string; own?: boolean }[]).filter((b) => b.groupId === groupId);
+  const battle = groupBattles[0];
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
     setTab("chat");
@@ -639,15 +641,15 @@ function GroupScreen() {
       {battle && (
         <button
           type="button"
-          onClick={() => view ? toast("Aqui o jogador entra no combate da mesa.") : navigate(battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}`)}
+          onClick={() => (groupBattles.length > 1 ? navigate(groupTab(groupId, "combates")) : view ? toast("Aqui o jogador entra no combate da mesa.") : navigate(battle.own && battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}${battle.encounterId ? `/${battle.encounterId}` : ""}`))}
           className="tw mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-left transition-colors hover:bg-emerald-500/15"
         >
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-5" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-semibold">{battle.title}</span>
-            <span className="block text-xs text-muted-foreground">Combate acontecendo agora</span>
+            <span className="block break-words text-sm font-semibold">{groupBattles.length > 1 ? `${groupBattles.length} combates abertos` : battle.title}</span>
+            <span className="block text-xs text-muted-foreground">{groupBattles.length > 1 ? groupBattles.map((b) => b.title).join(" · ") : "Combate acontecendo agora"}</span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{battle.encounterId && !view ? "Voltar ao combate" : "Entrar"}</span>
+          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{groupBattles.length > 1 ? "Ver combates" : battle.own && !view ? "Voltar ao combate" : "Entrar"}</span>
         </button>
       )}
 
@@ -660,11 +662,11 @@ function GroupScreen() {
         <TabsList className="max-w-full">
           {sections.map((x) => {
             const Icon = SECTION_ICON[x.id];
-            const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : x.id === "grupo" ? requests : 0;
+            const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : x.id === "grupo" ? requests : x.id === "combates" ? groupBattles.length : 0;
             return (
               <TabsTrigger key={x.id} value={x.id} className="gap-1.5" aria-controls="mesa-conteudo">
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
-                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
+                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : x.id === "combates" ? `${badge} ${badge === 1 ? "combate aberto" : "combates abertos"}` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
             );
           })}
@@ -725,6 +727,8 @@ function GroupScreen() {
             <MasterPanel group={group} characters={characters} ownerName={(uid) => (uid === user?.uid ? "você" : memberName(uid))} statusOf={statusOf} iconsOf={iconsOf} onOpen={openCharacter} />
           </TabsContent>
         )}
+
+        <TabsContent value="combates" className="pt-4">{tab === "combates" && <GroupBattles group={group} view={view} nameOf={(id: string) => allChars.find((c: any) => c.id === id)?.name || ""} />}</TabsContent>
 
         <TabsContent value="info" className="pt-4">
           <GroupLinks group={group as any} />

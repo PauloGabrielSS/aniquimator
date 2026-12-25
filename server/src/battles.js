@@ -1,6 +1,6 @@
 // Combate aberto para a mesa. O aparelho do mestre manda só o que os jogadores
 // podem ver (NPC escondido nem chega aqui); esta lista confere campo por campo
-// para que nada além disso seja guardado ou repassado. Um combate por grupo.
+// para que nada além disso seja guardado ou repassado. Até MAX_OPEN combates por grupo.
 
 const TTL = 12 * 60 * 60 * 1000; // esquecido aberto: some sozinho
 const STATES = ["ok", "hurt", "crisis", "down"];
@@ -119,44 +119,71 @@ export function cleanHit(b = {}) {
   };
 }
 
-/** Guarda na memória e no banco; o banco só é lido uma vez, quando a API sobe. */
+export const MAX_OPEN = 6; // combates abertos ao mesmo tempo numa mesa
+
+/**
+ * Guarda na memória e no banco; o banco só é lido uma vez, quando a API sobe.
+ * Vários combates por mesa: groupId -> Map(encounterId -> combate). No banco, `groups.battle`
+ * guarda { [encounterId]: combate } (o formato antigo, um combate só, é lido também).
+ */
 export function createBattles(groups, now = Date.now) {
-  const live = new Map(); // groupId -> { encounterId, openedAt, at, data }
+  const live = new Map(); // groupId -> Map(encounterId -> { encounterId, by, openedAt, roundAt, at, data, actions, hits })
   let loading = null;
+  const fromRow = (v) => {
+    if (!v || typeof v !== "object") return null;
+    const m = new Map();
+    if (v.encounterId) m.set(v.encounterId, v);
+    else for (const [k, b] of Object.entries(v)) if (b && typeof b === "object") m.set(k, { ...b, encounterId: b.encounterId || k });
+    return m.size ? m : null;
+  };
   const load = () =>
     (loading ||= Promise.resolve(groups.loadBattles?.() ?? []).then(
-      (rows) => rows.forEach((r) => r.battle && !live.has(r.id) && live.set(r.id, r.battle)),
+      (rows) => rows.forEach((r) => !live.has(r.id) && fromRow(r.battle) && live.set(r.id, fromRow(r.battle))),
       (e) => {
         loading = null;
         throw e;
       }
     ));
+  const save = (gid) => {
+    const m = live.get(gid);
+    if (m && !m.size) live.delete(gid);
+    return groups.saveBattle(gid, m?.size ? Object.fromEntries(m) : null);
+  };
+  /** Os combates da mesa, sem os esquecidos abertos (que somem aqui). */
+  async function all(gid) {
+    await load();
+    const m = live.get(gid);
+    if (!m) return [];
+    let gone = false;
+    for (const [k, b] of m) if (now() - b.at > TTL) (m.delete(k), (gone = true));
+    if (gone) await save(gid);
+    return [...m.values()];
+  }
   return {
-    async get(gid) {
-      await load();
-      const b = live.get(gid);
-      if (b && now() - b.at > TTL) {
-        live.delete(gid);
-        await groups.saveBattle(gid, null);
-        return null;
-      }
-      return b || null;
+    /** Um combate da mesa: o do encontro pedido ou, sem ele, o mexido por último. */
+    async get(gid, encounterId) {
+      const list = await all(gid);
+      if (encounterId) return list.find((b) => b.encounterId === encounterId) || null;
+      return list.reduce((best, b) => (!best || b.at > best.at ? b : best), null);
     },
-    async put(gid, encounterId, data, open) {
-      const cur = await this.get(gid);
-      // Outro encontro tomou o lugar, ou foi encerrado em outro aparelho.
-      if (!open && cur?.encounterId !== encounterId) return null;
-      const same = cur?.encounterId === encounterId;
+    list: all,
+    async put(gid, encounterId, data, open, by) {
+      const list = await all(gid);
+      const cur = list.find((b) => b.encounterId === encounterId);
+      // Encerrado em outro aparelho: só volta se o mestre abrir de novo.
+      if (!open && !cur) return null;
+      if (!cur && list.length >= MAX_OPEN) return false;
       // Quando a rodada atual começou (para "começou há 3 min"), sem ida ao banco além da de sempre.
-      const roundAt = same && cur.data?.round === data.round && cur.roundAt ? cur.roundAt : now();
-      const b = { encounterId, openedAt: same ? cur.openedAt : now(), roundAt, at: now(), data, actions: same ? cur.actions || [] : [], hits: same ? cur.hits || [] : [] };
-      live.set(gid, b);
-      await groups.saveBattle(gid, b);
+      const roundAt = cur && cur.data?.round === data.round && cur.roundAt ? cur.roundAt : now();
+      const b = { encounterId, by: cur?.by || by, openedAt: cur ? cur.openedAt : now(), roundAt, at: now(), data, actions: cur?.actions || [], hits: cur?.hits || [] };
+      if (!live.has(gid)) live.set(gid, new Map());
+      live.get(gid).set(encounterId, b);
+      await save(gid);
       return b;
     },
-    /** Muda pedidos ou golpes. `fn` recebe o combate e devolve o que responder. */
-    async edit(gid, fn) {
-      const b = await this.get(gid);
+    /** Muda pedidos ou golpes de um combate. `fn` recebe o combate e devolve o que responder. */
+    async edit(gid, encounterId, fn) {
+      const b = await this.get(gid, encounterId);
       if (!b) return null;
       b.actions ||= [];
       b.hits ||= [];
@@ -169,14 +196,21 @@ export function createBattles(groups, now = Date.now) {
           b[k] = b[k].filter((x) => x.status === "pending" || ++n > extra);
         }
       b.at = now();
-      await groups.saveBattle(gid, b);
+      await save(gid);
       return out;
     },
+    /** Encerra um combate (ou todos da mesa, sem encounterId). */
     async close(gid, encounterId) {
-      const cur = await this.get(gid);
-      if (!cur || (encounterId && cur.encounterId !== encounterId)) return false;
-      live.delete(gid);
-      await groups.saveBattle(gid, null);
+      const list = await all(gid);
+      const m = live.get(gid);
+      if (!m) return false;
+      if (!encounterId) {
+        m.clear();
+        await save(gid);
+        return list.length > 0;
+      }
+      if (!m.delete(encounterId)) return false;
+      await save(gid);
       return true;
     },
     forget: (gid) => live.delete(gid),

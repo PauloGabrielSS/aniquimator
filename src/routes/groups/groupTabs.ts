@@ -2,6 +2,7 @@
 // levarem ao lugar certo e o "voltar" da ficha cair onde a pessoa estava.
 export const SECTIONS = [
   { id: "mesa", label: "Mesa", tabs: ["mesa"] },
+  { id: "combates", label: "Combates", tabs: ["combates"] },
   { id: "painel", label: "Painel", tabs: ["painel"] },
   { id: "mundo", label: "Mundo", tabs: ["npcs", "lojas", "bau", "wiki", "mapas", "classes", "diario"] },
   { id: "chat", label: "Chat", tabs: ["chat"] },

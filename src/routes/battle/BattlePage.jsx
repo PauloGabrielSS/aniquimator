@@ -13,7 +13,7 @@ import { DefeatCracks, TurnGlow } from "@/components/battle/CardFx";
 import useTurnedOn from "@/hooks/useTurnedOn";
 import CondIcon from "@/components/player/playerSheet/CondIcon";
 import PageSkeleton from "@/components/shell/PageSkeleton";
-import { useBattle } from "@local-db/battles";
+import { battleKey, battlePath, useBattle } from "@local-db/battles";
 import { GROUPS_AVAILABLE, useGroup } from "@local-db/groups";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
 import { CONDITION_ICON } from "@/components/player/playerSheet/CharacterOverview";
@@ -205,10 +205,11 @@ const VIEWS = [["all", "Tudo", LayoutGrid], ["round", "Só a rodada", ListOrdere
 
 /** O combate como os jogadores veem: só acompanha, quem controla é o mestre. */
 export default function BattlePage() {
-  const { groupId } = useParams();
+  const { groupId, encounterId } = useParams();
+  const bref = battleKey(groupId, encounterId);
   const navigate = useNavigate();
   const { group, loaded: groupLoaded } = useGroup(groupId);
-  const { battle, loaded, offline } = useBattle(groupId);
+  const { battle, loaded, offline } = useBattle(bref);
   const [view, setView] = useBattleView();
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
   const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Ir para a mesa" : "Ver minhas mesas"}</Button>;
@@ -259,7 +260,7 @@ export default function BattlePage() {
         {(whose === "Sua vez!" || battle.init) && <p role="status" className={cn("m-0 -mt-2 rounded-xl px-4 py-2.5 text-center text-sm font-bold", whose === "Sua vez!" ? "bg-emerald-600 text-white" : "bg-muted")}>{whose}</p>}
         {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
         {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
-        {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} leaderName={chars.get(battle.init?.leader)?.name} />)}
+        {party.filter((m) => m.mine).map((m) => <MyActions key={m.id} member={m} battle={battle} groupId={groupId} battleRef={bref} leaderName={chars.get(battle.init?.leader)?.name} />)}
 
         <RoundPanel battle={battle} chars={chars} />
 
@@ -268,7 +269,7 @@ export default function BattlePage() {
             <Title count={party.length} turns={sumTurns(party.filter((m) => m.acted || m.state?.v?.hp?.[0] !== 0).map((m) => [m.acted]))} on={battle.side === "pc"}>Aliados</Title>
             <ul className="aq-cards m-0 gap-2.5 p-0">
               <AnimatePresence initial={false}>
-                {party.map((m, i) => <Ally key={m.id} i={i} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: `/battle/${groupId}` } })} />)}
+                {party.map((m, i) => <Ally key={m.id} i={i} m={m} turn={t?.pc === m.id} c={chars.get(m.id)} onOpen={() => navigate(`/pc-gallery/${m.id}`, { state: { from: battlePath(bref) } })} />)}
               </AnimatePresence>
             </ul>
           </section>

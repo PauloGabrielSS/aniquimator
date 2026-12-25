@@ -31,7 +31,7 @@ export const bondsOf = (player) =>
  * "init" (Iniciativa: DES + AST, como líder ou apoio).
  * `as` ({ name, dice, reroll, bonus }) rola com os dados do companheiro no lugar do personagem.
  */
-export default function CheckForm({ kind, player, setPlayer, battle, groupId, leader, leaderName, onDone, as }) {
+export default function CheckForm({ kind, player, setPlayer, battle, groupId, battleRef, leader, leaderName, onDone, as }) {
   const own = useMemo(() => derivePlayer(player), [player]);
   const derived = as ? { attrs: as.dice, init: { value: 0 } } : own;
   const init = kind === "init";
@@ -59,7 +59,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, le
   const send = async () => {
     setBusy(true);
     try {
-      await sendAction(groupId, {
+      await sendAction(battleRef || groupId, {
         ref: init ? `init-${battle.init?.id}-${player.id}` : crypto.randomUUID(),
         charId: player.id,
         name: player.name,

@@ -37,7 +37,8 @@
 //   POST   /api/groups/:id/npcs                -> { npcIds } ou { name } põe NPCs no grupo; PATCH/DELETE /:npc (mestre)
 //   GET    /api/groups/:id/classes             -> classes da mesa (jogadores: só as publicadas); POST cria, PUT/DELETE /:classe (mestre)
 //   GET    /api/groups/:id/journal             -> diário da campanha; POST cria, PUT/DELETE /:entrada
-//   GET    /api/groups/:id/battle              -> combate aberto para a mesa (?v= evita repetir o que não mudou)
+//   GET    /api/groups/:id/battles             -> combates abertos da mesa (vários; até MAX_OPEN)
+//   GET    /api/groups/:id/battle              -> um combate (?encounter=<id>; sem ele, o mexido por último; ?v= evita repetir)
 //   PUT    /api/groups/:id/battle              -> { encounterId, open?, battle } (mestre)
 //   DELETE /api/groups/:id/battle?encounter=   -> encerra (mestre)
 //   POST   /api/groups/:id/battle/actions      -> { charId, kind, ... } pedido do jogador
@@ -60,7 +61,7 @@ import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
-import { cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
+import { MAX_OPEN, cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
@@ -461,9 +462,9 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   }
 
   // Pedidos dos jogadores e golpes do mestre no combate aberto.
-  async function battleAction(req, res, gid, what, itemId, method, user, master) {
+  async function battleAction(req, res, gid, what, itemId, method, user, master, eid) {
     if (method !== "POST" || !["actions", "hits"].includes(what)) throw httpError(404, "Rota não encontrada.");
-    const b = await battles.get(gid);
+    const b = await battles.get(gid, eid);
     if (!b) throw httpError(409, "Não há combate aberto nesta mesa.");
     const body = await readJson(req);
     await statesOf(gid, user.uid); // garante os personagens do grupo na memória
@@ -475,7 +476,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const c = inFight(String(body.charId || ""));
       if (!c || c.owner !== user.uid) throw httpError(403, "Esse personagem não está na luta ou não é seu.");
       const a = cleanAction(body, b.data.npcs.map((n) => n.key));
-      const out = await battles.edit(gid, (x) => {
+      const out = await battles.edit(gid, b.encounterId, (x) => {
         // Re-rolou ou clicou duas vezes: troca o pedido que ainda espera.
         const old = a.ref ? x.actions.find((y) => y.ref === a.ref && y.uid === user.uid) : null;
         if (old && old.status !== "pending") return null;
@@ -491,7 +492,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (what === "actions") {
       const status = ["done", "declined", "cancelled"].includes(body.status) ? body.status : null;
       if (!status) throw httpError(400, "Resposta inválida.");
-      const out = await battles.edit(gid, (x) => {
+      const out = await battles.edit(gid, b.encounterId, (x) => {
         const a = x.actions.find((y) => y.id === itemId);
         if (!a || (status === "cancelled" ? a.uid !== user.uid : !master)) return null;
         if (a.status !== "pending") return false;
@@ -511,7 +512,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (!targets.length) throw httpError(400, "Escolha quem recebe.");
       const hit = cleanHit(body);
       if (!hit.amount && !hit.conds.length) throw httpError(400, "Informe um valor ou uma condição.");
-      const out = await battles.edit(gid, (x) => {
+      const out = await battles.edit(gid, b.encounterId, (x) => {
         const items = targets.map((c) => ({ ...hit, id: newId(), uid: c.owner, charId: c.id, at: Date.now(), status: "pending" }));
         x.hits.push(...items);
         return items;
@@ -520,7 +521,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     }
     const status = ["accepted", "declined"].includes(body.status) ? body.status : null;
     if (!status && !(master && body.status === "cancelled")) throw httpError(400, "Resposta inválida.");
-    const out = await battles.edit(gid, (x) => {
+    const out = await battles.edit(gid, b.encounterId, (x) => {
       const h = x.hits.find((y) => y.id === itemId);
       if (!h || (status ? h.uid !== user.uid : !master)) return null;
       if (h.status !== "pending") return false;
@@ -1287,12 +1288,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const open = [];
       if (await battles.any()) {
         for (const gid of (await groupsKeyOf(user.uid)).ids) {
-          const b = await battles.get(gid);
-          if (!b) continue;
+          const list = await battles.list(gid);
+          if (!list.length) continue;
           const master = (await groupHide(gid)).owner === user.uid;
           await statesOf(gid, user.uid); // garante os personagens em memória (vai ao banco só na primeira vez)
           const seen = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
-          open.push({ groupId: gid, title: b.data.title, openedAt: b.openedAt, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)), encounterId: master ? b.encounterId : undefined });
+          for (const b of list)
+            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, own: !!b.by && b.by === user.uid, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
         }
       }
       return send(res, 200, { ok: true, battles: open }, cors);
@@ -1380,6 +1382,33 @@ export function createApp({ store, groups, chat, offers, history, journal, class
 
     // /api/groups/:id/battle  -> combate aberto para a mesa. Fica fora de groupRoutes
     // porque muda a cada golpe e não deve fazer todo mundo recarregar os grupos.
+    // /api/groups/:id/battles -> os combates abertos da mesa (para a aba Combates).
+    if (parts[1] === "groups" && parts[3] === "battles" && parts.length === 4 && method === "GET") {
+      const gid = checkName(parts[2], "Mesa");
+      if (!(await membersOf(gid)).includes(user.uid)) {
+        memberCache.delete(gid);
+        throw httpError(404, "Mesa não encontrada.");
+      }
+      const master = (await groupHide(gid)).owner === user.uid;
+      await statesOf(gid, user.uid);
+      const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
+      const list = (await battles.list(gid))
+        .sort((a, b) => b.openedAt - a.openedAt)
+        .map((b) => ({
+          id: b.encounterId,
+          title: b.data.title,
+          round: b.data.round,
+          openedAt: b.openedAt,
+          roundAt: b.roundAt,
+          own: !!b.by && b.by === user.uid,
+          side: b.data.side,
+          party: (b.data.party || []).filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => m.id),
+          npcs: (b.data.npcs || []).length,
+          watchers: watchersOf(`${gid}~${b.encounterId}`).length,
+        }));
+      return send(res, 200, { battles: list }, cors);
+    }
+
     if (parts[1] === "groups" && parts[3] === "battle" && parts.length <= 6) {
       const gid = checkName(parts[2], "Mesa");
       if (!(await membersOf(gid)).includes(user.uid)) {
@@ -1387,13 +1416,16 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         throw httpError(404, "Mesa não encontrada.");
       }
       const master = (await groupHide(gid)).owner === user.uid;
-      if (parts.length > 4) return battleAction(req, res, gid, parts[4], parts[5], method, user, master);
+      // Qual combate: ?encounter=<id>; sem ele, o mexido por último (telas antigas e a TV).
+      const eid = url.searchParams.get("encounter") || undefined;
+      if (parts.length > 4) return battleAction(req, res, gid, parts[4], parts[5], method, user, master, eid);
       if (method === "GET") {
-        const b = await battles.get(gid);
+        const b = await battles.get(gid, eid);
         if (!b) return send(res, 200, { battle: null }, cors);
+        const wkey = `${gid}~${b.encounterId}`;
         if (!master) {
-          if (!watching.has(gid)) watching.set(gid, new Map());
-          watching.get(gid).set(user.uid, now());
+          if (!watching.has(wkey)) watching.set(wkey, new Map());
+          watching.get(wkey).set(user.uid, now());
         }
         const { states } = await statesOf(gid, user.uid);
         const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
@@ -1405,9 +1437,12 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           roundAt: b.roundAt,
           // Personagem que esta pessoa não vê também sai da ordem da rodada.
           log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
+          // O id do encontro endereça o combate (pedidos, golpes); o encontro em si continua só do mestre.
+          id: b.encounterId,
           encounterId: master ? b.encounterId : undefined,
+          own: !!b.by && b.by === user.uid,
           // Para o mestre: quem está com o combate aberto agora (uids; o nome vem da lista da mesa).
-          watchers: master ? watchersOf(gid) : undefined,
+          watchers: master ? watchersOf(wkey) : undefined,
           // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
           actions: (b.actions || []).filter((a) => (master ? a.status === "pending" : a.uid === user.uid)).slice(-12),
           hits: (b.hits || []).filter((h) => (master ? true : h.uid === user.uid && h.status === "pending")).slice(-12),
@@ -1434,13 +1469,15 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           if (own?.url) return { ...n, img: own.url };
           return { ...n, img: p?.hash ? abs(imgPath("npc", npcId, p.hash)) : p?.url || undefined };
         });
-        const saved = await battles.put(gid, encounterId, data, body.open === true);
+        const saved = await battles.put(gid, encounterId, data, body.open === true, user.uid);
+        if (saved === false) throw httpError(409, `Uma mesa pode ter até ${MAX_OPEN} combates abertos. Encerre um antes de abrir outro.`);
         if (!saved) throw httpError(409, "Este combate não está mais aberto para a mesa.");
         return send(res, 200, { ok: true, openedAt: saved.openedAt }, cors);
       }
       if (method === "DELETE") {
-        watching.delete(gid);
-        return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
+        if (eid) watching.delete(`${gid}~${eid}`);
+        else for (const k of [...watching.keys()]) if (k.startsWith(`${gid}~`)) watching.delete(k);
+        return send(res, 200, { ok: await battles.close(gid, eid) }, cors);
       }
     }
 

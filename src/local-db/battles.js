@@ -1,14 +1,34 @@
 // Combate aberto para a mesa: o mestre publica, os jogadores acompanham.
 import { blockInSimulation } from "./simulation";
-import { useCallback, useSyncExternalStore } from "react";
+import React, { useCallback, useSyncExternalStore } from "react";
 import { CLOUD } from "./config";
 import { api } from "./session";
 
-const path = (gid) => `/api/groups/${encodeURIComponent(gid)}/battle`;
+/**
+ * Uma mesa pode ter vários combates abertos. Cada um é endereçado por uma chave
+ * "<mesa>~<encontro>" (`battleKey`); só a mesa vale pelo combate mexido por último.
+ */
+export const battleKey = (groupId, encounterId) => (encounterId ? `${groupId}~${encounterId}` : groupId);
+/** Endereço da tela do combate para o jogador. */
+export const battlePath = (ref) => {
+  const { gid, eid } = split(ref);
+  return `/battle/${encodeURIComponent(gid)}${eid ? `/${encodeURIComponent(eid)}` : ""}`;
+};
+export const liveKey = (b) => battleKey(b.groupId, b.encounterId);
+const split = (ref) => {
+  const [gid, eid] = String(ref || "").split("~");
+  return { gid, eid };
+};
+/** Caminho da API para o combate (`suffix`: "/actions", "/hits/<id>"…) e parâmetros extras. */
+const path = (ref, suffix = "", extra = "") => {
+  const { gid, eid } = split(ref);
+  const q = [eid && `encounter=${encodeURIComponent(eid)}`, extra].filter(Boolean).join("&");
+  return `/api/groups/${encodeURIComponent(gid)}/battle${suffix}${q ? `?${q}` : ""}`;
+};
 
 /* ---------- Combates abertos nos meus grupos (vêm com o sinal de presença) ---------- */
 
-let live = []; // [{ groupId, title, openedAt, chars, encounterId? }]
+let live = []; // [{ groupId, encounterId, title, round, openedAt, own, chars }]
 const listeners = new Set();
 export function setLiveBattles(list) {
   const next = Array.isArray(list) ? list : [];
@@ -16,7 +36,12 @@ export function setLiveBattles(list) {
   live = next;
   listeners.forEach((fn) => fn());
 }
-const patchLive = (gid, entry) => setLiveBattles([...live.filter((b) => b.groupId !== gid), ...(entry ? [{ groupId: gid, ...entry }] : [])]);
+const keyOf = (b) => battleKey(b.groupId, b.encounterId);
+const patchLive = (ref, entry) => {
+  const { gid, eid } = split(ref);
+  const gone = (b) => b.groupId === gid && (!eid || b.encounterId === eid);
+  setLiveBattles([...live.filter((b) => !gone(b)), ...(entry ? [{ groupId: gid, encounterId: eid, ...entry }] : [])]);
+};
 
 export function useLiveBattles() {
   return useSyncExternalStore(
@@ -29,35 +54,40 @@ export function useLiveBattles() {
 }
 
 /** O personagem está num combate aberto para a mesa? Devolve o combate. */
-export const useBattleOf = (charId) => useLiveBattles().find((b) => b.chars?.includes(charId));
+export const useBattleOf = (charId) => {
+  const b = useLiveBattles().find((x) => x.chars?.includes(charId));
+  return b ? { ...b, key: keyOf(b) } : undefined;
+};
 
 /* ---------- Mestre ---------- */
 
 export async function publishBattle(groupId, encounterId, battle, open = false) {
-  const res = await api("PUT", path(groupId), { encounterId, battle, open }, { timeoutMs: 20000 });
-  patchLive(groupId, { title: battle.title, openedAt: res.openedAt, chars: (battle.party || []).map((m) => m.id), encounterId });
+  const ref = battleKey(groupId, encounterId);
+  const res = await api("PUT", path(ref), { encounterId, battle, open }, { timeoutMs: 20000 });
+  patchLive(ref, { title: battle.title, round: battle.round, openedAt: res.openedAt, own: true, chars: (battle.party || []).map((m) => m.id) });
   return res;
 }
 
 export async function closeBattle(groupId, encounterId) {
-  await api("DELETE", `${path(groupId)}?encounter=${encodeURIComponent(encounterId)}`);
-  patchLive(groupId, null);
+  const ref = battleKey(groupId, encounterId);
+  await api("DELETE", path(ref));
+  patchLive(ref, null);
 }
 
 /** Resposta do mestre: status "done" (com results por alvo) ou "declined". */
 export async function answerAction(groupId, id, status, results, note) {
-  await api("POST", `${path(groupId)}/actions/${id}`, { status, results, note });
+  await api("POST", path(groupId, `/actions/${id}`), { status, results, note });
   refreshBattle(groupId);
 }
 
 /** Manda dano, cura ou condição para personagens: eles aceitam no aparelho deles. */
 export async function sendHit(groupId, hit) {
-  await api("POST", `${path(groupId)}/hits`, hit);
+  await api("POST", path(groupId, "/hits"), hit);
   refreshBattle(groupId);
 }
 
 export async function cancelHit(groupId, id) {
-  await api("POST", `${path(groupId)}/hits/${id}`, { status: "cancelled" });
+  await api("POST", path(groupId, `/hits/${id}`), { status: "cancelled" });
   refreshBattle(groupId);
 }
 
@@ -66,13 +96,13 @@ export async function cancelHit(groupId, id) {
 /** Pedido ao mestre. `ref` igual troca o pedido anterior que ainda espera. */
 export async function sendAction(groupId, action) {
   blockInSimulation();
-  const res = await api("POST", `${path(groupId)}/actions`, action);
+  const res = await api("POST", path(groupId, "/actions"), action);
   refreshBattle(groupId);
   return res.action;
 }
 
 export async function answerHit(groupId, id, status, taken) {
-  await api("POST", `${path(groupId)}/hits/${id}`, { status, taken });
+  await api("POST", path(groupId, `/hits/${id}`), { status, taken });
   refreshBattle(groupId);
 }
 
@@ -93,7 +123,7 @@ function load(gid) {
     w.state = { ...w.state, ...next };
     w.fns.forEach((fn) => fn());
   };
-  api("GET", `${path(gid)}?v=${w.version}`, undefined, { timeoutMs: 20000 })
+  api("GET", path(gid, "", `v=${w.version}`), undefined, { timeoutMs: 20000 })
     .then((r) => {
       if (r.same) return w.state.offline && set({ offline: false });
       w.version = r.v || "";
@@ -144,8 +174,33 @@ export function useBattle(groupId) {
 /** O combate aberto em que este personagem (seu) está, ou null. */
 export function useMyBattle(charId, groupIds) {
   const battles = useLiveBattles();
-  const gid = battles.find((b) => (groupIds || []).includes(b.groupId))?.groupId;
-  const { battle } = useBattle(charId ? gid : null);
+  // O combate em que o personagem está (numa das mesas dele); sem a lista, o primeiro da mesa.
+  const b = battles.find((x) => (groupIds || []).includes(x.groupId) && x.chars?.includes(charId)) || battles.find((x) => (groupIds || []).includes(x.groupId));
+  const key = b ? keyOf(b) : null;
+  const { battle } = useBattle(charId ? key : null);
   const me = battle?.party.find((m) => m.id === charId && m.mine);
-  return me ? { battle, groupId: gid, me } : null;
+  return me ? { battle, groupId: key, me } : null;
+}
+
+/* ---------- Aba Combates da mesa ---------- */
+
+/** Os combates abertos de uma mesa, consultados a cada 8 s enquanto a aba está aberta. */
+export function useGroupBattles(groupId) {
+  const [state, setState] = React.useState({ battles: [], loaded: false });
+  React.useEffect(() => {
+    if (!CLOUD || !groupId) return;
+    let alive = true;
+    const pull = () =>
+      document.visibilityState === "visible" &&
+      api("GET", `/api/groups/${encodeURIComponent(groupId)}/battles`)
+        .then((r) => alive && setState({ battles: r.battles || [], loaded: true }))
+        .catch(() => alive && setState((s) => ({ ...s, loaded: true })));
+    pull();
+    const t = setInterval(pull, 8000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [groupId]);
+  return state;
 }

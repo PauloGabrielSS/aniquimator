@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useLiveBattles } from "@local-db/battles";
+import { battlePath, liveKey, useLiveBattles } from "@local-db/battles";
 import { osNotify } from "@/lib/desktopNotify";
 
 const KEY = "aniq.battleSeen";
@@ -20,9 +20,9 @@ export default function LiveBattleNotice() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [seen, setSeen] = useState(seenBefore);
-  const id = (b) => `${b.groupId}:${b.openedAt}`;
-  // encounterId só vem para o mestre, que não precisa de aviso.
-  const b = battles.find((x) => !x.encounterId && !seen.includes(id(x)) && !pathname.startsWith(`/battle/${x.groupId}`) && pathname !== `/groups/${x.groupId}`);
+  const id = (b) => `${liveKey(b)}:${b.openedAt}`;
+  // Quem abriu o combate (o mestre) não precisa de aviso.
+  const b = battles.find((x) => !x.own && !seen.includes(id(x)) && pathname !== battlePath(liveKey(x)) && pathname !== `/groups/${x.groupId}`);
   const hide = (x) => {
     const next = [...seen, id(x)].slice(-20);
     setSeen(next);
@@ -33,7 +33,7 @@ export default function LiveBattleNotice() {
     }
   };
   // Quem já entrou no combate não precisa do aviso quando sair da tela.
-  const inside = battles.find((x) => pathname === `/battle/${x.groupId}` && !seen.includes(id(x)));
+  const inside = battles.find((x) => (pathname === battlePath(liveKey(x)) || pathname === `/battle/${x.groupId}`) && !seen.includes(id(x)));
   useEffect(() => {
     if (inside) hide(inside);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,7 +41,7 @@ export default function LiveBattleNotice() {
   // No app: aviso do Windows e ícone piscando, se a janela estiver atrás de outras.
   const bKey = b ? id(b) : "";
   useEffect(() => {
-    if (b) osNotify({ key: `battle:${b.groupId}`, title: "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(`/battle/${b.groupId}`)) });
+    if (b) osNotify({ key: `battle:${liveKey(b)}`, title: "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bKey]);
   if (!b) return null;
@@ -52,7 +52,7 @@ export default function LiveBattleNotice() {
         <b className="block break-words leading-tight">{b.title}</b>
         <span className="text-xs text-muted-foreground">O mestre abriu um combate.</span>
       </p>
-      <Button size="sm" onClick={() => (hide(b), navigate(`/battle/${b.groupId}`))}>Entrar</Button>
+      <Button size="sm" onClick={() => (hide(b), navigate(battlePath(liveKey(b))))}>Entrar</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={() => hide(b)}><X /></Button>
     </div>
   );

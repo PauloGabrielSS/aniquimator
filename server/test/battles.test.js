@@ -98,7 +98,7 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
     assert.equal((await call("mestre", "GET", P)).battle.party.length, 2);
 
     const open = (await call("ana", "POST", "/api/presence", { state: "online" })).battles;
-    assert.deepEqual(open.map((b) => [b.groupId, b.title, b.encounterId]), [["g1", "Ponte", undefined]]);
+    assert.deepEqual(open.map((b) => [b.groupId, b.title, b.encounterId]), [["g1", "Ponte", "e1"]]);
     assert.deepEqual(open[0].chars, ["c1"], "indicador nos cartões: oculto e de fora não aparecem");
     assert.deepEqual((await call("mestre", "POST", "/api/presence", {})).battles[0].chars, ["c1", "c2"]);
     assert.deepEqual((await call("x", "POST", "/api/presence", {})).battles, []);
@@ -178,4 +178,31 @@ test("zonas do combate: só fichas que estão no combate", async () => {
   const b = cleanBattle({ party: [{ id: "c1" }], npcs: [{ key: "n1", name: "Lobo" }], zones: [{ id: "a", name: "Ponte", tokens: ["pc:c1", "n9", "pc:c1"] }, { name: "", tokens: ["n1"] }] });
   assert.deepEqual(b.zones, [{ id: "a", name: "Ponte", tokens: ["pc:c1"] }, { id: "z1", name: "Zona 2", tokens: ["n1"] }]);
   assert.equal(cleanBattle({}).zones, undefined);
+});
+
+test("vários combates na mesma mesa, cada um com os seus pedidos", async () => {
+  let now = 1000;
+  let db = null;
+  const b = createBattles({ saveBattle: async (_g, v) => (db = v), loadBattles: async () => [] }, () => now);
+  await b.put("g1", "e1", { round: 1, title: "A" }, true, "mestre");
+  now = 2000;
+  await b.put("g1", "e2", { round: 3, title: "B" }, true, "mestre");
+  assert.deepEqual((await b.list("g1")).map((x) => x.encounterId), ["e1", "e2"], "abrir outro não toma o lugar");
+  assert.equal((await b.get("g1")).encounterId, "e2", "sem encontro, o mexido por último");
+  assert.equal((await b.get("g1", "e1")).data.title, "A");
+  assert.deepEqual(Object.keys(db), ["e1", "e2"], "o banco guarda os dois");
+  await b.edit("g1", "e1", (x) => x.actions.push({ id: "a1", status: "pending" }));
+  assert.equal((await b.get("g1", "e1")).actions.length, 1);
+  assert.equal((await b.get("g1", "e2")).actions.length, 0);
+  for (let i = 3; i <= 6; i++) await b.put("g1", `e${i}`, { round: 1 }, true);
+  assert.equal(await b.put("g1", "e7", { round: 1 }, true), false, "no máximo 6");
+  assert.equal(await b.close("g1", "e2"), true);
+  assert.equal((await b.list("g1")).length, 5);
+  assert.equal(await b.close("g1"), true, "sem encontro, encerra todos");
+  assert.equal(db, null);
+});
+
+test("o formato antigo do banco (um combate só) ainda é lido", async () => {
+  const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [{ id: "g1", battle: { encounterId: "e0", openedAt: 1, at: Date.now(), data: { title: "Velho" } } }] });
+  assert.equal((await b.get("g1", "e0")).data.title, "Velho");
 });

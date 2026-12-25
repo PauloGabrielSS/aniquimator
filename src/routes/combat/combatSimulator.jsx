@@ -8,7 +8,7 @@ import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { dismissScope, toast } from "@/components/shell/toast";
-import { answerAction, cancelHit, closeBattle, publishBattle, useBattle } from "@local-db/battles";
+import { answerAction, battleKey, cancelHit, closeBattle, publishBattle, useBattle } from "@local-db/battles";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
@@ -515,7 +515,9 @@ function CombatSim({ id, user, onDirty }) {
   const [liveBusy, setLiveBusy] = useState(false);
   const saveLive = (live) => saveNow({ live });
   const live = !readOnly && source ? enc?.live : null;
-  const { battle: tableView } = useBattle(live?.groupId);
+  // Este combate na mesa (uma mesa pode ter vários abertos): "<mesa>~<encontro>".
+  const liveKey = live ? battleKey(live.groupId, id) : null;
+  const { battle: tableView } = useBattle(liveKey);
   const { groups } = useGroups();
   const states = Object.fromEntries((tableView?.party || []).map((m) => [m.id, m.state]));
   const downPcs = Object.keys(states).filter((k) => states[k]?.v?.hp?.[0] === 0);
@@ -658,13 +660,13 @@ function CombatSim({ id, user, onDirty }) {
           else saveNow({ init: { ...init, rolls: { ...init.rolls, [a.charId]: { total: a.total ?? 0, crit: !!a.crit, fumble: !!a.fumble, bond: a.bond || 0 } } } });
           note = status === "done" ? `Resultado ${a.total}` : "";
         }
-        setTimeout(() => answerAction(live.groupId, a.id, status, undefined, note).catch(() => handled.current.delete(tag)), 1500);
+        setTimeout(() => answerAction(liveKey, a.id, status, undefined, note).catch(() => handled.current.delete(tag)), 1500);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requests]);
   const answer = async (a, status, results, note) => {
     try {
-      await answerAction(live.groupId, a.id, status, results, note);
+      await answerAction(liveKey, a.id, status, results, note);
       return true;
     } catch (e) {
       toast.error(e.message);
@@ -1011,7 +1013,7 @@ function CombatSim({ id, user, onDirty }) {
                   skipped={(enc.turnLog || []).filter((x) => x.skip).map((x) => x.pc || x.npc)}
                   round={turns}
                   readOnly={readOnly}
-                  pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(live.groupId, h).catch((e) => toast.error(e.message)) } : null}
+                  pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(liveKey, h).catch((e) => toast.error(e.message)) } : null}
                   onParty={updateParty}
                   onBase={setBase}
                   onPcTurn={(pc) => giveTurn({ pc })}
@@ -1345,7 +1347,7 @@ function CombatSim({ id, user, onDirty }) {
       <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
       {!readOnly && <CombatLookDialog open={lookOpen} onClose={() => setLookOpen(false)} look={enc.look || {}} onChange={(look) => act("Aparência", () => change(() => ({ look })))} />}
       {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
-      {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
+      {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={liveKey} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (

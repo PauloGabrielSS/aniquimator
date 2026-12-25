@@ -6,7 +6,7 @@ import { api } from "@/local-db/session";
 import { API_URL, CLOUD } from "@/local-db/config";
 import { tabFromPath, useCharTabs } from "@/libs/charTabs";
 import { chatLastRead, useFeed, useGroups } from "@/local-db/groups";
-import { useBattle, useLiveBattles } from "@/local-db/battles";
+import { battleKey, useBattle, useLiveBattles } from "@/local-db/battles";
 import { useChatDock } from "@/local-db/chatDock";
 import { memberStatus } from "@/local-db/presence";
 import { osBadge } from "@/lib/desktopNotify";
@@ -57,14 +57,15 @@ function UnreadBadge() {
 
 /** Mesa em foco: a página dela, o combate dela ou o combate que o mestre conduz. */
 function useTableHere(pathname: string, groups: any[]) {
-  const battles = useLiveBattles() as { groupId: string; encounterId?: string }[];
+  const battles = useLiveBattles() as { groupId: string; encounterId?: string; own?: boolean }[];
+  const battleEid = pathname.match(/^\/battle\/[^/?#]+\/([^/?#]+)/)?.[1];
   const battleGid = pathname.match(/^\/battle\/([^/?#]+)/)?.[1];
   const groupGid = pathname.match(/^\/groups\/([^/?#]+)/)?.[1];
   const enc = pathname.match(/^\/combat-sim\/([^/?#]+)/)?.[1];
-  const conducting = enc ? battles.find((b) => b.encounterId === decodeURIComponent(enc))?.groupId : undefined;
+  const conducting = enc ? battles.find((b) => b.own && b.encounterId === decodeURIComponent(enc))?.groupId : undefined;
   const inBattle = battleGid ? decodeURIComponent(battleGid) : conducting;
   const gid = inBattle || (groupGid ? decodeURIComponent(groupGid) : undefined);
-  const { battle } = useBattle(inBattle || null) as { battle: { round?: number } | null };
+  const { battle } = useBattle(inBattle ? battleKey(inBattle, battleGid ? battleEid && decodeURIComponent(battleEid) : decodeURIComponent(enc || "")) : null) as { battle: { round?: number } | null };
   return { group: gid ? groups.find((g) => g.id === gid) : undefined, round: inBattle ? battle?.round : undefined };
 }
 

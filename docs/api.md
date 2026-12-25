@@ -57,7 +57,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator. O GET também traz `drolling` (personagens do DRolling enviados pelo bot) e `discordPrefs`; o PATCH aceita `discordPrefs` (`connected`, `character`, `picture`, `mention`, `dice`, `text`; ver `cleanDiscordPrefs` em `store.js`) |
 | POST | `/api/profile/discord/code` | Código de 8 caracteres (15 min) para `/aniquimator conta` no Discord |
 | DELETE | `/api/profile/discord` | Desvincula a conta do Discord |
-| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, com os ids de quem está na luta em `chars`) |
+| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, um item por combate, com `encounterId`, `round`, `own` e os ids de quem está na luta em `chars`) |
 
 ### Documentos e sincronização
 
@@ -151,10 +151,11 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 
 | Método | Caminho | Quem | Observação |
 |---|---|---|---|
-| GET | `/api/groups/:id/battle?v=` | membro | `{ battle, v }` ou `{ same: true }` se a versão `v` não mudou |
-| PUT | `/api/groups/:id/battle` | mestre | `{ encounterId, battle, open }`. `open: true` abre ou toma o lugar de outro encontro |
-| DELETE | `/api/groups/:id/battle?encounter=` | mestre | Encerra |
-| POST | `/api/groups/:id/battle/actions` | dono do personagem | Pedido do jogador: ataque, feitiço, nota ou fim de turno. Até 8 pendentes por pessoa |
+| GET | `/api/groups/:id/battles` | membro | `{ battles: [{ id, title, round, openedAt, roundAt, own, side, party, npcs, watchers }] }`: os combates abertos da mesa (até 6) |
+| GET | `/api/groups/:id/battle?encounter=&v=` | membro | `{ battle, v }` ou `{ same: true }` se a versão `v` não mudou. Sem `encounter`, o combate mexido por último. `battle.id` é o encontro, e `own` diz se a pessoa abriu |
+| PUT | `/api/groups/:id/battle` | mestre | `{ encounterId, battle, open }`. `open: true` abre mais um combate (409 passando de 6), sem fechar os outros |
+| DELETE | `/api/groups/:id/battle?encounter=` | mestre | Encerra esse combate (sem `encounter`, todos da mesa) |
+| POST | `/api/groups/:id/battle/actions?encounter=` | dono do personagem | Pedido do jogador: ataque, feitiço, nota ou fim de turno. Até 8 pendentes por pessoa |
 | POST | `/api/groups/:id/battle/actions/:id` | mestre (`done`/`declined`) ou autor (`cancelled`) | Ao concluir, o jogador só fica sabendo se acertou cada alvo |
 | POST | `/api/groups/:id/battle/hits` | mestre | `{ charIds, mode, amount, type, conds, from }`: dano, cura ou condição |
 | POST | `/api/groups/:id/battle/hits/:id` | dono do alvo (`accepted`/`declined`) ou mestre (`cancelled`) | |
