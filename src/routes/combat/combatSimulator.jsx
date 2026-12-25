@@ -387,6 +387,7 @@ function CombatSim({ id, user, onDirty }) {
     return { patch, choices: nextChoices(ruled({ ...e, ...patch }), npcs, downPcs) };
   };
   const [groupsOpen, setGroupsOpen] = useState(false);
+  const [addTo, setAddTo] = useState("pc"); // grupo em que entra quem é adicionado pela aba Jogadores
   const [pcConds, setPcConds] = useState({}); // condições de cada personagem, lidas da ficha pela linha dele
   const onPcConds = useCallback((id, list) => setPcConds((m) => (String(m[id] || "") === String(list) ? m : { ...m, [id]: list })), []);
   /** Nomes dos grupos e quem está em cada um (o combate grava sozinho). */
@@ -948,7 +949,7 @@ function CombatSim({ id, user, onDirty }) {
                   onTurnOf={readOnly ? null : (npc) => giveTurn({ npc })}
                   orient={orientOf(layout, "order")}
                   tools={readOnly ? null : <OrientTools id="order" />}
-                  onAddParty={readOnly ? null : () => toggleDock("players", true)}
+                  onAddParty={readOnly ? null : (g) => { setAddTo(g); toggleDock("players", true); }}
                   downPcs={downPcs}
                   groupOf={(ref) => groupOf(enc, ref)}
                   groupNames={gNames}
@@ -957,6 +958,7 @@ function CombatSim({ id, user, onDirty }) {
                   onSwitchGroup={readOnly ? null : switchGroup}
                   groupEditor={readOnly ? null : (g) => <GroupLookEditor enc={enc} g={g} onChange={setGroups} autoFocus />}
                   pcNames={names}
+                  pcImgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))}
                   info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
                   top={
                     // Quem começa vale para o combate todo: a faixa só fica na primeira rodada (ou enquanto ninguém escolheu).
@@ -1123,13 +1125,34 @@ function CombatSim({ id, user, onDirty }) {
             noScroll: true,
             body: (
               <>
-                {mastered.length > 0 && <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num personagem ou arraste até um grupo da luta.</p>}
+                {mastered.length > 0 && (
+                  <>
+                    <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num personagem ou arraste até um grupo da luta.</p>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-muted-foreground">Entram em</span>
+                      <span role="radiogroup" aria-label="Grupo em que entram" className="inline-flex min-w-0 rounded-lg bg-muted p-0.5">
+                        {["pc", "npc"].map((g) => {
+                          const G = gStyles[g];
+                          return (
+                            <button key={g} type="button" role="radio" aria-checked={addTo === g} onClick={() => setAddTo(g)} className={cn("inline-flex min-h-7 min-w-0 items-center gap-1 rounded-md px-2 font-semibold", addTo === g ? cn("bg-background shadow-sm", G.text) : "text-muted-foreground hover:text-foreground")}>
+                              <G.Icon className="size-3.5 shrink-0" /> <span className="truncate">{gNames[g]}</span>
+                            </button>
+                          );
+                        })}
+                      </span>
+                    </div>
+                  </>
+                )}
                 <PartyPickList
                   party={party}
                   mastered={mastered}
-                  onAdd={(pc) => addPc(pc, null)}
+                  onAdd={(pc) => addPc(pc, addTo)}
                   onRemove={(pid) => updateParty(party.filter((m) => m.id !== pid))}
-                  onAddAll={(g) => updateParty([...party, ...(g.characters || []).filter((c) => !party.some((m) => m.id === c.id)).map((c) => ({ id: c.id, groupId: g.id, acted: false }))])}
+                  onAddAll={(g) => {
+                    const fresh = (g.characters || []).filter((c) => !party.some((m) => m.id === c.id));
+                    const e = latest.current;
+                    saveNow({ party: [...party, ...fresh.map((c) => ({ id: c.id, groupId: g.id, acted: false }))], groupOf: fresh.reduce((o, c) => placed({ groupOf: o }, `pc:${c.id}`, addTo, "pc"), e.groupOf || {}) });
+                  }}
                 />
               </>
             ),

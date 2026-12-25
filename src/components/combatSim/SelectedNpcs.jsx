@@ -3,6 +3,7 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Crown, Feather, Pencil, Skull, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
@@ -94,6 +95,41 @@ function GroupPoints({ fp, up, fpPeople = [], upPeople = [] }) {
   );
 }
 
+const STATE_LABEL = { 0: "Agindo agora", 1: "Ainda pode agir", 2: "Já agiu", 3: "Caído" };
+const STATE_TONE = { 0: "text-primary", 1: "text-foreground", 2: "text-muted-foreground", 3: "text-rose-700 dark:text-rose-400" };
+
+/** "Turnos 1/2": tocar mostra quem já agiu, quem ainda pode agir e quantos turnos cada um ainda tem. */
+function TurnsChip({ taken, total, who }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" title="Quem já agiu e quem ainda pode agir" className="rounded-md bg-background px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          Turnos {taken}/{total}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw w-72 p-2">
+        <p className="m-0 px-1 pb-1.5 text-xs font-semibold text-muted-foreground">Turnos nesta rodada: {taken} de {total}</p>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {who.map((w) => (
+            <li key={w.key} className={cn("flex items-center gap-2 rounded-lg px-1.5 py-1 text-sm", w.state === 0 && "bg-primary/10", w.state >= 2 && "opacity-70")}>
+              <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold text-muted-foreground" style={w.img ? { backgroundImage: `url("${w.img}")` } : undefined}>{!w.img && (w.name || "?").slice(0, 2).toUpperCase()}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{w.name}</span>
+                <span className={cn("block text-[0.6875rem]", STATE_TONE[w.state])}>{STATE_LABEL[w.state]}</span>
+              </span>
+              {/* Bolinhas: cada turno da rodada, cheio = já usado. */}
+              <span className="flex shrink-0 flex-col items-end gap-0.5" aria-label={`${w.left} de ${w.total} turnos restantes`}>
+                <span className="flex gap-0.5">{Array.from({ length: w.total }, (_, i) => <span key={i} className={cn("size-2 rounded-full border", i < w.total - w.left ? "border-muted-foreground/40 bg-muted-foreground/40" : "border-primary bg-primary/20")} />)}</span>
+                <span className="text-[0.625rem] tabular-nums text-muted-foreground">{w.state === 3 ? "—" : w.left === 1 ? "falta 1" : w.left ? `faltam ${w.left}` : "nenhum"}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** Nome do grupo: tocar abre nome, cor e ícone desse grupo. */
 function GroupTitle({ look, name, editor }) {
   const { Icon, text } = look;
@@ -113,7 +149,7 @@ function GroupTitle({ look, name, editor }) {
 }
 
 /** Um grupo do combate: nome, turnos da rodada e quem luta nele. */
-function Side({ side, look, name, round, extra, editor, points, children }) {
+function Side({ side, look, name, round, extra, editor, points, who = [], children }) {
   const { on, text } = look;
   const total = round.taken[side] + round.left[side];
   const active = round.side === side;
@@ -122,7 +158,7 @@ function Side({ side, look, name, round, extra, editor, points, children }) {
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <GroupTitle look={look} name={name} editor={editor} />
         {points}
-        {total > 0 && <span className="rounded-md bg-background px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
+        {total > 0 && <TurnsChip taken={round.taken[side]} total={total} who={who} />}
         {active && <span className={cn("text-[0.6875rem] font-bold", text)}>É a vez deles</span>}
         {extra && <span className="ml-auto">{extra}</span>}
       </div>
@@ -137,7 +173,7 @@ function Side({ side, look, name, round, extra, editor, points, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {},
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {},
 }) {
   const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
   const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
@@ -145,9 +181,16 @@ export default function SelectedNpcs({
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
 
   // Com a lateral do combate, o botão abre a aba Jogadores dela; sem ela, a janelinha de sempre.
-  const add = !readOnly && mastered.length > 0 && (onAddParty ? (
-    <Button size="sm" variant="outline" className="h-7" onClick={onAddParty}><UserPlus className="size-3.5" /> Adicionar da mesa</Button>
-  ) : <AddParty party={party} mastered={mastered} onChange={onParty} />);
+  // Nos dois grupos, só o ícone (o nome aparece ao passar o mouse). Abre a aba Jogadores já mirando este grupo.
+  const add = (g) =>
+    !readOnly && mastered.length > 0 && (onAddParty ? (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button size="icon-sm" variant="outline" className="size-7" onClick={() => onAddParty(g)} aria-label={`Adicionar da mesa em ${groupNames[g]}`}><UserPlus className="size-3.5" /></Button>
+        </TooltipTrigger>
+        <TooltipContent>Adicionar da mesa em {groupNames[g]}</TooltipContent>
+      </Tooltip>
+    ) : g === "pc" ? <AddParty party={party} mastered={mastered} onChange={onParty} /> : null);
 
   // Fabula não tem ordem de iniciativa: em cada grupo vem quem está agindo, depois quem
   // ainda não agiu, depois quem já agiu e por último quem caiu (a ordem da lista desempata).
@@ -210,7 +253,12 @@ export default function SelectedNpcs({
     const fp = pcsIn.length && pcsIn.some((x) => fabula[x.pc.id] != null) ? pcsIn.reduce((t, x) => t + (fabula[x.pc.id] || 0), 0) : null;
     const up = villains.length ? villains.reduce((t, x) => t + (Number(x.npc.combatStats.ultima) || 0), 0) : null;
     return (
-      <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} fpPeople={pcsIn.filter((x) => fabula[x.pc.id] != null).map((x) => [pcNames[x.pc.id] || "Personagem", fabula[x.pc.id]])} upPeople={villains.map((x) => [x.npc.name, Number(x.npc.combatStats.ultima) || 0])} />} name={groupNames[g]} round={round} editor={groupEditor ? groupEditor(g) : null} extra={g === "pc" ? add : null}>
+      <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} fpPeople={pcsIn.filter((x) => fabula[x.pc.id] != null).map((x) => [pcNames[x.pc.id] || "Personagem", fabula[x.pc.id]])} upPeople={villains.map((x) => [x.npc.name, Number(x.npc.combatStats.ultima) || 0])} />} name={groupNames[g]} round={round} editor={groupEditor ? groupEditor(g) : null} extra={add(g)}
+        who={list.map((x) => {
+          const turns = x.npc ? x.npc.combatStats?.turns || [] : [!!x.pc.acted];
+          const total = Math.max(1, turns.length);
+          return { key: x.key, name: x.pc ? pcNames[x.pc.id] || "Personagem" : x.npc.name, img: x.pc ? pcImgs[x.pc.id] : x.npc.imgurl, state: rank(x), total, left: x.down ? 0 : total - turns.filter(Boolean).length };
+        })}>
         {list.length ? (
           <StaticList ids={list.map((x) => x.key)}>
             {list.map((x, i) => (
