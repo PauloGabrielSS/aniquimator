@@ -209,6 +209,11 @@ export default function SelectedNpcs({
   // Fabula não tem ordem de iniciativa: em cada grupo vem quem está agindo, depois quem
   // ainda não agiu, depois quem já agiu e por último quem caiu (a ordem da lista desempata).
   const rank = (x) => (x.now ? 0 : x.down ? 3 : x.done ? 2 : 1);
+  // Lados para a dificuldade e a Iniciativa: os grupos com jogadores são o lado do grupo
+  // (sem jogadores na luta, o grupo "pc"); NPCs nesses grupos são aliados, os outros adversários.
+  const heroSide = new Set(party.length ? party.map((m) => groupOf({ pc: m.id })) : ["pc"]);
+  const foes = npcs.filter((n) => n.id && !heroSide.has(groupOf({ npc: n.combatId })));
+  const allies = npcs.filter((n) => n.id && heroSide.has(groupOf({ npc: n.combatId })));
   const members = [
     ...party.map((m, i) => ({ key: `pc:${m.id}`, pc: m, i, g: groupOf({ pc: m.id }), now: turn?.pc === m.id, done: !!m.acted, down: downPcs.includes(m.id) })),
     ...npcs.map((n, i) => {
@@ -303,7 +308,7 @@ export default function SelectedNpcs({
   const both = party.length > 0 || members.some((x) => x.g === "pc");
   return (
     <>
-      <SelectedNpcsHeader selectedNPCs={npcs} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} tools={tools} info={info} />
+      <SelectedNpcsHeader selectedNPCs={npcs} foes={foes} allies={allies} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} tools={tools} info={info} />
       {top}
       <div data-npc-scroll className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
         {/* Quem começa a rodada vem primeiro. Com espaço e jogadores na luta, os lados ficam frente a frente. */}

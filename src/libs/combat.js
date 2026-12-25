@@ -380,15 +380,26 @@ const CHALLENGE = [
   ["Acima do difícil", "passa do que o livro recomenda"],
 ];
 
-/** Compara os soldados equivalentes com o número de PJs, e o nível de cada NPC com o do grupo. */
-export function encounterDifficulty(npcs, pcs, partyLevel) {
+/**
+ * Compara os soldados equivalentes dos adversários com o lado do grupo (os PJs, mais o que
+ * valem os NPCs aliados), e o nível de cada adversário com o do grupo. Empate = Normal.
+ */
+export function encounterDifficulty(npcs, pcs, partyLevel, allies = []) {
   const list = npcs.filter((n) => n.id);
   const soldiers = list.reduce((t, n) => t + soldiersOf(n.rank), 0);
-  const step = soldiers ? Math.max(0, Math.min(4, soldiers - pcs + 2)) : 0;
+  const help = allies.filter((n) => n.id).reduce((t, n) => t + soldiersOf(n.rank), 0);
+  const side = pcs + help;
+  // O nível pesa (estimativa nossa, não do livro): bem abaixo do grupo conta menos, bem acima conta mais.
+  const weight = (n) => {
+    const over = (Number(n.lvl) || 5) - partyLevel;
+    return over <= -10 ? 0.25 : over < 0 ? 0.5 : over <= 5 ? 1 : over <= 10 ? 1.5 : 2;
+  };
+  const weighted = Math.round(list.reduce((t, n) => t + soldiersOf(n.rank) * weight(n), 0) * 4) / 4;
+  const step = soldiers ? Math.max(0, Math.min(4, Math.round(weighted - side) + 2)) : 0;
   const kinds = [...new Map(list.map((n) => [n.id, n])).values()].map((n) => {
     const over = (Number(n.lvl) || 5) - partyLevel;
-    const [tone, text] = over < 0 ? ["low", "provavelmente fraco demais"] : over <= 5 ? ["ok", "na medida, luta fácil"] : over <= 10 ? ["high", "desafiador"] : ["max", "provavelmente forte demais"];
+    const [tone, text] = over < 0 ? ["low", "abaixo do grupo: fraco demais"] : over <= 5 ? ["ok", "na medida"] : over <= 10 ? ["high", "desafiador"] : ["max", "provavelmente forte demais"];
     return { id: n.id, name: n.name, lvl: Number(n.lvl) || 5, count: list.filter((x) => x.id === n.id).length, soldiers: soldiersOf(n.rank), tone, text };
   });
-  return { soldiers, step, label: CHALLENGE[step][0], hint: CHALLENGE[step][1], kinds };
+  return { soldiers, weighted, help, side, step, label: CHALLENGE[step][0], hint: CHALLENGE[step][1], kinds };
 }

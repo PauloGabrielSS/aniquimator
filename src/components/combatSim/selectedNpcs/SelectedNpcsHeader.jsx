@@ -8,10 +8,12 @@ import DifficultyMeter from "../DifficultyMeter";
 import { calcInit } from "../../../libs/npcs";
 
 /** Topo da ordem do combate: contagem, maior iniciativa e atalhos. */
-export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClick, onClockClick, handleResetTurns, pcs, tools, info }) {
+export default function SelectedNpcsHeader({ selectedNPCs, foes, allies = [], isMobile, onNotesClick, onClockClick, handleResetTurns, pcs, tools, info }) {
   const view = useCombatView();
   const alive = selectedNPCs.filter((n) => n.id);
-  const highestInit = alive.length ? Math.max(...alive.map((n) => calcInit(n))) : 0;
+  // Iniciativa e dificuldade olham só os adversários (NPCs fora do lado dos jogadores).
+  const enemies = foes ?? alive;
+  const highestInit = enemies.length ? Math.max(...enemies.map((n) => calcInit(n))) : 0;
   const down = alive.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0).length;
   return (
     <div className="tw flex flex-wrap items-center gap-2 border-b pb-2.5">
@@ -21,7 +23,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
         {alive.length + (pcs?.length || 0)}
         {down ? ` · ${down} caído${down > 1 ? "s" : ""}` : ""}
       </span>
-      {alive.length > 0 && view.initiative && (
+      {enemies.length > 0 && view.initiative && (
         <Popover>
           <PopoverTrigger asChild>
             <button type="button" aria-label={`Iniciativa ${highestInit}: ver a de cada NPC`} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
@@ -31,7 +33,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
           <PopoverContent align="start" className="tw flex w-72 flex-col gap-2.5 p-3 text-sm">
             <p className="m-0 flex items-center gap-1.5 font-semibold"><Zap className="size-4 text-amber-500" /> Iniciativa dos NPCs</p>
             <ul className="m-0 flex max-h-60 list-none flex-col gap-1 overflow-y-auto p-0">
-              {alive
+              {enemies
                 .map((n) => [n, calcInit(n)])
                 .sort((a, b) => b[1] - a[1])
                 .map(([n, v], i) => (
@@ -46,7 +48,7 @@ export default function SelectedNpcsHeader({ selectedNPCs, isMobile, onNotesClic
           </PopoverContent>
         </Popover>
       )}
-      {alive.length > 0 && view.difficulty && <DifficultyMeter npcs={alive} pcs={pcs} />}
+      {enemies.length > 0 && view.difficulty && <DifficultyMeter npcs={enemies} allies={allies} pcs={pcs} />}
       {info}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
         {/* Anotações e relógios ficam na lateral e na barra de baixo. */}
