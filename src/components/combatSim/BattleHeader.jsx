@@ -1,6 +1,8 @@
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Check, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords, Zap } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ClockPie } from "./CombatSimClocks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiquidButton } from "@/components/ui/liquid-button";
@@ -32,6 +34,8 @@ export default function BattleHeader({
   isAutoSaveEnabled = false,
   lastAutoSaved = null,
   isDirty = false,
+  clocks = [],
+  onClocks,
   actions = null,
 }) {
   const saved = lastAutoSaved;
@@ -76,6 +80,33 @@ export default function BattleHeader({
           )}
         </p>
       </div>
+
+      {/* Relógios em aberto, à esquerda da rodada: as fatias de cada um; passar o mouse mostra a lista. */}
+      {clocks.length > 0 && (
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <button type="button" onClick={onClocks} aria-label={`Relógios em aberto: ${clocks.map((c) => `${c.name} ${c.filled} de ${c.sections}`).join(", ")}`} className="flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+              {clocks.slice(0, 4).map((c, i) => (
+                <ClockPie key={i} sections={c.sections} filled={c.filled} className="size-7" label="" />
+              ))}
+              {clocks.length > 4 && <span className="text-xs font-semibold tabular-nums text-muted-foreground">+{clocks.length - 4}</span>}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={8} className="w-64 rounded-xl border bg-popover p-3 text-left text-popover-foreground shadow-lg [&>span]:hidden">
+            <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Relógios em aberto</p>
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {clocks.map((c, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm">
+                  <ClockPie sections={c.sections} filled={c.filled} className="size-5" label="" />
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  {c.auto && <Zap className="size-3 shrink-0 text-amber-500" aria-label="Avanço automático" />}
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{c.filled}/{c.sections}</span>
+                </li>
+              ))}
+            </ul>
+          </TooltipContent>
+        </Tooltip>
+      )}
 
       {/* Rodada */}
       <div className="mr-auto flex items-center rounded-xl border bg-background sm:mr-0">

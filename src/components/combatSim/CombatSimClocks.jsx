@@ -146,7 +146,7 @@ function ClockForm({ clock, onChange, onDone, onCancel, isNew }) {
 }
 
 /** Prévia do relógio: as fatias como vão ficar. */
-function ClockPie({ sections, filled }) {
+export function ClockPie({ sections, filled, className, label }) {
   const R = 40;
   const slice = (i) => {
     const a0 = (i / sections) * 2 * Math.PI - Math.PI / 2;
@@ -155,7 +155,7 @@ function ClockPie({ sections, filled }) {
     return `M50 50 L${p(a0)} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)} Z`;
   };
   return (
-    <svg viewBox="0 0 100 100" className="size-12 shrink-0" aria-label={`Prévia: ${sections} seções`} role="img">
+    <svg viewBox="0 0 100 100" className={cn("size-12 shrink-0", className)} aria-label={label ?? `Prévia: ${sections} seções`} role="img">
       {Array.from({ length: sections }, (_, i) => (
         <path key={i} d={slice(i)} className={cn("stroke-background", i < filled ? "fill-primary" : "fill-muted")} strokeWidth="2.5" />
       ))}

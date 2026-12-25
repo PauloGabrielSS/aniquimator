@@ -860,6 +860,8 @@ function CombatSim({ id, user, onDirty }) {
         handleDecreaseRound={() => goToRound(-1, s.logRoundDecrease && "combat_sim_log_round_decrease")}
         isMobile={isMobile}
         isDifferentUser={readOnly}
+        clocks={openClocksOf(clocks)}
+        onClocks={() => toggleDock("clocks", true)}
         isAutoSaveEnabled={s.autosaveEnabled}
         lastAutoSaved={savedAt}
         isDirty={dirty}
@@ -1300,7 +1302,7 @@ function CombatSim({ id, user, onDirty }) {
           onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
           effects={effectList}
           onEffects={() => setEffectsOpen(true)}
-          openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }))}
+          openClocks={openClocksOf(clocks)}
           notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim())}
           onClocks={() => toggleDock("clocks", true)}
           onNotes={() => toggleDock("notes", true)}
@@ -1414,6 +1416,10 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
+/** Relógios ainda não completos, no formato das prévias. */
+const openClocksOf = (clocks = []) =>
+  clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
+
 function TurnDock({ onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
