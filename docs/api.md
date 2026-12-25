@@ -236,3 +236,7 @@ Limites (`LIMITS` em `groups.js`, `CHAT_LIMITS`, `OFFER_LIMITS`, `HISTORY`):
 `cd server && npm test` roda `node --test`, que encontra todos os arquivos de [`server/test/`](../server/test). Os testes usam pools e `fetch` falsos, então não precisam de banco. Exemplos de cobertura: regras de visibilidade, cache de `/api/changes`, sessão e JWT, login desktop, histórico, ofertas, combate da mesa, ponte com o bot.
 
 Um arquivo só: `node --test test/battles.test.js`.
+
+### Quem está assistindo ao combate da mesa
+
+Cada `GET /api/groups/:id/battle` de um jogador marca, só em memória, a hora da leitura (`watching` em `app.js`). Para o mestre, a resposta traz `battle.watchers`: os uids que leram nos últimos 20 s, em ordem. Encerrar o combate (`DELETE`) limpa a lista. Não há ida ao banco.

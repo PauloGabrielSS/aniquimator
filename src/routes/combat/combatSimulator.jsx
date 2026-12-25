@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -38,6 +38,7 @@ import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
 import { useCombatView } from "@/lib/combatView";
@@ -391,6 +392,7 @@ function CombatSim({ id, user, onDirty }) {
   };
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [panelSettings, setPanelSettings] = useState(false);
+  const [effectsOpen, setEffectsOpen] = useState(false);
   const [addTo, setAddTo] = useState("pc"); // grupo em que entra quem é adicionado pela aba Jogadores
   const [pcConds, setPcConds] = useState({}); // condições de cada personagem, lidas da ficha pela linha dele
   const onPcConds = useCallback((id, list) => setPcConds((m) => (String(m[id] || "") === String(list) ? m : { ...m, [id]: list })), []);
@@ -523,6 +525,33 @@ function CombatSim({ id, user, onDirty }) {
   const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 }, leftRefs: { pc: [], npc: [] } };
   const gNames = { pc: groupName(enc, "pc"), npc: groupName(enc, "npc") };
   const gStyles = { pc: groupStyle(enc, "pc"), npc: groupStyle(enc, "npc") };
+  /** Efeitos ativos de cada um (condições e aumentos de dado), com como tirar cada um. */
+  const allChars = new Map(groups.flatMap((g) => g.characters || []).map((c) => [c.id, c]));
+  const effectList = !enc
+    ? []
+    : [
+        ...(enc.party || []).map((m) => ({
+          key: `pc:${m.id}`,
+          name: names[m.id] || "Personagem",
+          img: allChars.get(m.id)?.info?.imgurl,
+          ring: gStyles[groupOf(enc, { pc: m.id })].ring,
+          items: (pcConds[m.id] || []).map((k) => ({ label: statusName(k), remove: () => updateDoc(doc(firestore, "player-personal", m.id), { [`statuses.${k}`]: false }) })),
+        })),
+        ...npcs
+          .filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0)
+          .map((n) => ({
+            key: n.combatId,
+            name: npcLabel(n),
+            img: n.imgurl,
+            ring: gStyles[groupOf(enc, { npc: n.combatId })].ring,
+            items: [
+              ...(n.combatStats.statusEffects || []).filter(Boolean).map((st) => ({ label: statusName(st), remove: () => patchNpc(n.combatId, { statusEffects: (n.combatStats.statusEffects || []).filter((x) => x !== st) }) })),
+              ...Object.entries(n.combatStats.dice || {}).filter(([, v]) => v).map(([k, v]) => ({ label: `${attrShort(k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`, remove: () => patchNpc(n.combatId, { dice: { ...(n.combatStats.dice || {}), [k]: 0 } }) })),
+            ],
+          })),
+      ]
+        .map((x) => ({ ...x, list: x.items.map((i) => i.label) }))
+        .filter((x) => x.items.length);
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, onTable(live), turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
@@ -830,12 +859,18 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" onClick={() => setGroupsOpen(true)} title="Nome, cor, ícone e quem está em cada grupo">
                 <UsersRound /> Grupos
               </Button>
+              {live && <Watchers uids={tableView?.watchers || []} members={groups.find((g) => g.id === live.groupId)?.members || []} />}
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>
               {live && view.tableTv && (
                 <Button variant="outline" size="icon" onClick={() => openTableTv(live.groupId)} aria-label="Tela da mesa" title="Tela da mesa: o combate como os jogadores veem, para um segundo monitor ou a TV">
                   <Tv />
+                </Button>
+              )}
+              {!s.hideLogs && (
+                <Button variant={dock === "log" ? "secondary" : "outline"} size="icon" onClick={() => toggleDock("log")} aria-pressed={dock === "log"} aria-label="Histórico do combate" title="Histórico do combate">
+                  <ScrollText />
                 </Button>
               )}
               <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} />
@@ -1243,10 +1278,9 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
-          effects={[
-            ...party.map((m) => ({ name: names[m.id] || "Personagem", img: chars.get(m.id)?.info?.imgurl, list: (pcConds[m.id] || []).map(statusName), ring: gStyles[groupOf(enc, { pc: m.id })].ring })),
-            ...npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0).map((n) => ({ name: npcLabel(n), img: n.imgurl, list: [...(n.combatStats.statusEffects || []).map(statusName), ...Object.entries(n.combatStats.dice || {}).filter(([, v]) => v).map(([k, v]) => `${attrShort(k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`)], ring: gStyles[groupOf(enc, { npc: n.combatId })].ring })),
-          ].filter((x) => x.list.length)}
+          onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
+          effects={effectList}
+          onEffects={() => setEffectsOpen(true)}
           openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }))}
           notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim())}
           onClocks={() => toggleDock("clocks", true)}
@@ -1266,6 +1300,7 @@ function CombatSim({ id, user, onDirty }) {
         />
       )}
       <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} />
+      <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
       {!readOnly && <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
@@ -1360,7 +1395,7 @@ const DockFace = ({ img, name, ring, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
-function TurnDock({ effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1372,14 +1407,22 @@ function TurnDock({ effects = [], openClocks = [], notes = [], onClocks, onNotes
   return (
     <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
-        <span className="hidden min-w-0 max-w-64 items-center gap-2 pl-1 pr-2 text-sm font-medium sm:flex" title={current || undefined}>
-          {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
-          <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
-        </span>
+        {current && onOpenTurn ? (
+          // Tocar no retrato (ou no nome) de quem está na vez abre a ficha dele ao lado.
+          <button type="button" onClick={onOpenTurn} title={`Abrir a ficha de ${current}`} className="hidden min-w-0 max-w-64 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:flex">
+            <DockFace img={img} name={current} ring={ring} className="size-8" />
+            <span className="min-w-0 truncate">Vez de <b>{current}</b></span>
+          </button>
+        ) : (
+          <span className="hidden min-w-0 max-w-64 items-center gap-2 pl-1 pr-2 text-sm font-medium sm:flex" title={current || undefined}>
+            {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
+            <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
+          </span>
+        )}
         {(openClocks.length > 0 || notes.length > 0 || effects.length > 0) && (
           <span className="flex items-center gap-1 border-r pr-1.5">
             {effects.length > 0 && (
-              <Peek trigger={<Button variant="ghost" size="sm" aria-label={`Efeitos ativos em ${effects.length} ${effects.length === 1 ? "personagem" : "personagens"}`}><Sparkles /> <span className="tabular-nums">{effects.reduce((t, x) => t + x.list.length, 0)}</span></Button>}>
+              <Peek trigger={<Button variant="ghost" size="sm" onClick={onEffects} aria-label={`Efeitos ativos em ${effects.length} ${effects.length === 1 ? "personagem" : "personagens"}`}><Sparkles /> <span className="tabular-nums">{effects.reduce((t, x) => t + x.list.length, 0)}</span></Button>}>
                 <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Efeitos ativos</p>
                 <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                   {effects.map((x, i) => (
@@ -1524,5 +1567,85 @@ function LayoutMenu({ arranging, onArrange, layout }) {
         </button>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Todos os efeitos ativos (pelo ✨ da barra de baixo); o mestre tira cada um, com confirmação. */
+function EffectsDialog({ open, onClose, effects, readOnly }) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Efeitos ativos</DialogTitle>
+          <DialogDescription>Condições e aumentos de dado de quem está na luta.{!readOnly && " Toque no × para tirar um efeito."}</DialogDescription>
+        </DialogHeader>
+        {effects.length ? (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {effects.map((x) => (
+              <li key={x.key} className="flex items-start gap-2.5 rounded-xl border p-2.5">
+                <DockFace img={x.img} name={x.name} ring={x.ring} className="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-sm font-semibold">{x.name}</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {x.items.map((it) => (
+                      <span key={it.label} className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 py-0.5 pl-2 pr-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                        {it.label}
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            aria-label={`Tirar ${it.label} de ${x.name}`}
+                            onClick={async () => {
+                              if (!(await appConfirm({ title: `Tirar ${it.label} de ${x.name}?`, text: "O efeito sai do personagem agora.", ok: "Tirar" }))) return;
+                              try {
+                                await it.remove();
+                              } catch (e) {
+                                toast.error(e?.message || "Não foi possível tirar o efeito");
+                              }
+                            }}
+                            className="grid size-5 place-items-center rounded-full outline-none hover:bg-amber-500/20 focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <X className="size-3" />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-sm text-muted-foreground">Nenhum efeito ativo.</p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Quem está com o combate aberto agora (jogadores da mesa), ao lado de "Na mesa". */
+function Watchers({ uids, members }) {
+  const list = uids.map((uid) => members.find((m) => m.uid === uid) || { uid, name: "Alguém" });
+  const label = list.length ? `Assistindo: ${list.map((m) => m.name || "Alguém").join(", ")}` : "Ninguém da mesa está com o combate aberto agora";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span tabIndex={0} aria-label={label} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {list.length ? (
+            // Até 3 rostos sobrepostos; o resto vira um círculo "+N" do mesmo tamanho.
+            <span className="flex -space-x-2.5">
+              {list.slice(0, list.length > 4 ? 3 : 4).map((m) => (
+                <span key={m.uid} className="grid size-8 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold text-foreground ring-2 ring-background" style={m.picture ? { backgroundImage: `url("${m.picture}")` } : undefined}>
+                  {!m.picture && (m.name || "?").slice(0, 2).toUpperCase()}
+                </span>
+              ))}
+              {list.length > 4 && <span className="grid size-8 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums text-foreground ring-2 ring-background">+{list.length - 3}</span>}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1"><Eye className="size-4" /> 0</span>
+          )}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

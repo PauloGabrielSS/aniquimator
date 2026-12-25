@@ -81,16 +81,24 @@ export default function NpcListItem({
     <li
       ref={setNodeRef}
       {...listeners}
-      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined, opacity: isDragging ? 0.4 : undefined }}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 50 : undefined,
+        opacity: isDragging ? 0.4 : undefined,
+        // Escondido dos jogadores: listras leves no fundo do cartão.
+        ...(live && hidden && !down && { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in oklab, var(--muted-foreground) 9%, transparent) 9px 18px)" }),
+      }}
       onClick={(e) => npc.id && handleListItemClick(e, npc.combatId)}
       className={cn(
-        "tw group relative isolate flex items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
+        "tw group relative isolate flex items-stretch gap-2 rounded-xl border bg-card select-none p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
         npc.id ? "cursor-pointer hover:border-primary/40" : "opacity-60",
         selected && "border-primary ring-2 ring-primary/25",
         down && "aq-defeated bg-muted/50",
         fell && "aq-defeated-live",
         done && !down && "opacity-70",
         onTheClock && "border-emerald-500/60 ring-2 ring-emerald-500/40",
+        live && hidden && !down && !onTheClock && !selected && "border-dashed border-muted-foreground/45",
         isDragging && "shadow-lg"
       )}
     >
@@ -113,13 +121,18 @@ export default function NpcListItem({
       <HitSpot value={npc.id ? hp : null} typeOf={() => hitTypes?.current[npc.combatId]} className="size-12">
       <div className="relative size-12 overflow-hidden rounded-lg bg-muted">
         {npc.imgurl ? (
-          <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter] duration-1000", down && "grayscale")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
+          <span className={cn("absolute inset-0 bg-cover bg-center transition-[filter,opacity] duration-1000", down && "grayscale", live && hidden && !down && "opacity-60 saturate-50")} style={{ backgroundImage: `url("${npc.imgurl}")` }} />
         ) : (
           <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(npc.name || "?").slice(0, 2).toUpperCase()}</span>
         )}
         {index != null && (
           <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums backdrop-blur">
             {index + 1}
+          </span>
+        )}
+        {live && hidden && !down && (
+          <span className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-background/90 text-muted-foreground shadow-sm ring-1 ring-border backdrop-blur" title="Escondido dos jogadores" aria-label="Escondido dos jogadores" role="img">
+            <EyeOff className="size-3" />
           </span>
         )}
         {down && (

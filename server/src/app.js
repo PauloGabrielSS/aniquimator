@@ -253,13 +253,23 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console }) {
+export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console, now = Date.now }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
   const views = createViews();
   const charStates = createCharStates();
   const battles = createBattles(groups);
+  // Quem está com o combate da mesa aberto: cada leitura de um jogador marca a hora (só em memória).
+  const watching = new Map(); // gid -> Map(uid -> ms)
+  const WATCH_MS = 20000;
+  const watchersOf = (gid) => {
+    const m = watching.get(gid);
+    if (!m) return [];
+    const t = now();
+    for (const [uid, at] of m) if (t - at > WATCH_MS) m.delete(uid);
+    return [...m.keys()].sort();
+  };
   const checks = createChecks();
   const flashes = createFlashes();
   /** Versões das mesas destes grupos. Da memória, depois da primeira leitura. */
@@ -1381,6 +1391,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (method === "GET") {
         const b = await battles.get(gid);
         if (!b) return send(res, 200, { battle: null }, cors);
+        if (!master) {
+          if (!watching.has(gid)) watching.set(gid, new Map());
+          watching.get(gid).set(user.uid, now());
+        }
         const { states } = await statesOf(gid, user.uid);
         const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
         const party = b.data.party.filter((m) => inParty(chars.get(m.id), master, user.uid));
@@ -1392,6 +1406,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           // Personagem que esta pessoa não vê também sai da ordem da rodada.
           log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
           encounterId: master ? b.encounterId : undefined,
+          // Para o mestre: quem está com o combate aberto agora (uids; o nome vem da lista da mesa).
+          watchers: master ? watchersOf(gid) : undefined,
           // O mestre vê todos os pedidos e golpes; cada jogador, só os dele.
           actions: (b.actions || []).filter((a) => (master ? a.status === "pending" : a.uid === user.uid)).slice(-12),
           hits: (b.hits || []).filter((h) => (master ? true : h.uid === user.uid && h.status === "pending")).slice(-12),
@@ -1422,7 +1438,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (!saved) throw httpError(409, "Este combate não está mais aberto para a mesa.");
         return send(res, 200, { ok: true, openedAt: saved.openedAt }, cors);
       }
-      if (method === "DELETE") return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
+      if (method === "DELETE") {
+        watching.delete(gid);
+        return send(res, 200, { ok: await battles.close(gid, url.searchParams.get("encounter")) }, cors);
+      }
     }
 
     // /api/groups/:id/table  -> relógios e o que o mestre mostra, fora do combate.

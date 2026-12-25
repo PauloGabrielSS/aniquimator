@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { snapCenterToCursor } from "@dnd-kit/modifiers";
-import { DndContext, DragOverlay, pointerWithin, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, pointerWithin, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { Crown, Eye, EyeOff, Feather, FileText, Pencil, Skull, Trash2, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -185,7 +185,9 @@ export default function SelectedNpcs({
   party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {},
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { delay: 280, tolerance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 320, tolerance: 8 } }));
+  // Mouse: arrastar começa ao mover 8 px com o botão apertado (clicar continua abrindo a ficha).
+  // Toque: segurar um instante, para não brigar com a rolagem da página.
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 8 } }), useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }));
   const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
   const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
   const { groups } = useGroups();
