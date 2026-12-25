@@ -1139,7 +1139,7 @@ function CombatSim({ id, user, onDirty }) {
             label: "Relógios",
             icon: Clock,
             count: clocks.length,
-            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
           {
             id: "notes",

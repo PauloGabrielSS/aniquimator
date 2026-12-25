@@ -36,7 +36,7 @@ const when = (ts) => {
 };
 
 /** Relógio de progresso clicável (cada fatia marca/desmarca). */
-export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) {
+export function ProgressClock({ clock, onChange, onRemove, onReset, editable, actions, lead }) {
   const n = Math.max(2, clock.sections || 4);
   const state = clock.state?.length === n ? clock.state : Array.from({ length: n }, (_, i) => !!clock.state?.[i]);
   const filled = state.filter(Boolean).length;
@@ -64,6 +64,7 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) 
   return (
     <div className={cn("group relative isolate flex items-center gap-3 rounded-xl border bg-background/60 p-2.5", done && "border-primary/60 bg-primary/5")}>
       {completed && <CastFlash kind="arcane" strong />}
+      {lead}
       <svg viewBox="0 0 100 100" className={cn("size-16 shrink-0", completed && "aq-clock-done")}>
         {state.map((on, i) => (
           <path
@@ -84,6 +85,7 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable }) 
         <p className={cn("text-xs tabular-nums", done ? "font-semibold text-primary" : "text-muted-foreground")}>
           {filled}/{n} {done ? "· completo!" : ""}
         </p>
+        {actions && <div className="-ml-1.5 mt-0.5 flex items-center gap-0.5">{actions}</div>}
       </div>
       {editable && (
         <div className="flex flex-col gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
