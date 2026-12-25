@@ -1,5 +1,6 @@
 import React from "react";
 import { useCombatView } from "@/lib/combatView";
+import CondTags from "../CondTags";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -70,7 +71,7 @@ export default function NpcListItem({
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
   const hidden = !!npc.combatStats?.hidden;
   const view = useCombatView();
-  const statuses = view.status ? (npc.combatStats?.statusEffects || []).filter(Boolean) : [];
+  const statuses = view.statusMode !== "none" ? (npc.combatStats?.statusEffects || []).filter(Boolean) : [];
 
   return (
     <li
@@ -139,7 +140,7 @@ export default function NpcListItem({
           )}
           {phases > 1 && <span className="shrink-0 rounded bg-violet-500/12 px-1 text-[0.625rem] font-semibold text-violet-700 dark:text-violet-300">Fase {phase + 1}/{phases}</span>}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && view.status && (
+          {crisis && view.statusMode !== "none" && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">
               <HeartCrack className="size-3" /> Crise
             </span>
@@ -147,7 +148,7 @@ export default function NpcListItem({
         </div>
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
           {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
-          {statuses.length > 0 && <span className="text-amber-700 dark:text-amber-400">{view.level || view.race ? " · " : ""}{statuses.map(statusName).join(", ")}</span>}
+          {statuses.length > 0 && <>{view.level || view.race ? " · " : ""}<CondTags list={statuses} mode={view.statusMode} className="align-middle" /></>}
         </p>
         {npc.id && (
           <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>

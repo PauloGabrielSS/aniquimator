@@ -12,11 +12,15 @@ export const VIEW_OPTIONS = [
   ["left", "Faltam para agir", "Quantos ainda podem agir na rodada."],
   ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno."],
   ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores."],
-  ["status", "Status dos personagens", "Crise e condições (lento, fraco…) nos cartões."],
   ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】."],
   ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome."],
   ["level", "Nível do personagem", "O \"Nv\" embaixo do nome."],
   ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome."],
+];
+export const STATUS_MODES = [
+  ["full", "Ícone com nome", "O ícone e o nome de cada condição."],
+  ["icon", "Só o ícone", "O nome aparece ao passar o mouse."],
+  ["none", "Nenhum", "As condições e a Crise somem dos cartões."],
 ];
 export const COMPANION_MODES = [
   ["with", "Junto do jogador", "A barra do companheiro fica dentro do cartão do dono."],
@@ -25,12 +29,15 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with" };
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full" };
 let cached = null;
 const read = () => {
   if (cached) return cached;
   try {
-    cached = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    // Antes era um liga/desliga ("status"); desligado vira "Nenhum".
+    if (saved.status === false && !saved.statusMode) saved.statusMode = "none";
+    cached = { ...DEFAULTS, ...saved };
   } catch {
     cached = { ...DEFAULTS };
   }

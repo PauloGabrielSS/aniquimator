@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useCombatView } from "@/lib/combatView";
+import CondTags from "../CondTags";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
@@ -125,14 +126,14 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             </button>
           )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
-          {crisis && view.status && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
+          {crisis && view.statusMode !== "none" && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
         </div>
         {pc && (
           <>
             <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
               {view.level && `Nv ${pc.lvl ?? 5}`}
-              {view.status && conds.length > 0 && <span className="text-amber-700 dark:text-amber-400">{view.level ? " · " : ""}{conds.map(statusName).join(", ")}</span>}
+              {view.statusMode !== "none" && conds.length > 0 && <>{view.level ? " · " : ""}<CondTags list={conds} mode={view.statusMode} className="align-middle" /></>}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-1">
               <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={"var(--aq-hp, #e11d48)"} alert={crisis || down ? "text-rose-700 dark:text-rose-400" : ""} />

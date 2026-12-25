@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { COMPANION_MODES, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
+import { COMPANION_MODES, STATUS_MODES, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
 /** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
 export default function CombatPanelSettings({ open, onClose }) {
@@ -30,6 +30,20 @@ export default function CombatPanelSettings({ open, onClose }) {
                 </label>
               </li>
             ))}
+            <li className="flex flex-col gap-2 px-3 py-2.5">
+              <span>
+                <span className="block text-sm font-medium">Status dos personagens</span>
+                <span className="block text-xs text-muted-foreground">Condições (lento, fraco…) e Crise nos cartões.</span>
+              </span>
+              <span role="radiogroup" aria-label="Status dos personagens" className="grid gap-1.5 sm:grid-cols-3">
+                {STATUS_MODES.map(([k, label, hint]) => (
+                  <button key={k} type="button" role="radio" aria-checked={v.statusMode === k} onClick={() => setCombatView({ statusMode: k })} title={hint} className={cn("rounded-lg border px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", v.statusMode === k ? "border-primary bg-primary/10" : "hover:bg-muted")}>
+                    <span className="block text-sm font-medium">{label}</span>
+                    <span className="block text-[0.6875rem] leading-snug text-muted-foreground">{hint}</span>
+                  </button>
+                ))}
+              </span>
+            </li>
             <li className="flex flex-col gap-2 px-3 py-2.5">
               <span>
                 <span className="block text-sm font-medium">Companheiro do Andarilho</span>
