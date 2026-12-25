@@ -1714,9 +1714,9 @@ html[data-desktop] .aq-above-dock { bottom: auto; top: 4.25rem; }
    de cada bloco grande (cartões rounded-2xl), como se fosse uma só atrás deles. Fixa à janela,
    cada bloco mostra o seu pedaço. A transparência segue "Cards sobre o fundo" (data-cards), mas
    mesmo "Opacos" deixa a imagem aparecer um pouco; os cartões de dentro ficam translúcidos também. */
-.combat-bg { --card: color-mix(in oklab, var(--card-solid) 76%, transparent); }
-html[data-cards="soft"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 62%, transparent); }
-html[data-cards="glass"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 42%, transparent); }
+.combat-bg { --card: color-mix(in oklab, var(--card-solid) 92%, transparent); }
+html[data-cards="soft"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 87%, transparent); }
+html[data-cards="glass"] .combat-bg { --card: color-mix(in oklab, var(--card-solid) 80%, transparent); }
 .combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2xl.border.bg-background\/95) {
   background-image: linear-gradient(var(--card), var(--card)), var(--combat-bg);
   background-size: cover;

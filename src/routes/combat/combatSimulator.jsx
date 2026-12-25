@@ -1341,7 +1341,7 @@ function CombatSim({ id, user, onDirty }) {
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
         />
       )}
-      <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} />
+      <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} look={enc.look} onLook={readOnly ? undefined : (look) => act("Aparência", () => change(() => ({ look })))} />
       <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
       {!readOnly && <CombatLookDialog open={lookOpen} onClose={() => setLookOpen(false)} look={enc.look || {}} onChange={(look) => act("Aparência", () => change(() => ({ look })))} />}
       {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}

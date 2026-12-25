@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Eye, FlaskConical, RotateCcw } from "lucide-react";
+import { Eye, FlaskConical, Palette, RotateCcw } from "lucide-react";
+import { CombatLookBody } from "./CombatLookDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -7,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
 /** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
-export default function CombatPanelSettings({ open, onClose }) {
+export default function CombatPanelSettings({ open, onClose, look, onLook }) {
   const v = useCombatView();
   const [tab, setTab] = useState("vis");
   return (
@@ -17,13 +18,19 @@ export default function CombatPanelSettings({ open, onClose }) {
           <DialogTitle>Configurações do painel</DialogTitle>
           <DialogDescription>Valem para a sua tela de combate neste aparelho. Os jogadores não são afetados.</DialogDescription>
         </DialogHeader>
-        <div role="tablist" aria-label="Configurações do painel" className="grid grid-cols-2 rounded-lg bg-muted p-0.5">
-          {[["vis", "Visibilidade", Eye], ["extras", "Extras", FlaskConical]].map(([k, label, I]) => (
+        <div role="tablist" aria-label="Configurações do painel" className={cn("grid rounded-lg bg-muted p-0.5", onLook ? "grid-cols-3" : "grid-cols-2")}>
+          {[["vis", "Visibilidade", Eye], ["look", "Aparência", Palette], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === k ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
               <I className="size-4" /> {label}
             </button>
           ))}
         </div>
+        {tab === "look" && onLook && (
+          <section aria-label="Aparência" className="flex flex-col gap-3">
+            <p className="m-0 text-xs text-muted-foreground">A aparência fica salva neste encontro, só para você.</p>
+            <CombatLookBody look={look || {}} onChange={onLook} />
+          </section>
+        )}
         {tab === "extras" && (
           <section aria-label="Extras" className="flex flex-col gap-2">
             <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
