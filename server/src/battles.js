@@ -46,6 +46,8 @@ export function cleanBattle(b = {}) {
   return {
     zones: zones.length ? zones : undefined,
     title: str(b.title, 80) || "Combate",
+    // Nomes dos dois grupos do combate (vazio = o padrão de cada um).
+    groups: b.groups && typeof b.groups === "object" ? { pc: str(b.groups.pc, 30), npc: str(b.groups.npc, 30) } : undefined,
     round: int(b.round, 1, 999),
     npcs: list(b.npcs, 30).map((n) => ({
       key: str(n.key, 160),
@@ -58,12 +60,13 @@ export function cleanBattle(b = {}) {
       conds: CONDITIONS.filter((c) => Array.isArray(n.conds) && n.conds.includes(c)),
       turns: (Array.isArray(n.turns) ? n.turns : []).slice(0, 6).map(Boolean),
       known: cleanProfile(n.known),
+      g: n.g === "pc" ? "pc" : undefined, // NPC no grupo dos jogadores
     })),
     clocks: list(b.clocks, 9).map((c) => {
       const sections = int(c.sections, 2, 30);
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),
-    party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted })),
+    party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted, g: m.g === "npc" ? "npc" : undefined })),
     // Quem agiu nesta rodada, em ordem (só personagens e NPCs deste combate).
     log: list(b.log, 60)
       .map((x) => ({ ...(x.pc ? { pc: str(x.pc, 100) } : { npc: str(x.npc, 160) }), ...(x.skip === true && { skip: true }) }))

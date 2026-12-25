@@ -2,7 +2,7 @@ import React from "react";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 , ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +48,8 @@ export default function NpcListItem({
   skipped,
   onTurnOf,
   hitTypes,
+  switchLabel,
+  onSwitchGroup,
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId, transition: SORT_TRANSITION });
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
@@ -107,9 +109,11 @@ export default function NpcListItem({
         ) : (
           <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(npc.name || "?").slice(0, 2).toUpperCase()}</span>
         )}
-        <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums backdrop-blur">
-          {index + 1}
-        </span>
+        {index != null && (
+          <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums backdrop-blur">
+            {index + 1}
+          </span>
+        )}
         {down && (
           <span className="aq-fall absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200">
             <Skull className="size-5" />
@@ -172,12 +176,21 @@ export default function NpcListItem({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem disabled={index === 0} onSelect={() => handleMoveUp(npc.combatId)}>
-                  <ArrowUp /> Subir na ordem
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
-                  <ArrowDown /> Descer na ordem
-                </DropdownMenuItem>
+                {handleMoveUp && (
+                  <DropdownMenuItem disabled={index === 0} onSelect={() => handleMoveUp(npc.combatId)}>
+                    <ArrowUp /> Subir na ordem
+                  </DropdownMenuItem>
+                )}
+                {handleMoveDown && (
+                  <DropdownMenuItem disabled={index === selectedNPCs.length - 1} onSelect={() => handleMoveDown(npc.combatId)}>
+                    <ArrowDown /> Descer na ordem
+                  </DropdownMenuItem>
+                )}
+                {onSwitchGroup && (
+                  <DropdownMenuItem onSelect={onSwitchGroup}>
+                    <ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {switchLabel}</span>
+                  </DropdownMenuItem>
+                )}
                 {onTurnOf && (
                   <DropdownMenuItem onSelect={() => onTurnOf(npc.combatId)}>
                     <Hand /> {onTheClock ? "Não é mais a vez" : "É a vez deste"}

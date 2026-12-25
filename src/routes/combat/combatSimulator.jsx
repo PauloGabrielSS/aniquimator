@@ -35,7 +35,8 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, withTurns } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf } from "../../libs/combat";
+import GroupsDialog from "../../components/combatSim/GroupsDialog";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
@@ -358,10 +359,17 @@ function CombatSim({ id, user, onDirty }) {
   const planNext = () => {
     const e = latest.current;
     const patch = advanceTurn(ruled(e), npcs, downPcs);
-    const after = ruled({ ...e, ...patch });
-    const st = roundState(after, withTurns(after, npcs), downPcs);
-    const pick = st.side === "pc" || (!st.side && st.pcLeft.length) ? st.pcLeft.map((pc) => ({ pc })) : st.npcLeft.map((npc) => ({ npc }));
-    return { patch, choices: st.side === "end" ? [] : pick };
+    return { patch, choices: nextChoices(ruled({ ...e, ...patch }), npcs, downPcs) };
+  };
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  /** Nomes dos grupos e quem está em cada um (o combate grava sozinho). */
+  const setGroups = (patch) => change(() => patch);
+  const switchGroup = (ref, to) => {
+    const key = ref.pc ? `pc:${ref.pc}` : ref.npc;
+    const next = { ...(latest.current.groupOf || {}) };
+    if (to === (ref.pc ? "pc" : "npc")) delete next[key];
+    else next[key] = to;
+    act("mudar de grupo", () => change(() => ({ groupOf: next })));
   };
   const chooseNext = (patch, turn) => applyTurn("avançar o turno", { ...patch, turn }, null);
   const back = enc && !readOnly ? backTurn(enc, npcs) : null;
@@ -470,7 +478,8 @@ function CombatSim({ id, user, onDirty }) {
   const rule = (key) => ruleOn(ruleGroup, key);
   const ruled = (e) => ({ ...e, byInit: rule("enemyInit") });
   const onTable = (l) => ({ ...l, superiority: rule("superiority") });
-  const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 } };
+  const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 }, leftRefs: { pc: [], npc: [] } };
+  const gNames = { pc: groupName(enc, "pc"), npc: groupName(enc, "npc") };
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, onTable(live), turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
@@ -880,7 +889,12 @@ function CombatSim({ id, user, onDirty }) {
                   orient={orientOf(layout, "order")}
                   tools={readOnly ? null : <OrientTools id="order" />}
                   onAddParty={readOnly ? null : () => toggleDock("players", true)}
-                  info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.pcLeft.length + turns.npcLeft.length : null} />}
+                  downPcs={downPcs}
+                  groupOf={(ref) => groupOf(enc, ref)}
+                  groupNames={gNames}
+                  onSwitchGroup={readOnly ? null : switchGroup}
+                  onRenameGroup={readOnly ? null : (g, name) => setGroups({ groups: { ...(enc.groups || {}), [g]: name.slice(0, 30) } })}
+                  info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
                   top={
                     !readOnly && party.length > 0 && npcs.some((n) => n.id) && (
                       <div className={cn("border-b py-2", enc.init && "rounded-xl")}>
@@ -901,6 +915,8 @@ function CombatSim({ id, user, onDirty }) {
                           onNext={() => {}}
                           current={whoIs(enc.turn)}
                           noButtons
+                          groupNames={gNames}
+                          onGroups={() => setGroupsOpen(true)}
                         />
                       </div>
                     )
@@ -1114,10 +1130,10 @@ function CombatSim({ id, user, onDirty }) {
           waiting={party.length > 0 && (!enc.first || !!enc.init)}
           current={whoIs(enc.turn)}
           img={enc.turn?.pc ? chars.get(enc.turn.pc)?.info?.imgurl : enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc)?.imgurl : null}
-          tone={enc.turn?.pc ? "pc" : enc.turn?.npc ? "npc" : null}
+          tone={enc.turn ? groupOf(enc, enc.turn) : null}
           plan={planNext}
           onChoose={chooseNext}
-          who={(t) => ({ name: whoIs(t), img: t.pc ? chars.get(t.pc)?.info?.imgurl : npcs.find((n) => n.combatId === t.npc)?.imgurl, side: t.pc ? "pc" : "npc" })}
+          who={(t) => ({ name: whoIs(t), img: t.pc ? chars.get(t.pc)?.info?.imgurl : npcs.find((n) => n.combatId === t.npc)?.imgurl, side: groupOf(enc, t) })}
           side={turns.side}
           onBack={back ? goBack : null}
           onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
@@ -1125,6 +1141,7 @@ function CombatSim({ id, user, onDirty }) {
           onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
         />
       )}
+      {!readOnly && <GroupsDialog open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={live.groupId} states={states} />}
       <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}

@@ -112,31 +112,61 @@ export function rerollNpc(npc, old, which) {
   return { ...old, d1, d2, total: d1 + d2 + old.bonus, high: Math.max(d1, d2), crit: d1 === d2 && d1 >= 6, fumble: d1 === 1 && d2 === 1 };
 }
 
+/* ---------- Grupos do combate ---------- */
+
+/**
+ * O combate tem dois grupos que se alternam. Por padrão o grupo "pc" é o dos jogadores
+ * e o "npc" o dos adversários, mas o mestre muda os nomes (`enc.groups`) e põe qualquer
+ * um em qualquer grupo (`enc.groupOf`, pela chave `pc:<id>` do personagem ou o
+ * `combatId` do NPC). Por dentro, os lados continuam se chamando "pc" e "npc".
+ */
+export const GROUP_DEFAULTS = { pc: "Jogadores", npc: "Adversários" };
+export const groupName = (enc, g) => String(enc?.groups?.[g] || "").trim() || GROUP_DEFAULTS[g];
+export const groupKey = (ref) => (ref?.pc ? `pc:${ref.pc}` : ref?.npc);
+export const groupOf = (enc, ref) => {
+  const g = enc?.groupOf?.[groupKey(ref)];
+  return g === "pc" || g === "npc" ? g : ref?.pc ? "pc" : "npc";
+};
+
 /* ---------- Iniciativa e alternância (Livro Básico, p. 60-62) ---------- */
 
 /**
- * De que lado é a vez. `first` é o lado que ganhou a iniciativa; os lados se
+ * De que grupo é a vez. `first` é o grupo que ganhou a iniciativa; os grupos se
  * alternam e, quando um acaba, o outro faz os turnos que restam.
- * Devolve null se a iniciativa não foi decidida.
- * Regras opcionais: `enc.surprise` deixa só um lado agir na rodada; `enc.byInit`
+ * Sem iniciativa decidida, `side` é null.
+ * `leftRefs`: quem ainda pode agir em cada grupo ([{ pc } | { npc }], jogadores e depois NPCs).
+ * Regras opcionais: `enc.surprise` deixa só um grupo agir na rodada; `enc.byInit`
  * põe os NPCs em ordem de Iniciativa (quem tem mais de um turno volta ao fim da fila).
  */
 export function roundState(enc, npcs, downPcs = []) {
   const pcs = enc.party || [];
   const only = enc.surprise;
-  const pcLeft = only === "npc" ? [] : pcs.filter((m) => !m.acted && !downPcs.includes(m.id)).map((m) => m.id);
+  const gPc = (m) => groupOf(enc, { pc: m.id });
+  const gNpc = (n) => groupOf(enc, { npc: n.combatId });
+  const pcLeft = pcs.filter((m) => !m.acted && !downPcs.includes(m.id) && (!only || gPc(m) === only)).map((m) => m.id);
   const took = (n) => (n.combatStats.turns || []).filter(Boolean).length;
-  const alive = only === "pc" ? [] : npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0);
+  const alive = npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0 && (!only || gNpc(n) === only));
   if (enc.byInit) alive.sort((a, b) => took(a) - took(b) || calcInit(b) - calcInit(a));
   const npcLeft = alive.filter((n) => (n.combatStats.turns || []).some((x) => !x)).map((n) => n.combatId);
-  const taken = { pc: pcs.filter((m) => m.acted).length, npc: npcs.reduce((t, n) => t + (n.combatStats?.turns || []).filter(Boolean).length, 0) };
+  const zero = () => ({ pc: 0, npc: 0 });
+  const taken = zero();
+  const left = zero();
+  const leftRefs = { pc: [], npc: [] };
+  pcs.forEach((m) => m.acted && taken[gPc(m)]++);
+  npcs.forEach((n) => (taken[gNpc(n)] += took(n)));
+  pcLeft.forEach((id) => {
+    const g = gPc({ id });
+    left[g]++;
+    leftRefs[g].push({ pc: id });
+  });
   // Turnos que ainda faltam: um elite ou campeão tem mais de um por rodada.
-  const left = { pc: pcLeft.length, npc: alive.reduce((t, n) => t + (n.combatStats.turns || []).filter((x) => !x).length, 0) };
-  if (!enc.first) return { side: null, pcLeft, npcLeft, taken, left };
+  alive.forEach((n) => (left[gNpc(n)] += (n.combatStats.turns || []).filter((x) => !x).length));
+  npcLeft.forEach((id) => leftRefs[gNpc({ combatId: id })].push({ npc: id }));
+  if (!enc.first) return { side: null, pcLeft, npcLeft, taken, left, leftRefs };
   const other = enc.first === "pc" ? "npc" : "pc";
   const want = taken[enc.first] <= taken[other] ? enc.first : other;
   const side = left[want] ? want : left[want === "pc" ? "npc" : "pc"] ? (want === "pc" ? "npc" : "pc") : "end";
-  return { side, pcLeft, npcLeft, taken, left };
+  return { side, pcLeft, npcLeft, taken, left, leftRefs };
 }
 
 /** A rodada em linha: de que lado é cada turno, os feitos e os que faltam, alternando. */
@@ -206,10 +236,14 @@ export const withTurns = (enc, npcs) => {
 
 /** Quem age a seguir: o primeiro que falta no lado da vez. Sem iniciativa decidida, pela ordem da lista. */
 export function nextTurn(enc, npcs, downPcs) {
-  const { side, pcLeft, npcLeft } = roundState(enc, withTurns(enc, npcs), downPcs);
-  const pick = side === "pc" || (!side && pcLeft.length) ? pcLeft : npcLeft;
-  if (side === "end" || !pick.length) return null;
-  return pick === pcLeft ? { pc: pick[0] } : { npc: pick[0] };
+  return nextChoices(enc, npcs, downPcs)[0] || null;
+}
+
+/** Quem pode ficar com a vez agora: todos que faltam no grupo da vez (sem iniciativa, o primeiro grupo com alguém). */
+export function nextChoices(enc, npcs, downPcs) {
+  const { side, leftRefs } = roundState(enc, withTurns(enc, npcs), downPcs);
+  if (side === "end") return [];
+  return side ? leftRefs[side] : leftRefs.pc.length ? leftRefs.pc : leftRefs.npc;
 }
 
 /** Encerra o turno de quem está na vez e passa ao próximo. `skip`: a pessoa abriu mão de agir. */

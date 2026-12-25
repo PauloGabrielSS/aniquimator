@@ -1,6 +1,6 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
-import { npcDefenses, npcDie } from "./combat";
+import { groupOf, npcDefenses, npcDie } from "./combat";
 import { formsOf } from "./npcPhases";
 import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
 
@@ -57,6 +57,8 @@ export function battleSnapshot(enc, npcs, live, side) {
     superiority: live.superiority ? enc.superiority || 0 : undefined,
     init: enc.init ? { id: enc.init.id, leader: enc.init.leader, rolls: Object.entries(enc.init.rolls || {}).map(([id, r]) => ({ id, total: r.total })) } : undefined,
     title: live.title || "Combate",
+    // Nomes dos dois grupos, só quando o mestre mudou (os jogadores veem "Aliados" e "Adversários" por padrão).
+    groups: enc.groups?.pc || enc.groups?.npc ? { pc: enc.groups.pc || "", npc: enc.groups.npc || "" } : undefined,
     round: enc.round || 1,
     showHp: !!live.showHp,
     npcs: npcs
@@ -76,10 +78,12 @@ export function battleSnapshot(enc, npcs, live, side) {
           conds: live.showConds === false ? [] : (n.combatStats.statusEffects || []).map((s) => s.toLowerCase()),
           turns: n.combatStats.turns || [],
           known: studyProfile(n, n.combatStats.known),
+          // NPC do grupo dos jogadores (um aliado).
+          ...(groupOf(enc, { npc: n.combatId }) === "pc" && { g: "pc" }),
         };
       }),
     clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
-    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted })),
+    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) === "npc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),
   };

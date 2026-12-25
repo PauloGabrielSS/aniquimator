@@ -136,18 +136,20 @@ export function roundState(battle, chars) {
       const down = hp ? healthOf(hp[0], hp[1]) === "down" : false;
       const is = (x) => x.pc === m.id;
       const status = t?.pc === m.id ? "now" : m.acted ? (skipped(is) ? "skip" : "done") : down ? "down" : "wait";
-      return { key: `pc:${m.id}`, ref: { pc: m.id }, side: "pc", name: c?.name || "Personagem", img: c?.info?.imgurl, mine: !!m.mine, turns: 1, used: m.acted ? 1 : 0, order: orderOf(is), status };
+      return { key: `pc:${m.id}`, ref: { pc: m.id }, side: m.g === "npc" ? "npc" : "pc", name: c?.name || "Personagem", img: c?.info?.imgurl, mine: !!m.mine, turns: 1, used: m.acted ? 1 : 0, order: orderOf(is), status };
     });
   const enemies = (battle.npcs || []).map((n) => {
     const turns = n.turns?.length || 1;
     const used = (n.turns || []).filter(Boolean).length;
     const is = (x) => x.npc === n.key;
     const status = t?.npc === n.key ? "now" : n.state === "down" ? "down" : used >= turns ? (skipped(is) ? "skip" : "done") : "wait";
-    return { key: n.key, ref: { npc: n.key }, side: "npc", hidden: !!n.hidden, name: n.name + (n.note ? ` ${n.note}` : ""), img: n.img, turns, used, order: orderOf(is), status };
+    return { key: n.key, ref: { npc: n.key }, side: n.g === "pc" ? "pc" : "npc", hidden: !!n.hidden, name: n.name + (n.note ? ` ${n.note}` : ""), img: n.img, turns, used, order: orderOf(is), status };
   });
   const names = new Map([...allies, ...enemies].map((w) => [w.key, w]));
   const timeline = log.map((x, i) => ({ n: i + 1, skip: !!x.skip, who: names.get(x.pc ? `pc:${x.pc}` : x.npc) })).filter((x) => x.who);
-  return { allies, enemies, timeline };
+  // Grupos do combate: um NPC aliado fica com os jogadores, e um jogador do outro grupo, com os adversários.
+  const all = [...allies, ...enemies];
+  return { allies: all.filter((w) => w.side === "pc"), enemies: all.filter((w) => w.side === "npc"), timeline };
 }
 
 /** Na horizontal: todos numa faixa, na ordem da rodada (quem agiu, quem age, quem falta). */
@@ -232,7 +234,9 @@ export default function RoundPanel({ battle, chars, className, orient, bare, onP
   const t = battle.turn;
   const current = [...allies, ...enemies].find((w) => w.status === "now");
   const left = [...allies, ...enemies].filter((w) => w.status === "wait").length;
-  const sideText = battle.init ? "Teste de Iniciativa" : current ? null : { pc: "Vez dos jogadores", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side];
+  const gA = battle.groups?.pc || "Aliados";
+  const gB = battle.groups?.npc || "Adversários";
+  const sideText = battle.init ? "Teste de Iniciativa" : current ? null : { pc: battle.groups?.pc ? `Vez de ${gA}` : "Vez dos jogadores", npc: battle.groups?.npc ? `Vez de ${gB}` : "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side];
   const roundSince = since(battle.roundAt, now);
   const fightSince = since(battle.openedAt, now);
   return (
@@ -263,7 +267,7 @@ export default function RoundPanel({ battle, chars, className, orient, bare, onP
             <>
               <Face img={current.img} name={current.name} className="size-9" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.6875rem] font-medium text-muted-foreground">Turno atual · {t?.pc ? "Aliados" : "Adversários"}</span>
+                <span className="block text-[0.6875rem] font-medium text-muted-foreground">Turno atual · {current.side === "pc" ? gA : gB}</span>
                 <span className="block truncate text-sm font-bold">{current.mine ? `${current.name} (sua vez!)` : current.name}</span>
               </span>
             </>
@@ -278,15 +282,15 @@ export default function RoundPanel({ battle, chars, className, orient, bare, onP
         <>
           <Strip allies={allies} enemies={enemies} side={battle.side} onPick={onPick} />
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            <SideBar title="Aliados" list={allies} tone="bg-sky-600" />
-            <SideBar title="Adversários" list={enemies} tone="bg-rose-600" />
+            <SideBar title={gA} list={allies} tone="bg-sky-600" />
+            <SideBar title={gB} list={enemies} tone="bg-rose-600" />
           </div>
         </>
       ) : (
         <div className="@container">
           <div className="grid gap-3 @lg:grid-cols-2">
-            <Side title="Aliados" list={allies} on={battle.side === "pc"} tone="bg-sky-600" onPick={onPick} />
-            <Side title="Adversários" list={enemies} on={battle.side === "npc"} tone="bg-rose-600" onPick={onPick} />
+            <Side title={gA} list={allies} on={battle.side === "pc"} tone="bg-sky-600" onPick={onPick} />
+            <Side title={gB} list={enemies} on={battle.side === "npc"} tone="bg-rose-600" onPick={onPick} />
           </div>
         </div>
       )}

@@ -1,11 +1,11 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Crown, Dices, EyeOff, Flag, Hand, RotateCcw, SkipForward, X, Zap } from "lucide-react";
+import { UsersRound, ChevronLeft, ChevronRight, Crown, Dices, EyeOff, Flag, Hand, RotateCcw, SkipForward, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initiativeResult, npcLabel, beats, turnTrack } from "../../libs/combat";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 
-const SIDE = { pc: "Jogadores", npc: "Adversários" };
+const SIDE0 = { pc: "Jogadores", npc: "Adversários" };
 const Chip = ({ on, onClick, children, title }) => (
   <button type="button" aria-pressed={on} title={title} onClick={onClick} className={cn("inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "border-emerald-600 bg-emerald-600 text-white" : "bg-background hover:bg-muted")}>{children}</button>
 );
@@ -22,7 +22,9 @@ export function TurnButtons({ onBack, onSkip, onNext, current }) {
 }
 
 /** Quem começa, teste em grupo de Iniciativa e de que lado é a vez. */
-export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact, noButtons }) {
+export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk, canSurprise, onFirst, onInit, onTurn, onNewRound, onNext, onSkip, onBack, current, bare, compact, noButtons, groupNames, onGroups }) {
+  const SIDE = { ...SIDE0, ...groupNames };
+  const groupsBtn = onGroups && <Button size="sm" variant="ghost" onClick={onGroups} title="Nomes dos grupos e quem está em cada um"><UsersRound /> Grupos</Button>;
   const init = enc.init;
   // `bare`: dentro do painel "Rodada e turnos" (sem o próprio card). `compact`: sem os nomes e a trilha, que o painel da rodada já mostra.
   const box = bare ? "flex flex-wrap items-center gap-2 text-sm" : "flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-3 py-2 text-sm text-card-foreground";
@@ -71,13 +73,14 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
         <span className="flex items-center gap-1.5 font-semibold"><Zap className="size-4 text-amber-500" /> Quem começa?</span>
         <div className="flex flex-wrap gap-1.5 sm:ml-auto">
           {canAsk && <Button size="sm" onClick={() => onInit({ id: String(Date.now()), leader: enc.party[0].id, dl: highest, rolls: {} })}><Dices /> Pedir teste</Button>}
-          <Button size="sm" variant="outline" onClick={() => onFirst("pc")}>Jogadores</Button>
-          <Button size="sm" variant="outline" onClick={() => onFirst("npc")}>Adversários</Button>
+          {groupsBtn}
+          <Button size="sm" variant="outline" onClick={() => onFirst("pc")}>{SIDE.pc}</Button>
+          <Button size="sm" variant="outline" onClick={() => onFirst("npc")}>{SIDE.npc}</Button>
           {canSurprise && (
             <span className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rodada surpresa">
               <span className="text-xs text-muted-foreground">Surpresa:</span>
-              <Button size="sm" variant="outline" title="Só os jogadores agem nesta rodada" onClick={() => onFirst("pc", undefined, true)}><EyeOff /> dos jogadores</Button>
-              <Button size="sm" variant="outline" title="Só os adversários agem nesta rodada" onClick={() => onFirst("npc", undefined, true)}><EyeOff /> dos adversários</Button>
+              <Button size="sm" variant="outline" title={`Só ${SIDE.pc} age nesta rodada`} onClick={() => onFirst("pc", undefined, true)}><EyeOff /> de {SIDE.pc}</Button>
+              <Button size="sm" variant="outline" title={`Só ${SIDE.npc} age nesta rodada`} onClick={() => onFirst("npc", undefined, true)}><EyeOff /> de {SIDE.npc}</Button>
             </span>
           )}
         </div>
@@ -90,20 +93,21 @@ export default function InitiativeBar({ enc, npcs, names, round, highest, canAsk
     return (
       <p className="m-0 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
         <Zap className="size-3.5 text-amber-500" />
-        {enc.surprise ? `Rodada surpresa: só os ${SIDE[enc.surprise].toLowerCase()} agem` : `${SIDE[enc.first]} começam a rodada`}
+        {enc.surprise ? `Rodada surpresa: só ${SIDE[enc.surprise]} age` : `Começa: ${SIDE[enc.first]}`}
         <button type="button" onClick={() => onFirst(null)} className="font-medium text-foreground/80 underline-offset-2 hover:underline">Escolher de novo</button>
+        {onGroups && <button type="button" onClick={onGroups} className="font-medium text-foreground/80 underline-offset-2 hover:underline">Grupos</button>}
       </p>
     );
   return (
     <section aria-label="De quem é a vez" className={cn(box, side === "pc" && "border-emerald-500/50", side === "npc" && "border-rose-500/40")}>
       <span className="flex items-center gap-1.5 font-semibold">
         {side === "end" ? <Flag className="size-4 text-primary" /> : <Hand className={cn("size-4", side === "pc" ? "text-emerald-600" : "text-rose-500")} />}
-        {side === "end" ? "Todos agiram" : `Vez dos ${SIDE[side].toLowerCase()}`}
+        {side === "end" ? "Todos agiram" : `Vez de ${SIDE[side]}`}
       </span>
       {!compact && side === "pc" && pcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.pc === id} onClick={() => onTurn({ pc: id })}>{names[id] || "Personagem"}</Chip>)}
       {!compact && side === "npc" && npcLeft.map((id) => <Chip key={id} title="Dar a vez" on={enc.turn?.npc === id} onClick={() => onTurn({ npc: id })}><span className="truncate">{npcLabel(npcs.find((n) => n.combatId === id))}</span></Chip>)}
       {side === "end" && <Button size="sm" onClick={onNewRound}><RotateCcw /> Nova rodada</Button>}
-      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{enc.surprise ? `Rodada surpresa: só os ${SIDE[enc.surprise].toLowerCase()} agem` : `${SIDE[enc.first]} começam a rodada`}</button>
+      <button type="button" onClick={() => onFirst(null)} title="Escolher de novo quem começa" className="text-xs text-muted-foreground hover:text-foreground hover:underline">{enc.surprise ? `Rodada surpresa: só ${SIDE[enc.surprise]} age` : `Começa: ${SIDE[enc.first]}`}</button>
       {buttons}
       {!compact && track.done.length + track.next.length > 0 && (
         <div className="flex basis-full flex-wrap items-center gap-1" role="img" aria-label={`Turnos da rodada: ${track.done.length} feitos, ${track.next.length} por fazer`}>

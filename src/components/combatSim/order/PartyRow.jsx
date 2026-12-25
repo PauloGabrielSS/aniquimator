@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes , ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
@@ -74,7 +74,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           ) : (
             <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(pc?.name || "?").slice(0, 2).toUpperCase()}</span>
           )}
-          <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums">{index + 1}</span>
+          {index != null && <span className="absolute left-0.5 top-0.5 grid min-w-4 place-items-center rounded bg-background/85 px-1 text-[0.625rem] font-bold tabular-nums">{index + 1}</span>}
           {down && <span className="aq-fall absolute inset-0 grid place-items-center bg-rose-950/50 text-rose-200"><Skull className="size-5" /></span>}
         </div>
       </HitSpot>
@@ -133,8 +133,9 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               <Button variant="ghost" size="icon-sm" aria-label={`Mais ações de ${name}`}><MoreHorizontal /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp /> Subir na ordem</DropdownMenuItem>
-              <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>
+              {onMove && <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}><ArrowUp /> Subir na ordem</DropdownMenuItem>}
+              {onMove && <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>}
+              {onSwitchGroup && <DropdownMenuItem onSelect={onSwitchGroup}><ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {switchLabel}</span></DropdownMenuItem>}
               {pc && <DropdownMenuItem onSelect={onOpenSheet}><FileText /> Abrir a ficha</DropdownMenuItem>}
               {pet && <DropdownMenuItem onSelect={() => savePet({ on: !pet.on })}><PawPrint /> {pet.on ? `Tirar ${pet.npc.name}` : `Trazer ${pet.npc.name} (companheiro)`}</DropdownMenuItem>}
               <DropdownMenuSeparator />

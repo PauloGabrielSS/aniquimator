@@ -26,6 +26,15 @@ test("ordem da rodada: só quem está no combate", () => {
   assert.deepEqual(b.log, [{ pc: "c1" }, { npc: "k", skip: true }]);
 });
 
+test("grupos do combate: nomes curtos e só os lados que existem", () => {
+  const b = cleanBattle({ groups: { pc: "Heróis da ponte", npc: "x".repeat(50) }, npcs: [{ key: "n1", g: "pc" }, { key: "n2", g: "outro" }], party: [{ id: "a", g: "npc" }, { id: "b", g: "pc" }] });
+  assert.equal(b.groups.pc, "Heróis da ponte");
+  assert.equal(b.groups.npc.length, 30);
+  assert.deepEqual(b.npcs.map((n) => n.g), ["pc", undefined]);
+  assert.deepEqual(b.party.map((m) => m.g), ["npc", undefined]);
+  assert.equal(cleanBattle({}).groups, undefined);
+});
+
 test("a rodada guarda quando começou", async () => {
   let now = 1000;
   const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [] }, () => now);
