@@ -4,7 +4,7 @@ import CondTags from "../CondTags";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
-import { useSortable } from "@dnd-kit/sortable";
+import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes , ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,10 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * jogador, ao vivo: quem altera é ele.
  */
 export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup, onFabula, onConds }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
+  // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${member.id}`, data: { kind: "pc", id: member.id }, disabled: readOnly });
+  const transform = null;
+  const transition = undefined;
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
   const st = pc?.stats;
@@ -80,6 +83,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const row = (
     <li
       ref={setNodeRef}
+      {...(readOnly ? {} : listeners)}
       // Como nos NPCs: tocar em qualquer parte do cartão abre a ficha ao lado (botões e menus continuam com a sua função).
       onClick={onPick && pc ? (e) => !e.target.closest("button, a, input, [role=menuitem], [role=dialog]") && onPick() : undefined}
       style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
@@ -91,7 +95,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         member.acted && !down && "opacity-70",
         onTheClock && "border-emerald-500/60 opacity-100 ring-2 ring-emerald-500/40",
         picked && "border-primary ring-2 ring-primary/40",
-        isDragging && "shadow-lg"
+        isDragging && "opacity-40"
       )}
     >
       {onTheClock && <TurnGlow />}

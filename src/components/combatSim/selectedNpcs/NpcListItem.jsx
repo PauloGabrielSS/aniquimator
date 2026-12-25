@@ -1,8 +1,8 @@
 import React from "react";
 import { useCombatView } from "@/lib/combatView";
-import CondTags from "../CondTags";
+import CondTags, { npcBoosts } from "../CondTags";
 import { SORT_TRANSITION } from "@/lib/motion";
-import { useSortable } from "@dnd-kit/sortable";
+import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 , ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,10 @@ export default function NpcListItem({
   switchLabel,
   onSwitchGroup,
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: npc.combatId, transition: SORT_TRANSITION });
+  // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${npc.combatId}`, data: { kind: "npc", id: npc.combatId }, disabled: !npc.id });
+  const transform = null;
+  const transition = undefined;
   const turns = npc.combatStats.turns || new Array(turnsOf(npc.rank)).fill(false);
   const maxHp = npc.id ? calcHP(npc) : 0;
   const maxMp = npc.id ? calcMP(npc) : 0;
@@ -71,12 +74,14 @@ export default function NpcListItem({
   const selected = selectedNpcID && selectedNpcID === npc.combatId;
   const hidden = !!npc.combatStats?.hidden;
   const view = useCombatView();
+  const boosts = view.statusMode !== "none" ? npcBoosts(npc) : [];
   const statuses = view.statusMode !== "none" ? (npc.combatStats?.statusEffects || []).filter(Boolean) : [];
 
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined }}
+      {...listeners}
+      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 50 : undefined, opacity: isDragging ? 0.4 : undefined }}
       onClick={(e) => npc.id && handleListItemClick(e, npc.combatId)}
       className={cn(
         "tw group relative isolate flex items-stretch gap-2 rounded-xl border bg-card p-2 text-card-foreground transition-[background-color,border-color,box-shadow,opacity]",
@@ -148,7 +153,7 @@ export default function NpcListItem({
         </div>
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
           {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
-          {statuses.length > 0 && <>{view.level || view.race ? " · " : ""}<CondTags list={statuses} mode={view.statusMode} className="align-middle" /></>}
+          {(statuses.length > 0 || boosts.length > 0) && <>{view.level || view.race ? " · " : ""}<CondTags list={statuses} boosts={boosts} mode={view.statusMode} className="align-middle" /></>}
         </p>
         {npc.id && (
           <div className={cn("mt-1 flex gap-1", isMobile ? "flex-col" : "flex-row")}>

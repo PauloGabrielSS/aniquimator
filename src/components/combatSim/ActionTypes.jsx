@@ -11,7 +11,7 @@ const ACTIONS = [
   [Sword, "Ataque", "Ataca com uma arma equipada (ou sem arma): teste de Precisão contra a Defesa do alvo. Acertando, o dano é o maior dado do teste mais o dano da arma."],
   [Wand2, "Feitiço", "Gasta os PM de um feitiço que conhece. Os ofensivos fazem um teste de Magia contra a Defesa Mágica do alvo."],
   [Sparkles, "Habilidade", "Usa uma habilidade de classe ou heroica que pede uma ação, como diz a habilidade."],
-  [Shield, "Guarda", "Até o começo do próximo turno, fica mais difícil de ferir e pode proteger um aliado na mesma zona, recebendo os ataques no lugar dele."],
+  [Shield, "Guarda", "Uma vez por turno, até o começo do seu próximo turno: Resistência a todos os tipos de dano, +2 nos testes opostos a você, e pode proteger uma criatura, impedindo ataques corpo a corpo contra ela."],
   [Footprints, "Atrapalhar", "Tenta pôr uma condição num inimigo (como lento, atordoado, fraco ou abalado) com um teste que o mestre define."],
   [Search, "Estudar", "Teste de [AST + AST] para saber de um inimigo: 10+, 13+ e 16+ revelam cada vez mais da ficha dele."],
   [Target, "Objetivo", "Trabalha num relógio da cena: no teste, o sucesso enche 1 seção, mais 1 passando da dificuldade por 3 e mais 2 passando por 6 (p. 53)."],

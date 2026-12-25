@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { DndContext } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Crown, Feather, Pencil, Skull, UserPlus, Users } from "lucide-react";
+import { snapCenterToCursor } from "@dnd-kit/modifiers";
+import { DndContext, DragOverlay, pointerWithin, PointerSensor, TouchSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { Crown, Eye, EyeOff, Feather, FileText, Pencil, Skull, Trash2, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useCombatView } from "@/lib/combatView";
@@ -13,14 +13,18 @@ import SelectedNpcsHeader from "./selectedNpcs/SelectedNpcsHeader";
 import AddParty from "./order/AddParty";
 import PartyRow from "./order/PartyRow";
 
-/** Lista do grupo. Sem arrastar: a ordem vem de quem está agindo, quem falta, quem agiu e quem caiu. */
-function StaticList({ ids, children }) {
+/** Lista do grupo. A ordem vem de quem está agindo, quem falta, quem agiu e quem caiu. */
+function StaticList({ children }) {
+  return <ul className="m-0 flex flex-col gap-2 p-0">{children}</ul>;
+}
+
+/** Alvo de soltar no pé da tela enquanto um cartão é arrastado. */
+function DropTarget({ id, icon: Icon, label, tone }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
   return (
-    <DndContext>
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul className="m-0 flex flex-col gap-2 p-0">{children}</ul>
-      </SortableContext>
-    </DndContext>
+    <div ref={setNodeRef} className={cn("flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-background/95 px-4 text-sm font-semibold shadow-lg backdrop-blur transition-colors", tone, isOver && "scale-105 border-solid")}>
+      <Icon className="size-5" /> {label}
+    </div>
   );
 }
 
@@ -153,12 +157,13 @@ function GroupTitle({ look, name, editor }) {
 }
 
 /** Um grupo do combate: nome, turnos da rodada e quem luta nele. */
-function Side({ side, look, name, round, extra, editor, points, who = [], children }) {
+function Side({ side, look, name, round, extra, editor, points, who = [], dropping, children }) {
   const { on, text } = look;
+  const { setNodeRef, isOver } = useDroppable({ id: `group:${side}` });
   const total = round.taken[side] + round.left[side];
   const active = round.side === side;
   return (
-    <section aria-label={name} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
+    <section ref={setNodeRef} aria-label={name} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30", dropping && "border-2 border-dashed border-primary/50", dropping && isOver && "border-solid border-primary bg-primary/5")}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <GroupTitle look={look} name={name} editor={editor} />
         {points}
@@ -179,6 +184,8 @@ export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
   party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {},
 }) {
+  const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { delay: 280, tolerance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 320, tolerance: 8 } }));
   const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
   const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
   const { groups } = useGroups();
@@ -203,9 +210,9 @@ export default function SelectedNpcs({
     ...party.map((m, i) => ({ key: `pc:${m.id}`, pc: m, i, g: groupOf({ pc: m.id }), now: turn?.pc === m.id, done: !!m.acted, down: downPcs.includes(m.id) })),
     ...npcs.map((n, i) => {
       const turns = n.combatStats?.turns || [];
-      return { key: n.combatId, npc: n, i: 1000 + i, g: groupOf({ npc: n.combatId }), now: turn?.npc === n.combatId, done: turns.length > 0 && turns.every(Boolean), down: !n.id || (n.combatStats?.currentHp ?? 1) <= 0 };
+      return { key: n.combatId, npc: n, i: 1000 + i, g: groupOf({ npc: n.combatId }), now: turn?.npc === n.combatId, hid: !!live && !!n.id && !!n.combatStats?.hidden && turn?.npc !== n.combatId, done: turns.length > 0 && turns.every(Boolean), down: !n.id || (n.combatStats?.currentHp ?? 1) <= 0 };
     }),
-  ].sort((a, b) => rank(a) - rank(b) || a.i - b.i);
+  ].sort((a, b) => (a.hid ? 1 : 0) - (b.hid ? 1 : 0) || rank(a) - rank(b) || a.i - b.i);
   const other = (g) => (g === "pc" ? "npc" : "pc");
   const row = (x) =>
     x.pc ? (
@@ -258,21 +265,26 @@ export default function SelectedNpcs({
     const up = villains.length ? villains.reduce((t, x) => t + (Number(x.npc.combatStats.ultima) || 0), 0) : null;
     return (
       <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} fpPeople={pcsIn.filter((x) => fabula[x.pc.id] != null).map((x) => [pcNames[x.pc.id] || "Personagem", fabula[x.pc.id]])} upPeople={villains.map((x) => [x.npc.name, Number(x.npc.combatStats.ultima) || 0])} />} name={groupNames[g]} round={round} editor={groupEditor ? groupEditor(g) : null} extra={add(g)}
+        dropping={dragged && dragged.g !== g}
         who={list.map((x) => {
           const turns = x.npc ? x.npc.combatStats?.turns || [] : [!!x.pc.acted];
           const total = Math.max(1, turns.length);
           return { key: x.key, name: x.pc ? pcNames[x.pc.id] || "Personagem" : x.npc.name, img: x.pc ? pcImgs[x.pc.id] : x.npc.imgurl, state: rank(x), total, left: x.down ? 0 : total - turns.filter(Boolean).length };
         })}>
         {list.length ? (
-          <StaticList ids={list.map((x) => x.key)}>
+          <StaticList>
             {list.map((x, i) => (
               <React.Fragment key={x.key}>
-                {/* Traço leve entre quem ainda vai agir e quem já agiu (ou caiu). */}
-                {i > 0 && rank(x) >= 2 && rank(list[i - 1]) < 2 && (
-                  <li role="separator" aria-label={rank(x) === 2 ? "Já agiram" : "Caídos"} className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground/70">
-                    <span className="h-px flex-1 bg-border" /> {rank(x) === 2 ? "já agiram" : "caídos"} <span className="h-px flex-1 bg-border" />
-                  </li>
-                )}
+                {/* Traço leve entre quem ainda vai agir e quem já agiu (ou caiu); e outro antes dos escondidos dos jogadores. */}
+                {(() => {
+                  const prev = list[i - 1];
+                  const label = !prev ? null : x.hid ? (!prev.hid ? "escondidos" : null) : rank(x) >= 2 && rank(prev) < 2 ? (rank(x) === 2 ? "já agiram" : "caídos") : null;
+                  return label && (
+                    <li role="separator" aria-label={label} className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground/70">
+                      <span className="h-px flex-1 bg-border" /> {label === "escondidos" && <EyeOff className="size-3" />}{label} <span className="h-px flex-1 bg-border" />
+                    </li>
+                  );
+                })()}
                 {row(x)}
               </React.Fragment>
             ))}
@@ -295,7 +307,49 @@ export default function SelectedNpcs({
       <div data-npc-scroll className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
         {/* Quem começa a rodada vem primeiro. Com espaço e jogadores na luta, os lados ficam frente a frente. */}
         {/* Vertical: um lado embaixo do outro; horizontal: lado a lado; automático: decide pela largura do painel. */}
+        <DndContext
+        sensors={readOnly ? [] : sensors}
+        collisionDetection={pointerWithin}
+        onDragStart={({ active }) => {
+          const d = active.data.current || {};
+          const x = members.find((m) => (d.kind === "pc" ? m.pc?.id === d.id : m.npc?.combatId === d.id));
+          if (!x) return;
+          setDragged({ ...d, g: x.g, name: x.pc ? pcNames[x.pc.id] || "Personagem" : x.npc.name, img: x.pc ? pcImgs[x.pc.id] : x.npc.imgurl, hidden: !!x.npc?.combatStats?.hidden, npc: x.npc });
+        }}
+        onDragCancel={() => setDragged(null)}
+        onDragEnd={({ over }) => {
+          const d = dragged;
+          setDragged(null);
+          if (!d || !over) return;
+          const ref = d.kind === "pc" ? { pc: d.id } : { npc: d.id };
+          if (String(over.id).startsWith("group:")) {
+            const to = String(over.id).slice(6);
+            if (to !== d.g) onSwitchGroup?.(ref, to);
+          } else if (over.id === "drop:remove") {
+            if (d.kind === "pc") onParty(party.filter((m) => m.id !== d.id));
+            else onRemove(d.id);
+          } else if (over.id === "drop:hide" && d.npc) onToggleHidden?.(d.npc);
+          else if (over.id === "drop:sheet") d.kind === "pc" ? onPickPc?.(d.id) : onOpen(d.id);
+        }}
+      >
         <div className={cn("grid grid-cols-1 items-start gap-2", both && (orient === "h" ? "grid-cols-2" : orient === "auto" && "@3xl:grid-cols-2"))}>{(first === "npc" ? ["npc", "pc"] : ["pc", "npc"]).filter((g) => g === "npc" || both || !readOnly).map(group)}</div>
+        <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
+          {dragged && (
+            <div className="tw pointer-events-none inline-flex w-max max-w-64 items-center gap-2 rounded-full border bg-background py-1 pl-1 pr-3 text-sm font-semibold shadow-xl">
+              <span className="grid size-7 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold" style={dragged.img ? { backgroundImage: `url("${dragged.img}")` } : undefined}>{!dragged.img && (dragged.name || "?").slice(0, 2).toUpperCase()}</span>
+              {dragged.name}
+            </div>
+          )}
+        </DragOverlay>
+        {dragged && (
+          <div className="tw pointer-events-auto fixed inset-x-0 bottom-20 z-50 flex flex-wrap justify-center gap-3 px-3">
+            {(dragged.kind === "npc" || onPickPc) && <DropTarget id="drop:sheet" icon={FileText} label="Ver a ficha" tone="border-primary/60 text-primary" />}
+            <DropTarget id="drop:remove" icon={Trash2} label="Tirar do combate" tone="border-rose-500/60 text-rose-700 dark:text-rose-300" />
+            {dragged.kind === "npc" && live && onToggleHidden && <DropTarget id="drop:hide" icon={dragged.hidden ? Eye : EyeOff} label={dragged.hidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"} tone="border-muted-foreground/50 text-foreground" />}
+            <p className="m-0 w-full text-center text-xs font-medium text-muted-foreground">ou solte no outro grupo para mudar de time</p>
+          </div>
+        )}
+      </DndContext>
       </div>
     </>
   );

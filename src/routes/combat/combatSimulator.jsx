@@ -35,7 +35,7 @@ import { auth, firestore } from "../../firebase";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
-import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName } from "../../libs/combat";
+import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm } from "@/components/shell/appDialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
@@ -1245,7 +1245,7 @@ function CombatSim({ id, user, onDirty }) {
         <TurnDock
           effects={[
             ...party.map((m) => ({ name: names[m.id] || "Personagem", img: chars.get(m.id)?.info?.imgurl, list: (pcConds[m.id] || []).map(statusName), ring: gStyles[groupOf(enc, { pc: m.id })].ring })),
-            ...npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0).map((n) => ({ name: npcLabel(n), img: n.imgurl, list: (n.combatStats.statusEffects || []).map(statusName), ring: gStyles[groupOf(enc, { npc: n.combatId })].ring })),
+            ...npcs.filter((n) => n.id && (n.combatStats.currentHp ?? 1) > 0).map((n) => ({ name: npcLabel(n), img: n.imgurl, list: [...(n.combatStats.statusEffects || []).map(statusName), ...Object.entries(n.combatStats.dice || {}).filter(([, v]) => v).map(([k, v]) => `${attrShort(k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`)], ring: gStyles[groupOf(enc, { npc: n.combatId })].ring })),
           ].filter((x) => x.list.length)}
           openClocks={clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }))}
           notes={(enc.notes || []).filter((n) => (n.title || "").trim() || (n.body || "").trim())}
