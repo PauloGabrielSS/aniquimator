@@ -37,6 +37,7 @@ import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf } from "../../libs/combat";
 import GroupsDialog from "../../components/combatSim/GroupsDialog";
+import { groupStyle } from "../../components/combatSim/groupStyle";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
@@ -480,6 +481,7 @@ function CombatSim({ id, user, onDirty }) {
   const onTable = (l) => ({ ...l, superiority: rule("superiority") });
   const turns = enc ? roundState(ruled(enc), npcs, downPcs) : { side: null, pcLeft: [], npcLeft: [], taken: { pc: 0, npc: 0 }, left: { pc: 0, npc: 0 }, leftRefs: { pc: [], npc: [] } };
   const gNames = { pc: groupName(enc, "pc"), npc: groupName(enc, "npc") };
+  const gStyles = { pc: groupStyle(enc, "pc"), npc: groupStyle(enc, "npc") };
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, onTable(live), turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
@@ -892,6 +894,7 @@ function CombatSim({ id, user, onDirty }) {
                   downPcs={downPcs}
                   groupOf={(ref) => groupOf(enc, ref)}
                   groupNames={gNames}
+                  groupStyles={gStyles}
                   onSwitchGroup={readOnly ? null : switchGroup}
                   onRenameGroup={readOnly ? null : (g, name) => setGroups({ groups: { ...(enc.groups || {}), [g]: name.slice(0, 30) } })}
                   info={<RoundInfo roundAt={tableView?.roundAt || enc.roundAt} fightAt={tableView?.openedAt || enc.fightAt} left={enc.first || !party.length ? turns.leftRefs.pc.length + turns.leftRefs.npc.length : null} />}
@@ -1130,10 +1133,10 @@ function CombatSim({ id, user, onDirty }) {
           waiting={party.length > 0 && (!enc.first || !!enc.init)}
           current={whoIs(enc.turn)}
           img={enc.turn?.pc ? chars.get(enc.turn.pc)?.info?.imgurl : enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc)?.imgurl : null}
-          tone={enc.turn ? groupOf(enc, enc.turn) : null}
+          ring={enc.turn ? gStyles[groupOf(enc, enc.turn)].ring : null}
           plan={planNext}
           onChoose={chooseNext}
-          who={(t) => ({ name: whoIs(t), img: t.pc ? chars.get(t.pc)?.info?.imgurl : npcs.find((n) => n.combatId === t.npc)?.imgurl, side: groupOf(enc, t) })}
+          who={(t) => ({ name: whoIs(t), img: t.pc ? chars.get(t.pc)?.info?.imgurl : npcs.find((n) => n.combatId === t.npc)?.imgurl, ring: gStyles[groupOf(enc, t)].ring })}
           side={turns.side}
           onBack={back ? goBack : null}
           onSkip={enc.turn ? () => guard({ title: `${whoIs(enc.turn)} pula o turno?`, ok: "Pular" }, () => goForward(true)) : null}
@@ -1221,8 +1224,8 @@ function RoundInfo({ roundAt, fightAt, left }) {
   );
 }
 
-const DockFace = ({ img, name, tone, className }) => (
-  <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold text-muted-foreground ring-2", tone === "pc" ? "ring-emerald-500/70" : tone === "npc" ? "ring-rose-500/70" : "ring-transparent", className)} style={img ? { backgroundImage: `url("${img}")` } : undefined} aria-hidden="true">
+const DockFace = ({ img, name, ring, className }) => (
+  <span className={cn("grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted bg-cover bg-center text-[0.625rem] font-bold text-muted-foreground ring-2", ring || "ring-transparent", className)} style={img ? { backgroundImage: `url("${img}")` } : undefined} aria-hidden="true">
     {!img && (name || "?").slice(0, 2).toUpperCase()}
   </span>
 );
@@ -1231,7 +1234,7 @@ const DockFace = ({ img, name, tone, className }) => (
  * Barra de baixo, no meio: quem está na vez (com o retrato), voltar, pular e avançar.
  * Avançar com mais de um que pode agir em seguida abre a lista para escolher quem fica com a vez.
  */
-function TurnDock({ current, img, tone, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1244,7 +1247,7 @@ function TurnDock({ current, img, tone, side, onBack, onSkip, onNext, onNewRound
     <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
         <span className="hidden min-w-0 max-w-64 items-center gap-2 pl-1 pr-2 text-sm font-medium sm:flex" title={current || undefined}>
-          {current && <DockFace img={img} name={current} tone={tone} className="size-8" />}
+          {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
           <span className="min-w-0 truncate">{waiting ? "Escolha quem começa" : end ? "Todos agiram" : current ? <>Vez de <b>{current}</b></> : "Ninguém na vez"}</span>
         </span>
         <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
@@ -1272,7 +1275,7 @@ function TurnDock({ current, img, tone, side, onBack, onSkip, onNext, onNewRound
                         }}
                         className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <DockFace img={w.img} name={w.name} tone={w.side} className="size-8" />
+                        <DockFace img={w.img} name={w.name} ring={w.ring} className="size-8" />
                         <span className="min-w-0 flex-1 truncate font-medium">{w.name}</span>
                         {i === 0 && <span className="shrink-0 text-[0.6875rem] text-muted-foreground">próximo da lista</span>}
                       </button>

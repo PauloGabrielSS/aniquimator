@@ -23,7 +23,7 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switchLabel, onSwitchGroup, onFabula }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: member.id, transition: SORT_TRANSITION });
   const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
@@ -33,6 +33,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!st, !!member.base]);
 
+  // Pontos de Fabula, para o total do grupo na ordem do combate.
+  const fp = pc ? Number(pc.info?.fabulapoints) || 0 : null;
+  useEffect(() => {
+    if (fp != null) onFabula?.(member.id, fp);
+  }, [fp, member.id, onFabula]);
   // Com o combate aberto, os números vêm junto dele e chegam antes da ficha.
   const now = (k) => (live?.state?.v?.[k] ? { current: live.state.v[k][0], max: live.state.v[k][1] } : pc?.stats?.[k] || { current: 0, max: 0 });
   const hp = now("hp");
@@ -86,6 +91,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           ) : (
             <p className="aq-unclip m-0 min-w-0 break-words text-sm font-semibold sm:truncate">{name}</p>
           )}
+          <span className="shrink-0 rounded border border-sky-500/40 bg-sky-500/10 px-1 text-[0.625rem] font-semibold text-sky-800 dark:text-sky-300">Jogador</span>
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
@@ -93,7 +99,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
         {pc && (
           <>
             <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
-              Nv {pc.lvl ?? 5} · Jogador
+              Nv {pc.lvl ?? 5}
               {conds.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {conds.map(statusName).join(", ")}</span>}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-1">

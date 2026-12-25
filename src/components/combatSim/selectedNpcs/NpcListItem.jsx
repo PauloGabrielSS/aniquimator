@@ -125,6 +125,7 @@ export default function NpcListItem({
       <div className="min-w-0 flex-1">
         <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
           <p className="aq-unclip m-0 min-w-24 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
+          <span className="shrink-0 rounded border border-muted-foreground/30 bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">NPC</span>
           {npc.combatStats?.combatNotes && (
             // A etiqueta separa NPCs iguais (ex.: "capa azul"): o nome guarda ~6 rem e a etiqueta encolhe depois (com o texto inteiro no title).
             <span className="min-w-10 max-w-28 truncate rounded bg-primary/10 px-1 text-[0.625rem] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>

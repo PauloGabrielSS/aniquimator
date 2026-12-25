@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Pencil, Skull, UserPlus, Users } from "lucide-react";
+import { Crown, Pencil, Skull, Sparkle, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useGroups } from "@local-db/groups";
@@ -21,15 +21,30 @@ function StaticList({ ids, children }) {
   );
 }
 
-const SIDE = {
-  pc: { icon: Users, text: "text-emerald-700 dark:text-emerald-300", on: "border-emerald-500/60 bg-emerald-500/5" },
-  npc: { icon: Skull, text: "text-rose-700 dark:text-rose-300", on: "border-rose-500/50 bg-rose-500/5" },
-};
+const PLAIN = { pc: { Icon: Users, text: "text-emerald-700 dark:text-emerald-300", on: "border-emerald-500/60 bg-emerald-500/5" }, npc: { Icon: Skull, text: "text-rose-700 dark:text-rose-300", on: "border-rose-500/50 bg-rose-500/5" } };
+
+/** Pontos de Fabula (jogadores) e de Ultima (vilões) que o grupo tem agora. */
+function GroupPoints({ fp, up }) {
+  return (
+    <>
+      {fp != null && (
+        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-amber-800 dark:text-amber-300" title="Pontos de Fabula dos jogadores deste grupo">
+          <Sparkle className="size-3" /> {fp} PF
+        </span>
+      )}
+      {up != null && (
+        <span className="inline-flex items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-violet-800 dark:text-violet-300" title="Pontos de Ultima dos vilões deste grupo">
+          <Crown className="size-3" /> {up} PU
+        </span>
+      )}
+    </>
+  );
+}
 
 /** Nome do grupo: clicar troca por um campo para renomear (Enter ou sair do campo grava). */
-function GroupTitle({ side, name, onRename }) {
+function GroupTitle({ look, name, onRename }) {
   const [draft, setDraft] = useState(null);
-  const { icon: Icon, text } = SIDE[side];
+  const { Icon, text } = look;
   if (draft !== null)
     return (
       <input
@@ -61,14 +76,15 @@ function GroupTitle({ side, name, onRename }) {
 }
 
 /** Um grupo do combate: nome, turnos da rodada e quem luta nele. */
-function Side({ side, name, round, extra, onRename, children }) {
-  const { on, text } = SIDE[side];
+function Side({ side, look, name, round, extra, onRename, points, children }) {
+  const { on, text } = look;
   const total = round.taken[side] + round.left[side];
   const active = round.side === side;
   return (
     <section aria-label={name} data-side={side} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-2 transition-colors", active ? on : "border-transparent bg-muted/30")}>
       <div className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1">
-        <GroupTitle side={side} name={name} onRename={onRename} />
+        <GroupTitle look={look} name={name} onRename={onRename} />
+        {points}
         {total > 0 && <span className="rounded-md bg-background px-1.5 text-[0.6875rem] font-semibold tabular-nums text-muted-foreground" title="Turnos feitos nesta rodada">Turnos {round.taken[side]}/{total}</span>}
         {active && <span className={cn("text-[0.6875rem] font-bold", text)}>É a vez deles</span>}
         {extra && <span className="ml-auto">{extra}</span>}
@@ -84,8 +100,10 @@ function Side({ side, name, round, extra, onRename, children }) {
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, onRenameGroup,
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, onRenameGroup, groupStyles = PLAIN,
 }) {
+  const [fabula, setFabula] = useState({}); // Pontos de Fabula de cada personagem, lidos da ficha pela linha dele
+  const onFabula = useCallback((id, n) => setFabula((f) => (f[id] === n ? f : { ...f, [id]: n })), []);
   const { groups } = useGroups();
   const mastered = useMemo(() => (groups || []).filter((g) => g.isOwner), [groups]);
 
@@ -121,6 +139,7 @@ export default function SelectedNpcs({
         onOpenSheet={() => onOpenSheet(x.pc.id)}
         picked={pickedPc === x.pc.id}
         onPick={onPickPc ? () => onPickPc(x.pc.id) : null}
+        onFabula={onFabula}
         switchLabel={onSwitchGroup ? groupNames[other(x.g)] : null}
         onSwitchGroup={onSwitchGroup ? () => onSwitchGroup({ pc: x.pc.id }, other(x.g)) : null}
       />
@@ -148,8 +167,12 @@ export default function SelectedNpcs({
     );
   const group = (g) => {
     const list = members.filter((x) => x.g === g);
+    const pcsIn = list.filter((x) => x.pc);
+    const villains = list.filter((x) => x.npc?.id && x.npc.villain && x.npc.combatStats?.ultima !== undefined);
+    const fp = pcsIn.length && pcsIn.some((x) => fabula[x.pc.id] != null) ? pcsIn.reduce((t, x) => t + (fabula[x.pc.id] || 0), 0) : null;
+    const up = villains.length ? villains.reduce((t, x) => t + (Number(x.npc.combatStats.ultima) || 0), 0) : null;
     return (
-      <Side key={g} side={g} name={groupNames[g]} round={round} onRename={onRenameGroup ? (name) => onRenameGroup(g, name) : null} extra={g === "pc" ? add : null}>
+      <Side key={g} side={g} look={groupStyles[g]} points={<GroupPoints fp={fp} up={up} />} name={groupNames[g]} round={round} onRename={onRenameGroup ? (name) => onRenameGroup(g, name) : null} extra={g === "pc" ? add : null}>
         {list.length ? (
           <StaticList ids={list.map((x) => x.key)}>{list.map(row)}</StaticList>
         ) : (
