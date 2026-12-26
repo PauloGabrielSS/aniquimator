@@ -152,7 +152,8 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const tell = async (kind, title, own) => {
     setBusy(true);
     try {
-      await sendAction(battleRef || groupId, { ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.round}` : own, charId: member.id, name: player.name, kind, title });
+      await sendAction(battleRef || groupId, { // O mesmo personagem pode ter mais de um turno na rodada (ou a rodada recomeçar): a chave leva quantas vezes ele já agiu.
+      ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.roundAt || battle.round}-${(battle.log || []).filter((x) => x.pc === member.id).length}` : own, charId: member.id, name: player.name, kind, title });
     } catch (e) {
       toast.error(e.message);
     } finally {

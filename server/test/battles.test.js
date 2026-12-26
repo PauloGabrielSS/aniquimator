@@ -143,7 +143,11 @@ test("pedidos dos jogadores e golpes do mestre: cada um só mexe no que é seu",
     assert.equal((await call("mestre", "POST", `/actions/${action.id}`, { status: "done" })).status, 409, "não aplica duas vezes");
     assert.deepEqual((await call("ana", "GET", "")).battle.actions[0].results, { k1: "hit" });
 
-    await call("ana", "POST", "/actions", { charId: "c1", kind: "turn", title: "Fim do turno" });
+    const t1 = await call("ana", "POST", "/actions", { charId: "c1", kind: "turn", title: "Fim do turno", ref: "turn-x" });
+    await call("mestre", "POST", `/actions/${t1.action.id}`, { status: "done" });
+    const t2 = await call("ana", "POST", "/actions", { charId: "c1", kind: "turn", title: "Fim do turno", ref: "turn-x" });
+    assert.equal(t2.status, 201, "fim de turno repetido depois de respondido é um turno novo, não erro");
+    assert.notEqual(t2.action.id, t1.action.id);
     await call("mestre", "PUT", "", { encounterId: "e1", battle });
     assert.deepEqual((await call("ze", "GET", "")).battle.party.map((m) => m.acted), [true, false], "publicar de novo não perde pedidos");
 

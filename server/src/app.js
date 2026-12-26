@@ -506,7 +506,9 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const a = cleanAction(body, b.data.npcs.map((n) => n.key));
       const out = await battles.edit(gid, b.encounterId, (x) => {
         // Re-rolou ou clicou duas vezes: troca o pedido que ainda espera.
-        const old = a.ref ? x.actions.find((y) => y.ref === a.ref && y.uid === user.uid) : null;
+        let old = a.ref ? x.actions.find((y) => y.ref === a.ref && y.uid === user.uid) : null;
+        // Fim de turno (ou "tomar a ação") já respondido: é um turno novo, não um clique repetido.
+        if (old && old.status !== "pending" && (a.kind === "turn" || a.kind === "claim")) old = null;
         if (old && old.status !== "pending") return null;
         if (!old && bySelf(x.actions) >= 8) return false;
         const item = { ...a, id: old?.id || newId(), uid: user.uid, charId: c.id, name: cleanText(body.name, 80, "O nome") || "Personagem", at: Date.now(), status: "pending" };
