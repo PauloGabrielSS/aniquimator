@@ -151,6 +151,7 @@ export default function AnimatedStatBar({ label, value, max, color, trail, icon:
     <div className="relative" data-fly-slot={flySlot} data-fly={flySlot ? kind : undefined}>
     <motion.div
       data-track
+      data-stat={kind || undefined}
       className={cn("relative overflow-hidden rounded-full bg-muted", h, low && low.bar)}
       style={{ "--bar-color": color }}
       animate={pulse && !reduce ? { scale: pulse === "down" ? [1, 1.02, 1] : [1, 1.015, 1] } : { scale: 1 }}

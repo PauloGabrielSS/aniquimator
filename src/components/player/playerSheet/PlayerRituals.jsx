@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { castRings, charge } from "@/lib/buttonFx";
 import RollVerdict from "@/components/shell/RollVerdict";
 import RitualDetailsDialog from "./RitualDetailsDialog";
 import { AREA_EXAMPLES, POWER_EXAMPLES } from "../../../libs/ritualDetails";
@@ -332,7 +333,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                   <ClockIcon className="size-4" /> Relógio de {clock}
                 </Button>
               )}
-              <Button data-ripple size="sm" onClick={doRoll} disabled={can && lack}>
+              <Button size="sm" className="aq-spell aq-spell-rune" onClick={(e) => { const el = e.currentTarget; charge(el, () => (doRoll(), castRings(el, "var(--primary)", true))); }} disabled={can && lack}>
                 <Dices className="size-4" /> Rolar teste (ND {nd})
               </Button>
             </div>

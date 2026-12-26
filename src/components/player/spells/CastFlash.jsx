@@ -20,6 +20,12 @@ export function castKind(spell, t = (x) => x) {
   return type || named || (!spell.isOffensive && HEAL.test(description) ? "heal" : "arcane");
 }
 
+/** A cor do feitiço (do elemento; cura verde; sem elemento, a cor do tema). Usada no botão de lançar. */
+export function spellColor(spell, t) {
+  const kind = castKind(spell, t);
+  return spell.spellType === "gamble" ? "#a855f7" : damageType(kind)?.color || (kind === "heal" ? "#34d399" : "var(--primary)");
+}
+
 /** `kind`: tipo de dano, "water", "dance", "bio", "heal", "arcane", "merge" ou "dismiss". Some sozinho; mude a `key` para repetir. */
 export default function CastFlash({ kind, color, strong }) {
   const [on, setOn] = useState(true);

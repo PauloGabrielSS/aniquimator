@@ -1,4 +1,5 @@
 import { spellMp } from "@/libs/spellCost";
+import { spellColor } from "../player/spells/CastFlash";
 import { shake } from "@/lib/buttonFx";
 import { SentTag, useSentTag } from "@/components/ui/fx-buttons";
 import React, { useEffect, useMemo, useState } from "react";
@@ -259,7 +260,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
                       <span className="block break-words text-sm font-semibold">{t(s.name)}</span>
                       <span className="block text-xs text-muted-foreground">{spellMp(s, player).mp} PM{s.targetDesc ? ` · ${t(s.targetDesc)}` : ""}</span>
                     </span>
-                    <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} aria-label={`Lançar ${t(s.name)}`} onClick={() => setCasting(casting === s._key ? null : s._key)}>
+                    <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} className="aq-spell" style={{ "--aq-spell": spellColor(s, t) }} aria-label={`Lançar ${t(s.name)}`} onClick={() => setCasting(casting === s._key ? null : s._key)}>
                       {casting === s._key ? <X /> : <Wand2 />} {casting === s._key ? "Fechar" : "Lançar"}
                     </Button>
                   </div>

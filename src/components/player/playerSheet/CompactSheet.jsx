@@ -1,4 +1,5 @@
 import { spellMp } from "@/libs/spellCost";
+import { spellColor } from "../spells/CastFlash";
 import SpringFill from "@/components/shell/SpringFill";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useMemo, useState } from "react";
@@ -517,7 +518,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                     }
                     action={
                       isEditMode && (
-                        <Button data-ripple size="sm" variant={on ? "secondary" : "outline"} onClick={() => setCasting(on ? null : s._key)}>
+                        <Button data-ripple size="sm" variant={on ? "secondary" : "outline"} className="aq-spell" style={{ "--aq-spell": spellColor(s, t) }} onClick={() => setCasting(on ? null : s._key)}>
                           <Wand2 /> Lançar
                         </Button>
                       )

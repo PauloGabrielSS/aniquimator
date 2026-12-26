@@ -1765,3 +1765,45 @@ html:is([data-motion="off"], [data-motion="soft"]) .aq-pulse::after { box-shadow
 html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-nope, .aq-bump, .aq-done, .aq-tag-in) { animation: none; }
 html[data-motion="off"] .aq-arrow > svg:last-child { transition: none; }
 [data-ripple] { position: relative; overflow: hidden; isolation: isolate; }
+
+/* ---------- Botão de lançar feitiço (CastPanel e listas de feitiços) ----------
+   --aq-spell: cor do elemento (spellColor). Passar o mouse: aura na cor e o ícone sobe;
+   nos feitiços caros (aq-spell-rune), uma runa tracejada gira atrás do texto. Ao lançar
+   um caro, o botão enche (data-charging) antes de soltar. */
+.aq-spell { position: relative; --aq-spell: var(--primary); transition: background-color 0.2s, border-color 0.2s, box-shadow 0.25s var(--aq-ease-out, ease-out); }
+.aq-spell > svg:first-of-type { transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .aq-spell:hover:not(:disabled) { box-shadow: 0 0 0 3px color-mix(in oklab, var(--aq-spell) 22%, transparent); border-color: var(--aq-spell); }
+  .aq-spell[data-variant="outline"]:hover:not(:disabled), .aq-spell[data-variant="ghost"]:hover:not(:disabled) { background: color-mix(in oklab, var(--aq-spell) 10%, transparent); }
+  .aq-spell:hover:not(:disabled) > svg:first-of-type { transform: translateY(-2px) scale(1.12); }
+}
+.aq-spell:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklab, var(--aq-spell) 30%, transparent); }
+.aq-spell-rune { overflow: hidden; isolation: isolate; }
+.aq-spell-rune::before {
+  content: ""; position: absolute; z-index: -1; width: 5.5em; height: 5.5em; left: 50%; top: 50%; margin: -2.75em 0 0 -2.75em;
+  border: 1.5px dashed var(--aq-spell); border-radius: 9999px; pointer-events: none;
+  opacity: 0; transform: scale(0.6); transition: opacity 0.25s, transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .aq-spell-rune:hover:not(:disabled)::before { opacity: 0.4; transform: scale(1); animation: aq-spell-rune 7s linear infinite; }
+}
+@keyframes aq-spell-rune { from { transform: scale(1) rotate(0deg); } to { transform: scale(1) rotate(360deg); } }
+.aq-spell[data-charging] { pointer-events: none; }
+.aq-spell[data-charging]::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: rgb(255 255 255 / 0.28); animation: aq-charge var(--aq-charge-ms, 450ms) cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes aq-charge { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* prévia do custo: a parte da barra de PM que vai sair fica listrada */
+.aq-cost-bar { position: relative; overflow: hidden; height: 6px; width: 5.5rem; border-radius: 9999px; background: var(--muted); }
+.aq-cost-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 9999px; background: var(--aq-mp, #0284c7); }
+.aq-cost-bar > b {
+  position: absolute; top: 0; bottom: 0; opacity: 0; transition: opacity 0.18s;
+  background: repeating-linear-gradient(45deg, color-mix(in oklab, var(--aq-mp, #0284c7) 35%, white) 0 3px, var(--aq-mp, #0284c7) 3px 6px);
+}
+.aq-cost-after { opacity: 0; transition: opacity 0.18s; }
+[data-cost-preview] .aq-cost-bar > b, [data-cost-preview] .aq-cost-after { opacity: 1; }
+@media (hover: none) { .aq-cost-bar > b, .aq-cost-after { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aq-spell-rune:hover::before { animation: none; } .aq-spell > svg:first-of-type { transition: none; } }
+html:is([data-motion="off"], [data-motion="soft"]) .aq-spell-rune:hover::before { animation: none; }
+html:is([data-motion="off"], [data-motion="soft"]) .aq-spell:hover > svg:first-of-type { transform: none; }

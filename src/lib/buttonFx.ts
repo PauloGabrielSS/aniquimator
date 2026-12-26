@@ -3,7 +3,7 @@
 // nem depende do estado do componente. Com animação suave ou desligada, nada se move.
 import { motionLevel } from "@/lib/motionPref";
 
-const full = () => typeof document !== "undefined" && motionLevel() === "full";
+const full = () => typeof document !== "undefined" && typeof Element.prototype.animate === "function" && motionLevel() === "full";
 const center = (el: Element) => {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, r };
@@ -105,19 +105,20 @@ export const bump = (el: Element | null) => replay(el, "aq-bump");
  * Um marcador voa de `from` até `to` (o item que vai para a mochila). `to` pode ser um seletor;
  * sem destino na tela, nada acontece. Ao chegar, o destino dá um pulinho.
  */
-export function flyTo(from: Element | null, to: Element | string | null, img?: string) {
-  const target = typeof to === "string" ? document.querySelector(to) : to;
+export function flyTo(from: Element | null, to: Element | string | null, img?: string, opts: { color?: string; size?: number; round?: boolean } = {}) {
+  const target = typeof to === "string" ? nearestVisible(to, from) : to;
   if (!from || !target) return;
   if (!full()) return bump(target);
   const a = center(from);
   const b = center(target);
+  const z = opts.size || 28;
   const s = piece({
-    left: `${a.x - 14}px`,
-    top: `${a.y - 14}px`,
-    width: "28px",
-    height: "28px",
-    borderRadius: "8px",
-    background: img ? `center / cover no-repeat url("${img.replace(/"/g, "%22")}")` : "var(--primary)",
+    left: `${a.x - z / 2}px`,
+    top: `${a.y - z / 2}px`,
+    width: `${z}px`,
+    height: `${z}px`,
+    borderRadius: opts.round ? "9999px" : "8px",
+    background: img ? `center / cover no-repeat url("${img.replace(/"/g, "%22")}")` : opts.color || "var(--primary)",
     boxShadow: "0 6px 16px -6px rgb(0 0 0 / 0.4)",
   });
   const dx = b.x - a.x;
@@ -133,4 +134,50 @@ export function flyTo(from: Element | null, to: Element | string | null, img?: s
     s.remove();
     bump(target);
   };
+}
+
+/** O elemento visível (na tela) mais perto de `from` entre os que casam com o seletor. */
+export function nearestVisible(selector: string, from?: Element | null) {
+  const o = from ? center(from) : { x: innerWidth / 2, y: innerHeight / 2 };
+  let best: Element | null = null;
+  let dist = Infinity;
+  document.querySelectorAll(selector).forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+    const d = Math.hypot(r.left + r.width / 2 - o.x, r.top + r.height / 2 - o.y);
+    if (d < dist) (dist = d), (best = el);
+  });
+  return best;
+}
+
+/** Círculo de runas: dois anéis (um tracejado) saem do botão girando, na cor do feitiço. */
+export function castRings(el: Element | null, color = "var(--primary)", strong = false) {
+  if (!el || !full()) return;
+  const { x, y, r } = center(el);
+  const d = Math.max(r.width, r.height) * (strong ? 1.9 : 1.5);
+  [0, 1, ...(strong ? [2] : [])].forEach((k) => {
+    const s = piece({ left: `${x - d / 2}px`, top: `${y - d / 2}px`, width: `${d}px`, height: `${d}px`, borderRadius: "9999px", border: `1.5px ${k === 1 ? "dashed" : "solid"} ${color}` });
+    s.animate(
+      [
+        { transform: "scale(0.35) rotate(0deg)", opacity: 0.95 },
+        { transform: `scale(${1.5 + k * 0.25}) rotate(${k === 1 ? -130 : 100}deg)`, opacity: 0 },
+      ],
+      { duration: 700 + k * 180, delay: k * 70, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "both" }
+    ).onfinish = () => s.remove();
+  });
+}
+
+/** Mana saindo: uma bolinha vai do botão até a barra de PM visível mais perto. */
+export const manaOrb = (el: Element | null) => flyTo(el, '[data-stat="mp"]', undefined, { color: "var(--aq-mp, #0284c7)", size: 12, round: true });
+
+/** Carregar e soltar: o botão enche por `ms` e só então a ação acontece (sem animação, na hora). */
+export function charge(el: HTMLElement | null, run: () => void, ms = 450) {
+  if (!el || !full()) return run();
+  el.style.setProperty("--aq-charge-ms", `${ms}ms`);
+  el.setAttribute("data-charging", "");
+  setTimeout(() => {
+    el.removeAttribute("data-charging");
+    run();
+    sparks(el, ["#fff", "color-mix(in oklab, var(--aq-spell, var(--primary)) 70%, white)"]);
+  }, ms);
 }

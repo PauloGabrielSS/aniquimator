@@ -1,5 +1,5 @@
 import { TypeIcon } from "../stats/types";
-import React, { useMemo, useState } from "react";
+import React, { useRef, useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
@@ -21,7 +21,8 @@ import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
 import SendToBattle from "../../battle/SendToBattle";
 import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
-import CastFlash, { castKind } from "../spells/CastFlash";
+import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
+import { castRings, charge, manaOrb } from "@/lib/buttonFx";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -88,6 +89,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const [targets, setTargets] = useState(1);
   const [result, setResult] = useState(null);
   const [flash, setFlash] = useState(null); // clarão no card: um por lançamento
+  const castBtn = useRef(null);
+  const [preview, setPreview] = useState(false); // prévia do custo ao passar o mouse no botão
   const allies = useGroupAllies(player.id);
   const [allyIds, setAllyIds] = useState([]);
   const aims = spellTargets(spell, t);
@@ -98,6 +101,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const ip = player.stats?.ip?.current ?? 0;
   const lackMp = useMp && mp < cost;
   const lackIp = spell.isMagisphere && useIp && ip < 2;
+  const color = spellColor(spell, t);
+  const big = (useMp && cost >= 20) || spell.spellType === "ritual";
+  const mpMax = player.stats?.mp?.max || 0;
 
   const pay = () =>
     setPlayer((p) => {
@@ -111,11 +117,15 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const cast = () => {
     if (lackMp || lackIp) return;
     const pays = [useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && "2 PI"].filter(Boolean);
-    if (!pays.length) return doCast();
-    guard({ title: `Gastar ${pays.join(" e ")}?`, text: `Para lançar ${t(spell.name || "") || "o feitiço"}.`, ok: "Lançar" }, doCast);
+    // Feitiço caro (20 PM ou mais) ou ritual: o botão carrega antes de soltar.
+    const go = () => (big ? charge(castBtn.current, doCast) : doCast());
+    if (!pays.length) return go();
+    guard({ title: `Gastar ${pays.join(" e ")}?`, text: `Para lançar ${t(spell.name || "") || "o feitiço"}.`, ok: "Lançar" }, go);
   };
   const doCast = () => {
     pay();
+    castRings(castBtn.current, color, big);
+    if (useMp && cost > 0) manaOrb(castBtn.current);
     const burst = (strong = false) => setFlash({ id: crypto.randomUUID(), kind: castKind(spell, t), strong });
     if (allyIds.length && !spell.isOffensive && !gamble) {
       applyToTargets({
@@ -224,6 +234,15 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         <span className={cn("text-xs", useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground/60")}>
           {useMp ? <>Custa <b>{cost} PM</b>{reduced ? " (custo em Crise)" : ""} (tem {mp})</> : "Sem gastar PM"}
         </span>
+        {useMp && cost > 0 && mpMax > 0 && !lackMp && (
+          <span data-cost-preview={preview ? "" : undefined} className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[#0284c7] dark:text-sky-400" aria-hidden="true">
+            <span className="aq-cost-bar">
+              <i style={{ width: `${Math.min(100, (mp / mpMax) * 100)}%` }} />
+              <b style={{ left: `${Math.max(0, ((mp - cost) / mpMax) * 100)}%`, width: `${Math.min(100, (cost / mpMax) * 100)}%` }} />
+            </span>
+            <span className="aq-cost-after">→ {mp - cost}</span>
+          </span>
+        )}
         {canArtillery && (
           <button
             type="button"
@@ -243,7 +262,18 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         )}
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
-          <Button data-ripple size="sm" onClick={cast} disabled={lackMp || lackIp} className={cn(spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}>
+          <Button
+            ref={castBtn}
+            size="sm"
+            onClick={cast}
+            disabled={lackMp || lackIp}
+            onPointerEnter={() => setPreview(true)}
+            onPointerLeave={() => setPreview(false)}
+            onFocus={() => setPreview(true)}
+            onBlur={() => setPreview(false)}
+            style={{ "--aq-spell": color }}
+            className={cn("aq-spell", big && "aq-spell-rune", spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}
+          >
             {spell.isOffensive || gamble ? <Dices className="size-4" /> : <Wand2 className="size-4" />}
             {result ? "Lançar de novo" : spell.isOffensive && !gamble ? "Lançar e rolar" : gamble ? "Lançar e rolar" : "Lançar"}
           </Button>
@@ -539,7 +569,8 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                       size="sm"
                       variant={isCasting ? "secondary" : "outline"}
                       onClick={() => setCasting(isCasting ? null : s._key)}
-                      className={cn("shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
+                      style={{ "--aq-spell": spellColor(s, t) }}
+                      className={cn("aq-spell shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
                     >
                       <Wand2 className="size-4" /> Lançar
                     </Button>
