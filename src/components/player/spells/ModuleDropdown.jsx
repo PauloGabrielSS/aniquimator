@@ -12,10 +12,10 @@ const ModuleDropdown = memo(({ value, onChange, disabled }) => {
         {availableModules.armor.map((m) => <option key={m.name} value={m.name}>{t(m.name)}</option>)}
       </optgroup>
       <optgroup label={t("pilot_module_weapon")}>
-        {availableModules.weapon.map((m) => <option key={m.name} value={m.name}>{t(m.name)} ({t(m.category)}){m.cumbersome ? " · pesada" : ""}</option>)}
+        {availableModules.weapon.map((m) => <option key={m.name} value={m.name}>{t(m.name)} ({t(m.category)}){m.cumbersome ? ` · ${t("pilot_cumbersome")}` : ""}</option>)}
       </optgroup>
       <optgroup label={t("pilot_module_support")}>
-        {availableModules.support.map((m) => <option key={m.name} value={m.name}>{t(m.name)}{m.isComplex ? " · complexo" : ""}</option>)}
+        {availableModules.support.map((m) => <option key={m.name} value={m.name}>{t(m.name)}{m.isComplex ? ` · ${t("pilot_complex")}` : ""}</option>)}
       </optgroup>
     </NativeSelect>
   );

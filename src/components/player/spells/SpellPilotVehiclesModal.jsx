@@ -8,6 +8,9 @@ import MarkdownField from "@/components/shell/MarkdownField";
 import { Field, NativeSelect, Stepper } from "../../npc/forms/NpcBasicsForm";
 import { Toggle } from "../equipment/GearEditor";
 import { useTranslate } from "../../../translation/translate";
+import { confirmDiscard } from "@/lib/confirmDiscard";
+import { dismissScope } from "@/components/shell/toast";
+import { toastUndo } from "@/lib/undoRemove";
 import ReactMarkdown from "react-markdown";
 import { availableFrames } from "../../../libs/pilotVehicleData";
 import VehicleModule from "./VehicleModule";
@@ -48,13 +51,13 @@ export default function SpellPilotVehiclesModal({
   // veículo recém-criado e ainda não salvo, então só recarrega quando a janela abre.
   const pilotRef = useRef(pilot);
   pilotRef.current = pilot;
+  const loadedRef = useRef("");
   useEffect(() => {
     const p = pilotRef.current;
     if (!open || !p) return;
-    dispatch({
-      type: VEHICLE_ACTIONS.SET_VEHICLES,
-      payload: { vehicles: (p.vehicles || []).map((v) => ({ ...v, maxEnabledModules: v.maxEnabledModules ?? 3, modules: (v.modules || []).map((m) => ({ ...m })) })) },
-    });
+    const vehicles = (p.vehicles || []).map((v) => ({ ...v, maxEnabledModules: v.maxEnabledModules ?? 3, modules: (v.modules || []).map((m) => ({ ...m })) }));
+    loadedRef.current = JSON.stringify([vehicles, !!p.showInPlayerSheet]);
+    dispatch({ type: VEHICLE_ACTIONS.SET_VEHICLES, payload: { vehicles } });
     dispatch({
       type: VEHICLE_ACTIONS.SET_SHOW_IN_PLAYER_SHEET,
       payload: !!p.showInPlayerSheet,
@@ -93,12 +96,14 @@ export default function SpellPilotVehiclesModal({
     });
   }, [t]);
 
+  const vehiclesRef = useRef(state.currentVehicles);
+  vehiclesRef.current = state.currentVehicles;
   const handleDeleteModule = useCallback((vehicleIndex, moduleIndex) => {
-    dispatch({
-      type: VEHICLE_ACTIONS.DELETE_MODULE,
-      payload: { vehicleIndex, moduleIndex },
-    });
-  }, []);
+    const module = vehiclesRef.current[vehicleIndex]?.modules?.[moduleIndex];
+    if (!module) return;
+    dispatch({ type: VEHICLE_ACTIONS.DELETE_MODULE, payload: { vehicleIndex, moduleIndex } });
+    toastUndo(module.customName || t(module.name), () => dispatch({ type: VEHICLE_ACTIONS.INSERT_MODULE, payload: { vehicleIndex, moduleIndex, module } }), "pilot-vehicles");
+  }, [t]);
 
   const handleCloneModule = useCallback((vehicleIndex, moduleIndex) => {
     dispatch({
@@ -210,6 +215,18 @@ export default function SpellPilotVehiclesModal({
     return currentlyEquippedSlots + slotsNeeded <= frameLimits[frameType];
   }, [getFrameLimits, getModuleTypeForLimits]);
 
+  /** Por que o módulo não pode ser equipado agora (para mostrar ao lado do botão). */
+  const equipBlockReason = (vehicle, moduleIndex) => {
+    const module = vehicle.modules[moduleIndex];
+    if (module.equipped || canEquipModule(vehicle, moduleIndex)) return null;
+    const max = vehicle.maxEnabledModules || 3;
+    const need = getModuleTypeForLimits(module) === "support" && module.isComplex ? 2 : 1;
+    const used = vehicle.modules.reduce((n, m, i) => (!m.equipped || i === moduleIndex ? n : n + (getModuleTypeForLimits(m) === "support" && m.isComplex ? 2 : 1)), 0);
+    if (used + need > max) return `Limite de módulos equipados (${used} de ${max}${need === 2 ? "; este ocupa 2" : ""}).`;
+    if (getModuleTypeForLimits(module) === "weapon") return "As mãos do veículo já estão ocupadas.";
+    return "A estrutura não aceita mais módulos deste tipo.";
+  };
+
   const getEquippedCount = useCallback((vehicle, moduleType) => {
     if (!vehicle.modules) return 0;
     return vehicle.modules.filter(m => 
@@ -263,6 +280,7 @@ export default function SpellPilotVehiclesModal({
 
   const handleSave = useCallback(() => {
     if (isAnyVehicleIllegal) return;
+    dismissScope("pilot-vehicles");
     onSave(pilot.index, {
       ...pilot,
       vehicles: state.currentVehicles,
@@ -271,12 +289,19 @@ export default function SpellPilotVehiclesModal({
   }, [onSave, pilot, state.currentVehicles, state.showInPlayerSheet, isAnyVehicleIllegal]);
 
 
+  const dirty = open && loadedRef.current !== "" && JSON.stringify([state.currentVehicles, !!state.showInPlayerSheet]) !== loadedRef.current;
+  const requestClose = async () => {
+    if (!(await confirmDiscard(dirty))) return;
+    dismissScope("pilot-vehicles");
+    onClose();
+  };
+
   const passengersText = (n) => ({ 1: t("pilot_passengers_up_1"), 2: t("pilot_passengers_up_2"), 3: t("pilot_passengers_up_3") }[n] || t("None"));
   const slotsUsed = (vehicle) =>
     (vehicle.modules || []).reduce((n, m) => (!m.equipped ? n : n + (getModuleTypeForLimits(m) === "support" && m.isComplex ? 2 : 1)), 0);
 
   return (
-    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog open={!!open} onOpenChange={(v) => !v && requestClose()}>
       <DialogContent className="tw flex max-h-[94vh] flex-col gap-0 p-0 sm:max-w-4xl">
         <DialogHeader className="border-b px-5 py-4">
           <DialogTitle className="flex items-center gap-2"><Bot className="size-5 text-primary" /> {t("pilot_vehicles_edit")}</DialogTitle>
@@ -322,7 +347,7 @@ export default function SpellPilotVehiclesModal({
                       ))}
                     </div>
                     {(vehicle.modules || []).map((module, mi) => (
-                      <VehicleModule key={mi} module={module} moduleIndex={mi} vehicleIndex={vi} canEquip={canEquipModule(vehicle, mi)} onModuleChange={handleModuleChange} onDeleteModule={handleDeleteModule} onCloneModule={handleCloneModule} vehicle={vehicle} />
+                      <VehicleModule key={mi} module={module} moduleIndex={mi} vehicleIndex={vi} canEquip={canEquipModule(vehicle, mi)} blockReason={equipBlockReason(vehicle, mi)} onModuleChange={handleModuleChange} onDeleteModule={handleDeleteModule} onCloneModule={handleCloneModule} vehicle={vehicle} />
                     ))}
                     {!vehicle.modules?.length && <p className="m-0 text-sm text-muted-foreground">Nenhum módulo ainda. Use os botões acima.</p>}
                   </section>
@@ -334,7 +359,7 @@ export default function SpellPilotVehiclesModal({
         </div>
         <DialogFooter className="flex-row flex-wrap items-center gap-2 border-t px-5 py-3">
           {isAnyVehicleIllegal && <span role="alert" className="mr-auto flex items-center gap-1.5 text-xs text-destructive"><AlertCircle className="size-4" /> {t("Illegal module configuration detected")}</span>}
-          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="ghost" onClick={requestClose}>{t("Cancel")}</Button>
           <Button onClick={handleSave} disabled={isAnyVehicleIllegal}>{t("Save")}</Button>
         </DialogFooter>
       </DialogContent>

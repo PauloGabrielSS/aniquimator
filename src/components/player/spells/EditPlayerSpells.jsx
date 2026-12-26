@@ -2246,13 +2246,16 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={(cookbookEffects, inventory, spellData) => {
-          const updatedSpell = { 
-            ...spellBeingEdited, 
+          const { zenitSpent, ...rest } = spellData || {};
+          const updatedSpell = {
+            ...spellBeingEdited,
             cookbookEffects,
             ingredientInventory: inventory || [],
-            ...spellData
+            ...rest
           };
           handleSaveEditedSpell(editingSpellIndex, updatedSpell);
+          // Compras da loja: os zênites saem junto com os ingredientes salvos.
+          if (zenitSpent > 0) setPlayer((p) => ({ ...p, info: { ...p.info, zenit: Math.max(0, (p.info?.zenit || 0) - zenitSpent) } }));
         }}
         cookbookEffects={spellBeingEdited?.cookbookEffects || []}
         ingredientInventory={spellBeingEdited?.ingredientInventory || []}

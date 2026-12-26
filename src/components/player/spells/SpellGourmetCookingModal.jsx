@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { BookOpen, ChefHat, Copy, Dices, Minus, Pencil, Plus, ShoppingBasket, Store, Trash2, X } from "lucide-react";
+import { BookOpen, ChefHat, ChevronDown, Copy, Dices, Minus, Pencil, Plus, ShoppingBasket, Store, Trash2, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { appConfirm } from "@/components/shell/appDialog";
+import { dismissScope } from "@/components/shell/toast";
+import { confirmDiscard } from "@/lib/confirmDiscard";
+import { toastUndo } from "@/lib/undoRemove";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -104,6 +107,7 @@ function CookingTab({ inventory, onCook, effects, renderEffectWithChoices, allYo
                     <span className="block truncate text-sm font-medium" title={ing.name}>{ing.name}</span>
                     <span className={cn("text-xs", noTaste ? "text-amber-600" : "text-muted-foreground")}>
                       {tasteLabel(ing.taste, t)} · {ing.quantity} {t("gourmet_available").toLowerCase()}
+                      {noTaste && <> · defina o sabor na despensa para usar</>}
                     </span>
                   </span>
                   <div className="flex shrink-0 items-center rounded-lg border">
@@ -190,10 +194,11 @@ export default function SpellGourmetCookingModal({
   const [shopModalOpen, setShopModalOpen] = useState(false);
   const [usedAllYouCanEat, setUsedAllYouCanEat] = useState(spell?.usedAllYouCanEat || false);
   const [combinationSelectOpen, setCombinationSelectOpen] = useState(false);
+  // Zênites das compras na loja: só saem da ficha ao salvar, junto com os ingredientes.
+  const [spent, setSpent] = useState(0);
+  const [tablesOpen, setTablesOpen] = useState(false);
+  const loadedRef = useRef("");
 
-  useEffect(() => {
-    setUsedAllYouCanEat(spell?.usedAllYouCanEat || false);
-  }, [spell?.usedAllYouCanEat]);
   const [selectedIngredients, setSelectedIngredients] = useState([]);
 
   // Helper to generate taste combination key
@@ -213,15 +218,15 @@ export default function SpellGourmetCookingModal({
   // Carrega o livro de receitas e a despensa ao abrir. Enquanto a janela está aberta, a ficha
   // pode re-renderizar (salvamento, sincronização) e trazer listas novas: isso não pode apagar o
   // que a pessoa está mexendo. (Antes, uma lista vazia nova a cada render prendia a tela num laço.)
-  const loadRef = useRef({ cookbookEffects, ingredientInventory });
-  loadRef.current = { cookbookEffects, ingredientInventory };
+  const loadRef = useRef({ cookbookEffects, ingredientInventory, usedAllYouCanEat: spell?.usedAllYouCanEat });
+  loadRef.current = { cookbookEffects, ingredientInventory, usedAllYouCanEat: spell?.usedAllYouCanEat };
   useEffect(() => {
     if (!open) return;
     const { cookbookEffects } = loadRef.current;
+    let list = [];
     if (cookbookEffects && typeof cookbookEffects === 'object' && !Array.isArray(cookbookEffects)) {
-      // New object format: { "bitter_salty": { effect: "...", taste1: "bitter", taste2: "salty", customChoices: {} } }
-      const effectsArray = Object.entries(cookbookEffects).map(([key, data]) => ({
-        tasteCombination: data.taste1 && data.taste2 
+      list = Object.entries(cookbookEffects).map(([key, data]) => ({
+        tasteCombination: data.taste1 && data.taste2
           ? `${data.taste1.charAt(0).toUpperCase() + data.taste1.slice(1)} + ${data.taste2.charAt(0).toUpperCase() + data.taste2.slice(1)}`
           : key.split('_').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(' + '),
         effect: currentText(data.effect || "", t),
@@ -230,12 +235,18 @@ export default function SpellGourmetCookingModal({
         taste2: data.taste2,
         key: key
       }));
-      setEffects(effectsArray);
-    } else {
-      setEffects([]);
     }
-    const inv = loadRef.current.ingredientInventory || [];
-    setInventory(inv.length > 0 ? [...inv] : []);
+    const inv = [...(loadRef.current.ingredientInventory || [])];
+    const used = !!loadRef.current.usedAllYouCanEat;
+    setEffects(list);
+    setInventory(inv);
+    setUsedAllYouCanEat(used);
+    setSpent(0);
+    setSelectedIngredients([]);
+    setEditingEffects(new Set());
+    // Na mesa, o que mais se usa é cozinhar: abre direto lá quando há ingredientes.
+    setActiveTab(inv.some((i) => i.quantity > 0) ? 2 : 0);
+    loadedRef.current = JSON.stringify([list, inv, used]);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRollDelicacyEffect = () => {
@@ -271,11 +282,13 @@ export default function SpellGourmetCookingModal({
     }
   };
 
-  const removeCombinationEffect = async (combination) => {
-    if (await appConfirm({ title: t("Confirm Delete"), text: `${t("gourmet_remove cookbook_effect_hint")} ${combination}?`, ok: t("Delete"), danger: true })) {
-      setEffects((list) => list.filter((e) => e.tasteCombination !== combination));
-      setEditingEffects((prev) => { const n = new Set(prev); n.delete(combination); return n; });
-    }
+  const removeCombinationEffect = (combination) => {
+    const index = effects.findIndex((e) => e.tasteCombination === combination);
+    if (index < 0) return;
+    const gone = effects[index];
+    setEffects((list) => list.filter((e) => e.tasteCombination !== combination));
+    setEditingEffects((prev) => { const n = new Set(prev); n.delete(combination); return n; });
+    toastUndo(combination, () => setEffects((list) => (list.some((e) => e.tasteCombination === combination) ? list : [...list.slice(0, index), gone, ...list.slice(index)])), "gourmet");
   };
 
   const updateEffectText = (combination, text) => {
@@ -312,7 +325,16 @@ export default function SpellGourmetCookingModal({
     return effectsObject;
   };
 
-  const handleSave = () => onSave(effectsToObject(effects), inventory, { usedAllYouCanEat });
+  const handleSave = () => {
+    dismissScope("gourmet");
+    onSave(effectsToObject(effects), inventory, { usedAllYouCanEat, ...(spent > 0 && { zenitSpent: spent }) });
+  };
+  const dirty = open && loadedRef.current !== "" && (spent > 0 || JSON.stringify([effects, inventory, usedAllYouCanEat]) !== loadedRef.current);
+  const requestClose = async () => {
+    if (!(await confirmDiscard(dirty))) return;
+    dismissScope("gourmet");
+    onClose();
+  };
 
   // Ingredient inventory management functions
   const addIngredient = () => {
@@ -329,7 +351,11 @@ export default function SpellGourmetCookingModal({
   };
 
   const removeIngredient = (id) => {
+    const index = inventory.findIndex((i) => i.id === id);
+    if (index < 0) return;
+    const gone = inventory[index];
     setInventory(inventory.filter(ingredient => ingredient.id !== id));
+    toastUndo(gone.name || t("gourmet_ingredient"), () => setInventory((list) => (list.some((i) => i.id === id) ? list : [...list.slice(0, index), gone, ...list.slice(index)])), "gourmet");
   };
 
   const addRolledIngredientToInventory = () => {
@@ -360,53 +386,19 @@ export default function SpellGourmetCookingModal({
   };
 
   // Shop functions
+  const zenitLeft = Math.max(0, (player?.info?.zenit || 0) - spent);
   const buyRandomIngredient = () => {
-    if ((player?.info?.zenit || 0) >= 10) {
-      const randomTaste = handleRollIngredientTaste();
-      const newIngredient = {
-        id: Date.now(),
-        name: `${randomTaste.name}`,
-        quantity: 1,
-        taste: randomTaste.name.toLowerCase(),
-      };
-      setInventory([...inventory, newIngredient]);
-      
-      if (onPlayerUpdate && player) {
-        const updatedPlayer = {
-          ...player,
-          info: {
-            ...player.info,
-            zenit: (player.info?.zenit || 0) - 10
-          }
-        };
-        onPlayerUpdate(updatedPlayer);
-      }
-    }
+    if (zenitLeft < 10) return;
+    const randomTaste = handleRollIngredientTaste();
+    setInventory((list) => [...list, { id: Date.now(), name: `${randomTaste.name}`, quantity: 1, taste: randomTaste.name.toLowerCase() }]);
+    setSpent((n) => n + 10);
   };
 
   const buyChosenIngredient = (taste) => {
-    if ((player?.info?.zenit || 0) >= 20) {
-      const newIngredient = {
-        id: Date.now(),
-        name: `${taste}`,
-        quantity: 1,
-        taste: taste.toLowerCase(),
-      };
-      setInventory([...inventory, newIngredient]);
-      
-      if (onPlayerUpdate && player) {
-        const updatedPlayer = {
-          ...player,
-          info: {
-            ...player.info,
-            zenit: (player.info?.zenit || 0) - 20
-          }
-        };
-        onPlayerUpdate(updatedPlayer);
-      }
-    }
+    if (zenitLeft < 20) return;
+    setInventory((list) => [...list, { id: Date.now(), name: `${taste}`, quantity: 1, taste: taste.toLowerCase() }]);
+    setSpent((n) => n + 20);
   };
-
 
   const updateIngredientTaste = (id, taste) => {
     setInventory(inventory.map(ingredient => 
@@ -587,7 +579,7 @@ export default function SpellGourmetCookingModal({
     const roll = handleRollDelicacyEffect();
     openRoll({ title: t("gourmet_effect_roll_result"), result: `${t("gourmet_effect_roll_result_label")}: #${roll.id} - ${roll.effect}`, effectData: roll, targetCombination });
   };
-  const zenit = player?.info?.zenit || 0;
+  const zenit = zenitLeft;
   const choiceLabel = (type) => (type === "statusEffect" ? t("Status Effect") : type === "damageType" ? t("Damage Type") : type === "attribute" ? t("Attribute") : type);
   const tabs = [
     [0, t("gourmet_cookbook_effects"), BookOpen],
@@ -597,7 +589,7 @@ export default function SpellGourmetCookingModal({
 
   return (
     <>
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
       <DialogContent className="flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-6xl">
         <DialogHeader className="border-b px-5 pt-5 pb-3">
           <DialogTitle>{t("gourmet_cookbook_management")}</DialogTitle>
@@ -615,21 +607,9 @@ export default function SpellGourmetCookingModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {activeTab === 0 && (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <div className="flex min-w-0 flex-col gap-3">
-                <Section title={t("gourmet_delicacy_effect_label")} action={<Button size="sm" variant="outline" onClick={() => rollEffectFor(null)}><Dices /> {t("gourmet_roll_d12")}</Button>}>
-                  <ol className="max-h-72 divide-y overflow-y-auto pr-1 text-sm">
-                    {getDelicacyEffects(t).map((effect) => (
-                      <li key={effect.id} className="flex gap-2 py-1.5">
-                        <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{effect.id}</span>
-                        <span className="min-w-0"><ReactMarkdown components={MarkdownComponents}>{effect.effect}</ReactMarkdown></span>
-                      </li>
-                    ))}
-                  </ol>
-                </Section>
-                <Section title={t("gourmet_details")}>
-                  <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_details_1")}</p>
-                  <div className="mb-2 flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => rollEffectFor(null)}><Dices /> {t("gourmet_roll_d12")}</Button>
                     <Button size="sm" variant="outline" onClick={() => {
                       const roll = handleRollIngredientTaste();
                       openRoll({ title: t("gourmet_ingredient_roll_result"), result: `${t("gourmet_effect_roll_result_label")}: ${roll.id} - ${roll.name}`, combinationData: roll });
@@ -644,27 +624,7 @@ export default function SpellGourmetCookingModal({
                     </div>
                     <Button size="sm" variant="secondary" onClick={() => setShopModalOpen(true)}><Store /> {t("Shop")}</Button>
                   </div>
-                  <ul className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
-                    {getIngredientTastes(t).map((taste) => (
-                      <li key={taste.id} className="flex gap-2 rounded-md bg-muted/40 px-2 py-1"><span className="font-semibold tabular-nums text-muted-foreground">{taste.id}</span> {taste.name}</li>
-                    ))}
-                  </ul>
-                </Section>
-                <Section title={t("Available Taste Combinations")}>
-                  {getAvailableCombinations().length ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {getAvailableCombinations().map((combo) => (
-                        <button key={combo.key} type="button" onClick={() => addCombinationEffect(combo)} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 px-3 text-xs font-medium text-primary hover:bg-primary/10">
-                          <Plus className="size-3" /> {combo.combination}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">{t("gourmet_max_combination_effects")}</p>
-                  )}
-                </Section>
-              </div>
-
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
               <div className="flex min-w-0 flex-col gap-2">
                 <h3 className="text-sm font-semibold">{t("gourmet_cookbook_effects")} <span className="tabular-nums text-muted-foreground">({effects.length}/15)</span></h3>
                 {effects.length === 0 && (
@@ -709,9 +669,53 @@ export default function SpellGourmetCookingModal({
                   );
                 })}
               </div>
+              <div className="flex min-w-0 flex-col gap-3">
+                <Section title={t("Available Taste Combinations")}>
+                  {getAvailableCombinations().length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {getAvailableCombinations().map((combo) => (
+                        <button key={combo.key} type="button" onClick={() => addCombinationEffect(combo)} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 px-3 text-xs font-medium text-primary hover:bg-primary/10">
+                          <Plus className="size-3" /> {combo.combination}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t("gourmet_max_combination_effects")}</p>
+                  )}
+                </Section>
+                <div className="rounded-xl border bg-card">
+                  <button type="button" aria-expanded={tablesOpen} onClick={() => setTablesOpen((v) => !v)} className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold">
+                    <Dices className="size-4 text-primary" /> <span className="flex-1">Tabelas de rolagem</span>
+                    <span className="text-xs font-normal text-muted-foreground">d12 de efeitos e d6 de sabores</span>
+                    <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", tablesOpen && "rotate-180")} />
+                  </button>
+                  {tablesOpen && (
+                    <div className="flex flex-col gap-3 border-t p-3">
+                <Section title={t("gourmet_delicacy_effect_label")}>
+                  <ol className="max-h-72 divide-y overflow-y-auto pr-1 text-sm">
+                    {getDelicacyEffects(t).map((effect) => (
+                      <li key={effect.id} className="flex gap-2 py-1.5">
+                        <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{effect.id}</span>
+                        <span className="min-w-0"><ReactMarkdown components={MarkdownComponents}>{effect.effect}</ReactMarkdown></span>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+                <Section title={t("gourmet_details")}>
+                  <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_details_1")}</p>
+                  <ul className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
+                    {getIngredientTastes(t).map((taste) => (
+                      <li key={taste.id} className="flex gap-2 rounded-md bg-muted/40 px-2 py-1"><span className="font-semibold tabular-nums text-muted-foreground">{taste.id}</span> {taste.name}</li>
+                    ))}
+                  </ul>
+                </Section>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
             </div>
           )}
-
           {activeTab === 1 && (
             <div className="flex flex-col gap-3">
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIngredient(); }}>
@@ -750,10 +754,7 @@ export default function SpellGourmetCookingModal({
               renderEffectWithChoices={renderEffectWithChoices}
               allYouCanEat={spell?.allYouCanEat || false}
               usedAllYouCanEat={usedAllYouCanEat}
-              onUsedAllYouCanEatChange={(used) => {
-                setUsedAllYouCanEat(used);
-                onSave(effectsToObject(effects), inventory, { usedAllYouCanEat: used });
-              }}
+              onUsedAllYouCanEatChange={setUsedAllYouCanEat}
               t={t}
               selectedIngredients={selectedIngredients}
               setSelectedIngredients={setSelectedIngredients}
@@ -764,7 +765,7 @@ export default function SpellGourmetCookingModal({
         </div>
 
         <DialogFooter className="border-t px-5 py-3">
-          <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="outline" onClick={requestClose}>{t("Cancel")}</Button>
           <Button onClick={handleSave}>{t("Save Cookbook")}</Button>
         </DialogFooter>
       </DialogContent>
@@ -794,7 +795,10 @@ export default function SpellGourmetCookingModal({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("gourmet_shop")}</DialogTitle>
-          <DialogDescription>{t("Zenit")}: <strong className="tabular-nums text-foreground">{zenit}</strong></DialogDescription>
+          <DialogDescription>
+            {t("Zenit")}: <strong className="tabular-nums text-foreground">{zenit}</strong>
+            {spent > 0 && <> · {spent} gastos nesta janela, descontados da ficha quando você salvar o livro.</>}
+          </DialogDescription>
         </DialogHeader>
         <Section title={t("gourmet_shop_random_ingredient")}>
           <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_shop_buy_random_hint")}</p>

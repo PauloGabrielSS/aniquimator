@@ -16,7 +16,7 @@ import { Toggle } from "../equipment/GearEditor";
 const DAMAGE = ["Physical", "Air", "Bolt", "Dark", "Earth", "Fire", "Ice", "Light", "Poison"];
 
 /** Um módulo do veículo: equipar, mão (armas), e os números (editáveis só nos personalizados). */
-const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, onModuleChange, onDeleteModule, onCloneModule, vehicle }) => {
+const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, blockReason, onModuleChange, onDeleteModule, onCloneModule, vehicle }) => {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
   const set = (field, value) => onModuleChange(vehicleIndex, moduleIndex, field, value);
@@ -69,8 +69,10 @@ const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, onMod
         {hands}
         <Button size="icon" variant="ghost" onClick={() => onDeleteModule(vehicleIndex, moduleIndex)} aria-label="Remover módulo"><Trash2 /></Button>
       </div>
+      {blockReason && <p className="-mt-1 px-3 pb-2 text-xs text-muted-foreground">{blockReason}</p>}
       {open && (
         <div className="flex flex-col gap-3 border-t px-3 py-3">
+          {!custom && (weapon || armor || support) && <p className="m-0 text-xs text-muted-foreground">Os números deste módulo vêm do livro. Para mudá-los, use “{t("Clone to Custom")}” no fim do bloco.</p>}
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label={t("Module")}><ModuleDropdown value={module.name} onChange={(e) => set("name", e.target.value)} /></Field>
             {custom && (

@@ -10,6 +10,7 @@ export const VEHICLE_ACTIONS = {
   DELETE_MODULE: 'DELETE_MODULE',
   UPDATE_MODULE: 'UPDATE_MODULE',
   CLONE_MODULE: 'CLONE_MODULE',
+  INSERT_MODULE: 'INSERT_MODULE',
 };
 
 const createDefaultModule = (moduleType) => {
@@ -148,6 +149,21 @@ export const vehicleReducer = (state, action) => {
             };
           }
           return vehicle;
+        }),
+      };
+    }
+
+    case VEHICLE_ACTIONS.INSERT_MODULE: {
+      // Desfazer a remoção: devolve o módulo no mesmo lugar.
+      const { vehicleIndex, moduleIndex, module } = action.payload;
+      if (!state.currentVehicles[vehicleIndex]) return state;
+      return {
+        ...state,
+        currentVehicles: state.currentVehicles.map((vehicle, index) => {
+          if (index !== vehicleIndex) return vehicle;
+          const modules = [...(vehicle.modules || [])];
+          modules.splice(Math.min(moduleIndex, modules.length), 0, module);
+          return { ...vehicle, modules };
         }),
       };
     }

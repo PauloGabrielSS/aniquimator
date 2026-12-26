@@ -85,7 +85,6 @@ const NotesMarkdown = ({ children, ...props }) => {
   );
 };
 
-const HEAD = "font-['Antonio',sans-serif] uppercase";
 const CALLOUT = {
   primary: "bg-primary text-primary-foreground",
   secondary: "bg-muted text-foreground",
@@ -102,30 +101,24 @@ const inlineIcon = "mx-0.5 inline-flex align-text-bottom";
 
 // Fora do componente: um objeto novo a cada render faria o ReactMarkdown remontar tudo.
 const COMPONENTS = {
-  p: (props) => <p className="my-1.5 ml-4 font-['PT_Sans_Narrow',sans-serif] text-base leading-relaxed" {...props} />,
-  h1: ({ children, ...props }) => (
-    <div className="my-6 flex items-center gap-4" {...props}>
-      <span className="h-px flex-1 bg-border" />
-      <h1 className={cn(HEAD, "text-center text-3xl font-bold")}>{children}</h1>
-      <span className="h-px flex-1 bg-border" />
-    </div>
-  ),
-  h2: (props) => <h2 className={cn(HEAD, "mb-4 bg-gradient-to-r from-primary to-[var(--brand)] py-2 pl-4 text-[1.3em] font-normal text-primary-foreground")} {...props} />,
-  h3: (props) => <h3 className={cn(HEAD, "mt-4 mb-2 border-b-2 border-primary bg-[var(--brand-soft)] py-2 pl-4 text-[1.1em] font-normal")} {...props} />,
-  h4: (props) => <h4 className={cn(HEAD, "mt-4 bg-[var(--brand-soft)] py-2 pl-4 text-base font-normal")} {...props} />,
-  h5: (props) => <h5 className={cn(HEAD, "mt-4 bg-primary py-2 pl-4 text-[0.9em] font-normal text-primary-foreground")} {...props} />,
+  p: (props) => <p className="my-1.5 leading-relaxed" {...props} />,
+  h1: (props) => <h1 className="mt-6 mb-3 border-b pb-1.5 text-xl font-semibold" {...props} />,
+  h2: (props) => <h2 className="mt-5 mb-2 border-l-4 border-primary pl-3 text-lg font-semibold" {...props} />,
+  h3: (props) => <h3 className="mt-4 mb-1.5 text-base font-semibold" {...props} />,
+  h4: (props) => <h4 className="mt-3 mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground" {...props} />,
+  h5: (props) => <h5 className="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground" {...props} />,
   strong: (props) => <strong className="font-semibold" {...props} />,
   em: (props) => <em className="italic text-muted-foreground" {...props} />,
   ol: ({ children, start = 1, ordered, ...props }) => {
     let itemIndex = start - 1;
     return (
-      <ol className="my-2 list-none pl-6 font-['PT_Sans_Narrow',sans-serif]" {...props}>
+      <ol className="my-2 list-none pl-6" {...props}>
         {React.Children.map(children, (child) => (React.isValidElement(child) ? React.cloneElement(child, { ordered: true, index: itemIndex++ }) : child))}
       </ol>
     );
   },
   ul: ({ children, ...props }) => (
-    <ul className="my-2 list-none pl-6 font-['PT_Sans_Narrow',sans-serif]" {...props}>
+    <ul className="my-2 list-none pl-6" {...props}>
       {React.Children.map(children, (child) => (React.isValidElement(child) ? React.cloneElement(child, { ordered: false }) : child))}
     </ul>
   ),
@@ -136,12 +129,12 @@ const COMPONENTS = {
     </li>
   ),
   table: (props) => (
-    <div className="mb-4 overflow-x-auto">
-      <table className="w-full border-collapse font-['PT_Sans_Narrow',sans-serif]" {...props} />
+    <div className="my-3 overflow-x-auto rounded-lg border">
+      <table className="w-full border-collapse text-sm" {...props} />
     </div>
   ),
-  th: (props) => <th className="border-b border-primary bg-muted px-3 py-2 text-left" {...props} />,
-  td: (props) => <td className="border-b px-3 py-2" {...props} />,
+  th: (props) => <th className="border-b bg-muted/60 px-3 py-2 text-left font-semibold" {...props} />,
+  td: (props) => <td className="border-b px-3 py-2 [tr:last-child_&]:border-b-0" {...props} />,
   a: (props) => <a className="font-bold text-primary underline" target="_blank" rel="noreferrer noopener" {...props} />,
   blockquote: (props) => <blockquote className="my-4 border-l-4 bg-muted/50 px-4 py-2 italic text-muted-foreground" {...props} />,
   code: ({ inline, children, ...props }) =>
@@ -164,7 +157,7 @@ const COMPONENTS = {
   div: ({ className, children, ...props }) => {
     if (className?.startsWith("callout-")) {
       const type = className.split("-")[1];
-      return <div className={cn("my-4 block py-2 leading-relaxed", CALLOUT[type] || CALLOUT.info)}>{children}</div>;
+      return <div className={cn("my-3 rounded-lg px-3 py-1.5 leading-relaxed", CALLOUT[type] || CALLOUT.info)}>{children}</div>;
     }
     return <div className={className} {...props}>{children}</div>;
   },
