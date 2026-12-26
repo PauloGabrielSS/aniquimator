@@ -30,7 +30,7 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
         </div>
         {tab === "look" && onLook && (
           <section aria-label="Aparência" className="flex flex-col gap-3">
-            <p className="m-0 text-xs text-muted-foreground">A aparência fica salva neste encontro, só para você.</p>
+            <p className="m-0 text-xs text-muted-foreground">A aparência fica salva neste encontro. Com o combate aberto para a mesa, os jogadores veem o ícone e o plano de fundo.</p>
             <CombatLookBody look={look || {}} onChange={onLook} />
           </section>
         )}

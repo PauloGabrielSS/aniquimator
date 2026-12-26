@@ -25,7 +25,7 @@ export default function CombatLookDialog({ open, onClose, look = {}, onChange })
       <DialogContent className="tw max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Aparência do combate</DialogTitle>
-          <DialogDescription>O ícone aparece ao lado do nome; o plano de fundo, dentro dos blocos desta tela. Só você vê.</DialogDescription>
+          <DialogDescription>O ícone aparece ao lado do nome; o plano de fundo, dentro dos blocos da tela. Com o combate aberto para a mesa, os jogadores veem os dois (a imagem de perfil fica só com você).</DialogDescription>
         </DialogHeader>
         <CombatLookBody look={look} onChange={onChange} />
       </DialogContent>

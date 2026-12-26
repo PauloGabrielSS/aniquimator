@@ -394,6 +394,8 @@ export function createStore(pool) {
           ? `SELECT image AS img FROM group_pics WHERE id = $1`
           : kind === "npc"
           ? `SELECT data->>'imgurl' AS img FROM docs WHERE collection = 'npc-personal' AND id = $1 AND NOT deleted`
+          : kind === "encbg"
+          ? `SELECT data->'look'->>'bg' AS img FROM docs WHERE collection = 'encounters' AND id = $1 AND NOT deleted`
           : kind === "charcover"
           ? `SELECT data->'info'->>'banner' AS img FROM docs WHERE collection = 'player-personal' AND id = $1 AND NOT deleted`
           : `SELECT data->'info'->>'imgurl' AS img FROM docs WHERE collection = 'player-personal' AND id = $1 AND NOT deleted`;

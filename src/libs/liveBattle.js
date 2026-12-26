@@ -63,6 +63,8 @@ export function battleSnapshot(enc, npcs, live, side) {
     // Cor e ícone dos dois grupos e o ícone do combate (a imagem de perfil e o fundo ficam com o mestre).
     styles: enc.groupStyle?.pc || enc.groupStyle?.npc ? { pc: enc.groupStyle.pc || {}, npc: enc.groupStyle.npc || {} } : undefined,
     icon: !enc.look?.img && enc.look?.icon ? enc.look.icon : undefined,
+    // Plano de fundo: imagem guardada no encontro vai por um sinal (a API serve a imagem); link https vai direto.
+    ...(enc.look?.bg && (/^https:\/\//i.test(enc.look.bg) ? { bgUrl: enc.look.bg } : { bgSig: `${enc.look.bg.length}:${enc.look.bg.slice(-24)}` })),
     round: enc.round || 1,
     showHp: !!live.showHp,
     npcs: npcs

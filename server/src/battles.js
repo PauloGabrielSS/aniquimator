@@ -52,6 +52,10 @@ export function cleanBattle(b = {}) {
     // Cor e ícone de cada grupo e o ícone do combate: só nomes curtos de letras (a lista fica no site).
     styles: b.styles && typeof b.styles === "object" ? Object.fromEntries(["pc", "npc"].map((g) => [g, { color: word(b.styles[g]?.color), icon: word(b.styles[g]?.icon) }])) : undefined,
     icon: word(b.icon),
+    // Plano de fundo do combate: um sinal curto de que mudou (a imagem vem do encontro, pela API de imagens),
+    // ou um link https.
+    bgSig: str(b.bgSig, 40) || undefined,
+    bgUrl: /^https:\/\/\S+$/i.test(String(b.bgUrl || "")) ? str(b.bgUrl, 600) : undefined,
     round: int(b.round, 1, 999),
     npcs: list(b.npcs, 30).map((n) => ({
       key: str(n.key, 160),

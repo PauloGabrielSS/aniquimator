@@ -85,9 +85,24 @@ export function ProgressClock({ clock, onChange, onRemove, onReset, editable, ac
         <p className={cn("text-xs tabular-nums", done ? "font-semibold text-primary" : "text-muted-foreground")}>
           {filled}/{n} {done ? "· completo!" : ""}
         </p>
-        {actions && <div className="-ml-1.5 mt-0.5 flex items-center gap-0.5">{actions}</div>}
+        {/* Com ações extras, zerar e remover entram na mesma fileira, que quebra linha se faltar espaço. */}
+        {actions && (
+          <div className="-ml-1.5 mt-0.5 flex flex-wrap items-center gap-0.5">
+            {actions}
+            {editable && (
+              <>
+                <button type="button" onClick={onReset} title="Zerar" aria-label="Zerar relógio" className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <RotateCcw className="size-3.5" />
+                </button>
+                <button type="button" onClick={onRemove} title="Remover" aria-label="Remover relógio" className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-red-500">
+                  <X className="size-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
-      {editable && (
+      {editable && !actions && (
         <div className="flex flex-col gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
           <button type="button" onClick={onReset} title="Zerar" aria-label="Zerar relógio" className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
             <RotateCcw className="size-3.5" />
