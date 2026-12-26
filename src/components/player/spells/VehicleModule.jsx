@@ -1,592 +1,151 @@
-import { memo } from "react";
-import {
-  Grid,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Button,
-  Typography,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  FormControlLabel,
-  Checkbox,
-  ToggleButton,
-  ToggleButtonGroup,
-  Divider,
-} from "@mui/material";
-import { ExpandMore, Delete } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import { memo, useState } from "react";
+import { ChevronDown, Copy, Settings2, Shield, Trash2, TriangleAlert } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import CustomTextarea from "../../common/CustomTextarea";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import MarkdownField from "@/components/shell/MarkdownField";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import weaponCategories from "../../../libs/weaponCategories";
 import { moduleTypes } from "../../../libs/pilotVehicleData";
 import ModuleDropdown from "./ModuleDropdown";
+import { Field, NativeSelect } from "../../npc/forms/NpcBasicsForm";
+import { Toggle } from "../equipment/GearEditor";
 
-const VehicleModule = memo(({ 
-  module, 
-  moduleIndex, 
-  vehicleIndex, 
-  canEquip,
-  onModuleChange, 
-  onDeleteModule,
-  onCloneModule,
-  vehicle
-}) => {
+const DAMAGE = ["Physical", "Air", "Bolt", "Dark", "Earth", "Fire", "Ice", "Light", "Poison"];
+
+/** Um módulo do veículo: equipar, mão (armas), e os números (editáveis só nos personalizados). */
+const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, onModuleChange, onDeleteModule, onCloneModule, vehicle }) => {
   const { t } = useTranslate();
-
-  const handleEquipToggle = (e) => {
-    e.stopPropagation();
-    onModuleChange(vehicleIndex, moduleIndex, "equipped", !module.equipped);
-  };
-
-  const handleDelete = (e) => {
-    e.stopPropagation();
-    onDeleteModule(vehicleIndex, moduleIndex);
-  };
-
-  const handleModuleDropdownChange = (e) => {
-    onModuleChange(vehicleIndex, moduleIndex, "name", e.target.value);
-  };
-
-  const isCustomModule = module.name === "pilot_custom_armor" || 
-                        module.name === "pilot_custom_weapon" || 
-                        module.name === "pilot_custom_support";
+  const [open, setOpen] = useState(false);
+  const set = (field, value) => onModuleChange(vehicleIndex, moduleIndex, field, value);
+  const custom = ["pilot_custom_armor", "pilot_custom_weapon", "pilot_custom_support"].includes(module.name);
+  const weapon = module.type === "pilot_module_weapon";
+  const armor = module.type === "pilot_module_armor";
+  const support = module.type === "pilot_module_support";
+  const num = (field, label) => (
+    <Field label={label}>
+      <Input type="number" value={module[field] || 0} disabled={!custom} onChange={(e) => set(field, parseInt(e.target.value, 10) || 0)} />
+    </Field>
+  );
+  const slot = module.equippedSlot || (module.isShield ? "off" : "main");
+  const offHandShield = vehicle.modules.some((m) => m !== module && m.equipped && m.isShield && (m.equippedSlot === "off" || !m.equippedSlot));
+  const hands = weapon && module.equipped && (
+    module.cumbersome ? (
+      <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold">{t("mo_abbr")}</span>
+    ) : (
+      <div role="radiogroup" aria-label={t("Hand")} className="inline-flex rounded-lg border p-0.5" onClick={(e) => e.stopPropagation()}>
+        {[["main", t("m_abbr"), module.isShield && !offHandShield], ["off", t("o_abbr"), !module.isShield && vehicle.modules.some((m) => m.equipped && m.isShield && m.equippedSlot === "off")]].map(([v, label, dis]) => (
+          <button key={v} type="button" role="radio" aria-checked={slot === v} disabled={dis} title={v === "main" ? t("main_hand") : t("off_hand")} onClick={() => set("equippedSlot", v)} className={cn("min-h-7 min-w-8 rounded-md px-2 text-xs font-semibold disabled:opacity-40", slot === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+    )
+  );
 
   return (
-    <Accordion>
-      <AccordionSummary expandIcon={<ExpandMore />}>
-        <Grid container spacing={2} alignItems="center" sx={{ width: '100%' }}>
-          <Grid item xs={12} sm={2}>
-            <Button
-              variant={module.equipped ? "contained" : "outlined"}
-              color={module.equipped ? "success" : "primary"}
-              disabled={!module.equipped && !canEquip}
-              onClick={handleEquipToggle}
-              sx={{ minWidth: 80 }}
-            >
-              {module.equipped ? t("Equipped") : t("Equip")}
-            </Button>
-          </Grid>
-
-          <Grid item xs={12} sm={5}>
-            <Typography variant="h6">
-              {isCustomModule
-                ? module.customName || t("pilot_custom")
-                : t(module.name)}
-              {module.cumbersome && " ⚠"}
-              {module.isShield && " 🛡"}
-              {module.isComplex && " ⚙⚙"}
-            </Typography>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>
-              {t(module.type)} 
-              {module.equipped && module.type === "pilot_module_weapon" && (
-                <> | {module.cumbersome ? t("both_hand") : (module.equippedSlot === "main" ? t("main_hand") : t("off_hand"))}</>
-              )}
-            </Typography>
-          </Grid>
-
-          <Grid item xs={12} sm={3} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            {module.equipped && module.type === "pilot_module_weapon" && (
-              module.isShield ? (
-                <ToggleButtonGroup
-                  value={module.equippedSlot || "off"}
-                  exclusive
-                  onChange={(e, newValue) => {
-                    e.stopPropagation();
-                    if (newValue !== null) {
-                      onModuleChange(vehicleIndex, moduleIndex, "equippedSlot", newValue);
-                    }
-                  }}
-                  size="small"
-                >
-                  <ToggleButton 
-                    value="main" 
-                    disabled={!vehicle.modules.some(m => m.equipped && m.isShield && (m.equippedSlot === "off" || !m.equippedSlot) && m !== module)}
-                    sx={{ minWidth: 35 }}
-                  >
-                    {t("m_abbr")}
-                  </ToggleButton>
-                  <ToggleButton value="off" sx={{ minWidth: 35 }}>{t("o_abbr")}</ToggleButton>
-                </ToggleButtonGroup>
-              ) : module.cumbersome ? (
-                <Button variant="contained" size="small" disabled sx={{ minWidth: 35 }}>
-                  {t("mo_abbr")}
-                </Button>
-              ) : (
-                <ToggleButtonGroup
-                  value={module.equippedSlot || "main"}
-                  exclusive
-                  onChange={(e, newValue) => {
-                    e.stopPropagation();
-                    if (newValue !== null) {
-                      onModuleChange(vehicleIndex, moduleIndex, "equippedSlot", newValue);
-                    }
-                  }}
-                  size="small"
-                >
-                  <ToggleButton value="main" sx={{ minWidth: 35 }}>{t("m_abbr")}</ToggleButton>
-                  <ToggleButton 
-                    value="off" 
-                    disabled={vehicle.modules.some(m => m.equipped && m.isShield && m.equippedSlot === "off")}
-                    sx={{ minWidth: 35 }}
-                  >
-                    {t("o_abbr")}
-                  </ToggleButton>
-                </ToggleButtonGroup>
-              )
+    <div className={cn("rounded-xl border", module.equipped ? "border-emerald-500/40 bg-emerald-500/5" : "bg-background")}>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        <Button size="sm" variant={module.equipped ? "default" : "outline"} className={module.equipped ? "bg-emerald-600 text-white hover:bg-emerald-700" : undefined} disabled={!module.equipped && !canEquip} onClick={() => set("equipped", !module.equipped)}>
+          {module.equipped ? t("Equipped") : t("Equip")}
+        </Button>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
+              {custom ? module.customName || t("pilot_custom") : t(module.name)}
+              {module.cumbersome && <TriangleAlert className="size-3.5 text-amber-600" aria-label={t("pilot_cumbersome")} />}
+              {module.isShield && <Shield className="size-3.5 text-sky-600" aria-label={t("pilot_shield")} />}
+              {module.isComplex && <Settings2 className="size-3.5 text-violet-600" aria-label={t("pilot_complex")} />}
+            </span>
+            <span className="block text-xs text-muted-foreground">
+              {t(module.type)}
+              {weapon && module.equipped && <> · {module.cumbersome ? t("both_hand") : slot === "main" ? t("main_hand") : t("off_hand")}</>}
+            </span>
+          </span>
+          <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
+        {hands}
+        <Button size="icon" variant="ghost" onClick={() => onDeleteModule(vehicleIndex, moduleIndex)} aria-label="Remover módulo"><Trash2 /></Button>
+      </div>
+      {open && (
+        <div className="flex flex-col gap-3 border-t px-3 py-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label={t("Module")}><ModuleDropdown value={module.name} onChange={(e) => set("name", e.target.value)} /></Field>
+            {custom && (
+              <>
+                <Field label={t("pilot_custom")}><Input value={module.customName || ""} maxLength={60} onChange={(e) => set("customName", e.target.value)} /></Field>
+                <Field label={t("Type")}>
+                  <NativeSelect value={module.type || ""} onChange={(v) => set("type", v)}>
+                    {moduleTypes.map((ty) => <option key={ty} value={ty}>{t(ty)}</option>)}
+                  </NativeSelect>
+                </Field>
+              </>
             )}
-          </Grid>
-
-          <Grid item xs={12} sm={2} sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button
-              onClick={handleDelete}
-              variant="outlined"
-              color="error"
-              size="small"
-              sx={{ minWidth: "auto", padding: 1 }}
-            >
-              <Delete />
-            </Button>
-          </Grid>
-        </Grid>
-      </AccordionSummary>
-      
-      <AccordionDetails>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={3}>
-            <ModuleDropdown
-              value={module.name}
-              onChange={handleModuleDropdownChange}
-            />
-          </Grid>
-
-          {isCustomModule && (
-            <>
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("pilot_custom")}
-                  value={module.customName || ""}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "customName", e.target.value)
-                  }
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Type")}</InputLabel>
-                  <Select
-                    value={module.type || ""}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "type", e.target.value)
-                    }
-                  >
-                    {moduleTypes.map((type) => (
-                      <MenuItem key={type} value={type}>
-                        {t(type)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-            </>
+          </div>
+          {custom ? (
+            <MarkdownField label={t("Description")} value={module.description || ""} onChange={(v) => set("description", v)} maxLength={1500} minRows={2} />
+          ) : (
+            module.description && <div className="rounded-lg bg-muted/40 px-3 py-2 text-sm [&_p]:m-0"><ReactMarkdown>{t(module.description)}</ReactMarkdown></div>
           )}
-
-          {/* Equipment Slot Selection for Weapons */}
-          {module.equipped && module.type === "pilot_module_weapon" && (
-            <Grid item xs={12} sm={2}>
-              <div style={{ textAlign: 'center' }}>
-                <Typography variant="caption" display="block" sx={{ mb: 1 }}>
-                  {t("Hand")}
-                </Typography>
-                <ToggleButtonGroup
-                  value={module.equippedSlot || (module.isShield ? "off" : "main")}
-                  exclusive
-                  onChange={(e, newValue) => {
-                    if (newValue !== null) {
-                      onModuleChange(vehicleIndex, moduleIndex, "equippedSlot", newValue);
-                    }
-                  }}
-                  size="small"
-                >
-                  <ToggleButton value="main">{t("m_abbr")}</ToggleButton>
-                  <ToggleButton 
-                    value="off" 
-                    disabled={!module.isShield && vehicle.modules.some(m => m.equipped && m.isShield && m.equippedSlot === "off")}
-                  >
-                    {t("o_abbr")}
-                  </ToggleButton>
-                </ToggleButtonGroup>
-                <Typography variant="caption" display="block" sx={{ mt: 0.5, color: "text.secondary" }}>
-                  {module.equippedSlot === "off" ? t("off_hand") : t("main_hand")}
-                </Typography>
+          {weapon && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Toggle checked={!!module.isShield} onChange={(v) => set("isShield", v)} label={t("pilot_shield")} hint={t("pilot_defensive_equipment")} />
+                <Toggle checked={!!module.cumbersome} onChange={(v) => set("cumbersome", v)} label={t("pilot_cumbersome")} hint={t("pilot_prevents_other_weapons")} />
               </div>
-            </Grid>
-          )}
-
-          {/* Weapon Module Checkboxes */}
-          {module.type === "pilot_module_weapon" && (
-            <>
-              <Grid item xs={12} sm={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={module.isShield || false}
-                      onChange={(e) =>
-                        onModuleChange(vehicleIndex, moduleIndex, "isShield", e.target.checked)
-                      }
-                    />
-                  }
-                  label={
-                    <div>
-                      <Typography component="span">
-                        {t("pilot_shield")}
-                      </Typography>
-                      <Typography variant="body2" display="block" sx={{ color: "text.secondary", fontSize: "0.875rem" }}>
-                        {t("pilot_defensive_equipment")}
-                      </Typography>
-                    </div>
-                  }
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={module.cumbersome || false}
-                      onChange={(e) =>
-                        onModuleChange(vehicleIndex, moduleIndex, "cumbersome", e.target.checked)
-                      }
-                    />
-                  }
-                  label={
-                    <div>
-                      <Typography component="span">
-                        {t("pilot_cumbersome")}
-                      </Typography>
-                      <Typography variant="body2" display="block" sx={{ color: "text.secondary", fontSize: "0.875rem" }}>
-                        {t("pilot_prevents_other_weapons")}
-                      </Typography>
-                    </div>
-                  }
-                />
-              </Grid>
-            </>
-          )}
-
-          {/* Support Module Checkboxes */}
-          {module.type === "pilot_module_support" && (
-            <>
-              <Grid item xs={12} sm={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={module.isComplex || false}
-                      onChange={(e) =>
-                        onModuleChange(vehicleIndex, moduleIndex, "isComplex", e.target.checked)
-                      }
-                      disabled={!isCustomModule}
-                    />
-                  }
-                  label={
-                    <div>
-                      <Typography component="span">
-                        {t("pilot_complex")}
-                      </Typography>
-                      <Typography variant="body2" display="block" sx={{ color: "text.secondary", fontSize: "0.875rem" }}>
-                        {t("pilot_takes_two_slots")}
-                      </Typography>
-                    </div>
-                  }
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Cost")}
-                  type="number"
-                  value={module.cost || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "cost", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-            </>
-          )}
-
-          {/* Module Description */}
-          <Grid item xs={12}>
-            {isCustomModule ? (
-              <CustomTextarea
-                fullWidth
-                label={t("Description")}
-                value={module.description || ""}
-                onChange={(e) =>
-                  onModuleChange(vehicleIndex, moduleIndex, "description", e.target.value)
-                }
-              />
-            ) : (
-              <div style={{ padding: '8px', border: '1px solid rgba(0, 0, 0, 0.12)', borderRadius: '4px', backgroundColor: 'rgba(0, 0, 0, 0.03)' }}>
-                <Typography variant="caption" sx={{ color: "text.secondary", mb: 1, display: 'block' }}>
-                  {t("Description")}
-                </Typography>
-                <div style={{ fontSize: "0.95em" }}>
-                  <ReactMarkdown
-                    components={{
-                      p: (props) => <p style={{ margin: 0 }} {...props} />,
-                    }}
-                  >
-                    {t(module.description)}
-                  </ReactMarkdown>
-                </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Field label={t("Category")}>
+                  <NativeSelect value={module.category || ""} disabled={!custom} onChange={(v) => set("category", v)}>
+                    <option value="">—</option>
+                    {weaponCategories.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+                  </NativeSelect>
+                </Field>
+                {[["att1", "might"], ["att2", "dexterity"]].map(([k, d]) => (
+                  <Field key={k} label={k === "att1" ? "Atributo 1" : "Atributo 2"}>
+                    <NativeSelect value={module[k] || d} disabled={!custom} onChange={(v) => set(k, v)}>
+                      {Object.keys(attributes).map((a) => <option key={a} value={a}>{t(attributes[a].long)}</option>)}
+                    </NativeSelect>
+                  </Field>
+                ))}
+                <Field label={t("Range")}>
+                  <NativeSelect value={module.range || "Melee"} disabled={!custom} onChange={(v) => set("range", v)}>
+                    <option value="Melee">{t("Melee")}</option>
+                    <option value="Ranged">{t("Ranged")}</option>
+                  </NativeSelect>
+                </Field>
+                {num("prec", t("Precision Modifier"))}
+                {num("damage", t("Damage Modifier"))}
+                <Field label={t("Damage Type")}>
+                  <NativeSelect value={module.damageType || "Physical"} disabled={!custom} onChange={(v) => set("damageType", v)}>
+                    {DAMAGE.map((d) => <option key={d} value={d}>{t(d)}</option>)}
+                  </NativeSelect>
+                </Field>
+                {num("cost", t("Cost"))}
               </div>
-            )}
-          </Grid>
-
-          {/* Weapon Stats */}
-          {module.type === "pilot_module_weapon" && (
-            <>
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Category")}</InputLabel>
-                  <Select
-                    value={module.category || ""}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "category", e.target.value)
-                    }
-                    disabled={!isCustomModule}
-                  >
-                    {weaponCategories.map((category) => (
-                      <MenuItem key={category} value={category}>
-                        {t(category)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("First Attribute")}</InputLabel>
-                  <Select
-                    value={module.att1 || "might"}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "att1", e.target.value)
-                    }
-                    disabled={!isCustomModule}
-                  >
-                    {Object.keys(attributes).map((attr) => (
-                      <MenuItem key={attr} value={attr}>
-                        {t(attributes[attr].long)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Second Attribute")}</InputLabel>
-                  <Select
-                    value={module.att2 || "dexterity"}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "att2", e.target.value)
-                    }
-                    disabled={!isCustomModule}
-                  >
-                    {Object.keys(attributes).map((attr) => (
-                      <MenuItem key={attr} value={attr}>
-                        {t(attributes[attr].long)}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Precision Modifier")}
-                  type="number"
-                  value={module.prec || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "prec", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Damage Modifier")}
-                  type="number"
-                  value={module.damage || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "damage", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Range")}</InputLabel>
-                  <Select
-                    value={module.range || "Melee"}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "range", e.target.value)
-                    }
-                    disabled={!isCustomModule}
-                  >
-                    <MenuItem value="Melee">{t("Melee")}</MenuItem>
-                    <MenuItem value="Ranged">{t("Ranged")}</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <FormControl fullWidth>
-                  <InputLabel>{t("Type")}</InputLabel>
-                  <Select
-                    value={module.damageType || "Physical"}
-                    onChange={(e) =>
-                      onModuleChange(vehicleIndex, moduleIndex, "damageType", e.target.value)
-                    }
-                    disabled={!isCustomModule}
-                  >
-                    <MenuItem value="Physical">{t("Physical")}</MenuItem>
-                    <MenuItem value="Air">{t("Air")}</MenuItem>
-                    <MenuItem value="Bolt">{t("Bolt")}</MenuItem>
-                    <MenuItem value="Dark">{t("Dark")}</MenuItem>
-                    <MenuItem value="Earth">{t("Earth")}</MenuItem>
-                    <MenuItem value="Fire">{t("Fire")}</MenuItem>
-                    <MenuItem value="Ice">{t("Ice")}</MenuItem>
-                    <MenuItem value="Light">{t("Light")}</MenuItem>
-                    <MenuItem value="Poison">{t("Poison")}</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-              
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Cost")}
-                  type="number"
-                  value={module.cost || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "cost", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              
-              <Grid item xs={12} sm={8}>
-                <CustomTextarea
-                  fullWidth
-                  label={t("Quality")}
-                  value={module.quality || ""}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "quality", e.target.value)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              <Grid item xs={12} sm={4}>
-                <TextField
-                  fullWidth
-                  label={t("Cost of Quality")}
-                  type="number"
-                  value={module.qualityCost || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "qualityCost", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
+              <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
+                <Field label={t("Quality")}><Input value={module.quality || ""} disabled={!custom} onChange={(e) => set("quality", e.target.value)} /></Field>
+                {num("qualityCost", t("Cost of Quality"))}
+              </div>
             </>
           )}
-
-          {/* Armor Stats */}
-          {module.type === "pilot_module_armor" && (
-            <>
-              <Grid item xs={12} sm={2}>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={module.martial || false}
-                      onChange={(e) =>
-                        onModuleChange(vehicleIndex, moduleIndex, "martial", e.target.checked)
-                      }
-                      disabled={!isCustomModule}
-                    />
-                  }
-                  label={t("Martial")}
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Defense")}
-                  type="number"
-                  value={module.def || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "def", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("M. Defense")}
-                  type="number"
-                  value={module.mdef || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "mdef", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-                <TextField
-                  fullWidth
-                  label={t("Cost")}
-                  type="number"
-                  value={module.cost || 0}
-                  onChange={(e) =>
-                    onModuleChange(vehicleIndex, moduleIndex, "cost", parseInt(e.target.value) || 0)
-                  }
-                  disabled={!isCustomModule}
-                />
-              </Grid>
-            </>
+          {armor && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="col-span-2 sm:col-span-1"><Toggle checked={!!module.martial} disabled={!custom} onChange={(v) => set("martial", v)} label={t("Martial")} /></div>
+              {num("def", t("Defense"))}
+              {num("mdef", t("M. Defense"))}
+              {num("cost", t("Cost"))}
+            </div>
           )}
-
-          {!isCustomModule && onCloneModule && (
-            <Grid item xs={12}>
-              <Divider sx={{ my: 1 }} />
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => onCloneModule(vehicleIndex, moduleIndex)}
-                sx={{ mt: 1 }}
-              >
-                {t("Clone to Custom")}
-              </Button>
-            </Grid>
+          {support && <Toggle checked={!!module.isComplex} disabled={!custom} onChange={(v) => set("isComplex", v)} label={t("pilot_complex")} hint={t("pilot_takes_two_slots")} />}
+          {!custom && onCloneModule && (
+            <Button variant="outline" size="sm" className="self-start" onClick={() => onCloneModule(vehicleIndex, moduleIndex)}><Copy /> {t("Clone to Custom")}</Button>
           )}
-        </Grid>
-      </AccordionDetails>
-    </Accordion>
+        </div>
+      )}
+    </div>
   );
 });
-
-VehicleModule.displayName = 'VehicleModule';
-
+VehicleModule.displayName = "VehicleModule";
 export default VehicleModule;

@@ -1,26 +1,13 @@
-import { useReducer, useEffect, useCallback, useMemo, useRef } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  TextField,
-  FormControlLabel,
-  Switch,
-  Typography,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
+import { useReducer, useEffect, useCallback, useMemo, useRef, useState } from "react";
+import { AlertCircle, Bot, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HoldButton } from "@/components/ui/fx-buttons";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import MarkdownField from "@/components/shell/MarkdownField";
+import { Field, NativeSelect, Stepper } from "../../npc/forms/NpcBasicsForm";
+import { Toggle } from "../equipment/GearEditor";
 import { useTranslate } from "../../../translation/translate";
-import { Close, Delete, ExpandMore, Add, ErrorOutline } from "@mui/icons-material";
-import CustomTextarea from "../../common/CustomTextarea";
 import ReactMarkdown from "react-markdown";
 import { availableFrames } from "../../../libs/pilotVehicleData";
 import VehicleModule from "./VehicleModule";
@@ -30,6 +17,22 @@ import {
   VEHICLE_ACTIONS,
 } from "./vehicleReducer";
 
+
+/** Bloco recolhível de um veículo (aberto por padrão). */
+function Fold({ title, badge, children }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="rounded-2xl border bg-card">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-sm font-semibold">
+        <Bot className="size-4 text-primary" />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        {badge}
+        <ChevronDown className={"size-4 text-muted-foreground transition-transform " + (open ? "rotate-180" : "")} />
+      </button>
+      {open && <div className="flex flex-col gap-4 border-t px-4 py-4">{children}</div>}
+    </div>
+  );
+}
 
 export default function SpellPilotVehiclesModal({
   open,
@@ -268,278 +271,73 @@ export default function SpellPilotVehiclesModal({
   }, [onSave, pilot, state.currentVehicles, state.showInPlayerSheet, isAnyVehicleIllegal]);
 
 
+  const passengersText = (n) => ({ 1: t("pilot_passengers_up_1"), 2: t("pilot_passengers_up_2"), 3: t("pilot_passengers_up_3") }[n] || t("None"));
+  const slotsUsed = (vehicle) =>
+    (vehicle.modules || []).reduce((n, m) => (!m.equipped ? n : n + (getModuleTypeForLimits(m) === "support" && m.isComplex ? 2 : 1)), 0);
+
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "90%", maxWidth: "xl" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("pilot_vehicles_edit")}
-      </DialogTitle>
-      <Button
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </Button>
-      <DialogContent>
-        <Grid container spacing={2}>
-          {state.currentVehicles.map((vehicle, vehicleIndex) => (
-            <Grid item xs={12} key={vehicleIndex}>
-              <Accordion defaultExpanded>
-                <AccordionSummary expandIcon={<ExpandMore />}>
-                  <Typography variant="h5">
-                    {vehicle.customName || t("pilot_vehicle")}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Grid container spacing={2}>
-
-                    <Grid item xs={12} sm={8}>
-                      <TextField
-                        fullWidth
-                        label={t("pilot_vehicles_name")}
-                        value={vehicle.customName || ""}
-                        onChange={(e) =>
-                          handleVehicleChange(
-                            vehicleIndex,
-                            "customName",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </Grid>
-
-                    <Grid item xs={12} sm={4}>
-                      <Button
-                        onClick={() => handleDeleteVehicle(vehicleIndex)}
-                        variant="outlined"
-                        color="error"
-                        startIcon={<Delete />}
-                      >
-                        {t("pilot_vehicles_remove")}
-                      </Button>
-                    </Grid>
-
-                    <Grid item xs={12}>
-                      <CustomTextarea
-                        label={t("pilot_vehicles_description")}
-                        value={vehicle.description || ""}
-                        onChange={(e) =>
-                          handleVehicleChange(
-                            vehicleIndex,
-                            "description",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </Grid>
-
-                    {/* Frame Selection */}
-                    <Grid item xs={12}>
-                      <Typography variant="h6">{t("pilot_vehicles_frame")}</Typography>
-                      <Grid container spacing={2} sx={{ mt: 1, mb: 2 }}>
-                        <Grid item xs={12} sm={6}>
-                          <FormControl fullWidth>
-                            <InputLabel>{t("pilot_frame_type")}</InputLabel>
-                            <Select
-                              value={vehicle.frame || "pilot_frame_exoskeleton"}
-                              onChange={(e) =>
-                                handleVehicleChange(vehicleIndex, "frame", e.target.value)
-                              }
-                            >
-                              {availableFrames.map((frame) => (
-                                <MenuItem key={frame.name} value={frame.name}>
-                                  {t(frame.name)}
-                                </MenuItem>
-                              ))}
-                            </Select>
-                          </FormControl>
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                          {(() => {
-                            const currentFrame = availableFrames.find(f => f.name === (vehicle.frame || "pilot_frame_exoskeleton"));
-                            if (!currentFrame) return null;
-                            
-                            const getPassengersText = (passengers) => {
-                              switch(passengers) {
-                                case 0: return t("None");
-                                case 1: return t("pilot_passengers_up_1");
-                                case 2: return t("pilot_passengers_up_2");
-                                case 3: return t("pilot_passengers_up_3");
-                                default: return t("None");
-                              }
-                            };
-                            
-                            const getDistanceText = (distance) => {
-                              return distance === 1 ? t("pilot_distance_no_mod") : `×${distance}`;
-                            };
-                            
-                            return (
-                              <div>
-                                <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-                                  <strong>{t("pilot_passengers")}:</strong> {getPassengersText(currentFrame.passengers)}
-                                </Typography>
-                                <Typography variant="body2" sx={{ color: "text.secondary", mb: 2 }}>
-                                  <strong>{t("pilot_distance")}:</strong> {getDistanceText(currentFrame.distance)}
-                                </Typography>
-                                <div style={{ color: "var(--mui-palette-text-secondary)" }}>
-                                  <ReactMarkdown
-                                    components={{
-                                      p: (props) => <p style={{ margin: "0 0 8px 0", fontSize: "0.875rem" }} {...props} />,
-                                      strong: (props) => <strong style={{ fontWeight: "bold" }} {...props} />,
-                                    }}
-                                  >
-                                    {t(currentFrame.description)}
-                                  </ReactMarkdown>
-                                </div>
-                              </div>
-                            );
-                          })()}
-                        </Grid>
-                        <Grid item xs={12} sm={6}>
-                          {(() => {
-                            const totalSlots = (vehicle.modules || []).reduce((count, m) => {
-                              if (!m.equipped) return count;
-                              const mType = getModuleTypeForLimits(m);
-                              return count + ((mType === "support" && m.isComplex) ? 2 : 1);
-                            }, 0);
-                            const maxLimit = vehicle.maxEnabledModules || 3;
-                            const isOverTotal = totalSlots > maxLimit;
-                            
-                            return (
-                              <TextField
-                                fullWidth
-                                label={t("pilot_max_enabled_modules")}
-                                type="number"
-                                slotProps={{ htmlInput: { min: 3 } }}
-                                value={vehicle.maxEnabledModules || 3}
-                                error={isOverTotal}
-                                helperText={isOverTotal ? `${t("Total slots used")}: ${totalSlots} / ${maxLimit}` : ""}
-                                onChange={(e) =>
-                                  handleVehicleChange(
-                                    vehicleIndex,
-                                    "maxEnabledModules",
-                                    parseInt(e.target.value, 10)
-                                  )
-                                }
-                              />
-                            );
-                          })()}
-                        </Grid>
-                      </Grid>
-                    </Grid>
-
-                    {/* Modules Section */}
-                    <Grid item xs={12}>
-                      <Typography variant="h6">{t("pilot_modules")}</Typography>
-                      
-                      {/* Module Addition Buttons */}
-                      <Typography variant="subtitle2" sx={{ mt: 2, mb: 1, fontWeight: 'bold' }}>
-                        {t("pilot_module_add")}
-                      </Typography>
-                      <Grid container spacing={1} sx={{ mb: 2 }}>
-                        <Grid item>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Add />}
-                            color={isSlotUsageOverLimit(vehicle, "armor") ? "error" : "primary"}
-                            onClick={() => handleAddModule(vehicleIndex, "armor")}
-                          >
-                            {t("pilot_module_armor")} {getSlotUsageText(vehicle, "armor")}
-                          </Button>
-                        </Grid>
-                        <Grid item>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Add />}
-                            color={isSlotUsageOverLimit(vehicle, "weapon") ? "error" : "primary"}
-                            onClick={() => handleAddModule(vehicleIndex, "weapon")}
-                          >
-                            {t("pilot_module_weapon")} {getSlotUsageText(vehicle, "weapon")}
-                          </Button>
-                        </Grid>
-                        <Grid item>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            startIcon={<Add />}
-                            color={isSlotUsageOverLimit(vehicle, "support") ? "error" : "primary"}
-                            onClick={() => handleAddModule(vehicleIndex, "support")}
-                          >
-                            {t("pilot_module_support")} {getSlotUsageText(vehicle, "support")}
-                          </Button>
-                        </Grid>
-                      </Grid>
-                    </Grid>
-
-                    {/* Module List */}
-                    {vehicle.modules?.map((module, moduleIndex) => (
-                      <Grid item xs={12} key={moduleIndex}>
-                        <VehicleModule
-                          module={module}
-                          moduleIndex={moduleIndex}
-                          vehicleIndex={vehicleIndex}
-                          canEquip={canEquipModule(vehicle, moduleIndex)}
-                          onModuleChange={handleModuleChange}
-                          onDeleteModule={handleDeleteModule}
-                          onCloneModule={handleCloneModule}
-                          vehicle={vehicle}
-                        />
-                      </Grid>
+    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex max-h-[94vh] flex-col gap-0 p-0 sm:max-w-4xl">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle className="flex items-center gap-2"><Bot className="size-5 text-primary" /> {t("pilot_vehicles_edit")}</DialogTitle>
+          <DialogDescription>Estrutura, módulos e limites de cada veículo.</DialogDescription>
+        </DialogHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+          {state.currentVehicles.map((vehicle, vi) => {
+            const frame = availableFrames.find((f) => f.name === (vehicle.frame || "pilot_frame_exoskeleton"));
+            const used = slotsUsed(vehicle);
+            const max = vehicle.maxEnabledModules || 3;
+            return (
+              <Fold key={vi} title={vehicle.customName || t("pilot_vehicle")} badge={<span className={"rounded-md px-1.5 py-0.5 text-xs tabular-nums " + (used > max ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground")}>{used}/{max} módulos</span>}>
+                  <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                    <Field label={t("pilot_vehicles_name")}>
+                      <Input value={vehicle.customName || ""} maxLength={60} onChange={(e) => handleVehicleChange(vi, "customName", e.target.value)} />
+                    </Field>
+                    <HoldButton variant="ghost" className="text-destructive" onConfirm={() => handleDeleteVehicle(vi)} title="Segure para remover o veículo"><Trash2 /> {t("pilot_vehicles_remove")}</HoldButton>
+                  </div>
+                  <MarkdownField label={t("pilot_vehicles_description")} value={vehicle.description || ""} onChange={(v) => handleVehicleChange(vi, "description", v)} maxLength={1500} minRows={2} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t("pilot_frame_type")}>
+                      <NativeSelect value={vehicle.frame || "pilot_frame_exoskeleton"} onChange={(v) => handleVehicleChange(vi, "frame", v)}>
+                        {availableFrames.map((f) => <option key={f.name} value={f.name}>{t(f.name)}</option>)}
+                      </NativeSelect>
+                    </Field>
+                    <Field label={t("pilot_max_enabled_modules")} hint={used > max ? `${t("Total slots used")}: ${used} / ${max}` : undefined}>
+                      <Stepper value={max} onChange={(v) => handleVehicleChange(vi, "maxEnabledModules", v)} min={3} max={20} label={t("pilot_max_enabled_modules")} />
+                    </Field>
+                  </div>
+                  {frame && (
+                    <div className="rounded-xl bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
+                      <p className="m-0"><b className="text-foreground">{t("pilot_passengers")}:</b> {passengersText(frame.passengers)} · <b className="text-foreground">{t("pilot_distance")}:</b> {frame.distance === 1 ? t("pilot_distance_no_mod") : `×${frame.distance}`}</p>
+                      <div className="mt-1.5 [&_p]:my-1"><ReactMarkdown>{t(frame.description)}</ReactMarkdown></div>
+                    </div>
+                  )}
+                  <section className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="m-0 mr-1 text-sm font-semibold">{t("pilot_modules")}</h3>
+                      {["armor", "weapon", "support"].map((k) => (
+                        <Button key={k} size="sm" variant="outline" className={isSlotUsageOverLimit(vehicle, k) ? "border-destructive text-destructive" : undefined} onClick={() => handleAddModule(vi, k)}>
+                          <Plus /> {t(`pilot_module_${k}`)} <span className="tabular-nums text-muted-foreground">{getSlotUsageText(vehicle, k)}</span>
+                        </Button>
+                      ))}
+                    </div>
+                    {(vehicle.modules || []).map((module, mi) => (
+                      <VehicleModule key={mi} module={module} moduleIndex={mi} vehicleIndex={vi} canEquip={canEquipModule(vehicle, mi)} onModuleChange={handleModuleChange} onDeleteModule={handleDeleteModule} onCloneModule={handleCloneModule} vehicle={vehicle} />
                     ))}
-                  </Grid>
-                </AccordionDetails>
-              </Accordion>
-            </Grid>
-          ))}
-
-          <Grid item xs={12}>
-            <Button onClick={handleAddVehicle} variant="outlined" fullWidth>
-              {t("pilot_vehicles_add")}
-            </Button>
-          </Grid>
-
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={state.showInPlayerSheet}
-                  onChange={handleShowInPlayerSheetChange}
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-        </Grid>
+                    {!vehicle.modules?.length && <p className="m-0 text-sm text-muted-foreground">Nenhum módulo ainda. Use os botões acima.</p>}
+                  </section>
+              </Fold>
+            );
+          })}
+          <Button variant="outline" onClick={handleAddVehicle}><Plus /> {t("pilot_vehicles_add")}</Button>
+          <Toggle checked={!!state.showInPlayerSheet} onChange={(v) => handleShowInPlayerSheetChange({ target: { checked: v } })} label={t("Show in Character Sheet")} />
+        </div>
+        <DialogFooter className="flex-row flex-wrap items-center gap-2 border-t px-5 py-3">
+          {isAnyVehicleIllegal && <span role="alert" className="mr-auto flex items-center gap-1.5 text-xs text-destructive"><AlertCircle className="size-4" /> {t("Illegal module configuration detected")}</span>}
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button onClick={handleSave} disabled={isAnyVehicleIllegal}>{t("Save")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        {isAnyVehicleIllegal && (
-          <Typography color="error" variant="caption" sx={{ mr: 2, display: 'flex', alignItems: 'center' }}>
-            <ErrorOutline sx={{ fontSize: 16, mr: 0.5 }} />
-            {t("Illegal module configuration detected")}
-          </Typography>
-        )}
-        <Button onClick={onClose} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button 
-          onClick={handleSave} 
-          variant="contained" 
-          disabled={isAnyVehicleIllegal}
-        >
-          {t("Save")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

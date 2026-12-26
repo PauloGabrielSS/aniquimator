@@ -1,66 +1,24 @@
 import { memo } from "react";
-import { FormControl, InputLabel, Select, MenuItem } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
 import { availableModules } from "../../../libs/pilotVehicleData";
+import { NativeSelect } from "../../npc/forms/NpcBasicsForm";
 
+/** Lista de módulos do Piloto (armadura, arma, suporte). `onChange` recebe um evento, como antes. */
 const ModuleDropdown = memo(({ value, onChange, disabled }) => {
   const { t } = useTranslate();
-
   return (
-    <FormControl fullWidth>
-      <InputLabel>{t("Module")}</InputLabel>
-      <Select
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-      >
-        {/* Armor Modules */}
-        <MenuItem disabled sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-          {t("pilot_module_armor")}
-        </MenuItem>
-        {availableModules.armor.map((availableModule) => (
-          <MenuItem
-            key={availableModule.name}
-            value={availableModule.name}
-            sx={{ pl: 3 }}
-          >
-            {t(availableModule.name)}
-          </MenuItem>
-        ))}
-        
-        {/* Weapon Modules */}
-        <MenuItem disabled sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-          {t("pilot_module_weapon")}
-        </MenuItem>
-        {availableModules.weapon.map((availableModule) => (
-          <MenuItem
-            key={availableModule.name}
-            value={availableModule.name}
-            sx={{ pl: 3 }}
-          >
-            {t(availableModule.name)} ({t(availableModule.category)})
-            {availableModule.cumbersome && " 🚫"}
-          </MenuItem>
-        ))}
-        
-        {/* Support Modules */}
-        <MenuItem disabled sx={{ fontWeight: 'bold', color: 'primary.main' }}>
-          {t("pilot_module_support")}
-        </MenuItem>
-        {availableModules.support.map((availableModule) => (
-          <MenuItem
-            key={availableModule.name}
-            value={availableModule.name}
-            sx={{ pl: 3 }}
-          >
-            {t(availableModule.name)}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+    <NativeSelect value={value} onChange={(v) => onChange({ target: { value: v } })} disabled={disabled} aria-label={t("Module")}>
+      <optgroup label={t("pilot_module_armor")}>
+        {availableModules.armor.map((m) => <option key={m.name} value={m.name}>{t(m.name)}</option>)}
+      </optgroup>
+      <optgroup label={t("pilot_module_weapon")}>
+        {availableModules.weapon.map((m) => <option key={m.name} value={m.name}>{t(m.name)} ({t(m.category)}){m.cumbersome ? " · pesada" : ""}</option>)}
+      </optgroup>
+      <optgroup label={t("pilot_module_support")}>
+        {availableModules.support.map((m) => <option key={m.name} value={m.name}>{t(m.name)}{m.isComplex ? " · complexo" : ""}</option>)}
+      </optgroup>
+    </NativeSelect>
   );
 });
-
-ModuleDropdown.displayName = 'ModuleDropdown';
-
+ModuleDropdown.displayName = "ModuleDropdown";
 export default ModuleDropdown;
