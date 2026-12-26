@@ -194,16 +194,17 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 | Tipo | Como usar | Onde está |
 |---|---|---|
-| Ação principal | `Button` comum (sem efeito de hover; o Liquid saiu) | Criar encontro |
+| Ação principal | `Button` comum (o Liquid saiu) | Criar encontro |
 | Recurso raro | classe `aq-shimmer` (brilho passando) | Ponto de Fabula do jogador, "Gastar 1 ponto" no pedido, Entregar tesouro |
 | Algo ao vivo esperando | classe `aq-pulse` (anel que pulsa; cor em `--aq-pulse`) | Entrar no combate (aviso e aba da mesa) |
-| Destrutivo | `HoldButton` (segurar para confirmar, classe `aq-hold-btn`, `holdMs`; mouse, dedo, Enter ou Espaço; soltar antes treme) no lugar da confirmação | Encerrar o combate para a mesa, Limpar histórico |
-| Ação rápida | atributo `data-ripple` (onda do toque; `installRipple()` em `index.jsx`) | Avançar, Aplicar dano/cura, Atacar, Encerrar turno, Aceitar golpe |
+| Destrutivo | `HoldButton` (segurar para confirmar, classe `aq-hold-btn`, `holdMs`; mouse, dedo, Enter ou Espaço; soltar antes treme e avisa para segurar) no lugar da confirmação | Encerrar o combate para a mesa, Limpar histórico, Excluir do diário, Excluir página da wiki, Excluir mapa |
+| Ação rápida | atributo `data-ripple` (onda do toque; `installRipple()` em `index.jsx`; deixa o botão com `overflow: hidden`, então não use com selos para fora do botão nem com `aq-spin-border`) | Rolar, Atacar, Lançar, Sortear, Avançar, Pular, Aplicar dano/cura, Encerrar turno, Aceitar golpe, Fazer (acampamento), feitiços e invocações |
 | Momento dramático | classe `aq-spin-border` (borda girando) | Revelar todos os escondidos, próxima fase de um NPC caído |
 | Navegação | classe `aq-arrow` com `<ArrowRight />` no fim | Ir para as mesas, Ver os combates da mesa |
-| Salvar ou enviar | `StatefulButton` (`busy`, `done`; a promessa que rejeita faz tremer) | Salvar no diário (resumo da luta) |
+| Salvar, enviar ou copiar | `StatefulButton` (`busy`, `done`; a promessa que rejeita faz tremer) | Salvar no diário (resumo da luta), Copiar (links da ficha e dos espectadores, gerador, biblioteca) |
+| Momento dramático da ficha | `aq-spin-border` | Despertar e Ativar o Poder Zero, Invocar Arcano |
 
-Depois do clique: `sparks(el)` (cura aplicada ou aceita), `confetti()` (subir de nível, vitória com todos os adversários caídos), `flyTo(de, "[data-fly-target=bag]")` (compra na loja voa até a mochila), `shake(el)` (Ponto de Fabula sem pontos, em vez de botão desligado) e `SentTag`/`useSentTag` ("Enviado" ao lado das ações do jogador). Efeito novo: um por tela no máximo para pulso e borda girando, e confete só em marcos.
+Depois do clique: `sparks(el)` (cura aplicada ou aceita), `confetti()` (subir de nível, vitória com todos os adversários caídos), `flyTo(de, "[data-fly-target=bag]")` (compra na loja voa até a mochila), `shake(el)` (Ponto de Fabula sem pontos, em vez de botão desligado) e `SentTag`/`useSentTag` ("Enviado" ao lado das ações do jogador). Os nomes das classes começam com `aq-` e já há outras no arquivo (como `aq-hold` da barra de segurar das condições e `aq-shake` do golpe): confira antes de criar uma. Efeito novo: um por tela no máximo para pulso e borda girando, e confete só em marcos.
 
 ## Tema
 

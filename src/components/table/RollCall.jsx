@@ -129,7 +129,7 @@ function MyRoll({ call, char, groupId }) {
         <span className="text-sm tabular-nums">{call.attrs.map((a) => `${a} d${d.attrs[a].current}`).join(" + ")}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">Bônus <Stepper className="w-24" label={`bônus de ${char.name}`} value={mod} min={-20} max={20} onChange={setMod} /></span>
         <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />
-        <Button size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
+        <Button data-ripple size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
       </div>
       <RollResultDialog skin={char?.diceStyle} roll={roll} onClose={() => setRoll(null)} onReroll={doRoll} fp={fabulaPoints(char)} onFabula={fabula} bonds={bonds} onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))} extra={<Button className="w-full" disabled={busy} onClick={submit}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>} />
     </div>

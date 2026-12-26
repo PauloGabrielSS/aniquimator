@@ -1743,13 +1743,13 @@ function TurnDock({ ask, onNpcActions, onOpenTurn, onEffects, effects = [], open
           </span>
         )}
         <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
-        <Button variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
+        <Button data-ripple variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
         {end ? (
           <Button onClick={onNewRound}><RotateCcw /> Nova rodada</Button>
         ) : (
           <Popover open={!!pick} onOpenChange={(v) => !v && setPick(null)}>
             <PopoverAnchor asChild>
-              <Button disabled={waiting} onClick={advance} data-shortcut="n" aria-keyshortcuts="N" aria-haspopup="dialog" aria-expanded={!!pick} title={current ? `Encerrar o turno de ${current} e escolher o próximo (N)` : "Escolher quem age (N)"}>Avançar <ChevronRight /></Button>
+              <Button data-ripple disabled={waiting} onClick={advance} data-shortcut="n" aria-keyshortcuts="N" aria-haspopup="dialog" aria-expanded={!!pick} title={current ? `Encerrar o turno de ${current} e escolher o próximo (N)` : "Escolher quem age (N)"}>Avançar <ChevronRight /></Button>
             </PopoverAnchor>
             <PopoverContent side="top" align="end" sideOffset={10} className="tw w-72 p-1.5">
               <p className="m-0 px-2 pb-1.5 pt-1 text-xs font-semibold text-muted-foreground">{current ? `${current} termina. Quem age agora?` : "Quem age agora?"}</p>

@@ -25,7 +25,7 @@ export default function MaterialGenerator({ action }) {
         <select aria-label="Valor do material" className={selectCls} value={cost} onChange={(e) => setCost(Number(e.target.value))}>
           {MATERIAL_VALUES.map((v) => <option key={v} value={v}>{v} z</option>)}
         </select>
-        <Button onClick={() => setList([1, 2, 3].map(() => ({ ...randomMaterial(source, trait), cost })))}><Dices /> Sortear três</Button>
+        <Button data-ripple onClick={() => setList([1, 2, 3].map(() => ({ ...randomMaterial(source, trait), cost })))}><Dices /> Sortear três</Button>
       </div>
       {list.length > 0 && (
         <ul className="space-y-1.5">

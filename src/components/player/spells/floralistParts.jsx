@@ -211,7 +211,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
               <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.max(0, T - 1) })} disabled={T <= 0} title="Voltar uma seção">
                 <Minus className="size-3.5" />
               </Button>
-              <Button size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.min(LAST_STAGE, T + 1) })} disabled={T >= LAST_STAGE} title="Avançar uma seção (sem remover)">
+              <Button data-ripple size="icon" variant="outline" className="size-7" onClick={() => onUpdate({ growthClock: Math.min(LAST_STAGE, T + 1) })} disabled={T >= LAST_STAGE} title="Avançar uma seção (sem remover)">
                 <Plus className="size-3.5" />
               </Button>
             </div>
@@ -242,7 +242,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
           {can && player?.id && <GardenShare player={player} name={shared ? seedName(shared, t) : ""} effect={seed && share?.when === "leave" ? null : share || null} />}
           {can && (
             <div className="flex flex-wrap gap-1.5">
-              <Button size="sm" onClick={endTurn} disabled={!seed} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <Button data-ripple size="sm" onClick={endTurn} disabled={!seed} className="bg-emerald-600 text-white hover:bg-emerald-700">
                 <Undo2 className="size-3.5 -scale-x-100" /> Fim do turno (+1 seção)
               </Button>
               <Button size="sm" variant="outline" onClick={remove} disabled={!seed}>

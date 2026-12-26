@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Copy, Image as ImageIcon, Link2, SearchX, Skull } from "lucide-react";
+import { ArrowRight, Copy, Image as ImageIcon, Link2, SearchX, Skull } from "lucide-react";
 import { addDoc, collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
@@ -125,7 +125,7 @@ export default function PublishedNpcs({ user }) {
         icon={Skull}
         title="Nenhum NPC publicado ainda"
         description="Abra um NPC seu e use “Publicar no compêndio” para ele aparecer aqui para todos."
-        action={<Button asChild size="sm"><Link to="/npc-gallery">Ir para os meus NPCs</Link></Button>}
+        action={<Button asChild size="sm" className="aq-arrow"><Link to="/npc-gallery">Ir para os meus NPCs <ArrowRight /></Link></Button>}
       />
     );
 

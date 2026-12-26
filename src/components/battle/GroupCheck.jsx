@@ -110,7 +110,7 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
         <span className="text-sm tabular-nums">{check.attrs.map((a) => `${a} d${d.attrs[a].current}`).join(" + ")}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">Bônus <Stepper className="w-24" label={`bônus de ${char.name}`} value={mod} min={-20} max={20} onChange={setMod} /></span>
         {lead && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />}
-        <Button size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
+        <Button data-ripple size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
       </div>
       {!lead && bond > 0 && <p className="m-0 flex items-center gap-1 text-xs text-muted-foreground"><Link2 className="size-3.5 text-primary" /> Laço com {check.leader.name}: força {bond}, se você passar.</p>}
       {lead && <p className="m-0 text-xs text-muted-foreground">{helpers ? `${helpers} já ${helpers === 1 ? "rolou" : "rolaram"}.` : "Ninguém apoiou ainda."} Seu envio encerra os apoios.</p>}

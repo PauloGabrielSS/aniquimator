@@ -24,7 +24,7 @@ function Money({ open, onClose, onDone }) {
         <label className="flex items-center justify-between gap-3 text-sm font-medium">Quanto sobrou <Stepper className="w-36" label="quanto sobrou dos 500 zênites" value={left} min={0} max={500} step={10} onChange={setLeft} /></label>
         {dice && <p role="status" className="m-0 rounded-xl border bg-muted/40 p-3 text-center text-sm tabular-nums">{left} + ({dice[0]} + {dice[1]}) × 10 = <b className="text-xl text-primary">{total} z</b></p>}
         <DialogFooter>
-          {dice ? <Button onClick={() => onDone(total)}>Guardar {total} z na ficha</Button> : <Button onClick={() => setDice([d6(), d6()])}><Dices /> Rolar 2d6</Button>}
+          {dice ? <Button onClick={() => onDone(total)}>Guardar {total} z na ficha</Button> : <Button data-ripple onClick={() => setDice([d6(), d6()])}><Dices /> Rolar 2d6</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

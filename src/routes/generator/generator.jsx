@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { StatefulButton } from "@/components/ui/fx-buttons";
 import { Copy, Dices, FlaskConical, Hammer, Lock, LockOpen, Sparkles, Swords, WandSparkles } from "lucide-react";
 import Layout from "../../components/Layout";
 import PageHeader from "@/components/shell/PageHeader";
@@ -15,7 +16,7 @@ import ItemLab, { useCreations } from "../../components/generator/ItemLab";
 import { IDEA_ATTRS, IDEA_SPECIES, IDEA_STATUS, IDEA_TYPES, ideaText, randomThen, randomWhen } from "../../libs/qualityIdeas";
 import { AREAS, POWERS, USES, dailyProgress, projectCost, projectNeed, tierValue } from "../../libs/projects";
 
-const copy = (text) => navigator.clipboard?.writeText(text).then(() => toast.success("Copiado"), () => toast.error("Não foi possível copiar"));
+const copy = (text) => navigator.clipboard.writeText(text).catch((e) => (toast.error("Não foi possível copiar"), Promise.reject(e)));
 
 /** Número em destaque dos resultados. */
 function Big({ label, children, hint }) {
@@ -72,7 +73,7 @@ function Rituals() {
           </div>
         </div>
       </SectionCard>
-      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy /> Copiar</Button>}>
+      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<StatefulButton size="sm" variant="ghost" onClick={() => copy(text)} busy={<><Copy /> Copiar</>} done="Copiado"><Copy /> Copiar</StatefulButton>}>
         <div className="space-y-3" role="status">
           <div className="grid grid-cols-2 gap-2">
             <Big label="Custo">{pm} PM</Big>
@@ -129,7 +130,7 @@ function Projects() {
           </div>
         </SectionCard>
       </div>
-      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<Button size="sm" variant="ghost" onClick={() => copy(text)}><Copy /> Copiar</Button>}>
+      <SectionCard icon={Sparkles} title="Resultado" className="lg:sticky lg:top-20" action={<StatefulButton size="sm" variant="ghost" onClick={() => copy(text)} busy={<><Copy /> Copiar</>} done="Copiado"><Copy /> Copiar</StatefulButton>}>
         <div className="space-y-3" role="status">
           <div className="grid grid-cols-2 gap-2">
             <Big label="Custo" hint={covered ? `${covered} z cobertos por Visionário` : null}>{cost} z</Big>
@@ -203,7 +204,7 @@ function Qualities({ onUse }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button data-ripple onClick={() => roll()} disabled={lock.when && lock.then}><Dices className="size-4" /> Sortear</Button>
-            <Button variant="outline" onClick={() => copy(ideaText(idea))}><Copy /> Copiar</Button>
+            <StatefulButton variant="outline" onClick={() => copy(ideaText(idea))} busy={<><Copy /> Copiar</>} done="Copiado"><Copy /> Copiar</StatefulButton>
             <span className="flex flex-wrap gap-2 sm:ml-auto">
               {[["weapon", "Criar arma"], ["armor", "Criar armadura"], ["accessory", "Criar acessório"]].map(([k, n]) => (
                 <Button key={k} variant="ghost" size="sm" onClick={() => onUse({ what: k, quality: ideaText(idea) })}>{n}</Button>

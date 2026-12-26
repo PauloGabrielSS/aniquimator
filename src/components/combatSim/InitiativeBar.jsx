@@ -15,7 +15,7 @@ export function TurnButtons({ onBack, onSkip, onNext, current }) {
   return (
     <span className="ml-auto flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Turnos">
       <Button size="sm" variant="outline" disabled={!onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior"><ChevronLeft /> Voltar</Button>
-      {onSkip && <Button size="sm" variant="ghost" onClick={onSkip} title={`${current} não age neste turno`}><SkipForward /> Pular</Button>}
+      {onSkip && <Button data-ripple size="sm" variant="ghost" onClick={onSkip} title={`${current} não age neste turno`}><SkipForward /> Pular</Button>}
       <Button size="sm" data-ripple onClick={onNext} data-shortcut="n" aria-keyshortcuts="N" title={current ? `Encerrar o turno de ${current} e chamar o próximo` : "Chamar o próximo a agir"}>Avançar <ChevronRight /></Button>
     </span>
   );

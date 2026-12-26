@@ -3,6 +3,9 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { shake } from "@/lib/buttonFx";
+import { toast } from "@/components/shell/toast";
+
+let hinted = 0;
 
 type BtnProps = React.ComponentProps<typeof Button>;
 
@@ -30,7 +33,14 @@ export function HoldButton({ onConfirm, holdMs = 1100, className, children, onCl
     clearTimeout(timer.current);
     timer.current = null;
     setHolding(false);
-    if (early) shake(ref.current);
+    if (early) {
+      shake(ref.current);
+      // Quem só clicou fica sabendo que é para segurar (no máximo uma vez a cada 20 s).
+      if (Date.now() - hinted > 20000) {
+        hinted = Date.now();
+        toast("Segure o botão até encher para confirmar.", "info");
+      }
+    }
   };
   React.useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   return (

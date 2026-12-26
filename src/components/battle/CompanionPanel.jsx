@@ -49,7 +49,7 @@ function Result({ player, npc, last, t, onReroll }) {
       ) : <Md>{t(move.text)}</Md>}
       {roll && <RollVerdict key={`${ref}${roll.d1}${roll.d2}`} crit={roll.crit} fumble={roll.fumble} className="w-full" />}
       {onReroll && !roll.fumble && (
-        <Button size="sm" variant="outline" className="self-start" disabled={!pick.length || fp < 1} title="Lado a Lado: evoque um Traço do companheiro" onClick={() => (onReroll(pick), setPick([]))}><Feather /> Rolar de novo (1 PF, você tem {fp})</Button>
+        <Button data-ripple size="sm" variant="outline" className="self-start" disabled={!pick.length || fp < 1} title="Lado a Lado: evoque um Traço do companheiro" onClick={() => (onReroll(pick), setPick([]))}><Feather /> Rolar de novo (1 PF, você tem {fp})</Button>
       )}
       {move.kind !== "check" && <SendToBattle key={`s${ref}`} player={player} action={{ ref, kind: move.kind, title: `${npc.name}: ${move.name}`, vs: move.vs, ...(roll && { total: roll.total, crit: roll.crit, fumble: roll.fumble, damage, type }) }} />}
     </div>
@@ -257,7 +257,7 @@ export default function CompanionPanel({ player, setPlayer, isEditMode = true, c
           {can && doing === "check" && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 p-2.5">
               {[0, 1].map((k) => <NativeSelect key={k} className="w-28" value={attrs[k]} aria-label={`Atributo ${k + 1} do teste`} onChange={(v) => setAttrs((l) => l.map((x, i) => (i === k ? v : x)))}>{NPC_ATTRS.map(([key, short]) => <option key={key} value={key}>{short} d{npcDie(npc, key)}</option>)}</NativeSelect>)}
-              <Button size="sm" className="ml-auto" onClick={() => use({ kind: "check", name: `Teste de ${attrShort(attrs[0])} + ${attrShort(attrs[1])}`, a1: attrs[0], a2: attrs[1], bonus: 0 }, { action: false })}><Dices /> Rolar</Button>
+              <Button data-ripple size="sm" className="ml-auto" onClick={() => use({ kind: "check", name: `Teste de ${attrShort(attrs[0])} + ${attrShort(attrs[1])}`, a1: attrs[0], a2: attrs[1], bonus: 0 }, { action: false })}><Dices /> Rolar</Button>
             </div>
           )}
           {last && can && <Result player={player} npc={npc} last={last} t={t} onReroll={perks.side && last.roll ? reroll : null} />}

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import { appPrompt } from "@/components/shell/appDialog";
 import { useSearchParams } from "react-router-dom";
 import { BookOpen, Castle, Eye, EyeOff, Gem, Hand, ImagePlus, MapPin, MousePointer2, Pencil, Plus, Skull, Trash2, UserRound, Users, X, ZoomIn } from "lucide-react";
@@ -10,7 +11,6 @@ import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { PRESETS, compressImage } from "@/lib/compressImage";
 import { addMap, removeMap, setMap, useTable } from "@local-db/table";
-import { globalConfirm } from "@/utility/globalConfirm";
 import { NativeSelect } from "../../components/npc/forms/NpcBasicsForm";
 
 // Mapas da campanha: uma imagem com marcadores que o mestre revela aos poucos,
@@ -222,7 +222,7 @@ export default function WorldMaps({ group, onOpenPage }) {
             {map.revealed ? <><EyeOff /> Esconder</> : <><Eye /> Revelar</>}
           </Button>
           <Button size="icon-sm" variant="ghost" aria-label="Renomear mapa" onClick={async () => { const n = await appPrompt("Nome do mapa", map.name); if (n?.trim()) save({ name: n.trim() }); }}><Pencil /></Button>
-          <Button size="icon-sm" variant="ghost" aria-label="Excluir mapa" onClick={async () => (await globalConfirm(`Excluir o mapa “${map.name}” e os marcadores dele?`)) && removeMap(gid, map.id).catch((e) => toast.error(e.message))}><Trash2 /></Button>
+          <HoldButton size="icon-sm" variant="ghost" aria-label="Excluir mapa (segure)" title={`Segure para excluir o mapa “${map.name}” e os marcadores dele`} onConfirm={() => removeMap(gid, map.id).catch((e) => toast.error(e.message))}><Trash2 /></HoldButton>
         </div>
       )}
 

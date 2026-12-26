@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeft, BookMarked, Building2, Eye, EyeOff, Flag, ImagePlus, Map as MapIcon, Package, Pencil, Plus, Search, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { PRESETS, compressImage } from "@/lib/compressImage";
 import { addPage, removePage, setPage, useTable } from "@local-db/table";
-import { globalConfirm } from "@/utility/globalConfirm";
 import { NativeSelect } from "../../components/npc/forms/NpcBasicsForm";
 
 // Wiki da campanha: lugares, facções, personagens e itens, com links entre as
@@ -206,7 +206,7 @@ export default function Wiki({ group, onOpenMap }) {
                     {page.revealed ? <><EyeOff /> Esconder</> : <><Eye /> Revelar</>}
                   </Button>
                   <Button variant="outline" size="icon-sm" aria-label="Editar página" onClick={() => setEditing({ page })}><Pencil /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label="Excluir página" onClick={async () => (await globalConfirm(`Excluir a página “${page.title}”? Os marcadores de mapa que levavam a ela ficam sem link.`)) && removePage(gid, page.id).then(() => open(null), (e) => toast.error(e.message))}><Trash2 /></Button>
+                  <HoldButton variant="ghost" size="icon-sm" aria-label="Excluir página (segure)" title="Segure para excluir a página. Os marcadores de mapa que levavam a ela ficam sem link." onConfirm={() => removePage(gid, page.id).then(() => open(null), (e) => toast.error(e.message))}><Trash2 /></HoldButton>
                 </span>
               )}
             </header>

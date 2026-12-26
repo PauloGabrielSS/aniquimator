@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import { useNavigate } from "react-router-dom";
 import { BookMarked, Crown, EyeOff, Globe2, MapPin, MessageCircleQuestion, Pencil, Plus, Search, ScrollText, Trash2, UserRound } from "lucide-react";
 import { Markdown } from "@/components/shell/MarkdownField";
@@ -11,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { usePlayerView } from "@local-db/playerView";
 import { groupAllows, listJournal, removeEntry } from "@local-db/groups";
 import { entryUrl } from "./entryUrls";
-import { globalConfirm } from "../../utility/globalConfirm";
 
 // [tipo, nome no singular, no plural, ícone, cor, perguntas para começar]
 export const KINDS = [
@@ -100,7 +100,6 @@ export default function Journal({ group, me }) {
   };
   const create = (k = kind === "all" || (kind === "villain" && !isMaster) ? "world" : kind) => navigate(entryUrl(group.id, "nova", `?tipo=${k}${k === "session" ? `&titulo=${encodeURIComponent(`Sessão ${count("session") + 1}`)}` : ""}`));
   const remove = async (e) => {
-    if (!(await globalConfirm(`Excluir “${e.title}” do diário? Não dá para desfazer.`))) return;
     try {
       await removeEntry(group.id, e.id);
       setEntries((l) => l.filter((x) => x.id !== e.id));
@@ -160,7 +159,7 @@ export default function Journal({ group, me }) {
                       {e.body ? <Body text={e.body} entries={entries} onOpen={show} /> : <p className="m-0 text-sm text-muted-foreground">Sem texto.</p>}
                       {mine && (
                         <div className="flex flex-wrap justify-end gap-1.5">
-                          <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={() => remove(e)}><Trash2 /> Excluir</Button>
+                          <HoldButton size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onConfirm={() => remove(e)} title={`Segure para excluir “${e.title}” do diário (não dá para desfazer)`}><Trash2 /> Excluir</HoldButton>
                           <Button size="sm" variant="outline" onClick={() => navigate(entryUrl(group.id, e.id))}><Pencil /> Editar</Button>
                         </div>
                       )}

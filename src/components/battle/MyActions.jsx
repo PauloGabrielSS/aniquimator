@@ -203,7 +203,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
           <Button size="sm" disabled={busy || claimed} onClick={() => tell("claim", "Vai agir")}><Hand /> {claimed ? "Pedindo a vez…" : "Agir agora"}</Button>
         ) : (
           !member.acted && !battle.init && <>
-          {myTurn && <Button size="sm" variant="ghost" disabled={busy} title="Não agir neste turno" data-shortcut="p" aria-keyshortcuts="P" onClick={() => guard({ title: "Pular o seu turno?", text: "Você não age neste turno e a vez passa adiante.", ok: "Pular" }, () => tell("turn", SKIP_TITLE))}><SkipForward /> Pular turno</Button>}
+          {myTurn && <Button data-ripple size="sm" variant="ghost" disabled={busy} title="Não agir neste turno" data-shortcut="p" aria-keyshortcuts="P" onClick={() => guard({ title: "Pular o seu turno?", text: "Você não age neste turno e a vez passa adiante.", ok: "Pular" }, () => tell("turn", SKIP_TITLE))}><SkipForward /> Pular turno</Button>}
           <Button size="sm" data-ripple variant={myTurn ? "default" : "outline"} disabled={busy} data-shortcut="e" aria-keyshortcuts="E" onClick={() => guard({ title: "Encerrar o seu turno?", ok: "Encerrar" }, () => tell("turn", "Fim do turno"))}><Hand /> Encerrar turno</Button>
           </>
         )}

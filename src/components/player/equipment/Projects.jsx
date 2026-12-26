@@ -177,7 +177,7 @@ export default function Projects({ player, setPlayer, isEditMode }) {
                     <span className="flex gap-1.5">
                       <Button size="sm" variant="ghost" aria-label={`Tirar 1 de ${x.name}`} onClick={() => step(x.id, -1)}>−1</Button>
                       <Button size="sm" variant="ghost" aria-label={`Somar 1 a ${x.name}`} onClick={() => step(x.id, 1)}>+1</Button>
-                      <Button size="sm" aria-label={`Fim do dia em ${x.name}`} disabled={!perDay} onClick={() => step(x.id, perDay)}><CalendarCheck /> Fim do dia (+{perDay})</Button>
+                      <Button data-ripple size="sm" aria-label={`Fim do dia em ${x.name}`} disabled={!perDay} onClick={() => step(x.id, perDay)}><CalendarCheck /> Fim do dia (+{perDay})</Button>
                     </span>
                   ))}
                 </div>

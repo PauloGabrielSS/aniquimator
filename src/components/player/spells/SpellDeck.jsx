@@ -514,12 +514,12 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                 <Button size="sm" variant="outline" onClick={() => setTrapOpen((v) => !v)} disabled={!state.fullDeck.length && !state.discardPile.length}>
                   <Zap className="size-3.5" /> Carta Armadilha
                 </Button>
-                <Button size="sm" variant="ghost" onClick={endConflict}>
+                <Button data-ripple size="sm" variant="ghost" onClick={endConflict}>
                   <Flag className="size-3.5" /> Fim do conflito
                 </Button>
               </>
             ) : (
-              <Button size="sm" onClick={startConflict}>
+              <Button data-ripple size="sm" onClick={startConflict}>
                 <Shuffle className="size-3.5" /> Começar conflito (compra 5)
               </Button>
             )}

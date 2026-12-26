@@ -78,7 +78,7 @@ function Travel({ gm }) {
         ) : !j ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">Registre cada dia de Viagem: 1 no dado é descoberta, 6 ou mais é perigo.</p>
-            <Button onClick={start}><Plus /> Começar jornada</Button>
+            <Button data-ripple onClick={start}><Plus /> Começar jornada</Button>
           </div>
         ) : (
           <div className="space-y-4">
@@ -144,7 +144,7 @@ function Dungeons({ gm }) {
   const del = async (x) => (await globalConfirm(`Excluir "${x.name}"?`)) && gm.remove(x.id, x.name);
   return (
     <div className="space-y-4">
-      <SectionCard icon={Castle} title="Gerador de masmorras" subtitle="Na linha do Livro Básico, p. 262" action={<Button size="sm" onClick={() => setD(randomDungeon())}><Dices /> Sortear tudo</Button>}>
+      <SectionCard icon={Castle} title="Gerador de masmorras" subtitle="Na linha do Livro Básico, p. 262" action={<Button data-ripple size="sm" onClick={() => setD(randomDungeon())}><Dices /> Sortear tudo</Button>}>
         <div className="grid gap-2 sm:grid-cols-2">
           {Object.entries(DUNGEON).map(([k, t]) => (
             <div key={k} className="flex items-center justify-between gap-2 rounded-xl border p-3">
@@ -254,7 +254,7 @@ function Ideas() {
     <div className="space-y-4">
       <SectionCard icon={Wand2} title="Truque de chefe" subtitle="Guia do Mestre, p. 22 · conta como um poder">
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setTrick([pick(TRICK_WHEN), pick(TRICK_THEN)])}><Dices /> Sortear truque</Button>
+          <Button data-ripple onClick={() => setTrick([pick(TRICK_WHEN), pick(TRICK_THEN)])}><Dices /> Sortear truque</Button>
           {trick && <CopyButton text={`Quando: ${trick[0]}.\nEfeito: ${trick[1]}`} />}
         </div>
         {trick && <div className="mt-3 rounded-xl border p-3 text-sm" role="status"><p><b>Quando:</b> {trick[0].toLowerCase()}.</p><p><b>Efeito:</b> {trick[1]}</p></div>}
@@ -264,7 +264,7 @@ function Ideas() {
         <div className="space-y-3">
           <Pills label="Tipo de cena" value={pk} onChange={(k) => { setPk(k); setPower(null); }} options={Object.entries(ENEMY_POWERS).map(([k, x]) => [k, x.name])} />
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setPower(pick(ENEMY_POWERS[pk].list))}><Dices /> Sortear poder</Button>
+            <Button data-ripple onClick={() => setPower(pick(ENEMY_POWERS[pk].list))}><Dices /> Sortear poder</Button>
             {power && <CopyButton text={power} />}
           </div>
           {power && <p className="rounded-xl border p-3 text-sm" role="status">{power}</p>}
@@ -275,7 +275,7 @@ function Ideas() {
           <Pills label="Origem" value={origin} onChange={(k) => { setOrigin(k); setHit(null); }} options={Object.entries(QUALITY_ORIGINS).map(([k, x]) => [k, x.name])} />
           <p className="text-xs text-muted-foreground">Ex.: {O.ex}.</p>
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => setHit(pick(usable))}><Dices /> Sortear</Button>
+            <Button data-ripple onClick={() => setHit(pick(usable))}><Dices /> Sortear</Button>
             <label className="flex items-center gap-2 text-sm"><Switch checked={armed} onCheckedChange={(v) => { setArmed(v); setHit(null); }} /> Incluir as que só servem em armas</label>
           </div>
           <ul className="space-y-1.5">

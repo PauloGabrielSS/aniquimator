@@ -37,7 +37,7 @@ export function RollResult({ roll, onClose, onHitPlayers, onShow }) {
       <button type="button" aria-label="Fechar resultado" onClick={onClose} className="-mr-1 grid size-7 place-items-center self-start rounded-md text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
       {onShow && <Button size="sm" variant="outline" className="w-full" onClick={() => onShow(roll)}><Dices /> Mostrar a rolagem à mesa</Button>}
       {onHitPlayers && roll.vs && (
-        <Button size="sm" className="w-full" onClick={() => onHitPlayers(roll)}><Swords /> Aplicar em jogadores</Button>
+        <Button data-ripple size="sm" className="w-full" onClick={() => onHitPlayers(roll)}><Swords /> Aplicar em jogadores</Button>
       )}
     </div>
   );

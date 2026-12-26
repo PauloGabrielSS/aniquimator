@@ -66,7 +66,7 @@ export default function EnemyTurn({ npc, settings: s, onSetting, targets, total,
           ) : <p className="m-0 text-xs text-muted-foreground">Todos os personagens caíram.</p>}
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">Alvos <Stepper className="w-24" label="quantos alvos" value={count} min={1} max={Math.max(1, numbered ? players : targets.length)} onChange={setCount} /></span>
-            <Button size="sm" className="ml-auto" disabled={!pool.length} onClick={drawTargets}><Crosshair /> Sortear</Button>
+            <Button data-ripple size="sm" className="ml-auto" disabled={!pool.length} onClick={drawTargets}><Crosshair /> Sortear</Button>
           </div>
           {drawn && <p role="status" className="m-0 text-sm">Alvo: <b key={drawn.n} className="aq-pop inline-block text-primary">{drawn.list.map((t) => t.name).join(", ")}</b></p>}
         </div>

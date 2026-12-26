@@ -107,7 +107,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
                             {textOf(m).trim() && <Md className="mt-0.5 text-foreground/85">{textOf(m)}</Md>}
                           </div>
                           {weapon && can && (
-                            <Button size="sm" variant="outline" className="ml-auto" aria-label={`Atacar com ${nameOf(m)}`} onClick={() => attack.doRoll({ key: `v-${i}`, name: nameOf(m), melee: m.range !== "Ranged", att1: m.att1 || "might", att2: m.att2 || "dexterity", prec: Number(m.prec) || 0, damage: Number(m.damage) || 0, type, quality: textOf(m) })}>
+                            <Button data-ripple size="sm" variant="outline" className="ml-auto" aria-label={`Atacar com ${nameOf(m)}`} onClick={() => attack.doRoll({ key: `v-${i}`, name: nameOf(m), melee: m.range !== "Ranged", att1: m.att1 || "might", att2: m.att2 || "dexterity", prec: Number(m.prec) || 0, damage: Number(m.damage) || 0, type, quality: textOf(m) })}>
                               <Dices /> Rolar
                             </Button>
                           )}

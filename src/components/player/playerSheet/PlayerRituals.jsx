@@ -388,7 +388,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                     <Button size="sm" variant="outline" onClick={() => setFilled(filled - 1)} disabled={filled <= 0} aria-label="Voltar uma seção">
                       <Minus className="size-4" /> Voltar
                     </Button>
-                    <Button size="sm" onClick={() => setFilled(filled + 1)} disabled={done} aria-label="Avançar uma seção">
+                    <Button data-ripple size="sm" onClick={() => setFilled(filled + 1)} disabled={done} aria-label="Avançar uma seção">
                       <Plus className="size-4" /> Avançar
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setFilled(0)} disabled={!filled}>

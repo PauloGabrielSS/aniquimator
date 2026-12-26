@@ -1,4 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { StatefulButton } from "@/components/ui/fx-buttons";
 import { BookOpenText, Crosshair, Crown, Dices, Gem, Link2, Orbit, SearchX, Shield, Shirt, Sparkles, Sword, UserRoundPen, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -68,7 +69,6 @@ function EntryDialog({ e, onClose, onFind }) {
   const x = e || last;
   const copy = async () => {
     await navigator.clipboard.writeText(appUrl(`/npc-compedium?ver=${x.id}`));
-    toast.success("Link copiado");
   };
   return (
     <Dialog open={!!e} onOpenChange={(v) => !v && onClose()}>
@@ -116,7 +116,7 @@ function EntryDialog({ e, onClose, onFind }) {
             <span className="flex min-w-0 flex-1 basis-48 items-center gap-1.5 text-xs text-muted-foreground"><BookOpenText className="size-3.5 shrink-0" /> {sourceText(x)} · resumo próprio</span>
             <span className="flex gap-1.5">
               {x.kind === "skill" && <Button size="sm" variant="ghost" onClick={() => onFind(x.cls)}>Ver a classe</Button>}
-              <Button size="sm" variant="outline" onClick={copy}><Link2 /> Copiar link</Button>
+              <StatefulButton size="sm" variant="outline" onClick={copy} busy={<><Link2 /> Copiar link</>} done="Link copiado"><Link2 /> Copiar link</StatefulButton>
             </span>
           </div>
         </DialogContent>

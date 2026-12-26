@@ -247,7 +247,7 @@ export default function Technospheres({ player, setPlayer, isEditMode }) {
                 {isEditMode && (
                   <div className="flex flex-wrap gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => setPicking(true)}><Plus /> Adicionar hoplosfera</Button>
-                    <Button size="sm" variant="ghost" onClick={() => set((o) => ({ hoplo: [...(o.hoplo || []), { id: uid(), key: randomHoplo(), at: null }] }))}><Dices /> Sortear uma</Button>
+                    <Button data-ripple size="sm" variant="ghost" onClick={() => set((o) => ({ hoplo: [...(o.hoplo || []), { id: uid(), key: randomHoplo(), at: null }] }))}><Dices /> Sortear uma</Button>
                   </div>
                 )}
               </Labeled>

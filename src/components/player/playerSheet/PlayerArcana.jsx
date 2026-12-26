@@ -254,7 +254,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
               </p>
               <div className="flex justify-end gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setQuick(null)}>Cancelar</Button>
-                <Button size="sm" disabled={lacks(quick.a, quick.cheap)} onClick={() => summon(quick.a, quick)}><Droplet className="size-3.5" /> Invocar{useMp ? ` (−${priceOf(quick.a, quick.cheap)} PM)` : ""}</Button>
+                <Button data-ripple size="sm" disabled={lacks(quick.a, quick.cheap)} onClick={() => summon(quick.a, quick)}><Droplet className="size-3.5" /> Invocar{useMp ? ` (−${priceOf(quick.a, quick.cheap)} PM)` : ""}</Button>
               </div>
             </div>
           )}
@@ -275,7 +275,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                   className={cn(merged && "opacity-60")}
                   action={
                     can && (
-                      <Button
+                      <Button data-ripple
                         size="sm"
                         disabled={!!merged || lacks(a, a.spellType === REWORK && quickLvl > 0)}
                         title={merged ? "Dispense o Arcano atual antes" : undefined}

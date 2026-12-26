@@ -517,7 +517,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                     }
                     action={
                       isEditMode && (
-                        <Button size="sm" variant={on ? "secondary" : "outline"} onClick={() => setCasting(on ? null : s._key)}>
+                        <Button data-ripple size="sm" variant={on ? "secondary" : "outline"} onClick={() => setCasting(on ? null : s._key)}>
                           <Wand2 /> Lançar
                         </Button>
                       )

@@ -61,7 +61,7 @@ export default function CompanionHit({ c, onApply, className }) {
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={!Number(f.amount)}>Aplicar</Button>
+              <Button data-ripple type="submit" disabled={!Number(f.amount)}>Aplicar</Button>
             </DialogFooter>
           </form>
         </DialogContent>

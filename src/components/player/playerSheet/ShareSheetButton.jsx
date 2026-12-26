@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { StatefulButton } from "@/components/ui/fx-buttons";
 import { Copy, Globe, Link2Off, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ export default function ShareSheetButton({ charId, name, open: openProp, onOpenC
     }
   };
   const url = token ? shareUrl(token) : "";
-  const copy = () => navigator.clipboard.writeText(url).then(() => toast.success("Link copiado"));
+  const copy = () => navigator.clipboard.writeText(url);
   return (
     <>
       {trigger && (
@@ -53,7 +54,7 @@ export default function ShareSheetButton({ charId, name, open: openProp, onOpenC
             <div className="flex flex-col gap-2">
               <div className="flex gap-2">
                 <Input readOnly value={url} aria-label="Link público" onFocus={(e) => e.target.select()} />
-                <Button onClick={copy}><Copy /> Copiar</Button>
+                <StatefulButton onClick={copy} busy={<><Copy /> Copiar</>} done="Copiado"><Copy /> Copiar</StatefulButton>
               </div>
               <p className="m-0 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><Globe className="size-3.5" /> Ligado. Mudanças na ficha aparecem no link em até um minuto.</p>
             </div>

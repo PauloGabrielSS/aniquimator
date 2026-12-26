@@ -47,7 +47,7 @@ export default function FreeDie({ name, addLog }) {
             Faces
             <Input type="number" inputMode="numeric" min={2} max={1000} value={faces} onChange={(e) => setFaces(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} className="h-9 w-20 tabular-nums" />
           </label>
-          <Button className="flex-1" onClick={go}><Dices /> Rolar</Button>
+          <Button data-ripple className="flex-1" onClick={go}><Dices /> Rolar</Button>
         </div>
         {last && (
           <div key={last.at} className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2" role="status" aria-live="polite">

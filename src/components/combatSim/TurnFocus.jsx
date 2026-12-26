@@ -59,7 +59,7 @@ function Hero({ side, img, name, label, children, buttons, onSkip, onNext }) {
         </div>
         {onNext && (
           <div className="flex flex-wrap items-center gap-2">
-            {onSkip && <Button variant="outline" onClick={onSkip}><SkipForward /> Pular</Button>}
+            {onSkip && <Button data-ripple variant="outline" onClick={onSkip}><SkipForward /> Pular</Button>}
             <Button onClick={onNext}>Encerrar turno</Button>
           </div>
         )}
@@ -117,7 +117,7 @@ function NpcTurn({ npc, props: p }) {
         <Conds list={npc.combatStats?.statusEffects} />
       </Hero>
 
-      <Section title="Alvo" actions={<Button size="sm" variant="ghost" disabled={!targets.length} onClick={draw}><Crosshair /> Sortear alvo</Button>}>
+      <Section title="Alvo" actions={<Button data-ripple size="sm" variant="ghost" disabled={!targets.length} onClick={draw}><Crosshair /> Sortear alvo</Button>}>
         {targets.length ? (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Alvos do golpe">
             {targets.map((t) => {

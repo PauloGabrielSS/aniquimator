@@ -97,7 +97,7 @@ export default function RollCard({ roll, index, mine, big, now, onReroll, onRemo
       )}
       {mine && pick.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => onReroll(roll, pick)}><RotateCcw /> Rolar de novo {pick.length === 1 ? roll.dice[pick[0]] : `${pick.length} dados`}</Button>
+          <Button data-ripple size="sm" variant="outline" onClick={() => onReroll(roll, pick)}><RotateCcw /> Rolar de novo {pick.length === 1 ? roll.dice[pick[0]] : `${pick.length} dados`}</Button>
           <Button size="sm" variant="ghost" onClick={() => setPick([])}>Cancelar</Button>
         </div>
       )}
