@@ -1,267 +1,104 @@
-import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  List,
-  ListItemButton,
-  ListItemText,
-  Typography,
-  IconButton,
-  Select,
-  MenuItem,
-  Divider,
-  Box,
-  FormControlLabel,
-  Checkbox,
-} from "@mui/material";
-import { useTranslate } from "../../../translation/translate";
+import React, { useEffect, useMemo, useState } from "react";
+import { BookOpen, Search, Zap } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { Close } from "@mui/icons-material";
-import Diamond from "../../Diamond";
-import { OffensiveSpellIcon } from "../../icons";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
 import { spellList } from "../../../libs/classes";
+import { NativeSelect } from "../../npc/forms/NpcBasicsForm";
+import { Toggle } from "../equipment/GearEditor";
 
-const SpellCompendiumModal = ({ open, onClose, typeName, onSave }) => {
+const Md = ({ children }) => (
+  <ReactMarkdown allowedElements={["strong", "em", "p"]} unwrapDisallowed components={{ p: (p) => <span {...p} /> }}>
+    {children || ""}
+  </ReactMarkdown>
+);
+const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Escolher um feitiço dos livros para a classe (com opção de pôr como magisfera). */
+export default function SpellCompendiumModal({ open, onClose, typeName, onSave }) {
   const { t } = useTranslate();
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [classes, setClasses] = useState([]);
-  const [selectedClass, setSelectedClass] = useState("Elementalist");
-  const [filteredSpells, setFilteredSpells] = useState([]);
-  const [isMagisphere, setIsMagisphere] = useState(false);
-
-  // Extract unique classes from spellList
-  useEffect(() => {
-    const uniqueClasses = [...new Set(spellList.map((spell) => spell.class))];
-    setClasses(uniqueClasses);
-  }, []);
-
-  // Filter spells based on the selected class
-  useEffect(() => {
-    const spellsForClass = spellList.filter(
-      (spell) => spell.class === selectedClass
-    );
-    setFilteredSpells(spellsForClass);
-    setSelectedItem(spellsForClass.length > 0 ? spellsForClass[0] : null);
-  }, [selectedClass]);
-
-  // Effect to set the default selectedClass when dialog opens
+  const classes = useMemo(() => [...new Set(spellList.map((s) => s.class))], []);
+  const [cls, setCls] = useState(typeName || "Elementalist");
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(null);
+  const [magisphere, setMagisphere] = useState(false);
   useEffect(() => {
     if (open) {
-      setSelectedClass(typeName || "Elementalist");
+      setCls(typeName || "Elementalist");
+      setQ("");
+      setMagisphere(false);
     }
   }, [open, typeName]);
+  const list = useMemo(() => spellList.filter((s) => s.class === cls && (!q.trim() || norm(t(s.name) || t(s.spellName)).includes(norm(q)))), [cls, q, t]);
+  useEffect(() => setSel(list[0] || null), [list]);
 
-  const handleSave = () => {
-    if (selectedItem) {
-      // Include isMagisphere in the selectedItem if checkbox is checked
-      const updatedItem = {
-        ...selectedItem,
-        isMagisphere,
-      };
-      onSave(updatedItem);
-    }
-    onClose();
-  };
-
-  const handleItemClick = (item) => {
-    setSelectedItem(item);
-  };
-
-const StyledMarkdown = ({ children, ...props }) => {
-    return (
-      <div style={{ whiteSpace: "pre-line", display: "inline", margin: 0, padding: 1 }}>
-        <ReactMarkdown
-          {...props}
-          components={{
-            p: (props) => <p style={{ margin: 0, padding: 0 }} {...props} />,
-            ul: (props) => <ul style={{ margin: 0, padding: 0 }} {...props} />,
-            li: (props) => <li style={{ margin: 0, padding: 0 }} {...props} />,
-            strong: (props) => (
-              <strong style={{ fontWeight: "bold" }} {...props} />
-            ),
-            em: (props) => <em style={{ fontStyle: "italic" }} {...props} />,
-          }}
-        >
-          {children}
-        </ReactMarkdown>
-      </div>
-    );
-  };
-
-  const handleClassChange = (event) => {
-    setSelectedClass(event.target.value);
-  };
-
-  const handleToggleChange = (event) => {
-    setIsMagisphere(event.target.checked);
-  };
+  const meta = (s) => (
+    <p className="m-0 text-sm font-semibold">
+      {s.spellType === "gamble" ? <>{t("Up to")} {s.mp * s.maxTargets} {t("MP")}</> : <>{s.mp}{s.maxTargets !== 1 ? ` × ${t("T")}` : ""} {t("MP")}</>}
+      <span className="mx-1.5 text-muted-foreground">◆</span>
+      <Md>{t(s.targetDesc)}</Md>
+      <span className="mx-1.5 text-muted-foreground">◆</span>
+      <Md>{t(s.duration)}</Md>
+    </p>
+  );
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "80%",
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle sx={{ fontWeight: "bold", fontSize: "1.5rem" }}>
-        <Grid container alignItems="center" justifyContent="space-between">
-          <Grid item xs>
-            <Select
-              value={selectedClass}
-              onChange={handleClassChange}
-              fullWidth
-              displayEmpty
-              inputProps={{ "aria-label": "Select class" }}
-            >
-              {classes.map((className) => (
-                <MenuItem key={className} value={className}>
-                  {t(className)}
-                </MenuItem>
-              ))}
-            </Select>
-          </Grid>
-          <Grid item>
-            <IconButton
-              aria-label="close"
-              onClick={onClose}
-              sx={{
-                color: (theme) => theme.palette.grey[500],
-              }}
-            >
-              <Close />
-            </IconButton>
-          </Grid>
-        </Grid>
-      </DialogTitle>
-      <Divider />
-      <DialogContent>
-        <Grid container>
-          <Grid item xs={4} sx={{ maxHeight: "40vh", overflowY: "auto" }}>
-            <List component="nav">
-              {filteredSpells.map((item, index) => (
-                <ListItemButton
-                  key={index}
-                  onClick={() => handleItemClick(item)}
-                  selected={selectedItem === item}
-                >
-                  <ListItemText
-                    primary={
-                      <>
-                        {t(item.name) || t(item.spellName)}
-                        {item.isOffensive && <OffensiveSpellIcon />}
-                      </>
-                    }
-                  />
-                </ListItemButton>
-              ))}
-            </List>
-          </Grid>
-          <Grid
-            item
-            xs={8}
-            sx={{ maxHeight: "40vh", overflowY: "auto", px: 2 }}
+    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-3xl">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle className="flex items-center gap-2"><BookOpen className="size-5 text-primary" /> Feitiços dos livros</DialogTitle>
+          <DialogDescription>Escolha um feitiço; ele entra na ficha e você pode editar depois.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap gap-2 border-b px-5 py-3">
+          <NativeSelect value={cls} onChange={setCls} className="w-auto min-w-44" aria-label="Classe">
+            {classes.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+          </NativeSelect>
+          <div className="relative min-w-48 flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar feitiço" className="pl-8" />
+          </div>
+        </div>
+        <div className="grid min-h-0 flex-1 sm:grid-cols-[15rem_1fr]">
+          <ul className="m-0 max-h-[40vh] list-none overflow-y-auto border-b p-1 sm:max-h-[55vh] sm:border-b-0 sm:border-r">
+            {list.map((s, i) => (
+              <li key={i}>
+                <button type="button" aria-pressed={sel === s} onClick={() => setSel(s)} className={cn("flex min-h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm hover:bg-accent", sel === s && "bg-primary/10 font-semibold text-primary")}>
+                  <span className="min-w-0 flex-1 truncate">{t(s.name) || t(s.spellName)}</span>
+                  {s.isOffensive && <Zap className="size-3.5 shrink-0 text-rose-500" aria-label="Ofensivo" />}
+                </button>
+              </li>
+            ))}
+            {!list.length && <li className="p-3 text-sm text-muted-foreground">Nenhum feitiço com esse nome.</li>}
+          </ul>
+          <div className="max-h-[40vh] overflow-y-auto px-5 py-4 sm:max-h-[55vh]">
+            {sel ? (
+              <div className="flex flex-col gap-2">
+                <h3 className="m-0 flex items-center gap-2 text-lg font-bold">{t(sel.name)} {sel.isOffensive && <Zap className="size-4 text-rose-500" aria-label="Ofensivo" />}</h3>
+                {meta(sel)}
+                <p className="m-0 whitespace-pre-line text-sm leading-relaxed"><Md>{sel.spellType === "gamble" ? t("GambleSpell_desc") : t(sel.description)}</Md></p>
+              </div>
+            ) : (
+              <p className="m-0 text-sm text-muted-foreground">Escolha um feitiço na lista.</p>
+            )}
+          </div>
+        </div>
+        <DialogFooter className="flex-row flex-wrap items-center gap-2 border-t px-5 py-3">
+          <div className="mr-auto"><Toggle checked={magisphere} onChange={setMagisphere} label={t("Add as Magisphere")} /></div>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button
+            disabled={!sel}
+            onClick={() => {
+              if (sel) onSave({ ...sel, isMagisphere: magisphere });
+              onClose();
+            }}
           >
-            {selectedItem && selectedItem.spellType === "default" && (
-              <div>
-                <Typography variant="h3">
-                  {t(selectedItem.name)}{" "}
-                  {selectedItem.isOffensive && <OffensiveSpellIcon />}
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                  {selectedItem.mp}{" "}
-                  {selectedItem.maxTargets !== 1 ? " × " + t("T") : ""}{" "}
-                  {t("MP")}
-                  <Box component="span" mx={1}>
-                    <Diamond />
-                  </Box>
-                  <StyledMarkdown
-                    allowedElements={["strong"]}
-                    unwrapDisallowed={true}
-                  >
-                    {t(selectedItem.targetDesc)}
-                  </StyledMarkdown>
-                  <Box component="span" mx={1}>
-                    <Diamond />
-                  </Box>
-                  <StyledMarkdown
-                    allowedElements={["strong"]}
-                    unwrapDisallowed={true}
-                  >
-                    {t(selectedItem.duration)}
-                  </StyledMarkdown>
-                </Typography>
-                <StyledMarkdown
-                  allowedElements={["strong"]}
-                  unwrapDisallowed={true}
-                >
-                  {t(selectedItem.description)}
-                </StyledMarkdown>
-              </div>
-            )}
-            {selectedItem && selectedItem.spellType === "gamble" && (
-              <div>
-                <Typography variant="h3">
-                  {t(selectedItem.name)}
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                  {t("Up to")} {selectedItem.mp * selectedItem.maxTargets} {t("MP")}
-                  <Box component="span" mx={1}>
-                    <Diamond />
-                  </Box>
-                  <StyledMarkdown
-                    allowedElements={["strong"]}
-                    unwrapDisallowed={true}
-                  >
-                    {t(selectedItem.targetDesc)}
-                  </StyledMarkdown>
-                  <Box component="span" mx={1}>
-                    <Diamond />
-                  </Box>
-                  <StyledMarkdown
-                    allowedElements={["strong"]}
-                    unwrapDisallowed={true}
-                  >
-                    {t(selectedItem.duration)}
-                  </StyledMarkdown>
-                </Typography>
-                <StyledMarkdown
-                  allowedElements={["strong"]}
-                  unwrapDisallowed={true}
-                >
-                  {t("GambleSpell_desc")}
-                </StyledMarkdown>
-              </div>
-            )}
-          </Grid>
-        </Grid>
+            {t("Add")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <Divider />
-      <DialogActions>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={isMagisphere}
-              onChange={handleToggleChange}
-              name="isMagisphere"
-              color="primary"
-            />
-          }
-          label={t("Add as Magisphere")}
-        />
-        <Button variant="contained" color="primary" onClick={handleSave}>
-          {t("Add")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
-};
-
-export default SpellCompendiumModal;
+}

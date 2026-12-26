@@ -1,242 +1,63 @@
-import React, { useMemo } from "react";
-import {
-  Typography,
-  IconButton,
-  Box,
-  Paper,
-  Stack,
-  Tooltip,
-  Button,
-} from "@mui/material";
-import { Edit, VisibilityOff } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import React, { useMemo, useState } from "react";
+import { ChefHat, ChevronDown, EyeOff, Settings2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
 import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
+const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : "");
+
+/** Livro de receitas do Gourmet na aba Feitiços: as iguarias descobertas, cada uma abrindo o efeito. */
 export default function SpellGourmet({ spell, onEdit, onEditCooking, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useCustomTheme();
-
-  // ReactMarkdown component configuration for consistent styling
-  const MarkdownComponents = {
-    p: (props) => <span style={{ margin: 0, padding: 0 }} {...props} />,
-    strong: (props) => <strong {...props} />,
-    em: (props) => <em {...props} />
-  };
-
-  const renderEffectWithChoices = (effect, t) => <ReactMarkdown components={MarkdownComponents}>{effectWithChoices(effect, t)}</ReactMarkdown>;
-
-  // Memoize spell data to prevent unnecessary re-renders
-  const spellData = useMemo(() => {
-    if (!spell) return null;
-    
-    // Convert cookbook effects from object format to array for display
-    let cookbookEffectsArray = [];
-    if (spell.cookbookEffects) {
-      cookbookEffectsArray = Object.entries(spell.cookbookEffects).map(([key, data]) => ({
-        tasteCombination: data.taste1 && data.taste2 
-          ? `${data.taste1.charAt(0).toUpperCase() + data.taste1.slice(1)} + ${data.taste2.charAt(0).toUpperCase() + data.taste2.slice(1)}`
-          : key.split('_').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(' + '),
-        effect: data.effect,
-        customChoices: data.customChoices || {},
-        taste1: data.taste1,
-        taste2: data.taste2,
-        key: key
-      }));
-    }
-    
-    return {
-      name: spell.spellName || "Unnamed Cooking Spell",
-      cookbookEffects: cookbookEffectsArray,
-      showInPlayerSheet: spell.showInPlayerSheet !== false,
-    };
-  }, [spell]);
-
-  // Early return if no spell data
-  if (!spell || !spellData) {
-    return null;
-  }
-
-  const handleEdit = () => {
-    if (onEdit && typeof onEdit === 'function') {
-      onEdit();
-    }
-  };
-
-  const handleEditCooking = () => {
-    if (onEditCooking && typeof onEditCooking === 'function') {
-      onEditCooking();
-    }
-  };
-
+  const [openKey, setOpenKey] = useState(null);
+  const effects = useMemo(
+    () =>
+      Object.entries(spell?.cookbookEffects || {}).map(([key, d]) => ({
+        ...d,
+        key,
+        tasteCombination: d.taste1 && d.taste2 ? `${cap(d.taste1)} + ${cap(d.taste2)}` : key.split("_").map(cap).join(" + "),
+        customChoices: d.customChoices || {},
+      })),
+    [spell]
+  );
+  if (!spell) return null;
+  const hidden = spell.showInPlayerSheet === false;
   return (
-    <Paper
-      elevation={0}
-      sx={{
-        border: `1px solid ${theme.secondary}`,
-        borderRadius: 0,
-        overflow: "hidden",
-        mb: 1,
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          backgroundColor: theme.primary,
-          color: theme.white,
-          px: 2,
-          py: 0.25,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          fontFamily: "Antonio",
-          textTransform: "uppercase",
-          fontSize: { xs: "0.7rem", sm: "1.1rem" },
-          fontWeight: "normal",
-        }}
-      >
-        <Box sx={{ display: "flex", flex: 1, alignItems: "center" }}>
-          <Typography
-            variant="h6"
-            sx={{
-              flex: 1,
-              fontSize: "inherit",
-              fontFamily: "inherit",
-              fontWeight: "inherit",
-              textTransform: "inherit",
-            }}
-          >
-            {t("gourmet_delicacy")}
-          </Typography>
-        </Box>
-        {isEditMode && (
-          <Box sx={{ width: 40, height: 40 }} />
-        )}
-      </Box>
-
-      {/* Spell Info */}
-      <Box
-        sx={{
-          background: `linear-gradient(to right, ${theme.ternary}, ${
-            theme.mode === "dark" ? "#1f1f1f" : "#fff"
-          })`,
-          px: 2,
-          py: 0.5,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderTop: `1px solid ${theme.secondary}`,
-          borderBottom: `1px solid ${theme.secondary}`,
-        }}
-      >
-        <Box sx={{ display: "flex", flex: 1, alignItems: "center" }}>
-          <Box sx={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <Typography
-              sx={{
-                fontWeight: "bold",
-                fontSize: { xs: "0.8rem", sm: "1rem" },
-                display: "flex",
-                alignItems: "center",
-                gap: 0.5,
-              }}
-            >
-              {spellData.name}
-            </Typography>
-          </Box>
-        </Box>
-        {isEditMode && (
-          <Box sx={{ width: 40, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Stack direction="row" spacing={0.5} alignItems="center">
-              {!spellData.showInPlayerSheet && (
-                <Tooltip title={t("Spell not shown in player sheet")}>
-                  <VisibilityOff sx={{ fontSize: "1rem", color: "text.secondary" }} />
-                </Tooltip>
-              )}
-              <IconButton size="small" onClick={handleEdit}>
-                <Edit sx={{ fontSize: "1rem" }} />
-              </IconButton>
-            </Stack>
-          </Box>
-        )}
-      </Box>
-
-      {/* Cookbook Effects */}
-      <Box>
-        {spellData.cookbookEffects.length > 0 ? (
-          spellData.cookbookEffects.map((effect, index) => (
-            <Box
-              key={effect.key || `effect-${index}`}
-              sx={{
-                background: theme.ternary,
-                borderTop: `1px solid white`,
-                borderBottom: `1px solid white`,
-                px: 2,
-                py: 0.5,
-                display: "flex",
-                // gap: 2,
-              }}
-            >
-              <Box sx={{ width: { xs: "30%", md: "25%" } }}>
-                <Typography
-                  sx={{
-                    fontSize: { xs: "0.8rem", sm: "1rem" },
-                    fontWeight: "bold",
-                  }}
-                >
-                  {effect.tasteCombination || "—"}
-                </Typography>
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography
-                  sx={{
-                    fontSize: { xs: "0.8rem", sm: "1rem" },
-                  }}
-                >
-                  {renderEffectWithChoices(effect, t)}
-                </Typography>
-              </Box>
-            </Box>
-          ))
-        ) : (
-          <Box
-            sx={{
-              background: theme.ternary,
-              borderTop: `1px solid white`,
-              borderBottom: `1px solid white`,
-              px: 2,
-              py: 0.5,
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: { xs: "0.8rem", sm: "1rem" },
-                fontStyle: "italic",
-                color: "text.secondary",
-              }}
-            >
-              {t("gourmet_combination_no_defined")}
-            </Typography>
-          </Box>
-        )}
-      </Box>
-
-      {/* Cooking Modal Button */}
-      {isEditMode && onEditCooking && (
-        <Box sx={{ p: 1, borderTop: `1px solid ${theme.secondary}`, backgroundColor: theme.ternary }}>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={handleEditCooking}
-            sx={{
-              fontSize: { xs: "0.75rem", sm: "0.875rem" },
-              textTransform: "none",
-            }}
-          >
-            {t("gourmet_manage_cookbook_button")}
-          </Button>
-        </Box>
+    <div className="tw mb-2 flex flex-col gap-3 rounded-2xl border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary"><ChefHat className="size-4" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="m-0 truncate text-sm font-semibold">{spell.spellName || t("gourmet_cookbook")}</p>
+          <p className="m-0 text-xs text-muted-foreground">{effects.length} {effects.length === 1 ? "iguaria descoberta" : "iguarias descobertas"}</p>
+        </div>
+        {isEditMode && hidden && <span className="flex items-center gap-1 text-xs text-muted-foreground"><EyeOff className="size-3.5" /> Oculto na ficha</span>}
+        {isEditMode && onEditCooking && <Button size="sm" onClick={onEditCooking}><ChefHat /> {t("gourmet_manage_cookbook_button")}</Button>}
+        {isEditMode && onEdit && <Button size="sm" variant="outline" onClick={onEdit}><Settings2 /> Configurar</Button>}
+      </div>
+      {effects.length ? (
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {effects.map((e) => {
+            const on = openKey === e.key;
+            return (
+              <li key={e.key} className="rounded-xl border bg-muted/30">
+                <button type="button" aria-expanded={on} onClick={() => setOpenKey(on ? null : e.key)} className="flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm font-medium">
+                  {e.tasteCombination || t("gourmet_delicacy")}
+                  <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", on && "rotate-180")} />
+                </button>
+                {on && (
+                  <div className="border-t px-3 py-2 text-sm leading-relaxed">
+                    <ReactMarkdown components={{ p: (p) => <p className="my-1" {...p} /> }}>{effectWithChoices(e, t)}</ReactMarkdown>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="m-0 text-sm italic text-muted-foreground">{t("gourmet_combination_no_defined")}</p>
       )}
-    </Paper>
+    </div>
   );
 }
