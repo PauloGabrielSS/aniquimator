@@ -79,6 +79,16 @@ const ensureShieldConstraints = (vehicle) => {
   }
 };
 
+// Copia o veículo que vai mudar (e os módulos dele), para nunca mexer no estado anterior nem
+// na ficha que veio por props. Sem esse veículo (lista trocada no meio), devolve null.
+const cloneAt = (state, index) => {
+  const list = [...(state.currentVehicles || [])];
+  const v = list[index];
+  if (!v) return null;
+  list[index] = { ...v, modules: (v.modules || []).map((m) => ({ ...m })) };
+  return list;
+};
+
 export const vehicleReducer = (state, action) => {
   switch (action.type) {
     case VEHICLE_ACTIONS.SET_VEHICLES:
@@ -116,7 +126,8 @@ export const vehicleReducer = (state, action) => {
       };
 
     case VEHICLE_ACTIONS.UPDATE_VEHICLE: {
-      const updatedVehicles = [...state.currentVehicles];
+      const updatedVehicles = cloneAt(state, action.payload.vehicleIndex);
+      if (!updatedVehicles) return state;
       updatedVehicles[action.payload.vehicleIndex][action.payload.field] = action.payload.value;
       return {
         ...state,
@@ -148,7 +159,7 @@ export const vehicleReducer = (state, action) => {
           if (index === action.payload.vehicleIndex) {
             return {
               ...vehicle,
-              modules: vehicle.modules.filter((_, moduleIndex) => moduleIndex !== action.payload.moduleIndex),
+              modules: (vehicle.modules || []).filter((_, moduleIndex) => moduleIndex !== action.payload.moduleIndex),
             };
           }
           return vehicle;
@@ -158,8 +169,9 @@ export const vehicleReducer = (state, action) => {
 
     case VEHICLE_ACTIONS.UPDATE_MODULE: {
       const { vehicleIndex, moduleIndex, field, value, t } = action.payload;
-      const vehiclesWithUpdatedModule = [...state.currentVehicles];
-      const vehicle = vehiclesWithUpdatedModule[vehicleIndex];
+      const vehiclesWithUpdatedModule = cloneAt(state, vehicleIndex);
+      const vehicle = vehiclesWithUpdatedModule?.[vehicleIndex];
+      if (!vehicle || !vehicle.modules[moduleIndex]) return state;
 
       if (field === "name") {
         // Find the module in available modules
@@ -303,9 +315,10 @@ export const vehicleReducer = (state, action) => {
 
     case VEHICLE_ACTIONS.CLONE_MODULE: {
       const { vehicleIndex, moduleIndex, t } = action.payload;
-      const vehiclesWithClonedModule = [...state.currentVehicles];
-      const vehicle = vehiclesWithClonedModule[vehicleIndex];
-      const module = vehicle.modules[moduleIndex];
+      const vehiclesWithClonedModule = cloneAt(state, vehicleIndex);
+      const vehicle = vehiclesWithClonedModule?.[vehicleIndex];
+      const module = vehicle?.modules[moduleIndex];
+      if (!module) return state;
       
       const isCurrentlyCustom = (module.name === "pilot_custom_armor" || module.name === "pilot_custom_weapon" || module.name === "pilot_custom_support");
 

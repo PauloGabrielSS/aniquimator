@@ -1,4 +1,4 @@
-import { useReducer, useEffect, useCallback, useMemo } from "react";
+import { useReducer, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -40,18 +40,23 @@ export default function SpellPilotVehiclesModal({
   const { t } = useTranslate();
   const [state, dispatch] = useReducer(vehicleReducer, pilot, createInitialState);
 
+  // Carrega os veículos da ficha ao abrir. Enquanto a janela está aberta, a ficha pode
+  // re-renderizar (salvamento, sincronização) e trazer um `pilot` novo: isso não pode apagar o
+  // veículo recém-criado e ainda não salvo, então só recarrega quando a janela abre.
+  const pilotRef = useRef(pilot);
+  pilotRef.current = pilot;
   useEffect(() => {
-    if (pilot) {
-      dispatch({
-        type: VEHICLE_ACTIONS.SET_VEHICLES,
-        payload: { vehicles: pilot.vehicles },
-      });
-      dispatch({
-        type: VEHICLE_ACTIONS.SET_SHOW_IN_PLAYER_SHEET,
-        payload: !!pilot.showInPlayerSheet,
-      });
-    }
-  }, [pilot]);
+    const p = pilotRef.current;
+    if (!open || !p) return;
+    dispatch({
+      type: VEHICLE_ACTIONS.SET_VEHICLES,
+      payload: { vehicles: (p.vehicles || []).map((v) => ({ ...v, maxEnabledModules: v.maxEnabledModules ?? 3, modules: (v.modules || []).map((m) => ({ ...m })) })) },
+    });
+    dispatch({
+      type: VEHICLE_ACTIONS.SET_SHOW_IN_PLAYER_SHEET,
+      payload: !!p.showInPlayerSheet,
+    });
+  }, [open]);
 
   const handleAddVehicle = useCallback(() => {
     dispatch({ type: VEHICLE_ACTIONS.ADD_VEHICLE });
