@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, horizontalListSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Ghost, GripVertical, Plus, Search, Swords, UserRound, UsersRound, X } from "lucide-react";
+import { ChevronDown, Ghost, GripVertical, Pin, PinOff, Plus, Search, Swords, UserRound, UsersRound, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/appUrl";
@@ -13,7 +13,7 @@ import { collection, query, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
-import { closeCharTab, closeOtherCharTabs, openCharTab, orderCharTabs, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
+import { closeCharTab, closeOtherCharTabs, openCharTab, orderCharTabs, pinCharTab, tabKey, tabPath, useCharTabs } from "@/libs/charTabs";
 
 /** Ícone e cor de cada tipo de aba. */
 const KIND = {
@@ -183,6 +183,7 @@ export default function CharacterTabs({ activeKey }) {
   // Abas com largura fixa: as que não cabem vão para o botão "+N".
   // A aba ativa sempre fica entre as visíveis.
   const TAB_W = wide ? 150 : 52;
+  const PIN_W = 40; // aba fixada: só o retrato
   const GAP = 4;
   const MORE_W = 48;
   // Celular apertado: o "+" vai para dentro da lista do "+N".
@@ -196,13 +197,17 @@ export default function CharacterTabs({ activeKey }) {
   // No celular só a aba ativa tem o "×" (24 px) e ganha 8 px para caber: as outras ficam
   // inteiras como link (52 px de toque, em vez de 10 px espremidos ao lado do ×).
   const ACTIVE_X = wide ? 0 : 8;
-  const room = width - ADD_W - GAP - ACTIVE_X;
-  let cap = width ? fit(room) : tabs.length;
-  if (cap < tabs.length || merged) cap = fit(room - MORE_W - GAP); // é na lista que fica o "+"
-  let visible = tabs.slice(0, cap);
+  // As fixadas aparecem sempre; o resto divide o espaço que sobra.
+  const pinned = tabs.filter((t) => t.pinned);
+  const loose = tabs.filter((t) => !t.pinned);
   const active = tabs.find((t) => t.key === activeKey);
-  if (active && !visible.includes(active)) visible = [...visible.slice(0, cap - 1), active];
-  const hidden = tabs.filter((t) => !visible.includes(t));
+  const room = width - ADD_W - GAP - (active && !active.pinned ? ACTIVE_X : 0) - pinned.length * (PIN_W + GAP);
+  let cap = width ? fit(room) : loose.length;
+  if (cap < loose.length || merged) cap = fit(room - MORE_W - GAP); // é na lista que fica o "+"
+  let shown = loose.slice(0, cap);
+  if (active && !active.pinned && !shown.includes(active)) shown = [...shown.slice(0, cap - 1), active];
+  const visible = [...pinned, ...shown];
+  const hidden = loose.filter((t) => !shown.includes(t));
 
   const keys = visible.map((t) => t.key);
   const startDrag = () => {
@@ -259,6 +264,7 @@ export default function CharacterTabs({ activeKey }) {
         <AnimatePresence initial={false}>
           {visible.map((t, i) => {
             const on = t.key === activeKey;
+            const pin = !!t.pinned;
             return (
               <motion.div
                 key={t.key}
@@ -279,9 +285,10 @@ export default function CharacterTabs({ activeKey }) {
                 <Popover open={menu === t.key} onOpenChange={(v) => !v && setMenu(null)}>
                   <PopoverAnchor asChild>
                     <span
-                      style={{ width: TAB_W + (on ? ACTIVE_X : 0) }}
+                      style={{ width: pin ? PIN_W : TAB_W + (on ? ACTIVE_X : 0) }}
                       className={cn(
-                        "group relative flex h-9 items-center gap-1 rounded-lg border pl-1.5 pr-1 text-sm transition-colors sm:gap-1.5",
+                        "group relative flex h-9 items-center gap-1 rounded-lg border text-sm transition-colors sm:gap-1.5",
+                        pin ? "justify-center px-0" : "pl-1.5 pr-1",
                         on ? "border-primary/50 bg-primary/12 font-semibold text-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -289,19 +296,21 @@ export default function CharacterTabs({ activeKey }) {
                         to={tabPath(t)}
                         draggable={false}
                         aria-current={on ? "page" : undefined}
-                        title={`${t.name} · ${KIND[t.type]?.one || ""}`}
+                        title={`${t.name} · ${KIND[t.type]?.one || ""}${pin ? " · fixada" : ""}`}
+                        aria-label={pin ? `${t.name} (fixada)` : undefined}
                         onAuxClick={(e) => {
-                          if (e.button === 1) {
+                          if (e.button === 1 && !pin) {
                             e.preventDefault();
                             close(t.key);
                           }
                         }}
-                        className="flex min-w-0 flex-1 items-center gap-1.5 outline-none"
+                        className={cn("flex min-w-0 items-center gap-1.5 outline-none", pin ? "justify-center" : "flex-1")}
                       >
                         <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
-                        <span className="hidden truncate sm:inline">{t.name}</span>
+                        {!pin && <span className="hidden truncate sm:inline">{t.name}</span>}
                       </Link>
-                      {(wide || on) && (
+                      {pin && <Pin aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 size-2.5 rotate-45 text-muted-foreground" />}
+                      {!pin && (wide || on) && (
                       <button
                         type="button"
                         aria-label={`Fechar ${t.name}`}
@@ -315,17 +324,20 @@ export default function CharacterTabs({ activeKey }) {
                     </span>
                   </PopoverAnchor>
                   <PopoverContent align="start" className="tw z-[1200] w-48 p-1">
+                    <button type="button" className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), pinCharTab(t.key, !pin))}>
+                      {pin ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />} {pin ? "Desafixar aba" : "Fixar aba"}
+                    </button>
                     <button type="button" className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => (setMenu(null), close(t.key))}>
                       Fechar aba
                     </button>
-                    {[["esquerda", -1, i === 0], ["direita", 1, i === visible.length - 1]].map(([side, step, off]) => (
+                    {[["esquerda", -1, i === 0 || (!pin && i === pinned.length)], ["direita", 1, i === visible.length - 1 || (pin && i === pinned.length - 1)]].map(([side, step, off]) => (
                       <button key={side} type="button" disabled={off} className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-40" onClick={() => shift(t.key, step)}>
                         Mover para a {side}
                       </button>
                     ))}
                     <button
                       type="button"
-                      disabled={tabs.length < 2}
+                      disabled={tabs.length - pinned.length < (pin ? 1 : 2)}
                       className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-40"
                       onClick={() => {
                         setMenu(null);
@@ -373,6 +385,7 @@ export default function CharacterTabs({ activeKey }) {
                         <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground/60" />
                         <Avatar type={t.type} img={t.img} name={t.name} className="size-6" />
                         <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                        {t.pinned && <Pin aria-label="fixada" className="size-3 shrink-0 rotate-45 text-muted-foreground" />}
                         <span className="shrink-0 text-[0.625rem] font-normal text-muted-foreground">{KIND[t.type]?.one}</span>
                       </Link>
                       <button type="button" aria-label={`Fechar ${t.name}`} onClick={() => close(t.key)} className="mr-1 grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground">

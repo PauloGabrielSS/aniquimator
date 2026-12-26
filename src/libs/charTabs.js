@@ -50,7 +50,11 @@ function read() {
 
 let tabs = read();
 
+// As fixadas ficam sempre no começo (na ordem em que estão), como num navegador.
+const pinnedFirst = (list) => [...list.filter((t) => t.pinned), ...list.filter((t) => !t.pinned)];
+
 function write(next) {
+  next = pinnedFirst(next);
   tabs = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next.map(({ key, ...t }) => t)));
@@ -96,8 +100,12 @@ export function openCharTab({ type = "pc", id, name, img, sub }, afterKey) {
   const item = { type, id, key, name: name || TAB_TYPES[type].label, img: img || "", sub };
   const pos = afterKey ? tabs.findIndex((t) => t.key === afterKey) : -1;
   const next = pos === -1 ? [...tabs, item] : [...tabs.slice(0, pos + 1), item, ...tabs.slice(pos + 1)];
-  // Passou do limite: tira as mais antigas, nunca a que acabou de abrir.
-  while (next.length > MAX) next.splice(next[0].key === key ? 1 : 0, 1);
+  // Passou do limite: tira as mais antigas, nunca a que acabou de abrir nem as fixadas.
+  while (next.length > MAX) {
+    const old = next.findIndex((t) => !t.pinned && t.key !== key);
+    if (old === -1) break;
+    next.splice(old, 1);
+  }
   write(next);
 }
 
@@ -117,8 +125,20 @@ export function orderCharTabs(keys) {
   if (next.some((t, i) => t !== tabs[i])) write(next);
 }
 
+/** "Fechar as outras" mantém as fixadas. */
 export function closeOtherCharTabs(key) {
-  write(tabs.filter((t) => t.key === key));
+  write(tabs.filter((t) => t.key === key || t.pinned));
+}
+
+/** Fixa (ou solta) uma aba: fica pequena, no começo, e não sai com "Fechar as outras" nem com o limite. */
+export function pinCharTab(key, pinned) {
+  const i = tabs.findIndex((t) => t.key === key);
+  if (i === -1 || !!tabs[i].pinned === !!pinned) return;
+  const item = { ...tabs[i], pinned: !!pinned };
+  const rest = tabs.filter((t) => t.key !== key);
+  // Fixada vai para o fim das fixadas; solta vai para logo depois delas.
+  const at = rest.filter((t) => t.pinned).length;
+  write([...rest.slice(0, at), item, ...rest.slice(at)]);
 }
 
 /** Seção da tela (ex.: Ficha, Informações) aberta por último em cada aba. */
