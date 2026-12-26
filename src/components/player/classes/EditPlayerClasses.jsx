@@ -28,6 +28,15 @@ function ClassUpdate({ cls, from, show, onUse }) {
   );
 }
 
+// O aviso de classe repetida sai uma vez só, mesmo que o React rode a atualização duas vezes.
+const warned = new Set();
+function warnDuplicate(name) {
+  if (warned.has(name)) return;
+  warned.add(name);
+  setTimeout(() => warned.delete(name), 1500);
+  setTimeout(() => appAlert(`O personagem já tem a classe ${name}.`), 0);
+}
+
 export default function EditPlayerClasses({
   player,
   setPlayer,
@@ -83,38 +92,19 @@ export default function EditPlayerClasses({
     if (data) {
       const { name, lvl, benefits, skills, heroic, spells, isHomebrew } = data;
 
-      /* Add class from data */
-      const classExists = player.classes.some(
-        (cls) => cls.name.toLowerCase() === name.toLowerCase()
-      );
-
-      if (classExists) {
-        appAlert("O personagem já tem esta classe.");
-        fileInputRef.current.value = null;
-        return;
-      }
-
-      const updatedPlayer = {
-        ...player,
-        classes: Array.isArray(player.classes) ? player.classes : [],
-      };
-
-      updatedPlayer.classes.push({
-        name: name,
-        lvl: lvl,
-        benefits: benefits,
-        skills: skills,
-        heroic: heroic,
-        spells: spells,
-        isHomebrew: isHomebrew || false,
+      if (!name) return;
+      // Em cima do valor atual: vários arquivos de uma vez não se sobrescrevem.
+      setPlayer((p) => {
+        const list = Array.isArray(p.classes) ? p.classes : [];
+        if (list.some((cls) => cls.name.toLowerCase() === String(name).toLowerCase())) {
+          warnDuplicate(name);
+          return p;
+        }
+        return { ...p, classes: [...list, { name, lvl, benefits, skills, heroic, spells, isHomebrew: isHomebrew || false }] };
       });
-
-      setPlayer(updatedPlayer);
       updateMaxStats();
       setSelectedClass(null);
     }
-
-    fileInputRef.current.value = null;
   });
 
   const handleAddClass = () => {
@@ -446,7 +436,7 @@ export default function EditPlayerClasses({
             ))}
           </ul>
         </div>
-        <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileUpload} style={{ display: "none" }} />
+        <input ref={fileInputRef} type="file" accept=".json" multiple onChange={handleFileUpload} style={{ display: "none" }} />
       </SectionCard>
 
       {classes.length === 0 && (

@@ -59,8 +59,8 @@ import { isSessionCopy, sessionCopyOf, sessionExpired, SESSION_HOURS } from "../
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
-import { validateCharacter } from "../../utility/validateJson";
-import { sheetFileName } from "@/lib/importFile";
+import { IMPORT_ACCEPT, importFiles, reportImport, sheetFileName } from "@/lib/importFile";
+import { FileDropOverlay, useFileDrop } from "@/components/shell/FileDrop";
 import { Switch } from "@/components/ui/switch";
 import { newPlayer } from "../../libs/newPlayer";
 import { guideWanted, rememberGuide } from "../../libs/creationGuide";
@@ -183,20 +183,18 @@ export default function PlayerGallery() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const importJson = async (file) => {
+  // Vários arquivos de uma vez (.json, .aniq ou o .zip de exportar), escolhidos ou soltos na tela.
+  const [importing, setImporting] = useState(false);
+  const importMany = async (files) => {
+    if (importing) return;
+    setImporting(true);
     try {
-      const data = JSON.parse(await file.text());
-      if (!validateCharacter(data)) return toast.error("Este arquivo não é uma ficha de personagem válida.");
-      delete data.id;
-      data.uid = user.uid;
-      data.published = false;
-      data.folder = F.current || data.folder || "";
-      await addDoc(collection(firestore, "player-personal"), data);
-      toast.success(`${data.name || "Personagem"} importado`);
-    } catch {
-      toast.error("Não foi possível ler o arquivo JSON.");
+      reportImport(await importFiles(files, { only: "pc", folder: F.current || undefined }), { only: "pc" });
+    } finally {
+      setImporting(false);
     }
   };
+  const dragging = useFileDrop(importMany);
 
   /* ---------- Filtro ---------- */
   const visible = useMemo(() => {
@@ -237,13 +235,14 @@ export default function PlayerGallery() {
 
   return (
     <Layout>
+      <FileDropOverlay show={dragging} title="Solte para importar fichas" hint="Um ou vários arquivos .json, .aniq ou o .zip de exportar." />
       <PageHeader
         title="Personagens"
         description={`${characters.length} ${characters.length === 1 ? "personagem" : "personagens"}. Organize em pastas e coloque nas suas mesas.`}
         actions={
           <>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
-              <Upload /> Importar JSON
+              <Upload /> {importing ? "Importando…" : "Importar"}
             </Button>
             <Button onClick={() => setCreateOpen(true)}>
               <Plus /> Novo personagem
@@ -254,12 +253,13 @@ export default function PlayerGallery() {
       <input
         ref={fileRef}
         type="file"
-        accept=".json,.aniq,application/json"
+        accept={IMPORT_ACCEPT}
+        multiple
         hidden
         onChange={(e) => {
-          const f = e.target.files?.[0];
+          const files = Array.from(e.target.files || []);
           e.target.value = "";
-          if (f) importJson(f);
+          if (files.length) importMany(files);
         }}
       />
 

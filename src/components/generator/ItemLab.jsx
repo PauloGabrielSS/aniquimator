@@ -208,7 +208,7 @@ export default function ItemLab({ mode = "gear", creations, seed, onSeedUsed }) 
         action={
           <>
             <Button size="sm" variant="ghost" onClick={() => file.current?.click()}><Upload /> Importar</Button>
-            <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { handleFileUpload(e); e.target.value = ""; }} />
+            <input ref={file} type="file" accept=".json,application/json" multiple className="hidden" onChange={handleFileUpload} />
           </>
         }
       >

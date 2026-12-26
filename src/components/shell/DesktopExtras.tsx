@@ -4,7 +4,7 @@ import { desktop } from "@/lib/desktop";
 import { useDesktopState } from "@/lib/useDesktopState";
 import { setSfxOn, useSfxOn } from "@/lib/sfx";
 import { TAB_TYPES, tabPath, useCharTabs } from "@/libs/charTabs";
-import { SHEET_FILE, importSheet } from "@/lib/importFile";
+import { IMPORT_FILE, SHEET_FILE, importFiles, importSheet, reportImport } from "@/lib/importFile";
 import { recentRolls, subscribeRolls } from "@/lib/rollFeed";
 import { liveKey, useBattle, useLiveBattles } from "@/local-db/battles";
 import { useGroups } from "@/local-db/groups";
@@ -74,10 +74,14 @@ function FileOpen() {
     const drop = (e: DragEvent) => {
       if (e.defaultPrevented || !hasFiles(e)) return;
       e.preventDefault();
-      const f = Array.from(e.dataTransfer?.files || []).find((x) => SHEET_FILE.test(x.name));
-      if (!f) return toast.error("Solte um arquivo .aniq ou .json de ficha ou NPC.");
-      if (f.size > 5_000_000) return toast.error("Arquivo grande demais para uma ficha.");
-      f.text().then(run);
+      const files = Array.from(e.dataTransfer?.files || []).filter((x) => IMPORT_FILE.test(x.name));
+      if (!files.length) return toast.error("Solte arquivos .aniq, .json ou .zip de ficha ou NPC.");
+      if (files.length === 1 && SHEET_FILE.test(files[0].name)) {
+        if (files[0].size > 5_000_000) return toast.error("Arquivo grande demais para uma ficha.");
+        files[0].text().then(run);
+        return;
+      }
+      importFiles(files).then((res) => reportImport(res));
     };
     window.addEventListener("dragover", over);
     window.addEventListener("drop", drop);

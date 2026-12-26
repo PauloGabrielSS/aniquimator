@@ -142,28 +142,23 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
 
   // ADD NEW
   const handleAddWeapon = (newWeapon) => {
-    const updatedWeapons = [...(player.weapons || []), newWeapon];
-    setPlayer({ ...player, weapons: updatedWeapons });
+    setPlayer((p) => ({ ...p, weapons: [...(p.weapons || []), newWeapon] }));
   };
 
   const handleAddCustomWeapon = (newCustomWeapon) => {
-    const updatedCustomWeapons = [...(player.customWeapons || []), newCustomWeapon];
-    setPlayer({ ...player, customWeapons: updatedCustomWeapons });
+    setPlayer((p) => ({ ...p, customWeapons: [...(p.customWeapons || []), newCustomWeapon] }));
   };
 
   const handleAddArmor = (newArmor) => {
-    const updatedArmors = [...(player.armor || []), newArmor];
-    setPlayer({ ...player, armor: updatedArmors });
+    setPlayer((p) => ({ ...p, armor: [...(p.armor || []), newArmor] }));
   };
 
   const handleAddShield = (newShields) => {
-    const updatedShields = [...(player.shields || []), newShields];
-    setPlayer({ ...player, shields: updatedShields });
+    setPlayer((p) => ({ ...p, shields: [...(p.shields || []), newShields] }));
   };
 
   const handleAddAccessory = (newAccessory) => {
-    const updatedAccessories = [...(player.accessories || []), newAccessory];
-    setPlayer({ ...player, accessories: updatedAccessories });
+    setPlayer((p) => ({ ...p, accessories: [...(p.accessories || []), newAccessory] }));
   };
 
   // DELETE
@@ -359,6 +354,7 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
         ref={fileInputRef}
         type="file"
         accept=".json"
+        multiple
         style={{ display: "none" }}
         onChange={handleFileUpload}
       />

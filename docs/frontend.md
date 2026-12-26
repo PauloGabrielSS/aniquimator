@@ -367,6 +367,12 @@ Veja [App para Windows](desktop.md).
 - Arquivos novos em `public/` que precisem abrir sem internet entram em `LOOSE`, no `sw.js`.
 - Para desligar numa emergência, publique um `sw.js` que chame `self.registration.unregister()` e apague os caches `aniq-*`.
 
+## Importar arquivos
+
+Personagens e NPCs aceitam vários arquivos de uma vez, pelo botão Importar ou soltando-os em qualquer lugar da tela ([`FileDrop.jsx`](../src/components/shell/FileDrop.jsx): `useFileDrop` e a camada "Solte para importar"). [`importFiles`](../src/lib/importFile.js) lê `.json`, `.aniq`, listas dentro de um JSON e o `.zip` de "Exportar todos"; cada tela importa só o seu tipo (`only`) e põe na pasta aberta, e `reportImport` resume o que entrou e o que ficou de fora. Antes de validar, `completeSheet` completa fichas antigas com os campos da ficha em branco (ex.: `modifiers: {}` era recusado). No app para Windows, soltar vários arquivos na janela importa todos.
+
+Itens do equipamento, classes e o laboratório de itens também aceitam vários JSON ([`useUploadJSON`](../src/hooks/useUploadJSON.tsx)); as atualizações da ficha são feitas em cima do valor atual (`setPlayer((p) => …)`), para um arquivo não sobrescrever o anterior.
+
 ## Utilidades
 
 | Arquivo | Uso |

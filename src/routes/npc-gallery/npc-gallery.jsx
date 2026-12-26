@@ -57,9 +57,10 @@ import { useEffect, useRef, useState } from "react";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import Export from "../../components/Export";
 import { useTranslate } from "../../translation/translate";
-import { validateNpc } from "../../utility/validateJson";
 import { sheetFileName } from "@/lib/importFile";
 import ExportAllNPCs from "../../components/common/ExportAllNPCs";
+import { IMPORT_ACCEPT, importFiles, reportImport } from "@/lib/importFile";
+import { FileDropOverlay, useFileDrop } from "@/components/shell/FileDrop";
 import { SPRING } from "@/lib/motion";
 
 export default function NpcGallery() {
@@ -241,30 +242,18 @@ function Personal({ user }) {
     if (res?.id) goTo(`/npc-gallery/${res.id}`);
   };
 
-  const handleFileUpload = async (jsonData) => {
+  // Vários arquivos de uma vez (.json, .aniq ou o .zip de "Exportar todos"), escolhidos ou soltos na tela.
+  const [importing, setImporting] = useState(false);
+  const importMany = async (files) => {
+    if (importing) return;
+    setImporting(true);
     try {
-      if (!validateNpc(jsonData)) {
-        console.error("Invalid NPC data.");
-        const alertMessage = t("Invalid NPC JSON data.");
-        appAlert(alertMessage);
-        return;
-      }
-
-      delete jsonData.id; // Remove the id field if present
-      jsonData.uid = user.uid; // Assign the current user UID
-      jsonData.published = false; // Set the published field to false
-      jsonData.folder = F.current || jsonData.folder || "";
-
-      // Reference to the Firestore collection
-      const ref = collection(firestore, "npc-personal");
-
-      // Add document to Firestore
-      const res = await addDoc(ref, jsonData);
-      console.debug("Document added with ID: ", res.id);
-    } catch (error) {
-      console.error("Error uploading NPC from JSON:", error);
+      reportImport(await importFiles(files, { only: "npc", folder: F.current || undefined }), { only: "npc" });
+    } finally {
+      setImporting(false);
     }
   };
+  const dragging = useFileDrop(importMany);
 
   const copyNpc = function (npc) {
     return async function () {
@@ -412,6 +401,7 @@ function Personal({ user }) {
 
   return (
     <div>
+      <FileDropOverlay show={dragging} title="Solte para importar NPCs" hint="Um ou vários arquivos .json, .aniq ou o .zip de Exportar todos." />
       <PageHeader
         title="NPC's"
         description={
@@ -424,7 +414,7 @@ function Personal({ user }) {
         actions={
           <>
             <Button variant="outline" onClick={() => fileInputRef.current.click()}>
-              <FileUp /> Importar JSON
+              <FileUp /> {importing ? "Importando…" : "Importar"}
             </Button>
             <ExportAllNPCs npcs={filteredList?.length > 0 ? filteredList : []} />
             <Button onClick={() => setCreating(true)}>
@@ -436,23 +426,14 @@ function Personal({ user }) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".json,.aniq"
+        accept={IMPORT_ACCEPT}
+        multiple
+        hidden
         onChange={(e) => {
-          const file = e.target.files[0];
+          const files = Array.from(e.target.files || []);
           e.target.value = "";
-          if (file) {
-            const reader = new FileReader();
-            reader.onload = () => {
-              try {
-                handleFileUpload(JSON.parse(reader.result));
-              } catch (err) {
-                console.error("Error parsing JSON:", err);
-              }
-            };
-            reader.readAsText(file);
-          }
+          if (files.length) importMany(files);
         }}
-        style={{ display: "none" }}
       />
       <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
 
