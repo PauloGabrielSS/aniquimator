@@ -106,9 +106,10 @@ const GmTools = React.lazy(() => import("./routes/gm/gm"));
 const PlayerGallery = React.lazy(() =>
   import("./routes/player-gallery/player-gallery")
 );
-const CharacterSheet = React.lazy(() =>
-  import("./routes/character-sheet/character-sheet")
-);
+function OldSheetRedirect() {
+  const { playerId } = useParams();
+  return <Navigate to={`/pc-gallery/${playerId}`} replace />;
+}
 const CombatSimulator = React.lazy(() =>
   import("./routes/combat/combatSimulator")
 );
@@ -351,14 +352,8 @@ const App = () => {
                   </Suspense>
                 }
               />
-              <Route
-                path="/character-sheet/:playerId"
-                element={
-                  <Suspense fallback={<LoadingPage kind="sheet" />}>
-                    <CharacterSheet />
-                  </Suspense>
-                }
-              />
+              {/* A ficha antiga (compacta, em MUI) saiu: o endereço velho leva à ficha atual. */}
+              <Route path="/character-sheet/:playerId" element={<OldSheetRedirect />} />
             </Routes>
           </ErrorBoundary>
         </HashRouter>

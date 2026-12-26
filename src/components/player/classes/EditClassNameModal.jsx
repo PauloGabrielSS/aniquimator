@@ -1,71 +1,38 @@
-// EditClassNameModal.js
 import React from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  IconButton,
-} from "@mui/material";
+import { Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useTranslate } from "../../../translation/translate";
-import { Close } from "@mui/icons-material";
+import { Field } from "../../npc/forms/NpcBasicsForm";
 
-export default function EditClassNameModal({
-  open,
-  onClose,
-  onSave,
-  className,
-  setClassName,
-}) {
+/** Renomear a classe. */
+export default function EditClassNameModal({ open, onClose, onSave, className, setClassName }) {
   const { t } = useTranslate();
-
-  const handleSave = () => {
-    onSave();
-    onClose();
-  };
-
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: { xs: "80%", md: "40%" },
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold"}}>
-        {t("Edit Class Name")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <TextField
-          fullWidth
-          label={t("Class Name")}
-          value={className}
-          onChange={(e) => setClassName(e.target.value)}
-          inputProps={{ maxLength: 50 }}
-        />
+    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw gap-0 p-0 sm:max-w-md">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle className="flex items-center gap-2"><Pencil className="size-5 text-primary" /> {t("Edit Class Name")}</DialogTitle>
+        </DialogHeader>
+        <form
+          id="class-name-form"
+          className="px-5 py-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSave();
+            onClose();
+          }}
+        >
+          <Field label={t("Class Name")}>
+            <Input autoFocus value={className || ""} maxLength={50} onChange={(e) => setClassName(e.target.value)} />
+          </Field>
+        </form>
+        <DialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="class-name-form" disabled={!String(className || "").trim()}>{t("Save Changes")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant="contained" color="primary" onClick={handleSave}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

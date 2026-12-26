@@ -1,31 +1,17 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Button as UIButton } from "@/components/ui/button";
+import { Input as UIInput } from "@/components/ui/input";
+import { Dialog as UIDialog, DialogContent as UIDialogContent, DialogDescription as UIDialogDescription, DialogFooter as UIDialogFooter, DialogHeader as UIDialogHeader, DialogTitle as UIDialogTitle } from "@/components/ui/dialog";
+import { Field } from "../../npc/forms/NpcBasicsForm";
 import { appAlert } from "@/components/shell/appDialog";
 import { removeAt } from "@/lib/undoRemove";
-import { useTheme } from "@mui/material/styles";
-import {
-  Paper,
-  Grid,
-  TextField,
-  Button,
-  Divider,
-  Typography,
-  Alert,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-} from "@mui/material";
-import Autocomplete from "@mui/material/Autocomplete";
 import { useTranslate } from "../../../translation/translate";
-import CustomHeader from "../../common/CustomHeader";
 import classList from "../../../libs/classes";
 import PlayerClassCard from "./PlayerClassCard";
 import { useGroupClasses } from "@local-db/classes";
 import { refreshSheetClass, toSheetClass } from "../../../libs/groupClasses";
 import ClassPicker from "./ClassPicker";
 import { SectionCard } from "../informations/EditPlayerBasics";
-import { Button as UIButton } from "@/components/ui/button";
 import { CircleCheck, GraduationCap, Plus, TriangleAlert, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useUploadJSON from "../../../hooks/useUploadJSON";
@@ -388,8 +374,6 @@ export default function EditPlayerClasses({
   const published = useGroupClasses(player.groups);
   const tableClasses = useMemo(() => (published || []).filter((c) => c.published), [published]);
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
 
   const filteredClasses = selectedBook
     ? classList.filter((cls) => cls.book === selectedBook)
@@ -547,36 +531,30 @@ export default function EditPlayerClasses({
           </React.Fragment>
         ))}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
-        <DialogTitle variant="h3">{t("Enter Class Name")}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {t("Please enter the name for the new class")}.
-          </DialogContentText>
-          <TextField
-            autoFocus
-            margin="dense"
-            label={t("Class Name")}
-            fullWidth
-            value={newClassName}
-            onChange={(e) => setNewClassName(e.target.value)}
-            sx={{mt: 2}}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} color="secondary" variant="contained">
-            {t("Cancel")}
-          </Button>
-          <Button
-            onClick={() => addClassToPlayer(newClassName, true)}
-            color="primary"
-            variant="contained"
-            disabled={!newClassName}
+      <UIDialog open={dialogOpen} onOpenChange={(v) => !v && setDialogOpen(false)}>
+        <UIDialogContent className="tw gap-0 p-0 sm:max-w-md">
+          <UIDialogHeader className="border-b px-5 py-4">
+            <UIDialogTitle>{t("Enter Class Name")}</UIDialogTitle>
+            <UIDialogDescription>{t("Please enter the name for the new class")}.</UIDialogDescription>
+          </UIDialogHeader>
+          <form
+            id="new-class-form"
+            className="px-5 py-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newClassName.trim()) addClassToPlayer(newClassName.trim(), true);
+            }}
           >
-            {t("Add")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <Field label={t("Class Name")}>
+              <UIInput autoFocus value={newClassName} maxLength={50} onChange={(e) => setNewClassName(e.target.value)} placeholder="Ex.: Caçador de Relíquias" />
+            </Field>
+          </form>
+          <UIDialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3">
+            <UIButton variant="ghost" onClick={() => setDialogOpen(false)}>{t("Cancel")}</UIButton>
+            <UIButton type="submit" form="new-class-form" disabled={!newClassName.trim()}>{t("Add")}</UIButton>
+          </UIDialogFooter>
+        </UIDialogContent>
+      </UIDialog>
     </div>
   );
 }

@@ -31,7 +31,7 @@ O app usa `HashRouter` (endereços como `/#/groups`): recarregar qualquer págin
 | `/` | [`Home.tsx`](../src/routes/Home.tsx) | Atalhos, download do app, créditos |
 | `/pc-gallery` | [`player-gallery`](../src/routes/player-gallery/player-gallery.jsx) | Personagens, com pastas (`pc-folders`), filtro por grupo e arrastar para organizar |
 | `/pc-gallery/:playerId` | [`player-edit`](../src/routes/player-edit/player-edit.jsx) | Ficha do personagem (edição e jogo) |
-| `/character-sheet/:playerId` | [`character-sheet`](../src/routes/character-sheet/character-sheet.jsx) | Ficha para imprimir ou exportar como imagem (html2canvas) |
+| `/character-sheet/:playerId` | `OldSheetRedirect` em `index.jsx` | Endereço da ficha antiga (compacta em MUI, que saiu); leva para `/pc-gallery/:playerId` |
 | `/npc-gallery` | [`npc-gallery`](../src/routes/npc-gallery/npc-gallery.jsx) | NPCs da pessoa |
 | `/npc-gallery/:npcId` | [`npc-edit`](../src/routes/npc-edit/npc-edit.jsx) | Editor de NPC |
 | `/npc-compedium` | [`npc-compedium`](../src/routes/npc-compedium/npc-compedium.jsx) | NPCs publicados por todos |
@@ -243,7 +243,7 @@ Com um Arcano fundido, todos os cards da ficha ganham uma borda na cor do Arcano
 
 - Lê a ficha com `useDocumentData`, edita uma cópia (`playerTemp`) e grava com `useAutoSave`. Grava o dono ou o mestre de um grupo da ficha. O mestre abre em leitura e liga a edição na faixa do topo (`MasterMode.jsx`).
 - **Seções** ([`SheetTabs.jsx`](../src/components/player/playerSheet/SheetTabs.jsx)): ficha, informações, atributos/estatísticas, classes, feitiços, equipamento e anotações. A seção atual fica guardada por aba.
-- **Ficha completa ou compacta** ([`playerSheet/compact/`](../src/components/player/playerSheet/compact)), lembrada no aparelho (`aniq.compactSheet`). Os **Laços** (`InfoBondsCard`) abrem a mesma janela, com imagem, sentimentos, força e uma descrição rápida. Quem edita a ficha troca a imagem (`ImagePicker`, preset `bond`, 320×320) e escreve a descrição (até 400 letras) ali mesmo. Na ficha completa, a aba Ficha tem dois modos, Personagem e Combate (veja abaixo).
+- **Ficha completa ou compacta** ([`CompactSheet.jsx`](../src/components/player/playerSheet/CompactSheet.jsx)), lembrada no aparelho (`aniq.compactSheet`). Os **Laços** (`InfoBondsCard`) abrem a mesma janela, com imagem, sentimentos, força e uma descrição rápida. Quem edita a ficha troca a imagem (`ImagePicker`, preset `bond`, 320×320) e escreve a descrição (até 400 letras) ali mesmo. Na ficha completa, a aba Ficha tem dois modos, Personagem e Combate (veja abaixo).
 - **Hooks de grupo ligados à ficha:**
   - `useGroupMoments`: pergunta e aplica os momentos marcados pelo mestre;
   - `useAutoOffers`: aceita zênites recebidos e recupera itens recusados;

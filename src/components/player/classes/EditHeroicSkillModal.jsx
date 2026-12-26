@@ -1,23 +1,14 @@
 import React, { useMemo, useState } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  Button,
-  IconButton,
-  Autocomplete,
-  FormControlLabel,
-  Switch,
-  Box,
-  Typography,
-  Chip,
-} from "@mui/material";
+import { Check, Crown, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import MarkdownField from "@/components/shell/MarkdownField";
+import { cn } from "@/lib/utils";
+import { Field } from "../../npc/forms/NpcBasicsForm";
 import { useTranslate } from "../../../translation/translate";
 import { useBooks } from "../../../libs/tableBooks";
-import CustomTextarea from "../../common/CustomTextarea";
-import { Close } from "@mui/icons-material";
 import heroicSkills, {
   heroicBooks,
   heroicFullDescription,
@@ -46,6 +37,7 @@ export default function EditHeroicSkillModal({
 }) {
   const { t } = useTranslate();
   const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const [q, setQ] = useState("");
 
   const mastered = useMemo(
     () => Array.from(new Set([classKey, ...masteredClasses].filter(Boolean))),
@@ -86,91 +78,71 @@ export default function EditHeroicSkillModal({
     });
   };
 
+  const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const shown = options.filter((o) => !q.trim() || norm(o.name).includes(norm(q)));
+  const groups = [];
+  shown.forEach((o) => {
+    const g = group(o);
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(o);
+    else groups.push([g, [o]]);
+  });
+
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "md" } }}
-    >
-      <DialogTitle sx={{ fontWeight: 600, fontSize: "1.25rem" }}>
-        {t("Edit Heroic Skill")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{ position: "absolute", right: 8, top: 8, color: (theme) => theme.palette.grey[500] }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            {catalog.length} poderes heroicos dos livros{playtest ? " e do material de teste" : ""}. Escolha um para preencher a ficha.
-          </Typography>
-          <FormControlLabel
-            control={<Switch size="small" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />}
-            label={<Typography variant="body2">Só os que posso pegar</Typography>}
-          />
-        </Box>
-        <Autocomplete
-          sx={{ mt: 1 }}
-          options={options}
-          value={selected}
-          groupBy={group}
-          getOptionLabel={(o) => o.name}
-          isOptionEqualToValue={(a, b) => a.name === b.name}
-          onChange={(_e, value) => pick(value)}
-          renderOption={(props, o) => (
-            <li {...props} key={o.name}>
-              <Box sx={{ py: 0.25 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {o.name}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" component="div">
-                  {o.own ? `Criado pelo mestre para ${o.classes[0]}` : <>{heroicRequirementText(o, (c) => t(c))} · {heroicBooks[o.book]}, p. {o.page}</>}
-                </Typography>
-              </Box>
-            </li>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Poder heroico dos livros"
-              helperText="Os requisitos extras (como ter um poder específico) aparecem na descrição. Você ainda pode editar tudo."
-            />
-          )}
-        />
-        {selected && (
-          <Box sx={{ mt: 1, display: "flex", gap: 1, flexWrap: "wrap" }}>
-            <Chip size="small" label={selected.own ? "Desta mesa" : `${heroicBooks[selected.book]}, p. ${selected.page}`} />
-            {selected.classes.length > 0 &&
-              !mastered.some((c) => needsClass(selected, c)) && (
-                <Chip size="small" color="warning" label="Requisito de classe não cumprido" />
+    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle className="flex items-center gap-2"><Crown className="size-5 text-primary" /> {t("Edit Heroic Skill")}</DialogTitle>
+          <DialogDescription>{catalog.length} poderes heroicos dos livros{playtest ? " e do material de teste" : ""}. Escolha um para preencher a ficha; você ainda pode editar tudo.</DialogDescription>
+        </DialogHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-48 flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar poder heroico" className="pl-8" />
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <Switch checked={onlyAvailable} onCheckedChange={setOnlyAvailable} /> Só os que posso pegar
+            </label>
+          </div>
+          <div className="max-h-64 overflow-y-auto rounded-xl border">
+            {groups.map(([g, list]) => (
+              <div key={g}>
+                <div className="sticky top-0 z-10 border-b bg-muted/90 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground backdrop-blur">{g}</div>
+                {list.map((o) => {
+                  const on = selected?.name === o.name;
+                  return (
+                    <button key={o.name} type="button" onClick={() => pick(o)} aria-pressed={on} className={cn("flex w-full items-start gap-2 border-b px-3 py-2 text-left last:border-b-0 hover:bg-accent", on && "bg-primary/10")}>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{o.name}</span>
+                        <span className="block text-xs text-muted-foreground">{o.own ? `Criado pelo mestre para ${o.classes[0]}` : <>{heroicRequirementText(o, (c) => t(c))} · {heroicBooks[o.book]}, p. {o.page}</>}</span>
+                      </span>
+                      {on && <Check className="mt-0.5 size-4 shrink-0 text-primary" />}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            {!shown.length && <p className="m-0 p-4 text-center text-sm text-muted-foreground">Nenhum poder heroico com esse nome.</p>}
+          </div>
+          {selected && (
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              <span className="rounded-md bg-muted px-2 py-0.5">{selected.own ? "Desta mesa" : `${heroicBooks[selected.book]}, p. ${selected.page}`}</span>
+              {selected.classes.length > 0 && !mastered.some((c) => needsClass(selected, c)) && (
+                <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">Requisito de classe não cumprido</span>
               )}
-          </Box>
-        )}
-        <TextField
-          label={t("Heroic Name")}
-          value={heroic.name}
-          onChange={(e) => setHeroic({ ...heroic, name: e.target.value })}
-          fullWidth
-          margin="normal"
-          inputProps={{ maxLength: 50 }}
-        />
-        <CustomTextarea
-          label={t("Description")}
-          fullWidth
-          value={heroic.description}
-          onChange={(e) => setHeroic({ ...heroic, description: e.target.value })}
-          maxLength={1500}
-          maxRows={12}
-        />
+            </div>
+          )}
+          <Field label={t("Heroic Name")} hint="Os requisitos extras (como ter um poder específico) aparecem na descrição.">
+            <Input value={heroic.name || ""} maxLength={50} onChange={(e) => setHeroic({ ...heroic, name: e.target.value })} />
+          </Field>
+          <MarkdownField label={t("Description")} value={heroic.description || ""} onChange={(v) => setHeroic({ ...heroic, description: v })} maxLength={1500} minRows={4} />
+        </div>
+        <DialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={() => onSave(heroic)}>{t("Save Changes")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant="contained" color="secondary" onClick={() => onSave(heroic)}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

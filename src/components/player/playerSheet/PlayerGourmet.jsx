@@ -1,271 +1,90 @@
-import React, { useState, useMemo } from "react";
-import {
-  Grid,
-  Typography,
-  Paper,
-  IconButton,
-  Button,
-  Tooltip,
-  Divider,
-  Dialog,
-  DialogContent,
-  DialogActions,
-  Box,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import { useTranslate } from "../../../translation/translate";
-import {
-  Info,
-  Restaurant,
-} from "@mui/icons-material";
+import React, { useMemo, useState } from "react";
+import { ChefHat, Info } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { useCustomTheme } from "../../../hooks/useCustomTheme";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SectionCard } from "../informations/EditPlayerBasics";
+import { useTranslate } from "../../../translation/translate";
 import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
-export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
+const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : "");
+
+/** Livro de receitas do Gourmet na ficha: as iguarias já descobertas e a despensa. */
+export default function PlayerGourmet({ player }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const custom = useCustomTheme();
-  const primary = theme.palette.primary.main;
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
+  const [open, setOpen] = useState(null); // { spell, effect }
 
-  const [selectedEffect, setSelectedEffect] = useState(null);
-  const [selectedCookingSpell, setSelectedCookingSpell] = useState(null);
-  const [openModal, setOpenModal] = useState(false);
+  const books = useMemo(
+    () =>
+      (player?.classes || [])
+        .flatMap((c) => (c.spells || []).map((s) => ({ ...s, className: c.name })))
+        .filter((s) => s && s.spellType === "cooking" && s.showInPlayerSheet !== false)
+        .sort((a, b) => (a.spellName || "").localeCompare(b.spellName || "")),
+    [player]
+  );
+  if (!books.length) return null;
 
-  const handleOpenModal = (cookingSpell, effect) => {
-    setSelectedEffect(effect);
-    setSelectedCookingSpell(cookingSpell);
-    setOpenModal(true);
+  const effectsOf = (s) => {
+    const ce = s.cookbookEffects;
+    if (!ce) return [];
+    if (Array.isArray(ce)) return ce;
+    return Object.entries(ce).map(([key, d]) => ({ ...d, key, tasteCombination: d.taste1 && d.taste2 ? `${cap(d.taste1)} + ${cap(d.taste2)}` : key.split("_").map(cap).join(" + ") }));
   };
-
-  const handleCloseModal = () => {
-    setOpenModal(false);
-    setSelectedEffect(null);
-    setSelectedCookingSpell(null);
-  };
-
-  /* All cooking spells from all classes */
-  const cookingSpells = useMemo(() => {
-    if (!player || !player.classes) return [];
-    
-    return player.classes
-      .flatMap((c) => (c.spells || []).map((spell) => ({ ...spell, className: c.name })))
-      .filter(
-        (spell) =>
-          spell !== undefined &&
-          spell.spellType === "cooking" &&
-          (spell.showInPlayerSheet || spell.showInPlayerSheet === undefined)
-      )
-      .sort((a, b) => (a.spellName || "").localeCompare(b.spellName || ""));
-  }, [player]);
-
-  const renderEffectWithChoices = (effect, t) => <ReactMarkdown components={{ p: (props) => <span {...props} /> }}>{effectWithChoices(effect, t)}</ReactMarkdown>;
 
   return (
-    <>
-      {cookingSpells.length > 0 && (
-        <>
-          <Divider sx={{ my: 1 }} />
-          <Paper
-            elevation={3}
-            sx={{
-              borderRadius: "14px",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-            }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                writingMode: "vertical-lr",
-                textTransform: "uppercase",
-                marginLeft: "-1px",
-                marginRight: "10px",
-                marginTop: "-1px",
-                marginBottom: "-1px",
-                paddingY: "10px",
-                backgroundColor: primary,
-                color: custom.white,
-                borderRadius: "0 8px 8px 0",
-                transform: "rotate(180deg)",
-                fontSize: "2em",
-              }}
-              align="center"
-            >
-              {t("Gourmet")}
-            </Typography>
-            <Grid container spacing={1} sx={{ padding: "1em" }}>
-              {cookingSpells.map((cookingSpell, csIndex) => {
-                // Convert cookbook effects to array for display
-                let cookbookEffectsArray = [];
-                if (cookingSpell.cookbookEffects) {
-                  if (Array.isArray(cookingSpell.cookbookEffects)) {
-                    cookbookEffectsArray = cookingSpell.cookbookEffects;
-                  } else {
-                    cookbookEffectsArray = Object.entries(cookingSpell.cookbookEffects).map(([key, data]) => ({
-                      ...data,
-                      key: key,
-                      tasteCombination: data.taste1 && data.taste2 
-                        ? `${data.taste1.charAt(0).toUpperCase() + data.taste1.slice(1)} + ${data.taste2.charAt(0).toUpperCase() + data.taste2.slice(1)}`
-                        : key.split('_').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(' + '),
-                    }));
-                  }
-                }
-
-                return (
-                  <React.Fragment key={csIndex}>
-                    {/* Spell Header */}
-                    <Grid item xs={12}>
-                      <Typography variant="h3" sx={{ fontWeight: "bold", textTransform: "uppercase", mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Restaurant fontSize="small" /> {cookingSpell.spellName || t("Gourmet")} - {t(cookingSpell.className)}
-                      </Typography>
-                    </Grid>
-
-                    {/* Available Delicacies */}
-                    {cookbookEffectsArray.length === 0 ? (
-                      <Grid item xs={12}>
-                        <Typography sx={{ fontStyle: "italic", color: "text.secondary", mb: 2 }}>
-                          {t("gourmet_combination_no_defined")}
-                        </Typography>
-                      </Grid>
-                    ) : (
-                      cookbookEffectsArray.map((effect, eIndex) => (
-                        <Grid
-                          item
-                          container
-                          xs={12}
-                          md={6}
-                          key={`${csIndex}-${eIndex}`}
-                          sx={{ display: "flex", alignItems: "stretch", mb: 1 }}
-                        >
-                          <Grid item xs={10} sx={{ display: "flex" }}>
-                            <Typography
-                              id="delicacy-left-name"
-                              variant="h2"
-                              sx={{
-                                fontWeight: "bold",
-                                textTransform: "uppercase",
-                                backgroundColor: primary,
-                                padding: "5px",
-                                paddingLeft: "10px",
-                                color: "#fff",
-                                borderRadius: "8px 0 0 8px",
-                                display: "flex",
-                                alignItems: "center",
-                                width: "100%",
-                                fontSize: { xs: "0.8rem", sm: "1rem" }
-                              }}
-                            >
-                              {effect.tasteCombination || t("gourmet_delicacy")}
-                            </Typography>
-                          </Grid>
-                          <Grid
-                            item
-                            xs={2}
-                            sx={{ display: "flex", alignItems: "stretch" }}
-                          >
-                            <div
-                              id="delicacy-right-controls"
-                              style={{
-                                padding: "10px",
-                                backgroundColor: ternary,
-                                borderRadius: "0 8px 8px 0",
-                                marginRight: "15px",
-                                display: "flex",
-                                alignItems: "center",
-                                flexDirection: "row",
-                              }}
-                            >
-                              <Tooltip title={t("Info")}>
-                                <IconButton
-                                  sx={{ padding: "0px" }}
-                                  onClick={() => handleOpenModal(cookingSpell, effect)}
-                                >
-                                  <Info />
-                                </IconButton>
-                              </Tooltip>
-                            </div>
-                          </Grid>
-                        </Grid>
-                      ))
-                    )}
-                    
-                    {/* Ingredient Inventory Summary */}
-                    {cookingSpell.ingredientInventory && cookingSpell.ingredientInventory.length > 0 && (
-                      <Grid item xs={12} sx={{ mt: 1, mb: 2 }}>
-                        <Typography variant="h4" sx={{ fontWeight: "bold", textTransform: "uppercase", mb: 1 }}>
-                          {t("gourmet_ingredient_inventory")}
-                        </Typography>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                          {cookingSpell.ingredientInventory
-                            .filter(item => item.quantity > 0)
-                            .map((item, iIndex) => (
-                            <Paper 
-                              key={iIndex} 
-                              variant="outlined" 
-                              sx={{ 
-                                px: 1, 
-                                py: 0.5, 
-                                borderRadius: '16px', 
-                                backgroundColor: ternary,
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.5
-                              }}
-                            >
-                              <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-                                {item.quantity}x
-                              </Typography>
-                              <Typography variant="caption">
-                                {item.name}
-                              </Typography>
-                            </Paper>
-                          ))}
-                        </Box>
-                      </Grid>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </Grid>
-
-            {/* Effect Detail Dialog */}
-            <Dialog
-              open={openModal}
-              onClose={handleCloseModal}
-              PaperProps={{ sx: { width: { xs: "90%", md: "80%" } } }}
-            >
-              <DialogContent>
-                {selectedEffect && (
-                  <>
-                    <Typography variant="h4" sx={{ fontWeight: "bold", textTransform: "uppercase", mb: 1 }}>
-                      {selectedEffect.tasteCombination || t("gourmet_delicacy")}
-                    </Typography>
-                    
-                    <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
-                      {selectedCookingSpell && selectedCookingSpell.spellName}
-                    </Typography>
-
-                    <Divider sx={{ my: 2 }} />
-
-                    <Box sx={{ mt: 1 }}>
-                      {renderEffectWithChoices(selectedEffect, t)}
-                    </Box>
-                  </>
+    <div className="tw mt-3">
+      <SectionCard icon={ChefHat} title={t("Gourmet")} subtitle="Iguarias descobertas e ingredientes na despensa">
+        <div className="flex flex-col gap-4">
+          {books.map((s, i) => {
+            const effects = effectsOf(s);
+            const pantry = (s.ingredientInventory || []).filter((x) => x.quantity > 0);
+            return (
+              <div key={i} className="flex flex-col gap-2">
+                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.spellName || t("Gourmet")} · {t(s.className)}</p>
+                {effects.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {effects.map((e, j) => (
+                      <button key={e.key || j} type="button" onClick={() => setOpen({ spell: s, effect: e })} className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-left hover:bg-accent/60">
+                        <ChefHat className="size-4 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.tasteCombination || t("gourmet_delicacy")}</span>
+                        <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="m-0 text-sm italic text-muted-foreground">{t("gourmet_combination_no_defined")}</p>
                 )}
-              </DialogContent>
-              <DialogActions>
-                <Button variant="contained" color="primary" onClick={handleCloseModal}>
-                  OK
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Paper>
-        </>
-      )}
-    </>
+                {pantry.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-semibold text-muted-foreground">{t("gourmet_ingredient_inventory")}</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {pantry.map((x, k) => (
+                        <span key={k} className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2 py-0.5 text-xs">
+                          <b className="tabular-nums">{x.quantity}×</b> {x.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </SectionCard>
+      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+        <DialogContent className="tw sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><ChefHat className="size-5 text-primary" /> {open?.effect?.tasteCombination || t("gourmet_delicacy")}</DialogTitle>
+            <DialogDescription>{open?.spell?.spellName}</DialogDescription>
+          </DialogHeader>
+          <div className="text-sm leading-relaxed">
+            {open && <ReactMarkdown components={{ p: (props) => <p className="my-1" {...props} /> }}>{effectWithChoices(open.effect, t)}</ReactMarkdown>}
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setOpen(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
