@@ -5,7 +5,6 @@ import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { ChevronDown, Crosshair, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
@@ -244,10 +243,10 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         )}
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
-          <LiquidButton size="sm" onClick={cast} disabled={lackMp || lackIp} className={cn(spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}>
+          <Button data-ripple size="sm" onClick={cast} disabled={lackMp || lackIp} className={cn(spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}>
             {spell.isOffensive || gamble ? <Dices className="size-4" /> : <Wand2 className="size-4" />}
             {result ? "Lançar de novo" : spell.isOffensive && !gamble ? "Lançar e rolar" : gamble ? "Lançar e rolar" : "Lançar"}
-          </LiquidButton>
+          </Button>
         </div>
       </div>
       {!spell.isOffensive && !gamble && (aims.self || aims.ally) && (
@@ -536,15 +535,14 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                   const action = can && (
                     <span className="flex shrink-0 items-center gap-1">
                     <ShowToTable compact player={player} name={s.name || "o feitiço"} card={card} />
-                    <LiquidButton
+                    <Button data-ripple
                       size="sm"
                       variant={isCasting ? "secondary" : "outline"}
                       onClick={() => setCasting(isCasting ? null : s._key)}
-                      liquid={s.isOffensive ? "rgb(220 38 38 / 0.18)" : undefined}
                       className={cn("shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
                     >
                       <Wand2 className="size-4" /> Lançar
-                    </LiquidButton>
+                    </Button>
                     </span>
                   );
                   const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;

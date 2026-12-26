@@ -1,9 +1,9 @@
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
+import { Button } from "@/components/ui/button";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowUp,
@@ -1214,9 +1214,9 @@ function InitiativeTile({ d, sizes, player }) {
         </AnimatePresence>
         {res?.critSuccess && <p className="mt-1 text-center text-xs font-semibold text-amber-700 dark:text-amber-400">Crítico!</p>}
         {res?.critFail && <p className="mt-1 text-center text-xs font-semibold text-rose-700 dark:text-rose-400">Falha crítica</p>}
-        <LiquidButton className="mt-3 w-full" onClick={roll}>
+        <Button data-ripple className="mt-3 w-full" onClick={roll}>
           <Dices /> {res ? "Rolar de novo" : "Rolar iniciativa"}
-        </LiquidButton>
+        </Button>
       </PopoverContent>
     </Popover>
   );

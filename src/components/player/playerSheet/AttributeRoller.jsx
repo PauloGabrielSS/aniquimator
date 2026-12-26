@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import RollVerdict from "@/components/shell/RollVerdict";
 import OpportunityButton from "./Opportunity";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -253,9 +252,9 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
           <Button variant="ghost" size="icon-sm" onClick={onClear} aria-label="Limpar seleção">
             <X />
           </Button>
-          <LiquidButton onClick={onRoll} className="gap-1.5" data-shortcut="r" aria-keyshortcuts="R">
+          <Button data-ripple onClick={onRoll} className="gap-1.5" data-shortcut="r" aria-keyshortcuts="R">
             <Dices /> Rolar
-          </LiquidButton>
+          </Button>
         </motion.div>
       )}
     </AnimatePresence>,
@@ -420,9 +419,9 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                     <Button variant="ghost" onClick={onClose}>
                       Fechar
                     </Button>
-                    <LiquidButton onClick={onReroll}>
+                    <Button data-ripple onClick={onReroll}>
                       <RotateCcw /> Rolar de novo
-                    </LiquidButton>
+                    </Button>
                   </div>
                 </motion.div>
               )}

@@ -7,7 +7,6 @@ import RitualInvoke from "./RitualInvoke";
 import { fabulaPoints, spendFabula } from "../../../libs/fabula";
 import OpportunityButton from "./Opportunity";
 import { boostSteps } from "../../../libs/playerDerived";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { BookOpen, Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
@@ -333,9 +332,9 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                   <ClockIcon className="size-4" /> Relógio de {clock}
                 </Button>
               )}
-              <LiquidButton size="sm" onClick={doRoll} disabled={can && lack}>
+              <Button data-ripple size="sm" onClick={doRoll} disabled={can && lack}>
                 <Dices className="size-4" /> Rolar teste (ND {nd})
-              </LiquidButton>
+              </Button>
             </div>
           </div>
           {can && lack && <span className="text-xs font-medium text-red-500">PM insuficientes para este ritual.</span>}

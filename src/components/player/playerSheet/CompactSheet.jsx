@@ -5,7 +5,6 @@ import React, { useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet, Feather, Gem, Heart, HeartCrack, Link2, Minus, NotebookText, Plus, Search, ShieldCheck, ShieldHalf, Shirt, Sparkle, Sparkles, Sword, Swords, Wand2, X, Zap, Boxes, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
@@ -422,9 +421,9 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                               <Undo2 />
                             </Button>
                           )}
-                          <LiquidButton size="sm" onClick={() => attack.doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
+                          <Button data-ripple size="sm" onClick={() => attack.doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
                             <Dices className="size-4" /> Rolar
-                          </LiquidButton>
+                          </Button>
                         </span>
                       )
                     }

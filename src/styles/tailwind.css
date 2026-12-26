@@ -859,54 +859,6 @@ html[data-arcanum-shine] :is(section[data-slot="character-overview"], section[da
 }
 html:is([data-motion="off"], [data-motion="soft"])[data-arcanum-shine] :is(section[data-slot="character-overview"], section[data-slot="compact-head"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) { animation: none; box-shadow: var(--aq-arc-hi); }
 
-/* ---------- Liquid Button (components/ui/liquid-button) ---------- */
-.aq-liquid {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  --liquid: rgb(255 255 255 / 0.24);
-}
-.aq-liquid[data-variant="outline"],
-.aq-liquid[data-variant="ghost"],
-.aq-liquid[data-variant="secondary"] {
-  --liquid: color-mix(in oklab, var(--primary) 22%, transparent);
-}
-.aq-liquid::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -10%;
-  width: 120%;
-  height: 170%;
-  top: 105%;
-  background: var(--liquid);
-  /* superfície ondulada em cima + corpo sólido embaixo */
-  -webkit-mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M0 6 Q10 0 20 6 T40 6 V10 H0Z' fill='%23000'/%3E%3C/svg%3E") 0 0 / 40px 10px repeat-x,
-    linear-gradient(#000, #000) 0 9.5px / 100% 100% no-repeat;
-  mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M0 6 Q10 0 20 6 T40 6 V10 H0Z' fill='%23000'/%3E%3C/svg%3E") 0 0 / 40px 10px repeat-x,
-    linear-gradient(#000, #000) 0 9.5px / 100% 100% no-repeat;
-  transition: top 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  animation: aq-liquid-wave 1.4s linear infinite;
-  pointer-events: none;
-}
-.aq-liquid:hover:not(:disabled)::before,
-.aq-liquid:focus-visible::before {
-  top: -25%;
-}
-.aq-liquid:active:not(:disabled) {
-  transform: scale(0.97);
-}
-@keyframes aq-liquid-wave {
-  to {
-    -webkit-mask-position: 40px 0, 0 9.5px;
-    mask-position: 40px 0, 0 9.5px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .aq-liquid::before { animation: none; transition: none; }
-}
 
 /* Nível pronto para subir: a borda de EXP brilha devagar. */
 @keyframes aq-level-breathe {
@@ -1346,7 +1298,6 @@ html[data-motion="soft"] :is(.aq-sheen, .aq-sigil-live)::after,
 html[data-motion="soft"] .aq-sigil-glow::before { animation: none; }
 html[data-motion="soft"] .aq-crisis-vignette { animation: none; opacity: 0.8; }
 html[data-motion="soft"] .aq-low-hp { box-shadow: 0 0 0 2px color-mix(in oklab, var(--bar-color) 40%, transparent); }
-html[data-motion="soft"] .aq-liquid::before { animation: none; transition: none; }
 html[data-motion="off"] *:not(.animate-spin, [class*="MuiCircularProgress"]),
 html[data-motion="off"] *::before,
 html[data-motion="off"] *::after {
@@ -1764,15 +1715,15 @@ html[data-cards="glass"] .combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2x
 }
 @keyframes aq-pulse { to { box-shadow: 0 0 0 10px color-mix(in oklab, var(--aq-pulse, var(--primary)) 0%, transparent); } }
 
-.aq-hold { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-.aq-hold > [data-hold-fill] {
+.aq-hold-btn { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.aq-hold-btn > [data-hold-fill] {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: rgb(0 0 0 / 0.28);
   clip-path: inset(0 100% 0 0);
   transition: clip-path 0.2s var(--aq-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
-.aq-hold:is([data-variant="outline"], [data-variant="ghost"]) > [data-hold-fill] { background: color-mix(in oklab, var(--destructive) 22%, transparent); }
-.aq-hold[data-holding] > [data-hold-fill] { clip-path: inset(0 0 0 0); transition: clip-path var(--aq-hold-ms, 1200ms) linear; }
+.aq-hold-btn:is([data-variant="outline"], [data-variant="ghost"]) > [data-hold-fill] { background: color-mix(in oklab, var(--destructive) 22%, transparent); }
+.aq-hold-btn[data-holding] > [data-hold-fill] { clip-path: inset(0 0 0 0); transition: clip-path var(--aq-hold-ms, 1200ms) linear; }
 
 .aq-ripple-wave {
   position: absolute; border-radius: 9999px; pointer-events: none; z-index: 0;
@@ -1794,8 +1745,8 @@ html[data-cards="glass"] .combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2x
 @media (hover: hover) and (pointer: fine) { .aq-arrow:hover > svg:last-child { transform: translateX(3px); } }
 
 /* depois do clique */
-.aq-shake { animation: aq-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
-@keyframes aq-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.aq-nope { animation: aq-nope 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes aq-nope { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .aq-bump { animation: aq-bump 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes aq-bump { 50% { transform: scale(1.25); } }
 .aq-done { animation: aq-done 0.24s cubic-bezier(0.23, 1, 0.32, 1); }
@@ -1805,12 +1756,12 @@ html[data-cards="glass"] .combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2x
 
 @media (prefers-reduced-motion: reduce) {
   .aq-shimmer::after, .aq-pulse::after, .aq-spin-border::before { animation: none; }
-  .aq-shake, .aq-bump, .aq-done, .aq-tag-in { animation: none; }
+  .aq-nope, .aq-bump, .aq-done, .aq-tag-in { animation: none; }
 }
 html:is([data-motion="off"], [data-motion="soft"]) .aq-shimmer::after,
 html:is([data-motion="off"], [data-motion="soft"]) .aq-pulse::after,
 html:is([data-motion="off"], [data-motion="soft"]) .aq-spin-border::before { animation: none; }
 html:is([data-motion="off"], [data-motion="soft"]) .aq-pulse::after { box-shadow: 0 0 0 2px color-mix(in oklab, var(--aq-pulse, var(--primary)) 45%, transparent); }
-html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-shake, .aq-bump, .aq-done, .aq-tag-in) { animation: none; }
+html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-nope, .aq-bump, .aq-done, .aq-tag-in) { animation: none; }
 html[data-motion="off"] .aq-arrow > svg:last-child { transition: none; }
 [data-ripple] { position: relative; overflow: hidden; isolation: isolate; }

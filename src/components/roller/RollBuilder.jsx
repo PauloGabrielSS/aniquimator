@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { BookmarkPlus, Dices, EyeOff, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { diceList } from "../../libs/rolls";
 import { derivePlayer } from "../../libs/playerDerived";
@@ -128,7 +127,7 @@ export default function RollBuilder({ characters = [], charId, onChar, onRoll, o
       <Input value={r.label} maxLength={120} onChange={(e) => setR((s) => ({ ...s, label: e.target.value }))} placeholder="Para que é? Ex.: escalar o muro" aria-label="Descrição da rolagem" />
       <Toggle checked={secret} onChange={onSecret} label={<span className="inline-flex items-center gap-1.5"><EyeOff className="size-3.5" /> Rolagem secreta</span>} hint="Só você vê, neste aparelho" />
       <div className="flex gap-2">
-        <LiquidButton type="submit" disabled={!ready} className="h-11 flex-1 text-base"><Dices className="size-5" /> Rolar{ready && r.dice.length <= 3 ? ` ${diceList(r.dice.map((d) => `d${d.size}`), Number(r.modifier) || 0)}` : ""}</LiquidButton>
+        <Button data-ripple type="submit" disabled={!ready} className="h-11 flex-1 text-base"><Dices className="size-5" /> Rolar{ready && r.dice.length <= 3 ? ` ${diceList(r.dice.map((d) => `d${d.size}`), Number(r.modifier) || 0)}` : ""}</Button>
         <Button type="button" variant="outline" className="h-11" disabled={!ready} onClick={() => onSave(build(r))} title="Guardar para usar de novo"><BookmarkPlus /> Guardar</Button>
       </div>
       {prepared.length > 0 && (

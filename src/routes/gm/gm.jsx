@@ -6,7 +6,6 @@ import useGmDocs from "../../hooks/useGmDocs";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/shell/toast";
@@ -107,7 +106,7 @@ function Travel({ gm }) {
               <Pills label="Ameaça do dia" value={threat} onChange={setThreat} options={THREATS.map((x) => [x.key, `${x.name} · d${x.die}`])} />
               <p className="text-xs text-muted-foreground">Ex.: {T.ex}. Se o dia cruza várias áreas, use a maior ameaça.</p>
               <div className="flex flex-wrap gap-2">
-                <LiquidButton onClick={() => gm.update(j.id, { log: [...log, day()] })}><Dices className="size-4" /> Rolar dia {log.length + 1}</LiquidButton>
+                <Button data-ripple onClick={() => gm.update(j.id, { log: [...log, day()] })}><Dices className="size-4" /> Rolar dia {log.length + 1}</Button>
                 {log.length > 0 && <Button variant="outline" onClick={() => gm.update(j.id, { log: [...log.slice(0, -1), day()] })}><RefreshCw /> Refazer o último</Button>}
                 {log.length > 0 && <Button variant="ghost" onClick={() => gm.update(j.id, { log: log.slice(0, -1) })}><Trash2 /> Apagar o último</Button>}
               </div>

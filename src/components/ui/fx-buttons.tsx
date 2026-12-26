@@ -39,7 +39,7 @@ export function HoldButton({ onConfirm, holdMs = 1100, className, children, onCl
       {...props}
       title={title || "Segure para confirmar"}
       data-holding={holding ? "" : undefined}
-      className={cn("aq-hold", className)}
+      className={cn("aq-hold-btn", className)}
       style={{ ...(props.style || {}), ["--aq-hold-ms" as string]: `${holdMs}ms` }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;

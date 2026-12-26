@@ -12,7 +12,6 @@ import PageHeader from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
 import { Button as UIButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { CardContext, CardMenu } from "@/components/shell/CardMenu";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
@@ -231,9 +230,9 @@ const CombatSimEncounters = ({ user }) => {
             <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} encontros atingido` : "Novo confronto"}</p>
             <p className="m-0 text-xs text-muted-foreground">{full ? "Exclua um encontro antigo para criar outro." : "Dê um nome, escolha a mesa e monte os lados no painel do combate."}</p>
           </div>
-          <LiquidButton type="button" disabled={full} onClick={() => setCreating(true)}>
+          <UIButton type="button" disabled={full} onClick={() => setCreating(true)}>
             <Plus /> Criar encontro
-          </LiquidButton>
+          </UIButton>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" title={`${encounters.length}/${MAX_ENCOUNTERS}`}>
             <div
               className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[var(--aq-ease-out)]", full ? "bg-rose-500" : encounters.length > MAX_ENCOUNTERS * 0.8 ? "bg-amber-500" : "bg-primary")}

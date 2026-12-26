@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Car, Dices, LogIn, LogOut, TriangleAlert, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
@@ -87,7 +86,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
                   {can && (on ? (
                     <Button size="sm" variant="secondary" onClick={() => drive(null)}><LogOut /> Sair</Button>
                   ) : (
-                    <LiquidButton size="sm" onClick={() => drive(x)}><LogIn className="size-4" /> Entrar</LiquidButton>
+                    <Button data-ripple size="sm" onClick={() => drive(x)}><LogIn className="size-4" /> Entrar</Button>
                   ))}
                 </Dashboard>
                 {on && (

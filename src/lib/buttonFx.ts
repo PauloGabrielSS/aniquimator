@@ -97,7 +97,7 @@ function replay(el: Element | null, cls: string) {
   setTimeout(() => el.classList.remove(cls), 500);
 }
 /** Tremida de "não dá": sem pontos, sem PM, não é a vez. */
-export const shake = (el: Element | null) => replay(el, "aq-shake");
+export const shake = (el: Element | null) => replay(el, "aq-nope");
 /** Pulinho no destino (mochila, contador). */
 export const bump = (el: Element | null) => replay(el, "aq-bump");
 

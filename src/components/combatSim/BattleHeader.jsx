@@ -6,7 +6,6 @@ import { ClockPie } from "./CombatSimClocks";
 import { CombatIcon } from "./CombatLookDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 
 const ago = (date) => {
@@ -157,9 +156,9 @@ export default function BattleHeader({
 
       {actions}
       {!isDifferentUser && !isAutoSaveEnabled && (
-        <LiquidButton onClick={handleSaveState} variant={isDirty ? "default" : "outline"} size={isMobile ? "sm" : "default"}>
+        <Button data-ripple onClick={handleSaveState} variant={isDirty ? "default" : "outline"} size={isMobile ? "sm" : "default"}>
           {isDirty ? <Save /> : <Check />} {isDirty ? "Salvar" : "Salvo"}
-        </LiquidButton>
+        </Button>
       )}
     </div>
   );

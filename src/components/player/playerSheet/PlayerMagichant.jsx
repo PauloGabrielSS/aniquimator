@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Music2, TriangleAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
@@ -147,9 +146,9 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
                 {warn && <p className="m-0 flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="mt-px size-3.5 shrink-0" /> {warn}</p>}
                 {can && volKey !== "high" && <AllyPicker allies={allies} selected={ids} onChange={setIds} max={volKey === "low" ? 1 : undefined} self={{ img: player.info?.imgurl }} label="Aplicar em" />}
                 {can && (
-                  <LiquidButton className="w-full" disabled={lack} onClick={sing}>
+                  <Button data-ripple className="w-full" disabled={lack} onClick={sing}>
                     <Music2 className="size-4" /> {lack ? `Faltam ${cost - mp} PM` : `Cantar verso · ${cost} PM`}
-                  </LiquidButton>
+                  </Button>
                 )}
                 <p className="m-0 text-center text-[0.6875rem] text-muted-foreground">Um verso por turno, mesmo com várias ações.</p>
               </section>

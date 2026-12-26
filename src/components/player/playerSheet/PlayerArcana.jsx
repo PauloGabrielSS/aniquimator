@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Check, Droplet, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
@@ -276,15 +275,15 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                   className={cn(merged && "opacity-60")}
                   action={
                     can && (
-                      <LiquidButton
+                      <Button
                         size="sm"
                         disabled={!!merged || lacks(a, a.spellType === REWORK && quickLvl > 0)}
                         title={merged ? "Dispense o Arcano atual antes" : undefined}
                         onClick={() => ask(a)}
-                        className="mr-1"
+                        className={cn("mr-1", !merged && "aq-spin-border")}
                       >
                         <Droplet className="size-3.5" /> Invocar
-                      </LiquidButton>
+                      </Button>
                     )
                   }
                 />

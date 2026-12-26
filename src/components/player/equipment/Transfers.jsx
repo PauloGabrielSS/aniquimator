@@ -3,7 +3,6 @@ import { Check, Coins, Gift, Hourglass, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import AllyPicker from "../playerSheet/AllyPicker";
@@ -106,9 +105,9 @@ export function OffersPanel({ player, setPlayer, isEditMode }) {
           <Button size="sm" variant="ghost" disabled={busy === o.id} onClick={() => act(o, "decline")}>
             <X /> Recusar
           </Button>
-          <LiquidButton size="sm" disabled={busy === o.id} onClick={() => act(o, "accept")}>
+          <Button data-ripple size="sm" disabled={busy === o.id} onClick={() => act(o, "accept")}>
             <Check /> Aceitar
-          </LiquidButton>
+          </Button>
         </div>
       ))}
       {outgoing.map((o) => (
@@ -191,9 +190,9 @@ export function GiveItemDialog({ open, onOpenChange, entry, player, setPlayer, a
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <LiquidButton disabled={!ally || busy} onClick={give}>
+          <Button data-ripple disabled={!ally || busy} onClick={give}>
             <Send /> Oferecer
-          </LiquidButton>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -256,9 +255,9 @@ export function GiveZenitDialog({ open, onOpenChange, player, setPlayer, allies 
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <LiquidButton disabled={!ok || busy} onClick={give}>
+          <Button data-ripple disabled={!ok || busy} onClick={give}>
             <Send /> Enviar {amount > 0 ? `${amount} z` : ""}
-          </LiquidButton>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

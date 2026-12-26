@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RollVerdict from "@/components/shell/RollVerdict";
 import OpportunityButton from "./Opportunity";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll, bondsTotal, bondsText } from "./AttributeRoller";
 import { bondsOf } from "../../battle/CheckForm";
@@ -433,9 +432,9 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
                               <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
                             </Tooltip>
                           )}
-                          <LiquidButton onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
+                          <Button data-ripple onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
                             <Dices /> Rolar
-                          </LiquidButton>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -656,9 +655,9 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                     <Button variant="ghost" onClick={onClose}>
                       Fechar
                     </Button>
-                    <LiquidButton onClick={onReroll}>
+                    <Button data-ripple onClick={onReroll}>
                       <RotateCcw /> Rolar de novo
-                    </LiquidButton>
+                    </Button>
                   </div>
                 </motion.div>
               )}

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Dices, Plus, Tent, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { CAMP_ACTIVITIES, CAMP_TARGET, campLimit, campRoll, isBigBrother } from "../../../libs/campActivities";
@@ -103,7 +102,7 @@ export default function PlayerCamp({ player, setPlayer, isEditMode }) {
                 <p>{a.text} {a.note}</p>
                 {a.ask && can && <Input className="mt-1.5 h-8 max-w-xs" value={asked[a.key] || ""} maxLength={60} placeholder={a.ask} onChange={(e) => setAsked((s) => ({ ...s, [a.key]: e.target.value }))} />}
               </div>
-              {can && <LiquidButton size="sm" aria-label={`Fazer ${a.name}`} onClick={() => run(a)}>{a.rolls && <Dices className="size-3.5" />} Fazer</LiquidButton>}
+              {can && <Button data-ripple size="sm" aria-label={`Fazer ${a.name}`} onClick={() => run(a)}>{a.rolls && <Dices className="size-3.5" />} Fazer</Button>}
             </div>
           ))}
           <p className="text-xs text-muted-foreground">Toque em “Descansar” antes: ele encerra os benefícios do acampamento anterior.</p>

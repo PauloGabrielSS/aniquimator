@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, Compass, Crown, Infinity as InfinityIcon, LayoutGrid, Layers, List, RotateCcw, Search, Send, Swords, Undo2, Zap } from "lucide-react";
 import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -76,9 +75,9 @@ function SendToAllies({ skill, name, desc, allies, player, setPlayer, canSelf })
             </option>
           ))}
         </select>
-        <LiquidButton size="sm" className="ml-auto" disabled={!ids.length || busy} onClick={send}>
+        <Button data-ripple size="sm" className="ml-auto" disabled={!ids.length || busy} onClick={send}>
           <Send className="size-3.5" /> Aplicar{ids.length > 1 ? ` (${ids.length})` : ""}
-        </LiquidButton>
+        </Button>
       </div>
     </div>
   );

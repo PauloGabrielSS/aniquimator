@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { LogOut, Pencil, Plus, Sparkles, Trash2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -168,7 +167,7 @@ export default function PlayerMagicForms({ player, setPlayer, isEditMode }) {
                   {can && (on ? (
                     <Button size="sm" onClick={() => setPlayer(leaveForm)}><LogOut /> Encerrar</Button>
                   ) : (
-                    <LiquidButton size="sm" disabled={useMp && mp < cost} onClick={() => transform(f)}><Sparkles className="size-3.5" /> Transformar</LiquidButton>
+                    <Button data-ripple size="sm" disabled={useMp && mp < cost} onClick={() => transform(f)}><Sparkles className="size-3.5" /> Transformar</Button>
                   ))}
                   {can && !on && (
                     <>

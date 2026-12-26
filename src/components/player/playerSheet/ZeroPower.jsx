@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Dices, Flame, Minus, Plus, RotateCcw, Trash2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { derivePlayer } from "../../../libs/playerDerived";
@@ -117,7 +116,7 @@ export default function PlayerZeroPower({ player, setPlayer, isEditMode }) {
         {z.dormant ? (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <p className="min-w-56 flex-1">Este poder ainda não despertou. Desperte-o ao chegar a 0 PV em conflito ou num momento decisivo da história: você volta com PV de crise e o relógio cheio.</p>
-            {can && <LiquidButton onClick={awaken}><Zap className="size-4" /> Despertar</LiquidButton>}
+            {can && <Button className="aq-spin-border" onClick={awaken}><Zap className="size-4" /> Despertar</Button>}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -137,9 +136,9 @@ export default function PlayerZeroPower({ player, setPlayer, isEditMode }) {
             <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
               <p className="min-w-56 flex-1 text-sm">{E.text(z, player.lvl)}</p>
               {can && (E.roll ? (
-                <span className="flex gap-1.5">{["par", "ímpar"].map((x) => <LiquidButton key={x} size="sm" disabled={!full} onClick={() => fire(x)}>Apostar {x}</LiquidButton>)}</span>
+                <span className="flex gap-1.5">{["par", "ímpar"].map((x) => <Button data-ripple key={x} size="sm" disabled={!full} onClick={() => fire(x)}>Apostar {x}</Button>)}</span>
               ) : (
-                <LiquidButton disabled={!full} onClick={() => fire()}><Zap className="size-4" /> Ativar</LiquidButton>
+                <Button className={full ? "aq-spin-border" : undefined} disabled={!full} onClick={() => fire()}><Zap className="size-4" /> Ativar</Button>
               ))}
             </div>
             {last && (

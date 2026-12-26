@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Dices, Minus, Orbit, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
 import { currentDice } from "../../../libs/playerEquipment";
@@ -99,7 +98,7 @@ export default function PlayerConstellations({ player, setPlayer, isEditMode }) 
                     <span>Consumir 1 carga {CHARGES[s.eats].name.toLowerCase()}: {s.extra}</span>
                   </label>
                 </div>
-                {can && <LiquidButton size="sm" aria-label={`Usar ${s.name}`} disabled={useMp && mp < s.mp} onClick={() => cast(s)}>Usar</LiquidButton>}
+                {can && <Button data-ripple size="sm" aria-label={`Usar ${s.name}`} disabled={useMp && mp < s.mp} onClick={() => cast(s)}>Usar</Button>}
               </div>
             );
           })}

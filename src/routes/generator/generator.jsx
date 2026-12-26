@@ -3,7 +3,6 @@ import { Copy, Dices, FlaskConical, Hammer, Lock, LockOpen, Sparkles, Swords, Wa
 import Layout from "../../components/Layout";
 import PageHeader from "@/components/shell/PageHeader";
 import { Button } from "@/components/ui/button";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../../components/player/informations/EditPlayerBasics";
@@ -203,7 +202,7 @@ function Qualities({ onUse }) {
             {part("then", "Efeito")}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <LiquidButton onClick={() => roll()} disabled={lock.when && lock.then}><Dices className="size-4" /> Sortear</LiquidButton>
+            <Button data-ripple onClick={() => roll()} disabled={lock.when && lock.then}><Dices className="size-4" /> Sortear</Button>
             <Button variant="outline" onClick={() => copy(ideaText(idea))}><Copy /> Copiar</Button>
             <span className="flex flex-wrap gap-2 sm:ml-auto">
               {[["weapon", "Criar arma"], ["armor", "Criar armadura"], ["accessory", "Criar acessório"]].map(([k, n]) => (

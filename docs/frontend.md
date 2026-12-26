@@ -194,10 +194,10 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 | Tipo | Como usar | Onde está |
 |---|---|---|
-| Ação principal | `LiquidButton` | Criar encontro |
+| Ação principal | `Button` comum (sem efeito de hover; o Liquid saiu) | Criar encontro |
 | Recurso raro | classe `aq-shimmer` (brilho passando) | Ponto de Fabula do jogador, "Gastar 1 ponto" no pedido, Entregar tesouro |
 | Algo ao vivo esperando | classe `aq-pulse` (anel que pulsa; cor em `--aq-pulse`) | Entrar no combate (aviso e aba da mesa) |
-| Destrutivo | `HoldButton` (segurar para confirmar, `holdMs`; mouse, dedo, Enter ou Espaço; soltar antes treme) no lugar da confirmação | Encerrar o combate para a mesa, Limpar histórico |
+| Destrutivo | `HoldButton` (segurar para confirmar, classe `aq-hold-btn`, `holdMs`; mouse, dedo, Enter ou Espaço; soltar antes treme) no lugar da confirmação | Encerrar o combate para a mesa, Limpar histórico |
 | Ação rápida | atributo `data-ripple` (onda do toque; `installRipple()` em `index.jsx`) | Avançar, Aplicar dano/cura, Atacar, Encerrar turno, Aceitar golpe |
 | Momento dramático | classe `aq-spin-border` (borda girando) | Revelar todos os escondidos, próxima fase de um NPC caído |
 | Navegação | classe `aq-arrow` com `<ArrowRight />` no fim | Ir para as mesas, Ver os combates da mesa |

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { LiquidButton } from "@/components/ui/liquid-button";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { Droplet, Droplets, Flame, Mountain, Sparkles, Users, Wind, Zap, Skull, HeartPulse, Info } from "lucide-react";
@@ -259,9 +258,9 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
                     </div>
                   </div>
                   {editable && usable && (
-                    <LiquidButton size="sm" onClick={() => cast(inv)} disabled={lack} className="ml-auto shrink-0" title={lack ? "PM insuficientes" : `Invocar (${cost} PM)`}>
+                    <Button data-ripple size="sm" onClick={() => cast(inv)} disabled={lack} className="ml-auto shrink-0" title={lack ? "PM insuficientes" : `Invocar (${cost} PM)`}>
                       <Sparkles className="size-3.5" /> Invocar · {cost} PM
-                    </LiquidButton>
+                    </Button>
                   )}
                 </div>
                 <div className="text-sm text-foreground/85">
