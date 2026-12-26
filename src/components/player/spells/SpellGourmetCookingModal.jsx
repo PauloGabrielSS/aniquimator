@@ -1,38 +1,13 @@
 import { useState, useEffect, useRef } from "react";
-import { appConfirm } from "@/components/shell/appDialog";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  TextField,
-  IconButton,
-  Box,
-  Chip,
-  FormControl,
-  FormControlLabel,
-  InputLabel,
-  Select,
-  MenuItem,
-  Checkbox,
-  Tabs,
-  Tab,
-  Card,
-  CardContent,
-} from "@mui/material";
-import { Close, Casino, Delete, Add, Remove, Kitchen, ContentCopy, Edit, ExpandLess } from "@mui/icons-material";
-import { useTranslate } from "../../../translation/translate";
+import { BookOpen, ChefHat, Copy, Dices, Minus, Pencil, Plus, ShoppingBasket, Store, Trash2, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { appConfirm } from "@/components/shell/appDialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { useTranslate } from "../../../translation/translate";
 import { currentText } from "../../../libs/savedTexts";
 import {
   getDelicacyEffects,
@@ -40,369 +15,153 @@ import {
   getTasteCombinations,
   rollDelicacyEffect,
   rollIngredientTaste, effectWithChoices, getEffectChoices } from "../../../libs/gourmetCookingData";
+import { Field, NativeSelect, Stepper } from "../../npc/forms/NpcBasicsForm";
+import { Toggle } from "../equipment/GearEditor";
 
-// ReactMarkdown component configuration for consistent styling
 const MarkdownComponents = {
-  p: (props) => <span style={{ margin: 0, padding: 0 }} {...props} />,
-  strong: (props) => <strong {...props} />,
-  em: (props) => <em {...props} />
+  p: (props) => <span {...props} />,
 };
 
-// Cooking Tab Component
-function CookingTab({ inventory, onCook, effects, renderEffectWithChoices, allYouCanEat, usedAllYouCanEat, onUsedAllYouCanEatChange, t, onRollForCombination, selectedIngredients, setSelectedIngredients, onClearSelections }) {
-  const [selectedTastesPreview, setSelectedTastesPreview] = useState([]);
-
-  useEffect(() => {
-    // Update taste preview when selected ingredients change
-    const tastes = [];
-    selectedIngredients
-      .filter(selected => selected.amount > 0)
-      .forEach(selected => {
-        const ingredient = inventory.find(i => i.id === selected.id);
-        if (ingredient?.taste && ingredient.taste.trim() && ingredient.taste !== "choice") {
-          // Add the taste multiple times based on the amount selected
-          // Capitalize for display but store as lowercase
-          const displayTaste = ingredient.taste.charAt(0).toUpperCase() + ingredient.taste.slice(1).toLowerCase();
-          for (let i = 0; i < selected.amount; i++) {
-            tastes.push(displayTaste);
-          }
-        }
+/** Combinações de dois sabores (sem repetir) que existem na tabela, a partir de uma lista de sabores. */
+function tastePairs(tastes, t) {
+  const combos = getTasteCombinations(t);
+  const out = [];
+  for (let i = 0; i < tastes.length; i++) {
+    for (let j = i + 1; j < tastes.length; j++) {
+      const a = tastes[i].trim().toLowerCase();
+      const b = tastes[j].trim().toLowerCase();
+      const combo = combos.find((c) => {
+        const parts = c.combination.split(" + ").map((x) => x.trim().toLowerCase());
+        return parts.length === 2 && ((parts[0] === a && parts[1] === b) || (parts[0] === b && parts[1] === a));
       });
-    setSelectedTastesPreview(tastes);
-  }, [selectedIngredients, inventory]);
-
-  const updateSelectedIngredient = (id, amount) => {
-    const existing = selectedIngredients.find(s => s.id === id);
-    if (existing) {
-      setSelectedIngredients(selectedIngredients.map(s =>
-        s.id === id ? { ...s, amount } : s
-      ));
-    } else {
-      setSelectedIngredients([...selectedIngredients, { id, amount }]);
+      if (combo && !out.includes(combo)) out.push(combo);
     }
+  }
+  return out;
+}
+
+function tasteLabel(taste, t) {
+  if (!taste?.trim()) return t("gourmet_taste_no_assigned");
+  if (taste === "choice") return t("gourmet_taste_your_choice");
+  const map = { bitter: t("gourmet_taste_bitter"), salty: t("gourmet_taste_salty"), sour: t("gourmet_taste_sour"), sweet: t("gourmet_taste_sweet"), umami: t("gourmet_taste_umami") };
+  return map[taste.toLowerCase()] || taste.charAt(0).toUpperCase() + taste.slice(1).toLowerCase();
+}
+
+function Section({ title, action, children, className }) {
+  return (
+    <section className={cn("rounded-xl border bg-card p-3", className)}>
+      {(title || action) && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          {title && <h3 className="text-sm font-semibold">{title}</h3>}
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function CookingTab({ inventory, onCook, effects, renderEffectWithChoices, allYouCanEat, usedAllYouCanEat, onUsedAllYouCanEatChange, t, onRollForCombination, selectedIngredients, setSelectedIngredients, onClearSelections }) {
+  const amountOf = (id) => selectedIngredients.find((s) => s.id === id)?.amount || 0;
+  const setAmount = (id, amount) => {
+    setSelectedIngredients(
+      selectedIngredients.some((s) => s.id === id)
+        ? selectedIngredients.map((s) => (s.id === id ? { ...s, amount } : s))
+        : [...selectedIngredients, { id, amount }]
+    );
   };
+  const tastes = selectedIngredients
+    .filter((s) => s.amount > 0)
+    .flatMap((s) => {
+      const ing = inventory.find((i) => i.id === s.id);
+      return ing?.taste?.trim() && ing.taste !== "choice" ? Array(s.amount).fill(ing.taste.toLowerCase()) : [];
+    });
+  const maxIngredients = allYouCanEat && !usedAllYouCanEat ? 4 : 3;
+  const totalSelected = selectedIngredients.filter((s) => s.amount > 0).length;
+  const combos = tastes.length >= 2 ? tastePairs(tastes, t).map((combination) => ({ combination, effect: effects.find((e) => e.tasteCombination === combination.combination) })) : [];
+  const available = inventory.filter((i) => i.quantity > 0);
 
-  const handleCook = () => {
-    const totalIngredients = selectedIngredients.filter(s => s.amount > 0).length;
-    
-    // Check if using All You Can Eat (4 ingredients)
-    if (totalIngredients === 4 && allYouCanEat && !usedAllYouCanEat) {
-      onUsedAllYouCanEatChange(true);
-    }
-    
+  const cook = () => {
+    if (totalSelected === 4 && allYouCanEat && !usedAllYouCanEat) onUsedAllYouCanEatChange(true);
     onCook(selectedIngredients);
   };
 
-  const availableIngredients = inventory.filter(ingredient => 
-    ingredient.quantity > 0
-  );
-
-  // Determine max ingredients allowed
-  const maxIngredients = allYouCanEat && !usedAllYouCanEat ? 4 : 3;
-  const totalSelectedIngredients = selectedIngredients.filter(s => s.amount > 0).length;
-
-  // Find all possible 2-ingredient combinations from selected tastes
-  const possibleCombinations = [];
-  const addedCombinations = new Set(); // Track to avoid duplicates
-
-  if (selectedTastesPreview.length >= 2) {
-    // Generate all pairs of tastes
-    for (let i = 0; i < selectedTastesPreview.length; i++) {
-      for (let j = i + 1; j < selectedTastesPreview.length; j++) {
-        const taste1 = selectedTastesPreview[i];
-        const taste2 = selectedTastesPreview[j];
-        
-        // Find matching combination in taste combinations list
-        const foundCombo = getTasteCombinations(t).find(combo => {
-          const combinationTastes = combo.combination.split(' + ').map(t => t.trim().toLowerCase());
-          const cleanTaste1 = taste1.trim().toLowerCase();
-          const cleanTaste2 = taste2.trim().toLowerCase();
-          
-          // For exact matching, check if the combination contains exactly these two tastes
-          return (
-            combinationTastes.length === 2 &&
-            (
-              (combinationTastes[0] === cleanTaste1 && combinationTastes[1] === cleanTaste2) ||
-              (combinationTastes[0] === cleanTaste2 && combinationTastes[1] === cleanTaste1)
-            )
-          );
-        });
-        
-        if (foundCombo && !addedCombinations.has(foundCombo.combination)) {
-          addedCombinations.add(foundCombo.combination);
-          // Find corresponding cookbook effect
-          const correspondingEffect = effects.find(effect => effect.tasteCombination === foundCombo.combination);
-          possibleCombinations.push({
-            combination: foundCombo,
-            effect: correspondingEffect
-          });
-        }
-      }
-    }
+  if (!available.length) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">{t("gourmet_no_ingredients_available")}</p>;
   }
-
   return (
-    <Box sx={{ p: 2 }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 2 }}>
-        <Typography variant="h5" fontWeight="bold">
-          {t("gourmet_cooking")}
-        </Typography>
-        {allYouCanEat && (
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={usedAllYouCanEat}
-                onChange={(e) => onUsedAllYouCanEatChange(e.target.checked)}
-                size="small"
-              />
-            }
-            label={t("gourmet_all_you_can_eat_used")}
-            sx={{ fontSize: "0.875rem" }}
-          />
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {allYouCanEat && <Toggle checked={usedAllYouCanEat} onChange={onUsedAllYouCanEatChange} label={t("gourmet_all_you_can_eat_used")} />}
+        <Section title={t("gourmet_ingredient_select_to_cook")} action={<span className="text-xs text-muted-foreground tabular-nums">{totalSelected}/{maxIngredients}</span>}>
+          <ul className="divide-y">
+            {available.map((ing) => {
+              const amount = amountOf(ing.id);
+              const noTaste = !ing.taste?.trim() || ing.taste === "choice";
+              return (
+                <li key={ing.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium" title={ing.name}>{ing.name}</span>
+                    <span className={cn("text-xs", noTaste ? "text-amber-600" : "text-muted-foreground")}>
+                      {tasteLabel(ing.taste, t)} · {ing.quantity} {t("gourmet_available").toLowerCase()}
+                    </span>
+                  </span>
+                  <div className="flex shrink-0 items-center rounded-lg border">
+                    <Button size="icon" variant="ghost" className="size-8" aria-label={`Usar menos ${ing.name}`} disabled={amount <= 0 || noTaste} onClick={() => setAmount(ing.id, Math.max(0, amount - 1))}><Minus /></Button>
+                    <span className="w-6 text-center text-sm font-semibold tabular-nums">{amount}</span>
+                    <Button size="icon" variant="ghost" className="size-8" aria-label={`Usar mais ${ing.name}`} disabled={amount >= ing.quantity || (amount === 0 && totalSelected >= maxIngredients) || noTaste} onClick={() => setAmount(ing.id, Math.min(ing.quantity, amount + 1))}><Plus /></Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={cook} disabled={totalSelected < 2 || totalSelected > maxIngredients}><ChefHat /> {t("gourmet_cook_selected_ingredients")}</Button>
+          {totalSelected > 0 && <Button variant="outline" onClick={onClearSelections}><X /> {t("Clear")}</Button>}
+        </div>
+        {totalSelected > 0 && totalSelected < 2 && <p className="text-xs text-muted-foreground">Escolha pelo menos dois ingredientes.</p>}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-3">
+        <Section title={t("gourmet_cooking_preview")}>
+          {!tastes.length ? (
+            <p className="text-sm text-muted-foreground">{t("gourmet_combination_select_combo_hint")}</p>
+          ) : (
+            <div className="flex flex-col gap-2 text-sm">
+              <p><span className="text-muted-foreground">{t("gourmet_selected_tastes")}:</span> {tastes.map((x) => tasteLabel(x, t)).join(" + ")}</p>
+              {combos.length === 0 && tastes.length >= 2 && <p className="text-amber-600">{t("gourmet_combination_no_valid_combo")}</p>}
+              {combos.length === 0 && tastes.length < 2 && <p className="text-muted-foreground">{t("gourmet_combination_select_combo_hint")}</p>}
+              {combos.map(({ combination, effect }) => (
+                <div key={combination.key} className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2">
+                  <p className="font-semibold text-emerald-700 dark:text-emerald-400">{combination.combination}</p>
+                  {effect && effect.effect.trim() && <div className="mt-1">{renderEffectWithChoices(effect)}</div>}
+                  {effect && !effect.effect.trim() && <p className="mt-1 italic text-muted-foreground">{t("gourmet_combination_no_defined")}</p>}
+                  {!effect && (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="italic text-muted-foreground">{t("gourmet_combination_not_in_cookbook")}</span>
+                      <Button size="sm" variant="outline" onClick={() => onRollForCombination?.(combination.combination)}><Dices /> {t("gourmet_roll_d12")}</Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
+        {effects.length > 0 && (
+          <Section title={t("gourmet_cookbook_effects")}>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {effects.map((effect) => (
+                <li key={effect.tasteCombination} className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+                  <span className="font-semibold text-primary">{effect.tasteCombination}</span>
+                  <span className="block text-muted-foreground">{effect.effect.trim() ? renderEffectWithChoices(effect) : t("gourmet_combination_no_defined")}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
         )}
-      </Box>
-
-      {availableIngredients.length === 0 && (
-        <Typography variant="body1" color="text.secondary" sx={{ textAlign: "center", mt: 4 }}>
-          {t("gourmet_no_ingredients_available")}
-        </Typography>
-      )}
-
-      {availableIngredients.length > 0 && (
-        <>
-          {/* Ingredient Selection */}
-          <Typography variant="h6" gutterBottom>
-            {t("gourmet_ingredient_select_to_cook")}
-          </Typography>
-          
-          <TableContainer component={Paper} sx={{ mb: 3 }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t("gourmet_ingredient")}</TableCell>
-                  <TableCell>{t("gourmet_taste")}</TableCell>
-                  <TableCell align="center">{t("gourmet_available")}</TableCell>
-                  <TableCell align="center">{t("gourmet_use")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {availableIngredients.map((ingredient) => {
-                  const selected = selectedIngredients.find(s => s.id === ingredient.id);
-                  const amount = selected?.amount || 0;
-                  
-                  return (
-                    <TableRow key={ingredient.id} hover>
-                      <TableCell>
-                        <Typography variant="body2" fontWeight="medium">
-                          {ingredient.name}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" color={
-                          !ingredient.taste.trim() ? "warning.main" : 
-                          ingredient.taste === "choice" ? "info.main" : 
-                          "text.secondary"
-                        }>
-                          {(() => {
-                            if (!ingredient.taste.trim()) {
-                              return t("gourmet_taste_no_assigned");
-                            }
-                            if (ingredient.taste === "choice") {
-                              return t("gourmet_taste_your_choice");
-                            }
-                            
-                            // Map stored taste values to localized display names
-                            const tasteMap = {
-                              "bitter": t("gourmet_taste_bitter"),
-                              "salty": t("gourmet_taste_salty"), 
-                              "sour": t("gourmet_taste_sour"),
-                              "sweet": t("gourmet_taste_sweet"),
-                              "umami": t("gourmet_taste_umami")
-                            };
-                            
-                            // Fallback to capitalize first letter if not found in map
-                            return tasteMap[ingredient.taste.toLowerCase()] || 
-                                  ingredient.taste.charAt(0).toUpperCase() + ingredient.taste.slice(1).toLowerCase();
-                          })()}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        <Typography variant="body2">
-                          {ingredient.quantity}
-                        </Typography>
-                      </TableCell>
-                      <TableCell align="center">
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, justifyContent: "center" }}>
-                        <IconButton 
-                          size="small" 
-                          onClick={() => updateSelectedIngredient(ingredient.id, Math.max(0, amount - 1))}
-                          disabled={amount <= 0 || ingredient.taste === "choice" || !ingredient.taste}
-                        >
-                          <Remove />
-                        </IconButton>
-                        <Typography variant="body2" sx={{ minWidth: "24px", textAlign: "center", fontWeight: "bold" }}>
-                          {amount}
-                        </Typography>
-                        <IconButton 
-                          size="small" 
-                          onClick={() => updateSelectedIngredient(ingredient.id, Math.min(ingredient.quantity, amount + 1))}
-                          disabled={
-                            amount >= ingredient.quantity || 
-                            (amount === 0 && totalSelectedIngredients >= maxIngredients) || 
-                            ingredient.taste === "choice" || 
-                            !ingredient.taste
-                          }
-                        >
-                          <Add />
-                        </IconButton>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-
-          {/* Cooking Preview */}
-          {selectedTastesPreview.length > 0 && (
-            <Card sx={{ mb: 3, bgcolor: 'background.default' }}>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  {t("gourmet_cooking_preview")}
-                </Typography>
-                <Typography variant="body1" gutterBottom>
-                  {t("gourmet_selected_tastes")}: {selectedTastesPreview.length > 0 ? selectedTastesPreview.join(" + ") : t("gourmet_no_selected_tastes")}
-                </Typography>
-                
-                {/* Warning for ingredients without valid tastes */}
-                {(() => {
-                  const ingredientsWithoutValidTaste = selectedIngredients
-                    .filter(selected => selected.amount > 0)
-                    .map(selected => inventory.find(i => i.id === selected.id))
-                    .filter(ingredient => !ingredient?.taste?.trim() || ingredient.taste === t("gourmet_taste_your_choice"));
-                  
-                  return ingredientsWithoutValidTaste.length > 0 && (
-                    <Typography variant="body2" color="warning.main" gutterBottom sx={{ fontStyle: "italic" }}>
-                      {t("Warning")}: {ingredientsWithoutValidTaste.map(i => i.name).join(", ")} {ingredientsWithoutValidTaste.length === 1 ? t("has") : t("have")} {t("no specific taste assigned and won't contribute to combinations")}.
-                    </Typography>
-                  );
-                })()}
-                
-                {possibleCombinations.length > 0 ? (
-                  <Box>
-                    <Typography variant="body1" color="success.main" gutterBottom>
-                      {possibleCombinations.length === 1 
-                        ? t("gourmet_will_create_single").replace("{{combination}}", possibleCombinations[0].combination.combination)
-                        : t("gourmet_will_create_multiple").replace("{{count}}", possibleCombinations.length)
-                      }
-                    </Typography>
-                    
-                    {possibleCombinations.map((combo, index) => (
-                      <Box key={index} sx={{ mt: index > 0 ? 2 : 1 }}>
-                        {possibleCombinations.length > 1 && (
-                          <Typography variant="body2" fontWeight="bold" color="success.main">
-                            {combo.combination.combination}
-                          </Typography>
-                        )}
-                        
-                        {combo.effect && combo.effect.effect.trim() && (
-                          <Box sx={{ mt: 1, p: 1, backgroundColor: "action.hover", borderRadius: 1 }}>
-                            <Typography variant="body2" fontWeight="bold" gutterBottom>
-                              {t("gourmet_combination_effect_label")}:
-                            </Typography>
-                            <Typography variant="body2">
-                              {renderEffectWithChoices(combo.effect)}
-                            </Typography>
-                          </Box>
-                        )}
-                        
-                        {combo.effect && !combo.effect.effect.trim() && (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontStyle: "italic" }}>
-                            {t("gourmet_combination_no_defined")}
-                          </Typography>
-                        )}
-                        
-                        {!combo.effect && (
-                          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1 }}>
-                            <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic" }}>
-                              {t("gourmet_combination_not_in_cookbook")}
-                            </Typography>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              startIcon={<Casino />}
-                              onClick={() => onRollForCombination && onRollForCombination(combo.combination.combination)}
-                            >
-                              {t("gourmet_roll_d12")}
-                            </Button>
-                          </Box>
-                        )}
-                      </Box>
-                    ))}
-                  </Box>
-                ) : selectedTastesPreview.length >= 2 ? (
-                  <Typography variant="body1" color="warning.main">
-                    {t("gourmet_combination_no_valid_combo")}
-                  </Typography>
-                ) : (
-                  <Typography variant="body1" color="text.secondary">
-                    {t("gourmet_combination_select_combo_hint")}
-                  </Typography>
-                )}
-              </CardContent>
-            </Card>
-          )}
-          
-          {/* Display Current Cookbook Effects */}
-          {effects.length > 0 && (
-            <Card sx={{ mb: 3, bgcolor: 'background.paper' }}>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  {t("gourmet_cookbook_effects")}
-                </Typography>
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  {effects.map((effect, index) => (
-                    <Box key={index} sx={{ p: 1, backgroundColor: "action.hover", borderRadius: 1 }}>
-                      <Typography variant="body2" fontWeight="bold" color="primary">
-                        {effect.tasteCombination}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {effect.effect.trim() ? renderEffectWithChoices(effect) : t("gourmet_combination_no_defined")}
-                      </Typography>
-                    </Box>
-                  ))}
-                </Box>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Cook Button */}
-          <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
-            <Button
-              variant="contained"
-              size="large"
-              onClick={handleCook}
-              startIcon={<Kitchen />}
-              disabled={totalSelectedIngredients < 2 || totalSelectedIngredients > maxIngredients}
-            >
-              {t("gourmet_cook_selected_ingredients")}
-            </Button>
-            {totalSelectedIngredients > 0 && (
-              <Button
-                variant="outlined"
-                size="large"
-                onClick={onClearSelections}
-                startIcon={<Close />}
-                color="secondary"
-              >
-                {t("Clear")}
-              </Button>
-            )}
-          </Box>
-        </>
-      )}
-    </Box>
+      </div>
+    </div>
   );
 }
 
@@ -427,8 +186,6 @@ export default function SpellGourmetCookingModal({
   const [activeTab, setActiveTab] = useState(0);
   const [newIngredientName, setNewIngredientName] = useState("");
   const [editingEffects, setEditingEffects] = useState(new Set());
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [effectToDelete, setEffectToDelete] = useState(null);
   const [bulkRollCount, setBulkRollCount] = useState(3);
   const [shopModalOpen, setShopModalOpen] = useState(false);
   const [usedAllYouCanEat, setUsedAllYouCanEat] = useState(spell?.usedAllYouCanEat || false);
@@ -481,10 +238,6 @@ export default function SpellGourmetCookingModal({
     setInventory(inv.length > 0 ? [...inv] : []);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    setUsedAllYouCanEat(spell?.usedAllYouCanEat || false);
-  }, [spell?.usedAllYouCanEat]);
-
   const handleRollDelicacyEffect = () => {
     const rolledEffect = rollDelicacyEffect(t);
     return rolledEffect;
@@ -518,22 +271,11 @@ export default function SpellGourmetCookingModal({
     }
   };
 
-  const removeCombinationEffect = (combination) => {
-    setEffectToDelete(combination);
-    setDeleteConfirmOpen(true);
-  };
-
-  const confirmDeleteEffect = () => {
-    if (effectToDelete) {
-      setEffects(effects.filter(e => e.tasteCombination !== effectToDelete));
-      setDeleteConfirmOpen(false);
-      setEffectToDelete(null);
+  const removeCombinationEffect = async (combination) => {
+    if (await appConfirm({ title: t("Confirm Delete"), text: `${t("gourmet_remove cookbook_effect_hint")} ${combination}?`, ok: t("Delete"), danger: true })) {
+      setEffects((list) => list.filter((e) => e.tasteCombination !== combination));
+      setEditingEffects((prev) => { const n = new Set(prev); n.delete(combination); return n; });
     }
-  };
-
-  const cancelDeleteEffect = () => {
-    setDeleteConfirmOpen(false);
-    setEffectToDelete(null);
   };
 
   const updateEffectText = (combination, text) => {
@@ -552,8 +294,8 @@ export default function SpellGourmetCookingModal({
     ));
   };
 
-  const handleSave = () => {
-    // Convert effects array to object format for storage
+  // O livro é gravado como objeto ({ "bitter_salty": {...} }); uma lista aqui apagaria o livro ao reabrir.
+  const effectsToObject = (list) => {
     const effectsObject = {};
     effects.forEach(effect => {
       const tastes = getTastesFromCombination(effect.tasteCombination);
@@ -567,9 +309,10 @@ export default function SpellGourmetCookingModal({
         };
       }
     });
-    
-    onSave(effectsObject, inventory, { usedAllYouCanEat });
+    return effectsObject;
   };
+
+  const handleSave = () => onSave(effectsToObject(effects), inventory, { usedAllYouCanEat });
 
   // Ingredient inventory management functions
   const addIngredient = () => {
@@ -690,46 +433,26 @@ export default function SpellGourmetCookingModal({
     
     setInventory(updatedInventory);
     
-    // Generate combination effect based on selected ingredients
+    // Registra no livro todas as combinações de dois sabores que a prévia mostrou.
     const tastes = cookingSelectedIngredients
-      .filter(selected => selected.amount > 0)
-      .map(selected => {
-        const ingredient = inventory.find(i => i.id === selected.id);
-        return ingredient?.taste ? ingredient.taste.toLowerCase() : null;
-      })
-      .filter(taste => taste && taste.trim())
-      .slice(0, 2); // Maximum 2 tastes for combination
-
-    if (tastes.length === 2) {
-      const combination = getTasteCombinations(t).find(combo => {
-        // Parse tastes from combination string (e.g., "Bitter + Sweet" -> ["Bitter", "Sweet"])
-        const combinationTastes = combo.combination.split(' + ').map(t => t.trim().toLowerCase());
-        return (
-          (combinationTastes.includes(tastes[0]) && combinationTastes.includes(tastes[1])) ||
-          (combinationTastes.includes(tastes[1]) && combinationTastes.includes(tastes[0]))
-        );
+      .filter((selected) => selected.amount > 0)
+      .flatMap((selected) => {
+        const ingredient = inventory.find((i) => i.id === selected.id);
+        const taste = ingredient?.taste?.trim().toLowerCase();
+        return taste && taste !== "choice" ? Array(selected.amount).fill(taste) : [];
       });
-      
-      if (combination) {
-        const tastesData = getTastesFromCombination(combination.combination);
-        const existingEffect = effects.find(e => e.tasteCombination === combination.combination);
-        
-        if (!existingEffect) {
-          const newEffect = {
-            tasteCombination: combination.combination,
-            effect: "",
-            customChoices: {},
-            taste1: tastesData?.taste1 || "",
-            taste2: tastesData?.taste2 || "",
-            key: combination.key
-          };
-          setEffects([...effects, newEffect]);
-        }
-        
-        setActiveTab(0); // Switch back to cookbook tab
-      }
+    const found = tastePairs(tastes, t).filter((combo) => !effects.some((e) => e.tasteCombination === combo.combination));
+    if (found.length) {
+      setEffects([
+        ...effects,
+        ...found.map((combo) => {
+          const tastesData = getTastesFromCombination(combo.combination);
+          return { tasteCombination: combo.combination, effect: "", customChoices: {}, taste1: tastesData?.taste1 || "", taste2: tastesData?.taste2 || "", key: combo.key };
+        }),
+      ]);
     }
-    
+    if (tastePairs(tastes, t).length) setActiveTab(0);
+
     // Clear cooking selections after cooking
     setSelectedIngredients([]);
   };
@@ -859,806 +582,276 @@ export default function SpellGourmetCookingModal({
 
   const renderEffectWithChoices = (effect) => <ReactMarkdown components={MarkdownComponents}>{effectWithChoices(effect, t)}</ReactMarkdown>;
 
+  const openRoll = (data) => { setRollResult({ effectData: null, combinationData: null, bulkResults: null, targetCombination: null, ...data }); setRollResultOpen(true); };
+  const rollEffectFor = (targetCombination) => {
+    const roll = handleRollDelicacyEffect();
+    openRoll({ title: t("gourmet_effect_roll_result"), result: `${t("gourmet_effect_roll_result_label")}: #${roll.id} - ${roll.effect}`, effectData: roll, targetCombination });
+  };
+  const zenit = player?.info?.zenit || 0;
+  const choiceLabel = (type) => (type === "statusEffect" ? t("Status Effect") : type === "damageType" ? t("Damage Type") : type === "attribute" ? t("Attribute") : type);
+  const tabs = [
+    [0, t("gourmet_cookbook_effects"), BookOpen],
+    [1, t("gourmet_ingredient_inventory"), ShoppingBasket],
+    [2, t("gourmet_cooking"), ChefHat],
+  ];
+
   return (
     <>
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "95%",
-          maxWidth: "xl",
-          height: "90vh",
-        },
-      }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("gourmet_cookbook_management")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      
-      {/* Tabs */}
-      <Tabs
-        value={activeTab}
-        onChange={(_, newValue) => setActiveTab(newValue)}
-        sx={{ borderBottom: 1, borderColor: 'divider' }}
-      >
-        <Tab label={t("gourmet_cookbook_effects")} />
-        <Tab label={t("gourmet_ingredient_inventory")} />
-        <Tab label={t("gourmet_cooking")} />
-      </Tabs>
-      
-      <DialogContent sx={{ overflow: "auto" }}>
-        {/* Tab 0: Cookbook Effects */}
-        {activeTab === 0 && (
-        <Grid container spacing={3}>
-          {/* Left Column - Reference Tables */}
-          <Grid item xs={12} md={6}>
-            {/* Delicacy Effects Table */}
-            <Typography variant="h5" gutterBottom fontWeight="bold">
-              {t("gourmet_delicacy_effect_label")}
-            </Typography>
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-              <Button
-                variant="outlined"
-                startIcon={<Casino />}
-                onClick={() => {
-                  const roll = handleRollDelicacyEffect();
-                  setRollResult({
-                    title: t("gourmet_effect_roll_result"),
-                    result: `${t("gourmet_effect_roll_result_label")}: #${roll.id} - ${roll.effect}`,
-                    effectData: roll,
-                    combinationData: null,
-                    targetCombination: null
-                  });
-                  setRollResultOpen(true);
-                }}
-              >
-                {t("gourmet_roll_d12")}
-              </Button>
-            </Box>
-            
-            <TableContainer component={Paper} sx={{ maxHeight: 400, mb: 3 }}>
-              <Table stickyHeader size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell width="10%"><strong>{t("Roll")}</strong></TableCell>
-                    <TableCell width="90%"><strong>{t("Effect")}</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {getDelicacyEffects(t).map((effect) => (
-                    <TableRow key={effect.id}>
-                      <TableCell>{effect.id}</TableCell>
-                      <TableCell>
-                        <ReactMarkdown components={MarkdownComponents}>
-                          {effect.effect}
-                        </ReactMarkdown>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-
-            {/* Ingredient Tastes Table */}
-            <Typography variant="h5" gutterBottom fontWeight="bold">
-              {t("gourmet_details")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {t("gourmet_details_1")}
-            </Typography>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
-              <Button
-                variant="outlined"
-                startIcon={<Casino />}
-                onClick={() => {
-                  const roll = handleRollIngredientTaste();
-                  setRollResult({
-                    title: t("gourmet_ingredient_roll_result"),
-                    result: `${t("gourmet_effect_roll_result_label")}: ${roll.id} - ${roll.name}`,
-                    effectData: null,
-                    combinationData: roll,
-                    targetCombination: null
-                  });
-                  setRollResultOpen(true);
-                }}
-              >
-                {t("gourmet_roll_d6")}
-              </Button>
-              
-              <Button
-                variant="outlined"
-                startIcon={<Casino />}
-                onClick={() => {
-                  const rolls = handleBulkRollIngredientTaste();
-                  const resultText = rolls.map((roll, index) => `${index + 1}. ${roll.id} - ${roll.name}`).join('\n');
-                  setRollResult({
-                    title: t("gourmet_ingredient_bulk_roll_result"),
-                    result: `${t("gourmet_ingredient_roll_result")} ${bulkRollCount} ${t("times")}:\n${resultText}`,
-                    effectData: null,
-                    combinationData: null,
-                    bulkResults: rolls,
-                    targetCombination: null
-                  });
-                  setRollResultOpen(true);
-                }}
-              >
-                {t("gourmet_bulk_roll_d6")}
-              </Button>
-              
-              <TextField
-                size="small"
-                type="number"
-                value={bulkRollCount}
-                onChange={(e) => setBulkRollCount(Math.max(1, parseInt(e.target.value) || 1))}
-                inputProps={{ min: 1, max: 20, style: { textAlign: 'center', width: '60px' } }}
-                sx={{ maxWidth: '80px' }}
-                label={t("Count")}
-              />
-              
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={() => setShopModalOpen(true)}
-              >
-                {t("Shop")}
-              </Button>
-            </Box>
-            
-            <TableContainer component={Paper} sx={{ maxHeight: 200, mb: 3 }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell width="20%"><strong>{t("Roll")}</strong></TableCell>
-                    <TableCell width="80%"><strong>{t("gourmet_ingredient_taste_label")}</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {getIngredientTastes(t).map((taste) => (
-                    <TableRow key={taste.id}>
-                      <TableCell>{taste.id}</TableCell>
-                      <TableCell>{taste.name}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-
-            {/* Available Combinations */}
-            <Typography variant="h6" gutterBottom fontWeight="bold">
-              {t("Available Taste Combinations")}
-            </Typography>
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
-              {getAvailableCombinations().map((combo) => (
-                <Chip
-                  key={combo.key}
-                  label={combo.combination}
-                  onClick={() => addCombinationEffect(combo)}
-                  color="primary"
-                  variant="outlined"
-                  sx={{ cursor: "pointer" }}
-                />
-              ))}
-            </Box>
-          </Grid>
-
-          {/* Right Column - Cookbook Effects */}
-          <Grid item xs={12} md={6}>
-            <Typography variant="h5" gutterBottom fontWeight="bold">
-              {t("gourmet_cookbook_effects")} ({effects.length}/15)
-            </Typography>
-            
-            {effects.map((effect, index) => (
-              <Paper key={index} sx={{ p: 2, mb: 2 }}>
-                {/* Compact Preview Mode */}
-                {!isEditing(effect.tasteCombination) && (
-                  <Box>
-                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-                      <Typography variant="h6" fontWeight="bold">
-                        {effect.tasteCombination}
-                      </Typography>
-                      <Box sx={{ display: "flex", gap: 0.5 }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => toggleEditMode(effect.tasteCombination)}
-                          color="primary"
-                        >
-                          <Edit />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => removeCombinationEffect(effect.tasteCombination)}
-                        >
-                          <Delete />
-                        </IconButton>
-                      </Box>
-                    </Box>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontStyle: effect.effect.trim() ? "normal" : "italic" }}>
-                      {effect.effect.trim() ? renderEffectWithChoices(effect) : t("gourmet_combination_no_defined")}
-                    </Typography>
-                  </Box>
-                )}
-
-                {/* Expanded Edit Mode */}
-                {isEditing(effect.tasteCombination) && (
-                  <Box>
-                    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-                      <Typography variant="h6" fontWeight="bold">
-                        {effect.tasteCombination}
-                      </Typography>
-                      <Box sx={{ display: "flex", gap: 0.5 }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => toggleEditMode(effect.tasteCombination)}
-                          color="primary"
-                        >
-                          <ExpandLess />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => removeCombinationEffect(effect.tasteCombination)}
-                        >
-                          <Delete />
-                        </IconButton>
-                      </Box>
-                    </Box>
-                    
-                    <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
-                      <TextField
-                        fullWidth
-                        multiline
-                        rows={2}
-                        value={effect.effect}
-                        onChange={(e) => updateEffectText(effect.tasteCombination, e.target.value)}
-                        placeholder={t("gourmet_combination_combo_placeholder")}
-                      />
-                      {!effect.effect.trim() && (
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          startIcon={<Casino />}
-                          onClick={() => {
-                            const roll = handleRollDelicacyEffect();
-                            setRollResult({
-                              title: t("gourmet_effect_roll_result"),
-                              result: `${t("gourmet_ingredient_roll_result")}: #${roll.id} - ${roll.effect}`,
-                              effectData: roll,
-                              combinationData: null,
-                              targetCombination: effect.tasteCombination
-                            });
-                            setRollResultOpen(true);
-                          }}
-                          sx={{ minWidth: '100px', height: 'fit-content' }}
-                        >
-                          {t("Roll")}
-                        </Button>
-                      )}
-                    </Box>
-                    
-                    {/* Custom Choice Dropdowns */}
-                    {getEffectChoices(effect.effect, t, effect.customChoices).map((choice, choiceIndex) => (
-                      <FormControl fullWidth sx={{ mb: 1 }} key={choiceIndex}>
-                        <InputLabel>
-                          {choice.type === "statusEffect" ? t("Status Effect") :
-                           choice.type === "damageType" ? t("Damage Type") :
-                           choice.type === "attribute" ? t("Attribute") : choice.type}
-                        </InputLabel>
-                        <Select
-                          value={effect.customChoices[choice.type] || ""}
-                          onChange={(e) => updateCustomChoice(effect.tasteCombination, choice.type, e.target.value)}
-                          label={
-                            choice.type === "statusEffect" ? t("Status Effect") :
-                            choice.type === "damageType" ? t("Damage Type") :
-                            choice.type === "attribute" ? t("Attribute") : choice.type
-                          }
-                        >
-                          {choice.options.map((option) => (
-                            <MenuItem key={option} value={option}>
-                              {option}
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    ))}
-                    
-                    {/* Preview of final effect */}
-                    {effect.effect && (
-                      <Box sx={{ mt: 1, p: 1, backgroundColor: "action.hover", borderRadius: 1 }}>
-                        <Typography variant="body2" fontStyle="italic">
-                          <strong>{t("Preview")}:</strong> {renderEffectWithChoices(effect)}
-                        </Typography>
-                      </Box>
-                    )}
-                  </Box>
-                )}
-              </Paper>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-6xl">
+        <DialogHeader className="border-b px-5 pt-5 pb-3">
+          <DialogTitle>{t("gourmet_cookbook_management")}</DialogTitle>
+          <DialogDescription className="sr-only">Livro de receitas, despensa e cozinha do Gourmet.</DialogDescription>
+          <div role="tablist" aria-label="Seções" className="mt-2 inline-flex w-fit max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-0.5">
+            {tabs.map(([v, label, Icon]) => (
+              <button key={v} type="button" role="tab" aria-selected={activeTab === v} onClick={() => setActiveTab(v)} className={cn("inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium", activeTab === v ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                <Icon className="size-4" /> {label}
+                {v === 0 && <span className="text-xs tabular-nums text-muted-foreground">{effects.length}/15</span>}
+                {v === 1 && <span className="text-xs tabular-nums text-muted-foreground">{inventory.reduce((n, i) => n + (i.quantity || 0), 0)}</span>}
+              </button>
             ))}
-            
-            {effects.length === 0 && (
-              <Typography variant="body1" color="text.secondary" sx={{ textAlign: "center", mt: 4 }}>
-                {t("No cookbook effects defined yet. Click on taste combinations to add them.")}
-              </Typography>
-            )}
-          </Grid>
-        </Grid>
-        )}
+          </div>
+        </DialogHeader>
 
-        {/* Tab 1: Ingredient Inventory */}
-        {activeTab === 1 && (
-          <Box sx={{ p: 2 }}>
-            <Typography variant="h5" gutterBottom fontWeight="bold">
-              {t("gourmet_ingredient_inventory")}
-            </Typography>
-            
-            {/* Add New Ingredient */}
-            <Box sx={{ display: "flex", gap: 2, mb: 3 }}>
-              <TextField
-                label={t("gourmet_ingredient_name")}
-                value={newIngredientName}
-                onChange={(e) => setNewIngredientName(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && addIngredient()}
-                sx={{ flexGrow: 1 }}
-              />
-              <Button 
-                variant="contained" 
-                onClick={addIngredient}
-                startIcon={<Add />}
-                disabled={!newIngredientName.trim()}
-              >
-                {t("gourmet_ingredient_add")}
-              </Button>
-            </Box>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {activeTab === 0 && (
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="flex min-w-0 flex-col gap-3">
+                <Section title={t("gourmet_delicacy_effect_label")} action={<Button size="sm" variant="outline" onClick={() => rollEffectFor(null)}><Dices /> {t("gourmet_roll_d12")}</Button>}>
+                  <ol className="max-h-72 divide-y overflow-y-auto pr-1 text-sm">
+                    {getDelicacyEffects(t).map((effect) => (
+                      <li key={effect.id} className="flex gap-2 py-1.5">
+                        <span className="w-6 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{effect.id}</span>
+                        <span className="min-w-0"><ReactMarkdown components={MarkdownComponents}>{effect.effect}</ReactMarkdown></span>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+                <Section title={t("gourmet_details")}>
+                  <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_details_1")}</p>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <Button size="sm" variant="outline" onClick={() => {
+                      const roll = handleRollIngredientTaste();
+                      openRoll({ title: t("gourmet_ingredient_roll_result"), result: `${t("gourmet_effect_roll_result_label")}: ${roll.id} - ${roll.name}`, combinationData: roll });
+                    }}><Dices /> {t("gourmet_roll_d6")}</Button>
+                    <div className="flex items-center gap-1">
+                      <Button size="sm" variant="outline" onClick={() => {
+                        const rolls = handleBulkRollIngredientTaste();
+                        const resultText = rolls.map((roll, index) => `${index + 1}. ${roll.id} - ${roll.name}`).join("\n");
+                        openRoll({ title: t("gourmet_ingredient_bulk_roll_result"), result: `${t("gourmet_ingredient_roll_result")} ${bulkRollCount} ${t("times")}:\n${resultText}`, bulkResults: rolls });
+                      }}><Dices /> {t("gourmet_bulk_roll_d6")}</Button>
+                      <Stepper value={bulkRollCount} onChange={setBulkRollCount} min={1} max={20} className="w-24" label={t("Count")} />
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => setShopModalOpen(true)}><Store /> {t("Shop")}</Button>
+                  </div>
+                  <ul className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
+                    {getIngredientTastes(t).map((taste) => (
+                      <li key={taste.id} className="flex gap-2 rounded-md bg-muted/40 px-2 py-1"><span className="font-semibold tabular-nums text-muted-foreground">{taste.id}</span> {taste.name}</li>
+                    ))}
+                  </ul>
+                </Section>
+                <Section title={t("Available Taste Combinations")}>
+                  {getAvailableCombinations().length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {getAvailableCombinations().map((combo) => (
+                        <button key={combo.key} type="button" onClick={() => addCombinationEffect(combo)} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/40 px-3 text-xs font-medium text-primary hover:bg-primary/10">
+                          <Plus className="size-3" /> {combo.combination}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t("gourmet_max_combination_effects")}</p>
+                  )}
+                </Section>
+              </div>
 
-            {/* Inventory Table */}
-            <TableContainer component={Paper} sx={{ mt: 2 }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t("gourmet_ingredient_name")}</TableCell>
-                    <TableCell align="center">{t("Quantity")}</TableCell>
-                    <TableCell>{t("gourmet_ingredient_taste_label")}</TableCell>
-                    <TableCell align="center">{t("Actions")}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {inventory.map((ingredient) => (
-                    <TableRow key={ingredient.id} hover>
-                      <TableCell>
-                        <TextField
-                          size="small"
-                          value={ingredient.name}
-                          onChange={(e) => updateIngredientName(ingredient.id, e.target.value)}
-                          variant="standard"
-                          sx={{ 
-                            '& .MuiInput-root': { 
-                              fontSize: '0.875rem',
-                              fontWeight: 'medium'
-                            },
-                            '& .MuiInput-root:before': { 
-                              borderBottom: 'none' 
-                            },
-                            '& .MuiInput-root:hover:not(.Mui-disabled):before': { 
-                              borderBottom: '1px solid rgba(0, 0, 0, 0.42)' 
-                            }
-                          }}
-                          fullWidth
-                        />
-                      </TableCell>
-                      
-                      <TableCell align="center">
-                        <TextField
-                          size="small"
-                          type="number"
-                          value={ingredient.quantity}
-                          onChange={(e) => {
-                            const value = Math.max(0, parseInt(e.target.value) || 0);
-                            setInventory(inventory.map(ing => 
-                              ing.id === ingredient.id ? { ...ing, quantity: value } : ing
-                            ));
-                          }}
-                          inputProps={{ 
-                            min: 0, 
-                            style: { textAlign: 'center', width: '60px' }
-                          }}
-                          sx={{ maxWidth: '80px' }}
-                        />
-                      </TableCell>
-                      
-                      <TableCell>
-                        <FormControl size="small" sx={{ minWidth: 120 }}>
-                          <Select
-                            value={ingredient.taste || ""}
-                            onChange={(e) => updateIngredientTaste(ingredient.id, e.target.value)}
-                            displayEmpty
-                          >
-                            <MenuItem value="">
-                              <em>{t("gourmet_taste_no_assigned")}</em>
-                            </MenuItem>
-                            {getIngredientTastes(t)
-                              .filter(taste => taste.name !== t("gourmet_taste_your_choice"))
-                              .map((taste) => (
-                                <MenuItem key={taste.id} value={taste.name.toLowerCase()}>
-                                  {taste.name}
-                                </MenuItem>
-                              ))}
-                          </Select>
-                        </FormControl>
-                      </TableCell>
-                      
-                      <TableCell align="center">
-                        <IconButton 
-                          size="small" 
-                          color="error"
-                          onClick={() => removeIngredient(ingredient.id)}
-                          title={t("gourmet_ingredient_remove")}
-                        >
-                          <Delete fontSize="small" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-
-            {inventory.length === 0 && (
-              <Typography variant="body1" color="text.secondary" sx={{ textAlign: "center", mt: 4 }}>
-                {t("gourmet_no_ingredients_available")}
-              </Typography>
-            )}
-          </Box>
-        )}
-
-        {/* Tab 2: Cooking */}
-        {activeTab === 2 && (
-          <CookingTab 
-            inventory={inventory} 
-            onCook={cookWithIngredients} 
-            effects={effects}
-            renderEffectWithChoices={renderEffectWithChoices}
-            allYouCanEat={spell?.allYouCanEat || false}
-            usedAllYouCanEat={usedAllYouCanEat}
-            onUsedAllYouCanEatChange={(used) => {
-              setUsedAllYouCanEat(used);
-              // Update the spell data through onSave callback
-              onSave(effects, inventory, { usedAllYouCanEat: used });
-            }}
-            t={t}
-            selectedIngredients={selectedIngredients}
-            setSelectedIngredients={setSelectedIngredients}
-            onClearSelections={() => setSelectedIngredients([])}
-            onRollForCombination={(combinationName) => {
-              const roll = handleRollDelicacyEffect();
-              setRollResult({
-                title: t("gourmet_effect_roll_result"),
-                result: `${t("gourmet_ingredient_roll_result")}: #${roll.id} - ${roll.effect}`,
-                effectData: roll,
-                combinationData: null,
-                targetCombination: combinationName
-              });
-              setRollResultOpen(true);
-            }}
-          />
-        )}
-      </DialogContent>
-      
-      <DialogActions>
-        <Button onClick={onClose} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button onClick={handleSave} variant="contained">
-          {t("Save Cookbook")}
-        </Button>
-      </DialogActions>
-    </Dialog>
-    
-    {/* Roll Result Dialog */}
-    <Dialog
-      open={rollResultOpen}
-      onClose={() => setRollResultOpen(false)}
-      PaperProps={{
-        sx: {
-          width: "400px",
-          maxWidth: "90vw",
-        },
-      }}
-    >
-      <DialogTitle variant="h5" sx={{ fontWeight: "bold" }}>
-        {rollResult.title}
-      </DialogTitle>
-      <DialogContent>
-        <Box sx={{ mt: 1 }}>
-          <ReactMarkdown components={MarkdownComponents}>
-            {rollResult.result}
-          </ReactMarkdown>
-        </Box>
-        {rollResult.effectData && getAvailableCombinations().length === 0 && (
-          <Typography variant="body2" color="warning.main" sx={{ mt: 2 }}>
-            {t("gourmet_max_combination_effects")}
-          </Typography>
-        )}
-      </DialogContent>
-      <DialogActions sx={{ justifyContent: 'space-between' }}>
-        <Button onClick={() => setRollResultOpen(false)} variant="outlined">
-          {t("Close")}
-        </Button>
-        
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          {(rollResult.effectData || rollResult.combinationData || rollResult.bulkResults) && (
-            <Button 
-              onClick={rerollResult} 
-              variant="outlined"
-              startIcon={<Casino />}
-            >
-              {t("Reroll")}
-            </Button>
-          )}
-          {rollResult.effectData && (
-            <Button 
-              onClick={copyRollToCookbook} 
-              variant="contained"
-              startIcon={<ContentCopy />}
-              disabled={!rollResult.targetCombination && getAvailableCombinations().length === 0}
-            >
-              {t("gourmet_copy_to_cookbook")}
-            </Button>
-          )}
-          {rollResult.combinationData && (
-            <Button 
-              onClick={addRolledIngredientToInventory} 
-              variant="contained"
-              startIcon={<Add />}
-            >
-              {t("gourmet_add_to_inventory")}
-            </Button>
-          )}
-          {rollResult.bulkResults && (
-            <Button 
-              onClick={addAllBulkRolledIngredientsToInventory} 
-              variant="contained"
-              startIcon={<Add />}
-            >
-              {t("gourmet_add_all_to_inventory")} ({rollResult.bulkResults.length})
-            </Button>
-          )}
-        </Box>
-      </DialogActions>
-    </Dialog>
-
-    {/* Delete Confirmation Dialog */}
-    <Dialog
-      open={deleteConfirmOpen}
-      onClose={cancelDeleteEffect}
-      PaperProps={{
-        sx: {
-          width: "400px",
-          maxWidth: "90vw",
-        },
-      }}
-    >
-      <DialogTitle variant="h5" sx={{ fontWeight: "bold" }}>
-        {t("Confirm Delete")}
-      </DialogTitle>
-      <DialogContent>
-        <Typography variant="body1" sx={{ mt: 1 }}>
-          {t("gourmet_remove cookbook_effect_hint")} <strong>{effectToDelete}</strong>?
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {t("This action cannot be undone.")}
-        </Typography>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={cancelDeleteEffect} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button onClick={confirmDeleteEffect} variant="contained" color="error">
-          {t("Delete")}
-        </Button>
-      </DialogActions>
-    </Dialog>
-
-    {/* Shop Modal */}
-    <Dialog
-      open={shopModalOpen}
-      onClose={() => setShopModalOpen(false)}
-      PaperProps={{
-        sx: {
-          width: "500px",
-          maxWidth: "90vw",
-        },
-      }}
-    >
-      <DialogTitle variant="h5" sx={{ fontWeight: "bold" }}>
-        {t("gourmet_shop")}
-      </DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          {t("Zenit")}: <strong>{player?.info?.zenit || 0}</strong>
-        </Typography>
-        
-        <Box sx={{ mt: 3 }}>
-          {/* Random Ingredient */}
-          <Paper sx={{ p: 2, mb: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              {t("gourmet_shop_random_ingredient")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {t("gourmet_shop_buy_random_hint")}
-            </Typography>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1 }}>
-              <Typography variant="body1" fontWeight="bold">
-                10 {t("Zenit")}
-              </Typography>
-              <Button
-                variant="contained"
-                onClick={buyRandomIngredient}
-                disabled={(player?.info?.zenit || 0) < 10}
-              >
-                {t("gourmet_shop_buy_random")}
-              </Button>
-            </Box>
-          </Paper>
-
-          {/* Choose Taste */}
-          <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              {t("gourmet_shop_choose_ingredient")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {t("gourmet_shop_buy_choose_hint")}
-            </Typography>
-            <Typography variant="body1" fontWeight="bold" sx={{ mb: 2 }}>
-              20 {t("Zenit")}
-            </Typography>
-            
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-              {getIngredientTastes(t)
-                .filter(taste => taste.name !== t("gourmet_taste_your_choice"))
-                .map((taste) => {
-                  // Count how many ingredients of this taste the player has
-                  const currentAmount = inventory.filter(ingredient => 
-                    ingredient.taste && ingredient.taste.toLowerCase() === taste.name.toLowerCase() && ingredient.quantity > 0
-                  ).reduce((total, ingredient) => total + ingredient.quantity, 0);
-                  
+              <div className="flex min-w-0 flex-col gap-2">
+                <h3 className="text-sm font-semibold">{t("gourmet_cookbook_effects")} <span className="tabular-nums text-muted-foreground">({effects.length}/15)</span></h3>
+                {effects.length === 0 && (
+                  <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("No cookbook effects defined yet. Click on taste combinations to add them.")}</p>
+                )}
+                {effects.map((effect) => {
+                  const editing = isEditing(effect.tasteCombination);
                   return (
-                    <Button
-                      key={taste.id}
-                      variant="outlined"
-                      size="small"
-                      onClick={() => buyChosenIngredient(taste.name)}
-                      disabled={(player?.info?.zenit || 0) < 20}
-                      sx={{ mb: 1, minWidth: '120px' }}
-                    >
-                      {taste.name} ({currentAmount})
-                    </Button>
+                    <div key={effect.tasteCombination} className={cn("rounded-xl border p-3", editing && "border-primary/40")}>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold">{effect.tasteCombination}</span>
+                        <div className="flex shrink-0 gap-0.5">
+                          <Button size="icon" variant="ghost" className="size-8" aria-label={editing ? "Fechar edição" : `Editar ${effect.tasteCombination}`} aria-expanded={editing} onClick={() => toggleEditMode(effect.tasteCombination)}>{editing ? <X /> : <Pencil />}</Button>
+                          <Button size="icon" variant="ghost" className="size-8 text-destructive" aria-label={`Remover ${effect.tasteCombination}`} onClick={() => removeCombinationEffect(effect.tasteCombination)}><Trash2 /></Button>
+                        </div>
+                      </div>
+                      {!editing && (
+                        <div className={cn("mt-1 text-sm text-muted-foreground", !effect.effect.trim() && "italic")}>
+                          {effect.effect.trim() ? renderEffectWithChoices(effect) : t("gourmet_combination_no_defined")}
+                        </div>
+                      )}
+                      {editing && (
+                        <div className="mt-2 flex flex-col gap-2">
+                          <div className="flex gap-2">
+                            <Textarea rows={3} value={effect.effect} maxLength={1000} onChange={(e) => updateEffectText(effect.tasteCombination, e.target.value)} placeholder={t("gourmet_combination_combo_placeholder")} aria-label={`Efeito de ${effect.tasteCombination}`} />
+                            {!effect.effect.trim() && <Button variant="outline" size="sm" className="shrink-0" onClick={() => rollEffectFor(effect.tasteCombination)}><Dices /> {t("Roll")}</Button>}
+                          </div>
+                          {getEffectChoices(effect.effect, t, effect.customChoices).map((choice) => (
+                            <Field key={choice.type} label={choiceLabel(choice.type)}>
+                              <NativeSelect value={effect.customChoices[choice.type] || ""} onChange={(v) => updateCustomChoice(effect.tasteCombination, choice.type, v)}>
+                                <option value="">—</option>
+                                {choice.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                              </NativeSelect>
+                            </Field>
+                          ))}
+                          {effect.effect && (
+                            <div className="rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm"><strong>{t("Preview")}:</strong> {renderEffectWithChoices(effect)}</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
-            </Box>
-          </Paper>
-        </Box>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 1 && (
+            <div className="flex flex-col gap-3">
+              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addIngredient(); }}>
+                <Input value={newIngredientName} maxLength={60} onChange={(e) => setNewIngredientName(e.target.value)} placeholder={t("gourmet_ingredient_name")} aria-label={t("gourmet_ingredient_name")} />
+                <Button type="submit" disabled={!newIngredientName.trim()} className="shrink-0"><Plus /> {t("gourmet_ingredient_add")}</Button>
+              </form>
+              {inventory.length === 0 ? (
+                <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{t("gourmet_no_ingredients_available")}</p>
+              ) : (
+                <ul className="divide-y rounded-xl border">
+                  {inventory.map((ingredient) => (
+                    <li key={ingredient.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-2 sm:grid-cols-[minmax(0,1fr)_8rem_10rem_auto]">
+                      <Input value={ingredient.name} maxLength={60} onChange={(e) => updateIngredientName(ingredient.id, e.target.value)} aria-label={t("gourmet_ingredient_name")} className="col-span-1" />
+                      <Button size="icon" variant="ghost" className="text-destructive sm:order-last" aria-label={`${t("gourmet_ingredient_remove")} ${ingredient.name}`} onClick={() => removeIngredient(ingredient.id)}><Trash2 /></Button>
+                      <div className="col-span-2 grid grid-cols-2 gap-2 sm:contents">
+                      <Stepper value={ingredient.quantity} min={0} max={99} label={t("Quantity")} onChange={(value) => setInventory(inventory.map((ing) => (ing.id === ingredient.id ? { ...ing, quantity: value } : ing)))} />
+                      <NativeSelect value={ingredient.taste || ""} onChange={(v) => updateIngredientTaste(ingredient.id, v)} aria-label={t("gourmet_ingredient_taste_label")}>
+                        <option value="">{t("gourmet_taste_no_assigned")}</option>
+                        {getIngredientTastes(t).filter((taste) => taste.name !== t("gourmet_taste_your_choice")).map((taste) => (
+                          <option key={taste.id} value={taste.name.toLowerCase()}>{taste.name}</option>
+                        ))}
+                      </NativeSelect>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {activeTab === 2 && (
+            <CookingTab
+              inventory={inventory}
+              onCook={cookWithIngredients}
+              effects={effects}
+              renderEffectWithChoices={renderEffectWithChoices}
+              allYouCanEat={spell?.allYouCanEat || false}
+              usedAllYouCanEat={usedAllYouCanEat}
+              onUsedAllYouCanEatChange={(used) => {
+                setUsedAllYouCanEat(used);
+                onSave(effectsToObject(effects), inventory, { usedAllYouCanEat: used });
+              }}
+              t={t}
+              selectedIngredients={selectedIngredients}
+              setSelectedIngredients={setSelectedIngredients}
+              onClearSelections={() => setSelectedIngredients([])}
+              onRollForCombination={rollEffectFor}
+            />
+          )}
+        </div>
+
+        <DialogFooter className="border-t px-5 py-3">
+          <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+          <Button onClick={handleSave}>{t("Save Cookbook")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setShopModalOpen(false)} variant="outlined">
-          {t("Close")}
-        </Button>
-      </DialogActions>
     </Dialog>
 
-    {/* Combination Selection Dialog */}
-    <Dialog
-      open={combinationSelectOpen}
-      onClose={() => setCombinationSelectOpen(false)}
-      PaperProps={{
-        sx: {
-          width: "500px",
-          maxWidth: "90vw",
-        },
-      }}
-    >
-      <DialogTitle variant="h5" sx={{ fontWeight: "bold" }}>
-        {t("gourmet_select_combination")}
-      </DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" gutterBottom>
-          {t("gourmet_select_combination_hint")}
-        </Typography>
-        
-        <Box sx={{ mt: 2 }}>
-          {rollResult.effectData && (
-            <Box sx={{ mb: 2, p: 2, backgroundColor: "action.hover", borderRadius: 1 }}>
-              <Typography variant="body2" fontWeight="bold" gutterBottom>
-                {t("gourmet_effect_to_copy")}:
-              </Typography>
-              <ReactMarkdown components={MarkdownComponents}>
-                {`#${rollResult.effectData.id} - ${rollResult.effectData.effect}`}
-              </ReactMarkdown>
-            </Box>
-          )}
-          
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxHeight: "300px", overflowY: "auto" }}>
-            {getTasteCombinations(t).map((combo) => {
-              const existingEffect = effects.find(e => e.tasteCombination === combo.combination);
-              const hasEffect = !!existingEffect;
-              
+    <Dialog open={rollResultOpen} onOpenChange={setRollResultOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{rollResult.title}</DialogTitle>
+          <DialogDescription className="sr-only">Resultado da rolagem.</DialogDescription>
+        </DialogHeader>
+        <div className="whitespace-pre-line text-sm"><ReactMarkdown components={MarkdownComponents}>{rollResult.result}</ReactMarkdown></div>
+        {rollResult.effectData && !rollResult.targetCombination && getAvailableCombinations().length === 0 && (
+          <p className="text-sm text-amber-600">{t("gourmet_max_combination_effects")}</p>
+        )}
+        <DialogFooter className="flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setRollResultOpen(false)}>{t("Close")}</Button>
+          {(rollResult.effectData || rollResult.combinationData || rollResult.bulkResults) && <Button variant="outline" onClick={rerollResult}><Dices /> {t("Reroll")}</Button>}
+          {rollResult.effectData && <Button onClick={copyRollToCookbook} disabled={!rollResult.targetCombination && getAvailableCombinations().length === 0}><Copy /> {t("gourmet_copy_to_cookbook")}</Button>}
+          {rollResult.combinationData && <Button onClick={addRolledIngredientToInventory}><Plus /> {t("gourmet_add_to_inventory")}</Button>}
+          {rollResult.bulkResults && <Button onClick={addAllBulkRolledIngredientsToInventory}><Plus /> {t("gourmet_add_all_to_inventory")} ({rollResult.bulkResults.length})</Button>}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={shopModalOpen} onOpenChange={setShopModalOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("gourmet_shop")}</DialogTitle>
+          <DialogDescription>{t("Zenit")}: <strong className="tabular-nums text-foreground">{zenit}</strong></DialogDescription>
+        </DialogHeader>
+        <Section title={t("gourmet_shop_random_ingredient")}>
+          <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_shop_buy_random_hint")}</p>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold tabular-nums">10 {t("Zenit")}</span>
+            <Button size="sm" onClick={buyRandomIngredient} disabled={zenit < 10}>{t("gourmet_shop_buy_random")}</Button>
+          </div>
+        </Section>
+        <Section title={t("gourmet_shop_choose_ingredient")} action={<span className="text-sm font-semibold tabular-nums">20 {t("Zenit")}</span>}>
+          <p className="mb-2 text-xs text-muted-foreground">{t("gourmet_shop_buy_choose_hint")}</p>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {getIngredientTastes(t).filter((taste) => taste.name !== t("gourmet_taste_your_choice")).map((taste) => {
+              const have = inventory.filter((i) => i.taste && i.taste.toLowerCase() === taste.name.toLowerCase() && i.quantity > 0).reduce((n, i) => n + i.quantity, 0);
               return (
-                <Button
-                  key={combo.key}
-                  variant="outlined"
-                  onClick={() => handleCombinationSelect(combo.combination)}
-                  sx={{ 
-                    justifyContent: "flex-start",
-                    textAlign: "left",
-                    p: 1.5,
-                    backgroundColor: hasEffect ? 'action.hover' : 'transparent',
-                    borderColor: hasEffect ? 'warning.main' : 'divider',
-                    '&:hover': {
-                      backgroundColor: hasEffect ? 'warning.light' : 'action.hover',
-                    }
-                  }}
-                >
-                  <Box sx={{ width: '100%' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: hasEffect ? 0.5 : 0 }}>
-                      <Typography sx={{ fontWeight: hasEffect ? 'bold' : 'normal' }}>
-                        {combo.combination}
-                      </Typography>
-                      {hasEffect && (
-                        <Typography 
-                          variant="caption" 
-                          sx={{ 
-                            backgroundColor: 'warning.main', 
-                            color: 'warning.contrastText', 
-                            px: 0.5, 
-                            py: 0.25, 
-                            borderRadius: 0.5,
-                            fontSize: '0.7rem'
-                          }}
-                        >
-                          {t("gourmet_has_effect")}
-                        </Typography>
-                      )}
-                    </Box>
-                    {hasEffect && existingEffect.effect && (
-                      <Typography 
-                        variant="caption" 
-                        color="text.secondary" 
-                        sx={{ 
-                          fontSize: '0.75rem',
-                          display: 'block',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          maxWidth: '100%'
-                        }}
-                      >
-                        {existingEffect.effect.substring(0, 60)}...
-                      </Typography>
-                    )}
-                  </Box>
+                <Button key={taste.id} size="sm" variant="outline" onClick={() => buyChosenIngredient(taste.name)} disabled={zenit < 20} className="justify-between">
+                  {taste.name} <span className="tabular-nums text-muted-foreground">{have}</span>
                 </Button>
               );
             })}
-          </Box>
-        </Box>
+          </div>
+        </Section>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setShopModalOpen(false)}>{t("Close")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={() => setCombinationSelectOpen(false)} variant="outlined">
-          {t("Cancel")}
-        </Button>
-      </DialogActions>
+    </Dialog>
+
+    <Dialog open={combinationSelectOpen} onOpenChange={setCombinationSelectOpen}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("gourmet_select_combination")}</DialogTitle>
+          <DialogDescription>{t("gourmet_select_combination_hint")}</DialogDescription>
+        </DialogHeader>
+        {rollResult.effectData && (
+          <div className="rounded-lg bg-muted/40 p-2.5 text-sm">
+            <p className="mb-1 font-semibold">{t("gourmet_effect_to_copy")}:</p>
+            <ReactMarkdown components={MarkdownComponents}>{`#${rollResult.effectData.id} - ${rollResult.effectData.effect}`}</ReactMarkdown>
+          </div>
+        )}
+        <div className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
+          {getTasteCombinations(t).map((combo) => {
+            const existing = effects.find((e) => e.tasteCombination === combo.combination);
+            return (
+              <button key={combo.key} type="button" onClick={() => handleCombinationSelect(combo.combination)} className={cn("rounded-lg border px-3 py-2 text-left text-sm hover:bg-muted/50", existing && "border-amber-500/50 bg-amber-500/5")}>
+                <span className="flex items-center gap-2">
+                  <span className={cn(existing && "font-semibold")}>{combo.combination}</span>
+                  {existing && <span className="rounded bg-amber-500/15 px-1.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-400">{t("gourmet_has_effect")}</span>}
+                </span>
+                {existing?.effect && <span className="block truncate text-xs text-muted-foreground">{existing.effect}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setCombinationSelectOpen(false)}>{t("Cancel")}</Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
     </>
   );
