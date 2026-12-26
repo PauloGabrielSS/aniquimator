@@ -1,7 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { useTheme } from "@mui/material/styles";
-import ReactMarkdown from "react-markdown";
-import { styled } from "@mui/system";
 import { useTranslate } from "../../../translation/translate";
 import {
   Check,
@@ -87,12 +84,6 @@ export default function PlayerClassCard({
 }) {
   const playtest = useBooks()("playtest") && wanted;
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
-
-  const StyledMarkdown = styled(ReactMarkdown)({
-    whiteSpace: "pre-line",
-  });
 
   const [openAddSkillModal, setOpenAddSkillModal] = useState(false);
   const [openEditBenefitsModal, setOpenEditBenefitsModal] = useState(false);

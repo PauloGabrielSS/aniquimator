@@ -16,12 +16,6 @@ import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc, setDoc } from "@local-db/firestore";
 import { cloneValue } from "@local-db/serialize";
 import { useAuthState } from "@local-db/hooks-auth";
-import { useTheme, useMediaQuery } from "@mui/material";
-import { Button, Box } from "@mui/material";
-import { Tabs } from "@mui/base/Tabs";
-import { TabsList as BaseTabsList } from "@mui/base/TabsList";
-import { TabPanel as BaseTabPanel } from "@mui/base/TabPanel";
-import { Tab as BaseTab, tabClasses } from "@mui/base/Tab";
 import Layout from "../../components/Layout";
 import { TableBooks } from "../../libs/tableBooks";
 import PageSkeleton from "../../components/shell/PageSkeleton";
@@ -64,7 +58,6 @@ import PlayerSkills from "../../components/player/playerSheet/PlayerSkills";
 import { playSfx } from "@/lib/sfx";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
 import { useTranslate } from "../../translation/translate";
-import { styled } from "@mui/system";
 import { usePrompt } from "../../hooks/usePrompt";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import deepEqual from "deep-equal";
@@ -116,10 +109,6 @@ import { fixVerticalLabels } from "../../utility/screenshotFix";
 
 export default function PlayerEdit() {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
-  const ternary = theme.palette.ternary.main;
-  const isSmallScreen = useMediaQuery("(max-width: 899px)");
 
   let params = useParams(); // URL parameters hook
   const ref = doc(firestore, "player-personal", params.playerId); // Firestore document reference
@@ -909,61 +898,9 @@ export default function PlayerEdit() {
         </>
         )}
         </SheetTabPanels>
-        <Box sx={{ height: "15vh" }} />
+        <div className="h-[15vh]" aria-hidden />
       {snackbar}
     </Layout>
     </TableBooks>
   );
 }
-
-const Tab = styled(BaseTab)(({ theme }) => ({
-  fontFamily: "IBM Plex Sans, sans-serif",
-  color: theme.palette.text.primary,
-  cursor: "pointer",
-  fontSize: "0.875rem",
-  fontWeight: "bold",
-  backgroundColor: "transparent",
-  width: "100%",
-  lineHeight: 1.5,
-  padding: "8px 12px",
-  margin: "6px",
-  border: "none",
-  borderRadius: "8px",
-  display: "flex",
-  justifyContent: "center",
-  "&:hover": {
-    backgroundColor: theme.palette.action.hover,
-  },
-  "&:focus": {
-    color: theme.palette.text.primary,
-    outline: `3px solid ${theme.palette.primary.light}`,
-  },
-  [`&.${tabClasses.selected}`]: {
-    backgroundColor: theme.palette.primary.main,
-    color: theme.palette.primary.contrastText,
-  },
-  [`&.${tabClasses.disabled}`]: {
-    opacity: 0.5,
-    cursor: "not-allowed",
-  },
-}));
-
-const TabPanel = styled(BaseTabPanel)(({ theme }) => ({
-  width: "100%",
-  fontFamily: "IBM Plex Sans, sans-serif",
-  fontSize: "0.875rem",
-}));
-
-const TabsList = styled(BaseTabsList)(
-  ({ primary, secondary, ternary }) => `
-    min-width: 400px;
-    background-color: ${primary};
-    border-radius: 12px;
-    margin-bottom: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    align-content: space-between;
-    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.2);
-  `
-);

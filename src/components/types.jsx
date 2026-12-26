@@ -1,4 +1,3 @@
-import { Typography } from "@mui/material";
 import {
   BoltIcon,
   DarkIcon,
@@ -42,28 +41,6 @@ export function TypeIcon({ type, disabled }) {
       {type === "light" && <LightIcon disabled={disabled} />}
       {type === "poison" && <PoisonIcon disabled={disabled} />}
     </>
-  );
-}
-
-export function TypeAffinity({ type, affinity }) {
-  if (!affinity) {
-    affinity = "";
-  }
-  const disabled = affinity === "";
-
-  return (
-    <Typography
-      fontSize="inherit"
-      color="red.main"
-      fontWeight="bold"
-      fontFamily="inherit"
-      textAlign="left"
-      sx={{ textTransform: "uppercase", px: 0.2 }}
-    >
-      {/* Type */}
-      <TypeIcon type={type} disabled={disabled} />
-      {/* Affinity */} {affinity}
-    </Typography>
   );
 }
 

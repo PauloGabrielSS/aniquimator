@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { appAlert } from "@/components/shell/appDialog";
 import { removeAt } from "@/lib/undoRemove";
-import { useTheme } from "@mui/material/styles";
-import { Button } from "@mui/material";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Button as UIButton } from "@/components/ui/button";
@@ -150,8 +148,6 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   const [organizing, setOrganizing] = useState(false);
   const [categoryDialog, setCategoryDialog] = useState(null); // null | "new" | categoria
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
 
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedSpell, setSelectedSpell] = useState(null);

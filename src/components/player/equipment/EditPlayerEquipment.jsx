@@ -1,7 +1,6 @@
 import RareErrataNotice from "./RareErrataNotice";
 import { removeAt } from "@/lib/undoRemove";
 import React, { useRef } from "react";
-import { useTheme } from "@mui/material/styles";
 import { useTranslate } from "../../../translation/translate";
 import useUploadJSON from "../../../hooks/useUploadJSON";
 import EquipmentInventory from "./EquipmentInventory";
@@ -24,8 +23,6 @@ const keepOrder = (old, next) => {
 
 export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const theme = useTheme();
-  const secondary = theme.palette.secondary.main;
 
   const [openNewWeapon, setOpenNewWeapon] = React.useState(false);
   const [editWeaponIndex, setEditWeaponIndex] = React.useState(null);
