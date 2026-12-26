@@ -182,7 +182,7 @@ function Side({ side, look, name, round, extra, editor, points, who = [], droppi
  * Fabula os lados alternam, e quem age dentro de cada um é a mesa que decide.
  */
 export default function SelectedNpcs({
-  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onRevealAll, onMemo, onPhase, turn, onTurnOf, pcs, hitTypes,
+  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onRevealAll, onMemo, onAnon, onPhase, turn, onTurnOf, pcs, hitTypes,
   party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, timeline, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
@@ -255,6 +255,7 @@ export default function SelectedNpcs({
         selectedNPCs={npcs}
         live={live}
         onToggleHidden={onToggleHidden}
+        onAnon={onAnon}
         onMemo={onMemo}
         onPhase={onPhase}
         onTheClock={x.now}

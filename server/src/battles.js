@@ -23,6 +23,8 @@ function cleanProfile(p) {
   const level = int(p.level, 0, 3);
   if (!level) return undefined;
   const out = { level, rank: str(p.rank, 30), species: str(p.species, 30), maxHp: int(p.maxHp, 0, 99999), maxMp: int(p.maxMp, 0, 99999) };
+  // PV e PM vistos no momento do Estudo (e a rodada), não os de agora.
+  if (p.seen && typeof p.seen === "object") out.seen = { hp: int(p.seen.hp, 0, 99999), mp: int(p.seen.mp, 0, 99999), round: int(p.seen.round, 1, 999) };
   if (level >= 2)
     Object.assign(out, {
       traits: str(p.traits, 200),
@@ -65,14 +67,17 @@ export function cleanBattle(b = {}) {
       note: str(n.note, 50) || undefined,
       state: STATES.includes(n.state) ? n.state : "ok",
       hp: showHp && Array.isArray(n.hp) ? [int(n.hp[0], 0, 99999), int(n.hp[1], 1, 99999)] : undefined,
+      mp: showHp && Array.isArray(n.mp) ? [int(n.mp[0], 0, 99999), int(n.mp[1], 0, 99999)] : undefined,
       conds: CONDITIONS.filter((c) => Array.isArray(n.conds) && n.conds.includes(c)),
+      // Dado de atributo aumentado ou diminuído (ex.: { dexterity: 1 }).
+      dice: n.dice && typeof n.dice === "object" && ATTR.some((k) => int(n.dice[k], -3, 3)) ? Object.fromEntries(ATTR.filter((k) => int(n.dice[k], -3, 3)).map((k) => [k, int(n.dice[k], -3, 3)])) : undefined,
       turns: (Array.isArray(n.turns) ? n.turns : []).slice(0, 6).map(Boolean),
       known: cleanProfile(n.known),
       g: n.g === "pc" ? "pc" : undefined, // NPC no grupo dos jogadores
     })),
     clocks: list(b.clocks, 9).map((c) => {
-      // Sem as seções: só o nome e quanto andou, para não entregar o tamanho do relógio.
-      if (c.vague) return { name: str(c.name, 30), vague: true, pct: int(c.pct, 0, 100) };
+      // Sem as seções: só o nome, para dizer que existe um relógio, sem nenhum progresso.
+      if (c.vague) return { name: str(c.name, 30), vague: true };
       const sections = int(c.sections, 2, 30);
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),

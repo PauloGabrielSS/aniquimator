@@ -764,11 +764,21 @@ function CombatSim({ id, user, onDirty }) {
   };
 
   // Cópias do mesmo NPC, na mesma fase, têm o mesmo perfil: o que se descobre vale para todas.
-  const setKnown = (npc, known) =>
-    act(`Estudo de ${npc.name}`, () => change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.id === npc.id && (r.combatStats?.phase || 0) === (npc.phaseAt || 0) ? { ...r, combatStats: { ...r.combatStats, known } } : r)) })));
+  // PV e PM vistos no Estudo ficam guardados só neste NPC: os jogadores veem esse valor, não o de agora.
+  const seenNow = (npc) => ({ hp: npc.combatStats.currentHp ?? calcHP(npc), mp: npc.combatStats.currentMp ?? calcMP(npc), round: enc.round || 1 });
+  const setKnown = (npc, known, exact) =>
+    act(`Estudo de ${npc.name}`, () =>
+      change((e) => ({
+        selectedNPCs: e.selectedNPCs.map((r) => {
+          if (r.combatId === npc.combatId) return { ...r, combatStats: { ...r.combatStats, known: exact ? known : Math.max(known, r.combatStats?.known || 0), ...(known ? { seen: seenNow(npc) } : { seen: null }) } };
+          return r.id === npc.id && (r.combatStats?.phase || 0) === (npc.phaseAt || 0) ? { ...r, combatStats: { ...r.combatStats, known: exact ? known : Math.max(known, r.combatStats?.known || 0) } } : r;
+        }),
+      }))
+    );
   const applyStudy = async (a, npc, level) => {
     if (!(await answer(a, "done", {}, level ? `Descobriu: ${STUDY_GIVES[level].toLowerCase()}` : "Não descobriu nada de novo"))) return;
-    if (level > (npc.combatStats.known || 0)) setKnown(npc, level);
+    // Um novo Estudo bem-sucedido atualiza os PV e PM vistos, mesmo sem descobrir mais.
+    if (level) setKnown(npc, level);
     gainSuperiority(superiorityOf(a));
     addLog(`${a.name} estudou ${npcLabel(npc)} (${a.total})`);
   };
@@ -817,8 +827,21 @@ function CombatSim({ id, user, onDirty }) {
 
   // Mostrar um NPC escondido pede confirmação: a mesa passa a vê-lo na hora. Esconder de novo não pergunta.
   // Lembrete curto no cartão do NPC (só o mestre vê; não vai no retrato da mesa).
-  const editMemo = async (npc) => {
-    const text = await appPrompt({ title: `Lembrete para ${npcLabel(npc)}`, text: "Uma linha só sua, no cartão. Deixe vazio para tirar.", ok: "Salvar" }, npc.combatStats?.memo || "", "Ex.: usa o ultimato na rodada 3");
+  // Nome escondido dos jogadores: eles veem um apelido ("???" por padrão) até o mestre mostrar.
+  const tableName = (n) => n.combatStats?.anon || n.name || npcLabel(n);
+  const setAnon = async (npc) => {
+    if (npc.combatStats?.anon) {
+      patchNpc(npc.combatId, { anon: "" });
+      addLog(`Nome de ${npcLabel(npc)} mostrado aos jogadores`);
+      return;
+    }
+    const alias = await appPrompt({ title: `Esconder o nome de ${npcLabel(npc)}`, text: "Como os jogadores vão ver este NPC até você mostrar o nome.", ok: "Esconder o nome" }, "???", "Ex.: Figura encapuzada");
+    if (alias == null) return;
+    patchNpc(npc.combatId, { anon: alias.trim().slice(0, 40) || "???" });
+  };
+  const editMemo = async (npc, clear) => {
+    if (clear) return patchNpc(npc.combatId, { memo: "" });
+    const text = await appPrompt({ title: `Lembrete para ${npcLabel(npc)}`, text: "Uma linha só sua, no cartão.", ok: "Salvar" }, npc.combatStats?.memo || "", "Ex.: usa o ultimato na rodada 3");
     if (text == null) return;
     patchNpc(npc.combatId, { memo: text.trim().slice(0, 120) });
   };
@@ -836,7 +859,7 @@ function CombatSim({ id, user, onDirty }) {
     addLog(`Revelados: ${list.map(npcLabel).join(", ")}`);
     if (how === "alt" && live?.groupId) {
       const first = list.find((n) => n.imgurl) || list[0];
-      showToTable(live.groupId, { kind: "reveal", name: list.length > 1 ? `${first.name} e mais ${list.length - 1}` : first.name, sub: list.map((n) => n.name).join(", ").slice(0, 60), img: first.imgurl || "" })
+      showToTable(live.groupId, { kind: "reveal", name: list.length > 1 ? `${tableName(first)} e mais ${list.length - 1}` : tableName(first), sub: list.map(tableName).join(", ").slice(0, 60), img: first.imgurl || "" })
         .then(() => toast(`${list.length} NPCs revelados e mostrados aos jogadores.`, "success"))
         .catch((e) => toast(e.message || "Revelados, mas não deu para mostrar agora.", "error"));
     }
@@ -852,7 +875,7 @@ function CombatSim({ id, user, onDirty }) {
       if (!how) return;
       patchNpc(npc.combatId, { hidden: false });
       if (how === "alt" && live?.groupId)
-        showToTable(live.groupId, { kind: "reveal", name: npc.name || npcLabel(npc), sub: npc.combatStats?.combatNotes || "", img: npc.imgurl || "" })
+        showToTable(live.groupId, { kind: "reveal", name: tableName(npc), sub: npc.combatStats?.anon ? "" : npc.combatStats?.combatNotes || "", img: npc.imgurl || "" })
           .then(() => toast(`${npc.name || "O NPC"} foi revelado e mostrado aos jogadores.`, "success"))
           .catch((e) => toast(e.message || "Revelado, mas não deu para mostrar o retrato agora.", "error"));
       return;
@@ -1141,6 +1164,7 @@ function CombatSim({ id, user, onDirty }) {
                   onToggleHidden={readOnly ? null : toggleHidden}
                   onRevealAll={readOnly || !enc.live ? null : revealAll}
                   onMemo={readOnly ? null : editMemo}
+                  onAnon={readOnly ? null : setAnon}
                   onPhase={readOnly ? null : goToPhase}
                   turn={enc.turn}
                   party={party}
@@ -1257,7 +1281,7 @@ function CombatSim({ id, user, onDirty }) {
                   <PcDetail id={pcView} isMobile={isMobile} width={isMobile ? `${width}%` : "100%"} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
-                  onShowRoll={live?.groupId ? (r) => showToTable(live.groupId, rollCard(r, selected?.combatStats?.hidden ? "O mestre" : npcLabel(selected))).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message)) : null}
+                  onShowRoll={live?.groupId ? (r) => showToTable(live.groupId, rollCard(r, selected?.combatStats?.hidden ? "O mestre" : tableName(selected))).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message)) : null}
                   openTab={npcTab}
                   npc={selected}
                   settings={s}
@@ -1279,7 +1303,7 @@ function CombatSim({ id, user, onDirty }) {
                   openLogs={() => toggleDock("log", true)}
                   sheetRef={sheetRef}
                   onDownload={downloadImage}
-                  onKnown={live ? (level) => setKnown(selected, level) : null}
+                  onKnown={live ? (level) => setKnown(selected, level, true) : null}
                   onHitPlayers={live && livePcs.length ? (preset) => setHitTarget({ preset }) : null}
                 />
                 )}

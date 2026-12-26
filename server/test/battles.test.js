@@ -230,5 +230,5 @@ test("votos de quem age somem quando a vez, o lado ou a rodada mudam", async () 
 
 test("relógio sem as seções só leva o nome e a porcentagem", () => {
   const b = cleanBattle({ clocks: [{ name: "Ritual", vague: true, pct: 140, sections: 8, filled: 3 }] });
-  assert.deepEqual(b.clocks, [{ name: "Ritual", vague: true, pct: 100 }]);
+  assert.deepEqual(b.clocks, [{ name: "Ritual", vague: true }]);
 });

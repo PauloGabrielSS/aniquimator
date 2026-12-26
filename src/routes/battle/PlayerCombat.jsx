@@ -4,7 +4,7 @@
 // o resumo dos outros.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Crosshair, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
+import { Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageLayout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
@@ -17,13 +17,14 @@ import { battleKey, battlePath, sendAction, sendVote, useBattle } from "@local-d
 import { openCharTab } from "@/libs/charTabs";
 import useBlurred from "@/hooks/useBlurred";
 import { setAim, useAim } from "@/lib/aim";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { echoFlash, showToTable } from "@local-db/flashes";
 import { REACTIONS } from "@/libs/tableFlash";
 import { REACT_ICON } from "@/components/table/TableFx";
 import { GROUPS_AVAILABLE, removeGroupEffect, useGroup } from "@local-db/groups";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "@/firebase";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import CombatPanelSettings from "@/components/combatSim/CombatPanelSettings";
 import { appConfirm } from "@/components/shell/appDialog";
 import { toast } from "@/components/shell/toast";
@@ -35,7 +36,7 @@ import BattleHeader from "@/components/combatSim/BattleHeader";
 import CombatDock, { useCombatDock } from "@/components/combatSim/CombatDock";
 import CombatPanel from "@/components/combatSim/CombatPanel";
 import ActionTypes from "@/components/combatSim/ActionTypes";
-import CondTags from "@/components/combatSim/CondTags";
+import CondTags, { npcBoosts } from "@/components/combatSim/CondTags";
 import MiniBar from "@/components/combatSim/order/MiniBar";
 import ZonesBoard, { zoneTokens } from "@/components/combatSim/ZonesBoard";
 import PcDetail from "@/components/combatSim/PcDetail";
@@ -55,7 +56,6 @@ import { HEALTH, healthOf } from "@/libs/liveBattle";
 
 const RANK = { now: 0, wait: 1, done: 2, skip: 2, down: 3 };
 const STATE_TONE = { ok: "text-emerald-700 dark:text-emerald-300", hurt: "text-amber-700 dark:text-amber-300", crisis: "text-rose-700 dark:text-rose-300", down: "text-muted-foreground" };
-const ROUGH = { ok: 100, hurt: 75, crisis: 40, down: 0 };
 
 /** Anotações do jogador para este combate, no mesmo formato das do mestre (vão para a conta). */
 function useNotes(key) {
@@ -117,12 +117,20 @@ function Row({ w, data, chars, view, onOpen, vote }) {
   const conds = isPc ? data.state?.c || [] : data.conds || [];
   const ring = now && !["none", "bar", "tint"].includes(view.turnFx);
   const img = w.img;
+  // Botão direito (ou toque longo) no cartão: menu no ponto do clique.
+  const [menu, setMenu] = useState(null);
+  const label = isPc ? w.name : data.name;
   return (
     <li className="list-none" data-react={w.key}>
       <div
         role="button"
         tabIndex={0}
         onClick={onOpen}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenu({ x: e.clientX - r.left, y: e.clientY - r.top });
+        }}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
         className={cn(
           "relative isolate flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-2.5 outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
@@ -135,6 +143,17 @@ function Row({ w, data, chars, view, onOpen, vote }) {
         )}
       >
         {now && <TurnFx mode={view.turnFx} />}
+        <DropdownMenu open={!!menu} onOpenChange={(v) => !v && setMenu(null)}>
+          <DropdownMenuTrigger asChild>
+            <span aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute size-px" style={{ left: menu?.x || 0, top: menu?.y || 0 }} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52" onClick={(e) => e.stopPropagation()}>
+            <DropdownMenuItem onSelect={onOpen}><Eye /> Ver o resumo</DropdownMenuItem>
+            {img && <DropdownMenuItem onSelect={() => showPortrait({ name: label, img, sub: isPc ? "" : data.note || "" })}><ImageIcon /> Ver o retrato</DropdownMenuItem>}
+            {!isPc && !down && <DropdownMenuItem onSelect={() => setAim(aimed ? null : w.ref.npc)}><Crosshair /> {aimed ? "Tirar a mira" : "Mirar neste alvo"}</DropdownMenuItem>}
+            {vote && <DropdownMenuItem onSelect={vote.onVote}><Vote /> {vote.mine ? "Tirar o meu voto" : "Votar para agir"}</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {w.mine && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />}
         <span onClick={(e) => e.stopPropagation()} className={cn("block shrink-0", w.mine && "rounded-lg ring-2 ring-primary/70 ring-offset-2 ring-offset-card")}>
           <Face img={img} name={w.name} down={down} label={`Ver o retrato de ${w.name}`} onClick={() => showPortrait({ name: isPc ? w.name : data.name, img, sub: isPc ? "" : data.note || "" })} />
@@ -155,16 +174,27 @@ function Row({ w, data, chars, view, onOpen, vote }) {
               {v.ip && view.ip !== false && <MiniBar icon={Boxes} value={v.ip[0]} max={v.ip[1]} color="var(--aq-ip, #059669)" label="PI" className="min-w-28 flex-1" />}
             </div>
           ) : !isPc && data.hp ? (
-            <MiniBar icon={Heart} value={data.hp[0]} max={data.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" />
-          ) : state ? (
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 max-w-40 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className={cn("block h-full rounded-full", down ? "bg-muted-foreground/40" : "bg-[var(--aq-hp,#e11d48)]")} style={{ width: `${ROUGH[state] ?? 100}%` }} /></span>
-              <span className={cn("text-xs font-semibold", STATE_TONE[state])}>{HEALTH[state]}</span>
+            // O mestre liberou PV e PM dos NPCs.
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <MiniBar icon={Heart} value={data.hp[0]} max={data.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" className="min-w-28 flex-1" />
+              {data.mp?.[1] > 0 && <MiniBar icon={Droplet} value={data.mp[0]} max={data.mp[1]} color="var(--aq-mp, #0284c7)" label="PM" className="min-w-28 flex-1" />}
             </div>
+          ) : !isPc && data.known?.seen ? (
+            // Estudo: os PV e PM daquele momento, não os de agora.
+            <div className="flex flex-col gap-1" title={`Visto no Estudo, na rodada ${data.known.seen.round}`}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 opacity-80">
+                <MiniBar icon={Heart} value={data.known.seen.hp} max={data.known.maxHp || 1} color="var(--aq-hp, #e11d48)" label="PV no Estudo" className="min-w-28 flex-1" />
+                {data.known.maxMp > 0 && <MiniBar icon={Droplet} value={data.known.seen.mp} max={data.known.maxMp} color="var(--aq-mp, #0284c7)" label="PM no Estudo" className="min-w-28 flex-1" />}
+              </div>
+              <span className="text-[0.6875rem] text-muted-foreground">No Estudo, rodada {data.known.seen.round}{state ? <> · agora <b className={STATE_TONE[state]}>{HEALTH[state]}</b></> : null}</span>
+            </div>
+          ) : state ? (
+            // Sem PV liberado nem Estudo: só o estado, sem barra.
+            <span className={cn("text-xs font-semibold", STATE_TONE[state])}>{HEALTH[state]}</span>
           ) : null}
-          {(conds.length > 0 || (isPc && data.state?.p)) && (
+          {(conds.length > 0 || (!isPc && data.dice) || (isPc && data.state?.p)) && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <CondTags list={conds} mode={view.statusMode} />
+              <CondTags list={conds} boosts={!isPc ? npcBoosts({ combatStats: { dice: data.dice } }) : []} mode={view.statusMode} />
               {isPc && data.state?.p && view.companion !== "separate" && (
                 <span className="inline-flex items-center gap-1 text-muted-foreground"><PawPrint className="size-3 text-emerald-600" /> {data.state.p.n}{data.state.p.hp && <span className="tabular-nums"> {data.state.p.hp[0]}/{data.state.p.hp[1]}</span>}</span>
               )}
@@ -186,6 +216,9 @@ function Row({ w, data, chars, view, onOpen, vote }) {
         )}
         {!isPc && !down && (
           // Mirar: o próximo ataque, feitiço ou ação já abre com este alvo marcado.
+          // A dica aparece na hora (o title do navegador demora segundos).
+          <Tooltip delayDuration={0}>
+          <TooltipTrigger asChild>
           <button
             type="button"
             onClick={(e) => {
@@ -195,11 +228,13 @@ function Row({ w, data, chars, view, onOpen, vote }) {
             }}
             aria-pressed={aimed}
             aria-label={aimed ? `Tirar a mira de ${data?.name || w.name}` : `Mirar em ${data?.name || w.name}`}
-            title={aimed ? "Alvo marcado (tocar tira)" : "Marcar como alvo"}
             className={cn("grid size-8 shrink-0 place-items-center rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring", aimed ? "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
           >
             <Crosshair className="size-4" />
           </button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{aimed ? "Alvo marcado (tocar tira)" : "Mirar: ataques e feitiços já abrem neste alvo"}</TooltipContent>
+          </Tooltip>
         )}
         {!down && <Dots turns={w.turns} used={w.used} />}
       </div>
@@ -259,7 +294,13 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
       </div>
       <div className="aq-scroll-fade -mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-2">
         {img && <button type="button" onClick={() => showPortrait({ name, img, sub: n?.note || "" })} className="relative aspect-[5/6] w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Ver o retrato de ${name}`}><span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${img}")` }} /></button>}
-        {state && <p className={cn("m-0 text-sm font-semibold", STATE_TONE[state])}>{HEALTH[state]}{n?.hp && <span className="ml-2 font-normal tabular-nums text-foreground">{n.hp[0]}/{n.hp[1]} PV</span>}</p>}
+        {state && <p className={cn("m-0 text-sm font-semibold", STATE_TONE[state])}>{HEALTH[state]}{n?.hp && <span className="ml-2 font-normal tabular-nums text-foreground">{n.hp[0]}/{n.hp[1]} PV{n.mp?.[1] > 0 && ` · ${n.mp[0]}/${n.mp[1]} PM`}</span>}</p>}
+        {n && !n.hp && n.known?.seen && (
+          <p className="m-0 text-xs text-muted-foreground">
+            No Estudo (rodada {n.known.seen.round}): <b className="tabular-nums text-foreground">{n.known.seen.hp}/{n.known.maxHp} PV</b>
+            {n.known.maxMp > 0 && <> e <b className="tabular-nums text-foreground">{n.known.seen.mp}/{n.known.maxMp} PM</b></>}
+          </p>
+        )}
         {v && (
           <div className="flex flex-col gap-1.5">
             {v.hp && <MiniBar icon={Heart} value={v.hp[0]} max={v.hp[1]} color="var(--aq-hp, #e11d48)" label="PV" />}
@@ -267,7 +308,7 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
             {v.ip && <MiniBar icon={Boxes} value={v.ip[0]} max={v.ip[1]} color="var(--aq-ip, #059669)" label="PI" />}
           </div>
         )}
-        <CondTags list={n ? n.conds || [] : member?.state?.c || []} mode="full" />
+        <CondTags list={n ? n.conds || [] : member?.state?.c || []} boosts={n ? npcBoosts({ combatStats: { dice: n.dice } }) : []} mode="full" />
         {/* Reação rápida: aparece em cima do cartão na tela de todos. */}
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Reagir a ${name}`}>
           {REACTIONS.map(([r, label]) => {
@@ -308,19 +349,16 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
   return <aside aria-label={name} className="tw flex h-full w-80 min-w-[280px] shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground">{body}</aside>;
 }
 
-const VAGUE_TEXT = (pct) => (pct >= 100 ? "completo!" : pct >= 75 ? "quase completo" : pct >= 50 ? "mais da metade" : pct > 0 ? "começou a andar" : "ainda parado");
-
-/** Relógio que o mestre mostra sem as seções: um anel contínuo, sem números. */
+/** Relógio que o mestre mostra sem as seções: só avisa que ele existe, sem nenhum progresso. */
 export function VagueClock({ clock }) {
-  const done = clock.pct >= 100;
   return (
-    <div className={cn("flex items-center gap-3 rounded-xl border bg-background/60 p-2.5", done && "border-primary/60 bg-primary/5")}>
-      <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full border-2" style={{ background: `conic-gradient(var(--primary) ${clock.pct * 3.6}deg, var(--muted) 0)` }}>
-        <span className="size-9 rounded-full bg-background/90" />
+    <div className="flex items-center gap-3 rounded-xl border bg-background/60 p-2.5">
+      <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-dashed text-muted-foreground">
+        <Clock className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="m-0 break-words text-sm font-semibold">{clock.name}</p>
-        <p className={cn("m-0 text-xs", done ? "font-semibold text-primary" : "text-muted-foreground")}>{VAGUE_TEXT(clock.pct)}</p>
+        <p className="m-0 text-xs text-muted-foreground">Há um relógio correndo neste combate.</p>
       </div>
     </div>
   );
@@ -402,11 +440,30 @@ function History({ battle, chars }) {
 }
 
 /** Pedidos: o que o mestre mandou para aceitar e o que os aliados ativaram nos seus personagens. */
-function Requests({ hits, effects, bref, groupId, chars }) {
-  if (!hits.length && !effects.length)
+const KIND_LABEL = { attack: "Ataque", spell: "Feitiço", study: "Estudo", objective: "Teste", init: "Iniciativa", join: "Entrar no combate", claim: "Tomar a ação", fabula: "Ponto de Fabula", note: "Ação" };
+
+function Requests({ hits, effects, bref, groupId, chars, declined = [], onDismiss }) {
+  if (!hits.length && !effects.length && !declined.length)
     return <p className="m-0 text-sm text-muted-foreground">Nenhum pedido agora. Quando o mestre mandar dano, cura ou condição, ou um aliado ativar uma magia ou habilidade no seu personagem, aparece aqui.</p>;
   return (
     <div className="flex flex-col gap-3">
+      {declined.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Negados pelo mestre</h3>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {declined.map((a) => (
+              <li key={a.id} className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/5 p-2.5 text-sm">
+                <X className="mt-0.5 size-4 shrink-0 text-rose-600" />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium">{a.title || KIND_LABEL[a.kind] || "Pedido"}</span>
+                  <span className="block text-xs text-muted-foreground">{KIND_LABEL[a.kind] || "Pedido"} de {chars.get(a.charId)?.name || a.name || "você"} · negado{a.note ? `: ${a.note}` : ""}</span>
+                </span>
+                <Button size="icon-sm" variant="ghost" aria-label={`Dispensar o aviso de ${a.title || "pedido"}`} title="Dispensar" onClick={() => onDismiss(a.id)}><X /></Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {hits.map((h) => <Hit key={h.id} hit={h} groupId={bref} queue={1} />)}
       {effects.length > 0 && (
         <section className="flex flex-col gap-1.5">
@@ -527,6 +584,19 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   }, [!!battle]);
   const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
 
+  // Pedido negado pelo mestre: aviso na hora (só os que chegam depois de abrir a tela) e a lista em Pedidos.
+  const [dismissed, setDismissed] = useState(() => new Set());
+  const myDeclined = (battle?.actions || []).filter((a) => a.status === "declined" && (a.uid ? a.uid === user?.uid : battle.party.some((m) => m.mine && m.id === a.charId)));
+  const seenDeclined = useRef(null);
+  useEffect(() => {
+    const ids = myDeclined.map((a) => a.id);
+    if (seenDeclined.current) myDeclined.filter((a) => !seenDeclined.current.has(a.id)).forEach((a) => {
+      navigator.vibrate?.(40);
+      toast(`O mestre negou: ${a.title || KIND_LABEL[a.kind] || "pedido"}${a.note ? ` (${a.note})` : ""}`, "error", 8000);
+    });
+    seenDeclined.current = new Set(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myDeclined.map((a) => a.id).join()]);
   // Lembrete do lado: quando vira a vez dos jogadores e um personagem seu ainda não agiu.
   // (A própria vez já tem a faixa "Sua vez!" com vibração.)
   const sideOpen = !!battle && battle.side === "pc" && !battle.turn && battle.party.some((m) => m.mine && !m.acted && !m.down);
@@ -586,6 +656,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     const w = all.find((y) => y.key === (x.pc ? `pc:${x.pc}` : x.npc));
     return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
   });
+  const declinedShown = myDeclined.filter((a) => !dismissed.has(a.id));
   const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
 
   const tabs = [
@@ -594,11 +665,11 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       label: "Pedidos",
       title: "Pedidos para você",
       icon: Inbox,
-      count: hits.length + allyEffects.length || null,
+      count: hits.length + allyEffects.length + declinedShown.length || null,
       ping: hits.length > 0,
       pingLabel: `Pedidos: ${hits.length} para aceitar`,
       divider: true,
-      body: <Requests hits={hits} effects={allyEffects} bref={bref} groupId={groupId} chars={chars} />,
+      body: <Requests hits={hits} effects={allyEffects} declined={declinedShown} onDismiss={(id) => setDismissed((s) => new Set([...s, id]))} bref={bref} groupId={groupId} chars={chars} />,
       width: "24rem",
     },
     {
@@ -666,7 +737,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
           handleDecreaseRound={() => {}}
           isMobile={isMobile}
           isDifferentUser
-          clocks={battle.clocks.map((c) => (c.vague ? { name: c.name, vague: true, pct: c.pct, done: c.pct >= 100 } : { name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
+          clocks={battle.clocks.map((c) => (c.vague ? { name: c.name, vague: true } : { name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
           onClocks={() => toggleDock("clocks", true)}
           look={{ icon: battle.icon }}
           status={

@@ -72,29 +72,33 @@ export function battleSnapshot(enc, npcs, live, side) {
       .map((n) => {
         const max = calcHP(n);
         const hp = n.combatStats.currentHp ?? max;
+        const maxMp = calcMP(n);
+        const known = studyProfile(n, n.combatStats.known);
+        // PV e PM do momento do Estudo (não acompanham o combate).
+        if (known && n.combatStats.seen) Object.assign(known, { seen: { hp: n.combatStats.seen.hp, mp: n.combatStats.seen.mp, round: n.combatStats.seen.round } });
         return {
           key: n.combatId,
           npcId: n.id,
           // Qual ficha está em uso (retrato da fase). Quantas fases existem não sai daqui.
           form: n.phaseAt ? formsOf(n)[n.phaseAt - 1]?.id : undefined,
-          name: n.name || "Sem nome",
-          note: n.combatStats.combatNotes || "",
+          // Nome escondido: os jogadores veem só o apelido que o mestre deu (ou "???").
+          name: n.combatStats.anon ? n.combatStats.anon : n.name || "Sem nome",
+          note: n.combatStats.anon ? "" : n.combatStats.combatNotes || "",
           state: healthOf(hp, max),
-          ...(live.showHp && { hp: [hp, max] }),
+          ...(live.showHp && { hp: [hp, max], mp: [n.combatStats.currentMp ?? maxMp, maxMp] }),
+          // Só as condições padrão e as mudanças de dado de atributo; efeitos próprios do NPC ficam com o mestre.
           conds: live.showConds === false ? [] : (n.combatStats.statusEffects || []).map((s) => s.toLowerCase()),
+          ...(live.showConds !== false && Object.values(n.combatStats.dice || {}).some(Boolean) && { dice: n.combatStats.dice }),
           turns: n.combatStats.turns || [],
-          known: studyProfile(n, n.combatStats.known),
+          known,
           // NPC do grupo dos jogadores (um aliado).
           ...(groupOf(enc, { npc: n.combatId }) === "pc" && { g: "pc" }),
         };
       }),
-    // "vague": o relógio aparece sem as seções, só com quanto já andou (em %).
+    // "vague": só a presença do relógio, com o nome, sem seções nem progresso.
     clocks: (enc.clocks || [])
       .filter((c) => c.public)
-      .map((c) => {
-        const filled = (c.state || []).filter(Boolean).length;
-        return c.public === "vague" ? { name: c.name, vague: true, pct: Math.round((filled / (c.sections || 1)) * 100) } : { name: c.name, sections: c.sections, filled };
-      }),
+      .map((c) => (c.public === "vague" ? { name: c.name, vague: true } : { name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),

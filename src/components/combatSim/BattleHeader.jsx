@@ -1,6 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Check, CircleCheck, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords, Zap } from "lucide-react";
+import { Check, CircleCheck, Clock, ChevronLeft, ChevronRight, CloudCheck, Pencil, Save, Swords, Zap } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ClockPie } from "./CombatSimClocks";
 import { CombatIcon } from "./CombatLookDialog";
@@ -19,7 +19,8 @@ const ago = (date) => {
 };
 
 /** Relógio sem as seções: pizza contínua. */
-const VaguePie = ({ pct = 0, className }) => <span aria-hidden="true" className={cn("block shrink-0 rounded-full border", className)} style={{ background: `conic-gradient(var(--primary) ${pct * 3.6}deg, var(--muted) 0)` }} />;
+// Relógio sem as seções (visão do jogador): só o ícone, sem progresso.
+const VaguePie = ({ className }) => <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-full border border-dashed text-muted-foreground", className)}><Clock className="size-3/5" /></span>;
 
 /** Topo do encontro: nome editável, rodada e salvamento. */
 export default function BattleHeader({
@@ -100,7 +101,7 @@ export default function BattleHeader({
       {clocks.length > 0 && (
         <Tooltip delayDuration={150}>
           <TooltipTrigger asChild>
-            <button type="button" onClick={onClocks} aria-label={`Relógios: ${clocks.map((c) => (c.done ? `${c.name} completo` : c.vague ? `${c.name} em andamento` : `${c.name} ${c.filled} de ${c.sections}`)).join(", ")}`} className="flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" onClick={onClocks} aria-label={`Relógios: ${clocks.map((c) => (c.done ? `${c.name} completo` : c.vague ? c.name : `${c.name} ${c.filled} de ${c.sections}`)).join(", ")}`} className="flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
               {clocks.slice(0, 4).map((c, i) => (
                 <span key={i} className="relative shrink-0">
                   {c.vague ? <VaguePie pct={c.pct} className={cn("size-7", c.done && "opacity-60")} /> : <ClockPie sections={c.sections} filled={c.filled} className={cn("size-7", c.done && "opacity-60")} label="" />}

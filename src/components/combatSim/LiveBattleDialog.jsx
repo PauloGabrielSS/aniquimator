@@ -67,9 +67,9 @@ export default function LiveBattleDialog({ open, onClose, enc, npcs, busy, onOpe
               {players ? `${players} ${players === 1 ? "personagem" : "personagens"} na luta.` : "nenhum personagem na luta. Adicione em Jogadores, na tela do combate."}
             </p>
             <div className="flex flex-col gap-1.5">
-              <Toggle checked={!!v.showHp} onChange={(showHp) => set({ showHp })} label="Mostrar os números de PV dos NPCs" />
-              <Toggle checked={v.showConds !== false} onChange={(showConds) => set({ showConds })} label="Mostrar as condições dos NPCs" />
-              {!v.showHp && <p className="m-0 text-xs text-muted-foreground">Sem os números, aparece só Ileso, Ferido, Em crise ou Caído.</p>}
+              <Toggle checked={!!v.showHp} onChange={(showHp) => set({ showHp })} label="Mostrar PV e PM dos NPCs" />
+              <Toggle checked={v.showConds !== false} onChange={(showConds) => set({ showConds })} label="Mostrar as condições e mudanças de atributo dos NPCs" />
+              {!v.showHp && <p className="m-0 text-xs text-muted-foreground">Sem isso, os jogadores veem só Ileso, Ferido, Em crise ou Caído. Um Estudo bem-sucedido mostra os PV e PM daquele momento.</p>}
             </div>
             {npcs.some((n) => n.id) && (
               <div className="flex flex-col gap-1.5">

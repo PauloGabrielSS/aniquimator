@@ -1,11 +1,11 @@
 import { showPortrait } from "@/components/table/PortraitCard";
-import React from "react";
+import React, { useState } from "react";
 import { useCombatView } from "@/lib/combatView";
 import CondTags, { npcBoosts } from "../CondTags";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2, ArrowRightLeft, StickyNote } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2, ArrowRightLeft, StickyNote, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -47,6 +47,7 @@ export default function NpcListItem({
   live,
   onToggleHidden,
   onMemo,
+  onAnon,
   onPhase,
   onTheClock,
   skipped,
@@ -55,6 +56,7 @@ export default function NpcListItem({
   switches = [],
 }) {
   // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
+  const [menu, setMenu] = useState(false); // botão direito no cartão abre o mesmo menu do ⋯
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${npc.combatId}`, data: { kind: "npc", id: npc.combatId }, disabled: !npc.id });
   const transform = null;
   const transition = undefined;
@@ -80,6 +82,7 @@ export default function NpcListItem({
 
   return (
     <li
+      onContextMenu={npc.id ? (e) => (e.preventDefault(), setMenu(true)) : undefined}
       data-react={npc.combatId}
       ref={setNodeRef}
       {...listeners}
@@ -152,6 +155,11 @@ export default function NpcListItem({
         <div className="aq-wrap flex flex-wrap items-center gap-x-1.5 sm:flex-nowrap">
           <p className="aq-unclip m-0 min-w-24 break-words text-sm font-semibold sm:truncate" title={npc.name || undefined}>{npc.id ? npc.name || "Sem nome" : t("combat_sim_deleted_npc")}</p>
           {view.tags && <span className="shrink-0 rounded border border-muted-foreground/30 bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">NPC</span>}
+          {npc.combatStats?.anon && (
+            <span title={`Os jogadores veem: ${npc.combatStats.anon}`} className="inline-flex min-w-0 max-w-[8rem] shrink items-center gap-0.5 rounded border border-dashed px-1 text-[0.625rem] font-semibold text-muted-foreground">
+              <EyeOff className="size-3 shrink-0" /> <span className="truncate">{npc.combatStats.anon}</span>
+            </span>
+          )}
           {view.nickname && npc.combatStats?.combatNotes && (
             // A etiqueta separa NPCs iguais (ex.: "capa azul"): o nome guarda ~6 rem e a etiqueta encolhe depois (com o texto inteiro no title).
             <span className="min-w-10 max-w-28 truncate rounded bg-primary/10 px-1 text-[0.625rem] font-semibold text-primary" title={npc.combatStats.combatNotes}>【{npc.combatStats.combatNotes}】</span>
@@ -171,9 +179,16 @@ export default function NpcListItem({
         </div>
         {/* Lembrete do mestre (não vai para a mesa): uma linha, sem animação, porque aparece o tempo todo. */}
         {npc.combatStats?.memo && (
-          <button type="button" onClick={(e) => (e.stopPropagation(), onMemo?.(npc))} title={`Lembrete: ${npc.combatStats.memo}${onMemo ? " (tocar muda)" : ""}`} className="flex min-w-0 max-w-full items-center gap-1 self-start rounded px-1 text-left text-[0.6875rem] font-medium text-amber-800 hover:bg-amber-500/10 dark:text-amber-300">
-            <StickyNote className="size-3 shrink-0" /> <span className="min-w-0 truncate">{npc.combatStats.memo}</span>
-          </button>
+          <span className="flex min-w-0 max-w-full items-center gap-0.5 self-start">
+            <button type="button" onClick={(e) => (e.stopPropagation(), onMemo?.(npc))} title={`Lembrete: ${npc.combatStats.memo}${onMemo ? " (tocar muda)" : ""}`} className="flex min-w-0 items-center gap-1 rounded px-1 text-left text-[0.6875rem] font-medium text-amber-800 hover:bg-amber-500/10 dark:text-amber-300">
+              <StickyNote className="size-3 shrink-0" /> <span className="min-w-0 truncate">{npc.combatStats.memo}</span>
+            </button>
+            {onMemo && (
+              <button type="button" onClick={(e) => (e.stopPropagation(), onMemo(npc, true))} aria-label="Apagar o lembrete" title="Apagar o lembrete" className="grid size-5 shrink-0 place-items-center rounded text-amber-800/70 hover:bg-amber-500/10 hover:text-amber-900 dark:text-amber-300/70">
+                <X className="size-3" />
+              </button>
+            )}
+          </span>
         )}
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
           {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
@@ -202,7 +217,7 @@ export default function NpcListItem({
       <div className="flex shrink-0 flex-col items-end justify-between gap-1" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-1">
           {npc.id && (
-            <DropdownMenu>
+            <DropdownMenu open={menu} onOpenChange={setMenu}>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="Mais ações">
                   <MoreHorizontal />
@@ -234,9 +249,19 @@ export default function NpcListItem({
                     <StickyNote /> {npc.combatStats?.memo ? "Mudar o lembrete" : "Lembrete (só você vê)"}
                   </DropdownMenuItem>
                 )}
+                {onMemo && npc.combatStats?.memo && (
+                  <DropdownMenuItem onSelect={() => onMemo(npc, true)}>
+                    <X /> Apagar o lembrete
+                  </DropdownMenuItem>
+                )}
                 {live && onToggleHidden && (
                   <DropdownMenuItem onSelect={() => onToggleHidden(npc)}>
                     {hidden ? <Eye /> : <EyeOff />} {hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"}
+                  </DropdownMenuItem>
+                )}
+                {onAnon && (
+                  <DropdownMenuItem onSelect={() => onAnon(npc)}>
+                    {npc.combatStats?.anon ? <Eye /> : <EyeOff />} {npc.combatStats?.anon ? "Mostrar o nome aos jogadores" : "Esconder só o nome"}
                   </DropdownMenuItem>
                 )}
                 {onPhase && phases > 1 && <DropdownMenuSeparator />}

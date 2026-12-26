@@ -64,6 +64,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   // O companheiro do Andarilho fica na ficha do dono: mestre e jogador mexem no mesmo lugar.
   const pet = companionOf(pc);
   const [petOpen, setPetOpen] = useState(false);
+  const [menu, setMenu] = useState(false); // botão direito no cartão abre o mesmo menu do ⋯
   const view = useCombatView();
   const [petBar, setPetBar] = useState(false); // modo "só o ícone": tocar no ícone mostra a barra
   const savePet = (patch) => updateDoc(doc(firestore, "player-personal", member.id), { companionCombat: companionState(pc, patch) }).catch((e) => toast.error(e?.message || "Não foi possível salvar o companheiro"));
@@ -83,6 +84,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   );
   const row = (
     <li
+      onContextMenu={readOnly ? undefined : (e) => (e.preventDefault(), setMenu(true))}
       data-react={`pc:${member.id}`}
       ref={setNodeRef}
       {...(readOnly ? {} : listeners)}
@@ -173,7 +175,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
 
       {!readOnly && (
         <div className="flex shrink-0 flex-col items-end justify-between gap-1">
-          <DropdownMenu>
+          <DropdownMenu open={menu} onOpenChange={setMenu}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={`Mais ações de ${name}`}><MoreHorizontal /></Button>
             </DropdownMenuTrigger>

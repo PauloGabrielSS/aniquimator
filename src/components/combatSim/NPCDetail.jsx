@@ -70,7 +70,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </button>
         ))}
       </div>
-      <RollResult roll={last} onShow={onShowRoll} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed }))} />
+      <RollResult roll={last} onShow={onShowRoll} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.combatStats?.anon || npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed }))} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "sheet" && (
           <div className="space-y-2">

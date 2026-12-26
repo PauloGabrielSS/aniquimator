@@ -137,7 +137,7 @@ function NpcTurn({ npc, props: p }) {
         <RollResult
           roll={rolls.last}
           onClose={() => rolls.setLast(null)}
-          onHitPlayers={onHit && ((r) => onHit({ preset: { from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed } }))}
+          onHitPlayers={onHit && ((r) => onHit({ preset: { from: `${npc.combatStats?.anon || npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed } }))}
         />
         {!rolls.last && <p className="m-0 text-xs text-muted-foreground">Marque o alvo e role uma ação abaixo. Com o combate aberto para a mesa, o resultado vai direto para os alvos marcados, que aceitam no aparelho deles.</p>}
       </Section>
