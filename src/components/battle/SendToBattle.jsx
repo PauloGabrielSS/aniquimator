@@ -34,6 +34,7 @@ const RESULT = { hit: "acertou", miss: "errou" };
 /** Como está o pedido: esperando, respondido ou recusado. */
 export function ActionStatus({ action, npcs }) {
   const name = (k) => npcs.find((n) => n.key === k)?.name || "alvo";
+  if (action.status === "pending" && action.discord === true) return <span className="text-indigo-700 dark:text-indigo-300">Role no Discord{action.roll ? `: ${action.roll}` : ""}</span>;
   if (action.status === "pending") return <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300"><Clock className="size-3.5 shrink-0" /> Esperando o mestre</span>;
   if (action.status === "declined") return <span className="text-muted-foreground">O mestre não aplicou</span>;
   if (action.status === "cancelled") return <span className="text-muted-foreground">Cancelado</span>;

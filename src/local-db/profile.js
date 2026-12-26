@@ -1,4 +1,5 @@
 // Perfil da conta: nome e foto que aparecem nos grupos e nas rolagens.
+import React from "react";
 import { CLOUD } from "./config";
 import { api, getSession, patchSessionUser } from "./session";
 
@@ -16,6 +17,24 @@ export async function syncProfile() {
   if (!CLOUD || !getSession()) return null;
   const { profile } = await api("GET", "/api/profile");
   return apply(profile);
+}
+
+// Conta do Discord vinculada (para "Rolar no Discord" no combate): lida uma vez por aba.
+let linked = null;
+let asking = null;
+const linkSubs = new Set();
+export function useDiscordLinked() {
+  const [v, setV] = React.useState(linked);
+  React.useEffect(() => {
+    linkSubs.add(setV);
+    if (linked == null && !asking && CLOUD && getSession())
+      asking = syncProfile()
+        .then((p) => ((linked = !!p?.discord), linkSubs.forEach((f) => f(linked))))
+        .catch(() => {})
+        .finally(() => (asking = null));
+    return () => linkSubs.delete(setV);
+  }, []);
+  return v;
 }
 
 /** fields: { name?: string|null, picture?: string|null } (null volta ao da conta Google) */

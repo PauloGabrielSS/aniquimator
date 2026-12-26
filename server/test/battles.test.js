@@ -242,3 +242,21 @@ test("mapa de zonas: posição de cada zona em %", () => {
   assert.deepEqual(b.zones[0].box, { x: 0, y: 20, w: 100, h: 25 });
   assert.equal(b.zones[1].box, undefined);
 });
+
+test("rolagem do Discord entra no pedido que espera", async () => {
+  const { createBattles, cleanAction } = await import("../src/battles.js");
+  assert.equal(cleanAction({ discord: true, total: 5 }).discord, undefined, "com resultado, não espera");
+  assert.equal(cleanAction({ discord: true }).discord, true);
+  let saved = null; // eslint-disable-line no-unused-vars
+  const groups = { loadBattles: async () => [], saveBattle: async (gid, v) => (saved = v) };
+  const b = createBattles(groups, () => 1000);
+  await b.put("g1", "e1", { round: 1, npcs: [], party: [] }, true, "mestre");
+  await b.edit("g1", "e1", (x) => x.actions.push({ id: "a1", uid: "ana", status: "pending", discord: true, title: "Teste", at: 900 }));
+  assert.equal(await b.attachDiscordRoll("bia", { total: 9 }), null, "de outra pessoa não entra");
+  const out = await b.attachDiscordRoll("ana", { total: 14, crit: true, dice: [{ s: 8, v: 6 }, { s: 10, v: 8 }] });
+  assert.deepEqual(out, { groupId: "g1", encounterId: "e1", title: "Teste" });
+  const a = (await b.get("g1", "e1")).actions[0];
+  assert.equal(a.total, 14);
+  assert.equal(a.discord, "rolled");
+  assert.equal(await b.attachDiscordRoll("ana", { total: 3 }), null, "não troca um resultado já recebido");
+});

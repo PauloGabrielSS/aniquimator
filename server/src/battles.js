@@ -121,6 +121,11 @@ export function cleanAction(b = {}, npcKeys = []) {
     clock: b.clock && typeof b.clock === "object" ? { i: int(b.clock.i, 0, 8), name: str(b.clock.name, 30) } : undefined,
     erase: b.erase === true || undefined,
     bond: opt(b.bond, 0, 6), // força do Laço com o líder, no teste de Iniciativa
+    // Rolar no Discord: o pedido espera o resultado que o DRolling manda (POST /api/bot/roll).
+    discord: b.discord === true && b.total == null ? true : undefined,
+    // Ataque rolado no Discord: o dano sai da rolagem alta (RA) + esta base (arma e bônus).
+    base: b.discord === true ? opt(b.base, 0, 999) : undefined,
+    roll: b.discord === true ? str(b.roll, 40) || undefined : undefined, // o que digitar no Discord
     targets: [...new Set((Array.isArray(b.targets) ? b.targets : []).map(String))].filter((k) => npcKeys.includes(k)).slice(0, 30),
   };
 }
@@ -233,6 +238,31 @@ export function createBattles(groups, now = Date.now) {
       return true;
     },
     forget: (gid) => live.delete(gid),
+    /**
+     * Rolagem que chegou do DRolling: entra no pedido mais novo desta pessoa que espera
+     * uma rolagem no Discord, em qualquer combate aberto. Só memória (sem ida ao banco além de salvar).
+     */
+    async attachDiscordRoll(uid, roll) {
+      await load();
+      let best = null;
+      for (const [gid, m] of live)
+        for (const b of m.values())
+          for (const a of b.actions || [])
+            if (a.uid === uid && a.status === "pending" && a.discord && a.total == null && (!best || a.at > best.a.at)) best = { gid, eid: b.encounterId, a };
+      if (!best) return null;
+      return this.edit(best.gid, best.eid, (b) => {
+        const a = b.actions.find((x) => x.id === best.a.id);
+        if (!a || a.total != null) return null;
+        // Crítico e falha seguem Fabula Ultima (dois dados iguais, 6 ou mais; dois 1), não o DRolling.
+        const v = (roll.dice || []).map((d) => d.v);
+        const two = v.length >= 2;
+        const crit = two ? v.every((x) => x === v[0]) && v[0] >= 6 : roll.crit;
+        const fumble = two ? v.every((x) => x === 1) : roll.fumble;
+        Object.assign(a, { total: roll.total, crit: crit || undefined, fumble: fumble || undefined, dice: roll.dice, discord: "rolled", at: now() });
+        if (a.base != null && v.length) a.damage = Math.max(...v) + a.base;
+        return { groupId: best.gid, encounterId: best.eid, title: a.title };
+      });
+    },
     async any() {
       await load();
       return live.size > 0;

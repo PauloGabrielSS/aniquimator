@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, Inbox, X } from "lucide-react";
+import { Check, Inbox, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { STUDY_GIVES, beats, clockSections, damageAfterAffinity, npcDefenses, npcLabel, studyLevel } from "../../libs/combat";
@@ -149,6 +149,17 @@ function Join({ action: a, groups = [], onJoin, onDecline }) {
   );
 }
 
+/** Pedido feito para "rolar no Discord": espera o DRolling mandar o resultado. */
+function WaitingDiscord({ action: a, onDecline }) {
+  return (
+    <li className="flex list-none flex-col gap-2 rounded-xl border border-dashed border-indigo-500/50 bg-background/70 p-3">
+      <p className="m-0 break-words text-sm leading-snug"><b>{a.name}</b> vai rolar <b>{a.title}</b> no Discord</p>
+      <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Esperando a rolagem{a.roll ? <> (<code>{a.roll}</code>)</> : null}</p>
+      <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={() => onDecline(a)}>Cancelar o pedido</Button></div>
+    </li>
+  );
+}
+
 /** Um jogador pede para gastar um Ponto de Fabula: confirmar tira o ponto da ficha dele. */
 function Fabula({ action: a, onFabula, onDecline }) {
   return (
@@ -172,6 +183,7 @@ export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStu
           if (a.kind === "objective") return <Objective key={key} action={a} clocks={clocks} onObjective={onObjective} onDecline={onDecline} />;
           if (a.kind === "join") return <Join key={key} action={a} groups={groups} onJoin={onJoin} onDecline={onDecline} />;
           if (a.kind === "fabula") return <Fabula key={key} action={a} onFabula={onFabula} onDecline={onDecline} />;
+          if (a.discord === true) return <WaitingDiscord key={key} action={a} onDecline={onDecline} />;
           return <Request key={key} action={a} npcs={npcs} onApply={onApply} onDecline={onDecline} />;
         })}
       </ul>

@@ -171,6 +171,7 @@ export const SQL = {
   setPrefs: `UPDATE users SET prefs = $2::jsonb, prefs_at = $3 WHERE uid = $1 AND (prefs_at IS NULL OR prefs_at <= $3) RETURNING prefs_at`,
   setDiscordCode: `UPDATE users SET discord_code = $2, discord_code_expires = $3 WHERE uid = $1`,
   byDiscordCode: `SELECT uid, COALESCE(display_name, name) AS name FROM users WHERE discord_code = $1 AND discord_code_expires > $2`,
+  uidByDiscordId: `SELECT uid FROM users WHERE discord_id = $1`,
   linkDiscordAccount: `UPDATE users SET discord_id = $2, discord_name = $3, discord_code = NULL, discord_code_expires = NULL WHERE uid = $1`,
   releaseDiscordId: `UPDATE users SET discord_id = NULL, discord_name = NULL WHERE discord_id = $1 AND uid <> $2`,
   unlinkDiscordAccount: `UPDATE users SET discord_id = NULL, discord_name = NULL WHERE uid = $1`,
@@ -320,6 +321,10 @@ export function createStore(pool) {
     async userByDiscordCode(code) {
       const { rows } = await q(SQL.byDiscordCode, [code, Date.now()]);
       return rows[0] || null;
+    },
+    async uidByDiscordId(discordId) {
+      const { rows } = await q(SQL.uidByDiscordId, [discordId]);
+      return rows[0]?.uid || null;
     },
     async linkDiscordAccount(uid, discordId, discordName) {
       // Um Discord fica ligado a uma conta só.

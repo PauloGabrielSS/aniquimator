@@ -279,7 +279,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     await tables.load();
     return tables.brief(ids);
   };
-  const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
+  const npcPics = new Map();
+  const discordUids = new Map(); // discordId -> { id: uid, at } (rolagens do DRolling) // grupo -> { sig, at, images } dos retratos do combate aberto
   // Memórias que valem enquanto nenhum grupo muda (groupsRev). A versão é lida
   // antes da consulta: se algo mudar no meio dela, a resposta já nasce vencida.
   // O prazo de 6 h é só uma garantia contra mudança feita por fora da API.
@@ -1287,6 +1288,27 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (!/^\d{5,25}$/.test(discordId)) throw httpError(400, "Discord inválido.");
         const linked = await store.setDrollingChars(discordId, cleanDrollingChars(body.characters));
         return send(res, 200, { ok: true, linked }, cors);
+      }
+      if (parts[2] === "roll" && method === "POST") {
+        // Rolagem feita no Discord por quem vinculou a conta: vai para o pedido de combate
+        // que espera "rolar no Discord". Sem pedido esperando, só responde matched: false.
+        const key = process.env.BOT_API_KEY || "";
+        const given = String(req.headers["x-bot-key"] || "");
+        if (!key) throw httpError(503, "Vínculo de contas desligado: falta BOT_API_KEY na API.");
+        if (given.length !== key.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key))) throw httpError(401, "Chave do bot inválida.");
+        const body = await readJson(req);
+        const discordId = String(body.discordId || "");
+        if (!/^\d{5,25}$/.test(discordId)) throw httpError(400, "Discord inválido.");
+        let uid = discordUids.get(discordId);
+        if (!uid || Date.now() - uid.at > 10 * 60 * 1000) {
+          uid = { id: await store.uidByDiscordId(discordId), at: Date.now() };
+          discordUids.set(discordId, uid);
+        }
+        if (!uid.id) return send(res, 200, { matched: false, linked: false }, cors);
+        const n = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
+        const dice = (Array.isArray(body.dice) ? body.dice : []).slice(0, 6).map((d) => ({ s: n(d?.sides, 2, 100), v: n(d?.value, 1, 100) }));
+        const out = await battles.attachDiscordRoll(uid.id, { total: n(body.total, -99, 999), crit: body.crit === true, fumble: body.fumble === true, dice });
+        return send(res, 200, out ? { matched: true, title: out.title } : { matched: false }, cors);
       }
       if (parts[2] === "poll" && method === "POST") {
         const body = await readJson(req);

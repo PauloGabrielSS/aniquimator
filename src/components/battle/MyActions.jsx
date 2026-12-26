@@ -13,7 +13,8 @@ import { doc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { answerAction, sendAction } from "@local-db/battles";
 import { useAutoSave } from "../../hooks/useAutoSave";
-import { attrShort, getEquipment } from "../../libs/playerEquipment";
+import { attrShort, currentDice, getEquipment } from "../../libs/playerEquipment";
+import { useDiscordLinked } from "@local-db/profile";
 import { useTranslate } from "../../translation/translate";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
 import DiscordRolls from "../player/playerSheet/DiscordRolls";
@@ -143,6 +144,21 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const rules = useTableRules([groupId]);
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
   const attack = useAttackRoll(player || {}, setPlayer, true, eq);
+  const discordLinked = useDiscordLinked();
+  // Rolar no Discord: o pedido vai ao mestre esperando o resultado que o DRolling manda.
+  const discordAttack = async (w) => {
+    if (!discordLinked) return toast("Vincule sua conta do Discord ao DRolling em Contas conectadas para rolar por lá.", "info", 7000);
+    const dice = currentDice(player);
+    const prec = w.prec + (w.melee ? eq.mods.precMelee : eq.mods.precRanged) || 0;
+    const base = w.damage + (w.melee ? eq.mods.dmgMelee : eq.mods.dmgRanged) || 0;
+    const roll = `1d${dice[w.att1] || 8}+1d${dice[w.att2] || 8}${prec ? (prec > 0 ? `+${prec}` : prec) : ""}`;
+    try {
+      await sendAction(battleRef || groupId, { charId: member.id, name: player.name, kind: "attack", title: t(w.name) || "Ataque", discord: true, base, roll, type: w.type, vs: "def", targets: aimedIn(battle.npcs) });
+      toast(`Role no Discord: ${roll}`, "success", 9000, { action: { label: "Copiar", run: () => navigator.clipboard?.writeText(roll) } });
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
   if (!player) return null;
   const spells = spellOwners(player).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
   const actions = (battle.actions || []).filter((a) => a.charId === member.id && !["turn", "claim"].includes(a.kind)).slice(-4).reverse();
@@ -214,6 +230,11 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">{attrShort(w.att1)} + {attrShort(w.att2)} · <TypeIcon type={w.type} /></span>
                   </span>
                   <Button size="sm" variant="outline" aria-label={`Atacar com ${t(w.name)}`} onClick={() => attack.doRoll(w)}><Dices /> Atacar</Button>
+                  {discordLinked && (
+                    <Button size="sm" variant="ghost" aria-label={`Atacar com ${t(w.name)} rolando no Discord`} title="Rolar no Discord (DRolling): o resultado chega aqui sozinho" onClick={() => discordAttack(w)}>
+                      <MessageSquarePlus /> No Discord
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>
