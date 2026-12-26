@@ -9,6 +9,7 @@ export const VIEW_OPTIONS = [
   ["up", "Pontos de Ultima", "O total dos vilões no topo de cada grupo.", "groups"],
   ["roundTime", "Tempo da rodada", "Há quanto tempo a rodada começou.", "order"],
   ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou.", "order"],
+  ["timeline", "Ordem desta rodada", "A fila de quem já agiu na rodada, na ordem.", "order"],
   ["left", "Faltam para agir", "Quantos ainda podem agir na rodada.", "order"],
   ["initiative", "Iniciativa", "A maior Iniciativa dos NPCs.", "order"],
   ["difficulty", "Dificuldade do encontro", "O medidor de dificuldade.", "order"],

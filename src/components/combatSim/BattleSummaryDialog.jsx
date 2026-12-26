@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { hasNextPhase } from "../../libs/npcPhases";
-import { Coins, Dices, Gift, RotateCcw, Skull, Trash2 } from "lucide-react";
+import { BookOpen, Coins, Dices, Gift, Megaphone, RotateCcw, Skull, Trash2 } from "lucide-react";
+import { saveEntry } from "@local-db/groups";
+import { showToTable } from "@local-db/flashes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -65,8 +67,33 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
   const [end, setEnd] = useState(true);
   const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Resumo em texto: vai para o diário da mesa e, se o mestre quiser, para a tela dos jogadores.
+  const tableId = enc.live?.groupId || heroes[0]?.groupId || null;
+  const rounds = enc.round || 1;
+  const nameOf = (m) => m.pc?.name || groups.flatMap((g) => g.characters || []).find((c) => c.id === m.id)?.name || "Personagem";
+  const recap = [
+    `${rounds} ${rounds === 1 ? "rodada" : "rodadas"}.`,
+    fallen.length ? `Caíram: ${fallen.map(npcLabel).join(", ")}.` : "",
+    standing.length ? `De pé: ${standing.map(npcLabel).join(", ")}.` : "",
+    ...party.filter((m) => enc.tally?.[m.id]).map((m) => `- ${nameOf(m)}: ${enc.tally[m.id]} de dano causado`),
+  ].filter(Boolean).join("\n\n");
+  const [saved, setSaved] = useState(false);
+  const saveRecap = async () => {
+    try {
+      await saveEntry(tableId, { kind: "session", title: `Luta: ${enc.name || "combate"}`.slice(0, 120), body: recap });
+      setSaved(true);
+      toast("Resumo salvo no diário da mesa", "success");
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+  const showRecap = () =>
+    showToTable(tableId, { kind: "summary", name: `Fim da luta: ${enc.name || "combate"}`, by: enc.name || "combate", facts: [["Rodadas", String(rounds)], ["Caídos", `${fallen.length} de ${fallen.length + standing.length}`]], text: recap })
+      .then(() => toast("Resumo mostrado aos jogadores", "success"))
+      .catch((e) => toast.error(e.message));
   useEffect(() => {
     if (!open) return;
+    setSaved(false);
     setBudget(String(r.budget));
     setItems([]);
     setZenit("");
@@ -156,6 +183,13 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
             </div>
             <ul className="m-0 divide-y p-0">{party.map((m) => <Hero key={m.id} member={m} state={states?.[m.id]} dealt={enc.tally?.[m.id] || 0} />)}</ul>
           </section>
+        )}
+
+        {tableId && (
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button size="sm" variant="outline" disabled={saved} onClick={saveRecap}><BookOpen /> {saved ? "Salvo no diário" : "Salvar no diário"}</Button>
+            {enc.live && <Button size="sm" variant="outline" onClick={showRecap}><Megaphone /> Mostrar aos jogadores</Button>}
+          </div>
         )}
 
         {heroes.length > 0 ? (

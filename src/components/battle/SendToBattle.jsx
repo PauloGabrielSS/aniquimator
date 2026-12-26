@@ -1,3 +1,4 @@
+import { aimedIn } from "@/lib/aim";
 import React, { useState } from "react";
 import { Check, Clock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function ActionStatus({ action, npcs }) {
  */
 export default function SendToBattle({ player, action }) {
   const mine = useMyBattle(player?.id, player?.groups);
-  const [targets, setTargets] = useState([]);
+  const [targets, setTargets] = useState(() => aimedIn(mine?.battle?.npcs));
   const [edit, setEdit] = useState({}); // dano e tipo ajustados à mão
   const [sent, setSent] = useState(""); // o que foi mandado, para saber se mudou
   const [busy, setBusy] = useState(false);

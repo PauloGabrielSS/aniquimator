@@ -1,3 +1,6 @@
+import { aimedIn } from "@/lib/aim";
+import { showToTable } from "@local-db/flashes";
+import { rollCard } from "@/libs/tableFlash";
 import React, { useMemo, useState } from "react";
 import { Dices, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +41,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, ba
   const [attrs, setAttrs] = useState(init ? ["DES", "AST"] : ["AST", "AST"]);
   const [mod, setMod] = useState(init ? derived.init.value : as?.bonus || 0);
   const [bondSel, setBondSel] = useState([]);
-  const [targets, setTargets] = useState(battle.npcs.length === 1 ? [battle.npcs[0].key] : []);
+  const [targets, setTargets] = useState(() => aimedIn(battle.npcs, battle.npcs.length === 1 ? [battle.npcs[0].key] : []));
   const [clock, setClock] = useState(battle.clocks.length === 1 ? 0 : null);
   const [erase, setErase] = useState(false);
   const [roll, setRoll] = useState(null);
@@ -128,7 +131,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, ba
         onFabula={as && !as.reroll ? undefined : fabula}
         bonds={!init || leader ? bonds : []}
         onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))}
-        extra={<>{!init && !as && <SuccessCost player={player} roll={roll} />}<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button></>}
+        extra={<>{!init && !as && <SuccessCost player={player} roll={roll} />}<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>{roll && <Button className="w-full" variant="outline" onClick={() => showToTable(groupId, rollCard(roll, player?.name)).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message))}><Dices /> Mostrar à mesa</Button>}</>}
       />
     </div>
   );

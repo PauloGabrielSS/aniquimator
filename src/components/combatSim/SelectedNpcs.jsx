@@ -183,7 +183,7 @@ function Side({ side, look, name, round, extra, editor, points, who = [], droppi
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onRevealAll, onMemo, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
+  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, timeline, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
   // Mouse: arrastar começa ao mover 8 px com o botão apertado (clicar continua abrindo a ficha).
@@ -318,6 +318,7 @@ export default function SelectedNpcs({
     <>
       <SelectedNpcsHeader selectedNPCs={npcs} foes={foes} allies={allies} isMobile={isMobile} onNotesClick={onNotes} onClockClick={onClocks} handleResetTurns={onNewRound} pcs={pcs} tools={tools} info={info} />
       {top}
+      {timeline}
       <div data-npc-scroll className="tw @container min-h-0 flex-1 overflow-y-auto pt-2">
         {/* Quem começa a rodada vem primeiro. Com espaço e jogadores na luta, os lados ficam frente a frente. */}
         {/* Vertical: um lado embaixo do outro; horizontal: lado a lado; automático: decide pela largura do painel. */}

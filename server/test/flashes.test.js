@@ -44,3 +44,19 @@ test("personagem revelado: nome, apelido e só retrato válido", () => {
   assert.equal(cleanCard({ kind: "reveal", name: "G", img: "data:image/png;base64," + "A".repeat(170 * 1024) }).img, "");
   assert.throws(() => cleanCard({ kind: "reveal", name: " " }));
 });
+
+test("rolagem e reação mostradas à mesa", () => {
+  const r = cleanCard({ kind: "roll", d: [12, 50, "x"], mod: 3, total: 15, crit: "sim", name: "Golpe", by: "Golem" });
+  assert.deepEqual(r.d, [12, 20, 1]);
+  assert.equal(r.crit, false);
+  assert.throws(() => cleanCard({ kind: "roll", d: [] }));
+  assert.throws(() => cleanCard({ kind: "react", r: "hack" }));
+  const t = { v: 0 };
+  const f = createFlashes(() => t.v);
+  f.add("g", "u", { kind: "react", r: "fire", to: "c0" });
+  assert.throws(() => f.add("g", "u", { kind: "react", r: "clap", to: "c0" }));
+  f.add("g", "u", { kind: "roll", d: [3, 4], total: 7 }); // outro tipo não espera a reação
+  t.v = 1600;
+  f.add("g", "u", { kind: "react", r: "clap", to: "c0" });
+  assert.equal(f.brief(["g"], "x").length, 3);
+});

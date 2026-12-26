@@ -27,6 +27,9 @@ export function noteFlashes(list) {
   fresh.forEach((f) => listeners.forEach((fn) => fn(f)));
 }
 
+/** A própria reação aparece na hora neste aparelho (a API não devolve o cartão a quem mandou). */
+export const echoFlash = (card) => listeners.forEach((fn) => fn({ id: `eu${Date.now().toString(36)}`, card }));
+
 export const onFlash = (fn) => {
   listeners.add(fn);
   return () => listeners.delete(fn);

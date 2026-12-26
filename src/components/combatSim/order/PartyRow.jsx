@@ -83,6 +83,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   );
   const row = (
     <li
+      data-react={`pc:${member.id}`}
       ref={setNodeRef}
       {...(readOnly ? {} : listeners)}
       // Como nos NPCs: tocar em qualquer parte do cartão abre a ficha ao lado (botões e menus continuam com a sua função).

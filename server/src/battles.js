@@ -94,7 +94,7 @@ export function cleanBattle(b = {}) {
 }
 
 const opt = (v, min, max) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : int(v, min, max));
-export const ACTION_KINDS = ["attack", "spell", "note", "turn", "claim", "study", "objective", "init", "join"];
+export const ACTION_KINDS = ["attack", "spell", "note", "turn", "claim", "study", "objective", "init", "join", "fabula"];
 const MAX_LOG = 60; // pedidos e golpes guardados por combate
 
 /** Pedido do jogador: ataque, feitiço, teste, outra ação, pedir a vez ou fim de turno. */

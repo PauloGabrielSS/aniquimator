@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Crown } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Crown, Flag } from "lucide-react";
+import { ReactBursts, RollFlashes } from "./TableFx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { readableOn } from "@/theme/build";
 import { onFlash } from "@/local-db/flashes";
@@ -20,14 +21,16 @@ export function SkillCardView({ card }) {
     <>
       <div className="flex items-center gap-4 px-6 pb-5 pt-6 pr-12" style={{ background: `color-mix(in oklab, ${tint} 18%, transparent)` }}>
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-background shadow-sm" style={{ color: tint }}>
-          {card.kind === "spell" ? (
+          {card.kind === "summary" ? (
+            <Flag className="size-9" />
+          ) : card.kind === "spell" ? (
             <SpellIcon spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-9" />
           ) : (
             <SkillIcon skillName={card.icon || card.name} fallback={card.heroic ? Crown : undefined} className="size-9 opacity-100" />
           )}
         </span>
         <span className="min-w-0">
-          {card.by && <span className="block text-xs font-medium text-muted-foreground">{card.by} mostrou {card.kind === "spell" ? "um feitiço" : "uma habilidade"} à mesa</span>}
+          {card.by && <span className="block text-xs font-medium text-muted-foreground">{card.kind === "summary" ? `Resumo de ${card.by}` : `${card.by} mostrou ${card.kind === "spell" ? "um feitiço" : "uma habilidade"} à mesa`}</span>}
           <DialogTitle className="text-xl font-semibold leading-tight">{card.name}</DialogTitle>
           <span className="mt-2 flex flex-wrap items-center gap-2">
             {card.heroic ? (
@@ -69,21 +72,39 @@ export function SkillCardView({ card }) {
 /** Recebe os cartões da mesa: um aviso por alguns segundos; "Ver" abre o cartão. */
 export default function SkillFlashHost() {
   const [card, setCard] = useState(null);
+  const [rolls, setRolls] = useState([]);
+  const [bursts, setBursts] = useState([]);
+  const doneRoll = useCallback((id) => setRolls((v) => v.filter((x) => x.id !== id)), []);
+  const doneBurst = useCallback((id) => setBursts((v) => v.filter((x) => x.id !== id)), []);
   useEffect(
     () =>
-      onFlash((f) =>
-        f.card.kind === "reveal"
+      onFlash((f) => {
+        if (f.card.kind === "roll") return setRolls((v) => [...v, f].slice(-4));
+        if (f.card.kind === "react") {
+          // Só aparece em cima do cartão, quando ele está na tela (combate aberto).
+          const el = [...document.querySelectorAll("[data-react]")].find((e) => e.getAttribute("data-react") === f.card.to);
+          const r = el?.getBoundingClientRect();
+          if (r && r.bottom > 0 && r.top < innerHeight) setBursts((v) => [...v, { ...f, x: r.left + r.width - 56, y: r.top + 8 }].slice(-8));
+          return;
+        }
+        return f.card.kind === "summary"
+          ? toast(`${f.card.name}: veja o resumo`, "info", 12000, { action: { label: "Ver", run: () => setCard(f.card) } })
+          : f.card.kind === "reveal"
           ? toast(`${f.card.by || "O mestre"} revelou ${f.card.name} no combate`, "info", 15000, { action: { label: "Ver", run: () => showPortrait({ ...f.card, by: "Revelado no combate" }) } })
-          : toast(`${f.card.by || "Alguém"} mostrou ${f.card.name} à mesa`, "info", 9000, { action: { label: "Ver", run: () => setCard(f.card) } })
-      ),
+          : toast(`${f.card.by || "Alguém"} mostrou ${f.card.name} à mesa`, "info", 9000, { action: { label: "Ver", run: () => setCard(f.card) } });
+      }),
     []
   );
   return (
+    <>
+    {rolls.length > 0 && <RollFlashes list={rolls} onDone={doneRoll} />}
+    {bursts.length > 0 && <ReactBursts list={bursts} onDone={doneBurst} />}
     <Dialog open={!!card} onOpenChange={(v) => !v && setCard(null)}>
       <DialogContent className="tw gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogDescription className="sr-only">Cartão mostrado à mesa</DialogDescription>
         {card && <SkillCardView card={card} />}
       </DialogContent>
     </Dialog>
+    </>
   );
 }

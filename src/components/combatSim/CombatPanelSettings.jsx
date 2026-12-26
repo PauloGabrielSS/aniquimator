@@ -9,7 +9,7 @@ import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, STATUS_MODES, TURN_FX, VIEW_
 
 /** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
 /** Opções que valem na tela do jogador (as outras são de quem conduz). */
-const PLAYER_KEYS = new Set(["roundTime", "fightTime", "left", "actionTypes", "tags", "nickname", "ip"]);
+const PLAYER_KEYS = new Set(["roundTime", "fightTime", "timeline", "left", "actionTypes", "tags", "nickname", "ip"]);
 
 export default function CombatPanelSettings({ open, onClose, look, onLook, player = false }) {
   const v = useCombatView();

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom";
 import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
-import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { CLOUD } from "@local-db/config";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import ActionInbox from "../../components/combatSim/ActionInbox";
+import RoundTimeline from "../../components/battle/RoundTimeline";
 import { MomentBanner } from "../../components/battle/HitFx";
 import PageSkeleton from "../../components/shell/PageSkeleton";
 import BattleHeader from "../../components/combatSim/BattleHeader";
@@ -42,6 +43,7 @@ import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npc
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appConfirm, appPrompt } from "@/components/shell/appDialog";
 import { showToTable } from "@/local-db/flashes";
+import { rollCard } from "@/libs/tableFlash";
 import CombatLookDialog from "@/components/combatSim/CombatLookDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
@@ -975,7 +977,16 @@ function CombatSim({ id, user, onDirty }) {
     addPc({ id: a.charId, groupId: live?.groupId }, g);
     addLog(`${a.name} entrou no combate`);
   };
-  const inboxProps = { npcs, clocks, dls: s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16], onApply: applyRequest, onStudy: applyStudy, onObjective: applyObjective, onDecline: (a) => answer(a, "declined"), onJoin: applyJoin, groups: gIds.map((g) => [g, gNames[g]]) };
+  // Ponto de Fabula pedido por um jogador: confirmar tira um da ficha dele.
+  const applyFabula = async (a) => {
+    const ref = doc(firestore, "player-personal", a.charId);
+    const have = Number((await getDoc(ref).catch(() => null))?.data?.()?.info?.fabulapoints) || 0;
+    if (have < 1) return toast.error(`${a.name} não tem Pontos de Fabula`), answer(a, "declined", {}, "Sem Pontos de Fabula");
+    if (!(await answer(a, "done", {}, "Ponto de Fabula usado"))) return;
+    await updateDoc(ref, { "info.fabulapoints": have - 1 }).catch((e) => toast.error(e.message));
+    addLog(`${a.name} usou um Ponto de Fabula${a.title && a.title !== "Usar um Ponto de Fabula" ? `: ${a.title}` : ""}`);
+  };
+  const inboxProps = { onFabula: applyFabula, npcs, clocks, dls: s.studyValues === "playtest" ? [7, 10, 13] : [10, 13, 16], onApply: applyRequest, onStudy: applyStudy, onObjective: applyObjective, onDecline: (a) => answer(a, "declined"), onJoin: applyJoin, groups: gIds.map((g) => [g, gNames[g]]) };
   const mine = turnPc ? openRequests.filter((a) => a.charId === turnPc) : [];
   const patchNpcAct = (cid, patch) => {
     const n = npcs.find((x) => x.combatId === cid);
@@ -1191,6 +1202,18 @@ function CombatSim({ id, user, onDirty }) {
                       </div>
                     )
                   }
+                  timeline={
+                    view.timeline !== false && (
+                      <RoundTimeline
+                        className="py-1"
+                        items={(enc.turnLog || []).flatMap((x) => {
+                          const n = x.npc && npcs.find((y) => y.combatId === x.npc);
+                          if (x.pc) return [{ key: `pc:${x.pc}`, name: names[x.pc] || "Personagem", img: chars.get(x.pc)?.info?.imgurl, skip: !!x.skip, side: groupOf(enc, x) }];
+                          return n ? [{ key: x.npc, name: npcLabel(n), img: n.imgurl, skip: !!x.skip, side: groupOf(enc, x) }] : [];
+                        })}
+                      />
+                    )
+                  }
                 />
               </section>
             ),
@@ -1234,6 +1257,7 @@ function CombatSim({ id, user, onDirty }) {
                   <PcDetail id={pcView} isMobile={isMobile} width={isMobile ? `${width}%` : "100%"} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
+                  onShowRoll={live?.groupId ? (r) => showToTable(live.groupId, rollCard(r, selected?.combatStats?.hidden ? "O mestre" : npcLabel(selected))).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message)) : null}
                   openTab={npcTab}
                   npc={selected}
                   settings={s}

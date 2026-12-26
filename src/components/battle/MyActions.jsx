@@ -1,7 +1,9 @@
 import { spellMp } from "@/libs/spellCost";
 import React, { useEffect, useMemo, useState } from "react";
 import { spellOwners } from "../../libs/spellCategories";
-import { ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, SkipForward, Target, Wand2, X, Zap } from "lucide-react";
+import { CalendarClock, ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, Shield, SkipForward, Sparkle, Target, Wand2, X, Zap } from "lucide-react";
+import { aimedIn } from "@/lib/aim";
+import { appPrompt } from "@/components/shell/appDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
@@ -24,9 +26,65 @@ import CompanionPanel from "./CompanionPanel";
 import { ActionStatus, TargetPicker } from "./SendToBattle";
 import { guard } from "@/components/shell/ConfirmHost";
 
-function OtherAction({ player, battle, groupId, battleRef, onClose }) {
+// Ação planejada fora da vez: fica guardada nesta aba e é enviada sozinha quando a vez chega.
+const planKey = (battle, id) => `aniq.plan.${battle.openedAt}.${id}`;
+const readPlan = (battle, id) => {
+  try {
+    return JSON.parse(localStorage.getItem(planKey(battle, id)) || "null");
+  } catch {
+    return null;
+  }
+};
+const writePlan = (battle, id, plan) => {
+  try {
+    if (plan) localStorage.setItem(planKey(battle, id), JSON.stringify(plan));
+    else localStorage.removeItem(planKey(battle, id));
+  } catch {
+    /* sem armazenamento: o plano some ao fechar */
+  }
+};
+
+/** Guarda: escolhe quem proteger (ou só a si mesmo). */
+function GuardForm({ player, battle, groupId, battleRef, onClose }) {
+  const allies = (battle.party || []).filter((m) => m.id !== player.id && !m.down);
+  const [who, setWho] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    const name = allies.find((m) => m.id === who)?.name;
+    try {
+      await sendAction(battleRef || groupId, { charId: player.id, name: player.name, kind: "note", title: name ? `Guarda, protegendo ${name}` : "Guarda", targets: [] });
+      onClose();
+    } catch (err) {
+      toast.error(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3">
+      <p className="m-0 text-xs font-medium text-muted-foreground">Proteger quem?</p>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quem proteger">
+        <button type="button" aria-pressed={who === null} onClick={() => setWho(null)} className={cn("min-h-8 rounded-lg border px-2.5 text-xs font-medium", who === null ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>Só eu</button>
+        {allies.map((m) => (
+          <button key={m.id} type="button" aria-pressed={who === m.id} onClick={() => setWho(m.id)} className={cn("min-h-8 max-w-[12rem] truncate rounded-lg border px-2.5 text-xs font-medium", who === m.id ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{m.name}</button>
+        ))}
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button size="sm" disabled={busy} onClick={send}><Shield /> Ficar em guarda</Button>
+      </div>
+    </div>
+  );
+}
+
+function OtherAction({ player, battle, groupId, battleRef, onClose, myTurn }) {
   const [text, setText] = useState("");
-  const [targets, setTargets] = useState([]);
+  const [targets, setTargets] = useState(() => aimedIn(battle.npcs));
+  const plan = () => {
+    writePlan(battle, player.id, { title: text.trim(), targets, round: battle.round });
+    toast("Planejado: vai ao mestre quando for a sua vez.", "success");
+    onClose();
+  };
   const [busy, setBusy] = useState(false);
   const send = async (e) => {
     e.preventDefault();
@@ -43,8 +101,9 @@ function OtherAction({ player, battle, groupId, battleRef, onClose }) {
     <form onSubmit={send} className="flex flex-col gap-2 rounded-xl border bg-muted/30 p-3">
       <Input autoFocus value={text} maxLength={120} onChange={(e) => setText(e.target.value)} placeholder="Ex.: guardo e protejo a Lia" aria-label="O que você faz" />
       {battle.npcs.length > 0 && <TargetPicker npcs={battle.npcs} value={targets} onChange={setTargets} />}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
+        {!myTurn && <Button type="button" size="sm" variant="outline" disabled={busy || !text.trim()} onClick={plan} title="Guarda a ação e manda sozinha quando chegar a sua vez"><CalendarClock /> Na minha vez</Button>}
         <Button type="submit" size="sm" disabled={busy || !text.trim()}><Send /> Enviar ao mestre</Button>
       </div>
     </form>
@@ -63,9 +122,24 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const [casting, setCasting] = useState(null);
   const [other, setOther] = useState(null); // "note" | "study" | "objective"
   const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState(() => readPlan(battle, member.id));
   useEffect(() => {
     if (myTurn) setOpen(true);
+    if (!myTurn) return;
+    const p = readPlan(battle, member.id);
+    if (!p?.title) return;
+    writePlan(battle, member.id, null);
+    setPlan(null);
+    sendAction(battleRef || groupId, { charId: member.id, name: member.name, kind: "note", title: p.title, targets: (p.targets || []).filter((k) => battle.npcs.some((n) => n.key === k)) })
+      .then(() => toast(`Ação planejada enviada: ${p.title}`, "success"))
+      .catch((e) => toast.error(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
+  const askFabula = async () => {
+    const why = await appPrompt({ title: "Usar um Ponto de Fabula", text: "Para quê? O mestre confirma e o ponto sai da sua ficha.", ok: "Pedir" }, "", "Ex.: rolar de novo os dois dados");
+    if (why == null) return;
+    sendAction(battleRef || groupId, { charId: member.id, name: player.name, kind: "fabula", title: (why.trim() || "Usar um Ponto de Fabula").slice(0, 80), targets: [] }).catch((e) => toast.error(e.message));
+  };
   const rules = useTableRules([groupId]);
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
   const attack = useAttackRoll(player || {}, setPlayer, true, eq);
@@ -164,15 +238,27 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
           )}
           <CompanionPanel player={player} setPlayer={setPlayer} className="bg-background/60" />
           {other === "note" ? (
-            <OtherAction player={player} battle={battle} groupId={groupId} battleRef={battleRef} onClose={() => setOther(null)} />
+            <OtherAction player={player} battle={battle} groupId={groupId} battleRef={battleRef} myTurn={myTurn} onClose={() => (setOther(null), setPlan(readPlan(battle, member.id)))} />
+          ) : other === "guard" ? (
+            <GuardForm player={player} battle={battle} groupId={groupId} battleRef={battleRef} onClose={() => setOther(null)} />
           ) : other ? (
             <CheckForm key={other} kind={other} player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} battleRef={battleRef} onDone={() => setOther(null)} />
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {battle.npcs.length > 0 && <Button variant="outline" size="sm" onClick={() => setOther("study")}><Eye /> Estudar</Button>}
               {battle.clocks.length > 0 && <Button variant="outline" size="sm" onClick={() => setOther("objective")}><Target /> Objetivo</Button>}
+              <Button variant="outline" size="sm" onClick={() => setOther("guard")}><Shield /> Guarda</Button>
               <Button variant="outline" size="sm" onClick={() => setOther("note")}><MessageSquarePlus /> Outra ação</Button>
+              <Button variant="outline" size="sm" disabled={!(player.info?.fabulapoints > 0) || (battle.actions || []).some((a) => a.kind === "fabula" && a.charId === member.id && a.status === "pending")} onClick={askFabula} title={`Pedir ao mestre para gastar um Ponto de Fabula (você tem ${player.info?.fabulapoints || 0})`}>
+                <Sparkle /> Ponto de Fabula <span className="tabular-nums text-muted-foreground">{player.info?.fabulapoints || 0}</span>
+              </Button>
             </div>
+          )}
+          {plan?.title && (
+            <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-dashed px-2.5 py-1.5 text-xs">
+              <CalendarClock className="size-3.5 text-primary" /> Na sua vez: <b className="min-w-0 break-words">{plan.title}</b>
+              <button type="button" className="ml-auto text-muted-foreground underline-offset-2 hover:underline" onClick={() => (writePlan(battle, member.id, null), setPlan(null))}>Desfazer</button>
+            </p>
           )}
           {actions.length > 0 && (
             <ul className="m-0 flex flex-col gap-1 p-0" aria-live="polite">

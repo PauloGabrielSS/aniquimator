@@ -80,6 +80,7 @@ export default function NpcListItem({
 
   return (
     <li
+      data-react={npc.combatId}
       ref={setNodeRef}
       {...listeners}
       style={{

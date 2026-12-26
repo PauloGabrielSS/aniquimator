@@ -18,7 +18,7 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting, openTab }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting, openTab, onShowRoll }) {
   const [tab, setTab] = useState("sheet");
   // Pedido de fora (a barra de baixo, na vez do NPC): abre numa aba, como a de ações.
   useEffect(() => {
@@ -70,7 +70,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </button>
         ))}
       </div>
-      <RollResult roll={last} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed }))} />
+      <RollResult roll={last} onShow={onShowRoll} onClose={() => setLast(null)} onHitPlayers={onHitPlayers && ((r) => onHitPlayers({ from: `${npc.name}: ${r.name}`, total: r.total, crit: r.crit, fumble: r.fumble, damage: r.damage, type: r.type, vs: r.vs, ids: aimed }))} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "sheet" && (
           <div className="space-y-2">

@@ -149,8 +149,18 @@ function Join({ action: a, groups = [], onJoin, onDecline }) {
   );
 }
 
+/** Um jogador pede para gastar um Ponto de Fabula: confirmar tira o ponto da ficha dele. */
+function Fabula({ action: a, onFabula, onDecline }) {
+  return (
+    <li className="flex list-none flex-col gap-2 rounded-xl border border-amber-500/40 bg-background/70 p-3">
+      <p className="m-0 break-words text-sm leading-snug"><b>{a.name}</b> quer usar um Ponto de Fabula{a.title && a.title !== "Usar um Ponto de Fabula" ? <>: <span className="text-muted-foreground">{a.title}</span></> : null}</p>
+      <Buttons yes="Gastar 1 ponto" onYes={() => onFabula(a)} onNo={() => onDecline(a)} />
+    </li>
+  );
+}
+
 /** Pedidos dos jogadores esperando o mestre, do mais antigo para o mais novo. */
-export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline, onJoin, groups }) {
+export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStudy, onObjective, onDecline, onJoin, onFabula, groups }) {
   if (!actions.length) return null;
   return (
     <section aria-label="Pedidos dos jogadores" className="@container rounded-2xl border border-emerald-500/50 bg-emerald-500/5 p-3">
@@ -161,6 +171,7 @@ export default function ActionInbox({ actions, npcs, clocks, dls, onApply, onStu
           if (a.kind === "study") return <Study key={key} action={a} npcs={npcs} dls={dls} onStudy={onStudy} onDecline={onDecline} />;
           if (a.kind === "objective") return <Objective key={key} action={a} clocks={clocks} onObjective={onObjective} onDecline={onDecline} />;
           if (a.kind === "join") return <Join key={key} action={a} groups={groups} onJoin={onJoin} onDecline={onDecline} />;
+          if (a.kind === "fabula") return <Fabula key={key} action={a} onFabula={onFabula} onDecline={onDecline} />;
           return <Request key={key} action={a} npcs={npcs} onApply={onApply} onDecline={onDecline} />;
         })}
       </ul>

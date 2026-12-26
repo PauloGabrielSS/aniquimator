@@ -7,7 +7,20 @@ const str = (v, n) => String(v ?? "").replace(/\r/g, "").trim().slice(0, n);
 const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
 
 /** Só os campos conhecidos, com limites. */
+export const REACTIONS = ["fire", "clap", "wow", "laugh", "heart", "skull"];
+
 export function cleanCard(b) {
+  // Rolagem mostrada à mesa: só os números (os dados giram na tela de cada um).
+  if (b?.kind === "roll") {
+    const d = (Array.isArray(b?.d) ? b.d : []).slice(0, 4).map((x) => int(x, 1, 20));
+    if (!d.length) throw new Error("A rolagem precisa dos dados.");
+    return { kind: "roll", name: str(b?.name, 60), by: str(b?.by, 60), d, mod: int(b?.mod, -99, 99), total: int(b?.total, -99, 999), crit: b?.crit === true, fumble: b?.fumble === true };
+  }
+  // Reação rápida num cartão do combate: quem reagiu, a quem e qual.
+  if (b?.kind === "react") {
+    if (!REACTIONS.includes(b?.r)) throw new Error("Reação desconhecida.");
+    return { kind: "react", r: b.r, by: str(b?.by, 60), to: str(b?.to, 60), toName: str(b?.toName, 60) };
+  }
   // Personagem revelado no combate: nome, apelido e o retrato (URL ou imagem pequena).
   if (b?.kind === "reveal") {
     const name = str(b?.name, 80);
@@ -24,7 +37,7 @@ export function cleanCard(b) {
     .slice(0, 6)
     .map((f) => [str(f[0], 20), str(f[1], 60)]);
   return {
-    kind: b?.kind === "spell" ? "spell" : "skill",
+    kind: ["spell", "summary"].includes(b?.kind) ? b.kind : "skill",
     offensive: b?.offensive === true,
     facts,
     name,
@@ -52,13 +65,16 @@ export function createFlashes(now = Date.now) {
   };
   return {
     add(gid, uid, body) {
-      if (live(gid).some((f) => f.uid === uid && now() - f.at < GAP)) {
+      const card = cleanCard(body);
+      // Reações podem vir mais seguidas; o resto, um cartão a cada 4 s.
+      const gap = card.kind === "react" ? 1500 : GAP;
+      if (live(gid).some((f) => f.uid === uid && (f.card.kind === "react") === (card.kind === "react") && now() - f.at < gap)) {
         const e = new Error("Espere alguns segundos para mostrar outra.");
         e.status = 429;
         throw e;
       }
-      const f = { id: `${now().toString(36)}${(++count).toString(36)}`, groupId: gid, uid, at: now(), card: cleanCard(body) };
-      byGroup.set(gid, [...live(gid), f].slice(-5));
+      const f = { id: `${now().toString(36)}${(++count).toString(36)}`, groupId: gid, uid, at: now(), card };
+      byGroup.set(gid, [...live(gid), f].slice(-8));
       return f;
     },
     /** Cartões recentes destes grupos, menos os da própria pessoa. */

@@ -4,7 +4,7 @@
 // o resumo dos outros.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
+import { Crosshair, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageLayout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
@@ -16,6 +16,10 @@ import { useCombatView } from "@/lib/combatView";
 import { battleKey, battlePath, sendAction, sendVote, useBattle } from "@local-db/battles";
 import { openCharTab } from "@/libs/charTabs";
 import useBlurred from "@/hooks/useBlurred";
+import { setAim, useAim } from "@/lib/aim";
+import { echoFlash, showToTable } from "@local-db/flashes";
+import { REACTIONS } from "@/libs/tableFlash";
+import { REACT_ICON } from "@/components/table/TableFx";
 import { GROUPS_AVAILABLE, removeGroupEffect, useGroup } from "@local-db/groups";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth } from "@/firebase";
@@ -41,6 +45,7 @@ import { MomentBanner } from "@/components/battle/HitFx";
 import KnownProfile from "@/components/battle/KnownProfile";
 import SuperiorityBar from "@/components/battle/SuperiorityBar";
 import MyActions from "@/components/battle/MyActions";
+import RoundTimeline from "@/components/battle/RoundTimeline";
 import { Hit } from "@/components/battle/BattleInbox";
 import { roundState, since, useNow } from "@/components/battle/RoundPanel";
 import { ProgressClock } from "@/components/player/informations/EditPlayerNotes";
@@ -103,6 +108,8 @@ function Dots({ turns, used }) {
 /** Um cartão da ordem do combate, no formato do mestre. */
 function Row({ w, data, chars, view, onOpen, vote }) {
   const isPc = !!w.ref.pc;
+  const aim = useAim();
+  const aimed = !isPc && aim === w.ref.npc;
   const down = w.status === "down";
   const now = w.status === "now";
   const v = isPc ? data.state?.v : null;
@@ -111,7 +118,7 @@ function Row({ w, data, chars, view, onOpen, vote }) {
   const ring = now && !["none", "bar", "tint"].includes(view.turnFx);
   const img = w.img;
   return (
-    <li className="list-none">
+    <li className="list-none" data-react={w.key}>
       <div
         role="button"
         tabIndex={0}
@@ -122,6 +129,7 @@ function Row({ w, data, chars, view, onOpen, vote }) {
           // O seu personagem: faixa na cor do tema à esquerda, fundo levemente tingido e o retrato com anel.
           w.mine && "overflow-hidden border-primary/60 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--primary)_9%,var(--card)),var(--card)_55%)]",
           state === "crisis" && !down && "border-rose-500/50",
+          aimed && "border-rose-500 ring-1 ring-rose-500/40",
           ring && "ring-2 ring-emerald-500/50",
           (down || w.status === "done" || w.status === "skip") && !now && "opacity-75"
         )}
@@ -176,6 +184,23 @@ function Row({ w, data, chars, view, onOpen, vote }) {
             {vote.n > 0 && <span className={cn("rounded px-1 tabular-nums", vote.mine ? "bg-primary-foreground/20" : "bg-muted")}>{vote.n}</span>}
           </button>
         )}
+        {!isPc && !down && (
+          // Mirar: o próximo ataque, feitiço ou ação já abre com este alvo marcado.
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setAim(aimed ? null : w.ref.npc);
+              if (!aimed) toast(`Alvo: ${data?.name || w.name}. Ataques e feitiços já abrem nele.`, "info", 3500);
+            }}
+            aria-pressed={aimed}
+            aria-label={aimed ? `Tirar a mira de ${data?.name || w.name}` : `Mirar em ${data?.name || w.name}`}
+            title={aimed ? "Alvo marcado (tocar tira)" : "Marcar como alvo"}
+            className={cn("grid size-8 shrink-0 place-items-center rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring", aimed ? "border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+          >
+            <Crosshair className="size-4" />
+          </button>
+        )}
         {!down && <Dots turns={w.turns} used={w.used} />}
       </div>
     </li>
@@ -216,7 +241,7 @@ function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen, vo
 }
 
 /** Painel ao lado: a própria ficha (editável) ou o resumo de outro personagem ou NPC. */
-function Peek({ peek, battle, chars, isMobile, onClose, onFull }) {
+function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
   if (!peek) return null;
   const member = peek.pc ? battle.party.find((m) => m.id === peek.pc) : null;
   if (member?.mine) return <PcDetail id={peek.pc} isMobile={isMobile} width="24rem" self onClose={onClose} onOpenFull={() => onFull(peek.pc)} />;
@@ -243,6 +268,28 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull }) {
           </div>
         )}
         <CondTags list={n ? n.conds || [] : member?.state?.c || []} mode="full" />
+        {/* Reação rápida: aparece em cima do cartão na tela de todos. */}
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Reagir a ${name}`}>
+          {REACTIONS.map(([r, label]) => {
+            const Icon = REACT_ICON[r];
+            return (
+              <button
+                key={r}
+                type="button"
+                title={label}
+                aria-label={`${label} para ${name}`}
+                onClick={() => {
+                  const card = { kind: "react", r, by: me || "Alguém", to: peek.pc ? `pc:${peek.pc}` : peek.npc, toName: name };
+                  echoFlash(card);
+                  showToTable(groupId, card).catch((e) => toast.error(e.message));
+                }}
+                className="grid size-9 place-items-center rounded-lg border bg-background text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Icon className="size-4" />
+              </button>
+            );
+          })}
+        </div>
         {n && (n.known ? <KnownProfile p={n.known} /> : <p className="m-0 rounded-xl border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">A mesa ainda não estudou este adversário. Um teste de Estudo revela patente, PV e o que mais o resultado alcançar.</p>)}
         {member && !v && <p className="m-0 text-xs text-muted-foreground">O mestre não mostra PV, PM e PI dos outros nesta mesa.</p>}
       </div>
@@ -480,6 +527,17 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   }, [!!battle]);
   const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
 
+  // Lembrete do lado: quando vira a vez dos jogadores e um personagem seu ainda não agiu.
+  // (A própria vez já tem a faixa "Sua vez!" com vibração.)
+  const sideOpen = !!battle && battle.side === "pc" && !battle.turn && battle.party.some((m) => m.mine && !m.acted && !m.down);
+  const sideKey = sideOpen ? `${battle.round}` : "";
+  const lastSide = useRef("");
+  useEffect(() => {
+    if (!sideKey || lastSide.current === sideKey) return;
+    lastSide.current = sideKey;
+    navigator.vibrate?.(40);
+    toast("Vez dos jogadores: vote em quem age ou tome a ação.", "info", 6000);
+  }, [sideKey]);
   if (!GROUPS_AVAILABLE || (groupLoaded && !group))
     return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está nesta mesa" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
   if (!loaded) return <Layout fullWidth><PageSkeleton kind="battle" /></Layout>;
@@ -524,6 +582,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const left = all.filter((w) => w.status === "wait").length;
   const names = { pc: battle.groups?.pc || "Jogadores", npc: battle.groups?.npc || "Adversários" };
   const fullOwn = !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
+  const timeline = (battle.log || []).flatMap((x) => {
+    const w = all.find((y) => y.key === (x.pc ? `pc:${x.pc}` : x.npc));
+    return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
+  });
   const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
 
   const tabs = [
@@ -659,6 +721,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
+              {view.timeline !== false && <RoundTimeline items={timeline} />}
               <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
                 <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
                 <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
@@ -687,16 +750,17 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               {battle.superiority != null && <SuperiorityBar value={battle.superiority} />}
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
+              {view.timeline !== false && <RoundTimeline items={timeline} />}
               <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
                 <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
                 <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
               </div></div>
             </CombatPanel>
-              {!isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={() => setSheetMode("full")} />}
+              {!isMobile && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={() => setSheetMode("full")} />}
             </div>
           )}
         </div>
-        {isMobile && <Peek peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
+        {isMobile && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
         <CombatPanelSettings open={settings} onClose={() => setSettings(false)} player />
       </div>
 

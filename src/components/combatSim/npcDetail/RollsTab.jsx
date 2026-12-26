@@ -12,7 +12,7 @@ const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-xs">{children}</span>;
 
 /** Resultado da última rolagem deste NPC. */
-export function RollResult({ roll, onClose, onHitPlayers }) {
+export function RollResult({ roll, onClose, onHitPlayers, onShow }) {
   if (!roll) return null;
   return (
     <div role="status" className={cn("flex flex-wrap items-center gap-3 rounded-xl border p-3", roll.crit ? "border-emerald-500/50 bg-emerald-500/10" : roll.fumble ? "border-rose-500/50 bg-rose-500/10" : "border-primary/40 bg-primary/5")}>
@@ -35,6 +35,7 @@ export function RollResult({ roll, onClose, onHitPlayers }) {
         <b className="text-2xl leading-none tabular-nums">{roll.total}</b>
       </p>
       <button type="button" aria-label="Fechar resultado" onClick={onClose} className="-mr-1 grid size-7 place-items-center self-start rounded-md text-muted-foreground hover:bg-muted"><X className="size-4" /></button>
+      {onShow && <Button size="sm" variant="outline" className="w-full" onClick={() => onShow(roll)}><Dices /> Mostrar a rolagem à mesa</Button>}
       {onHitPlayers && roll.vs && (
         <Button size="sm" className="w-full" onClick={() => onHitPlayers(roll)}><Swords /> Aplicar em jogadores</Button>
       )}
