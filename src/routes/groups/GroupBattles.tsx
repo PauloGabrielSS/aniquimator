@@ -70,7 +70,6 @@ export default function GroupBattles({ group, nameOf, view }: { group: any; name
 function CreateHere({ group, open, onClose }: { group: any; open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const [user] = useAuthState(auth) as any;
-  const [npcs] = useCollectionData(open && user ? query(collection(firestore, "npc-personal"), where("uid", "==", user.uid)) : null, { idField: "id" }) as any;
   const create = async (data: any) => {
     try {
       const ref: any = await addDoc(collection(firestore, "encounters"), { ...data, uid: user.uid });
@@ -81,7 +80,7 @@ function CreateHere({ group, open, onClose }: { group: any; open: boolean; onClo
       toast.error(e?.message || "Não deu para criar o encontro");
     }
   };
-  return <NewEncounterDialog open={open} onClose={onClose} npcList={npcs || []} onCreate={create} groupId={group.id} />;
+  return <NewEncounterDialog open={open} onClose={onClose} onCreate={create} groupId={group.id} />;
 }
 
 function EndedBattles({ list, navigate }: { list: any[]; navigate: (p: string) => void }) {

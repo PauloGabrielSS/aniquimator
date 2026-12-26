@@ -161,7 +161,7 @@ const CombatSimEncounters = ({ user }) => {
         name: enc.name || "Sem nome",
         round: enc.round || 1,
         at: new Date(enc.updatedAt || enc.lastAutoSaved || enc.createdAt || 0).getTime(),
-        groupId: enc.live?.groupId || (enc.party || []).find((m) => m.groupId)?.groupId || null,
+        groupId: enc.live?.groupId || (enc.party || []).find((m) => m.groupId)?.groupId || enc.liveDefaults?.groupId || null,
         live: !!enc.live,
         npcs: npcs.length,
         enc,
@@ -228,7 +228,7 @@ const CombatSimEncounters = ({ user }) => {
           </span>
           <div className="min-w-48 flex-1">
             <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} encontros atingido` : "Novo confronto"}</p>
-            <p className="m-0 text-xs text-muted-foreground">{full ? "Exclua um encontro antigo para criar outro." : "Escolha a mesa, os personagens, os adversários e o que a mesa vê."}</p>
+            <p className="m-0 text-xs text-muted-foreground">{full ? "Exclua um encontro antigo para criar outro." : "Dê um nome, escolha a mesa e monte os lados no painel do combate."}</p>
           </div>
           <LiquidButton type="button" disabled={full} onClick={() => setCreating(true)}>
             <Plus /> Criar encontro
@@ -352,7 +352,7 @@ const CombatSimEncounters = ({ user }) => {
       )}
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      {canCreate && <NewEncounterDialog open={creating} onClose={() => setCreating(false)} npcList={npcList || []} onCreate={handleSaveEncounter} />}
+      {canCreate && <NewEncounterDialog open={creating} onClose={() => setCreating(false)} onCreate={handleSaveEncounter} />}
     </div>
   );
 };
