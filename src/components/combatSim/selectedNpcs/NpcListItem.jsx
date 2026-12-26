@@ -5,7 +5,7 @@ import CondTags, { npcBoosts } from "../CondTags";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2 , ArrowRightLeft } from "lucide-react";
+import { ArrowDown, ArrowUp, Droplet, Eye, EyeOff, GripVertical, Hand, Heart, HeartCrack, Layers, MoreHorizontal, Skull, Trash2, ArrowRightLeft, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -46,6 +46,7 @@ export default function NpcListItem({
   useDragAndDrop,
   live,
   onToggleHidden,
+  onMemo,
   onPhase,
   onTheClock,
   skipped,
@@ -167,6 +168,12 @@ export default function NpcListItem({
             </span>
           )}
         </div>
+        {/* Lembrete do mestre (não vai para a mesa): uma linha, sem animação, porque aparece o tempo todo. */}
+        {npc.combatStats?.memo && (
+          <button type="button" onClick={(e) => (e.stopPropagation(), onMemo?.(npc))} title={`Lembrete: ${npc.combatStats.memo}${onMemo ? " (tocar muda)" : ""}`} className="flex min-w-0 max-w-full items-center gap-1 self-start rounded px-1 text-left text-[0.6875rem] font-medium text-amber-800 hover:bg-amber-500/10 dark:text-amber-300">
+            <StickyNote className="size-3 shrink-0" /> <span className="min-w-0 truncate">{npc.combatStats.memo}</span>
+          </button>
+        )}
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
           {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
           {(statuses.length > 0 || boosts.length > 0) && <>{view.level || view.race ? " · " : ""}<CondTags list={statuses} boosts={boosts} mode={view.statusMode} className="align-middle" /></>}
@@ -219,6 +226,11 @@ export default function NpcListItem({
                 {onTurnOf && (
                   <DropdownMenuItem onSelect={() => onTurnOf(npc.combatId)}>
                     <Hand /> {onTheClock ? "Não é mais a vez" : "É a vez deste"}
+                  </DropdownMenuItem>
+                )}
+                {onMemo && (
+                  <DropdownMenuItem onSelect={() => onMemo(npc)}>
+                    <StickyNote /> {npc.combatStats?.memo ? "Mudar o lembrete" : "Lembrete (só você vê)"}
                   </DropdownMenuItem>
                 )}
                 {live && onToggleHidden && (

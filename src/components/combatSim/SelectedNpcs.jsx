@@ -182,7 +182,7 @@ function Side({ side, look, name, round, extra, editor, points, who = [], droppi
  * Fabula os lados alternam, e quem age dentro de cada um é a mesa que decide.
  */
 export default function SelectedNpcs({
-  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onPhase, turn, onTurnOf, pcs, hitTypes,
+  npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onRevealAll, onMemo, onPhase, turn, onTurnOf, pcs, hitTypes,
   party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
@@ -255,6 +255,7 @@ export default function SelectedNpcs({
         selectedNPCs={npcs}
         live={live}
         onToggleHidden={onToggleHidden}
+        onMemo={onMemo}
         onPhase={onPhase}
         onTheClock={x.now}
         skipped={skipped.includes(x.npc.combatId)}
@@ -287,7 +288,14 @@ export default function SelectedNpcs({
                   const label = !prev ? null : x.hid ? (!prev.hid ? "escondidos" : null) : rank(x) >= 2 && rank(x) !== rank(prev) ? (rank(x) === 2 ? "já agiram" : "caídos") : null;
                   return label && (
                     <li role="separator" aria-label={label} className="flex list-none items-center gap-2 px-1 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground/70">
-                      <span className="h-px flex-1 bg-border" /> {label === "escondidos" && <EyeOff className="size-3" />}{label} <span className="h-px flex-1 bg-border" />
+                      <span className="h-px flex-1 bg-border" /> {label === "escondidos" && <EyeOff className="size-3" />}{label}
+                      {/* Reforços preparados: revelar todos os escondidos deste grupo de uma vez. */}
+                      {label === "escondidos" && onRevealAll && list.filter((y) => y.hid).length > 1 && (
+                        <button type="button" onClick={() => onRevealAll(list.filter((y) => y.hid).map((y) => y.npc).filter(Boolean))} className="rounded px-1.5 py-0.5 normal-case tracking-normal text-primary hover:bg-primary/10">
+                          Revelar todos
+                        </button>
+                      )}
+                      <span className="h-px flex-1 bg-border" />
                     </li>
                   );
                 })()}

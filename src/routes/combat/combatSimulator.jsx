@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users } from "lucide-react";
+import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -26,7 +26,7 @@ import CombatDock, { useCombatDock } from "../../components/combatSim/CombatDock
 import PartyPickList from "../../components/combatSim/order/PartyPickList";
 import DamageHealDialog from "../../components/combatSim/DamageHealDialog";
 import { NotesBody } from "../../components/combatSim/GeneralNotesDialog";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { since, useNow } from "../../components/battle/RoundPanel";
 import HitPlayersDialog from "../../components/combatSim/HitPlayersDialog";
 import InitiativeBar from "../../components/combatSim/InitiativeBar";
@@ -40,7 +40,7 @@ import { useMedia } from "../../hooks/useMedia";
 import { openCharTab } from "../../libs/charTabs";
 import { superiorityGain, superiorityOf, STUDY_GIVES, advanceTurn, backTurn, npcLabel, roundMemory, roundState, trackTurns, turnCount, nextChoices, groupName, groupOf, groupIds, clockAuto, clockSections, fillClockBy, isAutoClock, statusName, attrShort } from "../../libs/combat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { appConfirm } from "@/components/shell/appDialog";
+import { appConfirm, appPrompt } from "@/components/shell/appDialog";
 import { showToTable } from "@/local-db/flashes";
 import CombatLookDialog from "@/components/combatSim/CombatLookDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -325,6 +325,19 @@ function CombatSim({ id, user, onDirty }) {
   // Nova rodada: todo mundo volta a poder agir.
   const goToRound = (by, log, freshTurns = false) => act("rodada", () => {
     const round = Math.max(1, (enc.round || 1) + by);
+    // Efeitos com duração: os que iam "até o fim da rodada N" acabam ao começar a N+1.
+    if (by === 1 && (enc.timers || []).length) {
+      const ends = (enc.timers || []).filter((t) => t.until < round);
+      ends.forEach((t) => {
+        const owner = effectList.find((x) => t.key.startsWith(`${x.key}|`));
+        const it = owner?.items.find((i) => i.tkey === t.key);
+        if (!it) return;
+        Promise.resolve(it.remove()).catch(() => {});
+        addLog(`${it.label} acabou em ${owner.name}`);
+        toast(`${it.label} acabou em ${owner.name}`, "info", 6000);
+      });
+      if (ends.length) change((e) => ({ timers: (e.timers || []).filter((t) => t.until >= round) }));
+    }
     if (by === 1)
       (latest.current?.clocks || []).forEach((c) => {
         const n = clockAuto(c).round;
@@ -564,8 +577,12 @@ function CombatSim({ id, user, onDirty }) {
             ],
           })),
       ]
+        // Duração: um efeito pode acabar no fim desta rodada ou da próxima (enc.timers, por chave).
+        .map((x) => ({ ...x, items: x.items.map((i) => ({ ...i, tkey: `${x.key}|${i.label}`, until: (enc.timers || []).find((t) => t.key === `${x.key}|${i.label}`)?.until })) }))
         .map((x) => ({ ...x, list: x.items.map((i) => i.label) }))
         .filter((x) => x.items.length);
+  const setTimer = (tkey, until) =>
+    change((e) => ({ timers: [...(e.timers || []).filter((t) => t.key !== tkey), ...(until ? [{ key: tkey, until }] : [])] }));
   const snapshot = live ? JSON.stringify(battleSnapshot(enc, npcs, onTable(live), turns.side)) : "";
   const sent = useRef(""); // último retrato que chegou ao servidor
   const pushing = useRef(null);
@@ -765,6 +782,31 @@ function CombatSim({ id, user, onDirty }) {
   };
 
   // Mostrar um NPC escondido pede confirmação: a mesa passa a vê-lo na hora. Esconder de novo não pergunta.
+  // Lembrete curto no cartão do NPC (só o mestre vê; não vai no retrato da mesa).
+  const editMemo = async (npc) => {
+    const text = await appPrompt({ title: `Lembrete para ${npcLabel(npc)}`, text: "Uma linha só sua, no cartão. Deixe vazio para tirar.", ok: "Salvar" }, npc.combatStats?.memo || "", "Ex.: usa o ultimato na rodada 3");
+    if (text == null) return;
+    patchNpc(npc.combatId, { memo: text.trim().slice(0, 120) });
+  };
+  // Reforços preparados: revela todos os escondidos de um grupo de uma vez.
+  const revealAll = async (list) => {
+    if (!list.length) return;
+    const how = await appConfirm({
+      title: `Revelar ${list.length} NPCs?`,
+      text: `${list.map(npcLabel).join(", ")}.\nRevelar: aparecem na tela da mesa e na de cada jogador.\nRevelar e mostrar: além disso, cada jogador recebe um aviso para ver quem chegou.`,
+      ok: "Revelar",
+      alt: "Revelar e mostrar",
+    });
+    if (!how) return;
+    act("revelar escondidos", () => change((e) => ({ selectedNPCs: (e.selectedNPCs || []).map((r) => (list.some((n) => n.combatId === r.combatId) ? { ...r, combatStats: { ...r.combatStats, hidden: false } } : r)) })));
+    addLog(`Revelados: ${list.map(npcLabel).join(", ")}`);
+    if (how === "alt" && live?.groupId) {
+      const first = list.find((n) => n.imgurl) || list[0];
+      showToTable(live.groupId, { kind: "reveal", name: list.length > 1 ? `${first.name} e mais ${list.length - 1}` : first.name, sub: list.map((n) => n.name).join(", ").slice(0, 60), img: first.imgurl || "" })
+        .then(() => toast(`${list.length} NPCs revelados e mostrados aos jogadores.`, "success"))
+        .catch((e) => toast(e.message || "Revelados, mas não deu para mostrar agora.", "error"));
+    }
+  };
   const toggleHidden = async (npc) => {
     if (npc.combatStats.hidden && enc.live) {
       const how = await appConfirm({
@@ -1053,6 +1095,8 @@ function CombatSim({ id, user, onDirty }) {
                   onNotes={() => toggleDock("notes", true)}
                   live={!!enc.live}
                   onToggleHidden={readOnly ? null : toggleHidden}
+                  onRevealAll={readOnly || !enc.live ? null : revealAll}
+                  onMemo={readOnly ? null : editMemo}
                   onPhase={readOnly ? null : goToPhase}
                   turn={enc.turn}
                   party={party}
@@ -1391,7 +1435,7 @@ function CombatSim({ id, user, onDirty }) {
         />
       )}
       <CombatPanelSettings open={panelSettings} onClose={() => setPanelSettings(false)} look={enc.look} onLook={readOnly ? undefined : (look) => act("Aparência", () => change(() => ({ look })))} />
-      <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} />
+      <EffectsDialog open={effectsOpen} onClose={() => setEffectsOpen(false)} effects={effectList} readOnly={readOnly} round={enc.round || 1} onTimer={setTimer} />
       {!readOnly && <CombatLookDialog open={lookOpen} onClose={() => setLookOpen(false)} look={enc.look || {}} onChange={(look) => act("Aparência", () => change(() => ({ look })))} />}
       {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={liveKey} states={states} />}
@@ -1679,13 +1723,13 @@ function LayoutMenu({ arranging, onArrange, layout }) {
 }
 
 /** Todos os efeitos ativos (pelo ✨ da barra de baixo); o mestre tira cada um, com confirmação. */
-function EffectsDialog({ open, onClose, effects, readOnly }) {
+function EffectsDialog({ open, onClose, effects, readOnly, round = 1, onTimer }) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Efeitos ativos</DialogTitle>
-          <DialogDescription>Condições e aumentos de dado de quem está na luta.{!readOnly && " Toque no × para tirar um efeito."}</DialogDescription>
+          <DialogDescription>Condições e aumentos de dado de quem está na luta.{!readOnly && " O relógio de cada efeito marca quando ele acaba sozinho; o × tira agora."}</DialogDescription>
         </DialogHeader>
         {effects.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -1698,6 +1742,8 @@ function EffectsDialog({ open, onClose, effects, readOnly }) {
                     {x.items.map((it) => (
                       <span key={it.label} className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 py-0.5 pl-2 pr-1 text-xs font-medium text-amber-800 dark:text-amber-300">
                         {it.label}
+                        {it.until && <span className="rounded-full bg-amber-500/15 px-1 text-[0.625rem] tabular-nums">{it.until === round ? "acaba nesta rodada" : `até a rodada ${it.until}`}</span>}
+                        {!readOnly && onTimer && <EffectTimer label={it.label} name={x.name} until={it.until} round={round} onPick={(u) => onTimer(it.tkey, u)} />}
                         {!readOnly && (
                           <button
                             type="button"
@@ -1727,6 +1773,32 @@ function EffectsDialog({ open, onClose, effects, readOnly }) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Quando um efeito acaba sozinho: fim desta rodada, da próxima, ou sem prazo (fim da cena). */
+function EffectTimer({ label, name, until, round, onPick }) {
+  const opts = [
+    [round, "Até o fim desta rodada"],
+    [round + 1, "Até o fim da próxima rodada"],
+    [0, "Sem prazo (até o fim da cena)"],
+  ];
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`Duração de ${label} em ${name}`} title="Quando acaba" className={cn("grid size-5 place-items-center rounded-full outline-none hover:bg-amber-500/20 focus-visible:ring-2 focus-visible:ring-ring", until && "text-amber-900 dark:text-amber-200")}>
+          <Timer className="size-3" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="tw w-60 p-1.5">
+        <p className="m-0 px-2 py-1 text-[0.6875rem] font-semibold text-muted-foreground">{label} em {name}</p>
+        {opts.map(([u, text]) => (
+          <button key={text} type="button" aria-pressed={(until || 0) === u} onClick={() => onPick(u)} className={cn("flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent", (until || 0) === u && "font-semibold text-primary")}>
+            {text}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 
