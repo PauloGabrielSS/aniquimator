@@ -1,156 +1,29 @@
-import { useState, useEffect } from "react";
-import InlineMd from "../../shell/InlineMd";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  FormControlLabel,
-  Switch,
-  Typography,
-  Slider,
-  Box,
-} from "@mui/material";
+import ClassSpellSettings from "./ClassSpellSettings";
 import { useTranslate } from "../../../translation/translate";
-import { Close } from "@mui/icons-material";
+import { Field } from "../../npc/forms/NpcBasicsForm";
+import MarkdownField from "@/components/shell/MarkdownField";
 import { LAST_STAGE, germination } from "../../../libs/germination";
-import CustomTextarea from "../../common/CustomTextarea";
 
-export default function SpellMagiseedModal({
-  open,
-  onClose,
-  onSave,
-  onDelete,
-  magiseed,
-}) {
+/** Ajustes da Magissemente: relógio de crescimento do jardim e a aparência dele. */
+export default function SpellMagiseedModal({ open, onClose, onSave, onDelete, magiseed }) {
   const { t } = useTranslate();
-  const [showInPlayerSheet, setShowInPlayerSheet] = useState(true);
-  const [growthClock, setGrowthClock] = useState(0);
-  const [gardenDescription, setGardenDescription] = useState("");
-
-  useEffect(() => {
-    if (magiseed) {
-      setShowInPlayerSheet(!!magiseed.showInPlayerSheet || magiseed.showInPlayerSheet === undefined);
-      setGrowthClock(germination(magiseed));
-      setGardenDescription(magiseed.gardenDescription || "");
-    }
-  }, [magiseed]);
-
-  const handleSave = () => {
-    if (onSave && magiseed) {
-      const updatedMagiseed = {
-        ...magiseed,
-        showInPlayerSheet: showInPlayerSheet,
-        growthClock: growthClock,
-        gardenDescription: gardenDescription,
-      };
-      onSave(magiseed.index, updatedMagiseed);
-    }
-  };
-
-  const handleDelete = () => {
-    if (onDelete && magiseed) {
-      onDelete(magiseed.index);
-    }
-  };
-
-  const growthClockMarks = [
-    { value: 0, label: '0' },
-    { value: 1, label: '1' },
-    { value: 2, label: '2' },
-    { value: 3, label: '3' },
-  ];
-
+  const item = magiseed ? { ...magiseed, growthClock: germination(magiseed), gardenDescription: magiseed.gardenDescription || "" } : magiseed;
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "md" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("magiseed_settings_button")}
-      </DialogTitle>
-      <Button
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </Button>
-      <DialogContent>
-        <Grid container spacing={3}>
-          {/* Show in Player Sheet */}
-          <Grid item xs={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={showInPlayerSheet}
-                  onChange={(e) => setShowInPlayerSheet(e.target.checked)}
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-
-          {/* Growth Clock Setting */}
-          <Grid item xs={12}>
-            <Typography variant="h6" gutterBottom>
-              {t("magiseed_growth_clock")}
-            </Typography>
-            <Box sx={{ px: 2 }}>
-              <Slider
-                value={growthClock}
-                onChange={(e, newValue) => setGrowthClock(newValue)}
-                min={0}
-                max={LAST_STAGE}
-                step={1}
-                marks={growthClockMarks}
-                valueLabelDisplay="auto"
-                sx={{ mt: 2 }}
-              />
-            </Box>
-            <Typography variant="body2" color="text.secondary">
-              Ao preencher a 4ª seção, a magissemente sai do jardim e o relógio volta a 0.
-            </Typography>
-          </Grid>
-
-          {/* Garden Description */}
-          <Grid item xs={12}>
-            <Typography variant="h6" gutterBottom>
-              {t("magiseed_garden_appearance")}
-            </Typography>
-            <CustomTextarea
-              label={t("magiseed_garden_description_label")}
-              value={gardenDescription}
-              onChange={(e) => setGardenDescription(e.target.value)}
-              placeholder={t("magiseed_garden_description_placeholder")}
-              rows={3}
-            />
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              <InlineMd>{t("magiseed_garden_description_help")}</InlineMd>
-            </Typography>
-          </Grid>
-
-        </Grid>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={handleDelete} variant="contained" color="error">
-          {t("Delete")}
-        </Button>
-        <Button onClick={onClose} variant="outlined">
-          {t("Cancel")}
-        </Button>
-        <Button onClick={handleSave} variant="contained">
-          {t("Save")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ClassSpellSettings open={open} onClose={onClose} onSave={onSave} onDelete={onDelete} item={item} title={t("magiseed_settings_button")} showDefault>
+      {(d, patch) => (
+        <>
+          <Field label={t("magiseed_growth_clock")} hint="Ao preencher a 4ª seção, a magissemente sai do jardim e o relógio volta a 0.">
+            <div role="radiogroup" aria-label={t("magiseed_growth_clock")} className="flex gap-1.5">
+              {Array.from({ length: LAST_STAGE + 1 }, (_, v) => (
+                <button key={v} type="button" role="radio" aria-checked={d.growthClock === v} onClick={() => patch({ growthClock: v })} className={"grid size-10 place-items-center rounded-lg border text-sm font-semibold tabular-nums transition-colors " + (d.growthClock === v ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent")}>
+                  {v}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <MarkdownField label={t("magiseed_garden_description_label")} value={d.gardenDescription} onChange={(v) => patch({ gardenDescription: v })} maxLength={1500} minRows={3} />
+        </>
+      )}
+    </ClassSpellSettings>
   );
 }

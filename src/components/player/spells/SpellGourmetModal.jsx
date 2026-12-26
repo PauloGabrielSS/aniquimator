@@ -1,186 +1,63 @@
-import { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  TextField,
-  IconButton,
-  Switch,
-  FormControlLabel,
-} from "@mui/material";
-import { Close } from "@mui/icons-material";
+import React, { useRef, useState } from "react";
+import { ChefHat } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useTranslate } from "../../../translation/translate";
+import ClassSpellSettings from "./ClassSpellSettings";
 import SpellGourmetCookingModal from "./SpellGourmetCookingModal";
+import { Toggle } from "../equipment/GearEditor";
+import { Field } from "../../npc/forms/NpcBasicsForm";
 
-export default function SpellGourmetModal({
-  open,
-  onClose,
-  onSave,
-  onDelete,
-  spell,
-  player,
-  onPlayerUpdate,
-}) {
+/** Ajustes do livro de receitas do Gourmet; a culinária em si abre em outra janela. */
+export default function SpellGourmetModal({ open, onClose, onSave, onDelete, spell, player, onPlayerUpdate }) {
   const { t } = useTranslate();
-  const [editedSpell, setEditedSpell] = useState(
-    spell || {
-      spellName: "",
-      cookbookEffects: {},
-      showInPlayerSheet: true,
-      allYouCanEat: false,
-      usedAllYouCanEat: false,
-    }
-  );
-  const [cookingModalOpen, setCookingModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (spell) {
-      setEditedSpell({
-        spellName: spell.spellName || "",
-        cookbookEffects: spell.cookbookEffects || {},
-        ingredientInventory: spell.ingredientInventory || [],
-        showInPlayerSheet: spell.showInPlayerSheet !== undefined ? spell.showInPlayerSheet : true,
-        allYouCanEat: spell.allYouCanEat || false,
-        usedAllYouCanEat: spell.usedAllYouCanEat || false,
-        index: spell.index,
-      });
-    }
-  }, [spell]);
-
-  const handleChange = (field, value) => {
-    setEditedSpell((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSave = () => {
-    // Ensure spell has a name and all required fields
-    const spellToSave = {
-      ...editedSpell,
-      spellName: editedSpell.spellName.trim() || t("gourmet_cookbook"),
-      spellType: "cooking", // Ensure spell type is preserved
-      cookbookEffects: editedSpell.cookbookEffects || {},
-      ingredientInventory: editedSpell.ingredientInventory || [],
-      showInPlayerSheet: editedSpell.showInPlayerSheet !== undefined ? editedSpell.showInPlayerSheet : true,
-      allYouCanEat: editedSpell.allYouCanEat || false,
-      usedAllYouCanEat: editedSpell.usedAllYouCanEat || false,
-    };
-    onSave(editedSpell.index, spellToSave);
-  };
-
-  const handleDelete = () => {
-    onDelete(editedSpell.index);
-  };
-
-  const handleCookingModalSave = (cookbookEffects, inventory, metadata) => {
-    setEditedSpell((prev) => ({ 
-      ...prev, 
-      cookbookEffects,
-      ingredientInventory: inventory || prev.ingredientInventory || [],
-      usedAllYouCanEat: metadata?.usedAllYouCanEat !== undefined ? metadata.usedAllYouCanEat : prev.usedAllYouCanEat
-    }));
-    setCookingModalOpen(false);
-  };
-
+  const [cooking, setCooking] = useState(null); // rascunho atual, enquanto a culinária está aberta
+  const patchRef = useRef(null);
+  const item = spell
+    ? { ...spell, spellName: spell.spellName || "", cookbookEffects: spell.cookbookEffects || {}, ingredientInventory: spell.ingredientInventory || [], allYouCanEat: !!spell.allYouCanEat, usedAllYouCanEat: !!spell.usedAllYouCanEat }
+    : spell;
+  const save = (index, d) =>
+    onSave(index, {
+      ...d,
+      spellName: String(d.spellName || "").trim() || t("gourmet_cookbook"),
+      spellType: "cooking",
+      cookbookEffects: d.cookbookEffects || {},
+      ingredientInventory: d.ingredientInventory || [],
+      allYouCanEat: !!d.allYouCanEat,
+      usedAllYouCanEat: !!d.usedAllYouCanEat,
+    });
   return (
     <>
-      <Dialog
-        open={open}
-        onClose={onClose}
-        PaperProps={{
-          sx: {
-            width: "80%",
-            maxWidth: "md",
-          },
+      <ClassSpellSettings open={open} onClose={onClose} onSave={save} onDelete={onDelete} item={item} title={t("gourmet_edit_cooking_button")} showDefault>
+        {(d, patch) => {
+          patchRef.current = patch;
+          return (
+            <>
+              <Field label={t("gourmet_cookbook_name")}>
+                <Input value={d.spellName} maxLength={50} onChange={(e) => patch({ spellName: e.target.value })} placeholder={t("gourmet_cookbook")} />
+              </Field>
+              <Button variant="outline" onClick={() => setCooking(d)}><ChefHat /> {t("gourmet_manage_cookbook_button")}</Button>
+              <Toggle checked={!!d.allYouCanEat} onChange={(v) => patch({ allYouCanEat: v })} label={t("gourmet_all_you_can_eat")} />
+            </>
+          );
         }}
-      >
-        <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-          {t("gourmet_edit_cooking_button")}
-        </DialogTitle>
-        <IconButton
-          aria-label="close"
-          onClick={onClose}
-          sx={{
-            position: "absolute",
-            right: 8,
-            top: 8,
-            color: (theme) => theme.palette.grey[500],
-          }}
-        >
-          <Close />
-        </IconButton>
-        <DialogContent>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                label={t("gourmet_cookbook_name")}
-                variant="outlined"
-                fullWidth
-                value={editedSpell.spellName}
-                onChange={(e) => handleChange("spellName", e.target.value)}
-                inputProps={{ maxLength: 50 }}
-              />
-            </Grid>
-            
-
-            <Grid item xs={12}>
-              <Button 
-                variant="contained" 
-                color="secondary"
-                onClick={() => setCookingModalOpen(true)}
-                fullWidth
-              >
-                {t("gourmet_manage_cookbook_button")}
-              </Button>
-            </Grid>
-
-            <Grid item xs={12} sm={6}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={editedSpell.showInPlayerSheet || false}
-                    onChange={(e) => handleChange("showInPlayerSheet", e.target.checked)}
-                  />
-                }
-                label={t("Show in Character Sheet")}
-              />
-            </Grid>
-
-            {/* Add 'All You Can Eat' Switch Toggle */}
-            <Grid item xs={12} sm={6}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={editedSpell.allYouCanEat || false}
-                    onChange={(e) => handleChange("allYouCanEat", e.target.checked)}
-                  />
-                }
-                label={t("gourmet_all_you_can_eat")}
-              />
-            </Grid>
-            
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button variant="contained" color="error" onClick={handleDelete}>
-            {t("Delete Spell")}
-          </Button>
-          <Button variant="contained" color="primary" onClick={handleSave}>
-            {t("Save Changes")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
+      </ClassSpellSettings>
       <SpellGourmetCookingModal
-        open={cookingModalOpen}
-        onClose={() => setCookingModalOpen(false)}
-        onSave={handleCookingModalSave}
-        cookbookEffects={editedSpell.cookbookEffects}
-        ingredientInventory={editedSpell.ingredientInventory || []}
+        open={!!cooking}
+        onClose={() => setCooking(null)}
+        onSave={(cookbookEffects, inventory, meta) => {
+          patchRef.current?.({
+            cookbookEffects,
+            ingredientInventory: inventory || cooking?.ingredientInventory || [],
+            ...(meta?.usedAllYouCanEat !== undefined && { usedAllYouCanEat: meta.usedAllYouCanEat }),
+          });
+          setCooking(null);
+        }}
+        cookbookEffects={cooking?.cookbookEffects}
+        ingredientInventory={cooking?.ingredientInventory}
         player={player}
         onPlayerUpdate={onPlayerUpdate}
-        spell={editedSpell}
+        spell={cooking || undefined}
       />
     </>
   );

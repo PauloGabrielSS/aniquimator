@@ -190,6 +190,8 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 
 ### Janelas de edição das classes
 
+No visual novo, as janelas de ajustes de classe usam [`ClassSpellSettings`](../src/components/player/spells/ClassSpellSettings.jsx) (mostrar na ficha, grau opcional com `ranked`, campos próprios por `children(draft, patch)`, `wide` para formulários longos, e excluir segurando): Dançarino, Dádiva, Mutante, Piloto, Simbolista, os três graus do Artífice, Invocador, Magissemente, Gourmet e Arcanista. A tabela de d20 da Alquimia (alvos por faixa e efeitos por face) é [`AlchemyTableDialog`](../src/components/player/spells/AlchemyTableDialog.jsx). Ainda em MUI: veículos do Piloto, culinária do Gourmet e o compêndio de feitiços.
+
 As janelas de feitiço de cada classe (`src/components/player/spells/*Modal.jsx`, abertas por `EditPlayerSpells`, `PlayerVehicle` e `PlayerCockpit`) guardam um rascunho próprio e copiam os dados da ficha para ele. A ficha re-renderiza enquanto a janela está aberta (salvamento automático, sincronização), então:
 
 - `EditPlayerSpells` passa um objeto só por feitiço editado (`editingSpell`, com `useMemo`). Um `{ ...spell, index }` novo a cada render fazia as janelas recarregarem e apagarem o que estava sendo digitado.

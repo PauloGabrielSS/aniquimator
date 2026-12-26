@@ -1,20 +1,12 @@
 import React from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Checkbox,
-  FormGroup,
-  FormControlLabel,
-  Grid,
-  TextField,
-  Button,
-  Typography,
-  IconButton,
-} from "@mui/material";
-import { Delete, Close } from "@mui/icons-material";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Field, Stepper } from "../../npc/forms/NpcBasicsForm";
+import { Toggle } from "../equipment/GearEditor";
 
+/** Benefícios gratuitos da classe: modificadores de PV/PM/PI, rituais, equipamento marcial e benefícios livres. */
 export default function EditFreeBenefitsModal({
   open,
   onClose,
@@ -28,200 +20,50 @@ export default function EditFreeBenefitsModal({
   onRemoveCustomBenefit,
   t,
 }) {
+  const custom = benefits?.custom || [];
+  const martial = [
+    ["melee", "Gain the ability to equip martial melee weapons."],
+    ["ranged", "Gain the ability to equip martial ranged weapons."],
+    ["shields", "Gain the ability to equip martial shields."],
+    ["armor", "Gain the ability to equip martial armor."],
+  ];
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{ sx: { width: "80%", maxWidth: "lg" } }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("Edit Benefits")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              label={t("HP Modifier")}
-              type="number"
-              fullWidth
-              value={benefits.hpplus}
-              onChange={(e) =>
-                onBenefitChange("hpplus", parseInt(e.target.value))
-              }
-            />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              label={t("MP Modifier")}
-              type="number"
-              fullWidth
-              value={benefits.mpplus}
-              onChange={(e) =>
-                onBenefitChange("mpplus", parseInt(e.target.value))
-              }
-            />
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TextField
-              label={t("IP Modifier")}
-              type="number"
-              fullWidth
-              value={benefits.ipplus}
-              onChange={(e) =>
-                onBenefitChange("ipplus", parseInt(e.target.value))
-              }
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={benefits.rituals.ritualism}
-                    onChange={(e) =>
-                      onRitualChange("ritualism", e.target.checked)
-                    }
-                  />
-                }
-                label={
-                  <Typography>
-                    {t(
-                      "You may perform Rituals whose effects fall within the Ritualism discipline."
-                    )}
-                  </Typography>
-                }
-              />
-            </FormGroup>
-          </Grid>
-          <Grid item xs={12}>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={benefits.martials.melee}
-                    onChange={(e) => onMartialChange("melee", e.target.checked)}
-                  />
-                }
-                label={
-                  <Typography>
-                    {t("Gain the ability to equip martial melee weapons.")}
-                  </Typography>
-                }
-              />
-            </FormGroup>
-          </Grid>
-          <Grid item xs={12}>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={benefits.martials.ranged}
-                    onChange={(e) =>
-                      onMartialChange("ranged", e.target.checked)
-                    }
-                  />
-                }
-                label={
-                  <Typography>
-                    {t("Gain the ability to equip martial ranged weapons.")}
-                  </Typography>
-                }
-              />
-            </FormGroup>
-          </Grid>
-          <Grid item xs={12}>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={benefits.martials.shields}
-                    onChange={(e) =>
-                      onMartialChange("shields", e.target.checked)
-                    }
-                  />
-                }
-                label={
-                  <Typography>
-                    {t("Gain the ability to equip martial shields.")}
-                  </Typography>
-                }
-              />
-            </FormGroup>
-          </Grid>
-          <Grid item xs={12}>
-            <FormGroup>
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={benefits.martials.armor}
-                    onChange={(e) => onMartialChange("armor", e.target.checked)}
-                  />
-                }
-                label={
-                  <Typography>
-                    {t("Gain the ability to equip martial armor.")}
-                  </Typography>
-                }
-              />
-            </FormGroup>
-          </Grid>
-        </Grid>
-        {benefits.custom.length > 0 && (
-          <>
-            <Grid
-              item
-              xs={12}
-              sx={{ marginTop: "20px", fontWeight: "bold", fontSize: "1.2rem" }}
-            >
-              {t("Custom Benefits")}
-            </Grid>
-            {benefits.custom.map((custombenefit, index) => (
-              <Grid container sx={{ marginTop: "10px" }} key={index}>
-                <Grid item xs={2} sm={1}>
-                  <IconButton onClick={() => onRemoveCustomBenefit(index)}>
-                    <Delete />
-                  </IconButton>
-                </Grid>
-                <Grid item xs={10} sx={11}>
-                  <TextField
-                    sx={{ width: "100%" }}
-                    label={t("Custom Benefit") + " " + (index + 1)}
-                    value={custombenefit}
-                    onChange={(e) =>
-                      onCustomBenefitChange(index, e.target.value)
-                    }
-                    inputProps={{ maxLength: 1000 }}
-                  />
-                </Grid>
-              </Grid>
+    <Dialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="tw flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-xl">
+        <DialogHeader className="border-b px-5 py-4">
+          <DialogTitle className="flex items-center gap-2"><Sparkles className="size-5 text-primary" /> {t("Edit Benefits")}</DialogTitle>
+          <DialogDescription>O que a classe dá de graça, além das habilidades.</DialogDescription>
+        </DialogHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+          <div className="grid grid-cols-3 gap-3">
+            {[["hpplus", "HP Modifier"], ["mpplus", "MP Modifier"], ["ipplus", "IP Modifier"]].map(([k, label]) => (
+              <Field key={k} label={t(label)}>
+                <Stepper value={Number(benefits?.[k]) || 0} onChange={(v) => onBenefitChange(k, v)} min={-99} max={99} label={t(label)} />
+              </Field>
             ))}
-          </>
-        )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <Toggle checked={!!benefits?.rituals?.ritualism} onChange={(v) => onRitualChange("ritualism", v)} label={t("You may perform Rituals whose effects fall within the Ritualism discipline.")} />
+            {martial.map(([k, label]) => (
+              <Toggle key={k} checked={!!benefits?.martials?.[k]} onChange={(v) => onMartialChange(k, v)} label={t(label)} />
+            ))}
+          </div>
+          <section className="flex flex-col gap-2">
+            <h3 className="m-0 text-sm font-semibold">{t("Custom Benefits")}</h3>
+            {custom.map((text, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <Input value={text} maxLength={1000} onChange={(e) => onCustomBenefitChange(i, e.target.value)} aria-label={`${t("Custom Benefit")} ${i + 1}`} placeholder="Ex.: +1 em testes de Percepção" />
+                <Button variant="ghost" size="icon" onClick={() => onRemoveCustomBenefit(i)} aria-label={`Tirar o benefício ${i + 1}`}><Trash2 /></Button>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" className="self-start" onClick={onAddCustomBenefit}><Plus /> {t("Add Custom Benefit")}</Button>
+          </section>
+        </div>
+        <DialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3">
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={onSaveBenefits}>{t("Save Changes")}</Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button
-          variant="contained"
-          color="quaternary"
-          onClick={onAddCustomBenefit}
-        >
-          {t("Add Custom Benefit")}
-        </Button>
-        <Button variant="contained" color="primary" onClick={onSaveBenefits}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 }

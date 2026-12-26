@@ -1,43 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Grid,
-  TextField,
-  IconButton,
-  Switch,
-  FormControlLabel,
-  Autocomplete,
-} from "@mui/material";
+import React, { useMemo } from "react";
+import { Input } from "@/components/ui/input";
+import MarkdownField from "@/components/shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
-import CustomTextarea from "../../common/CustomTextarea";
-import { Close } from "@mui/icons-material";
 import { useBooks } from "../../../libs/tableBooks";
 import arcanaCatalog, { arcanaBooks } from "../../../libs/arcana";
+import ClassSpellSettings from "./ClassSpellSettings";
+import { Field, NativeSelect } from "../../npc/forms/NpcBasicsForm";
 
-export default function SpellArcanistModal({
-  open,
-  onClose,
-  onSave,
-  onDelete,
-  spell,
-  isRework,
-  playtest = false,
-}) {
+/** Editar um Arcano (Arcanista ou Arcanista revisado, com pulso). Pode partir de um Arcano dos livros. */
+export default function SpellArcanistModal({ open, onClose, onSave, onDelete, spell, isRework, playtest = false }) {
   const { t } = useTranslate();
-  const [editedSpell, setEditedSpell] = useState(spell || {});
-
-  useEffect(() => {
-    setEditedSpell(spell || {});
-  }, [spell]);
-
-  const handleChange = (field, value) => {
-    setEditedSpell((prev) => ({ ...prev, [field]: value }));
-  };
-
   const allowed = useBooks();
   // Os Arcanos com pulso são do Arcanista revisado; para ele, vêm primeiro. Os outros pedem um pulso inventado.
   const options = useMemo(() => {
@@ -46,206 +18,60 @@ export default function SpellArcanistModal({
     const others = list.filter((a) => !a.pulseDesc && (playtest || isRework || a.book !== "playtest"));
     return isRework ? [...withPulse, ...others] : others;
   }, [isRework, playtest, allowed, spell?.name]);
-
-  // Preenche os campos com um Arcano dos livros (resumo das regras).
-  const loadFromBook = (arcanum) => {
-    if (!arcanum) return;
-    setEditedSpell((prev) => ({
-      ...prev,
-      name: arcanum.name,
-      domain: arcanum.domain,
-      description: `${arcanum.description} (${arcanaBooks[arcanum.book]}, p. ${arcanum.page})`,
-      domainDesc: "",
-      merge: arcanum.merge || "Fundir",
-      mergeDesc: arcanum.mergeDesc,
-      ...(isRework && { pulse: arcanum.pulse || "Pulsar", pulseDesc: arcanum.pulseDesc || "" }),
-      dismiss: arcanum.dismiss || "Dispensar",
-      dismissDesc: arcanum.dismissDesc,
-    }));
-  };
-
-  const handleSave = () => {
-    onSave(spell.index, editedSpell);
-  };
-
-  const handleDelete = () => {
-    onDelete(spell.index);
-  };
-
+  const groups = useMemo(() => {
+    const g = {};
+    options.forEach((a, i) => (g[arcanaBooks[a.book] || a.book] ||= []).push([a, i]));
+    return Object.entries(g);
+  }, [options]);
+  const fromBook = (a) => ({
+    name: a.name,
+    domain: a.domain,
+    description: `${a.description} (${arcanaBooks[a.book]}, p. ${a.page})`,
+    domainDesc: "",
+    merge: a.merge || "Fundir",
+    mergeDesc: a.mergeDesc,
+    ...(isRework && { pulse: a.pulse || "Pulsar", pulseDesc: a.pulseDesc || "" }),
+    dismiss: a.dismiss || "Dispensar",
+    dismissDesc: a.dismissDesc,
+  });
+  const line = (d, patch, key, label, max = 50) => (
+    <Field label={label}>
+      <Input value={d[key] || ""} maxLength={max} onChange={(e) => patch({ [key]: e.target.value })} />
+    </Field>
+  );
+  const text = (d, patch, key, label) => <MarkdownField label={label} value={d[key] || ""} onChange={(v) => patch({ [key]: v })} maxLength={1500} minRows={3} />;
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: "80%",
-          maxWidth: "lg",
-        },
-      }}
-    >
-      <DialogTitle variant="h3" sx={{ fontWeight: "bold" }}>
-        {t("Edit Arcana")}
-      </DialogTitle>
-      <IconButton
-        aria-label="close"
-        onClick={onClose}
-        sx={{
-          position: "absolute",
-          right: 8,
-          top: 8,
-          color: (theme) => theme.palette.grey[500],
-        }}
-      >
-        <Close />
-      </IconButton>
-      <DialogContent>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sx={{ mt: 1 }}>
-            <Autocomplete
-              options={options}
-              groupBy={(option) => arcanaBooks[option.book]}
-              getOptionLabel={(option) => `${option.name} — ${option.domain}`}
-              onChange={(_e, value) => loadFromBook(value)}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Arcano dos livros"
-                  helperText={isRework ? "Os do material de teste já vêm com pulso. Ao usar um Arcano dos livros, crie um pulso para ele e tire 10 do dano de dispensar." : "Escolha um Arcano para preencher os campos abaixo. Você ainda pode editar tudo."}
-                />
-              )}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label={t("Arcana Name")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.name || ""}
-              onChange={(e) => handleChange("name", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              label={t("Domain")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.domain || ""}
-              onChange={(e) => handleChange("domain", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <TextField
-              label={t("Arcana Description")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.description || ""}
-              onChange={(e) => handleChange("description", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <CustomTextarea
-              label={t("Domain Description")}
-              fullWidth
-              value={editedSpell.domainDesc || ""}
-              onChange={(e) => handleChange("domainDesc", e.target.value)}
-              maxRows={10}
-              maxLength={1500}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <TextField
-              label={t("Merge Name")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.merge || ""}
-              onChange={(e) => handleChange("merge", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <CustomTextarea
-              label={t("Merge Description")}
-              fullWidth
-              value={editedSpell.mergeDesc || ""}
-              onChange={(e) => handleChange("mergeDesc", e.target.value)}
-              maxRows={10}
-              maxLength={1500}
-            />
-          </Grid>
+    <ClassSpellSettings wide open={open} onClose={onClose} onSave={onSave} onDelete={onDelete} item={spell} title={t("Edit Arcana")} deleteLabel={t("Delete Arcana")} showDefault description="Fundir, dispensar e o domínio do Arcano.">
+      {(d, patch) => (
+        <>
+          <Field label="Arcano dos livros" hint={isRework ? "Os do material de teste já vêm com pulso. Ao usar um Arcano dos livros, crie um pulso para ele e tire 10 do dano de dispensar." : "Escolha um Arcano para preencher os campos abaixo. Você ainda pode editar tudo."}>
+            <NativeSelect value="" onChange={(v) => v !== "" && patch(fromBook(options[Number(v)]))}>
+              <option value="">Escolher…</option>
+              {groups.map(([book, list]) => (
+                <optgroup key={book} label={book}>
+                  {list.map(([a, i]) => <option key={i} value={i}>{a.name} — {a.domain}</option>)}
+                </optgroup>
+              ))}
+            </NativeSelect>
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {line(d, patch, "name", t("Arcana Name"))}
+            {line(d, patch, "domain", t("Domain"))}
+          </div>
+          {line(d, patch, "description", t("Arcana Description"), 300)}
+          {text(d, patch, "domainDesc", t("Domain Description"))}
+          {line(d, patch, "merge", t("Merge Name"))}
+          {text(d, patch, "mergeDesc", t("Merge Description"))}
           {isRework && (
             <>
-              <Grid item xs={12} sm={12}>
-                <TextField
-                  label={t("Pulse Name")}
-                  variant="outlined"
-                  fullWidth
-                  value={editedSpell.pulse || ""}
-                  onChange={(e) => handleChange("pulse", e.target.value)}
-                  inputProps={{ maxLength: 50 }}
-                />
-              </Grid>
-              <Grid item xs={12} sm={12}>
-                <CustomTextarea
-                  label={t("Pulse Benefit")}
-                  fullWidth
-                  value={editedSpell.pulseDesc || ""}
-                  onChange={(e) => handleChange("pulseDesc", e.target.value)}
-                  maxRows={10}
-                  maxLength={1500}
-                />
-              </Grid>
+              {line(d, patch, "pulse", t("Pulse Name"))}
+              {text(d, patch, "pulseDesc", t("Pulse Benefit"))}
             </>
           )}
-          <Grid item xs={12} sm={12}>
-            <TextField
-              label={t("Dismiss Name")}
-              variant="outlined"
-              fullWidth
-              value={editedSpell.dismiss || ""}
-              onChange={(e) => handleChange("dismiss", e.target.value)}
-              inputProps={{ maxLength: 50 }}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <CustomTextarea
-              label={t("Dismiss Description")}
-              fullWidth
-              value={editedSpell.dismissDesc || ""}
-              onChange={(e) => handleChange("dismissDesc", e.target.value)}
-              maxRows={10}
-              maxLength={1500}
-            />
-          </Grid>
-          <Grid item xs={12} sm={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={
-                    editedSpell.showInPlayerSheet === undefined ||
-                    editedSpell.showInPlayerSheet ||
-                    false
-                  }
-                  onChange={(e) =>
-                    handleChange("showInPlayerSheet", e.target.checked)
-                  }
-                />
-              }
-              label={t("Show in Character Sheet")}
-            />
-          </Grid>
-        </Grid>
-      </DialogContent>
-      <DialogActions>
-        <Button variant="contained" color="error" onClick={handleDelete}>
-          {t("Delete Arcana")}
-        </Button>
-        <Button variant="contained" color="primary" onClick={handleSave}>
-          {t("Save Changes")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+          {line(d, patch, "dismiss", t("Dismiss Name"))}
+          {text(d, patch, "dismissDesc", t("Dismiss Description"))}
+        </>
+      )}
+    </ClassSpellSettings>
   );
 }
