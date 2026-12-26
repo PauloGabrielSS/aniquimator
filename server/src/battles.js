@@ -78,8 +78,8 @@ export function cleanBattle(b = {}) {
       g: n.g === "pc" ? "pc" : undefined, // NPC no grupo dos jogadores
     })),
     clocks: list(b.clocks, 9).map((c) => {
-      // Sem as seções: só o nome, para dizer que existe um relógio, sem nenhum progresso.
-      if (c.vague) return { name: str(c.name, 30), vague: true };
+      // Sem as seções: só diz que existe um relógio (sem o nome que o mestre deu e sem progresso).
+      if (c.vague) return { vague: true };
       const sections = int(c.sections, 2, 30);
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),

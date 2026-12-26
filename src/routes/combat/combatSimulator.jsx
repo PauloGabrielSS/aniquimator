@@ -675,6 +675,8 @@ function CombatSim({ id, user, onDirty }) {
             addLog(`${a.name} pulou o turno`);
           }
           toast(`${a.name} ${skip ? "pulou" : "encerrou"} o turno`);
+          // Espera o "agiu" chegar ao estado antes de montar a lista de quem age agora.
+          if (!latest.current.turn || latest.current.turn.pc === a.charId) setTimeout(() => setAskNext(Date.now()), 300);
         } else if (a.kind === "claim") {
           if (latest.current.turn) status = "declined";
           else {
@@ -890,7 +892,7 @@ function CombatSim({ id, user, onDirty }) {
     if (c.public) return change((e) => ({ clocks: e.clocks.map((x, j) => (j === i ? { ...x, public: false } : x)) }));
     const how = await appConfirm({
       title: `Mostrar ${c.name} aos jogadores?`,
-      text: `${enc.live ? "Ele aparece na tela de combate de cada jogador e na Tela da mesa assim que você confirmar." : "Ele aparece para os jogadores quando você abrir o combate para a mesa."}\nCom as seções: veem quantas seções tem e quantas já encheram.\nSem as seções: veem só que o relógio existe e mais ou menos quanto já andou.`,
+      text: `${enc.live ? "Ele aparece na tela de combate de cada jogador e na Tela da mesa assim que você confirmar." : "Ele aparece para os jogadores quando você abrir o combate para a mesa."}\nCom as seções: veem o nome, quantas seções tem e quantas já encheram.\nSem as seções: veem só que existe um relógio, sem o nome e sem o progresso.`,
       ok: "Com as seções",
       alt: "Sem as seções",
     });
@@ -927,7 +929,8 @@ function CombatSim({ id, user, onDirty }) {
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
   const [lookOpen, setLookOpen] = useState(false);
-  const [npcTab, setNpcTab] = useState(null); // abre a ficha do NPC numa aba (ex.: ações na vez dele)
+  const [npcTab, setNpcTab] = useState(null);
+  const [askNext, setAskNext] = useState(0); // jogador encerrou o turno: abre "Quem age agora?" // abre a ficha do NPC numa aba (ex.: ações na vez dele)
   const bgBlur = useBlurred(enc?.look?.bg);
   useEffect(() => {
     if (dock === "clocks") setClockPing(false);
@@ -1495,6 +1498,7 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
+          ask={askNext}
           onNpcActions={!readOnly && enc.turn?.npc ? () => (setSelectedId(enc.turn.npc), setPcView(null), setNpcTab({ tab: "rolls", at: Date.now() })) : null}
           onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
           effects={effectList}
@@ -1640,7 +1644,7 @@ const clocksOf = (clocks = []) => {
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
 
-function TurnDock({ onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1649,6 +1653,14 @@ function TurnDock({ onNpcActions, onOpenTurn, onEffects, effects = [], openClock
     if (p.choices.length === 1) return onChoose(p.patch, p.choices[0]);
     onNext();
   };
+  // Um jogador encerrou o turno: se quem pode agir agora é só do lado dos NPCs (nenhum jogador
+  // esperando a vez), a lista "Quem age agora?" já abre para o mestre, mesmo com uma opção só.
+  useEffect(() => {
+    if (!ask || waiting) return;
+    const p = plan();
+    if (p.choices.length && p.choices.every((c) => !c.pc)) setPick(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
   return (
     <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">

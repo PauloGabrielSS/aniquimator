@@ -95,10 +95,10 @@ export function battleSnapshot(enc, npcs, live, side) {
           ...(groupOf(enc, { npc: n.combatId }) === "pc" && { g: "pc" }),
         };
       }),
-    // "vague": só a presença do relógio, com o nome, sem seções nem progresso.
+    // "vague": só a presença do relógio, sem nome, seções nem progresso.
     clocks: (enc.clocks || [])
       .filter((c) => c.public)
-      .map((c) => (c.public === "vague" ? { name: c.name, vague: true } : { name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
+      .map((c) => (c.public === "vague" ? { vague: true } : { name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),

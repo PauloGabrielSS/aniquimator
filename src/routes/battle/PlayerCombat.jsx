@@ -358,7 +358,7 @@ export function VagueClock({ clock }) {
         <Clock className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="m-0 break-words text-sm font-semibold">{clock.name}</p>
+        <p className="m-0 break-words text-sm font-semibold">Relógio</p>
         <p className="m-0 text-xs text-muted-foreground">Há um relógio correndo neste combate.</p>
       </div>
     </div>
@@ -738,7 +738,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
           handleDecreaseRound={() => {}}
           isMobile={isMobile}
           isDifferentUser
-          clocks={battle.clocks.map((c) => (c.vague ? { name: c.name, vague: true } : { name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
+          clocks={battle.clocks.map((c) => (c.vague ? { name: "Relógio", vague: true } : { name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
           onClocks={() => toggleDock("clocks", true)}
           look={{ icon: battle.icon }}
           status={
