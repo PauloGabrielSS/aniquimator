@@ -71,6 +71,8 @@ export function cleanBattle(b = {}) {
       g: n.g === "pc" ? "pc" : undefined, // NPC no grupo dos jogadores
     })),
     clocks: list(b.clocks, 9).map((c) => {
+      // Sem as seções: só o nome e quanto andou, para não entregar o tamanho do relógio.
+      if (c.vague) return { name: str(c.name, 30), vague: true, pct: int(c.pct, 0, 100) };
       const sections = int(c.sections, 2, 30);
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),

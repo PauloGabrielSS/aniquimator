@@ -84,7 +84,15 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
               </span>
             )}
             {study > 0 && <p className="m-0 text-xs text-muted-foreground">Só o que os jogadores descobrem com {dls[study - 1]} ou mais no teste.</p>}
-            <NpcSheet npc={npc} ref={sheetRef} study={study} pick={pick} onPick={tapAttr} />
+            <NpcSheet
+              npc={npc}
+              ref={sheetRef}
+              study={study}
+              pick={pick}
+              onPick={tapAttr}
+              // Só neste combate: tocar numa afinidade aplica resistência, imunidade, absorção ou vulnerabilidade (feitiços, itens, efeitos).
+              onAffinity={readOnly ? undefined : (d, k) => onPatch({ affinities: { ...(npc.combatStats?.affinities || {}), [d]: k } })}
+            />
           </div>
         )}
         {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} onPhase={onPhase} />}

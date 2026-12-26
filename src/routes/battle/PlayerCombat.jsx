@@ -261,6 +261,24 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull }) {
   return <aside aria-label={name} className="tw flex h-full w-80 min-w-[280px] shrink-0 flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground">{body}</aside>;
 }
 
+const VAGUE_TEXT = (pct) => (pct >= 100 ? "completo!" : pct >= 75 ? "quase completo" : pct >= 50 ? "mais da metade" : pct > 0 ? "começou a andar" : "ainda parado");
+
+/** Relógio que o mestre mostra sem as seções: um anel contínuo, sem números. */
+export function VagueClock({ clock }) {
+  const done = clock.pct >= 100;
+  return (
+    <div className={cn("flex items-center gap-3 rounded-xl border bg-background/60 p-2.5", done && "border-primary/60 bg-primary/5")}>
+      <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full border-2" style={{ background: `conic-gradient(var(--primary) ${clock.pct * 3.6}deg, var(--muted) 0)` }}>
+        <span className="size-9 rounded-full bg-background/90" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 break-words text-sm font-semibold">{clock.name}</p>
+        <p className={cn("m-0 text-xs", done ? "font-semibold text-primary" : "text-muted-foreground")}>{VAGUE_TEXT(clock.pct)}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Preferência guardada (vai para a conta pelo prefsSync). */
 function useStored(key, initial) {
   const [v, setV] = useState(() => {
@@ -556,7 +574,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       count: battle.clocks.length || null,
       body: battle.clocks.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {battle.clocks.map((c, i) => <li key={i}><ProgressClock clock={{ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, j) => j < c.filled) }} /></li>)}
+          {battle.clocks.map((c, i) => <li key={i}>{c.vague ? <VagueClock clock={c} /> : <ProgressClock clock={{ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, j) => j < c.filled) }} />}</li>)}
         </ul>
       ) : <p className="m-0 text-sm text-muted-foreground">Nenhum relógio à vista.</p>,
     },
@@ -586,7 +604,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
           handleDecreaseRound={() => {}}
           isMobile={isMobile}
           isDifferentUser
-          clocks={battle.clocks.map((c) => ({ name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
+          clocks={battle.clocks.map((c) => (c.vague ? { name: c.name, vague: true, pct: c.pct, done: c.pct >= 100 } : { name: c.name, filled: c.filled, sections: c.sections, done: c.filled >= c.sections }))}
           onClocks={() => toggleDock("clocks", true)}
           look={{ icon: battle.icon }}
           status={

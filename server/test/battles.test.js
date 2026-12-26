@@ -227,3 +227,8 @@ test("votos de quem age somem quando a vez, o lado ou a rodada mudam", async () 
   await b.put("g1", "e1", { round: 1, side: "pc", turn: { pc: "c1" } }, false);
   assert.deepEqual((await b.get("g1", "e1")).votes, {}, "alguém pegou a vez: zera");
 });
+
+test("relógio sem as seções só leva o nome e a porcentagem", () => {
+  const b = cleanBattle({ clocks: [{ name: "Ritual", vague: true, pct: 140, sections: 8, filled: 3 }] });
+  assert.deepEqual(b.clocks, [{ name: "Ritual", vague: true, pct: 100 }]);
+});

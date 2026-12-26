@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, GripVertical, MessageSquareText, Pencil, Plus, X, Zap, Eye, EyeOff } from "lucide-react";
+import { Clock, GripVertical, MessageSquareText, Pencil, Plus, X, Zap, Eye, EyeOff, ScanEye } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { clockAuto, isAutoClock } from "../../libs/combat";
@@ -68,8 +68,8 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
                       <>
                         {onAuto && <AutoAdvance clock={c} onChange={(auto) => onAuto(i, auto)} />}
                         {onPublic && (
-                          <Button size="icon-sm" variant="ghost" className={cn("size-7", c.public ? "text-primary" : "text-muted-foreground")} aria-pressed={!!c.public} aria-label={c.public ? `${c.name}: visível para os jogadores. Esconder` : `Mostrar ${c.name} aos jogadores`} title={c.public ? "Visível para os jogadores (tocar esconde)" : "Mostrar aos jogadores"} onClick={() => onPublic(i)}>
-                            {c.public ? <Eye /> : <EyeOff />}
+                          <Button size="icon-sm" variant="ghost" className={cn("size-7", c.public ? "text-primary" : "text-muted-foreground")} aria-pressed={!!c.public} aria-label={c.public ? `${c.name}: visível para os jogadores${c.public === "vague" ? ", sem as seções" : ""}. Esconder` : `Mostrar ${c.name} aos jogadores`} title={c.public === "vague" ? "Visível sem as seções (tocar esconde)" : c.public ? "Visível para os jogadores (tocar esconde)" : "Mostrar aos jogadores"} onClick={() => onPublic(i)}>
+                            {c.public === "vague" ? <ScanEye /> : c.public ? <Eye /> : <EyeOff />}
                           </Button>
                         )}
                         {onLog && <Button size="icon-sm" variant="ghost" className="size-7 text-muted-foreground" aria-label="Anotar no histórico" title="Anotar o estado no histórico" onClick={() => onLog(i)}><MessageSquareText /></Button>}

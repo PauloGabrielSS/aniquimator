@@ -88,7 +88,13 @@ export function battleSnapshot(enc, npcs, live, side) {
           ...(groupOf(enc, { npc: n.combatId }) === "pc" && { g: "pc" }),
         };
       }),
-    clocks: (enc.clocks || []).filter((c) => c.public).map((c) => ({ name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
+    // "vague": o relógio aparece sem as seções, só com quanto já andou (em %).
+    clocks: (enc.clocks || [])
+      .filter((c) => c.public)
+      .map((c) => {
+        const filled = (c.state || []).filter(Boolean).length;
+        return c.public === "vague" ? { name: c.name, vague: true, pct: Math.round((filled / (c.sections || 1)) * 100) } : { name: c.name, sections: c.sections, filled };
+      }),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),

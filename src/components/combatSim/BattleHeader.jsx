@@ -18,6 +18,9 @@ const ago = (date) => {
   return `há ${Math.floor(s / 3600)} h`;
 };
 
+/** Relógio sem as seções: pizza contínua. */
+const VaguePie = ({ pct = 0, className }) => <span aria-hidden="true" className={cn("block shrink-0 rounded-full border", className)} style={{ background: `conic-gradient(var(--primary) ${pct * 3.6}deg, var(--muted) 0)` }} />;
+
 /** Topo do encontro: nome editável, rodada e salvamento. */
 export default function BattleHeader({
   encounterName,
@@ -97,10 +100,10 @@ export default function BattleHeader({
       {clocks.length > 0 && (
         <Tooltip delayDuration={150}>
           <TooltipTrigger asChild>
-            <button type="button" onClick={onClocks} aria-label={`Relógios: ${clocks.map((c) => (c.done ? `${c.name} completo` : `${c.name} ${c.filled} de ${c.sections}`)).join(", ")}`} className="flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <button type="button" onClick={onClocks} aria-label={`Relógios: ${clocks.map((c) => (c.done ? `${c.name} completo` : c.vague ? `${c.name} em andamento` : `${c.name} ${c.filled} de ${c.sections}`)).join(", ")}`} className="flex h-10 items-center gap-1.5 rounded-xl border bg-background px-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
               {clocks.slice(0, 4).map((c, i) => (
                 <span key={i} className="relative shrink-0">
-                  <ClockPie sections={c.sections} filled={c.filled} className={cn("size-7", c.done && "opacity-60")} label="" />
+                  {c.vague ? <VaguePie pct={c.pct} className={cn("size-7", c.done && "opacity-60")} /> : <ClockPie sections={c.sections} filled={c.filled} className={cn("size-7", c.done && "opacity-60")} label="" />}
                   {c.done && <CircleCheck className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-background text-emerald-600 dark:text-emerald-400" aria-hidden="true" />}
                 </span>
               ))}
@@ -112,10 +115,10 @@ export default function BattleHeader({
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {clocks.map((c, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
-                  <ClockPie sections={c.sections} filled={c.filled} className="size-5" label="" />
+                  {c.vague ? <VaguePie pct={c.pct} className="size-5" /> : <ClockPie sections={c.sections} filled={c.filled} className="size-5" label="" />}
                   <span className="min-w-0 flex-1 truncate">{c.name}</span>
                   {c.auto && <Zap className="size-3 shrink-0 text-amber-500" aria-label="Avanço automático" />}
-                  {c.done ? <span className="shrink-0 text-xs font-medium text-emerald-700 dark:text-emerald-400">Completo</span> : <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{c.filled}/{c.sections}</span>}
+                  {c.done ? <span className="shrink-0 text-xs font-medium text-emerald-700 dark:text-emerald-400">Completo</span> : c.vague ? null : <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{c.filled}/{c.sections}</span>}
                 </li>
               ))}
             </ul>

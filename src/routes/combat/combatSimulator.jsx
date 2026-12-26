@@ -94,6 +94,11 @@ function mergeNpc(ref, data) {
   const stats = ref.combatStats || {};
   if (!data) return { id: undefined, combatId: ref.combatId, combatStats: stats };
   data = phaseNpc(data, stats.phase);
+  // Afinidades mudadas só neste combate (vazio = sem afinidade naquele tipo).
+  if (stats.affinities && Object.keys(stats.affinities).length) {
+    const aff = { ...(data.affinities || {}), ...stats.affinities };
+    data = { ...data, affinities: Object.fromEntries(Object.entries(aff).filter(([, v]) => v)) };
+  }
   const maxHp = calcHP(data);
   const maxMp = calcMP(data);
   return {
@@ -783,8 +788,15 @@ function CombatSim({ id, user, onDirty }) {
   const publicClock = async (i) => {
     const c = clocks[i];
     if (!c) return;
-    if (!c.public && !(await appConfirm({ title: `Mostrar ${c.name} aos jogadores?`, text: enc.live ? "Ele aparece na tela de combate de cada jogador e na Tela da mesa, com as seções preenchidas, assim que você confirmar." : "Ele aparece para os jogadores quando você abrir o combate para a mesa.", ok: "Mostrar" }))) return;
-    toggleClock(i);
+    if (c.public) return change((e) => ({ clocks: e.clocks.map((x, j) => (j === i ? { ...x, public: false } : x)) }));
+    const how = await appConfirm({
+      title: `Mostrar ${c.name} aos jogadores?`,
+      text: `${enc.live ? "Ele aparece na tela de combate de cada jogador e na Tela da mesa assim que você confirmar." : "Ele aparece para os jogadores quando você abrir o combate para a mesa."}\nCom as seções: veem quantas seções tem e quantas já encheram.\nSem as seções: veem só que o relógio existe e mais ou menos quanto já andou.`,
+      ok: "Com as seções",
+      alt: "Sem as seções",
+    });
+    if (!how) return;
+    change((e) => ({ clocks: e.clocks.map((x, j) => (j === i ? { ...x, public: how === "alt" ? "vague" : true } : x)) }));
   };
 
   // Ctrl+Z desfaz, menos dentro de campos de texto e com janela aberta.
