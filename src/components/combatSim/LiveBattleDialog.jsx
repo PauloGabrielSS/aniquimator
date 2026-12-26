@@ -28,7 +28,11 @@ export default function LiveBattleDialog({ open, onClose, enc, npcs, busy, onOpe
   const live = enc.live;
   const [draft, setDraft] = useState({});
   useEffect(() => {
-    if (open && !live) setDraft({ title: enc.name || "Combate", showHp: false, showConds: true, groupId: enc.party?.[0]?.groupId || "" });
+    if (open && !live) {
+      // O que foi escolhido ao criar o encontro (enc.liveDefaults) vale como ponto de partida.
+      const d = enc.liveDefaults || {};
+      setDraft({ title: d.title || enc.name || "Combate", showHp: !!d.showHp, showConds: d.showConds !== false, groupId: d.groupId || enc.party?.[0]?.groupId || "" });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, !live]);
   const v = live || { ...draft, groupId: mine.some((g) => g.id === draft.groupId) ? draft.groupId : mine[0]?.id };

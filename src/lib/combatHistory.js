@@ -53,8 +53,7 @@ export function CombatHistoryRecorder() {
   useEffect(() => {
     if (!liveBattlesReady()) return;
     const now = Date.now();
-    // Só os combates em que a pessoa joga: os do mestre continuam na lista como encontros.
-    const open = new Map(live.filter((b) => b.encounterId && !b.own).map((b) => [`${b.groupId}~${b.encounterId}`, b]));
+    const open = new Map(live.filter((b) => b.encounterId).map((b) => [`${b.groupId}~${b.encounterId}`, b]));
     let changed = false;
     const next = list.map((x) => {
       const b = open.get(x.key);
@@ -72,7 +71,7 @@ export function CombatHistoryRecorder() {
     });
     for (const [key, b] of open) {
       changed = true;
-      next.unshift({ key, groupId: b.groupId, encounterId: b.encounterId, title: b.title || "Combate", round: b.round || 1, img: b.img, icon: b.icon, firstSeen: now, lastSeen: now });
+      next.unshift({ key, groupId: b.groupId, encounterId: b.encounterId, title: b.title || "Combate", round: b.round || 1, img: b.img, icon: b.icon, role: b.own ? "master" : "player", firstSeen: now, lastSeen: now });
     }
     if (changed) write(next);
   }, [live]);

@@ -4,6 +4,7 @@ import { closeCharTab } from "../../libs/charTabs";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
 import SettingsDialog from "../../components/combatSim/SettingsDialog";
+import NewEncounterDialog from "@/components/combatSim/NewEncounterDialog";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
 import PageHeader from "@/components/shell/PageHeader";
@@ -48,7 +49,7 @@ const CombatSimEncounters = ({ user }) => {
   });
 
   const [encounters, setEncounters] = useState([]);
-  const [encounterName, setEncounterName] = useState("");
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   // NPCs da pessoa, para mostrar quem está em cada encontro.
@@ -65,35 +66,17 @@ const CombatSimEncounters = ({ user }) => {
     }
   }, [encountersList, loading]);
 
-  const handleEncounterNameChange = (event) => {
-    setEncounterName(event.target.value);
-  };
-
-  const handleSaveEncounter = async () => {
-    if (!encounterName.trim() || encounters.length >= MAX_ENCOUNTERS) return;
-
-    const newEncounter = {
-      name: encounterName.trim(),
-      round: 1,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      clocks: [],
-      notes: [],
-      uid: user.uid,
-      private: true,
-    };
-
-    // Add doc to firebase
-    const docRef = collection(firestore, "encounters");
+  const handleSaveEncounter = async (data) => {
+    if (encounters.length >= MAX_ENCOUNTERS) return;
     try {
-      await addDoc(docRef, newEncounter);
+      const ref = await addDoc(collection(firestore, "encounters"), { ...data, uid: user.uid });
       toast.success(t("combat_sim_encounter_created"));
+      setCreating(false);
+      handleNavigateToEncounter(ref.id);
     } catch (e) {
       console.error("Error saving encounter:", e);
       toast.error(t("combat_sim_error_creating_encounter"));
     }
-
-    setEncounterName("");
   };
 
   const handleDeleteEncounter = async (id) => {
@@ -189,7 +172,7 @@ const CombatSimEncounters = ({ user }) => {
       .map((b) => ({ kind: "player", key: `${b.groupId}~${b.encounterId}`, id: b.encounterId, name: b.title || "Combate", round: b.round || 1, at: b.openedAt || 0, groupId: b.groupId, live: true, img: b.img, icon: b.icon, npcs: 0 }));
     const ended = history
       .filter((h) => h.endedAt)
-      .map((h) => ({ kind: "ended", key: h.key, id: h.encounterId, name: h.title || "Combate", round: h.round || 1, at: h.endedAt, groupId: h.groupId, img: h.img, icon: h.icon, npcs: 0, h }));
+      .map((h) => ({ kind: "ended", master: h.role === "master", key: h.key, id: h.encounterId, name: h.title || "Combate", round: h.round || 1, at: h.endedAt, groupId: h.groupId, img: h.img, icon: h.icon, npcs: 0, h }));
     return { active: [...own, ...playing], ended };
   }, [encounters, live, history]);
 
@@ -217,7 +200,7 @@ const CombatSimEncounters = ({ user }) => {
         <EncounterTile enc={x.enc} index={i} npcsById={npcsById} live={x.live} mesa={x.groupId ? groupName(x.groupId) : null} onOpen={() => handleNavigateToEncounter(x.id)} menu={<CardMenu items={menuOf(x.enc)} />} />
       </CardContext>
     ) : (
-      <PlayerTile item={x} index={i} mesa={groupName(x.groupId)} onOpen={x.kind === "player" ? () => navigate(`/combat-sim/${x.id}`) : null} onForget={x.kind === "ended" ? () => (removeFromHistory(x.key), toast(`${x.name} saiu do histórico`)) : null} />
+      <PlayerTile item={x} index={i} mesa={groupName(x.groupId)} onOpen={x.kind === "player" || (x.master && encounters.some((e) => e.id === x.id)) ? () => navigate(`/combat-sim/${x.id}`) : null} onForget={x.kind === "ended" ? () => (removeFromHistory(x.key), toast(`${x.name} saiu do histórico`)) : null} />
     );
 
   const chip = (on) => cn("h-8 px-2.5 text-xs font-medium first:rounded-l-lg last:rounded-r-lg", on ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground");
@@ -239,25 +222,15 @@ const CombatSimEncounters = ({ user }) => {
 
       {/* Novo encontro: só para quem é mestre de alguma mesa */}
       {canCreate ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSaveEncounter();
-          }}
-          className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3"
-        >
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Swords className="size-4" />
           </span>
-          <Input
-            value={encounterName}
-            onChange={handleEncounterNameChange}
-            maxLength={200}
-            placeholder={full ? `Limite de ${MAX_ENCOUNTERS} encontros atingido` : "Nome do novo encontro (ex.: Emboscada na ponte)"}
-            disabled={full}
-            className="min-w-[220px] flex-1"
-          />
-          <LiquidButton type="submit" disabled={!encounterName.trim() || full}>
+          <div className="min-w-48 flex-1">
+            <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} encontros atingido` : "Novo confronto"}</p>
+            <p className="m-0 text-xs text-muted-foreground">{full ? "Exclua um encontro antigo para criar outro." : "Escolha a mesa, os personagens, os adversários e o que a mesa vê."}</p>
+          </div>
+          <LiquidButton type="button" disabled={full} onClick={() => setCreating(true)}>
             <Plus /> Criar encontro
           </LiquidButton>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" title={`${encounters.length}/${MAX_ENCOUNTERS}`}>
@@ -266,7 +239,7 @@ const CombatSimEncounters = ({ user }) => {
               style={{ transform: `scaleX(${Math.min(1, encounters.length / MAX_ENCOUNTERS)})` }}
             />
           </div>
-        </form>
+        </div>
       ) : (
         groupsLoaded && (
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed bg-card p-3 text-sm">
@@ -348,7 +321,7 @@ const CombatSimEncounters = ({ user }) => {
             {view.tab === "ended"
               ? "Os combates das suas mesas que você viu abertos aparecem aqui quando o mestre encerra. O histórico fica só neste aparelho."
               : canCreate
-              ? "Dê um nome acima e crie o primeiro. Os combates abertos nas mesas em que você joga também aparecem aqui."
+              ? "Toque em Criar encontro para montar o primeiro. Os combates abertos nas mesas em que você joga também aparecem aqui."
               : "Quando o mestre de uma das suas mesas abrir um combate, ele aparece aqui."}
           </p>
         </div>
@@ -379,6 +352,7 @@ const CombatSimEncounters = ({ user }) => {
       )}
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      {canCreate && <NewEncounterDialog open={creating} onClose={() => setCreating(false)} npcList={npcList || []} onCreate={handleSaveEncounter} />}
     </div>
   );
 };
@@ -523,7 +497,7 @@ function RoleBadges({ role, live }) {
 }
 
 /** Combate de outra pessoa em que a pessoa joga (aberto agora, ou já encerrado no histórico). */
-function PlayerTile({ item, index, mesa, onOpen, onForget }) {
+export function PlayerTile({ item, index, mesa, onOpen, onForget }) {
   const ended = item.kind === "ended";
   return (
     <motion.article
@@ -538,13 +512,13 @@ function PlayerTile({ item, index, mesa, onOpen, onForget }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{item.name}</h3>
           <p className="truncate text-xs text-muted-foreground">{mesa}</p>
-          <RoleBadges role="player" live={!ended} />
+          <RoleBadges role={item.master ? "master" : "player"} live={!ended} />
         </div>
         <span className="shrink-0 rounded-lg bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">Rodada {item.round}</span>
       </header>
       <div className="pointer-events-none flex flex-1 items-end justify-between gap-2 p-3 text-xs text-muted-foreground">
         <span>{ended ? `Encerrado ${ago(new Date(item.at).toISOString())}` : "O mestre abriu este combate para a mesa."}</span>
-        {onOpen && <span className="font-semibold text-sky-700 dark:text-sky-300">Entrar</span>}
+        {onOpen && !ended && <span className="font-semibold text-sky-700 dark:text-sky-300">Entrar</span>}
         {onForget && (
           <UIButton size="sm" variant="ghost" className="pointer-events-auto relative z-10 -mb-1 -mr-1" onClick={onForget} aria-label={`Apagar ${item.name} do histórico`}>
             <Trash2 /> Apagar
