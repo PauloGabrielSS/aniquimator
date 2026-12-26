@@ -18,7 +18,7 @@ export const NAV: NavItem[] = [
   ...(CLOUD_AVAILABLE ? [{ to: "/groups", label: "Mesas", icon: UsersRound, match: /^\/(groups|join)/, roles: BOTH }] : []),
   { to: "/npc-gallery", label: "NPC's", icon: Skull, match: /^\/npc-gallery/, roles: ["master"] },
   { to: "/npc-compedium", label: "Compêndio", icon: BookOpen, match: /^\/npc-compedium/, roles: ["master"] },
-  { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/, roles: ["master"] },
+  { to: "/combat-sim", label: "Combate", icon: Swords, match: /^\/combat-sim/, roles: BOTH },
   { to: "/gm", label: "Preparação", icon: Compass, match: /^\/gm/, roles: ["master"] },
   { to: "/generate", label: "Gerador", icon: Sparkles, match: /^\/generate/, roles: BOTH },
   { to: "/roller", label: "Dados", icon: Dices, match: /^\/roller/, roles: BOTH },

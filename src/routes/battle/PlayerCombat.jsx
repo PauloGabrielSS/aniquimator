@@ -551,7 +551,9 @@ const Bare = ({ children }) => <>{children}</>;
  * Sem props, lê a mesa e o encontro do endereço antigo (/battle/...). Com `bare`, vem de dentro
  * da tela do combate (/combat-sim/<encontro>), que já tem o Layout.
  */
-export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, bare = false } = {}) {
+/** `masterView`: o mestre vendo a própria luta como a mesa vê. `battle` é a prévia (combate ainda
+ * não aberto); sem ela, lê o combate aberto como um jogador. `onBack` volta ao painel do mestre. */
+export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, bare = false, masterView = null } = {}) {
   const params = useParams();
   const groupId = gidProp || params.groupId;
   const encounterId = eidProp || params.encounterId;
@@ -562,7 +564,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const view = useCombatView();
   const now = useNow(30000);
   const { group, loaded: groupLoaded } = useGroup(groupId);
-  const { battle, loaded, offline } = useBattle(bref);
+  const fetched = useBattle(masterView?.battle ? null : bref);
+  const battle = masterView?.battle || fetched.battle;
+  const loaded = masterView?.battle ? true : fetched.loaded;
+  const offline = masterView?.battle ? false : fetched.offline;
   const [dock, toggleDock] = useCombatDock();
   const [peek, setPeek] = useState(null);
   const [notes, setNotes] = useNotes(bref);
@@ -583,7 +588,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     if (battle && !dock) toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
-  const back = <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
+  const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
 
   // Pedido negado pelo mestre: aviso na hora (só os que chegam depois de abrir a tela) e a lista em Pedidos.
   const [dismissed, setDismissed] = useState(() => new Set());
@@ -609,7 +614,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     navigator.vibrate?.(40);
     toast("Vez dos jogadores: vote em quem age ou tome a ação.", "info", 6000);
   }, [sideKey]);
-  if (!GROUPS_AVAILABLE || (groupLoaded && !group))
+  if (!masterView?.battle && (!GROUPS_AVAILABLE || (groupLoaded && !group)))
     return <Layout><div className="tw py-8"><EmptyState icon={Swords} title="Você não está nesta mesa" description="Entre com a sua conta e peça o código de convite ao mestre." action={back} /></div></Layout>;
   if (!loaded) return <Layout fullWidth><PageSkeleton kind="battle" /></Layout>;
   if (!battle)
@@ -623,7 +628,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const myIds = new Set(mine.map((m) => m.id));
   const allyEffects = ((group && group.effects) || []).filter((e) => myIds.has(e.targetId) && e.fromUid !== user?.uid);
   // Personagens seus na mesa que ainda não estão no combate: podem pedir para entrar.
-  const outside = [...chars.values()].filter((c) => c.uid === user?.uid && !battle.party.some((m) => m.id === c.id));
+  const outside = masterView ? [] : [...chars.values()].filter((c) => c.uid === user?.uid && !battle.party.some((m) => m.id === c.id));
   // Vez dos jogadores sem ninguém agindo: cada um vota em quem age (o mais votado age) ou toma a ação.
   const votes = battle.votes;
   const voteOf = (w) =>
@@ -728,6 +733,15 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
 
   return (
     <Layout fullWidth>
+      {masterView && (
+        <div role="status" className="tw sticky top-0 z-30 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm backdrop-blur">
+          <Eye className="size-4 shrink-0 text-sky-600 dark:text-sky-300" />
+          <span className="min-w-48 flex-1">
+            <b>Vendo como jogador.</b> {masterView.battle ? "Prévia: é assim que a mesa vai ver quando você abrir o combate." : "É isto que a mesa vê agora. Daqui você não age pelos jogadores."}
+          </span>
+          <Button size="sm" onClick={masterView.onBack}>Voltar ao painel do mestre</Button>
+        </div>
+      )}
       <MomentBanner round={battle.round} mine={myTurn} init={!!battle.init} />
       <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && "pb-20", battle.bg && "combat-bg")} style={battle.bg ? { "--combat-bg": `url("${String(battle.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}>
         <BattleHeader

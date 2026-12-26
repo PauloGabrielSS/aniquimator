@@ -279,8 +279,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     await tables.load();
     return tables.brief(ids);
   };
-  const npcPics = new Map();
-  const discordUids = new Map(); // discordId -> { id: uid, at } (rolagens do DRolling) // grupo -> { sig, at, images } dos retratos do combate aberto
+  const npcPics = new Map(); // grupo -> { sig, at, images } dos retratos do combate aberto
+  // Imagem de perfil do combate para os jogadores (link https ou a guardada no encontro).
+  const imgOfBattle = (b) => b.data.imgUrl || (b.imgHash ? abs(imgPath("encimg", b.encounterId, b.imgHash)) : undefined);
+  const discordUids = new Map(); // discordId -> { id: uid, at } (rolagens do DRolling)
   // Memórias que valem enquanto nenhum grupo muda (groupsRev). A versão é lida
   // antes da consulta: se algo mudar no meio dela, a resposta já nasce vencida.
   // O prazo de 6 h é só uma garantia contra mudança feita por fora da API.
@@ -1214,7 +1216,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     if (parts[1] === "img" && parts.length === 5 && method === "GET") {
       const [, , kind, rawId, hash] = parts;
       const id = decodeURIComponent(rawId);
-      if (!["group", "groupicon", "user", "char", "charcover", "npc", "handout", "tablepic", "encbg"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
+      if (!["group", "groupicon", "user", "char", "charcover", "npc", "handout", "tablepic", "encbg", "encimg"].includes(kind) || !/^[0-9a-f]{16}$/.test(hash) || id.length > 200) {
         throw httpError(404, "Imagem não encontrada.");
       }
       const cacheKey = `${kind}:${id}:${hash}`;
@@ -1346,7 +1348,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           await statesOf(gid, user.uid); // garante os personagens em memória (vai ao banco só na primeira vez)
           const seen = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
           for (const b of list)
-            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, own: b.by ? b.by === user.uid : master, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
+            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, img: imgOfBattle(b), icon: b.data.icon, own: b.by ? b.by === user.uid : master, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
         }
       }
       return send(res, 200, { ok: true, battles: open }, cors);
@@ -1457,6 +1459,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           party: (b.data.party || []).filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => m.id),
           npcs: (b.data.npcs || []).length,
           watchers: watchersOf(`${gid}~${b.encounterId}`).length,
+          img: imgOfBattle(b),
+          icon: b.data.icon,
         }));
       return send(res, 200, { battles: list }, cors);
     }
@@ -1490,6 +1494,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           // Personagem que esta pessoa não vê também sai da ordem da rodada.
           log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
           bg: b.data.bgUrl || (b.bgHash ? abs(imgPath("encbg", b.encounterId, b.bgHash)) : undefined),
+          img: imgOfBattle(b),
           // Votos em quem age: a contagem por personagem, o voto da pessoa e quantos podem votar.
           votes: voteTally(b, gid, user.uid),
           // O id do encontro endereça o combate (pedidos, golpes); o encontro em si continua só do mestre.
@@ -1532,8 +1537,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           const img = await store.getImage("encbg", encounterId).catch(() => null);
           if (typeof img === "string" && img.startsWith("data:image/")) bgHash = crypto.createHash("md5").update(img).digest("hex").slice(0, 16);
         }
+        let imgHash = prev?.data?.imgSig === data.imgSig ? prev?.imgHash : undefined;
+        if (data.imgSig && !imgHash) {
+          const img = await store.getImage("encimg", encounterId).catch(() => null);
+          if (typeof img === "string" && img.startsWith("data:image/")) imgHash = crypto.createHash("md5").update(img).digest("hex").slice(0, 16);
+        }
         const saved = await battles.put(gid, encounterId, data, body.open === true, user.uid);
-        if (saved) saved.bgHash = data.bgSig ? bgHash : undefined;
+        if (saved) Object.assign(saved, { bgHash: data.bgSig ? bgHash : undefined, imgHash: data.imgSig ? imgHash : undefined });
         if (saved === false) throw httpError(409, `Uma mesa pode ter até ${MAX_OPEN} combates abertos. Encerre um antes de abrir outro.`);
         if (!saved) throw httpError(409, "Este combate não está mais aberto para a mesa.");
         return send(res, 200, { ok: true, openedAt: saved.openedAt }, cors);

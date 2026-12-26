@@ -60,6 +60,9 @@ export function cleanBattle(b = {}) {
     // ou um link https.
     bgSig: str(b.bgSig, 40) || undefined,
     bgUrl: /^https:\/\/\S+$/i.test(String(b.bgUrl || "")) ? str(b.bgUrl, 600) : undefined,
+    // Imagem de perfil do combate: o mesmo esquema do fundo (sinal ou link https).
+    imgSig: str(b.imgSig, 40) || undefined,
+    imgUrl: /^https:\/\/\S+$/i.test(String(b.imgUrl || "")) ? str(b.imgUrl, 600) : undefined,
     round: int(b.round, 1, 999),
     npcs: list(b.npcs, 30).map((n) => ({
       key: str(n.key, 160),

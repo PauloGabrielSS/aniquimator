@@ -1,3 +1,4 @@
+import { CombatHistoryRecorder } from "@/lib/combatHistory";
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Routes, Route, useParams } from "react-router-dom";
@@ -181,6 +182,7 @@ const App = () => {
               {desktop && <DesktopActivity />}
               {desktop && <Suspense fallback={null}><DesktopExtras /></Suspense>}
               <LiveBattleNotice />
+              <CombatHistoryRecorder />
               <TableLive />
               <Suspense fallback={null}><GroupCheck /></Suspense>
               {CLOUD && <SkillFlashHost />}

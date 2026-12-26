@@ -964,6 +964,8 @@ function CombatSim({ id, user, onDirty }) {
   // O mesmo endereço para todos: quem não é o dono do encontro, mas está na mesa em que ele
   // está aberto, vê a tela do jogador (sem as funções de mestre).
   const asPlayer = useLiveBattles().find((b) => b.encounterId === id && !b.own);
+  // O mestre pode ver a própria luta pela tela dos jogadores.
+  const [playerView, setPlayerView] = useState(false);
 
   if (!enc && !loadingSaved && asPlayer) return <PlayerCombat groupId={asPlayer.groupId} encounterId={id} bare />;
   if (!enc && !loadingSaved && CLOUD && !liveBattlesReady()) return <Loading />;
@@ -988,6 +990,8 @@ function CombatSim({ id, user, onDirty }) {
   const snap = battleSnapshot(enc, npcs, previewOpts, turns.side);
   const imgOf = new Map(npcs.map((n) => [n.combatId, n.imgurl]));
   const preview = { ...snap, roundAt: tableView?.roundAt, openedAt: tableView?.openedAt, npcs: snap.npcs.map((n) => ({ ...n, img: imgOf.get(n.key) })), party: snap.party.map((m) => ({ ...m, state: states[m.id] })) };
+  if (playerView && !readOnly)
+    return <PlayerCombat groupId={live?.groupId || party.find((m) => m.groupId)?.groupId} encounterId={id} bare masterView={{ battle: live ? null : preview, onBack: () => setPlayerView(false) }} />;
   // Quem pode ser alvo de um NPC: personagens em pé (e o companheiro do Andarilho, com a mesa aberta).
   const hitTargets = party.flatMap((m) => {
     const pet = states[m.id]?.p;
@@ -1058,6 +1062,9 @@ function CombatSim({ id, user, onDirty }) {
                 <UsersRound /> Grupos
               </Button>
               {live && <Watchers uids={tableView?.watchers || []} members={groups.find((g) => g.id === live.groupId)?.members || []} />}
+              <Button variant="outline" size="icon" disabled={!party.length} onClick={() => setPlayerView(true)} aria-label="Ver como jogador" title={party.length ? "Ver como jogador: a tela do combate como a mesa vê" : "Coloque personagens na luta para ver como os jogadores veem"}>
+                <Eye />
+              </Button>
               <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
               </Button>

@@ -47,7 +47,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | POST | `/api/auth/desktop` | Logado. `{ challenge }` → `{ code }` de uso único (2 min) |
 | POST | `/api/auth/desktop/finish` | `{ code, verifier }` → `{ token, user }` |
 | GET | `/api/public/sheet/:código` | Ficha do link público (sem login), sem `uid`, mesas, anotações e controles internos ([`shares.js`](../server/src/shares.js)); 404 se o link foi desligado. Cache de 1 min |
-| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char`, `charcover` (capa da ficha), `npc`, `handout` ou `tablepic`; `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
+| GET | `/api/img/:tipo/:id/:hash` | Imagem embutida (`tipo` = `group`, `user`, `char`, `charcover` (capa da ficha), `npc`, `handout`, `tablepic` ou `encimg` (imagem do combate, `look.img` do encontro); `hash` = 16 primeiros hex do MD5 da data URL). Cache de 1 ano, `immutable` |
 
 ### Conta
 
@@ -57,7 +57,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 | GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator. O GET também traz `drolling` (personagens do DRolling enviados pelo bot) e `discordPrefs`; o PATCH aceita `discordPrefs` (`connected`, `character`, `picture`, `mention`, `dice`, `text`; ver `cleanDiscordPrefs` em `store.js`) |
 | POST | `/api/profile/discord/code` | Código de 8 caracteres (15 min) para `/aniquimator conta` no Discord |
 | DELETE | `/api/profile/discord` | Desvincula a conta do Discord |
-| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, um item por combate, com `encounterId`, `round`, `own` e os ids de quem está na luta em `chars`) |
+| POST | `/api/presence` | `{ state: online\|away\|offline }` → `{ ok, battles }` (combates abertos nos grupos da pessoa, um item por combate, com `encounterId`, `round`, `own`, a imagem (`img`) ou o ícone (`icon`) do combate e os ids de quem está na luta em `chars`) |
 
 ### Documentos e sincronização
 
