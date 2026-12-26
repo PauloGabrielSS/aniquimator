@@ -17,22 +17,7 @@ import { doc, setDoc } from "@local-db/firestore";
 import { cloneValue } from "@local-db/serialize";
 import { useAuthState } from "@local-db/hooks-auth";
 import { useTheme, useMediaQuery } from "@mui/material";
-import {
-  Divider,
-  Button,
-  IconButton,
-  Drawer,
-  List,
-  ListItem,
-  ListItemText,
-  Box,
-  Grid,
-  Fade,
-  Tooltip,
-  Typography,
-  Fab,
-  Stack,
-} from "@mui/material";
+import { Button, Box } from "@mui/material";
 import { Tabs } from "@mui/base/Tabs";
 import { TabsList as BaseTabsList } from "@mui/base/TabsList";
 import { TabPanel as BaseTabPanel } from "@mui/base/TabPanel";
@@ -41,7 +26,6 @@ import Layout from "../../components/Layout";
 import { TableBooks } from "../../libs/tableBooks";
 import PageSkeleton from "../../components/shell/PageSkeleton";
 import { EmptyState } from "../../components/shell/PageHeader";
-import PlayerCard from "../../components/player/playerSheet/PlayerCard";
 import EditPlayerBasics from "../../components/player/informations/EditPlayerBasics";
 import EditPlayerTraits from "../../components/player/informations/EditPlayerTraits";
 import EditPlayerNotes from "../../components/player/informations/EditPlayerNotes";
@@ -52,12 +36,6 @@ import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify, YoutubeIcon } fr
 import { savedSpotify } from "../../libs/spotify";
 import { savedYoutube } from "../../libs/youtube";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
-import EditPlayerAffinities from "../../components/player/stats/EditPlayerAffinities";
-import EditPlayerAttributes from "../../components/player/stats/EditPlayerAttributes";
-import EditPlayerStats from "../../components/player/stats/EditPlayerStats";
-import EditPlayerStatuses from "../../components/player/stats/EditPlayerStatuses";
-import EditPlayerImmunities from "../../components/player/stats/EditPlayerImmunities";
-import EditManualStats from "../../components/player/stats/EditManualStats";
 import EditPlayerClasses from "../../components/player/classes/EditPlayerClasses";
 import PlayerControls from "../../components/player/playerSheet/PlayerControls";
 import CharacterOverview from "../../components/player/playerSheet/CharacterOverview";
@@ -65,7 +43,6 @@ import EditPlayerSpells from "../../components/player/spells/EditPlayerSpells";
 import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEquipment";
 import PlayerTraits from "../../components/player/playerSheet/PlayerTraits";
 import PlayerBonds from "../../components/player/playerSheet/PlayerBonds";
-import PlayerNumbers from "../../components/player/playerSheet/PlayerNumbers";
 import { startBarFlight } from "@/lib/barFlight";
 import { useMedia } from "@/hooks/useMedia";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
@@ -90,7 +67,6 @@ import { playSfx } from "@/lib/sfx";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
 import { useTranslate } from "../../translation/translate";
 import { styled } from "@mui/system";
-import { Save, Info, KeyboardArrowUp, FullscreenTwoTone, FullscreenExitTwoTone, Download } from "@mui/icons-material";
 import { usePrompt } from "../../hooks/usePrompt";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import deepEqual from "deep-equal";
@@ -115,7 +91,6 @@ import MasterMode from "../../components/player/playerSheet/MasterMode";
 import SheetViewers from "../../components/player/playerSheet/SheetViewers";
 import { useSheetViewers } from "@local-db/views";
 import PlayerDeck from "../../components/player/playerSheet/PlayerDeck.jsx";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
 import {
   CharacterSheetIcon,
   StatsIcon,

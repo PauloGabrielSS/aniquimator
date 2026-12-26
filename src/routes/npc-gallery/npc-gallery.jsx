@@ -22,12 +22,10 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { firestore } from "../../firebase";
 import { auth } from "../../firebase";
 
-import { Typography, Paper } from "@mui/material";
 import { toast } from "@/components/shell/toast";
 import PageSkeleton from "@/components/shell/PageSkeleton";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
-import NpcPretty from "../../components/npc/Pretty";
 import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
 import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
 import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
@@ -54,16 +52,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-// import NpcUgly from "../../components/npc/Ugly";
-import {
-  ContentCopy,
-  Delete,
-  Share,
-  Download,
-  Edit,
-  HistoryEdu,
-  UploadFile,
-} from "@mui/icons-material";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useEffect, useRef, useState } from "react";
 import useDownloadImage from "../../hooks/useDownloadImage";
@@ -72,8 +60,6 @@ import { useTranslate } from "../../translation/translate";
 import { validateNpc } from "../../utility/validateJson";
 import { sheetFileName } from "@/lib/importFile";
 import ExportAllNPCs from "../../components/common/ExportAllNPCs";
-import DeleteSweepIcon from "@mui/icons-material/DeleteSweep";
-import { ExpandLess, ExpandMore } from "@mui/icons-material";
 import { SPRING } from "@/lib/motion";
 
 export default function NpcGallery() {
@@ -86,9 +72,7 @@ export default function NpcGallery() {
 
       {!loading && !user && (
         <>
-          <Typography sx={{ my: 1 }}>
-            {t("You have to be logged in to access this feature")}
-          </Typography>
+          <p className="tw my-2 text-sm text-muted-foreground">{t("You have to be logged in to access this feature")}</p>
           <SignIn />
         </>
       )}
@@ -323,11 +307,7 @@ function Personal({ user }) {
 
   if (err?.code === "resource-exhausted") {
     return (
-      <Paper elevation={3} sx={{ marginBottom: 5, padding: 4 }}>
-        {t(
-          "Não foi possível carregar os dados agora. Tente de novo em instantes."
-        )}
-      </Paper>
+      <div className="tw mb-5 rounded-2xl border bg-card p-6 text-sm">Não foi possível carregar os dados agora. Tente de novo em instantes.</div>
     );
   }
 

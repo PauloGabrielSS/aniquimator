@@ -1,6 +1,7 @@
 // Tela mostrada quando algo quebra. Os dados já salvos não são afetados.
 import React, { Component } from "react";
-import { Button, Container, Typography, Box, Stack } from "@mui/material";
+import { Copy, Home, RotateCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { isStaleChunkError, reloadForNewBuild } from "./pwa/staleBuild";
 
 class ErrorBoundary extends Component {
@@ -38,41 +39,24 @@ class ErrorBoundary extends Component {
     if (!this.state.hasError) return this.props.children;
 
     return (
-      <Container sx={{ py: 4 }}>
-        <Typography variant="h4" gutterBottom color="error">
-          Algo deu errado nesta tela.
-        </Typography>
-        <Typography variant="body1" sx={{ mb: 2 }}>
-          Suas fichas salvas não foram afetadas. Volte para o início ou recarregue a página. Se
-          o problema continuar, copie os detalhes abaixo e mande para quem cuida do Aniquimator.
-        </Typography>
-        <Stack direction="row" spacing={1} sx={{ mb: 3 }}>
-          <Button variant="contained" onClick={() => (window.location.href = "/#/")}>
-            Voltar ao início
-          </Button>
-          <Button variant="outlined" onClick={() => window.location.reload()}>
-            Recarregar
-          </Button>
-          <Button variant="outlined" onClick={this.copyDetails}>
-            {this.state.copied ? "Copiado!" : "Copiar detalhes"}
-          </Button>
-        </Stack>
-        <Box
-          component="pre"
-          sx={{
-            p: 2,
-            borderRadius: 1,
-            bgcolor: "background.paper",
-            boxShadow: 1,
-            whiteSpace: "pre-wrap",
-            fontSize: 12,
-            maxHeight: 400,
-            overflow: "auto",
-          }}
-        >
-          {this.details()}
-        </Box>
-      </Container>
+      <div className="tw mx-auto flex min-h-[60vh] max-w-2xl flex-col justify-center gap-4 px-4 py-10">
+        <span className="grid size-12 place-items-center rounded-2xl bg-destructive/10 text-destructive"><TriangleAlert className="size-6" /></span>
+        <div>
+          <h1 className="m-0 text-2xl font-bold tracking-tight">Algo deu errado nesta tela.</h1>
+          <p className="mb-0 mt-2 text-sm leading-relaxed text-muted-foreground">
+            Suas fichas salvas não foram afetadas. Volte para o início ou recarregue a página. Se o problema continuar, copie os detalhes e mande para quem cuida do Aniquimator.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => (window.location.href = "/#/")}><Home /> Voltar ao início</Button>
+          <Button variant="outline" onClick={() => window.location.reload()}><RotateCw /> Recarregar</Button>
+          <Button variant="outline" onClick={this.copyDetails}><Copy /> {this.state.copied ? "Copiado" : "Copiar detalhes"}</Button>
+        </div>
+        <details className="rounded-xl border bg-card">
+          <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium text-muted-foreground">Detalhes técnicos</summary>
+          <pre className="m-0 max-h-96 overflow-auto whitespace-pre-wrap border-t px-4 py-3 text-xs">{this.details()}</pre>
+        </details>
+      </div>
     );
   }
 }
