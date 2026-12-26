@@ -192,6 +192,10 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
   const [spellBeingEdited, setSpellBeingEdited] = useState(null);
   const [editingSpellClass, setEditingSpellClass] = useState(null);
   const [editingSpellIndex, setEditingSpellIndex] = useState(null);
+  // Um objeto só por feitiço editado: as janelas de classe recarregam o formulário quando ele muda,
+  // então um objeto novo a cada renderização (salvamento, sincronização) apagava o que estava
+  // sendo digitado, e no veículo do Piloto chegava a quebrar a tela.
+  const editingSpell = useMemo(() => ({ ...spellBeingEdited, index: editingSpellIndex }), [spellBeingEdited, editingSpellIndex]);
 
   const [openCompendiumModal, setOpenCompendiumModal] = useState(false);
 
@@ -1998,7 +2002,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        spell={{ ...spellBeingEdited, index: editingSpellIndex }}
+        spell={editingSpell}
       />
       <SpellArcanistModal
         open={openSpellArcanistModal}
@@ -2009,7 +2013,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        spell={{ ...spellBeingEdited, index: editingSpellIndex }}
+        spell={editingSpell}
         isRework={spellBeingEdited?.spellType === "arcanist-rework"}
         playtest={!!player.playtest}
       />
@@ -2022,7 +2026,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        alchemy={{ ...spellBeingEdited, index: editingSpellIndex }}
+        alchemy={editingSpell}
       />
       <SpellTinkererAlchemyTargetModal
         open={openAlchemyTargetModal}
@@ -2032,7 +2036,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        alchemy={{ ...spellBeingEdited, index: editingSpellIndex }}
+        alchemy={editingSpell}
       />
       <SpellTinkererAlchemyEffectsModal
         open={openAlchemyEffectsModal}
@@ -2042,7 +2046,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        alchemy={{ ...spellBeingEdited, index: editingSpellIndex }}
+        alchemy={editingSpell}
       />
       <SpellTinkererInfusionModal
         open={openInfusionModal}
@@ -2053,7 +2057,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        infusion={{ ...spellBeingEdited, index: editingSpellIndex }}
+        infusion={editingSpell}
       />
       <SpellTinkererMagitechRankModal
         open={openMagitechRankModal}
@@ -2064,7 +2068,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        magitech={{ ...spellBeingEdited, index: editingSpellIndex }}
+        magitech={editingSpell}
       />
       <SpellEntropistGambleModal
         open={openGambleModal}
@@ -2075,7 +2079,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        gamble={{ ...spellBeingEdited, index: editingSpellIndex }}
+        gamble={editingSpell}
       />
       <SpellChantLearnModal
         open={openChantKeyModal || openChantToneModal}
@@ -2089,7 +2093,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        magichant={{ ...spellBeingEdited, index: editingSpellIndex }}
+        magichant={editingSpell}
       />
       <SpellSymbolistModal
         open={openSymbolModal}
@@ -2100,7 +2104,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        symbol={{ ...spellBeingEdited, index: editingSpellIndex }}
+        symbol={editingSpell}
       />
       <SpellSymbolistSymbolsModal
         open={openSymbolSymbolsModal}
@@ -2110,7 +2114,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        symbol={{ ...spellBeingEdited, index: editingSpellIndex }}
+        symbol={editingSpell}
       />
       <SpellDancerModal
         open={openDancerModal}
@@ -2121,7 +2125,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         }}
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
-        dance={{ ...spellBeingEdited, index: editingSpellIndex }}
+        dance={editingSpell}
       />
       <SpellDancerDancesModal
         open={openDancerDancesModal}
@@ -2131,7 +2135,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        dance={{ ...spellBeingEdited, index: editingSpellIndex }}
+        dance={editingSpell}
       />
       <SpellGiftModal
         open={openGiftModal}
@@ -2144,7 +2148,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        gift={{ ...spellBeingEdited, index: editingSpellIndex }}
+        gift={editingSpell}
       />
       <SpellGiftGiftsModal
         open={openGiftGiftsModal}
@@ -2154,7 +2158,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        gift={{ ...spellBeingEdited, index: editingSpellIndex }}
+        gift={editingSpell}
       />
       <SpellMutantModal
         open={openMutantModal}
@@ -2167,7 +2171,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        mutant={{ ...spellBeingEdited, index: editingSpellIndex }}
+        mutant={editingSpell}
       />
       <SpellMutantTherioformsModal
         open={openMutantTherioformsModal}
@@ -2177,7 +2181,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        mutant={{ ...spellBeingEdited, index: editingSpellIndex }}
+        mutant={editingSpell}
       />
       <SpellPilotModal
         open={openPilotModal}
@@ -2190,7 +2194,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        pilot={{ ...spellBeingEdited, index: editingSpellIndex }}
+        pilot={editingSpell}
       />
       <SpellPilotVehiclesModal
         open={openPilotVehiclesModal}
@@ -2200,7 +2204,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        pilot={{ ...spellBeingEdited, index: editingSpellIndex }}
+        pilot={editingSpell}
       />
       <SpellMagiseedModal
         open={openMagiseedModal}
@@ -2213,7 +2217,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        magiseed={{ ...spellBeingEdited, index: editingSpellIndex }}
+        magiseed={editingSpell}
       />
       <SpellMagiseedMagiseedsModal
         open={openMagiseedMagiseedsModal}
@@ -2223,7 +2227,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
           setSpellBeingEdited(null);
         }}
         onSave={handleSaveEditedSpell}
-        magiseed={{ ...spellBeingEdited, index: editingSpellIndex }}
+        magiseed={editingSpell}
       />
       <SpellGourmetModal
         open={openGourmetModal}
@@ -2236,7 +2240,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        spell={{ ...spellBeingEdited, index: editingSpellIndex }}
+        spell={editingSpell}
         player={player}
         onPlayerUpdate={setPlayer}
       />
@@ -2273,7 +2277,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        spell={{ ...spellBeingEdited, index: editingSpellIndex }}
+        spell={editingSpell}
       />
       <SpellInvokerInvocationsModal
         open={openInvokerInvocationsModal}
@@ -2286,7 +2290,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        invoker={{ ...spellBeingEdited, index: editingSpellIndex }}
+        invoker={editingSpell}
       />
       <SpellDeckModal
         open={openDeckModal}
@@ -2299,7 +2303,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onDelete={(spellIndex) =>
           handleDeleteSpell(spellIndex, editingSpellClass)
         }
-        deck={{ ...spellBeingEdited, index: editingSpellIndex }}
+        deck={editingSpell}
       />
       <SpellBookPicker
         open={bookPickerOpen}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { appConfirm } from "@/components/shell/appDialog";
 import {
   Dialog,
@@ -406,13 +406,16 @@ function CookingTab({ inventory, onCook, effects, renderEffectWithChoices, allYo
   );
 }
 
+const NONE = [];
+const NO_PLAYER = {};
+
 export default function SpellGourmetCookingModal({
   open,
   onClose,
   onSave,
-  cookbookEffects = [],
-  ingredientInventory = [],
-  player = {},
+  cookbookEffects = NONE,
+  ingredientInventory = NONE,
+  player = NO_PLAYER,
   onPlayerUpdate,
   spell = {},
 }) {
@@ -450,7 +453,14 @@ export default function SpellGourmetCookingModal({
     return parts.length === 2 ? { taste1: parts[0], taste2: parts[1] } : null;
   };
 
+  // Carrega o livro de receitas e a despensa ao abrir. Enquanto a janela está aberta, a ficha
+  // pode re-renderizar (salvamento, sincronização) e trazer listas novas: isso não pode apagar o
+  // que a pessoa está mexendo. (Antes, uma lista vazia nova a cada render prendia a tela num laço.)
+  const loadRef = useRef({ cookbookEffects, ingredientInventory });
+  loadRef.current = { cookbookEffects, ingredientInventory };
   useEffect(() => {
+    if (!open) return;
+    const { cookbookEffects } = loadRef.current;
     if (cookbookEffects && typeof cookbookEffects === 'object' && !Array.isArray(cookbookEffects)) {
       // New object format: { "bitter_salty": { effect: "...", taste1: "bitter", taste2: "salty", customChoices: {} } }
       const effectsArray = Object.entries(cookbookEffects).map(([key, data]) => ({
@@ -467,15 +477,9 @@ export default function SpellGourmetCookingModal({
     } else {
       setEffects([]);
     }
-  }, [cookbookEffects]);
-
-  useEffect(() => {
-    if (ingredientInventory.length > 0) {
-      setInventory([...ingredientInventory]);
-    } else {
-      setInventory([]);
-    }
-  }, [ingredientInventory]);
+    const inv = loadRef.current.ingredientInventory || [];
+    setInventory(inv.length > 0 ? [...inv] : []);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setUsedAllYouCanEat(spell?.usedAllYouCanEat || false);

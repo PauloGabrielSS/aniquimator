@@ -188,6 +188,14 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 - Todo `layout` e `layoutId` leva `layoutDependency`. Sem ele, o motion anima o elemento sempre que a posição dele muda na tela, mesmo que só tenha sido empurrado. Pílulas de seleção usam o valor selecionado (`layoutDependency={value}`), e cards de lista usam o índice (`layoutDependency={i}`).
 - Elementos que mudam de tamanho sozinhos (toasts com contador, cards do combate da mesa) usam `layout="position"`. O `layout` puro anima o tamanho com `scale` e deforma o conteúdo.
 
+### Janelas de edição das classes
+
+As janelas de feitiço de cada classe (`src/components/player/spells/*Modal.jsx`, abertas por `EditPlayerSpells`, `PlayerVehicle` e `PlayerCockpit`) guardam um rascunho próprio e copiam os dados da ficha para ele. A ficha re-renderiza enquanto a janela está aberta (salvamento automático, sincronização), então:
+
+- `EditPlayerSpells` passa um objeto só por feitiço editado (`editingSpell`, com `useMemo`). Um `{ ...spell, index }` novo a cada render fazia as janelas recarregarem e apagarem o que estava sendo digitado.
+- Janela que copia listas da ficha (veículos do Piloto, livro de receitas e despensa do Gourmet) só copia ao abrir (efeito em `[open]`, com a ficha lida por `ref`), e o reducer dos veículos copia o veículo antes de mudar.
+- Não use `prop = []` como padrão de uma prop que é dependência de efeito: a lista nova a cada render prende a tela num laço. Use uma constante fora do componente.
+
 ### Efeitos de botão por tipo
 
 Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o botão faz. Estilos em `src/styles/tailwind.css` (bloco "Efeitos de botão por tipo"), componentes em [`components/ui/fx-buttons.tsx`](../src/components/ui/fx-buttons.tsx) e efeitos depois do clique em [`lib/buttonFx.ts`](../src/lib/buttonFx.ts). Com animação suave ou desligada (`html[data-motion]`, `motionLevel()`), nada se move: fica a troca de texto ou cor.
