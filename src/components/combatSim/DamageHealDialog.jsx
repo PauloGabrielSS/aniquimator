@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { sparks } from "@/lib/buttonFx";
 import { Check, Droplet, Heart, HeartPulse, ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -97,6 +98,7 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [], 
     e.preventDefault();
     const type = heal || !hp ? "" : f.type;
     if (amount) onApply([{ npc, stat, delta, type }, ...chosen.map((n) => ({ npc: n, stat, delta: results[n.combatId].delta, type }))]);
+    if (amount && heal) sparks(e.nativeEvent?.submitter || null);
     onClose();
   };
   const why = !heal && hp && amount > 0 && -delta !== amount ? (delta > 0 ? "absorve o dano" : aff === "vu" && !f.guard ? "vulnerável, dobro do dano" : aff === "im" ? "imune" : "resistente, metade do dano") : "";
@@ -158,7 +160,7 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [], 
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={!amount}>{chosen.length ? `Aplicar em ${chosen.length + 1}` : "Aplicar"}</Button>
+            <Button type="submit" data-ripple disabled={!amount}>{chosen.length ? `Aplicar em ${chosen.length + 1}` : "Aplicar"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

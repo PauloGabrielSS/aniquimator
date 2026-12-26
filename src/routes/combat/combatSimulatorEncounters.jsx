@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import { removeDocs } from "@/lib/undoRemove";
 import { closeCharTab } from "../../libs/charTabs";
 import { useNavigate } from "react-router-dom";
@@ -15,7 +16,7 @@ import { LiquidButton } from "@/components/ui/liquid-button";
 import { CardContext, CardMenu } from "@/components/shell/CardMenu";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { Clock3, Copy, Crown, Dices, History, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2, UsersRound } from "lucide-react";
+import { ArrowRight, Clock3, Copy, Crown, Dices, History, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2, UsersRound } from "lucide-react";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
@@ -245,7 +246,7 @@ const CombatSimEncounters = ({ user }) => {
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed bg-card p-3 text-sm">
             <UsersRound className="size-5 shrink-0 text-muted-foreground" />
             <span className="min-w-48 flex-1 text-muted-foreground">Para criar combates, você precisa ser mestre de uma mesa.</span>
-            <UIButton size="sm" variant="outline" onClick={() => navigate("/groups")}>Ir para as mesas</UIButton>
+            <UIButton size="sm" variant="outline" className="aq-arrow" onClick={() => navigate("/groups")}>Ir para as mesas <ArrowRight /></UIButton>
           </div>
         )
       )}
@@ -260,9 +261,9 @@ const CombatSimEncounters = ({ user }) => {
           ))}
         </div>
         {view.tab === "ended" && items.ended.length > 0 && (
-          <UIButton size="sm" variant="ghost" className="ml-auto" onClick={async () => (await globalConfirm(`Apagar os ${items.ended.length} combates encerrados do histórico deste aparelho?`)) && clearHistory()}>
-            <Trash2 /> Limpar histórico
-          </UIButton>
+          <HoldButton size="sm" variant="ghost" className="ml-auto" onConfirm={() => (clearHistory(), toast("Histórico deste aparelho limpo"))} title="Segure para apagar todos os encerrados deste aparelho">
+            <Trash2 /> Segure para limpar
+          </HoldButton>
         )}
       </div>
 

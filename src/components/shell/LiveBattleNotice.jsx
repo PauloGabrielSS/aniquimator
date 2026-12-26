@@ -54,7 +54,7 @@ export default function LiveBattleNotice() {
         <b className="block break-words leading-tight">{b.title}</b>
         <span className="text-xs text-muted-foreground">O mestre abriu um combate.</span>
       </p>
-      <Button size="sm" onClick={() => (hide(b), navigate(battlePath(liveKey(b))))}>Entrar</Button>
+      <Button size="sm" className="aq-pulse" onClick={() => (hide(b), navigate(battlePath(liveKey(b))))}>Entrar</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={() => hide(b)}><X /></Button>
     </div>
   );

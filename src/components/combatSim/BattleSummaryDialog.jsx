@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { confetti } from "@/lib/buttonFx";
+import { StatefulButton } from "@/components/ui/fx-buttons";
 import { hasNextPhase } from "../../libs/npcPhases";
 import { BookOpen, Coins, Dices, Gift, Megaphone, RotateCcw, Skull, Trash2 } from "lucide-react";
 import { saveEntry } from "@local-db/groups";
@@ -82,9 +84,9 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
     try {
       await saveEntry(tableId, { kind: "session", title: `Luta: ${enc.name || "combate"}`.slice(0, 120), body: recap });
       setSaved(true);
-      toast("Resumo salvo no diário da mesa", "success");
     } catch (e) {
       toast.error(e.message);
+      throw e;
     }
   };
   const showRecap = () =>
@@ -153,6 +155,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
       if (blitz && fast && bonus > 0) onBlitz(bonus);
       if (end && onEndLive) await onEndLive();
       if (scene && groupIds.length) toast.success("Fim da cena marcado para a mesa");
+      if (fallen.length && !standing.length) confetti(); // vitória: todos os adversários caíram
       onClose();
     } catch (e) {
       toast.error(e.message);
@@ -187,7 +190,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
 
         {tableId && (
           <div className="flex flex-wrap justify-end gap-2">
-            <Button size="sm" variant="outline" disabled={saved} onClick={saveRecap}><BookOpen /> {saved ? "Salvo no diário" : "Salvar no diário"}</Button>
+            <StatefulButton size="sm" variant="outline" disabled={saved} onClick={saveRecap} busy="Salvando…" done="Salvo no diário"><BookOpen /> {saved ? "Salvo no diário" : "Salvar no diário"}</StatefulButton>
             {enc.live && <Button size="sm" variant="outline" onClick={showRecap}><Megaphone /> Mostrar aos jogadores</Button>}
           </div>
         )}
@@ -222,7 +225,7 @@ export default function BattleSummaryDialog({ open, onClose, enc, npcs, states, 
               <Input inputMode="numeric" value={zenit} placeholder="0" onChange={(e) => setZenit(e.target.value.replace(/\D/g, "").slice(0, 7))} className="w-28 tabular-nums" />
               {each > 0 && <span className="text-xs text-muted-foreground"><b className="text-foreground">{each} z</b> para cada um{Number(zenit) % heroes.length ? `, sobram ${Number(zenit) % heroes.length}` : ""}</span>}
             </label>
-            <Button className="self-end" disabled={busy || (!ready.length && !each)} onClick={deliver}><Gift /> {busy ? "Entregando…" : "Entregar"}</Button>
+            <Button className="aq-shimmer self-end" disabled={busy || (!ready.length && !each)} onClick={deliver}><Gift /> {busy ? "Entregando…" : "Entregar"}</Button>
           </section>
         ) : (
           <p className="m-0 rounded-xl border border-dashed px-4 py-4 text-center text-xs text-muted-foreground">Para entregar recompensas, adicione à luta personagens de uma mesa em que você é o mestre.</p>

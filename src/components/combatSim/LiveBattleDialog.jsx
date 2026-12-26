@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import { Eye, EyeOff, Radio, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -94,7 +95,7 @@ export default function LiveBattleDialog({ open, onClose, enc, npcs, busy, onOpe
             <DialogFooter className="gap-2">
               {live ? (
                 <>
-                  <Button variant="outline" className="text-destructive" disabled={busy} onClick={onEnd}>Encerrar para a mesa</Button>
+                  <HoldButton variant="outline" className="text-destructive" disabled={busy} onConfirm={onEnd} title="Segure para encerrar: o combate sai da tela dos jogadores e continua salvo para você">Segure para encerrar</HoldButton>
                   <Button variant="outline" onClick={() => window.open(appUrl(`/battle/${live.groupId}`), "_blank")}>Ver como fica</Button>
                   <Button onClick={onClose}>Pronto</Button>
                 </>

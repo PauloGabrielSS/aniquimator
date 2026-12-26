@@ -51,7 +51,6 @@ import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings"
 import { useCombatView } from "@/lib/combatView";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { groupStyle } from "../../components/combatSim/groupStyle";
-import { askMoment } from "@/components/shell/MomentAsk";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
@@ -1547,7 +1546,7 @@ function CombatSim({ id, user, onDirty }) {
           ];
         }}
       />
-      {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
+      {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={() => (endLive(), toast("Combate encerrado para a mesa. Continua salvo para você; as fichas só mudam quando você marcar o fim da cena, no resumo da luta.", "info", 7000))} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (
         <BattleSummaryDialog
           open={summaryOpen}

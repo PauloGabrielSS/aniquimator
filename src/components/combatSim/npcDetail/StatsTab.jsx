@@ -46,7 +46,7 @@ export default function StatsTab({ npc, onStat, onStatus, onUltima, onPhase }) {
             {onPhase && (
               <div role="group" aria-label="Trocar de fase" className="flex gap-1">
                 {Array.from({ length: phases }, (_, i) => (
-                  <button key={i} type="button" aria-pressed={i === phase} aria-label={`Fase ${i + 1}`} onClick={() => onPhase(i)} className={cn("size-8 rounded-lg border text-sm font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring", i === phase ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{i + 1}</button>
+                  <button key={i} type="button" aria-pressed={i === phase} aria-label={`Fase ${i + 1}`} onClick={() => onPhase(i)} className={cn("size-8 rounded-lg border text-sm font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring", i === phase ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50", i === phase + 1 && hp <= 0 && "aq-spin-border border-transparent")}>{i + 1}</button>
                 ))}
               </div>
             )}

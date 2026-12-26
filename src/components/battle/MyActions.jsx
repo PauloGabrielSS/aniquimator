@@ -1,4 +1,6 @@
 import { spellMp } from "@/libs/spellCost";
+import { shake } from "@/lib/buttonFx";
+import { SentTag, useSentTag } from "@/components/ui/fx-buttons";
 import React, { useEffect, useMemo, useState } from "react";
 import { spellOwners } from "../../libs/spellCategories";
 import { CalendarClock, ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, Shield, SkipForward, Sparkle, Target, Wand2, X, Zap } from "lucide-react";
@@ -124,6 +126,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const [other, setOther] = useState(null); // "note" | "study" | "objective"
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState(() => readPlan(battle, member.id));
+  const [sent, flashSent] = useSentTag();
   useEffect(() => {
     if (myTurn) setOpen(true);
     if (!myTurn) return;
@@ -136,10 +139,15 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
       .catch((e) => toast.error(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
-  const askFabula = async () => {
+  const askFabula = async (e) => {
+    const btn = e?.currentTarget;
+    if (!(player?.info?.fabulapoints > 0)) {
+      shake(btn);
+      return toast("Você não tem Pontos de Fabula agora.", "info");
+    }
     const why = await appPrompt({ title: "Usar um Ponto de Fabula", text: "Para quê? O mestre confirma e o ponto sai da sua ficha.", ok: "Pedir" }, "", "Ex.: rolar de novo os dois dados");
     if (why == null) return;
-    sendAction(battleRef || groupId, { charId: member.id, name: player.name, kind: "fabula", title: (why.trim() || "Usar um Ponto de Fabula").slice(0, 80), targets: [] }).catch((e) => toast.error(e.message));
+    sendAction(battleRef || groupId, { charId: member.id, name: player.name, kind: "fabula", title: (why.trim() || "Usar um Ponto de Fabula").slice(0, 80), targets: [] }).then(flashSent).catch((e) => toast.error(e.message));
   };
   const rules = useTableRules([groupId]);
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
@@ -170,6 +178,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
     try {
       await sendAction(battleRef || groupId, { // O mesmo personagem pode ter mais de um turno na rodada (ou a rodada recomeçar): a chave leva quantas vezes ele já agiu.
       ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.roundAt || battle.round}-${(battle.log || []).filter((x) => x.pc === member.id).length}` : own, charId: member.id, name: player.name, kind, title });
+      flashSent();
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -189,12 +198,13 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
           <span className="min-w-0 break-words text-sm font-semibold">Ações de {player.name}</span>
         </button>
+        <SentTag show={sent} />
         {canClaim ? (
           <Button size="sm" disabled={busy || claimed} onClick={() => tell("claim", "Vai agir")}><Hand /> {claimed ? "Pedindo a vez…" : "Agir agora"}</Button>
         ) : (
           !member.acted && !battle.init && <>
           {myTurn && <Button size="sm" variant="ghost" disabled={busy} title="Não agir neste turno" data-shortcut="p" aria-keyshortcuts="P" onClick={() => guard({ title: "Pular o seu turno?", text: "Você não age neste turno e a vez passa adiante.", ok: "Pular" }, () => tell("turn", SKIP_TITLE))}><SkipForward /> Pular turno</Button>}
-          <Button size="sm" variant={myTurn ? "default" : "outline"} disabled={busy} data-shortcut="e" aria-keyshortcuts="E" onClick={() => guard({ title: "Encerrar o seu turno?", ok: "Encerrar" }, () => tell("turn", "Fim do turno"))}><Hand /> Encerrar turno</Button>
+          <Button size="sm" data-ripple variant={myTurn ? "default" : "outline"} disabled={busy} data-shortcut="e" aria-keyshortcuts="E" onClick={() => guard({ title: "Encerrar o seu turno?", ok: "Encerrar" }, () => tell("turn", "Fim do turno"))}><Hand /> Encerrar turno</Button>
           </>
         )}
       </div>
@@ -229,7 +239,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
                     <span className="block break-words text-sm font-semibold">{t(w.name)}</span>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">{attrShort(w.att1)} + {attrShort(w.att2)} · <TypeIcon type={w.type} /></span>
                   </span>
-                  <Button size="sm" variant="outline" aria-label={`Atacar com ${t(w.name)}`} onClick={() => attack.doRoll(w)}><Dices /> Atacar</Button>
+                  <Button size="sm" data-ripple variant="outline" aria-label={`Atacar com ${t(w.name)}`} onClick={() => attack.doRoll(w)}><Dices /> Atacar</Button>
                   {discordLinked && (
                     <Button size="sm" variant="ghost" aria-label={`Atacar com ${t(w.name)} rolando no Discord`} title="Rolar no Discord (DRolling): o resultado chega aqui sozinho" onClick={() => discordAttack(w)}>
                       <MessageSquarePlus /> No Discord
@@ -271,7 +281,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
               {battle.clocks.length > 0 && <Button variant="outline" size="sm" onClick={() => setOther("objective")}><Target /> Objetivo</Button>}
               <Button variant="outline" size="sm" onClick={() => setOther("guard")}><Shield /> Guarda</Button>
               <Button variant="outline" size="sm" onClick={() => setOther("note")}><MessageSquarePlus /> Outra ação</Button>
-              <Button variant="outline" size="sm" disabled={!(player.info?.fabulapoints > 0) || (battle.actions || []).some((a) => a.kind === "fabula" && a.charId === member.id && a.status === "pending")} onClick={askFabula} title={`Pedir ao mestre para gastar um Ponto de Fabula (você tem ${player.info?.fabulapoints || 0})`}>
+              <Button variant="outline" size="sm" className={cn(player.info?.fabulapoints > 0 && "aq-shimmer")} disabled={(battle.actions || []).some((a) => a.kind === "fabula" && a.charId === member.id && a.status === "pending")} onClick={askFabula} title={`Pedir ao mestre para gastar um Ponto de Fabula (você tem ${player.info?.fabulapoints || 0})`}>
                 <Sparkle /> Ponto de Fabula <span className="tabular-nums text-muted-foreground">{player.info?.fabulapoints || 0}</span>
               </Button>
             </div>

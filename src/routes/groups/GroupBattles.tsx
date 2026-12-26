@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, History, Hourglass, Plus, Swords, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shell/toast";
-import { appConfirm } from "@/components/shell/appDialog";
+import { HoldButton } from "@/components/ui/fx-buttons";
 import NewEncounterDialog from "@/components/combatSim/NewEncounterDialog";
 import { CombatIcon } from "@/components/combatSim/CombatLookDialog";
 import { clearHistory, removeFromHistory, useCombatHistory } from "@/lib/combatHistory";
@@ -49,9 +49,9 @@ export default function GroupBattles({ group, nameOf, view }: { group: any; name
         </div>
         <div className="ml-auto flex items-center gap-2">
           {tab === "ended" && history.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={async () => { if (await appConfirm({ title: "Limpar o histórico desta mesa?", text: "Os combates encerrados saem só deste aparelho.", ok: "Limpar" } as any)) history.forEach((h) => removeFromHistory(h.key)); }}>
-              <Trash2 /> Limpar histórico
-            </Button>
+            <HoldButton size="sm" variant="ghost" onConfirm={() => (history.forEach((h) => removeFromHistory(h.key)), toast("Histórico desta mesa limpo"))} title="Segure para apagar os encerrados desta mesa deste aparelho">
+              <Trash2 /> Segure para limpar
+            </HoldButton>
           )}
           {master && (
             <Button size="sm" onClick={() => setCreating(true)}>
@@ -180,7 +180,7 @@ function ActiveBattles({ group, nameOf, view, battles, loaded, onCreate }: { gro
               {conduct ? (
                 <Button onClick={() => navigate(`/combat-sim/${b.id}`)}>Conduzir</Button>
               ) : (
-                <Button onClick={() => (view ? undefined : navigate(battlePath(battleKey(group.id, b.id))))} disabled={view} title={view ? "Na visão do jogador, o botão leva o jogador ao combate" : undefined}>Entrar</Button>
+                <Button className={view ? undefined : "aq-pulse"} onClick={() => (view ? undefined : navigate(battlePath(battleKey(group.id, b.id))))} disabled={view} title={view ? "Na visão do jogador, o botão leva o jogador ao combate" : undefined}>Entrar</Button>
               )}
             </div>
           </li>

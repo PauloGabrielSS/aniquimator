@@ -1,4 +1,5 @@
 import VitalIcon from "@/components/shell/VitalIcon";
+import { shake } from "@/lib/buttonFx";
 import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
@@ -187,7 +188,7 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
               <Info className="size-3.5 text-muted-foreground" />
             </FabulaCard>
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" disabled={!fabulaPoints(player)} onClick={() => askFabula(() => setPlayer((p) => spendFabula(p)))}>
+              <Button variant="outline" size="icon-sm" aria-label="Gastar 1 Ponto de Fabula" title="Gastar 1 (conta para a EXP da sessão)" onClick={(e) => (fabulaPoints(player) ? askFabula(() => setPlayer((p) => spendFabula(p))) : (shake(e.currentTarget), toast("Sem Pontos de Fabula para gastar.", "info")))}>
                 <Minus />
               </Button>
               <NumberField

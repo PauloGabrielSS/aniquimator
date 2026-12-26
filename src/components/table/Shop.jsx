@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { ChevronDown, Coins, Gem, Minus, Package, Pencil, Plus, Search, ShieldHalf, Shirt, ShoppingBag, Store, Sword, Trash2, Wrench } from "lucide-react";
+import { flyTo } from "@/lib/buttonFx";
+import { Backpack, ChevronDown, Coins, Gem, Minus, Package, Pencil, Plus, Search, ShieldHalf, Shirt, ShoppingBag, Store, Sword, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -115,7 +116,7 @@ function StockDialog({ groupId, shopId, title, open, onClose, have }) {
   );
 }
 
-function BuyDialog({ good, groupId, chars, onClose }) {
+function BuyDialog({ good, groupId, chars, onClose, onBought }) {
   const last = React.useRef(good);
   if (good) last.current = good;
   const x = good || last.current;
@@ -134,6 +135,7 @@ function BuyDialog({ good, groupId, chars, onClose }) {
       const sold = await buyGood(groupId, { id: x.id, qty, price: x.price, charId: char.id, name: char.name });
       await updateDoc(doc(firestore, "player-personal", char.id), purchasePatch(char, sold));
       playSfx("coin");
+      onBought?.();
       toast.success(`${x.name} foi para a ficha de ${char.name || "seu personagem"}`);
       onClose();
     } catch (e) {
@@ -249,7 +251,7 @@ function Shop({ groupId, shop, master, onBuy, onAdd }) {
                     <Button size="icon-sm" variant="ghost" aria-label={`Tirar ${x.name} da loja`} title="Tirar da loja" className="hover:text-destructive" onClick={() => run(removeGood(groupId, x.id))}><Trash2 /></Button>
                   </span>
                 ) : (
-                  <Button size="sm" variant="outline" disabled={out} onClick={() => onBuy(x)}><Coins /> {x.price} z</Button>
+                  <Button size="sm" variant="outline" disabled={out} onClick={(e) => onBuy(x, e.currentTarget)}><Coins /> {x.price} z</Button>
                 )}
               </li>
             );
@@ -280,6 +282,7 @@ export default function Shops({ groupId, master, onlyOpen }) {
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(null); // id da loja que recebe itens
   const [good, setGoodOpen] = useState(null);
+  const buyFrom = React.useRef(null);
   const [docs = []] = useCollectionData(useMemo(() => (user && !master ? query(collection(firestore, "player-personal"), where("uid", "==", user.uid)) : null), [user?.uid, master]), { idField: "id" }); // eslint-disable-line react-hooks/exhaustive-deps
   const chars = (docs || []).filter((c) => (c.groups || []).includes(groupId));
   const list = master && !onlyOpen ? t.shops : openShops(t);
@@ -308,9 +311,14 @@ export default function Shops({ groupId, master, onlyOpen }) {
           <Button type="submit" disabled={busy || !name.trim()}>{busy ? "Criando…" : "Criar loja"}</Button>
         </form>
       ))}
+      {!master && list.length > 0 && (
+        <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Backpack data-fly-target="bag" className="size-4 shrink-0 text-primary" /> O que você compra vai para a ficha do personagem, no Equipamento.
+        </p>
+      )}
       {list.length > 0 && (
         <div className={cn("grid items-start gap-4", !onlyOpen && list.length > 1 && "lg:grid-cols-2")}>
-          {list.map((s) => <Shop key={s.id} groupId={groupId} shop={s} master={master} onBuy={setGoodOpen} onAdd={() => setAdding(s.id)} />)}
+          {list.map((s) => <Shop key={s.id} groupId={groupId} shop={s} master={master} onBuy={(x, el) => ((buyFrom.current = el), setGoodOpen(x))} onAdd={() => setAdding(s.id)} />)}
         </div>
       )}
       {!list.length && name === null && (
@@ -321,7 +329,7 @@ export default function Shops({ groupId, master, onlyOpen }) {
         </div>
       )}
       {master && <StockDialog groupId={groupId} shopId={stocking?.id} title={stocking?.name} open={!!stocking} onClose={() => setAdding(null)} have={new Set((stocking?.items || []).map((x) => x.name))} />}
-      {!master && <BuyDialog good={good} groupId={groupId} chars={chars} onClose={() => setGoodOpen(null)} />}
+      {!master && <BuyDialog good={good} groupId={groupId} chars={chars} onClose={() => setGoodOpen(null)} onBought={() => setTimeout(() => flyTo(buyFrom.current, '[data-fly-target="bag"]'), 60)} />}
     </div>
   );
 }

@@ -188,6 +188,23 @@ Para nada "quicar" quando outra parte da página muda de altura (faixa do modo s
 - Todo `layout` e `layoutId` leva `layoutDependency`. Sem ele, o motion anima o elemento sempre que a posição dele muda na tela, mesmo que só tenha sido empurrado. Pílulas de seleção usam o valor selecionado (`layoutDependency={value}`), e cards de lista usam o índice (`layoutDependency={i}`).
 - Elementos que mudam de tamanho sozinhos (toasts com contador, cards do combate da mesa) usam `layout="position"`. O `layout` puro anima o tamanho com `scale` e deforma o conteúdo.
 
+### Efeitos de botão por tipo
+
+Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o botão faz. Estilos em `src/styles/tailwind.css` (bloco "Efeitos de botão por tipo"), componentes em [`components/ui/fx-buttons.tsx`](../src/components/ui/fx-buttons.tsx) e efeitos depois do clique em [`lib/buttonFx.ts`](../src/lib/buttonFx.ts). Com animação suave ou desligada (`html[data-motion]`, `motionLevel()`), nada se move: fica a troca de texto ou cor.
+
+| Tipo | Como usar | Onde está |
+|---|---|---|
+| Ação principal | `LiquidButton` | Criar encontro |
+| Recurso raro | classe `aq-shimmer` (brilho passando) | Ponto de Fabula do jogador, "Gastar 1 ponto" no pedido, Entregar tesouro |
+| Algo ao vivo esperando | classe `aq-pulse` (anel que pulsa; cor em `--aq-pulse`) | Entrar no combate (aviso e aba da mesa) |
+| Destrutivo | `HoldButton` (segurar para confirmar, `holdMs`; mouse, dedo, Enter ou Espaço; soltar antes treme) no lugar da confirmação | Encerrar o combate para a mesa, Limpar histórico |
+| Ação rápida | atributo `data-ripple` (onda do toque; `installRipple()` em `index.jsx`) | Avançar, Aplicar dano/cura, Atacar, Encerrar turno, Aceitar golpe |
+| Momento dramático | classe `aq-spin-border` (borda girando) | Revelar todos os escondidos, próxima fase de um NPC caído |
+| Navegação | classe `aq-arrow` com `<ArrowRight />` no fim | Ir para as mesas, Ver os combates da mesa |
+| Salvar ou enviar | `StatefulButton` (`busy`, `done`; a promessa que rejeita faz tremer) | Salvar no diário (resumo da luta) |
+
+Depois do clique: `sparks(el)` (cura aplicada ou aceita), `confetti()` (subir de nível, vitória com todos os adversários caídos), `flyTo(de, "[data-fly-target=bag]")` (compra na loja voa até a mochila), `shake(el)` (Ponto de Fabula sem pontos, em vez de botão desligado) e `SentTag`/`useSentTag` ("Enviado" ao lado das ações do jogador). Efeito novo: um por tela no máximo para pulso e borda girando, e confete só em marcos.
+
 ## Tema
 
 | Arquivo | Papel |

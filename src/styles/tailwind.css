@@ -1738,3 +1738,79 @@ html[data-cards="glass"] .combat-bg :is(.rounded-2xl.border.bg-card, .rounded-2x
   border-color: color-mix(in oklab, white 22%, var(--border));
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 30%, transparent), 0 8px 24px -12px rgb(0 0 0 / 0.35);
 }
+
+/* ---------- Efeitos de botão por tipo (lib/buttonFx.ts, components/ui/fx-buttons.tsx) ----------
+   Brilho: recursos raros (Fabula, Ultima, zênites). Pulso: algo ao vivo esperando a pessoa.
+   Segurar: ações destrutivas. Ondulação: ações rápidas (dano, cura, turno). Borda girando:
+   momentos dramáticos (revelar, fase). Seta: navegação. Com "menos movimento", ficam parados. */
+.aq-shimmer { position: relative; overflow: hidden; isolation: isolate; }
+.aq-shimmer::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; z-index: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.38), transparent);
+  transform: translateX(-120%);
+  animation: aq-shimmer 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.aq-shimmer:is([data-variant="outline"], [data-variant="ghost"], [data-variant="secondary"])::after {
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--primary) 22%, transparent), transparent);
+}
+.aq-shimmer:disabled::after { animation: none; opacity: 0; }
+@keyframes aq-shimmer { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(260%); } }
+
+.aq-pulse { position: relative; }
+.aq-pulse::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--aq-pulse, var(--primary)) 55%, transparent);
+  animation: aq-pulse 1.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+@keyframes aq-pulse { to { box-shadow: 0 0 0 10px color-mix(in oklab, var(--aq-pulse, var(--primary)) 0%, transparent); } }
+
+.aq-hold { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.aq-hold > [data-hold-fill] {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: rgb(0 0 0 / 0.28);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.2s var(--aq-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.aq-hold:is([data-variant="outline"], [data-variant="ghost"]) > [data-hold-fill] { background: color-mix(in oklab, var(--destructive) 22%, transparent); }
+.aq-hold[data-holding] > [data-hold-fill] { clip-path: inset(0 0 0 0); transition: clip-path var(--aq-hold-ms, 1200ms) linear; }
+
+.aq-ripple-wave {
+  position: absolute; border-radius: 9999px; pointer-events: none; z-index: 0;
+  background: currentColor; opacity: 0.28; transform: scale(0);
+  animation: aq-ripple 0.55s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes aq-ripple { to { transform: scale(1); opacity: 0; } }
+
+.aq-spin-border { position: relative; isolation: isolate; }
+.aq-spin-border::before {
+  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: calc(var(--radius, 0.5rem) + 2px); pointer-events: none;
+  background: conic-gradient(from var(--aq-spin, 0deg), var(--primary), color-mix(in oklab, var(--primary) 15%, transparent) 35%, var(--primary) 50%, color-mix(in oklab, var(--primary) 15%, transparent) 85%, var(--primary));
+  animation: aq-spin 2.8s linear infinite;
+}
+@property --aq-spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes aq-spin { to { --aq-spin: 360deg; } }
+
+.aq-arrow > svg:last-child { transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { .aq-arrow:hover > svg:last-child { transform: translateX(3px); } }
+
+/* depois do clique */
+.aq-shake { animation: aq-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes aq-shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.aq-bump { animation: aq-bump 0.32s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes aq-bump { 50% { transform: scale(1.25); } }
+.aq-done { animation: aq-done 0.24s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes aq-done { from { opacity: 0; transform: scale(0.9); filter: blur(2px); } }
+.aq-tag-in { animation: aq-tag-in 0.22s cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes aq-tag-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-shimmer::after, .aq-pulse::after, .aq-spin-border::before { animation: none; }
+  .aq-shake, .aq-bump, .aq-done, .aq-tag-in { animation: none; }
+}
+html:is([data-motion="off"], [data-motion="soft"]) .aq-shimmer::after,
+html:is([data-motion="off"], [data-motion="soft"]) .aq-pulse::after,
+html:is([data-motion="off"], [data-motion="soft"]) .aq-spin-border::before { animation: none; }
+html:is([data-motion="off"], [data-motion="soft"]) .aq-pulse::after { box-shadow: 0 0 0 2px color-mix(in oklab, var(--aq-pulse, var(--primary)) 45%, transparent); }
+html:is([data-motion="off"], [data-motion="soft"]) :is(.aq-shake, .aq-bump, .aq-done, .aq-tag-in) { animation: none; }
+html[data-motion="off"] .aq-arrow > svg:last-child { transition: none; }
+[data-ripple] { position: relative; overflow: hidden; isolation: isolate; }

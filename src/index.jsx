@@ -1,4 +1,6 @@
 import { CombatHistoryRecorder } from "@/lib/combatHistory";
+import { installRipple } from "@/lib/buttonFx";
+installRipple();
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { HashRouter, Navigate, Routes, Route, useParams } from "react-router-dom";

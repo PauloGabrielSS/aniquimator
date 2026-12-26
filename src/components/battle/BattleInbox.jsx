@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { sparks } from "@/lib/buttonFx";
 import { useLocation, useNavigate } from "react-router-dom";
 import { osNotify } from "@/lib/desktopNotify";
 import { playSfx } from "@/lib/sfx";
@@ -35,8 +36,9 @@ export function Hit({ hit, groupId, queue }) {
   const conds = hit.conds.filter((c) => !pc.immunities?.[c]);
   const immune = hit.conds.filter((c) => pc.immunities?.[c]);
   const aff = hit.mode === "damage" && pc.affinities?.[hit.type];
-  const answer = async (status) => {
+  const answer = async (status, el) => {
     setBusy(true);
+    if (status === "accepted" && el && (hit.mode === "heal" || after > st.current)) sparks(el);
     const diff = after - st.current;
     const taken = [hit.amount ? `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${Math.abs(diff)} ${UNIT[pool]}` : "", ...conds.map(statusName)].filter(Boolean).join(", ");
     try {
@@ -81,7 +83,7 @@ export function Hit({ hit, groupId, queue }) {
         )}
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => answer("declined")}>Recusar</Button>
-          <Button size="sm" disabled={busy} onClick={() => answer("accepted")}>Aceitar</Button>
+          <Button size="sm" data-ripple disabled={busy} onClick={(e) => answer("accepted", e.currentTarget)}>Aceitar</Button>
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@
 // o resumo dos outros.
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
+import { ArrowRight, Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageLayout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
@@ -588,7 +588,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     if (battle && !dock) toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
-  const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"}</Button>;
+  const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" className="aq-arrow" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"} <ArrowRight /></Button>;
 
   // Pedido negado pelo mestre: aviso na hora (só os que chegam depois de abrir a tela) e a lista em Pedidos.
   const [dismissed, setDismissed] = useState(() => new Set());

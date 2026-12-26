@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { Hourglass, KeyRound, Ticket, UsersRound } from "lucide-react";
+import { ArrowRight, Hourglass, KeyRound, Ticket, UsersRound } from "lucide-react";
 import Layout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
@@ -82,7 +82,7 @@ export default function JoinGroup() {
             !GROUPS_AVAILABLE && CLOUD_AVAILABLE ? (
               <Button onClick={() => (keepInvite(code), setGuestMode(false))}>Entrar ou criar conta</Button>
             ) : (
-              <Button variant="outline" onClick={() => navigate("/groups")}>Ver minhas mesas</Button>
+              <Button variant="outline" className="aq-arrow" onClick={() => navigate("/groups")}>Ver minhas mesas <ArrowRight /></Button>
             )
           }
         />

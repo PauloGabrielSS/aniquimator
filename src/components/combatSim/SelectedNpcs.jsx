@@ -292,7 +292,7 @@ export default function SelectedNpcs({
                       <span className="h-px flex-1 bg-border" /> {label === "escondidos" && <EyeOff className="size-3" />}{label}
                       {/* Reforços preparados: revelar todos os escondidos deste grupo de uma vez. */}
                       {label === "escondidos" && onRevealAll && list.filter((y) => y.hid).length > 1 && (
-                        <button type="button" onClick={() => onRevealAll(list.filter((y) => y.hid).map((y) => y.npc).filter(Boolean))} className="rounded px-1.5 py-0.5 normal-case tracking-normal text-primary hover:bg-primary/10">
+                        <button type="button" onClick={() => onRevealAll(list.filter((y) => y.hid).map((y) => y.npc).filter(Boolean))} className="aq-spin-border rounded bg-background px-1.5 py-0.5 normal-case tracking-normal text-primary hover:bg-primary/10">
                           Revelar todos
                         </button>
                       )}

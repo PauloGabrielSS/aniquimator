@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { confetti } from "@/lib/buttonFx";
 import { useMotionLevel } from "@/lib/motionPref";
 import Confetti from "react-confetti";
 import { AnimatePresence, motion } from "motion/react";
@@ -250,6 +251,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
   const expPct = Math.min(100, (exp / 10) * 100);
 
   const confirmLevelUp = () => {
+    confetti();
     setPlayer((p) => ({
       ...p,
       lvl: Math.min(MAX_LVL, p.lvl + 1),
