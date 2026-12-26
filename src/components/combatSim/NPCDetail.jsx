@@ -18,8 +18,12 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting, openTab }) {
   const [tab, setTab] = useState("sheet");
+  // Pedido de fora (a barra de baixo, na vez do NPC): abre numa aba, como a de ações.
+  useEffect(() => {
+    if (openTab?.tab) setTab(openTab.tab);
+  }, [openTab]);
   const [study, setStudy] = useState(0);
   const rolls = useNpcRolls({ npc, settings: s, addLog, onPatch, onTurn, openLogs, isMobile });
   const { last, setLast, attack, spell, finish } = rolls;

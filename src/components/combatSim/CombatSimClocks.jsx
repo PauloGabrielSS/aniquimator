@@ -18,7 +18,7 @@ const newId = () => `clk${Date.now().toString(36)}${Math.random().toString(36).s
  * Como nas anotações: "Novo relógio" embaixo cria um já aberto para dar nome e seções.
  * A alça à esquerda muda a ordem (arrastando, ou com as setas ↑ ↓ do teclado).
  */
-export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, onEdit, onDiscard, onMove, onPublic, narrow }) {
+export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog, onAuto, onEdit, onDiscard, onMove, onPublic, hidden = [], narrow }) {
   const [editing, setEditing] = useState(null); // { i, isNew, before }
   const full = clocks.length >= MAX;
   const add = () => {
@@ -55,7 +55,7 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
             >
               {(handle) =>
                 editing?.i === i && onEdit ? (
-                  <ClockForm clock={c} onChange={(patch) => onEdit(i, patch)} onDone={() => setEditing(null)} onCancel={cancel} isNew={editing.isNew} />
+                  <ClockForm clock={c} onChange={(patch) => onEdit(i, patch)} onDone={() => setEditing(null)} onCancel={cancel} isNew={editing.isNew} hidden={hidden} />
                 ) : (
                   <ProgressClock
                     clock={c}
@@ -121,7 +121,7 @@ function ClockItem({ value, canMove, onKeyMove, children }) {
 }
 
 /** Nome e seções de um relógio, no lugar dele na lista, com a prévia ao lado. X cancela (um novo some). */
-function ClockForm({ clock, onChange, onDone, onCancel, isNew }) {
+function ClockForm({ clock, onChange, onDone, onCancel, isNew, hidden = [] }) {
   const n = clock.sections;
   return (
     <form
@@ -145,6 +145,22 @@ function ClockForm({ clock, onChange, onDone, onCancel, isNew }) {
         ))}
         <Stepper className="w-28" value={n} min={2} max={30} label="Seções do relógio" onChange={(x) => onChange({ sections: x })} />
       </div>
+      {/* Gatilho: ao encher, oferece revelar estes reforços escondidos. */}
+      {hidden.length > 0 && (
+        <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+          <legend className="mb-1 text-xs text-muted-foreground">Ao encher, revelar</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {hidden.map((h) => {
+              const on = (clock.onFull || []).includes(h.id);
+              return (
+                <button key={h.id} type="button" aria-pressed={on} onClick={() => onChange({ onFull: on ? (clock.onFull || []).filter((x) => x !== h.id) : [...(clock.onFull || []), h.id] })} className={cn("max-w-[11rem] truncate rounded-lg border px-2 py-1 text-xs font-medium", on ? "border-primary bg-primary/10 text-primary" : "bg-background hover:border-primary/50")}>
+                  {h.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
       <Button type="submit" size="sm" className="self-end" disabled={!clock.name.trim()}>{isNew ? "Criar" : "Pronto"}</Button>
     </form>
   );

@@ -15,13 +15,26 @@ const AFF_CLS = { vu: "bg-rose-600 text-white", rs: "bg-sky-700 text-white", im:
 const FRESH = { amount: "", type: "", guard: false, ignoreResistance: false, ignoreImmunity: false };
 
 /** Outros NPCs que recebem o mesmo golpe, cada um com a sua conta. */
-function Others({ npcs, picked, onToggle, guards, onGuard, results, canGuard }) {
+function Others({ npcs, picked, onToggle, guards, onGuard, results, canGuard, areas = [] }) {
   const all = npcs.length > 0 && npcs.every((n) => picked.includes(n.combatId));
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
         <p className="m-0 text-xs font-medium text-muted-foreground">Também em</p>
-        <button type="button" className="min-h-8 text-xs font-medium text-primary hover:underline" onClick={() => npcs.forEach((n) => picked.includes(n.combatId) === all && onToggle(n.combatId))}>{all ? "Nenhum" : "Todos"}</button>
+        <span className="flex flex-wrap items-center justify-end gap-x-3">
+          {/* Dano em área: marca de uma vez quem está na mesma zona ou no mesmo grupo do alvo. */}
+          {areas.map((a) => {
+            const ids = a.ids.filter((id) => npcs.some((n) => n.combatId === id));
+            if (!ids.length) return null;
+            const on = ids.every((id) => picked.includes(id));
+            return (
+              <button key={a.label} type="button" aria-pressed={on} className="min-h-8 text-xs font-medium text-primary hover:underline" onClick={() => ids.forEach((id) => picked.includes(id) === on && onToggle(id))}>
+                {a.label} ({ids.length})
+              </button>
+            );
+          })}
+          <button type="button" className="min-h-8 text-xs font-medium text-primary hover:underline" onClick={() => npcs.forEach((n) => picked.includes(n.combatId) === all && onToggle(n.combatId))}>{all ? "Nenhum" : "Todos"}</button>
+        </span>
       </div>
       <ul className="m-0 flex max-h-52 flex-col gap-1 overflow-y-auto p-0">
         {npcs.map((n) => {
@@ -49,7 +62,7 @@ function Others({ npcs, picked, onToggle, guards, onGuard, results, canGuard }) 
  * Causar dano ou curar PV; gastar ou recuperar PM. target = { npc, stat: "HP" | "MP", many? }.
  * `npcs` são os outros do encontro, que podem receber o mesmo golpe.
  */
-export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }) {
+export default function DamageHealDialog({ target, onClose, onApply, npcs = [], areasOf }) {
   const [f, setF] = useState(FRESH);
   const [heal, setHeal] = useState(false);
   const [picked, setPicked] = useState([]);
@@ -133,7 +146,7 @@ export default function DamageHealDialog({ target, onClose, onApply, npcs = [] }
               </div>
             </>
           )}
-          {others.length > 0 && <Others npcs={others} picked={picked} onToggle={flip(setPicked)} guards={guards} onGuard={flip(setGuards)} results={results} canGuard={hp && !heal} />}
+          {others.length > 0 && <Others npcs={others} picked={picked} onToggle={flip(setPicked)} guards={guards} onGuard={flip(setGuards)} results={results} canGuard={hp && !heal} areas={areasOf ? areasOf(npc) : []} />}
           <div role="status" className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 px-4 py-3">
             <span className="text-sm text-muted-foreground">{why ? <span className="inline-block first-letter:uppercase">{why}</span> : chosen.length ? npcLabel(npc) : "Vai ficar com"}</span>
             <span className="text-xl font-bold tabular-nums">

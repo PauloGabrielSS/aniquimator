@@ -689,6 +689,38 @@ function CombatSim({ id, user, onDirty }) {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requests]);
+  // Gatilhos: um NPC com fases entrando em Crise e um relógio que enche com reforços marcados
+  // viram um aviso com o botão para agir (o mestre decide; nada acontece sozinho).
+  const seenCrisis = useRef(null);
+  useEffect(() => {
+    if (readOnly || !enc) return;
+    const now = new Map(npcs.filter((n) => n.id).map((n) => [n.combatId, (n.combatStats.currentHp ?? 1) > 0 && (n.combatStats.currentHp ?? 99999) <= Math.floor((calcHP(n) || 0) / 2)]));
+    const before = seenCrisis.current;
+    seenCrisis.current = now;
+    if (!before) return;
+    npcs.forEach((n) => {
+      const phases = n.phases?.length || 0;
+      const phase = n.combatStats.phase || 0;
+      if (now.get(n.combatId) && !before.get(n.combatId) && phases > 1 && phase < phases - 1)
+        toast(`${npcLabel(n)} entrou em Crise`, "info", 12000, { action: { label: `Ir para a fase ${phase + 2}`, run: () => goToPhase(n.combatId, phase + 1) } });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [npcs]);
+  const seenFull = useRef(null);
+  useEffect(() => {
+    if (readOnly || !enc) return;
+    const full = new Set(clocks.filter((c) => (c.state || []).filter(Boolean).length >= c.sections).map((c) => c.id || c.name));
+    const before = seenFull.current;
+    seenFull.current = full;
+    if (!before) return;
+    clocks.forEach((c) => {
+      const k = c.id || c.name;
+      if (!full.has(k) || before.has(k)) return;
+      const list = npcs.filter((n) => (c.onFull || []).includes(n.combatId) && n.combatStats?.hidden);
+      if (list.length) toast(`${c.name} encheu: ${list.length === 1 ? npcLabel(list[0]) : `${list.length} reforços`} prontos`, "info", 15000, { action: { label: "Revelar", run: () => revealAll(list) } });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clocks]);
   // Votos dos jogadores em quem age: quando todos votaram e um personagem tem mais votos, ele recebe a vez.
   const voted = useRef("");
   useEffect(() => {
@@ -870,6 +902,7 @@ function CombatSim({ id, user, onDirty }) {
   const layout = useCombatLayout();
   const [dock, toggleDock] = useCombatDock();
   const [lookOpen, setLookOpen] = useState(false);
+  const [npcTab, setNpcTab] = useState(null); // abre a ficha do NPC numa aba (ex.: ações na vez dele)
   const bgBlur = useBlurred(enc?.look?.bg);
   useEffect(() => {
     if (dock === "clocks") setClockPing(false);
@@ -1201,6 +1234,7 @@ function CombatSim({ id, user, onDirty }) {
                   <PcDetail id={pcView} isMobile={isMobile} width={isMobile ? `${width}%` : "100%"} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
+                  openTab={npcTab}
                   npc={selected}
                   settings={s}
                   isMobile={isMobile}
@@ -1336,7 +1370,7 @@ function CombatSim({ id, user, onDirty }) {
             ping: clockPing,
             pingLabel: "Relógios: um relógio completou sozinho",
             count: clocks.length,
-            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onPublic={readOnly ? undefined : publicClock} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
+            body: <ClocksBody narrow clocks={clocks} onSave={addClock} onUpdate={fillClock} onRemove={removeClock} onReset={resetClock} onAuto={setClockAuto} onEdit={editClock} onDiscard={(i) => change((e) => ({ clocks: e.clocks.filter((_, j) => j !== i) }))} onMove={(next) => change(() => ({ clocks: next }))} onPublic={readOnly ? undefined : publicClock} hidden={npcs.filter((n) => n.id && n.combatStats?.hidden).map((n) => ({ id: n.combatId, name: npcLabel(n) }))} onLog={s.hideLogs ? null : (i) => logClock("combat_sim_log_clock_current_state", clocks[i])} />,
           },
           {
             id: "notes",
@@ -1413,6 +1447,7 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
+          onNpcActions={!readOnly && enc.turn?.npc ? () => (setSelectedId(enc.turn.npc), setPcView(null), setNpcTab({ tab: "rolls", at: Date.now() })) : null}
           onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
           effects={effectList}
           onEffects={() => setEffectsOpen(true)}
@@ -1439,7 +1474,20 @@ function CombatSim({ id, user, onDirty }) {
       {!readOnly && <CombatLookDialog open={lookOpen} onClose={() => setLookOpen(false)} look={enc.look || {}} onChange={(look) => act("Aparência", () => change(() => ({ look })))} />}
       {!readOnly && <GroupsDialog allowMore={view.moreGroups} open={groupsOpen} onClose={() => setGroupsOpen(false)} enc={enc} npcs={npcs} names={names} imgs={Object.fromEntries(party.map((m) => [m.id, chars.get(m.id)?.info?.imgurl]))} onChange={setGroups} />}
       {live && <HitPlayersDialog target={hitTarget} onClose={() => setHitTarget(null)} party={livePcs} groupId={liveKey} states={states} />}
-      <DamageHealDialog npcs={npcs} target={stat} onClose={() => setStat(null)} onApply={applyStat} />
+      <DamageHealDialog
+        npcs={npcs}
+        target={stat}
+        onClose={() => setStat(null)}
+        onApply={applyStat}
+        areasOf={(n) => {
+          const zone = (enc.zones || []).find((z) => z.tokens.includes(n.combatId));
+          const g = groupOf(enc, { npc: n.combatId });
+          return [
+            ...(zone ? [{ label: `Zona ${zone.name}`, ids: zone.tokens.filter((k) => !k.startsWith("pc:")) }] : []),
+            { label: `Grupo ${groupName(enc, g)}`, ids: npcs.filter((x) => groupOf(enc, { npc: x.combatId }) === g).map((x) => x.combatId) },
+          ];
+        }}
+      />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={async () => (await askMoment({ icon: "battle", title: "Encerrar o combate para a mesa?", text: "Ele sai da tela dos jogadores, e continua salvo para você. As fichas só mudam quando você marcar o fim da cena, no resumo da luta.", confirm: "Encerrar combate" })) && endLive()} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (
         <BattleSummaryDialog
@@ -1544,7 +1592,7 @@ const clocksOf = (clocks = []) => {
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
 
-function TurnDock({ onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1562,6 +1610,12 @@ function TurnDock({ onOpenTurn, onEffects, effects = [], openClocks = [], notes 
             <DockFace img={img} name={current} ring={ring} className="size-8" />
             <span className="min-w-0 truncate">Vez de <b>{current}</b></span>
           </button>
+        ) : (
+          <></>
+        )}
+        {current && onOpenTurn ? (
+          // Na vez de um NPC: as ações prontas dele (ataques e magias com alvo e rolagem).
+          onNpcActions && <Button size="sm" variant="outline" onClick={onNpcActions} title="Ataques e magias deste NPC, com alvo e rolagem"><Swords /> Ações</Button>
         ) : (
           <span className="hidden min-w-0 max-w-64 items-center gap-2 pl-1 pr-2 text-sm font-medium sm:flex" title={current || undefined}>
             {current && <DockFace img={img} name={current} ring={ring} className="size-8" />}
