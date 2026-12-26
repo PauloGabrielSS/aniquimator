@@ -44,6 +44,7 @@ const EXACT = new Set([
   "aniq.combatLayout",
   "aniq.combatView",
   "aniq.combatDockCompact",
+  "aniq.zonesView",
   "aniq.battleSheet",
   "aniq.battleSplit",
 ]);

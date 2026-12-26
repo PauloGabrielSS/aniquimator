@@ -158,7 +158,7 @@ export default function ZonesBoard({ zones = [], tokens = [], editable = false, 
 export function zoneTokens(battle, chars) {
   const t = battle.turn || {};
   return [
-    ...(battle.party || []).filter((m) => chars.has(m.id)).map((m) => ({ key: `pc:${m.id}`, name: chars.get(m.id)?.name || "Aliado", side: "pc", active: t.pc === m.id })),
-    ...(battle.npcs || []).map((n) => ({ key: n.key, name: n.name, side: "npc", down: n.state === "down", active: t.npc === n.key })),
+    ...(battle.party || []).filter((m) => chars.has(m.id)).map((m) => ({ key: `pc:${m.id}`, name: chars.get(m.id)?.name || "Aliado", img: chars.get(m.id)?.info?.imgurl || chars.get(m.id)?.img, side: "pc", mine: !!m.mine, active: t.pc === m.id })),
+    ...(battle.npcs || []).map((n) => ({ key: n.key, name: n.name, img: n.img, side: "npc", down: n.state === "down", active: t.npc === n.key })),
   ];
 }

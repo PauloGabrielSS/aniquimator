@@ -35,7 +35,7 @@ function zonesFor(enc, npcs, live) {
     ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
     ...npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId),
   ]);
-  return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)) }));
+  return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)), ...(z.box && { box: z.box }) }));
 }
 
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */

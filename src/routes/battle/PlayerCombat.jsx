@@ -38,7 +38,8 @@ import CombatPanel from "@/components/combatSim/CombatPanel";
 import ActionTypes from "@/components/combatSim/ActionTypes";
 import CondTags, { npcBoosts } from "@/components/combatSim/CondTags";
 import MiniBar from "@/components/combatSim/order/MiniBar";
-import ZonesBoard, { zoneTokens } from "@/components/combatSim/ZonesBoard";
+import { zoneTokens } from "@/components/combatSim/ZonesBoard";
+import { ZonesView } from "@/components/combatSim/ZoneMap";
 import PcDetail from "@/components/combatSim/PcDetail";
 import { groupStyle } from "@/components/combatSim/groupStyle";
 import { TurnFx } from "@/components/battle/CardFx";
@@ -698,7 +699,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       label: "Zonas",
       icon: Users,
       count: battle.zones?.length || null,
-      body: battle.zones?.length ? <ZonesBoard zones={battle.zones} tokens={zoneTokens(battle, chars)} /> : <p className="m-0 text-sm text-muted-foreground">O mestre não marcou zonas neste combate.</p>,
+      body: battle.zones?.length ? <ZonesView zones={battle.zones} tokens={zoneTokens(battle, chars)} /> : <p className="m-0 text-sm text-muted-foreground">O mestre não marcou zonas neste combate.</p>,
     },
     {
       id: "clocks",

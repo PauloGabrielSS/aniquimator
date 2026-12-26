@@ -45,7 +45,9 @@ export function cleanBattle(b = {}) {
   const showHp = b.showHp === true;
   // Zonas do campo de batalha: só fichas que estão no combate que os jogadores veem.
   const known = new Set([...list(b.party, 40).map((m) => `pc:${str(m.id, 100)}`), ...list(b.npcs, 30).map((n) => str(n.key, 160))]);
-  const zones = list(b.zones, 8).map((z, i) => ({ id: str(z.id, 24) || `z${i}`, name: str(z.name, 30) || `Zona ${i + 1}`, tokens: [...new Set((Array.isArray(z.tokens) ? z.tokens.slice(0, 70) : []).map((t) => str(t, 170)))].filter((t) => known.has(t)) }));
+  // box: posição e tamanho da zona no mapa, em % (o mapa de zonas).
+  const box = (v) => (v && typeof v === "object" ? { x: Math.max(0, Math.min(100, Number(v.x) || 0)), y: Math.max(0, Math.min(100, Number(v.y) || 0)), w: Math.max(5, Math.min(100, Number(v.w) || 25)), h: Math.max(5, Math.min(100, Number(v.h) || 25)) } : undefined);
+  const zones = list(b.zones, 8).map((z, i) => ({ id: str(z.id, 24) || `z${i}`, name: str(z.name, 30) || `Zona ${i + 1}`, tokens: [...new Set((Array.isArray(z.tokens) ? z.tokens.slice(0, 70) : []).map((t) => str(t, 170)))].filter((t) => known.has(t)), ...(box(z.box) && { box: box(z.box) }) }));
   return {
     zones: zones.length ? zones : undefined,
     title: str(b.title, 80) || "Combate",

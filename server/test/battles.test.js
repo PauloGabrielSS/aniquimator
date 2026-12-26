@@ -232,3 +232,9 @@ test("relógio sem as seções só leva o nome e a porcentagem", () => {
   const b = cleanBattle({ clocks: [{ name: "Ritual", vague: true, pct: 140, sections: 8, filled: 3 }] });
   assert.deepEqual(b.clocks, [{ name: "Ritual", vague: true }]);
 });
+
+test("mapa de zonas: posição de cada zona em %", () => {
+  const b = cleanBattle({ party: [{ id: "c1" }], zones: [{ id: "z1", name: "Ponte", tokens: ["pc:c1"], box: { x: -5, y: 20, w: 300, h: "x" } }, { id: "z2", tokens: [] }] });
+  assert.deepEqual(b.zones[0].box, { x: 0, y: 20, w: 100, h: 25 });
+  assert.equal(b.zones[1].box, undefined);
+});
