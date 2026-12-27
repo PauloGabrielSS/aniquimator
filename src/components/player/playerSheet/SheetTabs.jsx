@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
-import { Backpack, BarChart3, GraduationCap, Info, NotebookPen, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
+import { Backpack, BarChart3, GraduationCap, IdCard, Info, LayoutDashboard, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SPRING } from "@/lib/motion";
 
@@ -159,6 +159,72 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
       {/* Selo na borda: aparece e some sem empurrar a página */}
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
       {below}
+    </div>
+  );
+}
+
+/**
+ * PROTÓTIPO da navegação nova: Personagem, Combate, Equipamento e Notas como lugares;
+ * Evoluir (Informações, Estatísticas, Classes, Feitiços) à parte; cadeado de jogo/edição.
+ * No celular os quatro lugares vão para uma barra embaixo.
+ */
+export const PLACES = [
+  { key: "main", label: "Principal", short: "Principal", icon: LayoutDashboard },
+  { key: "skills", label: "Habilidades e Feitiços", short: "Habilid.", icon: Sparkles },
+  { key: "gear", label: "Equipamentos", short: "Equip.", icon: Backpack },
+  { key: "info", label: "Informações", short: "Info", icon: IdCard },
+  { key: "notes", label: "Notas", short: "Notas", icon: NotebookPen },
+];
+
+export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge }) {
+  // Avisos do rodapé (crise, toasts) sobem acima da barra de abas do celular.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--aniq-sheet-nav-h", "64px");
+    return () => document.documentElement.style.removeProperty("--aniq-sheet-nav-h");
+  }, []);
+  const tab = (o, mobile) => {
+    const on = place === o.key;
+    const Icon = o.icon;
+    return (
+      <button key={o.key} type="button" role="tab" aria-selected={on} onClick={() => onPlace(o.key)}
+        className={mobile
+          ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
+          : cn("relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+        <Icon className={cn(mobile ? "size-5" : "size-4", on && "text-primary")} />
+        <span className="truncate whitespace-nowrap">{mobile ? o.short : o.label}</span>
+        {!mobile && on && <motion.span layoutId="sheet-nav-under" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" transition={{ ...SPRING }} />}
+      </button>
+    );
+  };
+  return (
+    <div className="tw sticky top-[60px] z-[1000] mb-4">
+      <div className="rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md">
+        {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
+        <div className="flex items-center gap-2 px-2 pt-2">
+          <div className="min-w-0 flex-1 [&>*]:!mb-0">{header}</div>
+          {canLock && (
+            <button type="button" onClick={onLock} aria-pressed={!locked} title={locked ? "Abrir para editar" : "Fechar a edição"}
+              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium", locked ? "text-muted-foreground hover:text-foreground" : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
+              {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
+              <span className="hidden sm:inline">{locked ? "Jogando" : "Editando"}</span>
+            </button>
+          )}
+          {menu && <div className="flex shrink-0">{menu}</div>}
+        </div>
+        <nav role="tablist" aria-label="Abas da ficha" className="hidden items-stretch border-t mt-2 px-1 md:flex">
+          {PLACES.map((o) => tab(o, false))}
+        </nav>
+        {!locked && (
+          <div className="mt-2 flex items-center gap-2 rounded-b-2xl border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200 md:mt-0">
+            <PencilLine className="size-3.5 shrink-0" /> Modo edição: itens, textos e cartões podem ser mudados ou removidos.
+          </div>
+        )}
+        {locked && <div className="h-2 md:hidden" />}
+      </div>
+      {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
+      <nav role="tablist" aria-label="Abas da ficha" className="fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+        {PLACES.map((o) => tab(o, true))}
+      </nav>
     </div>
   );
 }

@@ -28,6 +28,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
+import { Input } from "@/components/ui/input";
+import { ThemeInput } from "../informations/EditPlayerTraits";
 import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostText, derivePlayer } from "../../../libs/playerDerived";
 import { clampCounter, playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
@@ -170,7 +172,43 @@ function ExpPill({ exp, level }) {
 }
 
 /** Fabula, EXP e zênites empilhados embaixo da foto, com a mesma largura dela. */
-function ResourceStack({ info, level, wide = false, player, setPlayer, can, lean = false }) {
+/**
+ * Número editável no próprio lugar (visual em abas, com o cadeado aberto): − valor +,
+ * e o valor também aceita digitar.
+ */
+function InlineCount({ icon: Icon, iconClass, label, value, onChange, min = 0, max = 9999999, step = 1, wide }) {
+  const set = (n) => onChange(Math.max(min, Math.min(max, Math.round(Number(n) || 0))));
+  return (
+    <div className={cn("flex w-full items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/5 px-1.5 py-1 text-xs", wide && "flex-wrap")}>
+      <Icon className={cn("size-3.5 shrink-0", iconClass)} />
+      <span className="flex-1 whitespace-nowrap text-muted-foreground">{label}</span>
+      <span className="inline-flex items-center rounded-md border bg-background">
+        <button type="button" aria-label={`Diminuir ${label}`} onClick={() => set(value - step)} disabled={value <= min} className="grid size-7 place-items-center rounded-l-md hover:bg-muted disabled:opacity-30"><Minus className="size-3" /></button>
+        <input
+          type="number"
+          inputMode="numeric"
+          aria-label={label}
+          value={value}
+          onChange={(e) => set(e.target.value)}
+          className="h-7 w-14 border-x bg-transparent text-center text-sm font-semibold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        />
+        <button type="button" aria-label={`Aumentar ${label}`} onClick={() => set(value + step)} disabled={value >= max} className="grid size-7 place-items-center rounded-r-md hover:bg-muted disabled:opacity-30"><Plus className="size-3" /></button>
+      </span>
+    </div>
+  );
+}
+
+function ResourceStack({ info, level, wide = false, player, setPlayer, can, lean = false, editing = false }) {
+  if (editing && setPlayer) {
+    const setInfo = (k) => (v) => setPlayer((p) => ({ ...p, info: { ...(p.info || {}), [k]: v } }));
+    return (
+      <div className={cn("grid gap-1", wide && "grid-cols-1 gap-2 min-[420px]:grid-cols-3")}>
+        <InlineCount icon={Feather} iconClass="text-sky-500" label="Fabula" value={info.fabulapoints ?? 0} onChange={setInfo("fabulapoints")} max={99} wide={wide} />
+        <InlineCount icon={Star} iconClass="text-amber-500" label="EXP" value={info.exp ?? 0} onChange={setInfo("exp")} max={999} wide={wide} />
+        <InlineCount icon={Coins} iconClass="text-amber-500" label="Zênites" value={info.zenit ?? 0} onChange={setInfo("zenit")} step={10} wide={wide} />
+      </div>
+    );
+  }
   const exp = info.exp ?? 0;
   const ready = exp >= 10 && (level ?? 0) < 50;
   const pct = Math.min(100, Math.max(0, (exp / 10) * 100));
@@ -622,7 +660,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * `lean`: o cartão Controles está logo abaixo (modo Combate de quem edita), então o
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -656,6 +694,17 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     ["Tema", info.theme ? t(info.theme) : ""],
     ["Origem", info.origin],
   ];
+  // Visual em abas com o cadeado aberto: dados do personagem mudam no próprio lugar.
+  const edit = editing && isEditMode && setPlayer;
+  const setInfo = (k, v) => setPlayer((p) => ({ ...p, info: { ...(p.info || {}), [k]: v } }));
+  const stepAttr = (key, dir) => {
+    setPlayer((p) => {
+      const cur = p.attributes?.[key] ?? 8;
+      const next = Math.max(6, Math.min(12, cur + dir * 2));
+      return next === cur ? p : { ...p, attributes: { ...(p.attributes || {}), [key]: next } };
+    });
+    onMaxChange?.();
+  };
 
   return (
     <section
@@ -713,7 +762,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           </AnimatePresence>
         </div>
         </div>
-        <div className="hidden sm:block"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} lean={lean} /></div>
+        <div className="hidden sm:block"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} lean={lean} editing={edit} /></div>
         </div>
 
         {/* ---------- Identidade, atributos e defesas ---------- */}
@@ -756,6 +805,16 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             <ExpCard player={player} setPlayer={setPlayer} can={isEditMode} className="shrink-0 hover:no-underline"><LevelBadge level={player.lvl} exp={info.exp ?? 0} /></ExpCard>
           </div>
 
+          {edit ? (
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <label className="col-span-2 min-w-0"><span className="text-[0.6875rem] font-medium text-muted-foreground">Identidade</span>
+                <Input value={info.identity || ""} maxLength={300} onChange={(e) => setInfo("identity", e.target.value)} className="h-9" /></label>
+              <div className="min-w-0"><span className="text-[0.6875rem] font-medium text-muted-foreground">Tema</span>
+                <ThemeInput value={info.theme || ""} onChange={(v) => setInfo("theme", v)} /></div>
+              <label className="min-w-0"><span className="text-[0.6875rem] font-medium text-muted-foreground">Origem</span>
+                <Input value={info.origin || ""} maxLength={50} onChange={(e) => setInfo("origin", e.target.value)} className="h-9" /></label>
+            </div>
+          ) : (
           <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
             {traits.map(([k, v]) => (
               <div key={k} className="min-w-0">
@@ -766,9 +825,10 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               </div>
             ))}
           </dl>
+          )}
 
           <div className="hidden gap-2 sm:grid sm:grid-cols-4">
-            <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
+            <AttrTiles d={d} selection={selection} onToggle={toggleAttr} onStep={edit ? stepAttr : undefined} />
           </div>
           <div className="hidden grid-cols-3 gap-2 sm:grid">
             <DefenseTiles d={d} sizes={sizes} player={player} />
@@ -777,9 +837,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
 
         {/* No celular, recursos, atributos e defesas ocupam a largura toda */}
-        <div className="col-span-2 sm:hidden"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} wide lean={lean} /></div>
+        <div className="col-span-2 sm:hidden"><ResourceStack player={player} setPlayer={setPlayer} can={isEditMode} info={info} level={player.lvl} wide lean={lean} editing={edit} /></div>
         <div className="col-span-2 grid grid-cols-4 gap-2 sm:hidden">
-          <AttrTiles d={d} selection={selection} onToggle={toggleAttr} />
+          <AttrTiles d={d} selection={selection} onToggle={toggleAttr} onStep={edit ? stepAttr : undefined} />
         </div>
         <div className="col-span-2 grid grid-cols-3 gap-2 sm:hidden">
           <DefenseTiles d={d} sizes={sizes} player={player} />
@@ -1096,9 +1156,25 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
   );
 }
 
-export function AttrTiles({ d, selection = [], onToggle }) {
+export function AttrTiles({ d, selection = [], onToggle, onStep }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
+    if (onStep) {
+      // Cadeado aberto: setas mudam o dado base (d6 a d12); o teste de atributo fica para depois.
+      return (
+        <div key={a.short} className="flex items-stretch overflow-hidden rounded-xl border border-amber-500/40 bg-amber-500/5">
+          <div className="flex min-w-0 flex-1 flex-col items-center justify-center py-1.5">
+            <span className="text-[0.6875rem] font-medium text-muted-foreground">{a.short}</span>
+            <span className="text-lg font-bold tabular-nums">d{at.base}</span>
+            {at.current !== at.base && <span className="text-[0.625rem] text-muted-foreground">agora d{at.current}</span>}
+          </div>
+          <div className="flex flex-col border-l">
+            <button type="button" aria-label={`Aumentar ${at.name}`} disabled={at.base >= 12} onClick={() => onStep(a.key, 1)} className="grid flex-1 place-items-center px-1.5 hover:bg-muted disabled:opacity-30"><ArrowUp className="size-3.5" /></button>
+            <button type="button" aria-label={`Diminuir ${at.name}`} disabled={at.base <= 6} onClick={() => onStep(a.key, -1)} className="grid flex-1 place-items-center border-t px-1.5 hover:bg-muted disabled:opacity-30"><ArrowDown className="size-3.5" /></button>
+          </div>
+        </div>
+      );
+    }
     const changed = at.current !== at.base;
     const count = selection.filter((s) => s === a.short).length;
     return (

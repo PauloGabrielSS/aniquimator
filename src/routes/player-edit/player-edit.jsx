@@ -38,7 +38,9 @@ import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEqu
 import { startBarFlight } from "@/lib/barFlight";
 import { useMedia } from "@/hooks/useMedia";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
-import { SheetTabPanels, SheetTabs } from "../../components/player/playerSheet/SheetTabs";
+import { SheetTabPanels, SheetTabs, SheetNav, PLACES } from "../../components/player/playerSheet/SheetTabs";
+import { useSheetVisual } from "@/lib/sheetVisual";
+import QuickActions from "../../components/player/playerSheet/QuickActions";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
 import { useAutoOffers } from "../../components/player/equipment/Transfers";
 import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
@@ -141,6 +143,12 @@ export default function PlayerEdit() {
   useEffect(() => () => dismissScope("sheet"), []);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [battleMode, setBattleMode] = useState(false);
+  // Visual "Abas" (em teste, escolhido em Configurações > Ficha). No clássico não há cadeado.
+  const [sheetLayout] = useSheetVisual();
+  const tabsLayout = sheetLayout === "tabs";
+  const [lockedState, setLocked] = useState(true);
+  const locked = tabsLayout && lockedState;
+  const [place, setPlace] = useState("main");
   // Configurações da ficha → termos do glossário sem sublinhado (o CSS lê o atributo no <html>,
   // para valer também nas janelas que abrem fora da ficha).
   const plainTerms = !!playerTemp?.sheetPrefs?.plainTerms;
@@ -608,9 +616,105 @@ export default function PlayerEdit() {
     <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
   ));
 
+  const PROTO = tabsLayout;
+  const gap = <div style={{ height: 12 }} />;
+  const protoContent = () => {
+    if (place === "main") return (
+      <>
+        {(canEdit || isMaster) && playerTemp && (
+          <div className="tw mb-2 flex justify-end empty:hidden">
+            <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
+          </div>
+        )}
+        <div className="tw grid gap-3 min-[1440px]:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0">
+            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChips.length ? musicChips : null} editing={!locked} onMaxChange={updateMaxStats} />
+            <div className="mt-3 min-[1440px]:hidden"><QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("skills")} /></div>
+            <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+            {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} /></div>}
+            {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
+          </div>
+          <div className="hidden self-start min-[1440px]:sticky min-[1440px]:top-[230px] min-[1440px]:block">
+            <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("skills")} />
+          </div>
+        </div>
+      </>
+    );
+    if (place === "skills") return (
+      <>
+        {canEdit && !locked && (
+          <>
+            <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
+            {gap}
+            <EditPlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+            <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          </>
+        )}
+        {locked && (
+          <div className="tw flex flex-col gap-3">
+            {skillsCard}
+            <PlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+            {ritualsCard}
+            {classPanels}
+            {companionPanel}
+            <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          </div>
+        )}
+      </>
+    );
+    if (place === "gear") return (
+      <>
+        <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {gap}
+        <EditPlayerEquipment player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />
+        <RuleGate rule="technospheres" player={playerTemp} inUse={!!playerTemp.tech?.on}><Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+      </>
+    );
+    if (place === "info") return locked ? (
+      <div className="tw flex flex-col gap-3">
+        <InfoProfileCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoClassesCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => setLocked(false)} />
+        <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        <PlayerCompanion player={playerTemp} isEditMode={canEdit} />
+        <InfoTimelineCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={realEdit && !simulation} />
+      </div>
+    ) : (
+      <>
+        <EditPlayerBasics player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
+        {gap}
+        <EditPlayerTraits player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {gap}
+        <EditPlayerBonds player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {gap}
+        <RuleGate rule="quirks" player={playerTemp} inUse={!!(playerTemp.quirk?.name || playerTemp.quirk?.description || playerTemp.quirk?.effect)}><EditPlayerQuirk player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+        <RuleGate rule="camp" player={playerTemp} inUse={!!playerTemp.camp?.picks}><EditCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+        {canEdit && <EditPlayerMusic player={playerTemp} setPlayer={setPlayerTemp} />}
+      </>
+    );
+    return <EditPlayerNotes player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  };
+
   return (
     <TableBooks groupIds={playerTemp?.groups}>
     <Layout unsavedChanges={isUpdated}>
+      {tabsLayout ? (
+        <>
+      <SheetNav
+        place={place}
+        onPlace={(k) => { setPlace(k); window.scrollTo({ top: 0 }); }}
+        menu={playerTemp ? sheetMenu : null}
+        locked={locked}
+        onLock={() => setLocked((v) => !v)}
+        canLock={canEdit}
+        header={hideStats || !playerTemp ? null : <CharacterMiniStatus player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
+        badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
+      />
+      <SimulationBar show={simulation} onReset={resetSimulation} onExit={() => changeSimulation(false)} />
+        </>
+      ) : (
       <SheetTabs
         value={openTab}
         onChange={handleTabChange}
@@ -646,6 +750,7 @@ export default function PlayerEdit() {
           </>
         }
       />
+      )}
       {!hideStats && !playerTemp?.sheetPrefs?.noCrisisFx && <CrisisOverlay player={playerTemp} />}
       {/* Janelas abertas pelo menu "⋯" (valem em qualquer aba). */}
       {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
@@ -664,6 +769,11 @@ export default function PlayerEdit() {
           />
         )}
         {canEdit && playerTemp.guide && <CreationGuide player={playerTemp} setPlayer={setPlayerTemp} tab={openTab} onGo={(v) => handleTabChange(null, v)} />}
+        {PROTO ? (
+        <SheetTabPanels key={`proto-${simRun}`} value={PLACES.findIndex((o) => o.key === place)}>
+          {protoContent()}
+        </SheetTabPanels>
+        ) : (
         <SheetTabPanels key={`run-${simRun}`} value={openTab}>
         {openTab === 0 && (
         <>
@@ -737,15 +847,15 @@ export default function PlayerEdit() {
               <SheetModeStack mode={battleMode ? "battle" : "info"} onSwapped={onModeSwapped} instant={swapInstant.current}>
               {!battleMode &&
                 arrange(infoLayout, {
-                  profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
-                  classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 3)} />,
+                  profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 1)} />,
+                  classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 3)} />,
                   bonds: <InfoBondsCard key="bonds" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
-                  quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
+                  quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 1)} />,
                   rituals: ritualsCard,
                   skills: skillsCard,
                   camp: <PlayerCamp key="camp" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
                   companion: <PlayerCompanion key="companion" player={playerTemp} isEditMode={canEdit} />,
-                  notes: <InfoNotesCard key="notes" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 6)} />,
+                  notes: <InfoNotesCard key="notes" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 6)} />,
                   timeline: <InfoTimelineCard key="timeline" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={realEdit && !simulation} />,
                 })}
               {battleMode &&
@@ -898,7 +1008,8 @@ export default function PlayerEdit() {
         </>
         )}
         </SheetTabPanels>
-        <div className="h-[15vh]" aria-hidden />
+        )}
+        <div className={tabsLayout ? "h-[15vh] max-md:h-[calc(15vh+64px)]" : "h-[15vh]"} aria-hidden />
       {snackbar}
     </Layout>
     </TableBooks>

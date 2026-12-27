@@ -18,7 +18,7 @@ function Field({ label, className, children }) {
 }
 
 /** Tema: texto livre, com as sugestões do livro num menu ao lado. */
-function ThemeInput({ value, onChange, readOnly }) {
+export function ThemeInput({ value, onChange, readOnly }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex h-10 overflow-hidden rounded-md border bg-transparent shadow-xs transition-shadow focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30">

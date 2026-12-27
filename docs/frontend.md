@@ -276,6 +276,12 @@ O Andarilho escolhe ou cria o companheiro em Classes ([`SelectCompanionModal.jsx
 
 Em Feitiços, **Organizar** ([`OrganizeSpells.jsx`](../src/components/player/spells/OrganizeSpells.jsx)) muda a ordem dos feitiços de um mesmo tipo, das partes deles (`SPELL_PARTS`: símbolos, danças, dons…) e dos cartões de cada classe. A ordem é a da própria lista. `spellsOrdered` na classe (ou categoria) diz que a pessoa escolheu, e aí a ficha deixa de usar A–Z. `spellOrder` guarda a ordem dos cartões, sem mexer na ordem das classes.
 
+### Visual em abas (em teste)
+
+Escolhido em Configurações → Ficha → Visual da ficha ([`sheetVisual.js`](../src/lib/sheetVisual.js), chave `aniq.sheetVisual`, sincronizada com a conta). O clássico continua igual. No visual "Abas", [`SheetNav`](../src/components/player/playerSheet/SheetTabs.jsx) mostra um cabeçalho fixo (`CharacterMiniStatus`, cadeado e ⋯) e as abas Principal, Habilidades e Feitiços, Equipamentos, Informações e Notas (no celular, numa barra embaixo); o conteúdo de cada aba fica em `protoContent` de `player-edit.jsx`. A Principal tem [`QuickActions`](../src/components/player/playerSheet/QuickActions.jsx) (armas equipadas e feitiços), numa coluna a partir de 1440 px e logo depois do retrato abaixo disso.
+
+O cadeado começa fechado ("Jogando"). Aberto ("Editando"), a Principal edita no próprio lugar (`CharacterOverview` com `editing`): setas nos atributos (dado base d6 a d12, recalcula os máximos), Fabula, EXP e zênites com − e +, identidade, tema e origem em campos; Habilidades e Informações trocam para os editores. Ainda falta separar, dentro de cada cartão, o que é jogar do que é editar, e o "Organizar" por aba.
+
 ## NPCs
 
 - O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
