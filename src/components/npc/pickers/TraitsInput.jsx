@@ -11,6 +11,7 @@ export const splitTraits = (s) => String(s || "").split(/[,;]/).map((x) => x.tri
 export default function TraitsInput({ value, onChange }) {
   const [draft, setDraft] = useState("");
   const [more, setMore] = useState(false);
+  const [focus, setFocus] = useState(false);
   const list = splitTraits(value);
   const has = (w) => list.some((x) => x.toLowerCase() === w.toLowerCase());
   const save = (next) => onChange(next.join(", ").slice(0, MAX));
@@ -22,7 +23,7 @@ export default function TraitsInput({ value, onChange }) {
   };
   const commit = () => draft.trim() && (add(draft), setDraft(""));
   const free = SUGGESTIONS.filter((w) => !has(w) && (!draft.trim() || w.startsWith(draft.trim().toLowerCase())));
-  const shown = more || draft.trim() ? free : free.slice(0, 10);
+  const shown = more || draft.trim() ? free : free.slice(0, 12);
   const full = list.join(", ").length >= MAX - 3;
   return (
     <div className="flex flex-col gap-1.5">
@@ -46,14 +47,15 @@ export default function TraitsInput({ value, onChange }) {
             if (e.key === "Enter") (e.preventDefault(), commit());
             else if (e.key === "Backspace" && !draft && list.length) save(list.slice(0, -1));
           }}
-          onBlur={commit}
+          onFocus={() => setFocus(true)}
+          onBlur={() => (commit(), setFocus(false), setMore(false))}
           placeholder={full ? "Limite de traços" : list.length ? "Mais um…" : "Digite um traço e aperte Enter"}
           aria-label="Novo traço"
           className="h-7 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
-      {!full && shown.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1">
+      {!full && focus && shown.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 animate-[aq-fade-in_0.15s_ease-out]" onMouseDown={(e) => e.preventDefault()}>
           {shown.map((w) => (
             <button key={w} type="button" onClick={() => (add(w), setDraft(""))} className="inline-flex min-h-7 items-center gap-0.5 rounded-full border border-dashed px-2 text-xs text-muted-foreground transition-transform active:scale-95 hover:border-solid hover:bg-accent hover:text-foreground">
               <Plus className="size-3" />

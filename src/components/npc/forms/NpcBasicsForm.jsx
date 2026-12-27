@@ -116,11 +116,8 @@ export default function NpcBasicsForm({ npc, setNpc }) {
       <div className="grid gap-4 md:grid-cols-[1fr_200px]">
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome">
-              <Input value={npc.name || ""} maxLength={100} onChange={(e) => set("name", e.target.value)} placeholder="Nome do NPC" />
-            </Field>
-            <Field label="Traços" hint="Palavras que descrevem o NPC. Enter ou vírgula separa; apagar com ⌫ tira o último.">
-              <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
+            <Field label="Nome" className="sm:col-span-2">
+              <Input value={npc.name || ""} maxLength={100} onChange={(e) => set("name", e.target.value)} placeholder="Nome do NPC" className="h-10 text-base font-medium" />
             </Field>
             <Field label="Espécie" hint="Trocar a espécie redefine as afinidades e imunidades grátis dela.">
               <SpeciesPicker
@@ -147,6 +144,9 @@ export default function NpcBasicsForm({ npc, setNpc }) {
             )}
             <Field label="Patente" className="sm:col-span-2">
               <RankPicker value={rank} onChange={(v) => set("rank", v)} />
+            </Field>
+            <Field label="Traços" className="sm:col-span-2" hint="Palavras que descrevem o NPC. Enter ou vírgula separa; as sugestões aparecem ao clicar no campo.">
+              <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
             </Field>
             {isCompanion && (
               <>
