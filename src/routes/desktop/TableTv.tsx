@@ -107,14 +107,14 @@ export function TvView({ name, characters, battle, table, note }: { name: string
               {(battle.party || []).filter((m: any) => chars.has(m.id)).map((m: any) => {
                 const c = chars.get(m.id);
                 const v = m.state?.v;
-                const conds = (m.state?.c || []) as string[];
+                const conds = [...((m.state?.c || []) as string[]).filter((k) => !/Up$/.test(k)), ...Object.entries((m.state?.b || {}) as Record<string, number>).map(([k, n]) => `${statusName(k).split(" ")[0]} ${n > 0 ? "+" : "−"}${Math.abs(n)}`)];
                 return (
                   <div key={m.id} className={cn("flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-2xl", t.pc === m.id && "border-emerald-400 ring-2 ring-emerald-400/50", m.acted && "opacity-60")}>
                     {c?.info?.imgurl ? <img src={c.info.imgurl} alt="" className="size-16 shrink-0 rounded-xl object-cover" /> : <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-white/10 text-2xl font-bold">{(c?.name || "?").slice(0, 1)}</span>}
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <b className="truncate">{c?.name}</b>
                       {v?.hp && <Hp cur={v.hp[0]} max={v.hp[1]} />}
-                      {conds.length > 0 && <span className="text-base text-rose-200">{conds.map(statusName).join(" · ")}</span>}
+                      {conds.length > 0 && <span className="text-base text-rose-200">{conds.map((k) => (/ [+−]\d$/.test(k) ? k : statusName(k))).join(" · ")}</span>}
                     </div>
                   </div>
                 );

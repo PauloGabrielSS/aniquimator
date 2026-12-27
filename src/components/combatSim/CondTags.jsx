@@ -11,7 +11,14 @@ export const npcBoosts = (npc) => Object.entries(npc?.combatStats?.dice || {}).f
  * Condições de um personagem na ordem do combate, conforme a configuração do painel:
  * "full" (ícone e nome), "icon" (só o ícone, nome ao passar o mouse) ou "none".
  */
-export default function CondTags({ list = [], boosts = [], mode = "full", className }) {
+const BOOST_SHORT = { dexUp: "DES", insUp: "AST", migUp: "VIG", wlpUp: "VON" };
+/** Aumentos e diminuições vindos do resumo da mesa ({ dexUp: 1 }) no formato dos `boosts`. */
+export const boostsOfState = (b) => Object.entries(b || {}).filter(([k, n]) => BOOST_SHORT[k] && n).map(([k, n]) => ({ k, n, short: BOOST_SHORT[k] }));
+
+export default function CondTags({ list: all = [], boosts: given = [], bonus, mode = "full", className }) {
+  // As chaves dexUp etc. não são condições: aparecem como "DES +1" junto dos aumentos.
+  const list = all.filter((c) => !BOOST_SHORT[c]);
+  const boosts = given.length ? given : boostsOfState(bonus);
   if (mode === "none" || (!list.length && !boosts.length)) return null;
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-amber-700 dark:text-amber-400", className)}>

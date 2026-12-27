@@ -95,7 +95,8 @@ export const NPC_ATTRS = [["dexterity", "DES", "DEX"], ["insight", "AST", "INS"]
 export const attrShort = (k) => NPC_ATTRS.find((a) => a[0] === k)?.[1] || "?";
 /** Condições guardadas no combate com o nome em inglês (dados antigos continuam valendo). */
 export const NPC_STATUS = [["Slow", "Lento"], ["Dazed", "Atordoado"], ["Weak", "Fraco"], ["Shaken", "Abalado"], ["Enraged", "Furioso"], ["Poisoned", "Envenenado"]];
-export const statusName = (s) => NPC_STATUS.find(([k]) => k.toLowerCase() === String(s).toLowerCase())?.[1] || s;
+const BOOST_NAMES = { dexup: "DES", insup: "AST", migup: "VIG", wlpup: "VON" };
+export const statusName = (s) => NPC_STATUS.find(([k]) => k.toLowerCase() === String(s).toLowerCase())?.[1] || (BOOST_NAMES[String(s).toLowerCase()] ? `${BOOST_NAMES[String(s).toLowerCase()]} +1` : s);
 
 const die = (n) => Math.floor(Math.random() * n) + 1;
 /** Rola dois atributos e soma o bônus. */

@@ -196,7 +196,7 @@ function Row({ w, data, chars, view, onOpen, vote }) {
           ) : null}
           {(conds.length > 0 || (!isPc && data.dice) || (isPc && data.state?.p)) && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <CondTags list={conds} boosts={!isPc ? npcBoosts({ combatStats: { dice: data.dice } }) : []} mode={view.statusMode} />
+              <CondTags list={conds} boosts={!isPc ? npcBoosts({ combatStats: { dice: data.dice } }) : []} bonus={isPc ? data.state?.b : undefined} mode={view.statusMode} />
               {isPc && data.state?.p && view.companion !== "separate" && (
                 <span className="inline-flex items-center gap-1 text-muted-foreground"><PawPrint className="size-3 text-emerald-600" /> {data.state.p.n}{data.state.p.hp && <span className="tabular-nums"> {data.state.p.hp[0]}/{data.state.p.hp[1]}</span>}</span>
               )}
@@ -310,7 +310,7 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
             {v.ip && <MiniBar icon={Boxes} value={v.ip[0]} max={v.ip[1]} color="var(--aq-ip, #059669)" label="PI" />}
           </div>
         )}
-        <CondTags list={n ? n.conds || [] : member?.state?.c || []} boosts={n ? npcBoosts({ combatStats: { dice: n.dice } }) : []} mode="full" />
+        <CondTags list={n ? n.conds || [] : member?.state?.c || []} boosts={n ? npcBoosts({ combatStats: { dice: n.dice } }) : []} bonus={n ? undefined : member?.state?.b} mode="full" />
         {/* Reação rápida: aparece em cima do cartão na tela de todos. */}
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Reagir a ${name}`}>
           {REACTIONS.map(([r, label]) => {

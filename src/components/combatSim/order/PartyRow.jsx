@@ -54,6 +54,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const down = !!pc && hp.max > 0 && hp.current <= 0;
   const crisis = !!pc && !down && hp.max > 0 && hp.current <= Math.floor(hp.max / 2);
   const conds = CONDITIONS.filter((k) => (live?.state ? live.state.c?.includes(k) : pc?.statuses?.[k]));
+  const bonus = (live?.state ? live.state.b : pc?.statuses) || {};
   const name = pc?.name || (loading ? "Carregando…" : "Ficha indisponível");
   // Condições, para a lista de efeitos ativos da barra de baixo.
   const condKey = conds.join(",");
@@ -147,7 +148,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
           <>
             <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
               {view.level && `Nv ${pc.lvl ?? 5}`}
-              {view.statusMode !== "none" && conds.length > 0 && <>{view.level ? " · " : ""}<CondTags list={conds} mode={view.statusMode} className="align-middle" /></>}
+              {view.statusMode !== "none" && (conds.length > 0 || Object.keys(bonus).length > 0) && <>{view.level ? " · " : ""}<CondTags list={conds} bonus={bonus} mode={view.statusMode} className="align-middle" /></>}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-1">
               <MiniBar className="min-w-[5.75rem]" icon={Heart} label="PV" value={hp.current} max={hp.max} color={"var(--aq-hp, #e11d48)"} alert={crisis || down ? "text-rose-700 dark:text-rose-400" : ""} />
