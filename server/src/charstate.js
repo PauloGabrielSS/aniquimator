@@ -3,6 +3,7 @@
 // habilidades, danças, terioformas e símbolos). Fica em memória para não acordar o banco.
 
 import crypto from "node:crypto";
+import { cleanBonds } from "./features.js";
 
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned", "dexUp", "insUp", "migUp", "wlpUp"];
 const str = (v, n) => String(v ?? "").slice(0, n);
@@ -62,7 +63,7 @@ export function summarize(data) {
 const rosterSig = (data) => {
   const i = data?.info || {};
   const classes = (Array.isArray(data?.classes) ? data.classes : []).map((c) => [c?.name, c?.lvl]);
-  const shown = [data?.name, data?.lvl, i.imgurl, i.identity, i.age, i.height, i.weight, classes];
+  const shown = [data?.name, data?.lvl, i.imgurl, i.identity, i.age, i.height, i.weight, classes, cleanBonds(i.bonds)];
   return crypto.createHash("md5").update(JSON.stringify(shown)).digest("hex");
 };
 

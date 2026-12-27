@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -224,6 +225,11 @@ export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
             </li>
           ))}
         </ul>
+      )}
+      {bonds.length > 0 && player.groups?.[0] && (
+        <Link to={`/groups/${player.groups[0]}?aba=lacos`} className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline">
+          Ver no céu da mesa
+        </Link>
       )}
       {open != null && bonds[open] && (
         <BondPanel bond={bonds[open]} open onOpenChange={(v) => !v && setOpen(null)} onChange={change?.(open)} onEdit={onEdit} />

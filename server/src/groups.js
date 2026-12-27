@@ -4,7 +4,7 @@
 
 import { createSeen } from "./seen.js";
 import { randomBytes, randomInt } from "node:crypto";
-import { fullFeatures, limitForPlayer } from "./features.js";
+import { cleanBonds, fullFeatures, limitForPlayer } from "./features.js";
 import { cleanMood, listOf, viewEffects, viewNpcs } from "./group-npcs.js";
 import { fullRules } from "./rules.js";
 
@@ -139,6 +139,7 @@ const SQL = {
            CASE WHEN d.data->'sheetPrefs'->>'hideMusic' = 'true' THEN NULL ELSE d.data->'spotify' END AS spotify,
            CASE WHEN d.data->'sheetPrefs'->>'hideMusic' = 'true' THEN NULL ELSE d.data->'youtube' END AS youtube,
            d.data->'portraitFrame' AS frame,
+           d.data->'info'->'bonds' AS bonds,
            CASE WHEN d.data->'info'->>'banner' LIKE 'data:%' THEN NULL ELSE d.data->'info'->>'banner' END AS banner,
            CASE WHEN d.data->'info'->>'banner' LIKE 'data:%' THEN left(md5(d.data->'info'->>'banner'), 16) END AS banner_hash,
            d.data->>'themeStyle' AS theme_style, d.data->>'palette' AS palette,
@@ -385,6 +386,8 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
               // Playlists do personagem: aparecem para a mesa ao tocar no personagem.
               music: musicOf(c.spotify, c.youtube),
               portraitFrame: cleanFrame(c.frame),
+              // Laços: o site esconde dos jogadores até o mestre liberar (limitForPlayer).
+              bonds: cleanBonds(c.bonds),
               // Tema e paleta da ficha: fundo discreto do card na mesa (o site confere o nome).
               themeStyle: /^[a-z]{2,20}$/.test(c.theme_style || "") ? c.theme_style : undefined,
               palette: /^(#[0-9a-f]{6}|[a-z]{2,20})$/i.test(c.palette || "") ? c.palette : undefined,

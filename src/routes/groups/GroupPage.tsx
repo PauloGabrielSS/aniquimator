@@ -3,6 +3,7 @@ import { appCopy } from "@/components/shell/appDialog";
 import PartyChest from "./PartyChest";
 import Wiki from "./Wiki";
 import WorldMaps from "./WorldMaps";
+import BondsSky from "./BondsSky";
 import { openTableTv } from "@/lib/tableTv";
 import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -582,6 +583,7 @@ function GroupScreen() {
     if (k === "bau") return (group as any).features?.partyChest === true; // o mestre liga em Ajustes
     if (k === "wiki") return group.isOwner || (table as any).wiki?.length > 0;
     if (k === "mapas") return group.isOwner || (table as any).maps?.length > 0;
+    if (k === "lacos") return allChars.some((c: any) => (Array.isArray(c.bonds) ? c.bonds : c.info?.bonds)?.length > 0); // o dono e o mestre veem os seus; a mesa, quando o mestre libera
     if (k === "classes") return group.isOwner || (group as any).classesRev > 0;
     return k !== "diario" || journal;
   });
@@ -745,6 +747,8 @@ function GroupScreen() {
         <TabsContent value="wiki" className="pt-4">{tab === "wiki" && <Wiki group={group} onOpenMap={(id: string) => navigate(`${groupTab(group.id, "mapas")}&mapa=${id}`)} />}</TabsContent>
 
         <TabsContent value="mapas" className="pt-4">{tab === "mapas" && <WorldMaps group={group} onOpenPage={(id: string) => navigate(`${groupTab(group.id, "wiki")}&pagina=${id}`)} />}</TabsContent>
+
+        <TabsContent value="lacos" className="pt-4">{tab === "lacos" && <BondsSky group={group} characters={allChars} npcs={npcs} me={user?.uid} />}</TabsContent>
 
         <TabsContent value="npcs" className="pt-4"><GroupNpcs group={group} me={user?.uid} onRemoveEffect={removeEffect} /></TabsContent>
 

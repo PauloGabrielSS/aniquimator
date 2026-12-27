@@ -22,6 +22,7 @@ export const FEATURE_DEFAULTS = {
   polls: false, // enquetes na mesa (o mestre liga)
   safetyTools: false, // carta X e linhas e véus (o mestre liga)
   tableRolls: false, // registro de rolagens na mesa (o mestre liga)
+  bondsShared: false, // céu de Laços: o mestre libera para os jogadores verem os Laços dos outros
 };
 
 /** Todas as funções com o valor em vigor (as ausentes usam o padrão). */
@@ -51,10 +52,22 @@ export function limitForPlayer(g, uid) {
       const { imgurl, ...profile } = c.info || {};
       return {
         ...c,
+        // Laços: privados por padrão; só o dono e o mestre veem, até o mestre liberar.
+        bonds: f.bondsShared ? c.bonds : undefined,
         lvl: f.showLevels ? c.lvl : undefined,
         classes: f.showClasses ? c.classes : [],
         info: { imgurl, ...(f.showProfile ? profile : {}) },
       };
     }),
   };
+}
+
+const BOND_KEYS = ["admiration", "loyality", "affection", "inferiority", "mistrust", "hatred"]; // "loyality": nome herdado da ficha
+/** Laços da ficha como a mesa pode ver: até 6, só o nome e os sentimentos marcados. */
+export function cleanBonds(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((b) => b && typeof b === "object" && String(b.name || "").trim())
+    .slice(0, 6)
+    .map((b) => ({ name: String(b.name).trim().slice(0, 60), ...Object.fromEntries(BOND_KEYS.filter((k) => b[k] === true).map((k) => [k, true])) }));
 }

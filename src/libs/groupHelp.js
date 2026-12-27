@@ -99,6 +99,7 @@ export const FEATURE_HELP = {
   polls: { on: "qualquer um põe uma enquete na mesa; quem criou ou você encerra.", off: "o botão Enquete some para todos, você inclusive." },
   safetyTools: { on: "todos veem os botões Carta X e Linhas e véus na Mesa.", off: "as ferramentas somem para todos, você inclusive. A lista de linhas e véus fica guardada.", tips: ["Em Linhas e véus você escolhe se quer saber quem tocou a carta X. Combine isso com a mesa."] },
   tableRolls: { on: "as rolagens das fichas aparecem na Mesa para todos (personagem oculto só para o dono e você).", off: "nenhuma rolagem é guardada na Mesa." },
+  bondsShared: { on: "a aba Laços, em Mundo, mostra para todos os fios de todos os personagens: quem sente o quê por quem.", off: "cada jogador vê só os Laços da própria ficha; você vê os de todos.", tips: ["Um Laço sombrio (Desconfiança, Ódio, Inferioridade) também aparece. Combine com a mesa antes de ligar."] },
   partyChest: { on: "a aba Mundo ganha o Baú: cada um guarda e pega itens e zênites com o próprio personagem, e fica anotado quem fez o quê.", off: "o baú some para todos, você inclusive. O que estava lá continua guardado para quando ligar de novo.", tips: ["Você pode guardar saque direto no baú e tirar itens sem dar a ninguém."] },
 };
 

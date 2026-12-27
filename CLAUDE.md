@@ -27,6 +27,7 @@ Fluxo de cada mudança: conferir o build (`npx vite build --outDir /tmp/build`),
 - **Sem conferência no navegador** (capturas, Playwright) depois das mudanças: quem confere é o dono do projeto. Só quando ele pedir.
 - **Testes na medida:** ajuste visual, só o build. Mudança na API, nos dados, nas contas da ficha, em segurança ou em várias telas, também `npm test` na raiz e em `server/`.
 - **Pedidos pequenos seguidos** vão num commit e deploy só.
+- **Use sempre o Graphify** para buscar informação do código (onde algo é definido, quem chama, o que muda se eu mexer, testes ligados): `graphify_find`, `query_graph`, `graphify_callers`, `graphify_impact`, `graphify_tests_for`, `graphify_file_neighbors`. Só use `grep` ou leitura direta quando o Graphify não achar.
 - **Leitura enxuta:** ache o trecho com o Graphify (o índice pode estar atrasado: leia o arquivo atual antes de editar) e leia só ele.
 - **Respostas curtas**, em português do Brasil. Relatório longo só se pedido.
 - **Segredos nunca entram em commit:** ficam nas variáveis do Render ou em `.env` (no `.gitignore`).
