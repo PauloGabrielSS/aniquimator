@@ -695,6 +695,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     ["Tema", info.theme ? t(info.theme) : ""],
     ["Origem", info.origin],
   ];
+  // Visual em abas: PV, PM e PI viram uma faixa no topo do card (tela larga), e o resto ganha a largura toda.
+  const band = foldState && !lean;
   const [stateOpen, setStateOpen] = useState(() => {
     try {
       return localStorage.getItem("aniq.fold.state") !== "closed";
@@ -738,9 +740,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       )}
       {/* No Combate de quem edita (`lean`), a coluna da direita encolhe até sumir e o meio se estende;
           a mudança das colunas é animada (transition de grid-template-columns). */}
-      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-[grid-template-columns,padding] duration-300 ease-[var(--aq-spring)] motion-reduce:transition-none sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5", lean ? "lg:grid-cols-[200px_minmax(0,1fr)_0px] lg:pr-1" : "lg:grid-cols-[200px_minmax(0,1fr)_288px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
+      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-[grid-template-columns,padding] duration-300 ease-[var(--aq-spring)] motion-reduce:transition-none sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5", lean ? "lg:grid-cols-[200px_minmax(0,1fr)_0px] lg:pr-1" : band ? "lg:grid-cols-[200px_minmax(0,1fr)]" : "lg:grid-cols-[200px_minmax(0,1fr)_288px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
-        <div className="flex min-w-0 flex-col gap-2 self-start">
+        <div className={"flex min-w-0 flex-col gap-2 self-start"}>
         <div className="relative">
         {frameEmblem(player.portraitFrame)}
         <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
@@ -849,10 +851,10 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           </dl>
           )}
 
-          <div className="hidden gap-2 sm:grid sm:grid-cols-4">
+          <div className={"hidden gap-2 sm:grid sm:grid-cols-4"}>
             <AttrTiles d={d} selection={selection} onToggle={toggleAttr} onStep={edit ? stepAttr : undefined} />
           </div>
-          <div className="hidden grid-cols-3 gap-2 sm:grid">
+          <div className={"hidden grid-cols-3 gap-2 sm:grid"}>
             <DefenseTiles d={d} sizes={sizes} player={player} />
           </div>
 
@@ -867,8 +869,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <DefenseTiles d={d} sizes={sizes} player={player} />
         </div>
 
-        {/* ---------- Barras (lado direito) ---------- */}
-        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : "lg:border-l lg:ml-2 lg:pl-7")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
+        {/* ---------- Barras (lado direito; no visual em abas, faixa no topo) ---------- */}
+        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : band ? "lg:order-first lg:col-span-2 lg:grid lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:gap-x-6 lg:gap-y-3 lg:border-b lg:pb-4" : "lg:border-l lg:ml-2 lg:pl-7")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
           {hideStats ? (
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
               <EyeOff className="size-5" />
@@ -937,7 +939,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
           </>
           )}
-          {!lean && <StatusStrip
+          {/* Na faixa, o Status fica na 4ª coluna, à direita do PI. */}
+          {!lean && <div className={cn(band && "lg:col-start-4 lg:row-start-1 lg:min-w-[8rem] lg:border-l lg:pl-5")}><StatusStrip
             active={active}
             statuses={statuses}
             effects={effects}
@@ -947,10 +950,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             player={player}
             setPlayer={isEditMode ? setPlayer : undefined}
             uid={uid}
-          />}
+          /></div>}
         </div>
       </div>
 
+      
       {/* No Combate pelo celular os Controles entram aqui, antes de Condições e Afinidades. */}
       {afterHero}
 

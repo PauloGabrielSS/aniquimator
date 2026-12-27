@@ -289,6 +289,7 @@ Escolhido em Configurações → Ficha → Visual da ficha ([`sheetVisual.js`](.
 Em qualquer visual, clicar numa classe abre [`ClassDetailDialog`](../src/components/player/playerSheet/ClassDetailDialog.jsx) com o cartão daquela classe (`EditPlayerClasses only={i}`). `SectionCard` aceita `foldKey` para recolher o cartão; a linha do tempo usa `aniq.fold.timeline`.
 
 - Efeitos ativos na coluna da Principal (`ReceivedEffects compact` → `CompactEffects`): card no estilo das Ações rápidas, retrátil (`aniq.effectsOpen`). Retraído, os ícones ficam ao lado do título e o que não cabe vira "+N". Tocar num ícone abre um popover com nome, origem, duração, texto e o botão de remover.
+- Card principal (`CharacterOverview` com `foldState`, tela larga): PV, PM, PI e contadores viram uma faixa no topo, com o Status na 4ª coluna; retrato, identidade, atributos e defesas ficam embaixo, na largura toda. O visual clássico e o celular não mudam.
 - Condições numa grade regular (2/3/6 colunas): o nome inteiro em cima e os atributos que cada uma reduz embaixo, em letra menor.
 - Identidade ocupa a linha inteira; Tema e Origem dividem a de baixo, em texto menor. A emoção fica na mesma linha da música tema.
 
