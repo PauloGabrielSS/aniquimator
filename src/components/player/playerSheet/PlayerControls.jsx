@@ -3,7 +3,7 @@ import { shake } from "@/lib/buttonFx";
 import SpinButtons from "@/components/shell/SpinButtons";
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { BedDouble, Coins, Droplet, Feather, Heart, Info, Minus, Plus, Swords, Boxes } from "lucide-react";
+import { BedDouble, Boxes, ChevronDown, Coins, Droplet, Feather, Heart, Info, Minus, Plus, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,25 @@ function Step({ value, onClick, label }) {
 
 /** Painel de controles da ficha de batalha. */
 /** `bare`: sem a borda do card, para entrar dentro do topo da ficha (Combate no celular). */
-export default function PlayerControls({ player, setPlayer, bare = false }) {
+export default function PlayerControls({ player, setPlayer, bare = false, foldKey }) {
+  // Com `foldKey` (visual em abas), o título recolhe o cartão; o Descansar fica sempre à mão.
+  const [open, setOpen] = useState(() => {
+    if (!foldKey) return true;
+    try {
+      return localStorage.getItem(foldKey) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggleOpen = () =>
+    setOpen((v) => {
+      try {
+        localStorage.setItem(foldKey, v ? "closed" : "open");
+      } catch {
+        /* só nesta página */
+      }
+      return !v;
+    });
   const [zenit, setZenit] = useState("");
 
   const setStat = (stat, value) =>
@@ -95,8 +113,8 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
 
   return (
     <section data-slot="player-controls" className={bare ? "tw border-t bg-card text-card-foreground" : "tw overflow-hidden rounded-2xl border bg-card text-card-foreground"}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2.5">
+      <header className={cn("flex flex-wrap items-center justify-between gap-3 bg-primary/15 px-4 py-3 sm:px-5", open && "border-b border-primary/20")}>
+        <div role={foldKey ? "button" : undefined} tabIndex={foldKey ? 0 : undefined} aria-expanded={foldKey ? open : undefined} onClick={foldKey ? toggleOpen : undefined} onKeyDown={foldKey ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleOpen()) : undefined} className={cn("flex items-center gap-2.5", foldKey && "flex-1 cursor-pointer select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
           <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Swords className="size-4" />
           </span>
@@ -104,6 +122,7 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
             <h2 className="text-base font-semibold leading-tight">Controles</h2>
             <p className="text-xs text-foreground/70">Ajustes rápidos durante a sessão. Digite no campo ou use os botões.</p>
           </div>
+          {foldKey && <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />}
         </div>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -115,7 +134,7 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
         </Tooltip>
       </header>
 
-      <div className="divide-y">
+      {open && <div className="divide-y">
         {STATS.map((s) => {
           const st = player.stats[s.key];
           return (
@@ -239,7 +258,7 @@ export default function PlayerControls({ player, setPlayer, bare = false }) {
             </form>
           </div>
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -573,12 +573,16 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
               <Gift className="size-3.5" /> Dar a aliado
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={onEdit}>
-            <Pencil className="size-3.5" /> Editar
-          </Button>
-          <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={onDelete} aria-label="Remover">
-            <Trash2 className="size-3.5" />
-          </Button>
+          {onEdit && (
+            <Button size="sm" variant="ghost" onClick={onEdit}>
+              <Pencil className="size-3.5" /> Editar
+            </Button>
+          )}
+          {onDelete && (
+            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={onDelete} aria-label="Remover">
+              <Trash2 className="size-3.5" />
+            </Button>
+          )}
         </div>
       )}
     </article>
@@ -652,12 +656,16 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
                 <Gift />
               </Button>
             )}
-            <Button size="icon-sm" variant="ghost" onClick={onEdit} aria-label="Editar" title="Editar">
-              <Pencil />
-            </Button>
-            <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={onDelete} aria-label="Remover" title="Remover">
-              <Trash2 />
-            </Button>
+            {onEdit && (
+              <Button size="icon-sm" variant="ghost" onClick={onEdit} aria-label="Editar" title="Editar">
+                <Pencil />
+              </Button>
+            )}
+            {onDelete && (
+              <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-red-500" onClick={onDelete} aria-label="Remover" title="Remover">
+                <Trash2 />
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -787,7 +795,12 @@ function DescToggle() {
   );
 }
 
-export default function EquipmentInventory({ player, setPlayer, isEditMode, onAdd, onEdit, onDelete, onUpload }) {
+/**
+ * Inventário. `bag` (visual em abas): só os itens guardados, com o título "Mochila" e sem o
+ * resumo de mãos e defesas (que fica no cartão Equipado). `locked` (cadeado fechado):
+ * dá para equipar, mudar quantidades e dar a aliados, mas não criar, editar nem remover.
+ */
+export default function EquipmentInventory({ player, setPlayer, isEditMode, onAdd, onEdit, onDelete, onUpload, bag = false, locked = false }) {
   const { t } = useTranslate();
   const [filter, setFilter] = useState("all");
   const [onlyEquipped, setOnlyEquipped] = useState(false);
@@ -856,6 +869,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
     (e) =>
       (!kinds || kinds.includes(e.kind)) &&
       (!onlyEquipped || e.item.isEquipped) &&
+      (!bag || !e.item.isEquipped) &&
       (!qq || String(e.item.name || "").toLowerCase().includes(qq) || plain(e.item.quality).toLowerCase().includes(qq))
   );
   /**
@@ -880,7 +894,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             <Swords className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold leading-tight">Equipamento</h2>
+            <h2 className="text-base font-semibold leading-tight">{bag ? "Mochila" : "Equipamento"}</h2>
             <p className="text-xs text-muted-foreground">{items.length} ite{items.length === 1 ? "m" : "ns"} · {equipped.length} equipado{equipped.length === 1 ? "" : "s"}</p>
           </div>
           <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-300">
@@ -898,7 +912,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             )}
           </span>
         </header>
-        <div className="grid gap-3 p-4 sm:grid-cols-[1.4fr_1fr] sm:px-5">
+        {!bag && <div className="grid gap-3 p-4 sm:grid-cols-[1.4fr_1fr] sm:px-5">
           {/* Mãos e espaços */}
           <div className="grid grid-cols-2 gap-2">
             {[0, 1].map((i) => {
@@ -934,9 +948,9 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               </div>
             ))}
           </div>
-        </div>
-        {isEditMode && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t px-4 py-3 sm:px-5">
+        </div>}
+        {isEditMode && !locked && (
+          <div className={cn("flex flex-wrap items-center gap-1.5 px-4 py-3 sm:px-5", !bag && "border-t")}>
             <span className="mr-1 text-xs font-semibold uppercase text-muted-foreground">Adicionar</span>
             {Object.entries(KINDS).map(([kind, k]) => (
               <Button key={kind} size="sm" variant="outline" onClick={() => add(kind)}>
@@ -947,7 +961,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               <Sparkles className="size-3.5" /> Itens raros
             </Button>
             <Button size="sm" variant="ghost" className="ml-auto" onClick={onUpload}>
-              <Upload className="size-3.5" /> Importar JSON
+              <Upload className="size-3.5" /> Importar
             </Button>
           </div>
         )}
@@ -972,9 +986,11 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               );
             })}
           </div>
-          <label className="flex items-center gap-1.5 text-xs">
-            <Switch checked={onlyEquipped} onCheckedChange={setOnlyEquipped} /> Só equipados
-          </label>
+          {!bag && (
+            <label className="flex items-center gap-1.5 text-xs">
+              <Switch checked={onlyEquipped} onCheckedChange={setOnlyEquipped} /> Só equipados
+            </label>
+          )}
           <DescToggle />
           <div className="ml-auto flex rounded-lg border p-0.5" role="group" aria-label="Exibição">
             {[
@@ -1033,8 +1049,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
                 t={t}
                 isEditMode={isEditMode}
                 onToggle={() => toggle(e)}
-                onEdit={() => edit(e.kind, e.index)}
-                onDelete={() => remove(e.kind, e.index)}
+                onEdit={locked ? undefined : () => edit(e.kind, e.index)}
+                onDelete={locked ? undefined : () => remove(e.kind, e.index)}
                 onQty={(n) => setQty(e.index, n)}
                 onGive={isEditMode && itemAllies.length ? () => setGiving(e) : undefined}
               />

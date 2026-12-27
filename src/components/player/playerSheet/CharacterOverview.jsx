@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { motion, AnimatePresence } from "motion/react";
 import {
   ArrowUp,
+  ChevronDown,
   ArrowDown,
   Minus,
   Plus,
@@ -649,7 +650,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
       />
     </>
   );
-  return { selection, toggleAttr, sizes, ui };
+  return { selection, toggleAttr, sizes, ui, doRoll, setSelection };
 }
 
 /**
@@ -660,7 +661,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * `lean`: o cartão Controles está logo abaixo (modo Combate de quem edita), então o
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
-export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange }) {
+export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange, foldState = false }) {
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -694,6 +695,22 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
     ["Tema", info.theme ? t(info.theme) : ""],
     ["Origem", info.origin],
   ];
+  const [stateOpen, setStateOpen] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.fold.state") !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggleState = () =>
+    setStateOpen((v) => {
+      try {
+        localStorage.setItem("aniq.fold.state", v ? "closed" : "open");
+      } catch {
+        /* só nesta página */
+      }
+      return !v;
+    });
   // Visual em abas com o cadeado aberto: dados do personagem mudam no próprio lugar.
   const edit = editing && isEditMode && setPlayer;
   const setInfo = (k, v) => setPlayer((p) => ({ ...p, info: { ...(p.info || {}), [k]: v } }));
@@ -932,6 +949,18 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       {/* No Combate pelo celular os Controles entram aqui, antes de Condições e Afinidades. */}
       {afterHero}
 
+      {/* Visual em abas: condições e afinidades num bloco "Estado" que recolhe. */}
+      {foldState && (
+        <button type="button" onClick={toggleState} aria-expanded={stateOpen} className="flex w-full items-center gap-2 border-t px-4 py-2.5 text-left hover:bg-muted/40 sm:px-5">
+          <span className="text-sm font-semibold">Estado</span>
+          <span className={cn("flex-1 truncate text-xs", active.length ? "font-medium text-rose-700 dark:text-rose-400" : "text-muted-foreground")}>
+            {active.length ? `${active.length} condiç${active.length > 1 ? "ões" : "ão"}: ${active.map((c) => c.name).join(", ")}` : "Condições e afinidades"}
+          </span>
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", stateOpen && "rotate-180")} />
+        </button>
+      )}
+      {(!foldState || stateOpen) && (
+      <>
       {/* ---------- Condições ---------- */}
       <div className="border-t px-4 py-3 sm:px-5">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -1070,6 +1099,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
         </div>
       </div>
+      </>
+      )}
 
       <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
         <DialogContent className="tw sm:max-w-lg">

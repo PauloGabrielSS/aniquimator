@@ -289,7 +289,7 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
 }
 
 /** Painel de equipamento da ficha de batalha. */
-export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
+export default function EquipmentPanel({ player, setPlayer, isEditMode, title, hint }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const { doRoll, swapForm, evolve, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
@@ -311,8 +311,8 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode }) {
             <Swords className="size-4" />
           </span>
           <div>
-            <h2 className="text-base font-semibold leading-tight">Equipamento</h2>
-            <p className="text-xs text-muted-foreground">Itens equipados. Role ataques direto daqui; troque itens na aba Equipamento.</p>
+            <h2 className="text-base font-semibold leading-tight">{title || "Equipamento"}</h2>
+            <p className="text-xs text-muted-foreground">{hint || "Itens equipados. Role ataques direto daqui; troque itens na aba Equipamento."}</p>
           </div>
         </div>
         {isEditMode && <QuickEquip player={player} setPlayer={setPlayer} t={t} />}

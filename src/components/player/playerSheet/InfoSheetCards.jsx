@@ -256,9 +256,12 @@ export function InfoQuirkCard({ player, isEditMode, onEdit }) {
 const NOTE_DOTS = { amber: "bg-amber-500", rose: "bg-rose-500", sky: "bg-sky-500", emerald: "bg-emerald-500", violet: "bg-violet-500" };
 
 /** Notas com os relógios (só aparece se houver alguma); as fixadas vêm primeiro. */
-export function InfoNotesCard({ player, setPlayer, isEditMode, onEdit }) {
+export function InfoNotesCard({ player, setPlayer, isEditMode, onEdit, pinnedOnly = false }) {
   // O índice original é o que vale para gravar os relógios, mesmo com a ordem trocada.
-  const notes = (player.notes || []).map((n, i) => ({ n, i })).sort((a, b) => (b.n.pinned ? 1 : 0) - (a.n.pinned ? 1 : 0) || a.i - b.i);
+  const notes = (player.notes || [])
+    .map((n, i) => ({ n, i }))
+    .filter(({ n }) => !pinnedOnly || n.pinned)
+    .sort((a, b) => (b.n.pinned ? 1 : 0) - (a.n.pinned ? 1 : 0) || a.i - b.i);
   if (!notes.length) return null;
   const setClock = (i, ci, state) =>
     setPlayer((p) => ({
@@ -266,7 +269,7 @@ export function InfoNotesCard({ player, setPlayer, isEditMode, onEdit }) {
       notes: p.notes.map((n, j) => (j === i ? { ...n, clocks: n.clocks.map((c, k) => (k === ci ? { ...c, state } : c)) } : n)),
     }));
   return (
-    <SectionCard icon={NotebookPen} title="Notas" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
+    <SectionCard icon={pinnedOnly ? Pin : NotebookPen} title={pinnedOnly ? "Notas fixadas" : "Notas"} action={<EditLink onEdit={onEdit} isEditMode={isEditMode} label={pinnedOnly ? "Ver todas" : "Editar"} />}>
       <ul className="grid gap-2">
         {notes.map(({ n, i }) => (
           <li key={i} className="min-w-0 rounded-xl border bg-background/40 px-3 py-2.5">

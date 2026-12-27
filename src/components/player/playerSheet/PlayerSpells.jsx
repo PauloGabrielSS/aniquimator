@@ -451,6 +451,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
+  const [clsFilter, setClsFilter] = useState(""); // nome da classe; vazio = todas
   const [casting, setCasting] = useState(null);
   const [useMp, setUseMp] = useState(true);
   const [useIp, setUseIp] = useState(true);
@@ -517,7 +518,21 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                 </button>
               ))}
             </div>
-            {total > 4 && (
+            {groups.length > 1 && (
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por classe">
+                {groups.map(({ cls }) => {
+                  const on = clsFilter === cls.name;
+                  return (
+                    <button key={cls.name} type="button" aria-pressed={on} onClick={() => setClsFilter(on ? "" : cls.name)}
+                      className={cn("flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors", on ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted")}>
+                      <ClassBadge name={cls.name} look={cls.look} size="xs" />
+                      {t(cls.name)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {total > 3 && (
               <label className="relative ml-auto">
                 <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -531,6 +546,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
           </div>
 
           {groups.map(({ cls, spells }) => {
+            if (clsFilter && cls.name !== clsFilter) return null;
             const list = spells.filter(match);
             if (!list.length) return null;
             return (

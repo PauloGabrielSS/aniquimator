@@ -4,7 +4,9 @@ import ResourceCard from "./ResourceCard";
 import AnimatedStatBar from "./AnimatedStatBar";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Boxes, Droplet, Eye, EyeOff, Heart } from "lucide-react";
+import { Boxes, Coins, Droplet, Eye, EyeOff, Feather, Heart } from "lucide-react";
+import FabulaCard from "./FabulaCard";
+import { ZenitCard } from "./ResourceInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CONDITIONS, activeBoosts } from "../../../libs/playerDerived";
@@ -19,7 +21,7 @@ const KEY = "aniq.miniStatus";
  * Resumo discreto do estado do personagem nas abas fora da ficha principal:
  * retrato, PV/PM/PI e ícones de status. Pode ser escondido (fica salvo).
  */
-export default function CharacterMiniStatus({ player, setPlayer, effects = [], uid }) {
+export default function CharacterMiniStatus({ player, setPlayer, effects = [], uid, points = false }) {
   const { t } = useTranslate();
   const [openKey, setOpenKey] = useState(null);
   const [shown, setShown] = useState(() => {
@@ -91,11 +93,22 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
         <ThoughtBubble mood={player.mood} size="xs" className="-right-4 -top-2.5" />
         </span>
         <span className="hidden max-w-32 truncate text-xs font-semibold md:block">{player.name}</span>
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className={cn("flex min-w-0 flex-1 items-center gap-3", points && "max-sm:min-w-[13rem]")}>
           <ResourceCard kind="hp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="hp" label="PV" icon={Heart} value={hp.current} max={hp.max} color="var(--aq-hp, #e11d48)" trail="color-mix(in oklab, var(--aq-hp, #e11d48) 35%, transparent)" /></ResourceCard>
           <ResourceCard kind="mp" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="mp" label="PM" icon={Droplet} value={mp.current} max={mp.max} color="var(--aq-mp, #0284c7)" trail="color-mix(in oklab, var(--aq-mp, #0284c7) 35%, transparent)" /></ResourceCard>
           <ResourceCard kind="ip" side="bottom" player={player} setPlayer={setPlayer} can={!!setPlayer} className="flex min-h-7 min-w-0 flex-1 items-center"><AnimatedStatBar compact kind="ip" label="PI" icon={Boxes} value={ip.current} max={ip.max} color="var(--aq-ip, #059669)" trail="color-mix(in oklab, var(--aq-ip, #059669) 35%, transparent)" /></ResourceCard>
         </div>
+        {/* Visual em abas: Fabula e zênites também ficam à vista, porque se gastam durante a sessão. */}
+        {points && (
+          <div className="order-last flex shrink-0 items-center gap-1 sm:order-none">
+            <FabulaCard player={player} setPlayer={setPlayer} can={!!setPlayer} className="inline-flex h-7 items-center gap-1 rounded-full border bg-background/60 px-2 text-xs font-semibold tabular-nums hover:border-sky-500/60 hover:no-underline">
+              <Feather className="size-3.5 text-sky-500" aria-hidden /> {player.info?.fabulapoints ?? 0}<span className="sr-only"> Pontos de Fabula</span>
+            </FabulaCard>
+            <ZenitCard player={player} setPlayer={setPlayer} can={!!setPlayer} className="inline-flex h-7 items-center gap-1 rounded-full border bg-background/60 px-2 text-xs font-semibold tabular-nums hover:border-amber-500/60 hover:no-underline">
+              <Coins className="size-3.5 text-amber-500" aria-hidden /> {(player.info?.zenit ?? 0).toLocaleString("pt-BR")}<span className="sr-only"> zênites</span>
+            </ZenitCard>
+          </div>
+        )}
         {icons.length > 0 && (
           <div className="order-last flex w-full flex-wrap items-center gap-1.5 sm:order-none sm:w-auto sm:shrink-0 sm:flex-nowrap sm:gap-1">
             {icons.slice(0, 8).map((it) => {

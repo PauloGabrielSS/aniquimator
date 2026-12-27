@@ -154,8 +154,8 @@ export function ClassBadge({ name: key, look, size = "md", mastered = false, cla
   // Classes da mesa usam o ícone de outra classe e cor própria.
   const name = look?.icon || key;
   const color = look?.color || classColor(name);
-  const dims = { sm: "size-7 rounded-lg", md: "size-9 rounded-xl", lg: "size-14 rounded-2xl" }[size];
-  const icon = { sm: "size-[18px]", md: "size-6", lg: "size-9" }[size];
+  const dims = { xs: "size-4 rounded", sm: "size-7 rounded-lg", md: "size-9 rounded-xl", lg: "size-14 rounded-2xl" }[size];
+  const icon = { xs: "size-3", sm: "size-[18px]", md: "size-6", lg: "size-9" }[size];
   return (
     <span
       className={cn(

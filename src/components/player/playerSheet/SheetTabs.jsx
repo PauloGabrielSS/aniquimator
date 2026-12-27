@@ -169,15 +169,15 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
  * No celular os quatro lugares vão para uma barra embaixo.
  */
 export const PLACES = [
-  { key: "main", label: "Principal", short: "Início", icon: LayoutDashboard },
-  { key: "skills", label: "Habilidades", short: "Habilid.", icon: Swords },
-  { key: "spells", label: "Feitiços", short: "Feitiços", icon: Sparkles },
-  { key: "gear", label: "Equipamentos", short: "Equip.", icon: Backpack },
-  { key: "info", label: "Informações", short: "Infos", icon: IdCard },
-  { key: "notes", label: "Notas", short: "Notas", icon: NotebookPen },
+  { key: "main", slug: "principal", label: "Principal", short: "Principal", icon: LayoutDashboard },
+  { key: "skills", slug: "habilidades", label: "Habilidades", short: "Habilid.", icon: Swords },
+  { key: "spells", slug: "feiticos", label: "Feitiços", short: "Feitiços", icon: Sparkles },
+  { key: "gear", slug: "equipamentos", label: "Equipamentos", short: "Equip.", icon: Backpack },
+  { key: "info", slug: "informacoes", label: "Informações", short: "Infos", icon: IdCard },
+  { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: NotebookPen },
 ];
 
-export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge }) {
+export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES }) {
   // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
   const headRef = useRef(null);
   useEffect(() => {
@@ -222,7 +222,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
           {menu && <div className="flex shrink-0">{menu}</div>}
         </div>
         <nav role="tablist" aria-label="Abas da ficha" className="hidden items-stretch border-t mt-2 px-1 md:flex">
-          {PLACES.map((o) => tab(o, false))}
+          {places.map((o) => tab(o, false))}
         </nav>
         {!locked && (
           <div className="mt-2 flex items-center gap-2 rounded-b-2xl border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200 md:mt-0">
@@ -233,10 +233,40 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
       </div>
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
       <nav role="tablist" aria-label="Abas da ficha" className="fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
-        {PLACES.map((o) => tab(o, true))}
+        {places.map((o) => tab(o, true))}
       </nav>
     </div>
   );
+}
+
+/**
+ * Deslizar para o lado troca de aba no celular. Ignora gestos que começam em campos,
+ * controles deslizantes e listas que rolam para o lado.
+ */
+export function useSwipeTabs(places, place, onPlace) {
+  const start = useRef(null);
+  const onTouchStart = (e) => {
+    if (window.innerWidth >= 768 || e.touches.length !== 1) return (start.current = null);
+    const el = e.target;
+    if (el.closest?.("input, textarea, select, [role=slider], [data-no-swipe], [contenteditable=true]")) return (start.current = null);
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return (start.current = null);
+    }
+    start.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  };
+  const onTouchEnd = (e) => {
+    const s0 = start.current;
+    start.current = null;
+    if (!s0) return;
+    const dx = e.changedTouches[0].clientX - s0.x;
+    const dy = e.changedTouches[0].clientY - s0.y;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - s0.t) > 0.5;
+    if (Math.abs(dx) < (fast ? 40 : 80) || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    const i = places.findIndex((o) => o.key === place);
+    const next = places[i + (dx < 0 ? 1 : -1)];
+    if (next) onPlace(next.key);
+  };
+  return { onTouchStart, onTouchEnd };
 }
 
 /** Conteúdo da aba com transição: desliza na direção da aba escolhida. */

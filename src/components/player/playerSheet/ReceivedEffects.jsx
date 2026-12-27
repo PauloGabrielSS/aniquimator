@@ -45,7 +45,7 @@ function useFolded() {
  * Efeitos que outros personagens do grupo aplicaram nesta ficha (feitiços,
  * danças, símbolos…). Quem aplicou, o dono da ficha e o mestre podem remover.
  */
-export default function ReceivedEffects({ effects = [], uid, player, setPlayer, isEditMode }) {
+export default function ReceivedEffects({ effects = [], uid, player, setPlayer, isEditMode, compact = false }) {
   const { t } = useTranslate();
   const [confirm, setConfirm] = useState(null); // efeito a remover
   const [folded, fold] = useFolded();
@@ -77,9 +77,15 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
         icon={Sparkles}
         title="Efeitos ativos"
         action={
-          <Button variant="ghost" size="sm" aria-pressed={folded} onClick={() => (fold(!folded), setFlipped(new Set()))}>
-            {folded ? <ChevronsUpDown /> : <ChevronsDownUp />} {folded ? "Expandir" : "Retrair"}
-          </Button>
+          compact ? (
+            <Button variant="ghost" size="icon-sm" aria-pressed={folded} aria-label={folded ? "Expandir os efeitos" : "Retrair os efeitos"} title={folded ? "Expandir" : "Retrair"} onClick={() => (fold(!folded), setFlipped(new Set()))}>
+              {folded ? <ChevronsUpDown /> : <ChevronsDownUp />}
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" aria-pressed={folded} onClick={() => (fold(!folded), setFlipped(new Set()))}>
+              {folded ? <ChevronsUpDown /> : <ChevronsDownUp />} {folded ? "Expandir" : "Retrair"}
+            </Button>
+          )
         }
         subtitle={[mine.length ? `${mine.length} em si mesmo` : "", effects.length ? `${effects.length} vindo${effects.length === 1 ? "" : "s"} da mesa` : ""].filter(Boolean).join(" · ") || `${total}`}
       >

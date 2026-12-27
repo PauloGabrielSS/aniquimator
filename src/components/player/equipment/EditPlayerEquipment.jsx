@@ -21,7 +21,7 @@ const keepOrder = (old, next) => {
 };
 
 
-export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
+export default function EditPlayerEquipment({ player, setPlayer, isEditMode, bag = false, locked = false }) {
   const { t } = useTranslate();
 
   const [openNewWeapon, setOpenNewWeapon] = React.useState(false);
@@ -349,6 +349,8 @@ export default function EditPlayerEquipment({ player, setPlayer, isEditMode }) {
           ({ weapon: handleDeleteWeapon, custom: handleDeleteCustomWeapon, armor: handleDeleteArmor, shield: handleDeleteShield, accessory: handleDeleteAccessory })[kind](i)
         }
         onUpload={handleUploadJSON}
+        bag={bag}
+        locked={locked}
       />
       <input
         ref={fileInputRef}
