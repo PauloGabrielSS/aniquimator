@@ -10,6 +10,7 @@ import { HEALTH, healthOf } from "@/libs/liveBattle";
 import { statusName } from "@/libs/combat";
 // @ts-ignore módulo em JSX
 import ZonesBoard, { zoneTokens } from "@/components/combatSim/ZonesBoard";
+import BattleBoard from "@/components/combatSim/BattleBoard";
 
 // Tela para os jogadores (rota /tv/:mesa): para pôr num segundo monitor ou na
 // TV da mesa presencial. Mostra só o que os jogadores já veem: o combate aberto
@@ -133,6 +134,13 @@ export function TvView({ name, characters, battle, table, note }: { name: string
               })}
             </section>
           </main>
+        )}
+
+        {battle?.board && (
+          <section className="lg:col-span-full">
+            <h2 className="m-0 mb-3 text-xl uppercase tracking-wider text-white/60">Mapa</h2>
+            <BattleBoard tv pins={battle.board.pins} tokens={zoneTokens(battle, chars)} bg={battle.board.bg === "combat" ? battle.bg : battle.board.bg === "url" ? battle.board.url : undefined} />
+          </section>
         )}
 
         {battle?.zones?.length > 0 && (

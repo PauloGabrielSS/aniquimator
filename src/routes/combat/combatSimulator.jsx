@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
+import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, Crosshair, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -56,6 +56,7 @@ import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
 import { SKIP_TITLE, battleSnapshot, healthOf } from "../../libs/liveBattle";
 import { ZonesView } from "../../components/combatSim/ZoneMap";
+import BoardPanel from "../../components/combatSim/BoardPanel";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
@@ -1380,6 +1381,15 @@ function CombatSim({ id, user, onDirty }) {
             body: <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />,
           },
           !readOnly && {
+            id: "board",
+            label: "Mapa",
+            title: "Mapa do combate (experimental)",
+            icon: Crosshair,
+            count: (enc.board?.pins || []).length || undefined,
+            width: "34rem",
+            body: <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />,
+          },
+          !readOnly && {
             id: "players",
             label: "Jogadores",
             title: "Adicionar jogadores",
@@ -1593,13 +1603,18 @@ function PreviewFoes({ npcs }) {
   );
 }
 
-/** Zonas no combate do mestre, na lateral. */
-function ZonesPanel({ enc, names, npcs, onChange, imgOf }) {
-  const zones = enc.zones || [];
-  const tokens = [
+/** Fichas do combate para as zonas e o mapa: personagens e NPCs (o escondido leva a marca). */
+function masterTokens(enc, names, npcs, imgOf) {
+  return [
     ...(enc.party || []).map((m) => ({ key: `pc:${m.id}`, name: names[m.id] || "Personagem", img: imgOf?.(m.id), side: "pc", active: enc.turn?.pc === m.id })),
     ...npcs.filter((n) => n.id).map((n) => ({ key: n.combatId, name: npcLabel(n), img: n.imgurl, side: "npc", hidden: !!n.combatStats.hidden, down: healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down", active: enc.turn?.npc === n.combatId })),
   ];
+}
+
+/** Zonas no combate do mestre, na lateral. */
+function ZonesPanel({ enc, names, npcs, onChange, imgOf }) {
+  const zones = enc.zones || [];
+  const tokens = masterTokens(enc, names, npcs, imgOf);
   return (
     <>
       <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">{zones.length ? "Arraste cada um para a zona onde está, ou toque nele e depois na zona." : "Com o combate aberto para a mesa, os jogadores também veem as zonas."}</p>

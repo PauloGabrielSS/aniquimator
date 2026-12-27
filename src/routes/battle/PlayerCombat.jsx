@@ -40,6 +40,7 @@ import CondTags, { npcBoosts } from "@/components/combatSim/CondTags";
 import MiniBar from "@/components/combatSim/order/MiniBar";
 import { zoneTokens } from "@/components/combatSim/ZonesBoard";
 import { ZonesView } from "@/components/combatSim/ZoneMap";
+import BattleBoard from "@/components/combatSim/BattleBoard";
 import PcDetail from "@/components/combatSim/PcDetail";
 import { groupStyle } from "@/components/combatSim/groupStyle";
 import { TurnFx } from "@/components/battle/CardFx";
@@ -706,6 +707,17 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       count: battle.zones?.length || null,
       body: battle.zones?.length ? <ZonesView zones={battle.zones} tokens={zoneTokens(battle, chars)} /> : <p className="m-0 text-sm text-muted-foreground">O mestre não marcou zonas neste combate.</p>,
     },
+    ...(battle.board
+      ? [
+          {
+            id: "board",
+            label: "Mapa",
+            icon: Crosshair,
+            count: battle.board.pins.length || null,
+            body: <BattleBoard pins={battle.board.pins} tokens={zoneTokens(battle, chars)} bg={battle.board.bg === "combat" ? battle.bg : battle.board.bg === "url" ? battle.board.url : undefined} />,
+          },
+        ]
+      : []),
     {
       id: "clocks",
       label: "Relógios",

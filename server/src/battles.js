@@ -48,8 +48,22 @@ export function cleanBattle(b = {}) {
   // box: posição e tamanho da zona no mapa, em % (o mapa de zonas).
   const box = (v) => (v && typeof v === "object" ? { x: Math.max(0, Math.min(100, Number(v.x) || 0)), y: Math.max(0, Math.min(100, Number(v.y) || 0)), w: Math.max(5, Math.min(100, Number(v.w) || 25)), h: Math.max(5, Math.min(100, Number(v.h) || 25)) } : undefined);
   const zones = list(b.zones, 8).map((z, i) => ({ id: str(z.id, 24) || `z${i}`, name: str(z.name, 30) || `Zona ${i + 1}`, tokens: [...new Set((Array.isArray(z.tokens) ? z.tokens.slice(0, 70) : []).map((t) => str(t, 170)))].filter((t) => known.has(t)), ...(box(z.box) && { box: box(z.box) }) }));
+  // Mapa temporário (experimental): posições em % só de fichas que estão neste combate.
+  const bd = b.board && typeof b.board === "object" ? b.board : null;
+  const boardUrl = bd && /^https:\/\/\S+$/i.test(String(bd.url || "")) ? str(bd.url, 600) : undefined;
+  const boardBg = bd?.bg === "combat" ? "combat" : bd?.bg === "url" && boardUrl ? "url" : "none";
+  const pinSeen = new Set();
+  const pct = (v) => Math.round(Math.max(0, Math.min(100, Number(v) || 0)) * 10) / 10;
+  const board = !bd ? undefined : {
+    bg: boardBg,
+    ...(boardBg === "url" && { url: boardUrl }),
+    pins: list(bd.pins, 70)
+      .map((p) => ({ k: str(p.k, 170), x: pct(p.x), y: pct(p.y) }))
+      .filter((p) => known.has(p.k) && !pinSeen.has(p.k) && pinSeen.add(p.k)),
+  };
   return {
     zones: zones.length ? zones : undefined,
+    board,
     title: str(b.title, 80) || "Combate",
     // Nomes dos dois grupos do combate (vazio = o padrão de cada um).
     groups: b.groups && typeof b.groups === "object" ? { pc: str(b.groups.pc, 30), npc: str(b.groups.npc, 30) } : undefined,

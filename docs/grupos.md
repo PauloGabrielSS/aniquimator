@@ -307,6 +307,10 @@ Na tela de combate dos jogadores ([`PlayerCombat.jsx`](../src/routes/battle/Play
 
 Fabula Ultima usa zonas, não quadradinhos. No combate do mestre, a aba **Zonas** da lateral ([`ZonesBoard.jsx`](../src/components/combatSim/ZonesBoard.jsx)) cria até 8 zonas com nome e põe cada personagem e NPC numa delas: arrastando a ficha, ou tocando na ficha e depois na zona. Fica no encontro (`zones: [{ id, name, tokens: ["pc:<id>" | chave do NPC] }]`). Com o combate aberto para a mesa, `battleSnapshot` manda só as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa), `cleanBattle` confere de novo, e as zonas aparecem na tela de combate dos jogadores e na tela da mesa. Só o mestre move as fichas.
 
+### Mapa temporário do combate (experimental)
+
+Um quadro à parte das zonas, com as fichas em posição livre ([`BattleBoard.jsx`](../src/components/combatSim/BattleBoard.jsx), painel do mestre em [`BoardPanel.jsx`](../src/components/combatSim/BoardPanel.jsx)). No combate do mestre, a aba **Mapa** da lateral guarda `enc.board = { shown, bg: "none" | "combat" | "url", url, pins: [{ k, x, y }] }` (`k` é a chave da ficha, `x` e `y` em % do quadro). O mestre arrasta as fichas da bandeja "Fora do mapa" para o quadro e entre pontos do quadro (ou toca na ficha e depois no ponto); soltar fora tira a ficha do mapa. O fundo é nenhum, o plano de fundo do combate ou um link https. É **temporário**: vive no encontro e some com "Limpar o mapa". Começa só para o mestre: com "Mostrar à mesa", `boardFor` ([`liveBattle.js`](../src/libs/liveBattle.js)) manda `board` só com as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa) e `cleanBattle` confere de novo (posições limitadas a 0 a 100, sem chave repetida, link só https). Os jogadores veem a aba Mapa na tela de combate e a TV da mesa mostra o quadro; só o mestre move as fichas.
+
 ## Presença e quem está na ficha
 
 - O aparelho bate em `/api/presence` a cada 25 s (2 min com a aba oculta) com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s (5 min para quem está ausente), a API considera offline.

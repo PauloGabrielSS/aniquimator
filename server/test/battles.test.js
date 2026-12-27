@@ -260,3 +260,14 @@ test("rolagem do Discord entra no pedido que espera", async () => {
   assert.equal(a.discord, "rolled");
   assert.equal(await b.attachDiscordRoll("ana", { total: 3 }), null, "não troca um resultado já recebido");
 });
+
+test("o mapa temporário só guarda posições de fichas do combate, dentro do quadro", () => {
+  const b = cleanBattle({
+    party: [{ id: "c1" }],
+    npcs: [{ key: "n1", name: "Lobo" }],
+    board: { bg: "url", url: "javascript:x", pins: [{ k: "pc:c1", x: 120, y: -5 }, { k: "pc:c1", x: 1, y: 1 }, { k: "n9", x: 5, y: 5 }, { k: "n1", x: 33.33, y: "x" }] },
+  });
+  assert.deepEqual(b.board, { bg: "none", pins: [{ k: "pc:c1", x: 100, y: 0 }, { k: "n1", x: 33.3, y: 0 }] });
+  assert.equal(cleanBattle({}).board, undefined);
+  assert.equal(cleanBattle({ board: { bg: "url", url: "https://x.test/a.png", pins: [] } }).board.url, "https://x.test/a.png");
+});

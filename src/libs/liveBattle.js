@@ -38,6 +38,19 @@ function zonesFor(enc, npcs, live) {
   return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)), ...(z.box && { box: z.box }) }));
 }
 
+/** Mapa temporário (experimental): só quando o mestre mostra, e só com as fichas que os jogadores veem. */
+function boardFor(enc, npcs, live) {
+  const b = enc.board;
+  if (!b?.shown) return undefined;
+  const seen = new Set([
+    ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
+    ...npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId),
+  ]);
+  const url = /^https:\/\/\S+$/i.test(b.url || "") ? b.url : undefined;
+  const bg = b.bg === "combat" && enc.look?.bg ? "combat" : b.bg === "url" && url ? "url" : "none";
+  return { bg, ...(bg === "url" && { url }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y }) => ({ k, x, y })) };
+}
+
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */
 function roundLog(enc, npcs, live) {
   const pcs = new Set((enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => m.id));
@@ -103,6 +116,7 @@ export function battleSnapshot(enc, npcs, live, side) {
       .map((c) => (c.public === "vague" ? { vague: true } : { name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
     party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
+    board: boardFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),
   };
 }
