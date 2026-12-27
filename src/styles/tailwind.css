@@ -1808,3 +1808,16 @@ html[data-motion="off"] .aq-arrow > svg:last-child { transition: none; }
 @media (prefers-reduced-motion: reduce) { .aq-spell-rune:hover::before { animation: none; } .aq-spell > svg:first-of-type { transition: none; } }
 html:is([data-motion="off"], [data-motion="soft"]) .aq-spell-rune:hover::before { animation: none; }
 html:is([data-motion="off"], [data-motion="soft"]) .aq-spell:hover > svg:first-of-type { transform: none; }
+
+/* Escolha do tipo de vilão no editor de NPC: a coroa salta, o cartão brilha e um reflexo passa uma vez. */
+@keyframes aq-villain-pop { 0% { scale: 0.94; } 55% { scale: 1.03; } 100% { scale: 1; } }
+@keyframes aq-villain-crown { 0% { scale: 0.6; rotate: -14deg; } 60% { scale: 1.25; rotate: 6deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes aq-villain-glow { 0% { box-shadow: 0 0 0 0 var(--vg); } 40% { box-shadow: 0 0 22px 2px var(--vg); } 100% { box-shadow: 0 0 10px 0 var(--vg); } }
+@keyframes aq-villain-shine { from { translate: -120% 0; } to { translate: 220% 0; } }
+.aq-villain-on { animation: aq-villain-pop 0.42s var(--aq-ease-out) both, aq-villain-glow 0.7s ease-out both; }
+.aq-villain-on .aq-villain-crown { animation: aq-villain-crown 0.5s var(--aq-ease-out) both; }
+.aq-villain-on .aq-villain-shine { animation: aq-villain-shine 0.75s var(--aq-ease-out) 0.05s both; }
+html[data-motion="soft"] .aq-villain-on, html[data-motion="soft"] .aq-villain-on * { animation-duration: 1ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  .aq-villain-on, .aq-villain-on * { animation-duration: 1ms !important; }
+}

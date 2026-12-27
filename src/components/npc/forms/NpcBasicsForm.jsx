@@ -10,6 +10,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
+import VillainPicker from "../pickers/VillainPicker";
 
 /* Peças reaproveitadas pelos formulários do editor de NPC. */
 
@@ -175,16 +176,13 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           </div>
 
           {/* Vilão */}
-          <SubCard icon={Crown} title="Vilão" className={cn(npc.villain && "border-amber-500/40 bg-amber-500/5")}>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Tipo">
-                <NativeSelect value={npc.villain || ""} onChange={(v) => set("villain", v)}>
-                  <option value="">{t("None")}</option>
-                  <option value="minor">{t("minor_villain")}</option>
-                  <option value="major">{t("major_villain")}</option>
-                  <option value="supreme">{t("supreme_villain")}</option>
-                </NativeSelect>
-              </Field>
+          <SubCard
+            icon={Crown}
+            title="Vilão"
+            className={cn("transition-[border-color,background-color] duration-300", npc.villain === "minor" && "border-amber-500/40 bg-amber-500/5", npc.villain === "major" && "border-orange-500/45 bg-orange-500/5", npc.villain === "supreme" && "border-rose-500/50 bg-rose-500/5")}
+          >
+            <VillainPicker value={npc.villain || ""} onChange={(v) => set("villain", v)} />
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {phaseCount(npc) > 1 ? (
                 <Field label="Fases" hint="Monte e troque no topo da página.">
                   <p className="m-0 flex h-9 items-center text-sm font-semibold">{phaseCount(npc)} fases montadas</p>
