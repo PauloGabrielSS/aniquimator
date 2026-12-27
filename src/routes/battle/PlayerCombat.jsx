@@ -18,7 +18,7 @@ import { openCharTab } from "@/libs/charTabs";
 import useBlurred from "@/hooks/useBlurred";
 import { setAim, useAim } from "@/lib/aim";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { echoFlash, showToTable } from "@local-db/flashes";
 import { REACTIONS } from "@/libs/tableFlash";
 import { REACT_ICON } from "@/components/table/TableFx";
@@ -40,6 +40,7 @@ import CondTags, { npcBoosts } from "@/components/combatSim/CondTags";
 import MiniBar from "@/components/combatSim/order/MiniBar";
 import { zoneTokens } from "@/components/combatSim/ZonesBoard";
 import PlayerBoard from "@/components/combatSim/PlayerBoard";
+import { PLAYER_MODELS, setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
 import { ZonesView } from "@/components/combatSim/ZoneMap";
 import PcDetail from "@/components/combatSim/PcDetail";
 import { groupStyle } from "@/components/combatSim/groupStyle";
@@ -570,6 +571,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const loaded = masterView?.battle ? true : fetched.loaded;
   const offline = masterView?.battle ? false : fetched.offline;
   const [dock, toggleDock] = useCombatDock();
+  const model = usePlayerModel();
   const [peek, setPeek] = useState(null);
   const [notes, setNotes] = useNotes(bref);
   const [user] = useAuthState(auth);
@@ -659,6 +661,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const left = all.filter((w) => w.status === "wait").length;
   const names = { pc: battle.groups?.pc || "Jogadores", npc: battle.groups?.npc || "Adversários" };
   const fullOwn = !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
+  const mapInline = !!battle.board && (model === "map-top" || model === "map-side") && !fullOwn;
   const timeline = (battle.log || []).flatMap((x) => {
     const w = all.find((y) => y.key === (x.pc ? `pc:${x.pc}` : x.npc));
     return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
@@ -707,7 +710,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       count: battle.zones?.length || null,
       body: battle.zones?.length ? <ZonesView zones={battle.zones} tokens={zoneTokens(battle, chars)} /> : <p className="m-0 text-sm text-muted-foreground">O mestre não marcou zonas neste combate.</p>,
     }]),
-    ...(battle.board
+    ...(battle.board && !(mapInline)
       ? [
           {
             id: "board",
@@ -792,6 +795,13 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="right" align="end" className="w-56">
+                  <DropdownMenuLabel>Modelo do painel</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={model} onValueChange={setPlayerModel}>
+                    {PLAYER_MODELS.map((m) => (
+                      <DropdownMenuRadioItem key={m.id} value={m.id} title={m.hint}>{m.label}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -828,6 +838,12 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             </SplitSheet>
           ) : (
             <div className="flex min-w-0 flex-1 gap-2">
+            <div className={cn("flex min-w-0 flex-1 gap-2", mapInline && (model === "map-top" || isMobile) && "flex-col")}>
+            {mapInline && (
+              <CombatPanel id="map" icon={Crosshair} title="Mapa do combate" collapsible={false} className={cn("min-w-0", model === "map-side" && !isMobile ? "w-[55%] shrink-0" : "w-full")} bodyClassName="p-3">
+                <PlayerBoard battle={battle} chars={chars} bref={bref} />
+              </CombatPanel>
+            )}
             <CombatPanel
               id="order"
               icon={Swords}
@@ -849,11 +865,12 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               {battle.surprise && <p className="m-0 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm"><b>Rodada surpresa!</b> Só {battle.surprise === "pc" ? "os jogadores agem" : "os adversários agem"} agora.</p>}
               {battle.init && <p className="m-0 rounded-xl bg-muted px-4 py-2 text-center text-sm font-semibold">Teste de Iniciativa! Role pela aba Ações.</p>}
               {view.timeline !== false && <RoundTimeline items={timeline} />}
-              <div className="@container"><div className="grid gap-3 @3xl:grid-cols-2">
+              <div className="@container"><div className={cn("grid gap-3", model !== "column" && model !== "map-side" && "@3xl:grid-cols-2")}>
                 <GroupColumn g="pc" title={names.pc} list={allies} data={data} chars={chars} view={view} on={battle.side === "pc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
                 <GroupColumn g="npc" title={names.npc} list={enemies} data={data} chars={chars} view={view} on={battle.side === "npc"} battle={battle} onOpen={setPeek} voteOf={voteOf} />
               </div></div>
             </CombatPanel>
+            </div>
               {!isMobile && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile={false} onClose={() => setPeek(null)} onFull={() => setSheetMode("full")} />}
             </div>
           )}
