@@ -13,6 +13,16 @@ export function upsertPin(pins, k, pos) {
   const rest = pins.filter((p) => p.k !== k);
   return pos ? [...rest, { k, x: pct(pos.x), y: pct(pos.y) }].slice(-70) : rest;
 }
+// Enquadramento da imagem do mapa (mesma regra de src/libs/mapImage.js: mude junto).
+const mnum = (v, min, max, d, step) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(Math.max(min, Math.min(max, n)) / step) * step : d;
+};
+export function cleanMapImg(v) {
+  if (!v || typeof v !== "object") return undefined;
+  const o = { fit: v.fit === "contain" ? "contain" : "cover", x: mnum(v.x, 0, 100, 50, 0.5), y: mnum(v.y, 0, 100, 50, 0.5), zoom: mnum(v.zoom, 1, 4, 1, 0.05), rot: ((Math.round(mnum(v.rot, -360, 720, 0, 1) / 90) % 4) + 4) % 4 * 90, flipX: v.flipX === true, flipY: v.flipY === true };
+  return o.fit === "cover" && o.x === 50 && o.y === 50 && o.zoom === 1 && !o.rot && !o.flipX && !o.flipY ? undefined : o;
+}
 const word = (v) => (/^[a-z]{1,16}$/.test(String(v || "")) ? String(v) : undefined);
 const list = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
 
@@ -62,6 +72,7 @@ export function cleanBattle(b = {}) {
   const board = !bd ? undefined : {
     bg: boardBg,
     ...(boardBg === "url" && { url: boardUrl }),
+    ...(cleanMapImg(bd.img) && { img: cleanMapImg(bd.img) }),
     pins: list(bd.pins, 70)
       .map((p) => ({ k: str(p.k, 170), x: pct(p.x), y: pct(p.y) }))
       .filter((p) => known.has(p.k) && !pinSeen.has(p.k) && pinSeen.add(p.k)),

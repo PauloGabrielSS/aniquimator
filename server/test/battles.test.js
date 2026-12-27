@@ -282,3 +282,13 @@ test("mover a ficha no mapa: o pedido guarda só a posição, dentro do quadro",
   assert.deepEqual(pins, [{ k: "n1", x: 2, y: 2 }, { k: "pc:a", x: 40, y: 60 }]);
   assert.equal(upsertPin(Array.from({ length: 70 }, (_, i) => ({ k: `n${i}`, x: 0, y: 0 })), "pc:z", { x: 1, y: 1 }).length, 70);
 });
+
+test("enquadramento da imagem do mapa: só valores válidos, padrão não é guardado", async () => {
+  const { cleanMapImg } = await import("../src/battles.js");
+  assert.equal(cleanMapImg({ fit: "cover", x: 50, y: 50, zoom: 1, rot: 0 }), undefined);
+  assert.deepEqual(cleanMapImg({ fit: "contain", x: 120, y: -3, zoom: 9, rot: -90, flipX: true, flipY: "sim" }), { fit: "contain", x: 100, y: 0, zoom: 4, rot: 270, flipX: true, flipY: false });
+  assert.equal(cleanMapImg({ rot: 450 }).rot, 90);
+  const b = cleanBattle({ party: [], npcs: [], board: { bg: "combat", pins: [], img: { zoom: 2 } } });
+  assert.equal(b.board.img.zoom, 2);
+  assert.equal(cleanBattle({ party: [], npcs: [], board: { bg: "none", pins: [] } }).board.img, undefined);
+});

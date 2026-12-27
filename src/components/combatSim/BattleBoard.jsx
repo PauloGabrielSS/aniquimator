@@ -24,13 +24,26 @@ function Chip({ t, tv, ghost }) {
 }
 
 const MAX_K = 4;
+/** Imagem do mapa já enquadrada: ajuste, corte (zoom no ponto de foco), giro e inversão. */
+function MapImage({ src, img = {} }) {
+  const { fit = "cover", x = 50, y = 50, zoom = 1, rot = 0, flipX = false, flipY = false } = img;
+  const swap = rot === 90 || rot === 270;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ containerType: "size" }} aria-hidden="true">
+      <div className="absolute left-1/2 top-1/2 overflow-hidden" style={{ width: swap ? "100cqh" : "100cqw", height: swap ? "100cqw" : "100cqh", transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})` }}>
+        <img src={src} alt="" draggable={false} className="size-full" style={{ objectFit: fit, objectPosition: `${x}% ${y}%`, transform: `scale(${zoom})`, transformOrigin: `${x}% ${y}%` }} />
+      </div>
+      <div className="absolute inset-0 bg-black/15" />
+    </div>
+  );
+}
 const Tool = ({ label, onClick, children }) => (
   <button type="button" aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onClick())} className="grid size-8 place-items-center rounded-md border bg-background/90 text-foreground shadow-sm transition-transform active:scale-95 hover:bg-accent [&_svg]:size-4">
     {children}
   </button>
 );
 
-export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false }) {
+export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img }) {
   const boardRef = useRef(null);
   const [drag, setDrag] = useState(null); // { key, x, y } em pixels da tela
   const [picked, setPicked] = useState(null); // toque na ficha e depois no quadro
@@ -182,11 +195,11 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
           className="absolute inset-0 origin-top-left will-change-transform"
           style={{
             transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`,
-            backgroundImage: bg ? `linear-gradient(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.18)), url("${String(bg).replace(/"/g, "%22")}")` : "linear-gradient(to right, rgb(127 127 127 / 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgb(127 127 127 / 0.12) 1px, transparent 1px)",
-            backgroundSize: bg ? "cover" : "10% 10%",
-            backgroundPosition: "center",
+            backgroundImage: bg ? undefined : "linear-gradient(to right, rgb(127 127 127 / 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgb(127 127 127 / 0.12) 1px, transparent 1px)",
+            backgroundSize: "10% 10%",
           }}
         >
+          {bg && <MapImage src={String(bg)} img={img} />}
           {onBoard.map((p) => {
             const t = byKey.get(p.k);
             const isDrag = drag?.key === p.k && moved.current;

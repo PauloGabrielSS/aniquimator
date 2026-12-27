@@ -1,5 +1,6 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
+import { cleanMapImg } from "./mapImage";
 import { groupOf, npcDefenses, npcDie } from "./combat";
 import { formsOf } from "./npcPhases";
 import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
@@ -51,7 +52,8 @@ function boardFor(enc, npcs, live) {
   ]);
   const url = /^https:\/\/\S+$/i.test(b.url || "") ? b.url : undefined;
   const bg = b.bg === "combat" && enc.look?.bg ? "combat" : b.bg === "url" && url ? "url" : "none";
-  return { bg, ...(bg === "url" && { url }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y }) => ({ k, x, y })) };
+  const img = bg !== "none" ? cleanMapImg(b.img) : undefined;
+  return { bg, ...(bg === "url" && { url }), ...(img && { img }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y }) => ({ k, x, y })) };
 }
 
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */

@@ -36,3 +36,12 @@ describe("campo do combate: zonas ou mapa", () => {
     expect(withZones(undefined, board).board).toBeUndefined();
   });
 });
+
+describe("enquadramento da imagem do mapa", () => {
+  it("vai para a mesa só com um fundo e valores conferidos", () => {
+    const b = snap({ shown: true, bg: "combat", pins: [], img: { zoom: 9, rot: 90, flipX: true } }).board;
+    expect(b.img).toEqual({ fit: "cover", x: 50, y: 50, zoom: 4, rot: 90, flipX: true, flipY: false });
+    expect(snap({ shown: true, bg: "none", pins: [], img: { zoom: 2 } }).board.img).toBeUndefined();
+    expect(snap({ shown: true, bg: "combat", pins: [], img: { zoom: 1 } }).board.img).toBeUndefined();
+  });
+});

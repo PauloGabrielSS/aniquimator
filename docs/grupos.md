@@ -318,3 +318,16 @@ Um quadro à parte das zonas, com as fichas em posição livre ([`BattleBoard.js
 **Donos movem as próprias fichas.** O jogador arrasta a sua ficha (`canMove`, vinda de `mine`) e o app manda um pedido `move` (`ref: "move:pc:<ficha>"`, com `pos` em % do quadro) para `POST /api/groups/:id/battle/actions`. O servidor confere o dono, guarda a posição no combate aberto na hora (todos veem no próximo sondar de 3 s; quem moveu vê a posição provisória na hora) e, quando o mestre publica de novo, reaplica os movimentos que ainda esperam resposta (`upsertPin` em `battles.js`). A tela do mestre guarda a posição no encontro e responde o pedido sozinha; pedidos `move` não aparecem na caixa de pedidos. Sem mapa aberto para a mesa, o pedido volta 409.
 
 **Outra janela (app).** Em Campo > Mapa, "Abrir o mapa em outra janela" usa `aniqDesktop.openWindow("/mapa/<mesa>")` ([`BoardWindow.tsx`](../src/routes/desktop/BoardWindow.tsx), rota de painel como `/tv/`): só o mapa, em tela cheia, com a visão da mesa. Nenhuma mudança no app instalado: sem `openWindow` (navegador ou app antigo) o botão não aparece.
+
+### Modelo do painel do jogador
+
+No combate da mesa, o menu "Mais opções" do painel lateral tem **Modelo do painel** ([`playerLayout.js`](../src/lib/playerLayout.js), salvo só no aparelho, `aniq.playerCombatLayout`): Clássico, Uma coluna (aliados e inimigos empilhados), Mapa em cima e Mapa ao lado. Os modelos com mapa põem o mapa dentro da tela, no lugar da aba Mapa, quando o mestre o mostra; sem mapa (ou com a ficha em tela dividida) valem como o Clássico.
+
+**Ajuste da imagem do mapa.** Em Campo > Mapa, com um fundo escolhido, o mestre ajusta como a imagem ocupa o quadro (`enc.board.img`): preencher ou caber inteira, zoom e posição (corte), girar de 90 em 90 graus e inverter na horizontal ou na vertical. Vale para o fundo do combate e para o link, e a mesa vê o mesmo enquadramento.
+
+
+## Presença e quem está na ficha
+
+- O aparelho bate em `/api/presence` a cada 25 s (2 min com a aba oculta) com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s (5 min para quem está ausente), a API considera offline.
+- `GET /api/groups/:id/presence` (a cada 12 s na página do grupo) devolve presença, "visto por último" e o estado dos personagens.
+- Com uma ficha que está em grupo aberta, o aparelho bate em `/api/views/:ficha` a cada 10 s. A resposta lista quem mais está vendo, só entre pessoas de um grupo em comum e respeitando `showPresence`.
