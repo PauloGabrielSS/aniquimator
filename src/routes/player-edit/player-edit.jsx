@@ -41,6 +41,7 @@ import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
 import { SheetTabPanels, SheetTabs, SheetNav, PLACES } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
+import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
 import { useAutoOffers } from "../../components/player/equipment/Transfers";
 import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
@@ -149,6 +150,7 @@ export default function PlayerEdit() {
   const [lockedState, setLocked] = useState(true);
   const locked = tabsLayout && lockedState;
   const [place, setPlace] = useState("main");
+  const [openClass, setOpenClass] = useState(null);
   // Configurações da ficha → termos do glossário sem sublinhado (o CSS lê o atributo no <html>,
   // para valer também nas janelas que abrem fora da ficha).
   const plainTerms = !!playerTemp?.sheetPrefs?.plainTerms;
@@ -629,38 +631,44 @@ export default function PlayerEdit() {
         <div className="tw grid gap-3 min-[1440px]:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
             <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChips.length ? musicChips : null} editing={!locked} onMaxChange={updateMaxStats} />
-            <div className="mt-3 min-[1440px]:hidden"><QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("skills")} /></div>
-            <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+            {/* Abaixo de 1440 px: efeitos ativos e, logo depois, as ações rápidas. */}
+            <div className="min-[1440px]:hidden">
+              <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+              <div className="mt-3"><QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("spells")} /></div>
+            </div>
             {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} /></div>}
             {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
           </div>
-          <div className="hidden self-start min-[1440px]:sticky min-[1440px]:top-[230px] min-[1440px]:block">
-            <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("skills")} />
+          <div className="hidden self-start min-[1440px]:sticky min-[1440px]:top-[calc(72px+var(--aniq-sheet-head,140px))] min-[1440px]:block">
+            <div className="[&>*:first-child]:mt-0"><ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></div>
+            <div className="mt-3"><QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={() => setPlace("spells")} /></div>
           </div>
         </div>
       </>
     );
-    if (place === "skills") return (
+    // Habilidades: classes, habilidades, heroicas, Poder Zero e companheiro.
+    if (place === "skills") return canEdit && !locked ? (
+      <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
+    ) : (
+      <div className="tw flex flex-col gap-3">
+        {skillsCard}
+        <PlayerZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {companionPanel}
+      </div>
+    );
+    // Feitiços: feitiços, rituais e os painéis de classe que vêm da lista de feitiços (Gourmet, Piloto…).
+    if (place === "spells") return canEdit && !locked ? (
       <>
-        {canEdit && !locked && (
-          <>
-            <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
-            {gap}
-            <EditPlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-            <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          </>
-        )}
-        {locked && (
-          <div className="tw flex flex-col gap-3">
-            {skillsCard}
-            <PlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-            {ritualsCard}
-            {classPanels}
-            {companionPanel}
-            <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          </div>
-        )}
+        <EditPlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        <PlayerMagicForms player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
       </>
+    ) : (
+      <div className="tw flex flex-col gap-3">
+        <PlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {ritualsCard}
+        {classPanels.slice(1)}
+        <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+      </div>
     );
     if (place === "gear") return (
       <>
@@ -674,7 +682,7 @@ export default function PlayerEdit() {
     if (place === "info") return locked ? (
       <div className="tw flex flex-col gap-3">
         <InfoProfileCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
-        <InfoClassesCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoClassesCard onOpen={setOpenClass} player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => setLocked(false)} />
         <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
@@ -848,7 +856,7 @@ export default function PlayerEdit() {
               {!battleMode &&
                 arrange(infoLayout, {
                   profile: <InfoProfileCard key="profile" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 1)} />,
-                  classes: <InfoClassesCard key="classes" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 3)} />,
+                  classes: <InfoClassesCard onOpen={setOpenClass} key="classes" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 3)} />,
                   bonds: <InfoBondsCard key="bonds" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => handleTabChange(null, 1)} />,
                   quirk: <InfoQuirkCard key="quirk" player={playerTemp} isEditMode={canEdit && !locked} onEdit={() => handleTabChange(null, 1)} />,
                   rituals: ritualsCard,
@@ -1010,6 +1018,7 @@ export default function PlayerEdit() {
         </SheetTabPanels>
         )}
         <div className={tabsLayout ? "h-[15vh] max-md:h-[calc(15vh+64px)]" : "h-[15vh]"} aria-hidden />
+      {playerTemp && <ClassDetailDialog index={openClass} onClose={() => setOpenClass(null)} player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />}
       {snackbar}
     </Layout>
     </TableBooks>

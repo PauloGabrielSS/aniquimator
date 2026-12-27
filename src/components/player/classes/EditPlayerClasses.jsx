@@ -42,6 +42,7 @@ export default function EditPlayerClasses({
   setPlayer,
   updateMaxStats,
   isEditMode,
+  only, // índice de uma classe: mostra só o cartão dela (janela aberta pela ficha)
 }) {
   const [selectedClass, setSelectedClass] = useState(null);
   const [selectedBook, setSelectedBook] = useState(null);
@@ -380,6 +381,58 @@ export default function EditPlayerClasses({
   ];
   const atLimit = classes.length >= 7;
 
+  const renderCard = (cls, index) => (
+          <React.Fragment key={index}>
+            <ClassUpdate cls={cls} from={tableClasses} show={isEditMode} onUse={(c) => {
+              setPlayer((p) => ({ ...p, classes: p.classes.map((x, i) => (i === index ? refreshSheetClass(x, c) : x)) }));
+              updateMaxStats();
+            }} />
+            <PlayerClassCard
+              tableClasses={tableClasses}
+              player={player}
+              allClasses={player.classes}
+              classItem={{ ...cls, name: cls.name }}
+              onRemove={() => handleRemoveClass(index)}
+              onLevelChange={(newLevel) => handleLevelChange(index, newLevel)}
+              onSaveBenefits={(benefits) => handleSaveBenefits(index, benefits)}
+              onAddSkill={handleAddSkill}
+              onEditSkill={handleEditSkill}
+              onDeleteSkill={(skillIndex) =>
+                handleDeleteSkill(index, skillIndex)
+              }
+              onIncreaseSkillLevel={(skillIndex) =>
+                handleIncreaseSkillLevel(index, skillIndex)
+              }
+              onDecreaseSkillLevel={(skillIndex) =>
+                handleDecreaseSkillLevel(index, skillIndex)
+              }
+              isEditMode={isEditMode}
+              shapeEdit={!player.sheetPrefs?.lockShape}
+              playtest={!!player.playtest}
+              editCompanion={(companion) => editCompanion(index, companion)}
+              editClassName={(newClassName) =>
+                editClassName(index, newClassName)
+              }
+              editHeroic={(heroic) => editHeroic(index, heroic)}
+              onUseBook={(book) => {
+                // Arcanista revisado criado antes de o site ter as habilidades: o +5 de PM fixo vira a escolha feita.
+                const b = cls.benefits || {};
+                const chosen = book.benefits.custom && !b.hpmpChoice && !(b.custom || []).length;
+                setPlayer((p) => ({
+                  ...p,
+                  classes: p.classes.map((c, i) => (i === index ? { ...c, skills: book.skills.map((s) => ({ ...s })), benefits: chosen ? { ...b, custom: book.benefits.custom, ...(b.mpplus === 5 && { hpmpChoice: "mp" }) } : b } : c)),
+                }));
+              }}
+              isHomebrew={cls.isHomebrew === undefined ? true : cls.isHomebrew}
+            />
+          </React.Fragment>
+  );
+
+  if (only != null) {
+    const cls = player.classes?.[only];
+    return cls ? <div className="tw flex flex-col gap-3">{renderCard(cls, only)}</div> : <p className="text-sm text-muted-foreground">Classe não encontrada.</p>;
+  }
+
   return (
     <div className="tw flex flex-col gap-3">
       <SectionCard
@@ -473,53 +526,7 @@ export default function EditPlayerClasses({
         }}
       />
 
-      {player.classes &&
-        player.classes.map((cls, index) => (
-          <React.Fragment key={index}>
-            <ClassUpdate cls={cls} from={tableClasses} show={isEditMode} onUse={(c) => {
-              setPlayer((p) => ({ ...p, classes: p.classes.map((x, i) => (i === index ? refreshSheetClass(x, c) : x)) }));
-              updateMaxStats();
-            }} />
-            <PlayerClassCard
-              tableClasses={tableClasses}
-              player={player}
-              allClasses={player.classes}
-              classItem={{ ...cls, name: cls.name }}
-              onRemove={() => handleRemoveClass(index)}
-              onLevelChange={(newLevel) => handleLevelChange(index, newLevel)}
-              onSaveBenefits={(benefits) => handleSaveBenefits(index, benefits)}
-              onAddSkill={handleAddSkill}
-              onEditSkill={handleEditSkill}
-              onDeleteSkill={(skillIndex) =>
-                handleDeleteSkill(index, skillIndex)
-              }
-              onIncreaseSkillLevel={(skillIndex) =>
-                handleIncreaseSkillLevel(index, skillIndex)
-              }
-              onDecreaseSkillLevel={(skillIndex) =>
-                handleDecreaseSkillLevel(index, skillIndex)
-              }
-              isEditMode={isEditMode}
-              shapeEdit={!player.sheetPrefs?.lockShape}
-              playtest={!!player.playtest}
-              editCompanion={(companion) => editCompanion(index, companion)}
-              editClassName={(newClassName) =>
-                editClassName(index, newClassName)
-              }
-              editHeroic={(heroic) => editHeroic(index, heroic)}
-              onUseBook={(book) => {
-                // Arcanista revisado criado antes de o site ter as habilidades: o +5 de PM fixo vira a escolha feita.
-                const b = cls.benefits || {};
-                const chosen = book.benefits.custom && !b.hpmpChoice && !(b.custom || []).length;
-                setPlayer((p) => ({
-                  ...p,
-                  classes: p.classes.map((c, i) => (i === index ? { ...c, skills: book.skills.map((s) => ({ ...s })), benefits: chosen ? { ...b, custom: book.benefits.custom, ...(b.mpplus === 5 && { hpmpChoice: "mp" }) } : b } : c)),
-                }));
-              }}
-              isHomebrew={cls.isHomebrew === undefined ? true : cls.isHomebrew}
-            />
-          </React.Fragment>
-        ))}
+      {player.classes && player.classes.map((cls, index) => renderCard(cls, index))}
 
       <UIDialog open={dialogOpen} onOpenChange={(v) => !v && setDialogOpen(false)}>
         <UIDialogContent className="tw gap-0 p-0 sm:max-w-md">

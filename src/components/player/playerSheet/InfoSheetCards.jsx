@@ -40,7 +40,7 @@ export function InfoProfileCard({ player, isEditMode, onEdit }) {
 }
 
 /** Classes com nível e marca de dominada. */
-export function InfoClassesCard({ player, isEditMode, onEdit }) {
+export function InfoClassesCard({ player, isEditMode, onEdit, onOpen }) {
   const { t } = useTranslate();
   const classes = player.classes || [];
   const total = classes.reduce((n, c) => n + (parseInt(c.lvl, 10) || 0), 0);
@@ -60,7 +60,10 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
             const lvl = parseInt(c.lvl, 10) || 0;
             const mastered = lvl >= 10;
             return (
-              <li key={`${c.name}-${i}`} className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5">
+              <li key={`${c.name}-${i}`} className="contents">
+                {/* Clicar abre os detalhes e as configurações da classe. */}
+                <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${t(c.name)}, nível ${lvl}: abrir detalhes`}
+                  className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left transition-colors enabled:hover:border-primary/50 enabled:hover:bg-primary/5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <ClassBadge name={c.name} look={c.look} size="sm" mastered={mastered} />
@@ -79,6 +82,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit }) {
                     <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < lvl ? (mastered ? "bg-amber-500" : "bg-primary") : "bg-muted")} />
                   ))}
                 </div>
+                </button>
               </li>
             );
           })}

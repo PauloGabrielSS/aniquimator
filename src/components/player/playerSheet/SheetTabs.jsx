@@ -169,14 +169,24 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
  * No celular os quatro lugares vão para uma barra embaixo.
  */
 export const PLACES = [
-  { key: "main", label: "Principal", short: "Principal", icon: LayoutDashboard },
-  { key: "skills", label: "Habilidades e Feitiços", short: "Habilid.", icon: Sparkles },
+  { key: "main", label: "Principal", short: "Início", icon: LayoutDashboard },
+  { key: "skills", label: "Habilidades", short: "Habilid.", icon: Swords },
+  { key: "spells", label: "Feitiços", short: "Feitiços", icon: Sparkles },
   { key: "gear", label: "Equipamentos", short: "Equip.", icon: Backpack },
-  { key: "info", label: "Informações", short: "Info", icon: IdCard },
+  { key: "info", label: "Informações", short: "Infos", icon: IdCard },
   { key: "notes", label: "Notas", short: "Notas", icon: NotebookPen },
 ];
 
 export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge }) {
+  // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
+  const headRef = useRef(null);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--aniq-sheet-head", `${Math.round(el.getBoundingClientRect().height)}px`));
+    ro.observe(el);
+    return () => { ro.disconnect(); document.documentElement.style.removeProperty("--aniq-sheet-head"); };
+  }, []);
   // Avisos do rodapé (crise, toasts) sobem acima da barra de abas do celular.
   useEffect(() => {
     document.documentElement.style.setProperty("--aniq-sheet-nav-h", "64px");
@@ -188,7 +198,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
     return (
       <button key={o.key} type="button" role="tab" aria-selected={on} onClick={() => onPlace(o.key)}
         className={mobile
-          ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
+          ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
           : cn("relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
         <Icon className={cn(mobile ? "size-5" : "size-4", on && "text-primary")} />
         <span className="truncate whitespace-nowrap">{mobile ? o.short : o.label}</span>
@@ -198,7 +208,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
   };
   return (
     <div className="tw sticky top-[60px] z-[1000] mb-4">
-      <div className="rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md">
+      <div ref={headRef} className="rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md">
         {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
         <div className="flex items-center gap-2 px-2 pt-2">
           <div className="min-w-0 flex-1 [&>*]:!mb-0">{header}</div>

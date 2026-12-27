@@ -3,7 +3,7 @@ import { confetti } from "@/lib/buttonFx";
 import { useMotionLevel } from "@/lib/motionPref";
 import Confetti from "react-confetti";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
+import { ChevronDown, ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
 import SpinButtons from "../../shell/SpinButtons";
 import MarkdownField from "../../shell/MarkdownField";
@@ -26,23 +26,54 @@ import { SPRING, SPRING_FLICK } from "@/lib/motion";
 
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
-export function SectionCard({ icon: Icon, title, subtitle, action, children, className }) {
+/**
+ * Cartão de seção. Com `foldKey`, o título vira um botão que recolhe e abre o conteúdo,
+ * e a escolha fica guardada neste aparelho.
+ */
+export function SectionCard({ icon: Icon, title, subtitle, action, children, className, foldKey }) {
+  const [open, setOpen] = useState(() => {
+    if (!foldKey) return true;
+    try {
+      return localStorage.getItem(foldKey) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () =>
+    setOpen((v) => {
+      try {
+        localStorage.setItem(foldKey, v ? "closed" : "open");
+      } catch {
+        /* só nesta página */
+      }
+      return !v;
+    });
+  const head = (
+    <>
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="break-words text-base font-semibold leading-tight">{title}</h3>
+        {subtitle && <p className="text-xs leading-snug text-foreground/70 sm:truncate">{subtitle}</p>}
+      </div>
+      {foldKey && <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />}
+    </>
+  );
   return (
     <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground", className)}>
       {/* Em tela estreita as ações (busca, botões) descem para a linha de baixo em vez de espremer o título. */}
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-        <div className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Icon className="size-4" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="break-words text-base font-semibold leading-tight">{title}</h3>
-            {subtitle && <p className="text-xs leading-snug text-foreground/70 sm:truncate">{subtitle}</p>}
-          </div>
-        </div>
-        {action}
+      <header className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-primary/15 px-4 py-3 sm:px-5", open && "border-b border-primary/20")}>
+        {foldKey ? (
+          <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {head}
+          </button>
+        ) : (
+          <div className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5">{head}</div>
+        )}
+        {open && action}
       </header>
-      <div className="px-4 py-4 sm:px-5">{children}</div>
+      {open && <div className="px-4 py-4 sm:px-5">{children}</div>}
     </section>
   );
 }

@@ -85,6 +85,7 @@ export default function InfoTimelineCard({ player, setPlayer, isEditMode }) {
     <SectionCard
       icon={History}
       title="Linha do tempo"
+      foldKey="aniq.fold.timeline"
       action={isEditMode && text === null && <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setText("")}><Plus /> Marco</Button>}
     >
       {text !== null && (
