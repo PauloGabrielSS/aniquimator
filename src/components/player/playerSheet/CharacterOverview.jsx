@@ -418,7 +418,7 @@ export function selfStatusItems(list) {
 }
 
 /** `inline`: sem o título "Status", para caber na linha dos selos do topo (Combate enxuto). */
-export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid, inline = false }) {
+export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid, inline = false, hideEmpty = false, row = false }) {
   const [openKey, setOpenKey] = useState(null);
   const boosts = activeBoosts(statuses);
   const arcanum = arcanumStatusItem(player);
@@ -440,8 +440,10 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
     ...effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
     ...affinities,
   ];
+  // Na faixa do visual em abas, sem nada ativo o Status some (não deixa espaço em branco).
+  if (hideEmpty && !items.length) return null;
   return (
-    <div className={inline ? "contents" : "mt-auto flex flex-col gap-1.5 pt-1"}>
+    <div className={inline ? "contents" : row ? "flex flex-wrap items-center gap-x-3 gap-y-1.5" : "mt-auto flex flex-col gap-1.5 pt-1"}>
       {!inline && <span className="text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">Status</span>}
       {items.length ? (
         <div className={cn("flex flex-wrap", inline ? "gap-1" : "gap-1.5")}>
@@ -870,7 +872,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
 
         {/* ---------- Barras (lado direito; no visual em abas, faixa no topo) ---------- */}
-        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : band ? "lg:order-first lg:col-span-2 lg:grid lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:gap-x-6 lg:gap-y-3 lg:border-b lg:pb-4" : "lg:border-l lg:ml-2 lg:pl-7")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
+        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : band ? "lg:order-first lg:col-span-2 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] lg:gap-x-6 lg:gap-y-3 lg:border-b lg:pb-4" : "lg:border-l lg:ml-2 lg:pl-7")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
           {hideStats ? (
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
               <EyeOff className="size-5" />
@@ -939,8 +941,8 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           })}
           </>
           )}
-          {/* Na faixa, o Status fica na 4ª coluna, à direita do PI. */}
-          {!lean && <div className={cn(band && "lg:col-start-4 lg:row-start-1 lg:min-w-[8rem] lg:border-l lg:pl-5")}><StatusStrip
+          {/* Na faixa, PV, PM, PI e os pontos especiais dividem a linha; o Status vem embaixo, na largura toda, só se houver algo. */}
+          {!lean && <div className={cn(band && "lg:col-span-full")}><StatusStrip hideEmpty={band} row={band}
             active={active}
             statuses={statuses}
             effects={effects}
