@@ -53,12 +53,13 @@
 
 import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
-import { COLLECTIONS, SHAREABLE, cleanDiscordPrefs, cleanDrollingChars, cleanPrefs } from "./store.js";
+import { SHAREABLE, cleanDiscordPrefs, cleanDrollingChars, cleanPrefs } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
-import zlib from "node:zlib";
+import { readJson, send } from "./http.js";
+import { NAME_RE, checkCollection, checkName, cleanData, cleanImage, cleanText, cleanWebhook } from "./validate.js";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
 import { MAX_OPEN, cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
@@ -83,106 +84,6 @@ import { createBotBridge, hashToken, newToken, newLinkCode } from "./bot.js";
 // personagens na mesa receberia. Para os outros, o parâmetro não muda nada.
 const PLAYER_VIEW = "~jogador";
 const asPlayer = (req, master) => master && req.method === "GET" && new URL(req.url, "http://x").searchParams.get("as") === "player";
-
-const MAX_BODY = 15 * 1024 * 1024; // fichas podem ter imagens em base64
-const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
-
-const GZIP_MIN = 1024;
-
-function send(res, status, body, cors) {
-  const payload = body === undefined ? "" : JSON.stringify(body);
-  const headers = {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    Vary: "Accept-Encoding",
-    // JSON nunca deve ser interpretado como outra coisa pelo navegador.
-    "X-Content-Type-Options": "nosniff",
-    ...cors,
-  };
-  const plain = () => {
-    res.writeHead(status, headers);
-    res.end(payload);
-  };
-  // Respostas pequenas (quase todas as consultas periódicas) não compensam comprimir.
-  if (payload.length < GZIP_MIN || !/\bgzip\b/.test(String(res.req?.headers["accept-encoding"] || ""))) return plain();
-  zlib.gzip(payload, (err, buf) => {
-    if (err) return plain();
-    res.writeHead(status, { ...headers, "Content-Encoding": "gzip", "Content-Length": buf.length });
-    res.end(buf);
-  });
-}
-
-function readJson(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on("data", (c) => {
-      size += c.length;
-      if (size > MAX_BODY) {
-        reject(httpError(413, "Dados grandes demais."));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on("end", () => {
-      if (!chunks.length) return resolve({});
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-      } catch {
-        reject(httpError(400, "JSON inválido."));
-      }
-    });
-    req.on("error", reject);
-  });
-}
-
-function checkName(value, what) {
-  if (!NAME_RE.test(value || "")) throw httpError(400, `${what} inválido.`);
-  return value;
-}
-
-function checkCollection(value) {
-  checkName(value, "Coleção");
-  if (!COLLECTIONS.includes(value)) throw httpError(400, "Coleção desconhecida.");
-  return value;
-}
-
-function cleanData(data) {
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw httpError(400, "O documento precisa ser um objeto.");
-  }
-  const copy = { ...data };
-  delete copy.id; // o id fica na URL
-  return copy;
-}
-
-function cleanText(value, max, what, required = false) {
-  const text = String(value ?? "").trim();
-  if (required && !text) throw httpError(400, `Informe ${what}.`);
-  if (text.length > max) throw httpError(400, `${what} pode ter até ${max} caracteres.`);
-  return text;
-}
-
-function cleanImage(value) {
-  if (value == null || value === "") return null;
-  const v = String(value);
-  const isData = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
-  const isUrl = /^https:\/\/[^\s"'<>]{4,2000}$/.test(v);
-  if (!isData && !isUrl) throw httpError(400, "Imagem inválida.");
-  if (v.length > LIMITS.image) throw httpError(400, "Imagem grande demais (até ~450 KB).");
-  return v;
-}
-
-// Só aceita webhooks do próprio Discord (evita usar a API para chamar outros sites).
-function cleanWebhook(value) {
-  if (value == null || value === "") return null;
-  const v = String(value).trim();
-  if (!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)) {
-    throw httpError(400, "Cole o link de webhook do canal do Discord (https://discord.com/api/webhooks/...).");
-  }
-  return v;
-}
 
 const rollLimiter = new Map(); // uid -> último envio (ms)
 const npcQueue = new Map(); // grupo -> última gravação de NPCs, para uma não apagar a outra
@@ -380,12 +281,21 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     memberCache.set(groupId, { uids, rev, at: Date.now() });
     return uids;
   }
+  // ALLOWED_ORIGIN: "*" (qualquer site) ou uma lista separada por vírgula. Com lista, a API devolve
+  // a origem de quem pediu só se ela estiver na lista; os outros sites ficam sem resposta CORS.
+  const origins = String(allowedOrigin || "*").split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean);
+  const anyOrigin = !origins.length || origins.includes("*");
   const cors = {
-    "Access-Control-Allow-Origin": allowedOrigin,
+    ...(anyOrigin ? { "Access-Control-Allow-Origin": "*" } : {}),
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Max-Age": "86400",
-    Vary: "Origin",
+    Vary: "Origin, Accept-Encoding",
+  };
+  const allowOrigin = (req, res) => {
+    if (anyOrigin) return;
+    const o = String(req.headers.origin || "");
+    if (origins.includes(o)) res.setHeader("Access-Control-Allow-Origin", o);
   };
 
   function requireUser(req) {
@@ -1114,7 +1024,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     throw httpError(404, "Rota não encontrada.");
   }
 
-  const SITE = allowedOrigin && allowedOrigin !== "*" ? allowedOrigin.split(",")[0].trim().replace(/\/$/, "") : "https://aniquimator.onrender.com";
+  const SITE = anyOrigin ? "https://aniquimator.onrender.com" : origins[0];
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   async function sendPreview(res, kind, token) {
     let title = "Aniquimator";
@@ -2047,6 +1957,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   }
 
   return async function handler(req, res) {
+    allowOrigin(req, res);
     try {
       await route(req, res);
     } catch (err) {

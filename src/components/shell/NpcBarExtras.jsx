@@ -1,18 +1,21 @@
 // Extras da barra superior ao editar um adversário: contador de pontos de
 // habilidade e atalho para o compêndio de regras.
-import React, { useState } from "react";
+import React, { Suspense, lazy, useState } from "react";
 import { ChevronDown, Search, Star } from "lucide-react";
 import { useNpc } from "../npc/NpcContext";
 import { SkillBreakdown, fmtSP, useNpcSkillData } from "../npc/NpcSkillMeter";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import EditCompendiumModal from "../npc/EditCompendiumModal";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
+// O compêndio (catálogos inteiros) só carrega quando a pessoa abre.
+const EditCompendiumModal = lazy(() => import("../npc/EditCompendiumModal"));
 
 export default function NpcBarExtras() {
   const ctx = useNpc();
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   if (!ctx?.npcTemp) return null;
   return (
     <>
@@ -21,13 +24,17 @@ export default function NpcBarExtras() {
       </div>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Abrir compêndio">
+          <Button variant="ghost" size="icon" onClick={() => (setLoaded(true), setOpen(true))} aria-label="Abrir compêndio">
             <Search className="size-[18px]" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>Compêndio</TooltipContent>
       </Tooltip>
-      <EditCompendiumModal typeName="spell" open={open} onClose={() => setOpen(false)} />
+      {loaded && (
+        <Suspense fallback={null}>
+          <EditCompendiumModal typeName="spell" open={open} onClose={() => setOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -14,7 +14,6 @@ import {
   Link2,
   ArrowLeftRight,
 } from "lucide-react";
-import SettingsDialog from "./SettingsDialog";
 import ConnectedAccountsDialog from "./ConnectedAccountsDialog";
 import DriveBackupDialog from "./DriveBackupDialog";
 import ProfileDialog from "./ProfileDialog";
@@ -45,6 +44,9 @@ import { desktop, isWindows } from "@/lib/desktop";
 import NameDialog from "./NameDialog";
 import { goTo } from "@/lib/appUrl";
 
+// As configurações só carregam na primeira vez que a pessoa abre (ficam montadas depois, para a animação de fechar).
+const SettingsDialog = React.lazy(() => import("./SettingsDialog"));
+
 export function initials(name?: string | null) {
   const parts = String(name || "?").trim().split(/\s+/);
   return ((parts[0]?.[0] || "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
@@ -66,6 +68,8 @@ export default function AccountMenu() {
   const [nameOpen, setNameOpen] = React.useState(false);
   const [driveOpen, setDriveOpen] = React.useState(false);
   const [prefsOpen, setPrefsOpen] = React.useState(false);
+  const [prefsSeen, setPrefsSeen] = React.useState(false);
+  React.useEffect(() => void (prefsOpen && setPrefsSeen(true)), [prefsOpen]);
   const [accountsOpen, setAccountsOpen] = React.useState(false);
   const [switchOpen, setSwitchOpen] = React.useState(false);
   const others = useSavedAccounts();
@@ -220,7 +224,11 @@ export default function AccountMenu() {
         hidden
         onChange={onFile}
       />
-      <SettingsDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
+      {prefsSeen && (
+        <React.Suspense fallback={null}>
+          <SettingsDialog open={prefsOpen} onOpenChange={setPrefsOpen} />
+        </React.Suspense>
+      )}
       {CLOUD && <ConnectedAccountsDialog open={accountsOpen} onOpenChange={setAccountsOpen} />}
       {CLOUD && <SwitchAccountDialog open={switchOpen} onOpenChange={setSwitchOpen} />}
       {!CLOUD && (

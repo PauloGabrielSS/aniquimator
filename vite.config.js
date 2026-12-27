@@ -68,4 +68,9 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 500,
   },
+  // Testes do site (npm test): só a pasta tests/, em Node.
+  test: {
+    include: ["tests/**/*.test.{js,jsx,ts,tsx}"],
+    environment: "node",
+  },
 });

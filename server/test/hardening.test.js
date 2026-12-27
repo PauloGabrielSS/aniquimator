@@ -54,3 +54,21 @@ test("imagens: SVG não é servido e as respostas levam nosniff", async () => {
     server.close();
   }
 });
+
+test("CORS: com lista em ALLOWED_ORIGIN, só as origens da lista recebem resposta", async () => {
+  const auth = { readSession: () => null };
+  const server = http.createServer(createApp({ store: {}, groups: {}, auth, chat: null, allowedOrigin: "https://aniquimator.onrender.com, http://localhost:3000", log: { error() {} } }));
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const pre = (origin) => fetch(`${base}/api/me`, { method: "OPTIONS", headers: { Origin: origin } });
+  try {
+    assert.equal((await pre("https://aniquimator.onrender.com")).headers.get("access-control-allow-origin"), "https://aniquimator.onrender.com");
+    assert.equal((await pre("http://localhost:3000")).headers.get("access-control-allow-origin"), "http://localhost:3000");
+    assert.equal((await pre("https://mal.example")).headers.get("access-control-allow-origin"), null);
+    const err = await fetch(`${base}/api/me`, { headers: { Origin: "http://localhost:3000" } });
+    assert.equal(err.status, 401);
+    assert.equal(err.headers.get("access-control-allow-origin"), "http://localhost:3000");
+  } finally {
+    server.close();
+  }
+});

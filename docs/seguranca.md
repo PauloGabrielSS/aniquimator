@@ -28,15 +28,13 @@ Resumo do que protege o Aniquimator, do que foi corrigido na auditoria de dezemb
 1. **HTML cru nas notas (XSS).** `NotesMarkdown` usava `rehype-raw` sem limpeza: uma nota com `<iframe>`, `<div style="position:fixed">` ou `<a href="javascript:…">` aparecia para o mestre e em fichas públicas. Agora passa por `rehypeSafeHtml`.
 2. **SVG servido pela API (XSS no endereço da API).** `/api/img` aceitava qualquer `image/*`, inclusive `image/svg+xml` gravado numa ficha. Agora só tipos raster.
 3. **Coleções inventadas.** Qualquer conta podia gravar em `/api/docs/<qualquer-nome>`, e essas coleções ficavam legíveis por todos (armazenamento público grátis). Agora só as conhecidas.
-4. **Dependências.** `npm audit fix` no site (sem mudanças que quebram) e remoção de 11 pacotes sem uso, entre eles `papaparse` (vulnerável).
+4. **Dependências.** `npm audit fix` no site (sem mudanças que quebram) e remoção de 11 pacotes sem uso, entre eles `papaparse` (vulnerável). Depois, React Router 6 → 7 (avisos de redirecionamento aberto) e `semver` novo para o `electron-updater` do app (por `overrides` em `desktop/package.json`; entra no próximo lançamento do app). O `npm audit --omit=dev` do site, da API e do app fica sem nenhum aviso.
+5. **CORS.** `ALLOWED_ORIGIN` aceita uma lista separada por vírgula e a API devolve a origem só para quem está nela. No Render vale `https://aniquimator.onrender.com,https://aniquimator-teste.onrender.com,https://aniquimator-redesign.onrender.com,http://localhost:3000,http://127.0.0.1:3000` (o site, os dois sites de teste e o modo de desenvolvimento). Os apps de computador abrem o site publicado e o bot fala de servidor para servidor, então não dependem do CORS. Ao criar um site novo que use a API, acrescente o endereço dele.
 
 ## Riscos conhecidos
 
 | Risco | Gravidade | Por que ficou | O que fazer |
 |---|---|---|---|
-| `ALLOWED_ORIGIN` não definido (CORS `*`) | Baixa | Com token no cabeçalho, outro site não tem o token para usar; o app de computador abre o site publicado | Definir `ALLOWED_ORIGIN=https://aniquimator.onrender.com` no Render quando o app em Tauri e o modo de desenvolvimento estiverem cobertos (aceita lista separada por vírgula no futuro) |
 | Rolagens (`rolls`) legíveis por todos os logados | Baixa | A sala de rolagens é compartilhada por `scope`, de propósito | Se as salas virarem privadas, filtrar por `scope` no servidor |
 | Token da sessão no `localStorage` | Média se houver XSS | Padrão de SPA sem cookies; o XSS conhecido foi fechado | Manter o Markdown e as imagens sob as regras acima; considerar uma CSP no site |
-| `react-router-dom` 6 com avisos de redirecionamento aberto | Baixa | O app usa `HashRouter` e não navega para endereços vindos da URL | Migrar para o React Router 7 numa tarefa própria |
-| `electron-updater` com `semver` antigo (ReDoS) | Baixa | Só lê o feed de versões do próprio GitHub | Atualizar quando sair versão sem quebra |
 | `MAX_BODY` de 15 MB por documento | Baixa | Fichas antigas guardam imagens em base64 | Baixar quando as imagens saírem dos documentos |

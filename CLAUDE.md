@@ -36,6 +36,7 @@ Quatro projetos independentes, cada um com o seu `package.json` e lockfile:
 npm install            # .npmrc liga legacy-peer-deps (React 19 com libs que declaram React 18)
 npm start              # Vite em http://localhost:3000, modo local (sem login)
 npm run build          # vite build e copia dist/index.html para dist/404.html
+npm test               # Vitest: testes do site em tests/
 VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=<url do neon auth> npm start   # site usando a API
 
 # API (server/)
@@ -53,7 +54,7 @@ npm test                                   # node --test test/*.test.cjs (també
 python3 scripts/codex_classes.py           # regrava o bloco gerado em src/libs/classes.js e as traduções
 ```
 
-O site não tem testes automatizados nem script de lint.
+`npm test` (raiz) roda os testes do site em Vitest (`tests/`), inclusive a conferência das regras duplicadas com a API. Não há script de lint.
 
 ## Arquitetura
 

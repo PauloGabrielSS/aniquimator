@@ -32,7 +32,8 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 - **Corpo:** JSON, até 15 MB (`MAX_BODY`), porque fichas podem levar imagens em base64.
 - **Respostas:** JSON com `Cache-Control: no-store`, em gzip a partir de 1 KB para quem aceita. Erro: `{ "error": "mensagem em português" }`. Erros 5xx viram "Erro interno no servidor." e o detalhe vai para o log.
 - **Nomes:** coleções e ids precisam casar com `^[A-Za-z0-9_.-]{1,100}$`.
-- **CORS:** `Access-Control-Allow-Origin` = `ALLOWED_ORIGIN` (padrão `*`).
+- **CORS:** `ALLOWED_ORIGIN` é `*` (padrão) ou uma lista separada por vírgula; com lista, a API devolve em `Access-Control-Allow-Origin` só a origem de quem pediu, se estiver nela. O primeiro endereço da lista é o site usado nas prévias de link.
+- **Arquivos:** `http.js` (resposta JSON com gzip e leitura do corpo) e `validate.js` (nomes, coleções, textos, imagens e webhooks) ficam fora do `app.js`, que só tem as rotas.
 - **Toda requisição autenticada** marca o "visto por último" em memória ([`seen.js`](../server/src/seen.js)). Ele vai para `users.last_seen` de carona, quando outra consulta já acordou o banco (no máximo a cada 10 min) ou quando a API desliga.
 - **Depois de qualquer rota de grupo que não seja GET**, `groupsRev` aumenta. Isso invalida a `groupsKey` em cache e faz os aparelhos ressincronizarem.
 

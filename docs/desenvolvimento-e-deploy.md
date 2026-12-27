@@ -30,7 +30,7 @@ VITE_API_URL=http://localhost:10000 VITE_NEON_AUTH_URL=https://...neonauth.../ne
 
 As variáveis `VITE_*` entram no build. Trocar uma exige gerar o site de novo.
 
-O site não tem testes automatizados nem script de lint. O `.vscode/launch.json` abre o Chrome em `localhost:3000` para depurar.
+`npm test` roda os testes do site (Vitest, pasta `tests/`): utilidades puras, o filtro de HTML das notas e as **regras duplicadas** entre o site e a API (duração dos efeitos, Spotify, regras da mesa, paletas), que falham se um lado mudar sem o outro. Não há script de lint. O `.vscode/launch.json` abre o Chrome em `localhost:3000` para depurar.
 
 ## API
 
@@ -47,7 +47,7 @@ ALLOWED_EMAILS=eu@gmail.com SESSION_SECRET=um-segredo-com-mais-de-16-letras npm 
 | `NEON_AUTH_URL` | Para login | JWKS e conferência do JWT |
 | `SESSION_SECRET` | Sim (≥ 16 caracteres) | Assinatura das sessões |
 | `ALLOWED_EMAILS` | Para login | E-mails liberados, ou `*` |
-| `ALLOWED_ORIGIN` | Não (padrão `*`) | CORS |
+| `ALLOWED_ORIGIN` | Não (padrão `*`) | CORS: `*` ou lista de endereços separados por vírgula (o primeiro é o site das prévias de link). Veja [Segurança](seguranca.md) |
 | `PORT` | Não (padrão 10000) | Porta |
 | `BOT_API_KEY` | Não | Liga o vínculo de contas do Discord pelo bot |
 | `PUBLIC_API_URL` | Não | Endereço público da API, para montar os links `/api/img`. No Render, vale `RENDER_EXTERNAL_URL` |
