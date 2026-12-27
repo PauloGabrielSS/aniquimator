@@ -56,7 +56,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore }) 
                 <div className="flex items-center gap-2 px-2.5 py-1.5">
                   <Sparkles className={cn("size-4 shrink-0", s.isOffensive ? "text-rose-600" : "text-sky-600")} />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{t(s.name || s.spellName)}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{spellMp(s, player)} PM</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{spellMp(s, player).mp} PM</span>
                   {isEditMode && <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} onClick={() => setCasting(casting === s._key ? null : s._key)}>Lançar</Button>}
                 </div>
                 {casting === s._key && <div className="border-t p-2"><CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp useIp={false} /></div>}
