@@ -738,7 +738,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       )}
       {/* No Combate de quem edita (`lean`), a coluna da direita encolhe até sumir e o meio se estende;
           a mudança das colunas é animada (transition de grid-template-columns). */}
-      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-[grid-template-columns,padding] duration-300 ease-[var(--aq-spring)] motion-reduce:transition-none sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5", lean ? "lg:grid-cols-[200px_minmax(0,1fr)_0px] lg:pr-1" : "lg:grid-cols-[200px_minmax(0,1fr)_280px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
+      <div className={cn("grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-[grid-template-columns,padding] duration-300 ease-[var(--aq-spring)] motion-reduce:transition-none sm:grid-cols-[160px_minmax(0,1fr)] sm:p-5", lean ? "lg:grid-cols-[200px_minmax(0,1fr)_0px] lg:pr-1" : "lg:grid-cols-[200px_minmax(0,1fr)_288px]", info.banner && "-mt-12 sm:-mt-16 relative")}>
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className="flex min-w-0 flex-col gap-2 self-start">
         <div className="relative">
@@ -868,7 +868,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
 
         {/* ---------- Barras (lado direito) ---------- */}
-        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : "lg:border-l lg:pl-5")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
+        <div className={cn("col-span-2 flex flex-col gap-3 lg:col-span-1", lean ? "hidden overflow-hidden opacity-0 transition-opacity duration-150 lg:flex" : "lg:border-l lg:ml-2 lg:pl-7")} aria-hidden={lean || undefined} inert={lean ? "" : undefined}>
           {hideStats ? (
             <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
               <EyeOff className="size-5" />
