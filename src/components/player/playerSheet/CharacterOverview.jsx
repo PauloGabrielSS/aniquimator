@@ -787,11 +787,15 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 data-hero-name={player.id} className="w-fit max-w-full break-words text-xl font-semibold tracking-tight sm:text-2xl">{player.name || "Sem nome"}</h2>
-              {nameExtra && <div className="mt-1 flex flex-wrap gap-1.5">{nameExtra}</div>}
-              {/* Emoção primeiro, na mesma linha de idade, altura e peso. */}
-              {((isEditMode && setPlayer) || physicalParts(info).length > 0 || lean) && (
-                <div className="mt-1 flex flex-wrap items-center gap-1">
+              {/* Emoção na mesma linha da música tema; idade, altura e peso na linha de baixo. */}
+              {(nameExtra || (isEditMode && setPlayer)) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  {nameExtra}
                   {isEditMode && setPlayer && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} />}
+                </div>
+              )}
+              {(physicalParts(info).length > 0 || lean) && (
+                <div className="mt-1 flex flex-wrap items-center gap-1">
                   {physicalParts(info).map((part) => (
                     <span key={part} className="rounded-md border bg-muted/50 px-1.5 py-px text-[0.6875rem] font-medium leading-4 text-muted-foreground">
                       {part}
@@ -832,10 +836,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                 <Input value={info.origin || ""} maxLength={50} onChange={(e) => setInfo("origin", e.target.value)} className="h-9" /></label>
             </div>
           ) : (
-          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-            {traits.map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-[0.6875rem] font-medium text-muted-foreground">{k}</dt>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[0.8125rem] leading-snug">
+            {/* Identidade ocupa a linha toda; Tema e Origem dividem a de baixo. */}
+            {traits.map(([k, v], i) => (
+              <div key={k} className={cn("min-w-0", i === 0 && "col-span-2")}>
+                <dt className="text-[0.625rem] font-semibold uppercase tracking-wide text-muted-foreground">{k}</dt>
                 <dd className="break-words" title={v || ""}>
                   {v || <span className="text-muted-foreground/60">—</span>}
                 </dd>
@@ -973,8 +978,9 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
               : "Nenhuma ativa"}
           </span>
         </div>
-        {/* Colunas pela largura (não fixas em 6): com o texto grande, os nomes não cortam. */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-2">
+        {/* Grade regular: 3 por linha (2 no celular estreito, 6 em tela larga), sem uma sobrando sozinha.
+            Os quatro de um atributo vêm antes dos dois que pegam dois atributos. */}
+        <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 2xl:grid-cols-6">
           {CONDITIONS.map((c) => {
             const Icon = CONDITION_ICON[c.key];
             const on = !!statuses[c.key];
@@ -1012,6 +1018,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                     {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
                   </motion.span>
                   <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                  {!immune && <span className={cn("shrink-0 text-[0.625rem] font-semibold tracking-wide", on ? "text-rose-600/80 dark:text-rose-300/80" : "text-muted-foreground/70")}>{c.attrs.join(" ")}</span>}
                   {on && (
                     <span className="relative hidden size-2 shrink-0 sm:flex">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />

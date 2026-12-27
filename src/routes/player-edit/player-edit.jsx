@@ -706,7 +706,7 @@ export default function PlayerEdit() {
             <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChips.length ? musicChips : null} editing={!locked} onMaxChange={updateMaxStats} foldState />
             {/* Abaixo de 1440 px: efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
             <div className="min-[1440px]:hidden">
-              {effectsCard(false)}
+              {effectsCard(true)}
               <div className="mt-3">{quick}</div>
               <div className="mt-3 empty:hidden">{pinnedNotes}</div>
             </div>

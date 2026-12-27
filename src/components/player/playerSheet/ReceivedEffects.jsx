@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown, ChevronUp, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,11 +78,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
         icon={Sparkles}
         title="Efeitos ativos"
         action={
-          compact ? (
-            <Button variant="ghost" size="icon-sm" aria-pressed={folded} aria-label={folded ? "Expandir os efeitos" : "Retrair os efeitos"} title={folded ? "Expandir" : "Retrair"} onClick={() => (fold(!folded), setFlipped(new Set()))}>
-              {folded ? <ChevronsUpDown /> : <ChevronsDownUp />}
-            </Button>
-          ) : (
+          compact ? null : (
             <Button variant="ghost" size="sm" aria-pressed={folded} onClick={() => (fold(!folded), setFlipped(new Set()))}>
               {folded ? <ChevronsUpDown /> : <ChevronsDownUp />} {folded ? "Expandir" : "Retrair"}
             </Button>
@@ -89,6 +86,36 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
         }
         subtitle={[mine.length ? `${mine.length} em si mesmo` : "", effects.length ? `${effects.length} vindo${effects.length === 1 ? "" : "s"} da mesa` : ""].filter(Boolean).join(" · ") || `${total}`}
       >
+        {compact ? (
+          // Coluna estreita (visual em abas): só os ícones; clicar mostra o que o efeito faz.
+          <ul className="m-0 flex flex-wrap gap-2 p-0">
+            {rows.map((e) => {
+              const Icon = e.icon;
+              return (
+                <li key={e.key} className="list-none">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button type="button" aria-label={`${e.title}${e.duration ? `, ${e.duration}` : ""}: ver o efeito`} title={e.title}
+                        className={cn("grid size-11 place-items-center rounded-xl border outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring", e.cls)} style={e.style}>
+                        <Icon className="size-5" style={e.color ? { color: e.color } : undefined} />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent side="left" align="start" className="tw w-72 p-3">
+                      <p className="m-0 font-semibold">{e.title}</p>
+                      <p className="m-0 text-xs text-muted-foreground">{e.info}</p>
+                      {e.text && <p className="m-0 mt-2 whitespace-pre-line text-sm">{e.text}</p>}
+                      {e.can && (
+                        <Button variant="ghost" size="sm" onClick={() => setConfirm(e.raw)} className="mt-2 -ml-2 text-muted-foreground hover:text-destructive">
+                          <Trash2 className="size-3.5" /> Remover (acabou)
+                        </Button>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <ul className="m-0 flex flex-wrap gap-2 p-0">
           {rows.map((e) => {
             const open = folded === flipped.has(e.key);
@@ -125,6 +152,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
             );
           })}
         </ul>
+        )}
       </SectionCard>
       <AlertDialog open={!!confirm} onOpenChange={(v) => !v && setConfirm(null)}>
         <AlertDialogContent className="tw">

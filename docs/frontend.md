@@ -288,6 +288,10 @@ Escolhido em Configurações → Ficha → Visual da ficha ([`sheetVisual.js`](.
 
 Em qualquer visual, clicar numa classe abre [`ClassDetailDialog`](../src/components/player/playerSheet/ClassDetailDialog.jsx) com o cartão daquela classe (`EditPlayerClasses only={i}`). `SectionCard` aceita `foldKey` para recolher o cartão; a linha do tempo usa `aniq.fold.timeline`.
 
+- Efeitos ativos na coluna da Principal (`ReceivedEffects compact`): só os ícones; tocar abre um popover com nome, origem, duração, texto e o botão de remover.
+- Condições numa grade regular (2/3/6 colunas), com o atributo que cada uma reduz ao lado do nome.
+- Identidade ocupa a linha inteira; Tema e Origem dividem a de baixo, em texto menor. A emoção fica na mesma linha da música tema.
+
 ## NPCs
 
 - O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
