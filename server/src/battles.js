@@ -7,6 +7,12 @@ const STATES = ["ok", "hurt", "crisis", "down"];
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
 const int = (v, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(v)) || 0));
+const pct = (v) => Math.round(Math.max(0, Math.min(100, Number(v) || 0)) * 10) / 10;
+/** Põe (ou troca) a posição de uma ficha no mapa. Até 70 fichas. */
+export function upsertPin(pins, k, pos) {
+  const rest = pins.filter((p) => p.k !== k);
+  return pos ? [...rest, { k, x: pct(pos.x), y: pct(pos.y) }].slice(-70) : rest;
+}
 const word = (v) => (/^[a-z]{1,16}$/.test(String(v || "")) ? String(v) : undefined);
 const list = (v, n) => (Array.isArray(v) ? v.slice(0, n).filter((x) => x && typeof x === "object") : []);
 
@@ -53,7 +59,6 @@ export function cleanBattle(b = {}) {
   const boardUrl = bd && /^https:\/\/\S+$/i.test(String(bd.url || "")) ? str(bd.url, 600) : undefined;
   const boardBg = bd?.bg === "combat" ? "combat" : bd?.bg === "url" && boardUrl ? "url" : "none";
   const pinSeen = new Set();
-  const pct = (v) => Math.round(Math.max(0, Math.min(100, Number(v) || 0)) * 10) / 10;
   const board = !bd ? undefined : {
     bg: boardBg,
     ...(boardBg === "url" && { url: boardUrl }),
@@ -118,13 +123,15 @@ export function cleanBattle(b = {}) {
 }
 
 const opt = (v, min, max) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : int(v, min, max));
-export const ACTION_KINDS = ["attack", "spell", "note", "turn", "claim", "study", "objective", "init", "join", "fabula"];
+export const ACTION_KINDS = ["attack", "spell", "note", "turn", "claim", "study", "objective", "init", "join", "fabula", "move"];
 const MAX_LOG = 60; // pedidos e golpes guardados por combate
 
 /** Pedido do jogador: ataque, feitiço, teste, outra ação, pedir a vez ou fim de turno. */
 export function cleanAction(b = {}, npcKeys = []) {
   return {
     ref: str(b.ref, 60),
+    // Mover a própria ficha no mapa (a posição, em % do quadro).
+    pos: b.kind === "move" && b.pos && typeof b.pos === "object" ? { x: pct(b.pos.x), y: pct(b.pos.y) } : undefined,
     kind: ACTION_KINDS.includes(b.kind) ? b.kind : "note",
     title: str(b.title, 120) || "Ação",
     text: str(b.text, 300) || undefined,

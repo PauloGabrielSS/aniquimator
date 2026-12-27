@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, Crosshair, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
+import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -54,7 +54,7 @@ import { groupStyle } from "../../components/combatSim/groupStyle";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
 import SuperiorityBar from "../../components/battle/SuperiorityBar";
-import { SKIP_TITLE, battleSnapshot, healthOf } from "../../libs/liveBattle";
+import { SKIP_TITLE, battleSnapshot, fieldMode, healthOf } from "../../libs/liveBattle";
 import { ZonesView } from "../../components/combatSim/ZoneMap";
 import BoardPanel from "../../components/combatSim/BoardPanel";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
@@ -660,13 +660,18 @@ function CombatSim({ id, user, onDirty }) {
   const handled = useRef(new Set());
   useEffect(() => {
     requests
-      .filter((a) => ["turn", "claim", "init"].includes(a.kind) && !handled.current.has(a.id + a.at))
+      .filter((a) => ["turn", "claim", "init", "move"].includes(a.kind) && !handled.current.has(a.id + a.at))
       .forEach((a) => {
         const tag = a.id + a.at;
         handled.current.add(tag);
         let status = "done";
         let note = "";
-        if (a.kind === "turn") {
+        if (a.kind === "move") {
+          // O dono mexeu na própria ficha no mapa: o servidor já mostrou à mesa, aqui o encontro guarda a posição.
+          const b = latest.current.board;
+          if (!b || !a.pos || !a.charId || fieldMode(latest.current) !== "board") status = "declined";
+          else saveNow({ board: { ...b, pins: [...(b.pins || []).filter((p) => p.k !== `pc:${a.charId}`), { k: `pc:${a.charId}`, x: a.pos.x, y: a.pos.y }].slice(-70) } });
+        } else if (a.kind === "turn") {
           const skip = a.title === SKIP_TITLE;
           const was = (latest.current.party || []).some((m) => m.id === a.charId && m.acted);
           updateParty((latest.current.party || []).map((m) => (m.id === a.charId ? { ...m, acted: true } : m)));
@@ -927,6 +932,11 @@ function CombatSim({ id, user, onDirty }) {
   const [width, setWidth] = useState(32);
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
+  // Modelos que dependem do campo (Foco no mapa) ligam o modo Mapa junto.
+  const pickPreset = (pid) => {
+    const p = applyPreset(pid);
+    if (p?.field && fieldMode(enc) !== p.field) act("Campo", () => change(() => ({ fieldMode: p.field })));
+  };
   const [dock, toggleDock] = useCombatDock();
   const [lookOpen, setLookOpen] = useState(false);
   const [npcTab, setNpcTab] = useState(null);
@@ -999,7 +1009,7 @@ function CombatSim({ id, user, onDirty }) {
   });
   // Com o painel "Turno atual" na tela, os pedidos de quem está na vez aparecem nele, não na lista geral.
   const turnShown = layout.rows.some((r) => r.includes("turn"));
-  const openRequests = requests.filter((a) => !["turn", "claim", "init"].includes(a.kind));
+  const openRequests = requests.filter((a) => !["turn", "claim", "init", "move"].includes(a.kind));
   const turnPc = turnShown && enc.turn?.pc;
   // Pedir para entrar: o personagem da mesa vai para o grupo escolhido.
   const applyJoin = async (a, g) => {
@@ -1078,7 +1088,7 @@ function CombatSim({ id, user, onDirty }) {
                   <ScrollText />
                 </Button>
               )}
-              <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} />
+              <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} onPreset={pickPreset} />
               <CombatHelp />
             </>
           )
@@ -1104,6 +1114,23 @@ function CombatSim({ id, user, onDirty }) {
                 <p className="m-0 text-xs text-muted-foreground">{live ? "É isto que a mesa vê agora: sem NPCs escondidos, PM, anotações nem afinidades." : "Prévia: assim a mesa vai ver quando você abrir o combate."}</p>
                 <RoundPanel battle={preview} chars={chars} bare orient={orientOf(layout, "preview")} />
                 <PreviewFoes npcs={preview.npcs} />
+              </CombatPanel>
+            ),
+          },
+          {
+            id: "map",
+            label: "Mapa do combate",
+            icon: MapIcon,
+            node: !readOnly && npcs.some((n) => n.id) && (
+              <CombatPanel id="map" icon={MapIcon} title="Mapa do combate" className="h-full" bodyClassName="overflow-y-auto">
+                {fieldMode(enc) === "board" ? (
+                  <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} groupId={live?.groupId} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                ) : (
+                  <div className="flex flex-col items-start gap-2 text-sm">
+                    <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa (experimental) para ver e mexer nele aqui.</p>
+                    <Button size="sm" onClick={() => act("Campo", () => change(() => ({ fieldMode: "board" })))}>Usar o mapa</Button>
+                  </div>
+                )}
               </CombatPanel>
             ),
           },
@@ -1373,21 +1400,26 @@ function CombatSim({ id, user, onDirty }) {
           },
           !readOnly && {
             id: "zones",
-            label: "Zonas",
-            title: "Zonas do combate",
+            label: "Campo",
+            title: "Campo do combate: zonas ou mapa",
             icon: MapIcon,
-            count: (enc.zones || []).length,
-            width: "26rem",
-            body: <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />,
-          },
-          !readOnly && {
-            id: "board",
-            label: "Mapa",
-            title: "Mapa do combate (experimental)",
-            icon: Crosshair,
-            count: (enc.board?.pins || []).length || undefined,
-            width: "34rem",
-            body: <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />,
+            count: (fieldMode(enc) === "board" ? enc.board?.pins : enc.zones || [])?.length || undefined,
+            width: fieldMode(enc) === "board" ? "34rem" : "26rem",
+            body: (
+              <div className="flex flex-col gap-3">
+                <div role="radiogroup" aria-label="Como mostrar o campo" className="inline-flex self-start rounded-lg bg-muted p-0.5 text-xs font-medium">
+                  {[["zones", "Zonas"], ["board", "Mapa (experimental)"]].map(([v, label]) => (
+                    <button key={v} type="button" role="radio" aria-checked={fieldMode(enc) === v} onClick={() => fieldMode(enc) !== v && act("Campo", () => change(() => ({ fieldMode: v })))} className={`min-h-8 rounded-md px-3 ${fieldMode(enc) === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+                  ))}
+                </div>
+                {fieldMode(enc) === "board" ? (
+                  <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} groupId={live?.groupId} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                ) : (
+                  <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />
+                )}
+                <p className="m-0 text-[0.6875rem] text-muted-foreground">Os jogadores veem só o que você escolher aqui: zonas ou mapa. Trocar não apaga o outro.</p>
+              </div>
+            ),
           },
           !readOnly && {
             id: "players",
@@ -1499,7 +1531,7 @@ function CombatSim({ id, user, onDirty }) {
                   heights={layout.heights}
                   collapsed={layout.collapsed}
                   presets={PRESETS}
-                  onPreset={applyPreset}
+                  onPreset={pickPreset}
                   blocks={blocks}
                   arranging={arranging}
                   onChange={setCombatLayout}
@@ -1814,7 +1846,7 @@ function Peek({ trigger, children }) {
  * Botão do layout: tocar liga o Organizar (arrastar os blocos); passar o mouse (ou focar)
  * já mostra os modelos para trocar com um toque.
  */
-function LayoutMenu({ arranging, onArrange, layout }) {
+function LayoutMenu({ arranging, onArrange, layout, onPreset }) {
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
   const show = (v, wait) => {
@@ -1841,7 +1873,7 @@ function LayoutMenu({ arranging, onArrange, layout }) {
         <ul role="menu" className="m-0 flex list-none flex-col gap-0.5 p-0">
           {PRESETS.map((p) => (
             <li key={p.id}>
-              <button type="button" role="menuitemradio" aria-checked={same(p)} onClick={() => { applyPreset(p.id); setOpen(false); }} className={cn("flex w-full flex-col rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted", same(p) && "bg-primary/10")}>
+              <button type="button" role="menuitemradio" aria-checked={same(p)} onClick={() => { onPreset(p.id); setOpen(false); }} className={cn("flex w-full flex-col rounded-lg px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:bg-muted", same(p) && "bg-primary/10")}>
                 <span className="text-sm font-medium">{p.label}{p === PRESETS[1] && <span className="ml-1.5 text-[0.6875rem] font-normal text-muted-foreground">padrão</span>}{same(p) && <span className="ml-1.5 text-[0.6875rem] font-normal text-primary">em uso</span>}</span>
                 <span className="text-[0.6875rem] text-muted-foreground">{p.hint}</span>
               </button>

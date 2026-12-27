@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { appConfirm } from "@/components/shell/appDialog";
 import BattleBoard from "./BattleBoard";
+import { desktop } from "@/lib/desktop";
+import { ExternalLink } from "lucide-react";
 
 const BGS = [["none", "Sem fundo"], ["combat", "Fundo do combate"], ["url", "Link"]];
 
 /** Painel do mestre para o mapa temporário (experimental). enc.board = { shown, bg, url, pins }. */
-export default function BoardPanel({ board = {}, tokens, combatBg, onChange }) {
+export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onChange }) {
   const set = (patch) => onChange({ ...board, ...patch });
   const bg = board.bg || "none";
   const shownBg = bg === "combat" ? combatBg : bg === "url" && /^https:\/\/\S+$/i.test(board.url || "") ? board.url : undefined;
@@ -32,6 +34,11 @@ export default function BoardPanel({ board = {}, tokens, combatBg, onChange }) {
         {bg === "combat" && !combatBg && <p className="m-0 text-xs text-muted-foreground">Este combate não tem plano de fundo. Ele é escolhido nas configurações do combate.</p>}
       </div>
       <BattleBoard pins={board.pins || []} tokens={tokens} bg={shownBg} editable onChange={(pins) => set({ pins })} />
+      {desktop?.openWindow && groupId && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => desktop.openWindow(`/mapa/${encodeURIComponent(groupId)}`)}>
+          <ExternalLink /> Abrir o mapa em outra janela
+        </Button>
+      )}
       {(board.pins || []).length > 0 && (
         <Button variant="outline" size="sm" className="self-start" onClick={async () => (await appConfirm({ title: "Tirar todos do mapa?", text: "As fichas voltam para fora do mapa. O combate não muda.", ok: "Limpar" })) && set({ pins: [] })}>
           Limpar o mapa

@@ -129,6 +129,7 @@ const RollerScoped = React.lazy(() => import("./routes/roller/roller-scoped"));
 const Mini = React.lazy(() => import("./routes/desktop/Mini"));
 const DesktopExtras = React.lazy(() => import("./components/shell/DesktopExtras"));
 const TableTv = React.lazy(() => import("./routes/desktop/TableTv"));
+const BoardWindow = React.lazy(() => import("./routes/desktop/BoardWindow"));
 const PublicSheet = React.lazy(() => import("./routes/public/PublicSheet"));
 const WatchTable = React.lazy(() => import("./routes/public/WatchTable"));
 // Link público da ficha e link de espectador da mesa: abrem sem login.
@@ -173,6 +174,7 @@ const App = () => {
               <Routes>
                 <Route path="/mini" element={<Mini />} />
                 <Route path="/tv/:groupId" element={<TableTv />} />
+                <Route path="/mapa/:groupId" element={<BoardWindow />} />
               </Routes>
             </Suspense>
           </HashRouter>

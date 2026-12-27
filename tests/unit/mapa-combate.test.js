@@ -18,3 +18,21 @@ describe("mapa temporário do combate", () => {
     expect(snap({ shown: true, bg: "url", url: "https://x.test/a.png", pins: [] }).board).toEqual({ bg: "url", url: "https://x.test/a.png", pins: [] });
   });
 });
+
+describe("campo do combate: zonas ou mapa", () => {
+  const withZones = (fieldMode, board) => battleSnapshot({ ...enc(board), zones: [{ id: "z1", name: "Ponte", tokens: ["pc:a"] }], fieldMode }, [], { groupId: "g", title: "Ponte" });
+  const board = { shown: true, bg: "none", pins: [{ k: "pc:a", x: 10, y: 20 }] };
+  it("no modo zonas só as zonas vão para a mesa", () => {
+    const s = withZones("zones", board);
+    expect(s.board).toBeUndefined();
+    expect(s.zones).toHaveLength(1);
+  });
+  it("no modo mapa só o mapa vai para a mesa", () => {
+    const s = withZones("board", board);
+    expect(s.zones).toBeUndefined();
+    expect(s.board.pins).toHaveLength(1);
+  });
+  it("sem escolha, quem tem zonas fica nas zonas", () => {
+    expect(withZones(undefined, board).board).toBeUndefined();
+  });
+});

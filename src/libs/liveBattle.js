@@ -28,9 +28,12 @@ export function studyProfile(npc, level) {
   return p;
 }
 
+/** O mestre usa as Zonas ou o Mapa (nunca os dois): quem já tinha mapa e nenhuma zona abre no Mapa. */
+export const fieldMode = (enc) => (enc.fieldMode === "zones" || enc.fieldMode === "board" ? enc.fieldMode : enc.board && !enc.zones?.length ? "board" : "zones");
+
 /** Zonas com só as fichas que os jogadores veem (sem NPC escondido nem personagem de outra mesa). */
 function zonesFor(enc, npcs, live) {
-  if (!enc.zones?.length) return undefined;
+  if (!enc.zones?.length || fieldMode(enc) !== "zones") return undefined;
   const seen = new Set([
     ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
     ...npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId),
@@ -41,7 +44,7 @@ function zonesFor(enc, npcs, live) {
 /** Mapa temporário (experimental): só quando o mestre mostra, e só com as fichas que os jogadores veem. */
 function boardFor(enc, npcs, live) {
   const b = enc.board;
-  if (!b?.shown) return undefined;
+  if (!b?.shown || fieldMode(enc) !== "board") return undefined;
   const seen = new Set([
     ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
     ...npcs.filter((n) => n.id && !n.combatStats.hidden).map((n) => n.combatId),

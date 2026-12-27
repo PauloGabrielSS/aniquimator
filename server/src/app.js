@@ -63,7 +63,7 @@ import { createLimits } from "./limits.js";
 import { NAME_RE, checkCollection, checkName, cleanData, cleanImage, cleanText, cleanWebhook } from "./validate.js";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
-import { MAX_OPEN, cleanAction, cleanBattle, cleanHit, createBattles } from "./battles.js";
+import { MAX_OPEN, cleanAction, cleanBattle, cleanHit, createBattles, upsertPin } from "./battles.js";
 import { createPresence } from "./presence.js";
 import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
@@ -426,15 +426,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (!c || c.owner !== user.uid) throw httpError(403, join ? "Esse personagem não é seu ou não está nesta mesa." : "Esse personagem não está na luta ou não é seu.");
       if (join && b.data.party.some((m) => m.id === charId)) throw httpError(409, "Esse personagem já está no combate.");
       const a = cleanAction(body, b.data.npcs.map((n) => n.key));
+      if (a.kind === "move" && (!b.data.board || !a.pos)) throw httpError(409, "O mapa não está aberto para a mesa.");
       const out = await battles.edit(gid, b.encounterId, (x) => {
         // Re-rolou ou clicou duas vezes: troca o pedido que ainda espera.
         let old = a.ref ? x.actions.find((y) => y.ref === a.ref && y.uid === user.uid) : null;
         // Fim de turno (ou "tomar a ação") já respondido: é um turno novo, não um clique repetido.
-        if (old && old.status !== "pending" && (a.kind === "turn" || a.kind === "claim")) old = null;
+        if (old && old.status !== "pending" && (a.kind === "turn" || a.kind === "claim" || a.kind === "move")) old = null;
         if (old && old.status !== "pending") return null;
         if (!old && bySelf(x.actions) >= 8) return false;
         const item = { ...a, id: old?.id || newId(), uid: user.uid, charId: c.id, name: cleanText(body.name, 80, "O nome") || "Personagem", at: Date.now(), status: "pending" };
         x.actions = old ? x.actions.map((y) => (y === old ? item : y)) : [...x.actions, item];
+        // Mover a ficha no mapa vale na hora para a mesa; o mestre também recebe o movimento e o guarda no encontro.
+        if (a.kind === "move" && x.data.board && a.pos) x.data.board.pins = upsertPin(x.data.board.pins || [], `pc:${c.id}`, a.pos);
         return item;
       });
       if (out === null) throw httpError(409, "O mestre já respondeu a este pedido.");
@@ -1461,6 +1464,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         });
         // Fundo do combate guardado no encontro: lê a imagem só quando o sinal muda, e guarda o resumo para o link.
         const prev = await battles.get(gid, encounterId);
+        // Movimentos dos jogadores que o mestre ainda não guardou não se perdem quando ele publica de novo.
+        if (data.board) for (const a of prev?.actions || []) if (a.kind === "move" && a.status === "pending" && a.pos && data.party.some((m) => m.id === a.charId)) data.board.pins = upsertPin(data.board.pins, `pc:${a.charId}`, a.pos);
         let bgHash = prev?.data?.bgSig === data.bgSig ? prev?.bgHash : undefined;
         if (data.bgSig && !bgHash) {
           const img = await store.getImage("encbg", encounterId).catch(() => null);

@@ -271,3 +271,14 @@ test("o mapa temporário só guarda posições de fichas do combate, dentro do q
   assert.equal(cleanBattle({}).board, undefined);
   assert.equal(cleanBattle({ board: { bg: "url", url: "https://x.test/a.png", pins: [] } }).board.url, "https://x.test/a.png");
 });
+
+test("mover a ficha no mapa: o pedido guarda só a posição, dentro do quadro", async () => {
+  const { upsertPin } = await import("../src/battles.js");
+  assert.deepEqual(cleanAction({ kind: "move", pos: { x: 140, y: -3 } }).pos, { x: 100, y: 0 });
+  assert.equal(cleanAction({ kind: "move" }).pos, undefined);
+  assert.equal(cleanAction({ kind: "note", pos: { x: 5, y: 5 } }).pos, undefined, "outro tipo de pedido não leva posição");
+  assert.equal(cleanAction({ kind: "move" }).kind, "move");
+  const pins = upsertPin([{ k: "pc:a", x: 1, y: 1 }, { k: "n1", x: 2, y: 2 }], "pc:a", { x: 40.04, y: 60 });
+  assert.deepEqual(pins, [{ k: "n1", x: 2, y: 2 }, { k: "pc:a", x: 40, y: 60 }]);
+  assert.equal(upsertPin(Array.from({ length: 70 }, (_, i) => ({ k: `n${i}`, x: 0, y: 0 })), "pc:z", { x: 1, y: 1 }).length, 70);
+});

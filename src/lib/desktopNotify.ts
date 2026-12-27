@@ -6,7 +6,7 @@ const W = typeof window !== "undefined" ? window : undefined;
 /** A mini-janela do app (rota /mini): não avisa nem conta nada, quem faz isso é a janela principal. */
 export const IS_MINI = !!W && /^#\/mini(\/|\?|$)/.test(W.location.hash);
 /** Tela para os jogadores (rota /tv/:mesa): sem o resto do site. */
-export const IS_TV = !!W && /^#\/tv\//.test(W.location.hash);
+export const IS_TV = !!W && /^#\/(tv|mapa)\//.test(W.location.hash);
 /** Outra janela do app (?janela=extra ou tv): mostra o site, mas avisos, Discord e presença ficam com a principal. */
 export const IS_AUX = !!W && /(^|[?&])janela=(extra|tv)(&|$)/.test(W.location.search.slice(1));
 /** Ficha completa embutida na tela de combate do jogador (iframe com ?embed=1): só a página, sem a barra do site. */

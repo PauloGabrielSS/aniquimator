@@ -20,15 +20,16 @@ export const COMBAT_BLOCKS = [
   ["turn", "Turno atual", "Quem está agindo em destaque: ações, alvos, pedidos e quem age depois."],
   ["preview", "Tela dos jogadores", "O que a mesa vê: aparece com o combate aberto para a mesa."],
   ["superiority", "Superioridade", "Aparece com a regra opcional de superioridade ligada."],
+  ["map", "Mapa do combate", "O mapa temporário (experimental): aparece quando o campo está no modo Mapa."],
   ["order", "Ordem do combate", ""],
   ["detail", "Ficha do NPC", "Aparece quando você abre um NPC ou um jogador."],
 ];
 export const BLOCK_LABEL = Object.fromEntries(COMBAT_BLOCKS.map(([id, label]) => [id, label]));
 export const BLOCK_HINT = Object.fromEntries(COMBAT_BLOCKS.map(([id, , hint]) => [id, hint]));
 /** Blocos altos: a linha que tem um deles ocupa a altura da tela. */
-export const TALL = ["order", "detail", "turn"];
+export const TALL = ["order", "detail", "turn", "map"];
 /** Painéis novos: num layout já salvo, começam escondidos (a pessoa traz em Organizar ou num modelo). */
-const NEW_BLOCKS = ["preview", "turn"];
+const NEW_BLOCKS = ["preview", "turn", "map"];
 /** Sem a ordem do combate não há combate: ela não pode ser escondida. */
 export const REQUIRED = ["order"];
 export const MAX_PER_ROW = 4;
@@ -40,10 +41,11 @@ export const PRESETS = [
   { id: "classic", label: "Clássico", hint: "Ordem do combate e ficha lado a lado.", rows: [["superiority"], ["order", "detail"]], hidden: ["preview", "turn"], orient: {} },
   { id: "table", label: "Mesa ao vivo", hint: "A tela dos jogadores ao lado da ordem.", rows: [["superiority"], ["order", "detail", "preview"]], hidden: ["turn"], orient: { preview: "v" } },
   { id: "focus", label: "Foco na ficha", hint: "Ordem em uma coluna e a ficha do NPC larga.", rows: [["superiority"], ["order", "detail"]], hidden: ["preview", "turn"], orient: { order: "v" }, sizes: { order: 4, detail: 6 } },
+  { id: "map", label: "Foco no mapa", hint: "O mapa grande no centro e a ordem do combate ao lado. Liga o modo Mapa do campo.", rows: [["superiority"], ["map", "order"]], hidden: ["preview", "turn", "detail"], orient: { order: "v" }, sizes: { map: 7, order: 3 }, field: "board" },
 ];
 const ALL = COMBAT_BLOCKS.map((b) => b[0]);
-const DEFAULT_ROWS = PRESETS[1].rows; // Clássico (o primeiro da lista é o Foco no turno)
-const DEFAULT_HIDDEN = PRESETS[1].hidden;
+const DEFAULT_ROWS = PRESETS.find((x) => x.id === "classic").rows; // Clássico
+const DEFAULT_HIDDEN = PRESETS.find((x) => x.id === "classic").hidden;
 
 const KEY = "aniq.combatLayout";
 const read = () => {
@@ -136,6 +138,7 @@ export function applyPreset(id) {
   const p = PRESETS.find((x) => x.id === id);
   if (!p) return;
   setCombatLayout({ rows: p.rows.map((r) => [...r]), hidden: [...p.hidden], sizes: p.sizes || {}, orient: { ...p.orient }, collapsed: [] });
+  return p;
 }
 export const resetCombatLayout = () => save({});
 // O sincronizador da conta troca o valor guardado: lê de novo.
