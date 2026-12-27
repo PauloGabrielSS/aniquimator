@@ -2,12 +2,12 @@ import React from "react";
 import { removeAt } from "@/lib/undoRemove";
 import { AnimatePresence, motion } from "motion/react";
 import { Link2, Plus, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "./EditPlayerBasics";
 import ImagePicker from "../../shell/ImagePicker";
+import BondNameInput, { useBondSuggestions } from "./BondNameInput";
 import { SPRING } from "@/lib/motion";
 
 const MAX_BONDS = 6;
@@ -100,6 +100,7 @@ function StrengthDots({ value }) {
 
 export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
   const bonds = player.info?.bonds || [];
+  const suggestions = useBondSuggestions(player);
 
   const updateBond = (index, patch) =>
     setPlayer((p) => ({
@@ -161,14 +162,12 @@ export default function EditPlayerBonds({ player, setPlayer, isEditMode }) {
                 className="flex flex-col gap-3 rounded-xl border bg-background/40 p-3"
               >
                 <div className="flex items-center gap-2">
-                  <Input
+                  <BondNameInput
                     value={bond.name || ""}
                     readOnly={!isEditMode}
-                    maxLength={50}
-                    placeholder="Com quem? (pessoa, grupo, ideal)"
-                    aria-label="Nome do laço"
-                    onChange={(e) => updateBond(index, { name: e.target.value })}
-                    className="h-9 flex-1 font-medium"
+                    suggestions={suggestions}
+                    onChange={(name) => updateBond(index, { name })}
+                    onPick={(s) => updateBond(index, { name: s.name.slice(0, 50), ...(s.img ? { image: s.img } : {}) })}
                   />
                   <StrengthDots value={bondStrength(bond)} />
                   {isEditMode && (

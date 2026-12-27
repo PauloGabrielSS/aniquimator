@@ -1,10 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Maximize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AXIS_COLORS, FEELINGS, buildSky, layoutSky, pointOn, threadPath } from "@/libs/bondsGraph";
 
 const W = 800;
 const H = 520;
 const initial = (name: string) => (String(name || "?").trim()[0] || "?").toUpperCase();
+const MIN_K = 0.6;
+const MAX_K = 3;
+const clamp = (k: number) => Math.min(MAX_K, Math.max(MIN_K, k));
 const STARS = Array.from({ length: 70 }, (_, i) => ({ x: (i * 137.5) % W, y: (i * 71.3 + (i % 7) * 19) % H, r: [0.8, 1.2, 1.6, 2.1][i % 4] }));
 
 /** Céu de Laços: personagens e NPCs viram estrelas; cada sentimento marcado vira um fio. */
@@ -21,6 +25,64 @@ export default function BondsSky({ group, characters, npcs, me }: { group: any; 
   const mine = sky.links.filter((l: any) => l.from === selId);
   const incoming = sky.links.filter((l: any) => l.to === selId);
   const touched = new Set([selId, ...mine.map((l: any) => l.to), ...incoming.map((l: any) => l.from)]);
+  // Mover e dar zoom: o fundo fica parado e o céu (estrelas e fios) se move.
+  const [view, setView] = useState({ x: 0, y: 0, k: 1 });
+  const svgRef = useRef<SVGSVGElement>(null);
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef({ moved: false, pinch: 0 });
+  const toSvg = (cx: number, cy: number) => {
+    const r = svgRef.current!.getBoundingClientRect();
+    return { x: ((cx - r.left) * W) / r.width, y: ((cy - r.top) * H) / r.height, scale: W / r.width };
+  };
+  const zoomAt = (sx: number, sy: number, factor: number) =>
+    setView((v) => {
+      const k = clamp(v.k * factor);
+      const f = k / v.k;
+      return { k, x: sx - (sx - v.x) * f, y: sy - (sy - v.y) * f };
+    });
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const p = toSvg(e.clientX, e.clientY);
+      zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, [sky.links.length]);
+  const down = (e: React.PointerEvent) => {
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    gesture.current = { moved: false, pinch: 0 };
+  };
+  const move = (e: React.PointerEvent) => {
+    const prev = pts.current.get(e.pointerId);
+    if (!prev) return;
+    const now = { x: e.clientX, y: e.clientY };
+    if (pts.current.size === 2) {
+      const [a, b] = [...pts.current.values()];
+      const before = Math.hypot(a.x - b.x, a.y - b.y);
+      pts.current.set(e.pointerId, now);
+      const [c, d] = [...pts.current.values()];
+      const after = Math.hypot(c.x - d.x, c.y - d.y);
+      if (before > 0) {
+        const m = toSvg((c.x + d.x) / 2, (c.y + d.y) / 2);
+        zoomAt(m.x, m.y, after / before);
+      }
+      gesture.current.moved = true;
+      return;
+    }
+    if (!gesture.current.moved && Math.hypot(now.x - prev.x, now.y - prev.y) < 5) return;
+    if (!gesture.current.moved) svgRef.current?.setPointerCapture(e.pointerId);
+    gesture.current.moved = true;
+    const sc = toSvg(0, 0).scale;
+    setView((v) => ({ ...v, x: v.x + (now.x - prev.x) * sc, y: v.y + (now.y - prev.y) * sc }));
+    pts.current.set(e.pointerId, now);
+  };
+  const up = (e: React.PointerEvent) => {
+    pts.current.delete(e.pointerId);
+    if (!pts.current.size) setTimeout(() => (gesture.current.moved = false), 0); // depois do clique que o arrastar solta
+  };
   const has = (a: string, b: string) => sky.links.some((l: any) => l.from === a && l.to === b);
 
   const note = master
@@ -42,10 +104,12 @@ export default function BondsSky({ group, characters, npcs, me }: { group: any; 
   return (
     <div className="flex flex-col gap-3">
       <div className="grid overflow-hidden rounded-2xl border bg-[#0d1217] text-[#eef1f6] lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Céu de Laços da mesa" className="block h-auto w-full select-none">
+        <div className="relative">
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Céu de Laços da mesa. Arraste para mover e use a roda ou os botões para o zoom." className="block h-auto w-full touch-none select-none" style={{ cursor: "grab" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <path d={`M-20 400 Q200 290 420 270 T830 100 V240 Q640 300 470 370 T-20 520 Z`} fill="#141d2b" />
           <path d={`M-20 450 Q220 350 430 315 T830 150 V200 Q640 260 460 340 T-20 500 Z`} fill="#1a2536" />
           <g fill="#dfe8f7" opacity="0.7">{STARS.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} />)}</g>
+          <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
           {sky.nodes.map((n: any) => {
             const p = pos[n.id];
             const on = n.id === selId;
@@ -89,7 +153,7 @@ export default function BondsSky({ group, characters, npcs, me }: { group: any; 
             const stroke = on ? "#f0c25e" : near ? "#9fc3f0" : "#506078";
             const clip = "c" + n.id.replace(/[^a-z0-9]/gi, "_");
             const label = n.name.length > 18 ? n.name.slice(0, 17) + "…" : n.name;
-            const pick = () => setPicked(n.id);
+            const pick = () => !gesture.current.moved && setPicked(n.id);
             return (
               <g key={n.id} transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-pressed={on} aria-label={`${n.name}${n.kind === "loose" ? " (não está na mesa)" : ""}`} onClick={pick} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick())} className="cursor-pointer outline-none [&:focus-visible>.ring]:stroke-[#e3b34c]" style={{ opacity: on || near ? 1 : 0.62 }}>
                 <clipPath id={clip}>{n.kind === "pc" ? <circle r="26" /> : <rect x="-26" y="-26" width="52" height="52" rx="14" />}</clipPath>
@@ -100,7 +164,14 @@ export default function BondsSky({ group, characters, npcs, me }: { group: any; 
               </g>
             );
           })}
+          </g>
         </svg>
+        <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+          {([["Aproximar", Plus, () => zoomAt(W / 2, H / 2, 1.3)], ["Afastar", Minus, () => zoomAt(W / 2, H / 2, 1 / 1.3)], ["Voltar ao centro", Maximize2, () => setView({ x: 0, y: 0, k: 1 })]] as const).map(([label, Icon, run]) => (
+            <button key={label} type="button" aria-label={label} title={label} onClick={run} className="grid size-9 place-items-center rounded-lg border border-[#263140] bg-[#151c24]/90 text-[#eef1f6] outline-none transition-[transform,background-color] duration-150 hover:bg-[#1c2530] focus-visible:ring-2 focus-visible:ring-[#e3b34c] active:scale-[0.97]"><Icon className="size-4" /></button>
+          ))}
+        </div>
+        </div>
 
         <aside className="flex flex-col gap-3 border-t border-[#263140] bg-[#151c24] p-5 lg:border-l lg:border-t-0">
           <div>
