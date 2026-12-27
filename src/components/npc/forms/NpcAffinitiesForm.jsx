@@ -18,6 +18,61 @@ const CARD = {
   ab: "border-emerald-500/50 bg-emerald-500/5",
 };
 
+/** Escolha da afinidade: tocar numa opção, arrastar o marcador pela fileira ou usar as setas do teclado. */
+function AffinitySlider({ label, value, onChange }) {
+  const idx = Math.max(0, OPTIONS.findIndex(([val]) => val === (value || "")));
+  const drag = React.useRef(false);
+  const ref = React.useRef(null);
+  const at = (clientX) => {
+    const r = ref.current.getBoundingClientRect();
+    return Math.max(0, Math.min(OPTIONS.length - 1, Math.floor(((clientX - r.left - 2) / (r.width - 4)) * OPTIONS.length)));
+  };
+  const go = (i) => i !== idx && onChange(OPTIONS[i][0]);
+  return (
+    <div
+      ref={ref}
+      role="radiogroup"
+      aria-label={label}
+      className="relative flex shrink-0 touch-pan-y select-none rounded-lg border bg-background p-0.5"
+      onPointerDown={(e) => {
+        drag.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        go(at(e.clientX));
+      }}
+      onPointerMove={(e) => drag.current && go(at(e.clientX))}
+      onPointerUp={() => (drag.current = false)}
+      onPointerCancel={() => (drag.current = false)}
+      onKeyDown={(e) => {
+        const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const i = Math.max(0, Math.min(OPTIONS.length - 1, idx + d));
+        go(i);
+        ref.current.querySelectorAll("[role=radio]")[i]?.focus();
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute inset-y-0.5 left-0.5 w-7 rounded-md transition-[translate,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none", OPTIONS[idx][3] || "bg-muted")}
+        style={{ translate: `${idx * 28}px 0` }}
+      />
+      {OPTIONS.map(([val, short, hint], i) => (
+        <button
+          key={val || "none"}
+          type="button"
+          role="radio"
+          aria-checked={i === idx}
+          tabIndex={i === idx ? 0 : -1}
+          title={hint}
+          className={cn("relative z-[1] h-6 w-7 cursor-grab rounded-md text-[0.625rem] font-bold transition-colors active:cursor-grabbing", i === idx ? (OPTIONS[i][3] ? "text-white" : "text-foreground") : "text-muted-foreground hover:text-foreground")}
+        >
+          {short}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** O que cada espécie já traz, e o que falta escolher aqui. */
 const SPECIES_TIP = {
   Construct: "Construto já vem imune a veneno e resistente a terra, sem gastar pontos.",
@@ -63,24 +118,7 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
                 <TypeIcon type={type} />
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{t(type)}</span>
-              <div className="flex shrink-0 rounded-lg border bg-background p-0.5" role="radiogroup" aria-label={`Afinidade a ${t(type)}`}>
-                {OPTIONS.map(([val, short, hint, cls]) => (
-                  <button
-                    key={val || "none"}
-                    type="button"
-                    role="radio"
-                    aria-checked={v === val}
-                    title={hint}
-                    onClick={() => setAff(type, val)}
-                    className={cn(
-                      "h-6 min-w-7 rounded-md px-1 text-[0.625rem] font-bold transition-colors",
-                      v === val ? cls || "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {short}
-                  </button>
-                ))}
-              </div>
+              <AffinitySlider label={`Afinidade a ${t(type)}`} value={v} onChange={(val) => setAff(type, val)} />
             </div>
           );
         })}

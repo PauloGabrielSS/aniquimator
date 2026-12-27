@@ -11,6 +11,7 @@ import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
 import VillainPicker from "../pickers/VillainPicker";
+import TraitsInput from "../pickers/TraitsInput";
 
 /* Peças reaproveitadas pelos formulários do editor de NPC. */
 
@@ -118,8 +119,8 @@ export default function NpcBasicsForm({ npc, setNpc }) {
             <Field label="Nome">
               <Input value={npc.name || ""} maxLength={100} onChange={(e) => set("name", e.target.value)} placeholder="Nome do NPC" />
             </Field>
-            <Field label="Traços" hint="Palavras que descrevem o NPC (ex.: astuto, guardião, faminto).">
-              <Input value={npc.traits || ""} maxLength={200} onChange={(e) => set("traits", e.target.value)} />
+            <Field label="Traços" hint="Palavras que descrevem o NPC. Enter ou vírgula separa; apagar com ⌫ tira o último.">
+              <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
             </Field>
             <Field label="Espécie" hint="Trocar a espécie redefine as afinidades e imunidades grátis dela.">
               <SpeciesPicker
@@ -209,6 +210,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           value={npc.description || ""}
           maxLength={5000}
           rows={4}
+          className="max-h-[60vh] min-h-28"
           onChange={(e) => set("description", e.target.value)}
           placeholder="Aparência, comportamento, onde vive… (aceita **negrito** e *itálico*)"
         />
