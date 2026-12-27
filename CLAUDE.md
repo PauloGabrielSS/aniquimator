@@ -20,6 +20,19 @@ A documentação técnica detalhada está em [`docs/`](docs/README.md). Leia a p
 | Ambiente, variáveis, testes, deploy | [docs/desenvolvimento-e-deploy.md](docs/desenvolvimento-e-deploy.md) |
 | Segurança: proteções, riscos conhecidos | [docs/seguranca.md](docs/seguranca.md) |
 
+## Como trabalhar neste repositório
+
+Fluxo de cada mudança: conferir o build (`npx vite build --outDir /tmp/build`), commit, push para `aniquimator-sqlite-autosave` e `main`, confirmar o deploy no Render e dizer, em português, o que mudou e o que conferir.
+
+- **Sem conferência no navegador** (capturas, Playwright) depois das mudanças: quem confere é o dono do projeto. Só quando ele pedir.
+- **Testes na medida:** ajuste visual, só o build. Mudança na API, nos dados, nas contas da ficha, em segurança ou em várias telas, também `npm test` na raiz e em `server/`.
+- **Pedidos pequenos seguidos** vão num commit e deploy só.
+- **Leitura enxuta:** ache o trecho com o Graphify (o índice pode estar atrasado: leia o arquivo atual antes de editar) e leia só ele.
+- **Respostas curtas**, em português do Brasil. Relatório longo só se pedido.
+- **Segredos nunca entram em commit:** ficam nas variáveis do Render ou em `.env` (no `.gitignore`).
+- **Precisam de aprovação explícita:** mudanças na segurança do Neon ou do login, qualquer ação destrutiva no banco e excluir serviços do Render (inclusive o `aniquimator-teste`).
+- **Janelas:** nada de `alert`/`confirm`/`prompt` do navegador; use `appConfirm`, `appAlert` e `appPrompt` de `@/components/shell/appDialog`.
+
 ## Estrutura
 
 Quatro projetos independentes, cada um com o seu `package.json` e lockfile:
