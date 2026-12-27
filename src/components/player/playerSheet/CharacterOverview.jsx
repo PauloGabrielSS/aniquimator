@@ -1017,8 +1017,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                   >
                     {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
                   </motion.span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
-                  {!immune && <span className={cn("shrink-0 text-[0.625rem] font-semibold tracking-wide", on ? "text-rose-600/80 dark:text-rose-300/80" : "text-muted-foreground/70")}>{c.attrs.join(" ")}</span>}
+                  {/* Nome inteiro em cima e os atributos afetados embaixo: nada de "Abal…" nas colunas estreitas. */}
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="break-words font-medium">{c.name}</span>
+                    {!immune && <span className={cn("text-[0.625rem] font-semibold tracking-wide", on ? "text-rose-600/80 dark:text-rose-300/80" : "text-muted-foreground/70")}>{c.attrs.join(" · ")}</span>}
+                  </span>
                   {on && (
                     <span className="relative hidden size-2 shrink-0 sm:flex">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
