@@ -13,6 +13,7 @@ import SimulationBar, { SimulationOverlay } from "../../components/player/player
 import { useParams, useSearchParams } from "react-router-dom";
 import { useMyBattle, battlePath } from "@local-db/battles";
 import { ritualDisciplines } from "@/libs/ritualDisciplines";
+import { selfStatusList } from "@/libs/selfEffects";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc, setDoc } from "@local-db/firestore";
@@ -99,7 +100,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronsLeft, ChevronsRight, Pin, Sparkles, Swords, Zap, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { optionalMax } from "../../libs/quirks";
 import { accessoryMax } from "../../libs/playerDerived";
@@ -175,6 +176,22 @@ export default function PlayerEdit() {
     setSearch(next);
   };
   const [openClass, setOpenClass] = useState(null);
+  // Coluna da direita da Principal (efeitos, ações rápidas, notas): recolhe para a direita.
+  const [sideCollapsed, setSideCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.sideRail") === "closed";
+    } catch {
+      return false;
+    }
+  });
+  const setSide = (v) => {
+    setSideCollapsed(v);
+    try {
+      localStorage.setItem("aniq.sideRail", v ? "closed" : "open");
+    } catch {
+      /* só nesta página */
+    }
+  };
   // Configurações da ficha → termos do glossário sem sublinhado (o CSS lê o atributo no <html>,
   // para valer também nas janelas que abrem fora da ficha).
   const plainTerms = !!playerTemp?.sheetPrefs?.plainTerms;
@@ -665,6 +682,7 @@ export default function PlayerEdit() {
   const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} />;
   const effectsCard = (compact) => <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} compact={compact} />;
   const pinnedNotes = <InfoNotesCard pinnedOnly player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => goPlace("notes")} />;
+  const effectsCount = receivedEffects.length + (playerTemp ? selfStatusList(playerTemp).length : 0);
   const protoContent = () => {
     if (shownPlace === "main") return (
       <>
@@ -683,7 +701,7 @@ export default function PlayerEdit() {
             <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
           </div>
         )}
-        <div className="tw grid gap-3 min-[1440px]:grid-cols-[minmax(0,1fr)_300px]">
+        <div className={cn("tw grid gap-3", sideCollapsed ? "min-[1440px]:grid-cols-[minmax(0,1fr)_3rem]" : "min-[1440px]:grid-cols-[minmax(0,1fr)_300px]")}>
           <div className="min-w-0">
             <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChips.length ? musicChips : null} editing={!locked} onMaxChange={updateMaxStats} foldState />
             {/* Abaixo de 1440 px: efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
@@ -696,9 +714,34 @@ export default function PlayerEdit() {
             {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
           </div>
           <div className="hidden self-start min-[1440px]:sticky min-[1440px]:top-[calc(72px+var(--aniq-sheet-head,140px))] min-[1440px]:block">
-            <div className="[&>*:first-child]:mt-0">{effectsCard(true)}</div>
-            <div className="mt-3">{quick}</div>
-            <div className="mt-3 empty:hidden">{pinnedNotes}</div>
+            {sideCollapsed ? (
+              // Coluna recolhida à direita: um trilho com atalhos que abrem a coluna de novo.
+              <nav aria-label="Coluna recolhida" className="flex flex-col items-center gap-1 rounded-2xl border bg-card py-2 shadow-sm">
+                <button type="button" onClick={() => setSide(false)} aria-label="Abrir a coluna" title="Abrir a coluna" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronsLeft className="size-4" /></button>
+                <span className="my-1 h-px w-6 bg-border" />
+                {effectsCount > 0 && (
+                  <button type="button" onClick={() => setSide(false)} aria-label={`Efeitos ativos: ${effectsCount}`} title="Efeitos ativos" className="relative grid size-9 place-items-center rounded-lg text-primary hover:bg-primary/10">
+                    <Sparkles className="size-4" />
+                    <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold text-primary-foreground">{effectsCount}</span>
+                  </button>
+                )}
+                <button type="button" onClick={() => setSide(false)} aria-label="Ações rápidas" title="Ações rápidas" className={cn("grid size-9 place-items-center rounded-lg hover:bg-primary/10", myTurn ? "aq-pulse bg-primary text-primary-foreground" : "text-primary")}><Zap className="size-4" /></button>
+                {(playerTemp.notes || []).some((n) => n.pinned) && (
+                  <button type="button" onClick={() => setSide(false)} aria-label="Notas fixadas" title="Notas fixadas" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Pin className="size-4" /></button>
+                )}
+              </nav>
+            ) : (
+              <>
+                <div className="mb-2 flex justify-end">
+                  <button type="button" onClick={() => setSide(true)} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground" title="Recolher a coluna para a direita">
+                    Recolher <ChevronsRight className="size-3.5" />
+                  </button>
+                </div>
+                <div className="[&>*:first-child]:mt-0">{effectsCard(true)}</div>
+                <div className="mt-3">{quick}</div>
+                <div className="mt-3 empty:hidden">{pinnedNotes}</div>
+              </>
+            )}
           </div>
         </div>
       </>
