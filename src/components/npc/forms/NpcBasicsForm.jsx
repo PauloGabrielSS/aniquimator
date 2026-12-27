@@ -1,4 +1,3 @@
-import { rankSummary, turnCount } from "../../../libs/combat";
 import React from "react";
 import { Crown, Minus, Plus, ShieldHalf, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -10,6 +9,7 @@ import { SumResult, useSumField } from "@/lib/sumField";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
+import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
 
 /* Peças reaproveitadas pelos formulários do editor de NPC. */
 
@@ -75,19 +75,6 @@ export function SubCard({ icon: Icon, title, children, className, action }) {
   );
 }
 
-const SPECIES = ["Beast", "Construct", "Demon", "Elemental", "Monster", "Plant", "Undead", "Humanoid", "Variant Humanoid"];
-const RANKS = [
-  ["soldier", "Soldier"],
-  ["elite", "Elite"],
-  ["champion1", "Champion(1)"],
-  ["champion2", "Champion(2)"],
-  ["champion3", "Champion(3)"],
-  ["champion4", "Champion(4)"],
-  ["champion5", "Champion(5)"],
-  ["champion6", "Champion(6)"],
-  ["companion", "Companion"],
-  ["groupvehicle", "Group Vehicle"],
-];
 const ATTRS = [
   ["dexterity", "DES", "Destreza"],
   ["insight", "AST", "Astúcia"],
@@ -134,39 +121,31 @@ export default function NpcBasicsForm({ npc, setNpc }) {
               <Input value={npc.traits || ""} maxLength={200} onChange={(e) => set("traits", e.target.value)} />
             </Field>
             <Field label="Espécie" hint="Trocar a espécie redefine as afinidades e imunidades grátis dela.">
-              <NativeSelect
-                value={npc.species || "Beast"}
-                onChange={(v) => setNpc((p) => ({ ...p, species: v, ...speciesDefaults(v) }))}
-              >
-                {SPECIES.map((s) => (
-                  <option key={s} value={s}>
-                    {t(s)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field label="Patente" hint={rankSummary(rank)}>
-              <NativeSelect value={rank} onChange={(v) => set("rank", v)}>
-                {RANKS.map(([id, label]) => (
-                  <option key={id} value={id} title={rankSummary(id)}>
-                    {t(label)}
-                    {id === "elite" || id.startsWith("champion") ? ` · ${turnCount(id)} ${turnCount(id) === 1 ? "turno" : "turnos"}` : ""}
-                  </option>
-                ))}
-              </NativeSelect>
+              <SpeciesPicker
+                npc={npc}
+                t={t}
+                onPick={({ base, name, icon }) =>
+                  setNpc((p) => ({
+                    ...p,
+                    species: base,
+                    ...(base !== (p.species || "Beast") && speciesDefaults(base)),
+                    extra: { ...(p.extra || {}), speciesName: name || undefined, speciesIcon: name ? icon : undefined },
+                  }))
+                }
+              />
             </Field>
             {!isCompanion && (
-              <Field label="Nível" hint={isVehicle ? "Veículos sobem de 1 em 1." : "De 5 em 5, até 60."}>
-                <Stepper
-                  label="nível"
-                  value={npc.lvl ?? 5}
-                  step={isVehicle ? 1 : 5}
-                  min={isVehicle ? 1 : 5}
-                  max={60}
-                  onChange={(v) => set("lvl", v)}
-                />
+              <Field label="Nível" hint={isVehicle ? "Veículos sobem de 1 em 1." : undefined}>
+                {isVehicle ? (
+                  <Stepper label="nível" value={npc.lvl ?? 5} step={1} min={1} max={60} onChange={(v) => set("lvl", v)} />
+                ) : (
+                  <LevelPicker value={npc.lvl ?? 5} onChange={(v) => set("lvl", v)} />
+                )}
               </Field>
             )}
+            <Field label="Patente" className="sm:col-span-2">
+              <RankPicker value={rank} onChange={(v) => set("rank", v)} />
+            </Field>
             {isCompanion && (
               <>
                 <Field label="Nível de habilidade (Companheiro Fiel)">

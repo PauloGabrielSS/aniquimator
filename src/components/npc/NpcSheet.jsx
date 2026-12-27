@@ -19,6 +19,7 @@ import CondIcon from "../player/playerSheet/CondIcon";
 import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
 import { RANK_LABEL } from "./NpcCard";
 import useNpcTest from "./useNpcTest";
+import { speciesView } from "@/libs/npcSpecies";
 
 const ATTRS = [
   ["dexterity", "DES"],
@@ -296,7 +297,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             <span className="shrink-0 rounded-lg bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground tabular-nums">Nv {n.lvl ?? 5}</span>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {t(n.species || "Beast")} · {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
+            {speciesView(n, t).name} · {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
             {n.rank === "groupvehicle" && SIZE[n.sizes] ? ` ${SIZE[n.sizes]}` : ""}
             {n.traits && sees(2) ? ` · ${n.traits}` : ""}
           </p>

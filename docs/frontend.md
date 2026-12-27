@@ -57,6 +57,8 @@ Duas pastas em `routes/` não são rotas:
 
 As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed` e afins): trocar de aba remonta a página inteira, então nada do item anterior vaza para o novo.
 
+**Editor de NPC, card Básico:** espécie, patente e nível usam os seletores de [`NpcPickers.jsx`](../src/components/npc/pickers/NpcPickers.jsx). A espécie tem ícone por tipo ([`npcSpecies.js`](../src/libs/npcSpecies.js)) e o mestre pode criar espécies (nome, ícone e a espécie das regras que ela segue), salvas no aparelho (`aniq.customSpecies`). No NPC, `species` continua com a chave das regras (afinidades e contas não mudam) e o nome e o ícone ficam em `extra.speciesName` e `extra.speciesIcon`; `speciesView()` dá o nome e o ícone a mostrar. A patente vem em cartões (Campeão pede de 1 a 6 jogadores) e o nível em botões de 5 em 5 (veículos mantêm o contador).
+
 ## Dois sistemas visuais
 
 O app está em transição:

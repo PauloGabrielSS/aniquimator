@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { t } from "../../translation/translate";
 import { calcHP } from "../../libs/npcs";
 import { useNpcDrag } from "./NpcDrag";
+import { speciesView } from "@/libs/npcSpecies";
 
 const RANK = {
   soldier: "Soldier",
@@ -49,7 +50,7 @@ function PickItem({ npc: n, onPick }) {
             {String(n.rank || "").startsWith("champion") && <Crown className="size-3 shrink-0 text-amber-500" />}
           </span>
           <span className="block truncate text-[0.6875rem] text-muted-foreground">
-            Nv {n.lvl} · {t(n.species || "")} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
+            Nv {n.lvl} · {speciesView(n, t).name} · {t(RANK[n.rank] || "Soldier")} · {safeHp(n)} PV
           </span>
         </span>
         <span className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
@@ -68,7 +69,7 @@ export function NpcPickList({ npcList, onPick, loading }) {
     return npcList
       .filter((n) => {
         if (!term) return true;
-        const hay = [n.name, n.folder, t(n.species || ""), t(RANK[n.rank] || ""), ...(n.tags || []).map((tg) => tg.name), `nv ${n.lvl}`]
+        const hay = [n.name, n.folder, speciesView(n, t).name, t(n.species || ""), t(RANK[n.rank] || ""), ...(n.tags || []).map((tg) => tg.name), `nv ${n.lvl}`]
           .join(" ")
           .toLowerCase();
         return hay.includes(term);

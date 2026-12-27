@@ -26,6 +26,7 @@ import MiniBar from "../order/MiniBar";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
 import { statusName, turnCount as turnsOf } from "../../../libs/combat";
+import { speciesView } from "@/libs/npcSpecies";
 
 
 const phaseName = (npc, i) => (i > 0 && formsOf(npc)[i - 1]?.name ? `: ${formsOf(npc)[i - 1].name}` : "");
@@ -191,7 +192,7 @@ export default function NpcListItem({
           </span>
         )}
         <p className="aq-unclip m-0 break-words text-[0.6875rem] text-muted-foreground sm:truncate">
-          {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && t(npc.species || "")].filter(Boolean).join(" · ")}
+          {[view.level && `Nv ${npc.lvl ?? "?"}`, view.race && speciesView(npc, t).name].filter(Boolean).join(" · ")}
           {(statuses.length > 0 || boosts.length > 0) && <>{view.level || view.race ? " · " : ""}<CondTags list={statuses} boosts={boosts} mode={view.statusMode} className="align-middle" /></>}
         </p>
         {npc.id && (

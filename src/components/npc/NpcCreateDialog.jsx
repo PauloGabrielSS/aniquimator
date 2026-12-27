@@ -11,6 +11,7 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { COMPANION_SPECIES } from "../../libs/companion";
+import { SPECIES_INFO } from "../../libs/npcSpecies";
 import { calcAvailableSkills, calcHP, calcInit, calcMP } from "../../libs/npcs";
 
 /* ---------- Regras usadas na criação (as mesmas do editor e do Livro Básico) ---------- */
@@ -244,7 +245,8 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             <Section n={2} title="Espécie" hint="define afinidades grátis">
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {SPECIES.filter((s) => !companion || COMPANION_SPECIES.includes(s.id)).map((s) => (
-                  <Chip key={s.id} on={species === s.id} onClick={() => chooseSpecies(s.id)} className="text-left">
+                  <Chip key={s.id} on={species === s.id} onClick={() => chooseSpecies(s.id)} className="flex items-center gap-1.5 text-left">
+                    {React.createElement(SPECIES_INFO.find((x) => x.id === s.id)?.icon || "span", { className: "size-3.5 shrink-0" })}
                     {t(s.label)}
                   </Chip>
                 ))}

@@ -7,6 +7,7 @@ import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcAvailableSkills, calcHP, calcMP, calcUsedSkills } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
+import { speciesView } from "@/libs/npcSpecies";
 
 export const RANK_LABEL = {
   soldier: "Soldier",
@@ -80,7 +81,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
             {npc.published && <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-label="Publicado" />}
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {t(npc.species || "Beast")} · {t(RANK_LABEL[npc.rank || "soldier"] || "Soldier")}
+            {speciesView(npc, t).name} · {t(RANK_LABEL[npc.rank || "soldier"] || "Soldier")}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {folder && (

@@ -12,6 +12,7 @@ import { tabPath, useCharTabs } from "@/libs/charTabs";
 import { useTranslate } from "@/translation/translate";
 import { useRole } from "@/lib/role";
 import { navFor } from "./nav";
+import { speciesView } from "@/libs/npcSpecies";
 
 const listeners = new Set<() => void>();
 /** Abre a busca rápida (também por Ctrl+K). */
@@ -79,7 +80,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     const heroes = [...(pcs || []).map((c: any) => pc(c, `Nível ${c.lvl ?? 5}`)), ...new Map(table.map((x) => [x.key, x])).values()];
     const prep = [
       ...(npcs || []).map((n: any): Item => ({
-        key: `npc:${n.id}`, section: "NPCs", label: n.name || "Sem nome", hint: [`Nível ${n.lvl ?? 5}`, t(n.species || "")].filter(Boolean).join(" · "), to: `/npc-gallery/${n.id}`, icon: Skull, img: n.imgurl,
+        key: `npc:${n.id}`, section: "NPCs", label: n.name || "Sem nome", hint: [`Nível ${n.lvl ?? 5}`, speciesView(n, t).name].filter(Boolean).join(" · "), to: `/npc-gallery/${n.id}`, icon: Skull, img: n.imgurl,
         extra: [t(n.rank || ""), n.traits, n.folder, ...(n.tags || []).map((x: any) => x?.name)].join(" "),
       })),
       ...(encs || []).map((e: any): Item => ({ key: `combat:${e.id}`, section: "Combates", label: e.name || "Encontro sem nome", hint: e.live ? "Aberto para a mesa" : `Rodada ${e.round || 1}`, to: `/combat-sim/${e.id}`, icon: Swords })),
