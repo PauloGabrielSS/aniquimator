@@ -194,7 +194,7 @@ O SQLite do navegador usa a mesma ideia, mais simples: uma tabela `docs (collect
 
 ## Tipos TypeScript
 
-[`src/types/`](../src/types) tem interfaces herdadas do projeto original (`Players.ts`, `Npcs.ts`, `Equipment.ts`, `Misc.ts`). Elas estão **desatualizadas** em alguns pontos (por exemplo, `PlayerAttributes.will` contra o `willpower` usado nas fichas). Use `newPlayer.js`, os catálogos de `src/libs` e o próprio código das telas como referência do formato real.
+As interfaces herdadas do projeto original (`src/types/Players.ts`, `Npcs.ts`, `Equipment.ts`, `Misc.ts`) estavam desatualizadas e sem uso, e foram removidas em dezembro de 2026. Use `newPlayer.js`, os catálogos de `src/libs`, `character_model.md` e o próprio código das telas como referência do formato real.
 
 ### Cópia de sessão da ficha
 

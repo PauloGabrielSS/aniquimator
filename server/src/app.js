@@ -53,7 +53,7 @@
 
 import { createDesktopLogin } from "./desktop-login.js";
 import { httpError } from "./auth.js";
-import { SHAREABLE, cleanDiscordPrefs, cleanDrollingChars, cleanPrefs } from "./store.js";
+import { COLLECTIONS, SHAREABLE, cleanDiscordPrefs, cleanDrollingChars, cleanPrefs } from "./store.js";
 import { FEATURE_DEFAULTS, cleanFeatures, fullFeatures } from "./features.js";
 import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
@@ -95,6 +95,8 @@ function send(res, status, body, cors) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     Vary: "Accept-Encoding",
+    // JSON nunca deve ser interpretado como outra coisa pelo navegador.
+    "X-Content-Type-Options": "nosniff",
     ...cors,
   };
   const plain = () => {
@@ -137,6 +139,12 @@ function readJson(req) {
 
 function checkName(value, what) {
   if (!NAME_RE.test(value || "")) throw httpError(400, `${what} inválido.`);
+  return value;
+}
+
+function checkCollection(value) {
+  checkName(value, "Coleção");
+  if (!COLLECTIONS.includes(value)) throw httpError(400, "Coleção desconhecida.");
   return value;
 }
 
@@ -1223,7 +1231,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       let img = imageCache.get(cacheKey);
       if (!img) {
         const dataUrl = await store.getImage(kind, id);
-        const m = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+        // Só imagens comuns: um SVG servido daqui rodaria scripts no endereço da API.
+        const m = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/(?:png|jpe?g|webp|gif|avif));base64,(.+)$/i);
         if (!m || crypto.createHash("md5").update(dataUrl).digest("hex").slice(0, 16) !== hash) {
           throw httpError(404, "Imagem não encontrada.");
         }
@@ -1235,6 +1244,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         "Content-Type": img.type,
         "Content-Length": img.buf.length,
         "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
         ...cors,
       });
       return res.end(img.buf);
@@ -1854,7 +1865,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     }
 
     if (parts[1] === "docs") {
-      const collection = checkName(parts[2], "Coleção");
+      const collection = checkCollection(parts[2]);
 
       if (parts.length === 3 && method === "GET") {
         const seq = await store.maxSeq();
@@ -1960,7 +1971,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       let skipped = 0;
       for (const d of docs) {
         try {
-          const collection = checkName(d.collection, "Coleção");
+          const collection = checkCollection(d.collection);
           const data = await withValidGroups(collection, cleanData(d.data), user.uid);
           // Fichas importadas passam a ser de quem importou.
           if ("uid" in data) data.uid = user.uid;

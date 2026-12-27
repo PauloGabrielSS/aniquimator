@@ -54,6 +54,7 @@ import { PLAYTEST_LABEL, variantsOf } from "../../../libs/playtest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Export from "../../Export";
 import { playSfx } from "@/lib/sfx";
+import { SkillStars } from "./SkillStars";
 
 const CHOICE_BONUS = 5;
 const isHpMpChoice = (text) =>
@@ -758,30 +759,7 @@ export default function PlayerClassCard({
 
 
 /** Estrela de quatro pontas (o "brilho" característico do nível de habilidade). */
-function SparkStar({ on, className }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={cn(className, "shrink-0 transition-colors")}>
-      <path
-        d="M12 1.5c.7 5.6 3.9 9.1 10.5 10.5-6.6 1.4-9.8 4.9-10.5 10.5-.7-5.6-3.9-9.1-10.5-10.5C8.1 10.6 11.3 7.1 12 1.5Z"
-        className={on ? "fill-amber-400 stroke-amber-500/70 dark:fill-amber-300 dark:stroke-amber-200/40" : "fill-foreground/[0.07] stroke-foreground/25"}
-        strokeWidth="1.25"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-/** Nível da habilidade em estrelas: douradas até o nível atual, vazias até o máximo. */
-export function SkillStars({ current, max, size = "size-4" }) {
-  const total = Math.max(1, max || 1);
-  return (
-    <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label={`Nível ${current} de ${total}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <SparkStar key={i} on={i < current} className={size} />
-      ))}
-    </span>
-  );
-}
+export { SkillStars };
 
 /** Uma habilidade da classe: nome, nível em bolinhas, − / + e descrição recolhível. */
 function SkillItem({ name, skillKey, description, current, max, isEditMode, shapeEdit = true, canIncrease, onIncrease, onDecrease, onEdit, variants = [], onVariant, t }) {

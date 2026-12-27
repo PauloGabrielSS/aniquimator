@@ -66,6 +66,8 @@ import ConditionButton, { toggleImmunity } from "./ConditionButton";
 import { counterLook } from "@/libs/counterLooks";
 import { emblemIcon, frameOf, frameShadow } from "@/libs/charLook";
 import { SPRING } from "@/lib/motion";
+import { AFFINITY } from "../../../libs/affinity";
+export { AFFINITY };
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
 // Cores do degradê da borda de EXP: esquenta conforme chega perto dos 10.
@@ -477,12 +479,6 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
   );
 }
 
-export const AFFINITY = {
-  vu: { label: "VU", name: "Vulnerável", effect: "sofre o dobro do dano", tone: "text-rose-700 dark:text-rose-400 bg-rose-500/10" },
-  rs: { label: "RS", name: "Resistente", effect: "sofre metade do dano", tone: "text-sky-700 dark:text-sky-300 bg-sky-500/10" },
-  im: { label: "IM", name: "Imune", effect: "não sofre dano", tone: "text-violet-700 dark:text-violet-300 bg-violet-500/10" },
-  ab: { label: "AB", name: "Absorve", effect: "recupera PV em vez de sofrer dano", tone: "text-emerald-800 dark:text-emerald-300 bg-emerald-500/10" },
-};
 
 const ATTR_USES = {
   DES: "Defesa (sem armadura marcial), Iniciativa e precisão de armas ágeis.",

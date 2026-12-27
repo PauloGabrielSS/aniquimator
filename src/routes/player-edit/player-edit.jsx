@@ -367,7 +367,6 @@ export default function PlayerEdit() {
   useEffect(() => {
     const handleBeforeUnload = (event) => {
       if (isUpdated) {
-        console.log(3);
         event.preventDefault();
         event.returnValue = "";
       }

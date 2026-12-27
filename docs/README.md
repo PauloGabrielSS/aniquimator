@@ -16,18 +16,20 @@ Documentação para quem vai mexer no código. O [README da raiz](../README.md) 
 | [Regras de Fabula Ultima](regras-fabula-ultima.md) | Como `src/libs` modela classes, feitiços, equipamento e contas da ficha |
 | [App para Windows](desktop.md) | O app Electron: janela, ponte com o site, atualização, Discord, release |
 | [Desenvolvimento e deploy](desenvolvimento-e-deploy.md) | Ambiente local, variáveis, testes, Render, Neon, lançamento |
+| [Segurança](seguranca.md) | Modelo de ameaça, proteções por camada, correções da auditoria e riscos conhecidos |
 
 O formato completo da ficha de personagem continua em [`character_model.md`](../character_model.md).
 
 ## Mapa do repositório
 
-O repositório tem três projetos npm independentes. Cada um tem o seu `package.json` e o seu lockfile.
+O repositório tem quatro projetos independentes. Cada um tem o seu `package.json` e o seu lockfile.
 
 | Pasta | O que é | Tecnologia |
 |---|---|---|
 | `/` (raiz) | O site | Vite 6, React 19, MUI 5, Tailwind 4 + shadcn/Animate UI, sql.js |
 | [`server/`](../server) | A API | Node 20 puro (`node:http`, sem framework). Única dependência: `pg` |
-| [`desktop/`](../desktop) | App para Windows | Electron 45 + electron-updater |
+| [`desktop/`](../desktop) | App para Windows | Electron + electron-updater |
+| [`desktop-tauri/`](../desktop-tauri) | O mesmo app em Tauri (beta) | Rust + Tauri |
 
 Outras pastas:
 
@@ -50,7 +52,7 @@ Dentro de `src/`:
 | `hooks/` | `useAutoSave` e utilidades de download/upload |
 | `theme/` | Paletas e geração de tema (MUI + variáveis CSS do Tailwind) |
 | `translation/` | Textos (`data.json`) e a função `t` |
-| `types/` | Tipos TypeScript antigos (veja o aviso em [Modelo de dados](modelo-de-dados.md#tipos-typescript)) |
+| `types/` | Só `Theme.d.ts` (tipos do tema MUI). Os tipos antigos das fichas foram removidos; o formato real está em `src/libs/newPlayer.js` e `character_model.md` |
 | `stores/` | Um store Zustand (configurações do simulador de combate) |
 
 ## Convenções

@@ -7,7 +7,7 @@ import { onFlash } from "@/local-db/flashes";
 import { toast } from "@/components/shell/toast";
 import { SkillIcon } from "@/libs/skillIcons";
 import { SpellIcon } from "@/libs/spellIcons";
-import { SkillStars } from "../player/classes/PlayerClassCard";
+import { SkillStars } from "../player/classes/SkillStars";
 import { Markdown } from "../shell/MarkdownField";
 import TargetBadges from "../player/TargetBadges";
 import { showPortrait } from "./PortraitCard";

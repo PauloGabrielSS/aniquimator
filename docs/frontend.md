@@ -352,6 +352,12 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 - `t(key, params)` e o hook `useTranslate()` procuram a chave e devolvem o texto em `APP_LANGUAGE`, **fixo em `pt-BR`**. Sem tradução, devolvem a própria chave. `{0}`, `{1}`… são trocados por `params`.
 - Os catálogos de `src/libs` guardam nomes e chaves em inglês e chamam `t()` na exibição. Textos novos da interface geralmente são escritos direto em português, sem passar por `data.json`.
 
+- O `data.json` continua com todos os idiomas (o `scripts/codex_classes.py` grava nele), mas o build leva só a chave, o `pt-BR` e o inglês quando difere da chave (plugin `aniq-slim-translations` em `vite.config.js`). A busca é por `Map` (O(1)).
+
+### Carregamento inicial
+
+O que o `src/index.jsx` importa direto entra no primeiro carregamento de todas as telas. Componentes globais (avisos, mesa ao vivo, caixa de combate) devem importar só arquivos pequenos: `libs/affinity.js`, `classes/SkillStars.jsx`, `informations/ProgressClock.jsx` e `table/HandoutViewer.tsx` existem por isso, e o `TablePanel` carrega sob demanda (`React.lazy`). Para conferir o que entra, gere o metafile do esbuild a partir de `src/index.jsx` (veja [Desenvolvimento e deploy](desenvolvimento-e-deploy.md)).
+
 ## App de computador dentro do site
 
 [`lib/desktop.ts`](../src/lib/desktop.ts) expõe `desktop` (a ponte `window.aniqDesktop`, ou `undefined` fora do app). Quando a ponte existe:

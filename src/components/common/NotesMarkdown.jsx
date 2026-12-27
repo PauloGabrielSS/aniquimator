@@ -2,7 +2,8 @@ import React, { useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import remarkGfm from "remark-gfm"; // GitHub-flavored markdown
-import rehypeRaw from "rehype-raw"; // Raw HTML
+import rehypeRaw from "rehype-raw"; // HTML cru (limpo logo depois por rehypeSafeHtml)
+import rehypeSafeHtml from "../../utility/rehypeSafeHtml";
 import remarkParse from "remark-parse"; // Parse nested markdown
 import rehypeReact from "rehype-react"; // To render HTML as React components
 import remarkCustomCallouts from "../../utility/remarkCustomCallouts";
@@ -77,7 +78,7 @@ const NotesMarkdown = ({ children, ...props }) => {
     <ReactMarkdown
       {...props}
       remarkPlugins={[remarkDirective, remarkGfm, remarkParse, remarkCustomCallouts]}
-      rehypePlugins={[rehypeRaw, rehypeReact]}
+      rehypePlugins={[rehypeRaw, rehypeSafeHtml, rehypeReact]}
       components={COMPONENTS}
     >
       {processedMarkdown}

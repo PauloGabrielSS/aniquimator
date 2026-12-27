@@ -13,7 +13,7 @@ import { useDocumentData } from "@local-db/hooks-firestore";
 import { answerHit, battlePath, liveKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { damageType } from "../../libs/damageTypes";
-import { AFFINITY } from "../player/playerSheet/CharacterOverview";
+import { AFFINITY } from "../../libs/affinity";
 import { TypeIcon } from "../player/stats/types";
 import AmountField from "../shell/AmountField";
 

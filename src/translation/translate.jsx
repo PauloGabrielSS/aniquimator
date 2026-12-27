@@ -28,9 +28,9 @@ export const languageOptions = [
 
 const debugMode = false;
 
-const translate = (key) => {
-  return data.find((item) => item.key === key);
-};
+// Busca por chave em O(1): o t() roda muitas vezes por tela, e a lista tem milhares de linhas.
+const byKey = new Map(data.map((item) => [item.key, item]));
+const translate = (key) => byKey.get(key);
 
 const replaceKey = (key, noSpan, language, params) => {
   if (debugMode) {

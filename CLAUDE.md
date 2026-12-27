@@ -18,6 +18,7 @@ A documentação técnica detalhada está em [`docs/`](docs/README.md). Leia a p
 | `src/libs`: catálogos, contas da ficha, erratas | [docs/regras-fabula-ultima.md](docs/regras-fabula-ultima.md) |
 | App Electron e lançamento | [docs/desktop.md](docs/desktop.md) |
 | Ambiente, variáveis, testes, deploy | [docs/desenvolvimento-e-deploy.md](docs/desenvolvimento-e-deploy.md) |
+| Segurança: proteções, riscos conhecidos | [docs/seguranca.md](docs/seguranca.md) |
 
 ## Estrutura
 
@@ -76,7 +77,7 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
   - Uma ficha ou NPC é visível para o dono e para o **mestre** dos grupos em que foi colocado (campo `groups` da ficha).
   - Os outros membros recebem só o resumo (roster) pela API de grupos, filtrado pelas funções do grupo (`features.js`).
   - NPCs com `published: true` são visíveis para todos.
-  - **Uma coleção fora das duas listas (exemplo: `rolls`) é legível por qualquer pessoa logada**: coleções pessoais novas vão em `OWNER_ONLY`.
+  - `PUBLIC_READ` (`rolls`) é legível por qualquer pessoa logada. A API só aceita gravar coleções de `COLLECTIONS` (as três listas): coleções pessoais novas vão em `OWNER_ONLY`.
   - Só o dono grava e apaga. Exceção: em `player-personal`, o mestre de um grupo da ficha também grava (`putAsMaster`), sem mudar dono nem grupos. As gravações levam `base` (seq de origem); se a ficha mudou, a API devolve 409 e o site junta as edições (`src/local-db/merge.js`).
 - `auth.js`: confere o JWT EdDSA do Neon Auth, exige e-mail confirmado e presente em `ALLOWED_EMAILS` (`*` = qualquer um) e emite uma sessão própria (HMAC, 30 dias). A lista é conferida a cada requisição, então tirar um e-mail derruba a sessão na hora.
 - Outros módulos: `groups`, `battles` (combate aberto para a mesa), `chat`, `offers`, `history`, `charstate`, `presence`, `views`, `moments`, `features`, `bot` (DRolling), `desktop-login`. As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o que permite testar com pools falsos.
@@ -100,7 +101,9 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 - Tema: `src/theme/palettes.ts` (8 paletas, mais a `custom`) e `build.ts` (gera as variáveis CSS do Tailwind e o tema MUI). Fichas e grupos podem ter paleta própria.
 - `src/libs/`: catálogos e contas de Fabula Ultima em JS puro. Os textos de regras são **resumos próprios** com `book` e `page`, nunca cópia dos livros. Catálogos são copiados para as fichas, então correções em itens já usados entram nas erratas (`spellErrata.js`, `rareErrata.js`, `savedTexts.js`). O bloco do Codex Extra em `classes.js` é gerado pelo script: não edite à mão.
 - Tradução: `src/translation/data.json` + `t()`, com idioma fixo em `pt-BR`. Os catálogos usam chaves em inglês. Textos novos da interface costumam ir direto em português.
-- `src/types/` está desatualizado (exemplo: `will` em vez de `willpower`). O formato real da ficha está em `src/libs/newPlayer.js` e `character_model.md`.
+- O formato real da ficha está em `src/libs/newPlayer.js` e `character_model.md` (os tipos antigos de `src/types/` foram removidos).
+- Componentes globais montados em `src/index.jsx` entram no primeiro carregamento: importe deles só arquivos pequenos (veja "Carregamento inicial" em `docs/frontend.md`).
+- Markdown com HTML passa por `rehypeSafeHtml`; a API só grava coleções de `COLLECTIONS` e só serve imagens raster (veja `docs/seguranca.md`).
 - Aliases: `@` → `src`, `@routes`, `@local-db`.
 
 ## Deploy

@@ -9,7 +9,7 @@ export const validateCharacter = (character) => {
       character === null
     ) {
       errors.push("The provided JSON is not a valid character.");
-      console.log(errors[0]);
+      console.warn(errors[0]);
       return false;
     }
   
@@ -203,7 +203,7 @@ export const validateCharacter = (character) => {
   
     // Log all errors if any
     if (errors.length > 0) {
-      errors.forEach((error) => console.log("Error:", error));
+      errors.forEach((error) => console.warn("Error:", error));
       return false;
     }
   
@@ -217,7 +217,7 @@ export const validateCharacter = (character) => {
     // Check if npc is an object and not an array
     if (typeof npc !== "object" || Array.isArray(npc) || npc === null) {
       errors.push("The provided JSON is not a valid NPC.");
-      console.log(errors[0]);
+      console.warn(errors[0]);
       return false;
     }
   
@@ -271,7 +271,7 @@ export const validateCharacter = (character) => {
   
     // Log all errors if any
     if (errors.length > 0) {
-      errors.forEach((error) => console.log("Error:", error));
+      errors.forEach((error) => console.warn("Error:", error));
       return false;
     }
   

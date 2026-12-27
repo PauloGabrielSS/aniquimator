@@ -130,6 +130,11 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS battle JSONB;
 export const SHAREABLE = ["player-personal", "npc-personal"];
 // Coleções que só o dono vê, sempre.
 export const OWNER_ONLY = ["encounters", "rolls-prepared", "pc-folders", "gm-tools"];
+// Coleções públicas para quem está logado (o rolador compartilhado separa por "scope").
+export const PUBLIC_READ = ["rolls"];
+// Únicas coleções que a API aceita gravar. Uma coleção nova precisa entrar numa das listas
+// acima: sem isso, qualquer conta poderia guardar dados públicos com um nome inventado.
+export const COLLECTIONS = [...SHAREABLE, ...OWNER_ONLY, ...PUBLIC_READ];
 
 // Fases de um NPC (data.forms) no documento de alias d; lista vazia se não houver.
 const FORMS = `CASE WHEN jsonb_typeof(d.data->'forms') = 'array' THEN d.data->'forms' ELSE '[]'::jsonb END`;

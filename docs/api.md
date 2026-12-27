@@ -65,7 +65,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 |---|---|---|
 | GET | `/api/docs/:coleção` | `{ seq, docs: [{ id, data, seq, owner }] }`, só o que a pessoa pode ver |
 | GET | `/api/docs/:coleção/:id` | `{ doc }` ou `{ doc: null }` |
-| PUT | `/api/docs/:coleção/:id` | `{ data, base? }` → `{ seq }`. 403 se o documento é de outra pessoa (em `player-personal`, o mestre de um grupo da ficha também grava). 409 com `{ doc }` se a ficha mudou depois de `base`. Filtra `data.groups` para grupos de que o dono participa. Em `player-personal`, guarda a versão anterior no histórico e atualiza o resumo em memória |
+| PUT | `/api/docs/:coleção/:id` | `{ data, base? }` → `{ seq }`. 400 se a coleção não está em `COLLECTIONS` (`store.js`). 403 se o documento é de outra pessoa (em `player-personal`, o mestre de um grupo da ficha também grava). 409 com `{ doc }` se a ficha mudou depois de `base`. Filtra `data.groups` para grupos de que o dono participa. Em `player-personal`, guarda a versão anterior no histórico e atualiza o resumo em memória |
 | DELETE | `/api/docs/:coleção/:id` | Exclusão lógica → `{ seq }` |
 | GET | `/api/changes?since=N` | `{ seq, changes: [{ collection, id, data, deleted, owner, seq }], more, groupsKey }`, lotes de 500. Documentos que a pessoa deixou de poder ver chegam como `deleted: true`. Sem novidade, responde da memória |
 | POST | `/api/import` | `{ docs: [{ collection, id, data }] }` → `{ imported, skipped }`. Reescreve `data.uid` para quem importa |
@@ -182,7 +182,7 @@ Autenticadas pelo token de cada canal (ou pela chave do bot), não pela sessão:
 `visibleSql(n)` em [`store.js`](../server/src/store.js) gera a condição usada nas listas, na leitura de um documento e em `/api/changes`. A pessoa vê um documento quando:
 
 1. é a dona; **ou**
-2. a coleção não está em `SHAREABLE` nem em `OWNER_ONLY` (exemplo: `rolls`); **ou**
+2. a coleção está em `PUBLIC_READ` (hoje só `rolls`). Coleções fora de `COLLECTIONS` não são aceitas na gravação; **ou**
 3. é um NPC com `data.published = 'true'`; **ou**
 4. a coleção está em `SHAREABLE` e `data.groups` contém um grupo em que a pessoa é **mestre**.
 

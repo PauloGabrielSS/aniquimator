@@ -12,7 +12,9 @@ import { whenText } from "./NextSession";
 import { auth } from "@/firebase";
 import { goTo } from "@/lib/appUrl";
 import { useAuthState } from "@local-db/hooks-auth";
-import TablePanel, { HandoutViewer, type Handout, type TableState } from "./TablePanel";
+import { HandoutViewer, type Handout, type TableState } from "./HandoutViewer";
+// O painel da mesa (testes, lojas, relógios, notas) só carrega quando alguém abre a janela da mesa.
+const TablePanel = React.lazy(() => import("./TablePanel"));
 
 const FRESH_MS = 15 * 60 * 1000; // mostrado há mais tempo: fica só no botão da mesa
 
@@ -129,7 +131,9 @@ export default function TableLive() {
           )}
           {current && (
             <div className="aq-scroll-fade -mx-6 min-h-0 flex-1 overflow-y-auto px-6 pb-2">
-              <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />
+              <React.Suspense fallback={<p className="py-6 text-center text-sm text-muted-foreground">Carregando a mesa…</p>}>
+                <TablePanel group={current} master={!!current.isOwner} masterName={masterOf(current)} shops />
+              </React.Suspense>
             </div>
           )}
         </DialogContent>

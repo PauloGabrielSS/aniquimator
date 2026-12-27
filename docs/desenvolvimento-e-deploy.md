@@ -66,6 +66,18 @@ DATABASE_URL=<postgres local> node scripts/pior-caso.js --dono <uid> [--grupo <i
 
 Os testes não precisam de banco: usam pools e `fetch` falsos.
 
+`server/test/hardening.test.js` cobre as proteções da [auditoria de segurança](seguranca.md): coleções desconhecidas recusadas e imagens SVG não servidas.
+
+### Tamanho do site
+
+O primeiro carregamento é o pedaço `assets/index-*.js` do build. Para medir:
+
+```bash
+npx vite build --outDir /tmp/build && ls -S /tmp/build/assets | head
+```
+
+Para descobrir por que um arquivo entrou nele, gere o metafile do esbuild a partir de `src/index.jsx` (com os aliases `@`, `@routes` e `@local-db`) e siga os `import` estáticos até o arquivo. Em dezembro de 2026 o pedaço caiu de 4,0 MB (1,1 MB com gzip) para 2,2 MB (0,67 MB): traduções só em pt-BR no build, componentes pequenos separados e o painel da mesa sob demanda.
+
 ## App para Windows
 
 ```bash
