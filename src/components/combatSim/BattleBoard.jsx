@@ -25,7 +25,7 @@ function Chip({ t, tv, ghost }) {
 
 const MAX_K = 4;
 /** Imagem do mapa já enquadrada: ajuste, corte (zoom no ponto de foco), giro e inversão. */
-function MapImage({ src, img = {} }) {
+export function MapImage({ src, img = {} }) {
   const { fit = "cover", x = 50, y = 50, zoom = 1, rot = 0, flipX = false, flipY = false } = img;
   const swap = rot === 90 || rot === 270;
   return (

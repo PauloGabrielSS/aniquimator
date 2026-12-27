@@ -323,7 +323,7 @@ Um quadro à parte das zonas, com as fichas em posição livre ([`BattleBoard.js
 
 No combate da mesa, o menu "Mais opções" do painel lateral tem **Modelo do painel** ([`playerLayout.js`](../src/lib/playerLayout.js), salvo só no aparelho, `aniq.playerCombatLayout`): Clássico, Uma coluna (aliados e inimigos empilhados), Mapa em cima e Mapa ao lado. Os modelos com mapa põem o mapa dentro da tela, no lugar da aba Mapa, quando o mestre o mostra; sem mapa (ou com a ficha em tela dividida) valem como o Clássico.
 
-**Ajuste da imagem do mapa.** Em Campo > Mapa, com um fundo escolhido, o mestre ajusta como a imagem ocupa o quadro (`enc.board.img`): preencher ou caber inteira, zoom e posição (corte), girar de 90 em 90 graus e inverter na horizontal ou na vertical. Vale para o fundo do combate e para o link, e a mesa vê o mesmo enquadramento.
+**Imagem do mapa.** Em Campo > Mapa, "Inserir imagem do mapa" abre uma janela (`MapImageDialog` em [`BoardPanel.jsx`](../src/components/combatSim/BoardPanel.jsx)): o mestre cola o link (por enquanto só link https), aperta Enviar (o site confere se a imagem abre) e passa à edição: preencher ou caber inteira, zoom e posição (corte), girar de 90 em 90 graus e inverter. Nada muda antes de Confirmar; aí o mapa fica com o link e o enquadramento (`enc.board.img`). "Editar o mapa" reabre a edição, também para o fundo do combate. A mesa vê o mesmo enquadramento.
 
 
 ## Presença e quem está na ficha
