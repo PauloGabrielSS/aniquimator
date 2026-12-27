@@ -1,0 +1,15 @@
+# Detector de segredos (gitleaks), usado pelo workflow .github/workflows/testes.yml.
+# Exceções conferidas à mão na auditoria de dezembro/2026:
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Falsos positivos conhecidos"
+# Textos de regras traduzidos: frases longas que lembram chaves.
+paths = ['''src/translation/data\.json''']
+# Exemplo de SESSION_SECRET na documentação (não é um segredo de verdade).
+regexTarget = "line"
+regexes = ['''SESSION_SECRET=um-segredo-co''']
+# Chaves web públicas do Firebase do projeto original (Fultimator), em commits antigos.
+# Chaves web do Firebase são públicas por desenho; o Aniquimator não usa mais o Firebase.
+commits = ["7e5971a1cf058ded2da33c85bce2e76d77358773", "86bc53386367998271e0a99e7f6258f58b5d9f90"]

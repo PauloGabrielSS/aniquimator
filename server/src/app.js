@@ -59,6 +59,7 @@ import { cleanRules } from "./rules.js";
 import { LIMITS, PALETTES, cleanLinks, imgPath, isEmail, normalizeEmail } from "./groups.js";
 import crypto from "node:crypto";
 import { readJson, send } from "./http.js";
+import { createLimits } from "./limits.js";
 import { NAME_RE, checkCollection, checkName, cleanData, cleanImage, cleanText, cleanWebhook } from "./validate.js";
 import { CHAT_LIMITS } from "./chat.js";
 import { OFFER_LIMITS } from "./offers.js";
@@ -163,7 +164,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console, now = Date.now }) {
+export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console, now = Date.now, limits = createLimits() }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
@@ -1081,6 +1082,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     }
 
     if (parts[0] !== "api") throw httpError(404, "Rota não encontrada.");
+
+    // Limite de requisições (memória): 429 com Retry-After. Veja limits.js.
+    const over = limits?.check(req, url.pathname);
+    if (over) {
+      log.warn?.(`Limite "${over.what}" atingido: ${method} ${url.pathname}`);
+      return send(res, 429, { error: "Muitas requisições seguidas. Espere um pouco e tente de novo." }, { ...cors, "Retry-After": String(over.wait) });
+    }
 
     // ---- Login ----
     if (parts[1] === "auth" && parts[2] === "neon" && method === "POST") {

@@ -104,6 +104,8 @@ O app nasceu em Firebase. As telas continuam importando `collection`, `doc`, `se
 - Tradução: `src/translation/data.json` + `t()`, com idioma fixo em `pt-BR`. Os catálogos usam chaves em inglês. Textos novos da interface costumam ir direto em português.
 - O formato real da ficha está em `src/libs/newPlayer.js` e `character_model.md` (os tipos antigos de `src/types/` foram removidos).
 - Componentes globais montados em `src/index.jsx` entram no primeiro carregamento: importe deles só arquivos pequenos (veja "Carregamento inicial" em `docs/frontend.md`).
+- O build põe uma política de segurança (CSP) no `index.html` (`sitePolicy` em `vite.config.js`): endereço de fora novo (API, player, script) precisa entrar lá. Nada de `onclick=""` no HTML.
+- A API tem limite de requisições em memória (`server/src/limits.js`); rota nova que pode ser abusada ganha uma regra lá.
 - Markdown com HTML passa por `rehypeSafeHtml`; a API só grava coleções de `COLLECTIONS` e só serve imagens raster (veja `docs/seguranca.md`).
 - Aliases: `@` → `src`, `@routes`, `@local-db`.
 

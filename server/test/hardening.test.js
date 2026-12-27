@@ -72,3 +72,40 @@ test("CORS: com lista em ALLOWED_ORIGIN, só as origens da lista recebem respost
     server.close();
   }
 });
+
+test("limite de requisições: login e geral, por quem pede", async () => {
+  const { createLimits } = await import("../src/limits.js");
+  let t = 0;
+  const limits = createLimits({ now: () => t, general: [5, 60_000] });
+  const req = (method, auth, ip = "1.1.1.1") => ({ method, headers: { ...(auth ? { authorization: `Bearer ${auth}` } : {}), "x-forwarded-for": ip }, socket: {} });
+  // Login: 20 por minuto por IP.
+  for (let i = 0; i < 20; i++) assert.equal(limits.check(req("POST", null, "9.9.9.9"), "/api/auth/neon")?.what === "login", false);
+  assert.equal(limits.check(req("POST", null, "9.9.9.9"), "/api/auth/neon").what, "login");
+  assert.equal(limits.check(req("POST", null, "8.8.8.8"), "/api/auth/neon")?.what === "login", false); // outro IP
+  // Geral (5 nesta configuração), por sessão.
+  for (let i = 0; i < 5; i++) assert.equal(limits.check(req("GET", "ana"), "/api/changes"), null);
+  const over = limits.check(req("GET", "ana"), "/api/changes");
+  assert.equal(over.what, "geral");
+  assert.ok(over.wait > 0 && over.wait <= 60);
+  assert.equal(limits.check(req("GET", "bia"), "/api/changes"), null);
+  t += 60_000; // janela nova
+  assert.equal(limits.check(req("GET", "ana"), "/api/changes"), null);
+});
+
+test("limite de requisições: a API responde 429 com Retry-After", async () => {
+  const { createLimits } = await import("../src/limits.js");
+  const auth = { readSession: (tk) => (tk ? { uid: tk } : null) };
+  const server = http.createServer(createApp({ store: { maxSeq: async () => 1, listCollection: async () => [] }, groups: { async seen() {} }, auth, chat: null, log: { error() {}, warn() {} }, limits: createLimits({ general: [3, 60_000] }) }));
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const go = () => fetch(`${base}/api/docs/encounters`, { headers: { Authorization: "Bearer ana" } });
+    for (let i = 0; i < 3; i++) assert.equal((await go()).status, 200);
+    const r = await go();
+    assert.equal(r.status, 429);
+    assert.ok(Number(r.headers.get("retry-after")) > 0);
+    assert.equal((await fetch(`${base}/health`)).status, 200); // /health fica fora do limite
+  } finally {
+    server.close();
+  }
+});

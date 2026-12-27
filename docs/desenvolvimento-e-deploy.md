@@ -68,6 +68,10 @@ Os testes não precisam de banco: usam pools e `fetch` falsos.
 
 `server/test/hardening.test.js` cobre as proteções da [auditoria de segurança](seguranca.md): coleções desconhecidas recusadas e imagens SVG não servidas.
 
+### Testes automáticos no GitHub
+
+O workflow `.github/workflows/testes.yml` roda a cada push e pull request: `npm test` da API, do site e do app, o build do site (conferindo a política de segurança no `index.html`), `npm audit --omit=dev --audit-level=high` nos três e o `gitleaks` no histórico inteiro. Um X vermelho no commit (e o e-mail do GitHub) avisa; o deploy no Render não depende dele. Um falso positivo do gitleaks entra em `.gitleaks.toml`, com o motivo.
+
 ### Tamanho do site
 
 O primeiro carregamento é o pedaço `assets/index-*.js` do build. Para medir:

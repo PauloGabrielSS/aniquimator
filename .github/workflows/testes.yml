@@ -1,0 +1,85 @@
+# Testes a cada push e pull request: API, site, app para Windows, dependências e segredos.
+# Não publica nada. O Render faz o deploy sozinho; isto só avisa (e-mail do GitHub e
+# o X vermelho no commit) quando algo quebrou ou quando entrou um segredo no código.
+name: Testes
+
+on:
+  push:
+    branches: [aniquimator-sqlite-autosave, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (server/)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Dependências com falha de segurança (alta ou crítica)
+        run: npm audit --omit=dev --audit-level=high
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Build (com as variáveis do modo nuvem, como no Render)
+        run: npm run build
+        env:
+          VITE_API_URL: https://aniquimator-api.onrender.com
+          VITE_NEON_AUTH_URL: https://exemplo.neonauth.invalid/neondb/auth
+      - name: Política de segurança no index.html
+        run: grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
+      - name: Dependências com falha de segurança (alta ou crítica)
+        run: npm audit --omit=dev --audit-level=high
+
+  app:
+    name: App para Windows (desktop/)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Os testes do app rodam com node puro, sem baixar o Electron.
+      - run: npm test
+      - name: Dependências com falha de segurança (alta ou crítica)
+        run: npm audit --omit=dev --audit-level=high
+
+  segredos:
+    name: Segredos no código (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Baixar o gitleaks
+        run: |
+          curl -sSL -o gl.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz
+          tar xzf gl.tgz gitleaks
+      # Exceções conferidas à mão em .gitleaks.toml.
+      - run: ./gitleaks git --no-banner --redact -c .gitleaks.toml .
