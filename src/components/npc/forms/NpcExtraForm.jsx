@@ -6,13 +6,23 @@ import { CONDITION_ICON } from "../../player/playerSheet/CharacterOverview";
 import { Field, Stepper, SubCard } from "./NpcBasicsForm";
 import GearPicker from "../pickers/GearPicker";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import AccessoryField from "../pickers/AccessoryField";
+import { Input } from "@/components/ui/input";
+import { ArrowRight, ShieldCheck, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip, FREE_STATUS, paidStatusImmunities } from "../../../libs/npcs";
 
 const COND_ATTRS = { slow: "DES", dazed: "AST", weak: "VIG", shaken: "VON", enraged: "DES · AST", poisoned: "VIG · VON" };
 
 const DEFENSES = [[0, 0], [1, 2], [2, 1], [3, 3], [2, 4], [4, 2]];
+
+/** Bestas não podem ter o poder de usar equipamento (Livro Básico, p. 304). */
+export const BeastNote = () => (
+  <p className="m-0 flex items-start gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs">
+    <TriangleAlert className="mt-px size-4 shrink-0 text-amber-700 dark:text-amber-300" />
+    <span><b>Pelas regras, bestas não usam equipamento</b> (p. 304). Prefira ataques próprios e os bônus de defesa, ou siga assim se a mesa preferir.</span>
+  </p>
+);
 
 /** Defesas, equipamento, bônus e imunidades a condições do NPC. */
 export default function NpcExtraForm({ npc, setNpc }) {
@@ -65,10 +75,14 @@ export default function NpcExtraForm({ npc, setNpc }) {
           <div className="grid gap-2.5 sm:grid-cols-2">
             {gear("armor", "Armadura", baseArmors)}
             {gear("shield", "Escudo", baseShields)}
+            <Field label="Acessório" className="sm:col-span-2">
+              <AccessoryField value={npc.accessory} onChange={(accessory) => setNpc((p) => ({ ...p, accessory }))} />
+            </Field>
           </div>
           <p className="m-0 flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
-            {/humanoid/i.test(npc.species || "") ? "Humanoides usam equipamento sem gastar pontos." : <><CostChip cost={1} on={equipCost > 0} left={left} /> uma vez só por usar equipamento (armadura, escudo e armas).</>}
+            {/humanoid/i.test(npc.species || "") ? "Humanoides usam equipamento sem gastar pontos." : <><CostChip cost={1} on={equipCost > 0} left={left} /> uma vez só por usar equipamento (armadura, escudo, acessório e armas).</>}
           </p>
+          {npc.species === "Beast" && equipCost > 0 && <BeastNote />}
         </div>
       </SubCard>
       <SubCard title="Bônus">
@@ -99,6 +113,15 @@ export default function NpcExtraForm({ npc, setNpc }) {
               </button>
             );
           })}
+          <button type="button" aria-pressed={!!extra.opposed} onClick={() => setExtra({ opposed: !extra.opposed })} className={cn("flex min-h-11 items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-sm outline-none transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ring/50", extra.opposed ? "border-primary/60 bg-primary/10" : "bg-background hover:bg-accent")}>
+            <span aria-hidden="true" className={cn("flex h-[1.125rem] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors", extra.opposed ? "bg-primary" : "bg-input")}><span className={cn("size-3.5 rounded-full bg-background transition-transform", extra.opposed && "translate-x-3.5")} /></span>
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="font-medium">+3 em testes opostos</span>
+              <span className="text-[0.6875rem] text-muted-foreground">Numa situação que você escolhe</span>
+            </span>
+            <CostChip cost={1} on={!!extra.opposed} left={left} />
+          </button>
+          {extra.opposed && <Input value={extra.opposedWhen || ""} maxLength={80} onChange={(e) => setExtra({ opposedWhen: e.target.value })} placeholder="Quando? Ex.: para perseguir ou se esconder" aria-label="Situação dos testes opostos" className="h-9" />}
           <div className="mt-1.5 grid gap-2.5 sm:grid-cols-3">
             {[
               ["hp", "PV extras", 10, calcHP, "PV", (v) => v / 10],

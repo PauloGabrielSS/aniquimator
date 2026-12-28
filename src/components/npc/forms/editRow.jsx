@@ -1,6 +1,8 @@
 // Peças do editor de ataques e de magias do NPC: a linha que abre para editar e as escolhas por botões.
 import React from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Trash2, X } from "lucide-react";
+import { Reorder, useDragControls } from "motion/react";
+import { rowKey, sameRow } from "@/lib/rowKey";
 import { Button } from "@/components/ui/button";
 import { removeAt } from "@/lib/undoRemove";
 import { cn } from "@/lib/utils";
@@ -29,7 +31,7 @@ export function useList(setNpc, key) {
   const update = (i, patch) =>
     setNpc((p) => {
       const list = [...(p[key] || [])];
-      list[i] = { ...list[i], ...patch };
+      list[i] = sameRow(list[i], { ...list[i], ...patch });
       return { ...p, [key]: list };
     });
   const add = (item) => setNpc((p) => ({ ...p, [key]: [...(p[key] || []), item] }));
@@ -42,7 +44,35 @@ export function useList(setNpc, key) {
       [list[i], list[j]] = [list[j], list[i]];
       return { ...p, [key]: list };
     });
-  return { update, add, remove, move };
+  const reorder = (list) => setNpc((p) => ({ ...p, [key]: list }));
+  return { update, add, remove, move, reorder };
+}
+
+function SortRow({ item, canDrag, children }) {
+  const controls = useDragControls();
+  const handle = canDrag ? (
+    <span aria-hidden="true" title="Arraste para mudar a ordem" onPointerDown={(e) => (e.preventDefault(), controls.start(e))} className="grid w-7 shrink-0 cursor-grab touch-none place-items-center self-stretch rounded-l-xl text-muted-foreground/50 hover:text-foreground active:cursor-grabbing">
+      <GripVertical className="size-4" />
+    </span>
+  ) : null;
+  return (
+    <Reorder.Item as="div" layout="position" value={item} dragListener={false} dragControls={controls} whileDrag={{ scale: 1.01, zIndex: 5, boxShadow: "0 10px 28px -14px rgb(0 0 0 / 0.5)" }} className="relative rounded-xl">
+      {children(handle)}
+    </Reorder.Item>
+  );
+}
+/** Lista que se arrasta pela alça (as setas ficam dentro do item aberto). `children(item, i, alça)`. */
+export function SortList({ items, onReorder, openKey, children }) {
+  if (!items?.length) return null;
+  return (
+    <Reorder.Group as="div" axis="y" values={items} onReorder={onReorder} className="space-y-2">
+      {items.map((x, i) => (
+        <SortRow key={rowKey(x)} item={x} canDrag={items.length > 1 && openKey !== rowKey(x)}>
+          {(handle) => children(x, i, handle)}
+        </SortRow>
+      ))}
+    </Reorder.Group>
+  );
 }
 
 /** Fileira de opções de escolha única. */
@@ -91,10 +121,12 @@ export function AttrPicker({ npc, a1, a2, onChange }) {
 export const dieOf = (npc, k) => `d${npc.attributes?.[k] || 8}`;
 
 /** Uma linha da lista (o resultado pronto) que abre para editar, com subir, descer, duplicar e excluir. */
-export function EditRow({ tile, name, placeholder, badge, line, note, cost = 0, open, onOpen, onUp, onDown, onCopy, onRemove, children }) {
+export function EditRow({ tile, name, placeholder, badge, line, note, cost = 0, open, onOpen, onUp, onDown, onCopy, onRemove, handle, children }) {
   return (
-    <div className={cn("rounded-xl border bg-background/60 transition-colors", open && "border-primary/50")}>
-      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-accent/50", focus)}>
+    <div className={cn("rounded-xl border bg-background transition-colors", open && "border-primary/50")}>
+      <div className="flex">
+      {handle}
+      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 text-left hover:bg-accent/50", handle && "pl-0.5", focus)}>
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted">{tile}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -107,6 +139,7 @@ export function EditRow({ tile, name, placeholder, badge, line, note, cost = 0, 
         {cost > 0 && <CostChip cost={cost} on />}
         <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
       </button>
+      </div>
       {open && (
         <div className="space-y-3.5 border-t p-3">
           {children}

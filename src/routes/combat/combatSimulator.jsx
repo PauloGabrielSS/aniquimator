@@ -59,6 +59,7 @@ import { ZonesView } from "../../components/combatSim/ZoneMap";
 import BoardPanel from "../../components/combatSim/BoardPanel";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { newMoveClock, ownedBy, roundClocks } from "../../libs/npcClocks";
+import { MAX_NPCS } from "../../libs/encounters";
 import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
 import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
@@ -73,7 +74,6 @@ import TurnFocus from "@/components/combatSim/TurnFocus";
 import RoundPanel from "@/components/battle/RoundPanel";
 import { cn } from "@/lib/utils";
 
-const MAX_NPCS = 30;
 const MAX_LOGS = 50;
 const MAX_UNDO = 30;
 
@@ -354,7 +354,8 @@ function CombatSim({ id, user, onDirty }) {
         const n = perRound(c);
         const now = (c.state || []).filter(Boolean).length;
         if (n && now < c.sections) addLog(`Relógio ${c.name}: +${Math.min(n, c.sections - now)} pela nova rodada (${Math.min(c.sections, now + n)}/${c.sections})`);
-        if (n && now < c.sections && now + n >= c.sections) (setClockPing(true), toast(`Relógio completo: ${c.name} encheu com a nova rodada.`, "success", 9000, { action: { label: "Ver", run: () => toggleDock("clocks", true) } }));
+        // O de um feitiço ou ação tem aviso próprio, que leva à ação.
+        if (!c.npcMove && n && now < c.sections && now + n >= c.sections) (setClockPing(true), toast(`Relógio completo: ${c.name} encheu com a nova rodada.`, "success", 9000, { action: { label: "Ver", run: () => toggleDock("clocks", true) } }));
       });
     change((e) => ({
       round,
@@ -752,6 +753,11 @@ function CombatSim({ id, user, onDirty }) {
     clocks.forEach((c) => {
       const k = c.id || c.name;
       if (!full.has(k) || before.has(k)) return;
+      const owner = c.npcMove && npcs.find((n) => ownedBy(c, n.combatId));
+      if (owner) {
+        toast(`Pronto para usar: ${c.name}`, "success", 9000, { action: { label: "Ver a ação", run: () => { setPcView(null); setSelectedId(owner.combatId); setNpcTab({ tab: "rolls", move: c.npcMove }); } } });
+        return;
+      }
       const list = npcs.filter((n) => (c.onFull || []).includes(n.combatId) && n.combatStats?.hidden);
       if (list.length) toast(`${c.name} encheu: ${list.length === 1 ? npcLabel(list[0]) : `${list.length} reforços`} prontos`, "info", 15000, { action: { label: "Revelar", run: () => revealAll(list) } });
     });

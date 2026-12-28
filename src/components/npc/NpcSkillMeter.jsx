@@ -28,6 +28,8 @@ const COSTS = [
   ["Resistências", N.calcUsedSkillsFromResistances],
   ["Imunidades", N.calcUsedSkillsFromImmunities],
   ["Absorções", N.calcUsedSkillsFromAbsorbs],
+  ["Fraqueza da espécie retirada", N.calcUsedSkillsFromLostWeakness],
+  ["Testes opostos", N.calcUsedSkillsFromOpposed],
   ["Imunidade a estados", N.calcUsedSkillsFromStatusImmunity],
   ["Defesas extras", N.calcUsedSkillsFromExtraDefs],
   ["PV extras", N.calcUsedSkillsFromExtraHP],
@@ -88,9 +90,9 @@ export function SkillBreakdown({ data, className }) {
 const GROUPS = [
   ["Ataques e magias", "bg-rose-500", ["Ataques especiais", "Magias"]],
   ["Ações e regras", "bg-amber-500", ["Outras ações", "Regras especiais"]],
-  ["Afinidades", "bg-violet-500", ["Resistências", "Imunidades", "Absorções"]],
+  ["Afinidades", "bg-violet-500", ["Resistências", "Imunidades", "Absorções", "Fraqueza da espécie retirada"]],
   ["Defesas e equipamento", "bg-sky-500", ["Defesas extras", "Equipamento"]],
-  ["Bônus", "bg-emerald-500", ["PV extras", "PM extras", "Iniciativa extra", "Precisão extra", "Magia extra"]],
+  ["Bônus", "bg-emerald-500", ["PV extras", "PM extras", "Iniciativa extra", "Precisão extra", "Magia extra", "Testes opostos"]],
   ["Condições", "bg-teal-500", ["Imunidade a estados"]],
 ];
 export const pts = (v) => `${fmtSP(v)} ${Math.abs(v) > 0 && Math.abs(v) <= 1 ? "ponto" : "pontos"}`;

@@ -37,6 +37,8 @@
 | [`liveBattle.js`](../src/libs/liveBattle.js) | O que sai para os jogadores no combate da mesa (veja [Grupos](grupos.md#combate-da-mesa)) |
 | [`rolls.js`](../src/libs/rolls.js) | Dados, rolagens das salas, nome da sala (`roomSlug`) |
 
+**NPCs** (`npcs.js`, Livro Básico em inglês, p. 302 a 309): `affinityPoints` dá o custo de cada afinidade (resistência ½, imunidade 1, absorção 1 em cima de uma das duas; o que vem da espécie é grátis, e tirar a fraqueza dela custa ½). `levelDamage` é o +5 dos níveis 20, 40 e 60: nos ataques entra sempre; nas magias, só com `levelDmg`, porque as antigas podem já ter o número somado. `extraDamage` é o Dano melhorado. `npcSpellDamage` (`combat.js`) junta tudo e é a única conta de dano de magia. O acessório (`accessory`) soma os modificadores dele. Os poderes prontos (Voo, Ato final, Efeito de crise, Reação) ficam em `npcPowers.js`.
+
 `ATTRS`, `CONDITIONS` e `BOOSTS` em `playerDerived.js` são a referência de nomes e siglas em português (DES, AST, VIG, VON).
 
 ## Usos, momentos e efeitos

@@ -1822,11 +1822,3 @@ html[data-motion="soft"] .aq-villain-on, html[data-motion="soft"] .aq-villain-on
   .aq-villain-on, .aq-villain-on * { animation-duration: 1ms !important; }
 }
 
-/* Trilho do nível no editor de NPC: cheio até o ponto, na cor do nível (--lv). */
-.aq-level { appearance: none; background: transparent; outline: none; }
-.aq-level::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--lv) var(--pct), color-mix(in srgb, currentColor 16%, transparent) var(--pct)); }
-.aq-level::-moz-range-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--lv) var(--pct), color-mix(in srgb, currentColor 16%, transparent) var(--pct)); }
-.aq-level::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: #fff; border: 4px solid var(--lv); box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
-.aq-level::-moz-range-thumb { width: 10px; height: 10px; border-radius: 99px; background: #fff; border: 4px solid var(--lv); }
-.aq-level:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--lv); outline-offset: 2px; }
-.aq-level:focus-visible::-moz-range-thumb { outline: 2px solid var(--lv); outline-offset: 2px; }

@@ -1,6 +1,6 @@
 // Regras e contas do combate, usadas pela tela e pelas janelas.
 import { detectDamageTypes } from "./damageTypes";
-import { calcDef, calcInit, calcMDef } from "./npcs";
+import { calcDef, calcInit, calcMDef, spellBonus } from "./npcs";
 
 /** Nome no registro: inclui o apelido do combate, se houver. */
 export const npcLabel = (npc) => `${npc.name || "NPC"}${npc.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
@@ -49,6 +49,14 @@ export function spellDamage(text, high) {
   const s = String(text || "").replace(/[*【】[\]]/g, "");
   const m = s.match(/\b(?:RA|MD|HR)\s*\+\s*(\d+)/i);
   return { damage: m ? high + Number(m[1]) : undefined, type: detectDamageTypes(s)[0] };
+}
+
+/** Dano de uma magia do NPC com o maior dado `high`: { damage?, type }. O fixo do editor vale mais que o do texto. */
+export function npcSpellDamage(s, npc, high) {
+  const fixed = s.damage != null && s.damage !== "" && s.damagetype !== "nodmg";
+  const found = fixed ? { damage: high + Number(s.damage), type: s.damagetype || "physical" } : spellDamage(s.effect, high);
+  if (found.damage == null) return found;
+  return { damage: found.damage + spellBonus(s, npc), type: found.type || (s.damagetype !== "nodmg" ? s.damagetype : null) || null };
 }
 
 /** Turnos por rodada conforme a patente. */

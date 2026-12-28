@@ -167,7 +167,8 @@ function ClockForm({ clock, onChange, onDone, onCancel, isNew, hidden = [] }) {
 }
 
 /** Prévia do relógio: as fatias como vão ficar. */
-export function ClockPie({ sections, filled, className, label }) {
+/** `onSlice(i)`: tocar numa fatia. */
+export function ClockPie({ sections, filled, className, label, onSlice }) {
   const R = 40;
   const slice = (i) => {
     const a0 = (i / sections) * 2 * Math.PI - Math.PI / 2;
@@ -178,7 +179,7 @@ export function ClockPie({ sections, filled, className, label }) {
   return (
     <svg viewBox="0 0 100 100" className={cn("size-12 shrink-0", className)} aria-label={label ?? `Prévia: ${sections} seções`} role="img">
       {Array.from({ length: sections }, (_, i) => (
-        <path key={i} d={slice(i)} className={cn("stroke-background", i < filled ? "fill-primary" : "fill-muted")} strokeWidth="2.5" />
+        <path key={i} d={slice(i)} onClick={onSlice && (() => onSlice(i))} className={cn("stroke-background transition-colors duration-200", i < filled ? "fill-primary" : "fill-muted", onSlice && "cursor-pointer", onSlice && i >= filled && "hover:fill-primary/30")} strokeWidth="2.5" />
       ))}
       <circle cx="50" cy="50" r={R} fill="none" className="stroke-border" strokeWidth="2" />
     </svg>

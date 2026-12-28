@@ -12,7 +12,10 @@ import { useTranslate } from "../../../translation/translate";
 import { attributeBalance, balanceAttributes } from "../../../libs/npcLevel";
 import { phaseCount } from "../../../libs/npcPhases";
 import { npcDefenses } from "../../../libs/combat";
-import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
+import { RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
+import LevelPicker from "../pickers/LevelPicker";
+import { FREE_AFFINITIES, FREE_STATUS } from "../../../libs/npcs";
+import { toast } from "@/components/shell/toast";
 import { PhaseTrack } from "../PhaseBar";
 import { ThemeField } from "../NpcTheme";
 import VillainPicker from "../pickers/VillainPicker";
@@ -101,14 +104,8 @@ const PROFILES = [
   ["Super Specialized", [12, 8, 6, 6]],
 ];
 
-/** Afinidades e imunidades que vêm com a espécie (iguais ao editor antigo). */
-function speciesDefaults(value) {
-  if (value === "Construct") return { affinities: { poison: "im", earth: "rs" }, immunities: { poisoned: true } };
-  if (value === "Elemental") return { affinities: { poison: "im" }, immunities: { poisoned: true } };
-  if (value === "Plant") return { affinities: {}, immunities: { dazed: true, shaken: true, enraged: true } };
-  if (value === "Undead") return { affinities: { dark: "im", poison: "im", light: "vu" }, immunities: { poisoned: true } };
-  return { affinities: {}, immunities: {} };
-}
+/** Afinidades e imunidades que vêm com a espécie. */
+const speciesDefaults = (id) => ({ affinities: { ...FREE_AFFINITIES[id] }, immunities: Object.fromEntries((FREE_STATUS[id] || []).map((k) => [k, true])) });
 
 /** Card "Básico" do editor de NPC. */
 export default function NpcBasicsForm({ npc, setNpc, phases }) {
@@ -139,14 +136,22 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
               <SpeciesPicker
                 npc={npc}
                 t={t}
-                onPick={({ base, name, icon }) =>
+                onPick={({ base, name, icon }) => {
+                  const swap = base !== (npc.species || "Beast");
                   setNpc((p) => ({
                     ...p,
                     species: base,
-                    ...(base !== (p.species || "Beast") && speciesDefaults(base)),
+                    ...(swap && speciesDefaults(base)),
                     extra: { ...(p.extra || {}), speciesName: name || undefined, speciesIcon: name ? icon : undefined },
-                  }))
-                }
+                  }));
+                  // Trocar a espécie refaz afinidades e imunidades: dá para voltar só isso.
+                  if (!swap) return;
+                  const { species, affinities, immunities, extra } = npc;
+                  toast("Espécie trocada: afinidades e imunidades mudaram", "info", 8000, {
+                    scope: "sheet",
+                    action: { label: "Desfazer", run: () => setNpc((p) => ({ ...p, species, affinities, immunities, extra: { ...(p.extra || {}), speciesName: extra?.speciesName, speciesIcon: extra?.speciesIcon } })) },
+                  });
+                }}
               />
             </Field>
             {!isCompanion && (

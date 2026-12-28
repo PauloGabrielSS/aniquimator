@@ -14,6 +14,7 @@ import NotesTab from "./npcDetail/NotesTab";
 import RollsTab, { RollResult } from "./npcDetail/RollsTab";
 import StatsTab from "./npcDetail/StatsTab";
 import useNpcRolls from "./npcDetail/useNpcRolls";
+import { readyId } from "../../libs/npcClocks";
 
 const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], ["rolls", "Rolagens", Dices], ["notes", "Notas", NotebookPen]];
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
@@ -44,6 +45,11 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
     setPicked(null);
     setAimed([]);
   }, [npc?.combatId]);
+  // Vindo do aviso de um relógio cheio: aponta a ação liberada (depois da limpeza acima).
+  useEffect(() => {
+    if (openTab?.move && npc) setPicked(readyId(npc, openTab.move));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTab, npc?.combatId]);
   if (!npc) return null;
 
   const name = npcLabel(npc);
@@ -104,8 +110,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </div>
         )}
         {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} onPhase={onPhase} />}
-        {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} clocks={moves?.clocks} />}
-        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} onUse={use} moves={readOnly ? null : moves} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
+        {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} clocks={moves?.clocks} onSteps={(steps) => onPatch({ steps, stepAt: 0 })} />}
+        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} onUse={use} moves={readOnly ? null : moves} routine={readOnly ? null : { onAt: (stepAt) => onPatch({ stepAt }) }} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}
       </div>
       <AttributeBar npc={npc} addLog={readOnly ? undefined : addLog} onDice={readOnly ? undefined : (dice) => onPatch({ dice })} pick={pick} onTap={tapAttr} onClear={clearTest} mod={mod} onMod={setMod} onRoll={() => { standard(pick[0], pick[1]); clearTest(); }} />

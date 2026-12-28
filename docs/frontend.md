@@ -69,6 +69,16 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Relógio de feitiços e ações do NPC** ([`npcClocks.js`](../src/libs/npcClocks.js), `ClockField` em `editRow.jsx`): magias e ações podem ter `clock: { sections, round }`. Na aba Rolagens e no Turno atual, o botão de usar fica travado até o relógio encher, e usar o esvazia. O reloginho ([`MoveClock.jsx`](../src/components/combatSim/MoveClock.jsx), também na aba Ficha) avança e volta uma seção; a primeira cria um relógio comum do combate (escondido da mesa) com `npcMove` = `combatId|lista|nome` (os que enchem por rodada nascem sozinhos na virada: `roundClocks`); por isso ele também aparece no painel de relógios e pode ser mostrado aos jogadores. Ações sem relógio continuam só na ficha. O relógio some quando o NPC sai do combate e para de encher por rodada quando ele cai.
 
+**Listas do editor de NPC** (ataques, magias, ações, regras): `SortList` em `editRow.jsx` arrasta pela alça; a chave de cada linha é o objeto (`src/lib/rowKey.js`), e `useList.update` passa a chave para a versão editada, então o item aberto continua aberto ao mudar de lugar. [`CopyFromNpc.jsx`](../src/components/npc/CopyFromNpc.jsx) copia itens de outro NPC da pessoa.
+
+**Desfazer no editor de NPC** ([`useEditHistory.js`](../src/hooks/useEditHistory.js)): só entra na história o que passa por `history.edit`; mudança que vem de fora recomeça a história. Botões ao lado dos atalhos das seções e Ctrl+Z fora dos campos de texto.
+
+**Barra de nível** ([`LevelPicker.jsx`](../src/components/npc/pickers/LevelPicker.jsx)): `magnet` prende o botão perto de cada nível e uma mola curta suaviza; `onChange` só ao soltar.
+
+**Rotina fixa** ([`npcRoutine.js`](../src/libs/npcRoutine.js), `RoutineEditor.jsx`, `RoutineStrip.jsx`): `routine` no NPC é a lista de passos `lista|nome`. No combate, `combatStats.steps` troca a sequência só ali e `combatStats.stepAt` é o próximo passo; usar a ação da vez faz andar.
+
+**Lista de NPCs:** o olho do cartão abre a ficha sem sair da lista; "Levar para o combate" ([`SendToCombat.jsx`](../src/components/npc/SendToCombat.jsx), `libs/encounters.js`) põe cópias num encontro ou cria um.
+
 **Chance de acerto do NPC** ([`NpcHitChance.jsx`](../src/components/npc/forms/NpcHitChance.jsx), contas em [`hitOdds.js`](../src/libs/hitOdds.js)): todos os ataques e magias ofensivas contra uma defesa ou um personagem das mesas em que a pessoa é mestre (as fichas vêm da cópia em memória). Ataques usam a DEF e magias, a DEF M.; o dano médio é a média do maior dado nos acertos mais o dano fixo, sem afinidades.
 
 **Card do NPC** ([`NpcSheet.jsx`](../src/components/npc/NpcSheet.jsx), usado no editor, no combate, no compêndio e no companheiro): ataques e magias são `ActionLine` (ícone, teste com os dados de agora, dano e rolar). Cores e ícones de patente e nível vêm de [`npcLook.js`](../src/libs/npcLook.js), os mesmos do editor. Um dado mudado por condição mostra o normal riscado. Fora do editor só aparecem as afinidades que o NPC tem.

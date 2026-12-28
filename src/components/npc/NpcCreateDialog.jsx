@@ -1,4 +1,4 @@
-import { npcDefenses, rankSummary } from "../../libs/combat";
+import { npcDefenses } from "../../libs/combat";
 import React, { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Check, Crown, LoaderCircle, Sparkles, Swords } from "lucide-react";
@@ -11,8 +11,13 @@ import ImagePicker from "@/components/shell/ImagePicker";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { COMPANION_SPECIES } from "../../libs/companion";
-import { SPECIES_INFO } from "../../libs/npcSpecies";
-import { calcAvailableSkills, calcHP, calcInit, calcMP } from "../../libs/npcs";
+import { speciesView } from "../../libs/npcSpecies";
+import { FREE_AFFINITIES, FREE_STATUS, calcAvailableSkills, calcHP, calcInit, calcMP } from "../../libs/npcs";
+import { attributeBalance } from "../../libs/npcLevel";
+import { RANK_LABEL } from "./NpcCard";
+import { RankPicker, SpeciesPicker } from "./pickers/NpcPickers";
+import LevelPicker from "./pickers/LevelPicker";
+import VillainPicker from "./pickers/VillainPicker";
 import { typeLabel } from "@/libs/damageTypes";
 
 /* ---------- Regras usadas na criação (as mesmas do editor e do Livro Básico) ---------- */
@@ -28,13 +33,6 @@ const SPECIES = [
   { id: "Humanoid", label: "Humanoid", note: "Pessoas e povos. Sem afinidades grátis." },
   { id: "Variant Humanoid", label: "Variant Humanoid", note: "Humanoide com um traço incomum. Sem afinidades grátis." },
 ];
-
-/** Afinidades que já vêm com a espécie. */
-const SPECIES_AFFINITIES = {
-  Construct: { poison: "im", earth: "rs" },
-  Elemental: { poison: "im" },
-  Undead: { dark: "im", poison: "im", light: "vu" },
-};
 
 const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 
@@ -52,27 +50,6 @@ const ATTRS = [
   { key: "might", short: "VIG", name: "Vigor" },
   { key: "will", short: "VON", name: "Vontade" },
 ];
-
-const RANKS = [
-  { id: "soldier", label: "Soldier", hint: "Inimigo comum" },
-  { id: "elite", label: "Elite", hint: "Vale por dois" },
-  { id: "champion1", label: "Champion(1)", hint: "Chefe" },
-  { id: "champion2", label: "Champion(2)", hint: "Chefe" },
-  { id: "champion3", label: "Champion(3)", hint: "Chefe" },
-  { id: "champion4", label: "Champion(4)", hint: "Chefe" },
-  { id: "champion5", label: "Champion(5)", hint: "Chefe" },
-  { id: "champion6", label: "Champion(6)", hint: "Chefe" },
-  { id: "companion", label: "Companion", hint: "Companheiro Fiel do Andarilho" },
-];
-
-const VILLAINS = [
-  { id: "", label: "None" },
-  { id: "minor", label: "minor_villain" },
-  { id: "major", label: "major_villain" },
-  { id: "supreme", label: "supreme_villain" },
-];
-
-const LEVELS = Array.from({ length: 12 }, (_, i) => (i + 1) * 5);
 
 function Section({ n, title, hint, children }) {
   return (
@@ -115,6 +92,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
   const [imgurl, setImgurl] = useState("");
   const firstSpecies = companion ? "Beast" : "Humanoid";
   const [species, setSpecies] = useState(firstSpecies);
+  const [kin, setKin] = useState({}); // espécie criada pelo mestre: nome e ícone
   const [picks, setPicks] = useState([]); // escolhas da espécie (Demônio, Elemental, Planta)
   const [lvl, setLvl] = useState(5);
   const [rank, setRank] = useState(companion ? "companion" : "soldier");
@@ -129,6 +107,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
     setName("");
     setImgurl("");
     setSpecies(firstSpecies);
+    setKin({});
     setPicks([]);
     setLvl(5);
     setRank(companion ? "companion" : "soldier");
@@ -137,9 +116,10 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
     setDice({ dexterity: 8, insight: 8, might: 8, will: 8 });
   };
 
-  const chooseSpecies = (id) => {
-    setSpecies(id);
-    setPicks([]);
+  const chooseSpecies = ({ base, name: own, icon }) => {
+    if (base !== species) setPicks([]);
+    setSpecies(base);
+    setKin(own ? { speciesName: own, speciesIcon: icon } : {});
   };
 
   const chooseProfile = (id) => {
@@ -165,7 +145,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
   };
 
   const affinities = useMemo(() => {
-    const a = { ...(SPECIES_AFFINITIES[species] || {}) };
+    const a = { ...(FREE_AFFINITIES[species] || {}) };
     if (sp?.pick) picks.forEach((type) => (a[type] = sp.pick.kind));
     return a;
   }, [species, picks, sp]);
@@ -181,10 +161,11 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
       imgurl,
       attributes: dice,
       attacks: [],
-      extra: {},
+      extra: kin,
+      ...(FREE_STATUS[species] && { immunities: Object.fromEntries(FREE_STATUS[species].map((k) => [k, true])) }),
       affinities,
     }),
-    [name, species, lvl, rank, villain, imgurl, dice, affinities, companion?.level, companion?.pcLevel]
+    [name, species, kin, lvl, rank, villain, imgurl, dice, affinities, companion?.level, companion?.pcLevel]
   );
 
   const stats = useMemo(() => {
@@ -244,14 +225,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             </Section>
 
             <Section n={2} title="Espécie" hint="define afinidades grátis">
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {SPECIES.filter((s) => !companion || COMPANION_SPECIES.includes(s.id)).map((s) => (
-                  <Chip key={s.id} on={species === s.id} onClick={() => chooseSpecies(s.id)} className="flex items-center gap-1.5 text-left">
-                    {React.createElement(SPECIES_INFO.find((x) => x.id === s.id)?.icon || "span", { className: "size-3.5 shrink-0" })}
-                    {t(s.label)}
-                  </Chip>
-                ))}
-              </div>
+              <SpeciesPicker npc={npc} t={t} onlyIds={companion ? COMPANION_SPECIES : undefined} onPick={chooseSpecies} />
               <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground [&_strong]:text-foreground">
                 {sp?.desc ? <ReactMarkdown>{t(sp.desc)}</ReactMarkdown> : <p>{sp?.note}</p>}
               </div>
@@ -264,7 +238,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                     </span>
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {(sp.pick.only || DAMAGE.filter((d) => !(SPECIES_AFFINITIES[species] || {})[d])).map((type) => (
+                    {(sp.pick.only || DAMAGE.filter((d) => !(FREE_AFFINITIES[species] || {})[d])).map((type) => (
                       <Chip key={type} on={picks.includes(type)} onClick={() => togglePick(type)} className="flex items-center gap-1.5">
                         <TypeIcon type={type} />
                         {typeLabel(t, type)}
@@ -276,38 +250,13 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             </Section>
 
             {!companion && <Section n={3} title="Nível e patente">
-              <div className="flex flex-wrap gap-1.5">
-                {LEVELS.map((l) => (
-                  <Chip key={l} on={lvl === l} onClick={() => setLvl(l)} className="min-w-10 tabular-nums">
-                    {l}
-                  </Chip>
-                ))}
+              <LevelPicker value={lvl} onChange={setLvl} />
+              <RankPicker value={rank} onChange={(v) => (setRank(v), v === "companion" && setLvl(5))} exclude={["groupvehicle"]} />
+              {rank === "companion" && <p className="m-0 text-[0.6875rem] text-muted-foreground">O companheiro do Andarilho é sempre de nível 5.</p>}
+              <div className="space-y-1.5">
+                <p className="m-0 flex items-center gap-1.5 text-xs font-medium"><Crown className="size-3.5 text-amber-500" /> Vilão</p>
+                <VillainPicker value={villain} onChange={setVillain} />
               </div>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {RANKS.map((r) => (
-                  <Chip key={r.id} on={rank === r.id} onClick={() => (setRank(r.id), r.id === "companion" && setLvl(5))} className="text-left" title={`${r.hint}: ${rankSummary(r.id)}`}>
-                    {t(r.label)}
-                  </Chip>
-                ))}
-              </div>
-              <p className="text-[0.6875rem] font-medium text-foreground/80">{rankSummary(rank)}</p>
-              <p className="text-[0.6875rem] text-muted-foreground">
-                Campeão (N): use o número de personagens jogadores que ele enfrenta. O companheiro do Andarilho é sempre de nível 5. Veículos ficam no editor.
-              </p>
-              {(
-                <div className="space-y-1.5">
-                  <p className="flex items-center gap-1 text-xs font-medium">
-                    <Crown className="size-3.5 text-amber-500" /> Vilão
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {VILLAINS.map((v) => (
-                      <Chip key={v.id || "none"} on={villain === v.id} onClick={() => setVillain(v.id)}>
-                        {t(v.label)}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-              )}
             </Section>}
 
             <Section n={companion ? 3 : 4} title="Atributos" hint="escolha um perfil e distribua os dados">
@@ -346,6 +295,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                   </div>
                 ))}
               </div>
+              {attributeBalance(npc).missing > 0 && <p className="m-0 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300">No nível {lvl}, ainda {attributeBalance(npc).missing === 1 ? "falta 1 aumento" : `faltam ${attributeBalance(npc).missing} aumentos`} de atributo: o editor mostra onde pôr.</p>}
               <p className="text-[0.6875rem] text-muted-foreground">Ao trocar o dado de um atributo, ele troca de lugar com o atributo que tinha esse dado.</p>
             </Section>
           </div>
@@ -363,7 +313,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
               <div className="space-y-0.5 p-3">
                 <p className="truncate font-semibold">{name.trim() || (companion ? "Companheiro" : "Novo NPC")}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Nv. {lvl} · {t(sp?.label || species)} · {t(RANKS.find((r) => r.id === rank)?.label || rank)}
+                  Nv. {lvl} · {speciesView(npc, t).name} · {t(RANK_LABEL[rank] || rank)}
                 </p>
               </div>
             </div>

@@ -1,9 +1,9 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
 import { cleanMapImg } from "./mapImage";
-import { groupOf, npcDefenses, npcDie } from "./combat";
+import { groupOf, npcDefenses, npcDie, npcSpellDamage } from "./combat";
 import { formsOf } from "./npcPhases";
-import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision } from "./npcs";
+import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision, spellBonus } from "./npcs";
 
 /** Título do fim de turno de quem abriu mão de agir. */
 export const SKIP_TITLE = "Pulou o turno";
@@ -24,7 +24,7 @@ export function studyProfile(npc, level) {
   if (level >= 3) {
     const atk = (a, w) => ({ name: a.name || w?.name || "Ataque", far: (w || a).range === "distance", a1: w ? w.att1 : a.attr1, a2: w ? w.att2 : a.attr2, bonus: calcPrecision(a, npc), ...((a.type || w?.type) !== "nodmg" && { damage: calcDamage(a, npc), type: a.type || w?.type }), text: a.special?.join(" ") });
     p.attacks = [...(npc.attacks || []).map((a) => atk(a)), ...(npc.weaponattacks || []).map((a) => atk(a, a.weapon || {}))];
-    p.spells = (npc.spells || []).map((s) => ({ name: s.name || "Feitiço", off: s.type === "offensive", a1: s.attr1, a2: s.attr2, bonus: calcMagic(npc), mp: Number(s.mp) || 0, target: s.target, duration: s.duration, text: s.effect }));
+    p.spells = (npc.spells || []).map((s) => ({ name: s.name || "Feitiço", off: s.type === "offensive", a1: s.attr1, a2: s.attr2, bonus: calcMagic(npc), mp: Number(s.mp) || 0, target: s.target, duration: s.duration, text: [s.effect, spellBonus(s, npc) > 0 && npcSpellDamage(s, npc, 0).damage != null && `**+${spellBonus(s, npc)} de dano.**`].filter(Boolean).join(" ") }));
   }
   return p;
 }

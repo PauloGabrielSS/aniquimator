@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rankSummary } from "../../../libs/combat";
-import { RANK_OPTS, levelColor } from "../../../libs/npcLook";
+import { RANK_OPTS } from "../../../libs/npcLook";
 import { CUSTOM_ICONS, SPECIES_INFO, addCustomSpecies, removeCustomSpecies, speciesView, useCustomSpecies } from "../../../libs/npcSpecies";
 
 const tile = (on) =>
@@ -122,7 +122,8 @@ export function SpeciesPicker({ npc, t, onPick, onlyIds }) {
 
 
 /** Patente em cartões coloridos. O Campeão tem ‹ › para mudar quantos jogadores ele enfrenta (1 a 6). Embaixo, o que a patente muda. */
-export function RankPicker({ value = "soldier", onChange }) {
+/** `exclude`: patentes fora da escolha. */
+export function RankPicker({ value = "soldier", onChange, exclude = [] }) {
   const champ = Number(/^champion(\d)$/.exec(value)?.[1] || 0);
   const sel = champ ? "champion" : value;
   const picked = React.useRef(false);
@@ -136,8 +137,8 @@ export function RankPicker({ value = "soldier", onChange }) {
   const cur = RANK_OPTS.find((r) => r.id === sel) || RANK_OPTS[0];
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5" role="radiogroup" aria-label="Patente">
-        {RANK_OPTS.map((r) => {
+      <div className={cn("grid grid-cols-2 gap-1.5", exclude.length ? "sm:grid-cols-4" : "sm:grid-cols-5")} role="radiogroup" aria-label="Patente">
+        {RANK_OPTS.filter((r) => !exclude.includes(r.id)).map((r) => {
           const on = sel === r.id;
           const isChamp = r.id === "champion";
           return (
@@ -189,33 +190,6 @@ export function RankPicker({ value = "soldier", onChange }) {
         ))}
         {champ > 0 && <span className="text-[0.6875rem] text-muted-foreground">· use o número de jogadores que ele enfrenta</span>}
       </div>
-    </div>
-  );
-}
-
-const stepBtn = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-30";
-
-/** Nível de 5 em 5 (até 60) numa linha só: menos, trilho para arrastar, número e mais. */
-export function LevelPicker({ value = 5, onChange }) {
-  const v = Number(value) || 5;
-  const color = levelColor(v);
-  const pct = ((Math.max(5, Math.min(60, v)) - 5) / 55) * 100;
-  return (
-    <div className="flex h-10 items-center gap-1 rounded-md border bg-background px-1">
-      <button type="button" aria-label="Diminuir o nível" disabled={v <= 5} onClick={() => onChange(Math.max(5, Math.ceil(v / 5) * 5 - 5))} className={stepBtn}><Minus className="size-3.5" /></button>
-      <input
-        type="range"
-        min={5}
-        max={60}
-        step={5}
-        value={v}
-        onChange={(e) => onChange(Number(e.target.value))}
-        aria-label="Nível"
-        className="aq-level h-8 min-w-0 flex-1 cursor-pointer"
-        style={{ "--lv": color, "--pct": `${pct}%` }}
-      />
-      <b className="w-8 shrink-0 text-center text-base font-bold tabular-nums">{v}</b>
-      <button type="button" aria-label="Aumentar o nível" disabled={v >= 60} onClick={() => onChange(Math.min(60, Math.floor(v / 5) * 5 + 5))} className={stepBtn}><Plus className="size-3.5" /></button>
     </div>
   );
 }

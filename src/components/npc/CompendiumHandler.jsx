@@ -9,7 +9,7 @@ export default function CompendiumHandler({ setNpc, typeName, open, onClose }) {
     const base = { itemType: item.itemType, name: item.name, attr1: item.attr1 || "dexterity", attr2: item.attr2 || "dexterity", special: [] };
     const copy =
       key === "spells"
-        ? { ...base, type: item.type || "", damagetype: item.damagetype || "physical", mp: item.mp, maxTargets: item.maxTargets || 0, target: item.target, duration: item.duration, effect: item.effect, special: item.special || [] }
+        ? { ...base, type: item.type || "", damagetype: item.damagetype || "physical", mp: item.mp, maxTargets: item.maxTargets || 0, target: item.target, duration: item.duration, effect: item.effect, special: item.special || [], levelDmg: true }
         : { ...base, type: item.type, range: item.range === "distance" ? "distance" : "melee", flathit: item.flathit, flatdmg: item.flatdmg };
     setNpc((p) => ({ ...p, [key]: [...(p[key] || []), copy] }));
     toast.success(`${item.name} entrou no NPC`);

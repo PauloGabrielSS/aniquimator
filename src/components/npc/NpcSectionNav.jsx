@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Redo2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINE = 176; // px do alto da janela: a seção que já passou daqui é a atual
@@ -31,7 +32,8 @@ function useActiveSection(ids) {
 }
 
 /** Atalhos para as seções do editor: destaca onde a pessoa está e mostra quantos itens há em cada uma. */
-export default function NpcSectionNav({ sections }) {
+/** `history`: desfazer e refazer do editor (useEditHistory). */
+export default function NpcSectionNav({ sections, history }) {
   const active = useActiveSection(sections.map((s) => s.id));
   const nav = useRef(null);
   // No celular a fileira rola para o lado: a seção atual fica sempre à vista.
@@ -40,8 +42,10 @@ export default function NpcSectionNav({ sections }) {
     const el = box?.querySelector('[aria-current="true"]');
     if (el) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [active]);
+  const walk = "grid size-9 place-items-center rounded-lg text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30";
   return (
-    <nav ref={nav} aria-label="Seções do NPC" className="relative flex gap-1 overflow-x-auto rounded-xl border bg-background/90 p-1 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex items-stretch gap-1 rounded-xl border bg-background/90 p-1 backdrop-blur">
+    <nav ref={nav} aria-label="Seções do NPC" className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {sections.map((sec) => {
         const on = sec.id === active;
         return (
@@ -59,5 +63,12 @@ export default function NpcSectionNav({ sections }) {
         );
       })}
     </nav>
+      {history && (
+        <div className="flex shrink-0 border-l pl-1">
+          <button type="button" className={walk} disabled={!history.canUndo} onClick={history.undo} aria-label="Desfazer" title="Desfazer (Ctrl+Z)"><Undo2 className="size-4" /></button>
+          <button type="button" className={walk} disabled={!history.canRedo} onClick={history.redo} aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)"><Redo2 className="size-4" /></button>
+        </div>
+      )}
+    </div>
   );
 }

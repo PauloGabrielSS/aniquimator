@@ -1,17 +1,22 @@
 import React, { useState } from "react";
-import { BookOpen, HandHeart, Wand2, X, Zap } from "lucide-react";
+import { BookOpen, CopyPlus, HandHeart, TrendingUp, Wand2, X, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { useTranslate } from "../../../translation/translate";
-import { calcMagic } from "../../../libs/npcs";
+import { calcMagic, levelDamage, spellBonus } from "../../../libs/npcs";
+import { npcSpellDamage } from "../../../libs/combat";
 import CompendiumHandler from "../CompendiumHandler";
+import CopyFromNpc from "../CopyFromNpc";
+import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
+import { rowKey } from "@/lib/rowKey";
 import { Field, Stepper } from "./NpcBasicsForm";
 import { clockText } from "../../../libs/npcClocks";
-import { AttrPicker, ClockField, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
+import { AttrPicker, ClockField, DamagePicker, EditRow, Ideas, MakeButton, Segmented, SortList, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 import { typeLabel } from "@/libs/damageTypes";
 
+const LISTS = ["spells"];
 // Cada escolha grava o texto do alvo e o máximo de alvos juntos.
 const TARGETS = [
   ["Você", "Você", 0],
@@ -29,9 +34,21 @@ const IDEAS = {
 const hasDamage = (s) => s.damage != null && s.damage !== "";
 const fits = (list, text) => list.find((x) => norm(x) === norm(text));
 
+/** Botão de ligar e desligar um bônus de dano. */
+function Bonus({ on, icon: Icon, onClick, title, children }) {
+  return (
+    <button type="button" aria-pressed={on} title={title} onClick={onClick} className={cn("flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.98]", focus, on ? "border-primary/60 bg-primary/10" : "bg-background text-muted-foreground hover:bg-accent")}>
+      <Icon className={cn("size-3.5", on && "text-primary")} /> {children}
+    </button>
+  );
+}
+
 /** Uma magia: a linha com o resultado pronto e, aberta, a edição. */
-function SpellCard({ s, npc, t, open, onChange, ...row }) {
+function SpellCard({ s, npc, t, left, open, onChange, ...row }) {
   const off = s.type === "offensive";
+  const dealt = off ? npcSpellDamage(s, npc, 0).damage : null; // o que soma ao RA, já com os bônus
+  const byLevel = levelDamage(npc);
+  const parts = [s.levelDmg && byLevel && `${byLevel} do nível`, s.extraDamage && "5 do poder"].filter(Boolean);
   const type = s.damagetype || "physical";
   const many = Number(s.maxTargets) > 1 ? Number(s.maxTargets) : 0;
   const mp = Number(s.mp) || 0;
@@ -50,12 +67,12 @@ function SpellCard({ s, npc, t, open, onChange, ...row }) {
       line={
         <>
           {off && <>{short(s.attr1)} {dieOf(npc, s.attr1)} + {short(s.attr2)} {dieOf(npc, s.attr2)}{signed(safe(() => calcMagic(npc)))} · </>}
-          {off && type !== "nodmg" && <>{hasDamage(s) && <b className="font-semibold text-foreground">RA + {s.damage} </b>}{typeLabel(t, type)} · </>}
+          {off && type !== "nodmg" && <>{dealt != null && <b className="font-semibold text-foreground">RA + {dealt} </b>}{typeLabel(t, type)} · </>}
           {mp} PM{many ? ` por alvo, até ${many}` : ""}{s.duration && norm(s.duration) !== "instantanea" ? ` · ${s.duration}` : ""}{clockText(s) ? ` · ${clockText(s)}` : ""}
         </>
       }
       note={s.effect}
-      cost={0.5}
+      cost={0.5 + (s.extraDamage ? 1 : 0)}
       open={open}
       {...row}
     >
@@ -77,17 +94,27 @@ function SpellCard({ s, npc, t, open, onChange, ...row }) {
           </Field>
           {type !== "nodmg" && (
             <Field label="Quanto dano">
-              {hasDamage(s) ? (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">RA +</span>
-                  <Stepper label="dano além do RA" value={Number(s.damage) || 0} min={0} max={99} step={5} onChange={(v) => onChange({ damage: v })} className="w-36" />
-                  <button type="button" aria-label="Tirar o dano fixo" title="Usar o dano escrito no efeito" onClick={() => onChange({ damage: null })} className={cn("grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", focus)}><X className="size-4" /></button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  O combate usa o "RA + número" escrito no efeito.
-                  <button type="button" onClick={() => onChange({ damage: 15 })} className={cn("min-h-9 rounded-lg border bg-background px-3 text-xs font-medium text-foreground hover:bg-accent", focus)}>Definir aqui</button>
-                </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {hasDamage(s) ? (
+                  <>
+                    <span className="text-sm font-semibold">RA +</span>
+                    <Stepper label="dano além do RA" value={Number(s.damage) || 0} min={0} max={99} step={5} onChange={(v) => onChange({ damage: v })} className="w-36" />
+                    <button type="button" aria-label="Tirar o dano fixo" title="Usar o dano escrito no efeito" onClick={() => onChange({ damage: null })} className={cn("grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", focus)}><X className="size-4" /></button>
+                  </>
+                ) : (
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    O combate usa o "RA + número" escrito no efeito.
+                    <button type="button" onClick={() => onChange({ damage: 15 })} className={cn("min-h-9 rounded-lg border bg-background px-3 text-xs font-medium text-foreground hover:bg-accent", focus)}>Definir aqui</button>
+                  </span>
+                )}
+                <Bonus on={!!s.levelDmg} icon={TrendingUp} onClick={() => onChange({ levelDmg: !s.levelDmg })} title="Livro Básico, p. 303: +5 nos níveis 20, 40 e 60">Somar o do nível <b className="tabular-nums">+{byLevel}</b></Bonus>
+                <Bonus on={!!s.extraDamage} icon={Zap} onClick={() => onChange({ extraDamage: !s.extraDamage })} title="Dano melhorado (p. 307)">+5 de dano <CostChip cost={1} on={!!s.extraDamage} left={left} /></Bonus>
+              </div>
+              {dealt != null && (parts.length > 0 || byLevel > 0) && (
+                <p className="m-0 text-xs text-muted-foreground">
+                  Total: <b className="text-foreground">RA + {dealt}</b>{parts.length > 0 && ` (${dealt - spellBonus(s, npc)} + ${parts.join(" + ")})`}
+                  {!s.levelDmg && byLevel > 0 && `. O +${byLevel} do nível não está somado: ligue se o número acima ainda não o inclui.`}
+                </p>
               )}
             </Field>
           )}
@@ -145,32 +172,40 @@ export default function NpcSpellsForm({ npc, setNpc }) {
   const api = useList(setNpc, "spells");
   const [open, setOpen] = useState(null);
   const [compendium, setCompendium] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const skill = useNpcSkillData(npc);
+  const left = skill.avail - skill.used;
   const list = npc.spells || [];
-  const make = (extra) => (api.add({ itemType: "spell", name: "", range: "melee", attr1: "insight", attr2: "will", damagetype: "physical", mp: 10, target: "Uma criatura", maxTargets: null, duration: "Instantânea", effect: "", special: [], ...extra }), setOpen(list.length));
-  const go = (i, dir) => (api.move(i, dir), setOpen(i + dir));
+  const addNew = (item) => (api.add(item), setOpen(rowKey(item)));
+  const make = (extra) => addNew({ itemType: "spell", name: "", range: "melee", attr1: "insight", attr2: "will", damagetype: "physical", mp: 10, target: "Uma criatura", maxTargets: null, duration: "Instantânea", effect: "", special: [], levelDmg: true, ...extra });
   return (
     <div className="tw space-y-2">
-      {list.map((s, i) => (
-        <SpellCard
-          key={i}
-          s={s}
-          npc={npc}
-          t={t}
-          open={open === i}
-          onOpen={() => setOpen(open === i ? null : i)}
-          onChange={(patch) => api.update(i, patch)}
-          onRemove={() => (setOpen(null), api.remove(i, s.name || "magia"))}
-          onCopy={() => (api.add({ ...JSON.parse(JSON.stringify(s)), name: `${s.name || "Magia"} (cópia)` }), setOpen(list.length))}
-          onUp={i > 0 ? () => go(i, -1) : null}
-          onDown={i < list.length - 1 ? () => go(i, 1) : null}
-        />
-      ))}
+      <SortList items={list} onReorder={api.reorder} openKey={open}>
+        {(s, i, handle) => (
+          <SpellCard
+            s={s}
+            npc={npc}
+            t={t}
+            left={left}
+            handle={handle}
+            open={open === rowKey(s)}
+            onOpen={() => setOpen(open === rowKey(s) ? null : rowKey(s))}
+            onChange={(patch) => api.update(i, patch)}
+            onRemove={() => (setOpen(null), api.remove(i, s.name || "magia"))}
+            onCopy={() => addNew({ ...JSON.parse(JSON.stringify(s)), name: `${s.name || "Magia"} (cópia)` })}
+            onUp={i > 0 ? () => api.move(i, -1) : null}
+            onDown={i < list.length - 1 ? () => api.move(i, 1) : null}
+          />
+        )}
+      </SortList>
       <div className="flex flex-wrap gap-2">
         <MakeButton icon={Wand2} title="Magia ofensiva" hint="Faz um teste e causa dano" onClick={() => make({ type: "offensive", damage: 15 })} />
         <MakeButton icon={HandHeart} title="Magia de apoio" hint="Cura, protege ou fortalece" onClick={() => make({ type: "" })} />
         <MakeButton icon={BookOpen} title="Do compêndio" hint="Copiar uma magia pronta" onClick={() => setCompendium(true)} />
+        <MakeButton icon={CopyPlus} title="De outro NPC" hint="Copiar de um dos seus" onClick={() => setCopying(true)} />
       </div>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="spell" open={compendium} onClose={() => setCompendium(false)} />
+      <CopyFromNpc open={copying} onClose={() => setCopying(false)} lists={LISTS} npcId={npc.id} onPick={(_list, item) => api.add(item)} />
     </div>
   );
 }

@@ -1,3 +1,6 @@
+/** Número que o acessório equipado soma às contas. */
+const worn = (npc, key) => Number(npc.accessory?.[key]) || 0;
+
 export function calcHP(npc) {
   let hp = 2 * npc.lvl + 5 * npc.attributes.might;
 
@@ -107,6 +110,7 @@ export function calcInit(npc) {
   if (npc.armor?.init) {
     init += npc.armor?.init;
   }
+  init += worn(npc, "initModifier");
 
   return init;
 }
@@ -139,6 +143,8 @@ export function calcDef(npc) {
     def += npc.shield?.defbonus;
   }
 
+  def += worn(npc, "defModifier");
+
   // Skill Extra def (bonus)
   if (npc.extra?.def) {
     def += npc.extra?.def;
@@ -166,6 +172,8 @@ export function calcMDef(npc) {
   if (npc.shield?.mdefbonus) {
     mdef += npc.shield?.mdefbonus;
   }
+
+  mdef += worn(npc, "mDefModifier");
 
   // Skill Extra M def (bonus)
   if (npc.extra?.mDef) {
@@ -196,6 +204,8 @@ export function calcDamage(attack, npc) {
     number += Number(attack.flatdmg);
   }
 
+  number += worn(npc, (attack.weapon?.range || attack.range) === "distance" ? "damageRangedModifier" : "damageMeleeModifier");
+
   // Group Vehicle Rules
   if (npc.rank === "groupvehicle") {
     number = number + 5;
@@ -203,6 +213,14 @@ export function calcDamage(attack, npc) {
 
   return number;
 }
+
+/** +5 de dano nos níveis 20, 40 e 60 (Livro Básico, p. 303). */
+export const levelDamage = (npc) => Math.floor((Number(npc?.lvl) || 5) / 20) * 5;
+/**
+ * O que soma ao dano escrito na magia: o do nível (`levelDmg`) e o do poder Dano melhorado
+ * (`extraDamage`). Magias antigas não têm `levelDmg`: o número delas pode já incluir o nível.
+ */
+export const spellBonus = (spell, npc) => (spell?.levelDmg ? levelDamage(npc) : 0) + (spell?.extraDamage ? 5 : 0);
 
 export function calcPrecision(attack, npc) {
   // console.debug(attack, npc);
@@ -226,6 +244,7 @@ export function calcPrecision(attack, npc) {
     const sl = npc.companionlvl || 1;
     number = number + sl;
   }
+  number += worn(npc, "precModifier");
   //Flat Hit Input
   if (attack.flathit) {
     number += Number(attack.flathit);
@@ -250,6 +269,8 @@ export function calcMagic(npc) {
     const sl = npc.companionlvl || 1;
     number = number + sl;
   }
+
+  number += worn(npc, "magicModifier");
 
   return number;
 }
@@ -293,39 +314,50 @@ export function calcAvailableSkillsFromLevel(npc) {
   return Math.floor(npc.lvl / 10);
 }
 
-export function calcAvailableSkillsFromVulnerabilities(npc) {
-  let sum = 0;
-  Object.entries(npc.affinities).forEach((el) => {
-    if (el[1] === "vu") {
-      sum++;
-    }
+/** Afinidades que vêm com a espécie. A planta escolhe a fraqueza entre quatro tipos (`PLANT_WEAK`). */
+export const FREE_AFFINITIES = {
+  Construct: { poison: "im", earth: "rs" },
+  Elemental: { poison: "im" },
+  Undead: { dark: "im", poison: "im", light: "vu" },
+};
+export const PLANT_WEAK = ["wind", "bolt", "fire", "ice"];
+
+/**
+ * Pontos de cada afinidade (Livro Básico, p. 303 a 307), por tipo de dano: `{ gain, cost, free }`.
+ * Resistência vale meio ponto (o poder dá duas), imunidade 1, e absorver custa 1 em cima
+ * de uma resistência ou imunidade. O que a espécie dá é grátis, e a fraqueza dela não rende.
+ * `lost`: meio ponto por tirar a fraqueza que a espécie obriga a ter.
+ */
+export function affinityPoints(npc) {
+  const aff = npc?.affinities || {};
+  const own = FREE_AFFINITIES[npc?.species] || {};
+  const types = {};
+  const has = (v) => Object.keys(aff).filter((k) => aff[k] === v);
+  let choices = npc?.species === "Demon" ? 2 : 0; // resistências à escolha
+  let extraImmunity = npc?.species === "Elemental" ? 1 : 0;
+  const take = () => choices > 0 && choices--;
+  has("rs").forEach((k) => {
+    const free = own[k] === "rs" || own[k] === "im" || !!take();
+    types[k] = { cost: free ? 0 : 0.5, free };
   });
-
-  if (npc.affinities.physical === "vu") {
-    sum++;
-  }
-
-  // Undeads are vulnerable to light
-  if (npc.species === "Undead" && npc.affinities.light === "vu") {
-    sum = sum - 1;
-  }
-
-  // Plants have a free vulnerability
-  if (
-    npc.species === "Plant" &&
-    (npc.affinities.fire ||
-      npc.affinities.wind ||
-      npc.affinities.ice ||
-      npc.affinities.bolt)
-  ) {
-    sum = sum - 1;
-  }
-  if (sum < 0) {
-    sum = 0;
-  }
-
-  return sum;
+  has("im").forEach((k) => {
+    const free = own[k] === "im" || (extraImmunity > 0 && !!extraImmunity--);
+    types[k] = { cost: free ? 0 : 1, free };
+  });
+  has("ab").forEach((k) => {
+    const free = own[k] === "rs" || own[k] === "im" || !!take() || (extraImmunity > 0 && !!extraImmunity--);
+    types[k] = { cost: free ? 1 : 1.5, free: false };
+  });
+  const weak = npc?.species === "Plant" ? PLANT_WEAK.find((k) => aff[k] === "vu") : own.light === "vu" ? (aff.light === "vu" ? "light" : undefined) : null;
+  has("vu").forEach((k) => (types[k] = k === weak ? { gain: 0, free: true } : { gain: k === "physical" ? 2 : 1 }));
+  return { types, lost: weak === undefined ? 0.5 : 0 };
 }
+const affinitySum = (npc, kind, field) => {
+  const { types } = affinityPoints(npc);
+  return Object.entries(types).reduce((n, [k, v]) => n + (npc.affinities[k] === kind ? v[field] || 0 : 0), 0);
+};
+
+export const calcAvailableSkillsFromVulnerabilities = (npc) => affinitySum(npc, "vu", "gain");
 
 export function calcAvailableSkillsFromRank(npc) {
   if (npc.rank === "elite") {
@@ -375,6 +407,8 @@ export function calcUsedSkills(npc) {
     calcUsedSkillsFromResistances(npc) +
     calcUsedSkillsFromImmunities(npc) +
     calcUsedSkillsFromAbsorbs(npc) +
+    calcUsedSkillsFromLostWeakness(npc) +
+    calcUsedSkillsFromOpposed(npc) +
     calcUsedSkillsFromSpecial(npc) +
     calcUsedSkillsFromSpells(npc) +
     calcUsedSkillsFromEquip(npc) +
@@ -472,6 +506,9 @@ export function calcUsedSkillsFromExtraPrecision(npc) {
   return 1;
 }
 
+/** +3 em testes opostos numa situação (`extra.opposed`, com o texto em `extra.opposedWhen`). */
+export const calcUsedSkillsFromOpposed = (npc) => (npc.extra?.opposed ? 1 : 0);
+
 export function calcUsedSkillsFromExtraMagic(npc) {
   if (!npc.extra?.magic) {
     return 0;
@@ -479,80 +516,10 @@ export function calcUsedSkillsFromExtraMagic(npc) {
   return 1;
 }
 
-export function calcUsedSkillsFromResistances(npc) {
-  let sum = 0;
-  Object.entries(npc.affinities).forEach((el) => {
-    if (el[1] === "rs") {
-      // Don't count earth for Construct
-      if (npc.species === "Construct" && el[0] === "earth") {
-        return;
-      }
-
-      sum++;
-    }
-  });
-
-  // Demons have two free resistances
-  if (npc.species === "Demon") {
-    sum = sum - 2;
-  }
-
-  if (sum < 0) {
-    sum = 0;
-  }
-  //return Math.ceil(sum / 2);
-  return sum / 2;
-}
-
-export function calcUsedSkillsFromImmunities(npc) {
-  let sum = 0;
-  Object.entries(npc.affinities).forEach((el) => {
-    if (el[1] === "im") {
-      // Don't count poison for Construct, Elemental, Non Mortto
-      if (
-        (npc.species === "Construct" ||
-          npc.species === "Elemental" ||
-          npc.species === "Undead") &&
-        el[0] === "poison"
-      ) {
-        return;
-      }
-
-      // Don't count dark for Non Mortto
-      if (npc.species === "Undead" && el[0] === "dark") {
-        return;
-      }
-
-      sum++;
-    }
-  });
-
-  // Elementals have a free immunity
-  if (npc.species === "Elemental") {
-    sum = sum - 1;
-  }
-
-  if (sum < 0) {
-    sum = 0;
-  }
-
-  return Math.ceil(sum);
-}
-
-export function calcUsedSkillsFromAbsorbs(npc) {
-  let sum = 0;
-  Object.entries(npc.affinities).forEach((el) => {
-    if (el[1] === "ab") {
-      sum++;
-    }
-  });
-
-  if (sum < 0) {
-    sum = 0;
-  }
-
-  return Math.ceil(sum) * 2;
-}
+export const calcUsedSkillsFromResistances = (npc) => affinitySum(npc, "rs", "cost");
+export const calcUsedSkillsFromImmunities = (npc) => affinitySum(npc, "im", "cost");
+export const calcUsedSkillsFromAbsorbs = (npc) => affinitySum(npc, "ab", "cost");
+export const calcUsedSkillsFromLostWeakness = (npc) => affinityPoints(npc).lost;
 
 export function calcUsedSkillsFromSpecial(npc) {
   let sum = 0;
@@ -565,7 +532,8 @@ export function calcUsedSkillsFromSpecial(npc) {
 }
 
 export function calcUsedSkillsFromSpells(npc) {
-  return npc.spells?.length / 2 || 0;
+  // Cada magia vale meio ponto; +5 de dano (Dano melhorado) custa 1.
+  return (npc.spells || []).reduce((n, x) => n + 0.5 + (x.extraDamage ? 1 : 0), 0);
 }
 
 export function calcUsedSkillsFromEquip(npc) {
@@ -580,6 +548,10 @@ export function calcUsedSkillsFromEquip(npc) {
   }
 
   if (npc.shield && npc.shield.cost !== 0) {
+    equip = true;
+  }
+
+  if (npc.accessory) {
     equip = true;
   }
 

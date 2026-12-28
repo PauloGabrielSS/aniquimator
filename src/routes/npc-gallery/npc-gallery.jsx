@@ -27,6 +27,8 @@ import PageSkeleton from "@/components/shell/PageSkeleton";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
 import NpcCreateDialog from "../../components/npc/NpcCreateDialog";
+import SendToCombat from "../../components/npc/SendToCombat";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import NpcCard, { RANK_LABEL } from "../../components/npc/NpcCard";
 import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
 import PageHeader from "@/components/shell/PageHeader";
@@ -41,6 +43,7 @@ import {
   ArrowUp,
   Copy as CopyIcon,
   Download as DownloadIcon,
+  Eye,
   FileUp,
   LayoutGrid,
   Pencil,
@@ -49,6 +52,7 @@ import {
   Search as SearchIcon,
   Share2,
   Skull,
+  Swords,
   Trash2,
   X,
 } from "lucide-react";
@@ -234,6 +238,8 @@ function Personal({ user }) {
   };
 
   const [creating, setCreating] = useState(false);
+  const [peek, setPeek] = useState(null); // ficha aberta por cima da lista
+  const [sending, setSending] = useState(null); // indo para um combate
 
   // Cria a partir do assistente e abre o editor do NPC novo.
   const createNpc = async (npcData) => {
@@ -388,7 +394,9 @@ function Personal({ user }) {
   const total = personalList?.length || 0;
   const menuOf = (npc) => (K) => (
     <>
+      <K.Item onSelect={() => setPeek(npc)}><Eye /> Ver a ficha</K.Item>
       <K.Item onSelect={() => navigate(editUrl(npc.id))}><Pencil /> Editar</K.Item>
+      <K.Item onSelect={() => setSending(npc)}><Swords /> Levar para o combate</K.Item>
       <K.Item onSelect={() => copyNpc(npc)()}><CopyIcon /> Duplicar</K.Item>
       <FolderMenu K={K} F={F} item={npc} />
       <K.Sep />
@@ -436,6 +444,20 @@ function Personal({ user }) {
         }}
       />
       <NpcCreateDialog open={creating} onOpenChange={setCreating} onCreate={createNpc} />
+      <SendToCombat npc={sending} encounters={encounters} uid={user.uid} onClose={() => setSending(null)} />
+      <Dialog open={!!peek} onOpenChange={(v) => !v && setPeek(null)}>
+        <DialogContent className="tw flex max-h-[92vh] flex-col gap-3 sm:max-w-xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>{peek?.name || "NPC"}</DialogTitle>
+            <DialogDescription className="sr-only">Ficha do NPC, só para ver</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto">{peek && <NpcInPlay npc={peek} encounters={encounters} />}</div>
+          <DialogFooter className="flex-row justify-end gap-2">
+            <Button variant="outline" onClick={() => (setSending(peek), setPeek(null))}><Swords /> Levar para o combate</Button>
+            <Button onClick={() => navigate(editUrl(peek.id))}><Pencil /> Editar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {F.dialogs}
       <div className="tw grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
@@ -564,6 +586,7 @@ function Personal({ user }) {
                     index={i}
                     folder={F.view.type !== "folder" ? npc.folder : ""}
                     onOpen={() => navigate(editUrl(npc.id))}
+                    onPeek={() => setPeek(npc)}
                     menu={<CardMenu label={`Opções de ${npc.name}`} items={menuOf(npc)} />}
                   />
                 </CardContext>

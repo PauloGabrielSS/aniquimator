@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { motion } from "motion/react";
-import { Crown, Folder, Globe, Skull } from "lucide-react";
+import { Eye, Folder, Globe, Skull } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
@@ -8,6 +8,8 @@ import { useTranslate } from "../../translation/translate";
 import { calcAvailableSkills, calcHP, calcMP, calcUsedSkills } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
 import { speciesView } from "@/libs/npcSpecies";
+import { levelColor, rankLook } from "@/libs/npcLook";
+import { villainTone } from "./pickers/VillainPicker";
 import { typeLabel } from "@/libs/damageTypes";
 
 export const RANK_LABEL = {
@@ -23,7 +25,8 @@ export const RANK_LABEL = {
   groupvehicle: "Group Vehicle",
 };
 
-const AFF = { vu: ["Vulnerável", "text-rose-500"], rs: ["Resiste", "text-sky-500"], im: ["Imune", "text-emerald-500"], ab: ["Absorve", "text-violet-500"] };
+// As mesmas cores do editor e da ficha.
+const AFF = { vu: ["Vulnerável", "text-rose-600 dark:text-rose-400"], rs: ["Resiste", "text-sky-700 dark:text-sky-400"], im: ["Imune", "text-violet-600 dark:text-violet-400"], ab: ["Absorve", "text-emerald-700 dark:text-emerald-400"] };
 
 const safe = (fn, npc) => {
   try {
@@ -35,7 +38,7 @@ const safe = (fn, npc) => {
 };
 
 /** Cartão compacto de NPC (lista da aba NPC's). */
-export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder }) {
+export default function NpcCard({ npc, label, index = 0, onOpen, onPeek, menu, folder }) {
   const { t } = useTranslate();
   const stats = useMemo(() => {
     const n = { attacks: [], affinities: {}, extra: {}, ...npc, attributes: npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 } };
@@ -51,6 +54,10 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
   }, [npc]);
   const champion = String(npc.rank || "").startsWith("champion");
   const affs = Object.entries(npc.affinities || {}).filter(([, v]) => AFF[v]);
+  const look = speciesView(npc, t);
+  const rank = rankLook(npc.rank);
+  const villain = npc.villain ? villainTone(npc.villain) : null;
+  const lvlTone = levelColor(npc.lvl ?? 5);
   const over = typeof stats.used === "number" && typeof stats.avail === "number" && stats.used > stats.avail;
 
   return (
@@ -72,7 +79,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
               <Skull className="size-8" />
             </span>
           )}
-          <span className="absolute bottom-1 left-1 rounded-md bg-background/85 px-1.5 text-[0.6875rem] font-bold tabular-nums backdrop-blur">
+          <span className="absolute bottom-1 left-1 rounded-md border bg-background/85 px-1.5 text-[0.6875rem] font-bold tabular-nums backdrop-blur" style={{ borderColor: lvlTone, backgroundImage: `linear-gradient(color-mix(in srgb, ${lvlTone} 22%, transparent) 0 100%)` }}>
             Nv {npc.lvl ?? 5}
           </span>
         </div>
@@ -81,8 +88,9 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
             <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold leading-tight">{npc.name || "Sem nome"}</h3>
             {npc.published && <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-label="Publicado" />}
           </div>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {speciesView(npc, t).name} · {t(RANK_LABEL[npc.rank || "soldier"] || "Soldier")}
+          <p className="m-0 mt-0.5 flex min-w-0 items-center gap-2.5 text-xs text-muted-foreground">
+            <span className="inline-flex min-w-0 items-center gap-1"><look.icon className="size-3.5 shrink-0 text-primary" /> <span className="truncate">{look.name}</span></span>
+            <span className="inline-flex shrink-0 items-center gap-1"><rank.icon className={cn("size-3.5", rank.tone)} /> {t(RANK_LABEL[npc.rank || "soldier"] || "Soldier")}</span>
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {folder && (
@@ -90,9 +98,9 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
                 <Folder className="size-3 shrink-0" /> {folder}
               </span>
             )}
-            {champion && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-semibold text-amber-800 dark:text-amber-300">
-                <Crown className="size-3" /> {npc.villain ? t(`${npc.villain}_villain`) : "Campeão"}
+            {villain && (
+              <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[0.625rem] font-semibold", villain.ring, villain.tone)}>
+                <villain.icon className="size-3" /> {t(`${npc.villain}_villain`)}
               </span>
             )}
             {(npc.tags || [])
@@ -105,8 +113,13 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
               ))}
           </div>
         </div>
-        <div className="pointer-events-auto relative z-10 -mr-1 -mt-1">
+        <div className="pointer-events-auto relative z-10 -mr-1 -mt-1 flex flex-col items-center">
           {menu}
+          {onPeek && (
+            <button type="button" onClick={onPeek} aria-label={`Ver a ficha de ${npc.name || "NPC"}`} title="Ver a ficha" className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+              <Eye className="size-4" />
+            </button>
+          )}
         </div>
       </div>
 

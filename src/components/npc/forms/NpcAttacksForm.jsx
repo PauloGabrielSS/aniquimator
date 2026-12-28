@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BookOpen, Check, ChevronDown, Crosshair, Search, SlidersHorizontal, Sparkles, Sword, Swords, Target, X, Zap } from "lucide-react";
+import { BookOpen, Check, ChevronDown, CopyPlus, Crosshair, Search, SlidersHorizontal, Sparkles, Sword, Swords, Target, X, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,11 +9,15 @@ import { useTranslate } from "../../../translation/translate";
 import { calcDamage, calcPrecision } from "../../../libs/npcs";
 import { baseWeapons } from "../../../libs/equip";
 import CompendiumHandler from "../CompendiumHandler";
+import CopyFromNpc from "../CopyFromNpc";
+import { rowKey } from "@/lib/rowKey";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
+import { BeastNote } from "./NpcExtraForm";
 import { Field, Stepper } from "./NpcBasicsForm";
-import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
+import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, SortList, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 import { typeLabel } from "@/libs/damageTypes";
 
+const LISTS = ["attacks", "weaponattacks"];
 // Modelos para começar: já entram preenchidos, sem gastar pontos, e abrem para ajustar.
 const READY = [
   ["Garras", "melee", "dexterity", "might", "physical"],
@@ -160,43 +164,47 @@ export default function NpcAttacksForm({ npc, setNpc }) {
   const { t } = useTranslate();
   const own = useList(setNpc, "attacks");
   const armed = useList(setNpc, "weaponattacks");
-  const [open, setOpen] = useState(null); // "attacks:0"
+  const [open, setOpen] = useState(null); // rowKey do aberto
   const [compendium, setCompendium] = useState(false);
+  const [copying, setCopying] = useState(false);
   const skill = useNpcSkillData(npc);
   const left = skill.avail - skill.used;
-  const size = (key) => (npc[key] || []).length;
-  const addOwn = ([name, range, attr1, attr2, type] = ["", "melee", "dexterity", "might", "physical"]) => (own.add({ itemType: "basic", name, range, attr1, attr2, type, special: [] }), setOpen(`attacks:${size("attacks")}`));
-  const addArmed = () => (armed.add({ name: "", weapon: baseWeapons[0], type: baseWeapons[0].type, special: [] }), setOpen(`weaponattacks:${size("weaponattacks")}`));
-  const rows = [["attacks", own], ["weaponattacks", armed]].flatMap(([key, api]) =>
-    (npc[key] || []).map((raw, i, list) => {
-      const id = `${key}:${i}`;
-      const a = key === "weaponattacks" && !raw.weapon ? { ...raw, weapon: baseWeapons[0] } : raw;
-      const go = (dir) => (api.move(i, dir), setOpen(`${key}:${i + dir}`));
-      return (
-        <AttackCard
-          key={id}
-          a={a}
-          npc={npc}
-          t={t}
-          left={left}
-          open={open === id}
-          onOpen={() => setOpen(open === id ? null : id)}
-          onChange={(patch) => api.update(i, patch)}
-          onRemove={() => (setOpen(null), api.remove(i, a.name || a.weapon?.name || "ataque"))}
-          onCopy={() => (api.add({ ...JSON.parse(JSON.stringify(a)), name: `${a.name || a.weapon?.name || "Ataque"} (cópia)` }), setOpen(`${key}:${list.length}`))}
-          onUp={i > 0 ? () => go(-1) : null}
-          onDown={i < list.length - 1 ? () => go(1) : null}
-        />
-      );
-    })
-  );
+  const addTo = (api, item) => (api.add(item), setOpen(rowKey(item)));
+  const addOwn = ([name, range, attr1, attr2, type] = ["", "melee", "dexterity", "might", "physical"]) => addTo(own, { itemType: "basic", name, range, attr1, attr2, type, special: [] });
+  const addArmed = () => addTo(armed, { name: "", weapon: baseWeapons[0], type: baseWeapons[0].type, special: [] });
+  const rows = [["attacks", own], ["weaponattacks", armed]].map(([key, api]) => (
+    <SortList key={key} items={npc[key]} onReorder={api.reorder} openKey={open}>
+      {(raw, i, handle) => {
+        const id = rowKey(raw);
+        const a = key === "weaponattacks" && !raw.weapon ? { ...raw, weapon: baseWeapons[0] } : raw;
+        return (
+          <AttackCard
+            a={a}
+            npc={npc}
+            t={t}
+            left={left}
+            handle={handle}
+            open={open === id}
+            onOpen={() => setOpen(open === id ? null : id)}
+            onChange={(patch) => api.update(i, patch)}
+            onRemove={() => (setOpen(null), api.remove(i, a.name || a.weapon?.name || "ataque"))}
+            onCopy={() => addTo(api, { ...JSON.parse(JSON.stringify(a)), name: `${a.name || a.weapon?.name || "Ataque"} (cópia)` })}
+            onUp={i > 0 ? () => api.move(i, -1) : null}
+            onDown={i < npc[key].length - 1 ? () => api.move(i, 1) : null}
+          />
+        );
+      }}
+    </SortList>
+  ));
   return (
     <div className="tw space-y-2">
+      {npc.species === "Beast" && npc.weaponattacks?.length > 0 && <BeastNote />}
       {rows}
       <div className="flex flex-wrap gap-2">
         <MakeButton icon={Sword} title="Ataque próprio" hint="Garras, mordida, sopro: você monta" onClick={() => addOwn()} />
         <MakeButton icon={Swords} title="Ataque com arma" hint="Os números vêm da arma do livro" onClick={addArmed} />
         <MakeButton icon={BookOpen} title="Do compêndio" hint="Copiar um ataque pronto" onClick={() => setCompendium(true)} />
+        <MakeButton icon={CopyPlus} title="De outro NPC" hint="Copiar de um dos seus" onClick={() => setCopying(true)} />
       </div>
       <div role="group" aria-label="Modelos prontos de ataque" className="flex flex-wrap items-center gap-1.5">
         <span className="mr-0.5 text-xs text-muted-foreground">Prontos:</span>
@@ -207,6 +215,7 @@ export default function NpcAttacksForm({ npc, setNpc }) {
         ))}
       </div>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="basic" open={compendium} onClose={() => setCompendium(false)} />
+      <CopyFromNpc open={copying} onClose={() => setCopying(false)} lists={LISTS} npcId={npc.id} onPick={(list, item) => (list === "attacks" ? own : armed).add(item)} />
     </div>
   );
 }

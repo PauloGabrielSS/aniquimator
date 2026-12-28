@@ -142,7 +142,7 @@ function NpcTurn({ npc, props: p }) {
         {!rolls.last && <p className="m-0 text-xs text-muted-foreground">Marque o alvo e role uma ação abaixo. Com o combate aberto para a mesa, o resultado vai direto para os alvos marcados, que aceitam no aparelho deles.</p>}
       </Section>
       <Section title="Ações" actions={<Button size="sm" variant="ghost" onClick={suggest}><WandSparkles /> {picked ? "Sugerir outra" : "Sugerir ação"}</Button>}>
-        <RollsTab key={npc.combatId} grid npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={rolls.attack} onSpell={rolls.spell} onUse={rolls.use} moves={p.moves} picked={picked} />
+        <RollsTab key={npc.combatId} grid npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={rolls.attack} onSpell={rolls.spell} onUse={rolls.use} moves={p.moves} routine={{ onAt: (stepAt) => onPatchNpc(npc.combatId, { stepAt }) }} picked={picked} />
       </Section>
 
     </div>

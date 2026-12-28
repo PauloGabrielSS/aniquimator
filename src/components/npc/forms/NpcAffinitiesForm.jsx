@@ -3,6 +3,9 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { useTranslate } from "../../../translation/translate";
 import { typeLabel } from "@/libs/damageTypes";
+import { Star, TriangleAlert } from "lucide-react";
+import { affinityPoints } from "../../../libs/npcs";
+import { fmtSP } from "../NpcSkillMeter";
 
 const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const OPTIONS = [
@@ -74,6 +77,17 @@ function AffinitySlider({ label, value, onChange }) {
   );
 }
 
+/** Quanto a afinidade marcada rende ou custa. */
+function Price({ p }) {
+  if (!p) return null;
+  const tone = p.free ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : p.gain ? "bg-sky-500/15 text-sky-700 dark:text-sky-300" : "bg-muted text-muted-foreground";
+  return (
+    <span title={p.free ? "Vem da espécie" : p.gain ? `Rende ${fmtSP(p.gain)}` : `Custa ${fmtSP(p.cost)}`} className={cn("inline-flex items-center gap-0.5 rounded px-1 text-[0.625rem] font-bold tabular-nums", tone)}>
+      {p.free ? "grátis" : <><Star className="size-2.5" aria-hidden="true" />{p.gain ? `+${fmtSP(p.gain)}` : fmtSP(p.cost)}</>}
+    </span>
+  );
+}
+
 /** O que cada espécie já traz, e o que falta escolher aqui. */
 const SPECIES_TIP = {
   Construct: "Construto já vem imune a veneno e resistente a terra, sem gastar pontos.",
@@ -94,6 +108,7 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
       else next[type] = value;
       return { ...p, affinities: next };
     });
+  const { types, lost } = affinityPoints(npc);
   const count = (v) => Object.values(aff).filter((x) => x === v).length;
 
   return (
@@ -106,10 +121,13 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
           </span>
         ))}
       </div>
-      <p className="m-0 text-xs text-muted-foreground">
-        Vulnerabilidade dá 1 ponto de habilidade (2 se for a dano físico). Resistência custa meio ponto, imunidade 1 e absorção 2.
-        {SPECIES_TIP[npc.species] && <b className="mt-1 block font-semibold text-foreground">{SPECIES_TIP[npc.species]}</b>}
-      </p>
+      {SPECIES_TIP[npc.species] && <p className="m-0 text-xs font-medium">{SPECIES_TIP[npc.species]}</p>}
+      {lost > 0 && (
+        <p role="status" className="m-0 flex items-start gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs">
+          <TriangleAlert className="mt-px size-4 shrink-0 text-amber-700 dark:text-amber-300" />
+          <span>{npc.species === "Plant" ? "Falta escolher a fraqueza da planta: ar, raio, fogo ou gelo." : "Morto-vivo sem a fraqueza a luz."} Sem ela, custa ½ ponto (p. 307).</span>
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {TYPES.map((type) => {
           const v = aff[type] || "";
@@ -118,7 +136,10 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
                 <TypeIcon type={type} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{typeLabel(t, type)}</span>
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 leading-tight">
+                <span className="max-w-full truncate text-sm font-medium">{typeLabel(t, type)}</span>
+                {v && <Price p={types[type]} />}
+              </span>
               <AffinitySlider label={`Afinidade a ${t(type)}`} value={v} onChange={(val) => setAff(type, val)} />
             </div>
           );

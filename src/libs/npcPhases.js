@@ -13,7 +13,7 @@ export const MAX_PHASES = 5;
 /** O que cada fase tem de seu. O resto (vilão, etiquetas, publicação…) é do NPC. */
 const FIELDS = [
   "name", "traits", "species", "rank", "lvl", "description", "imgurl",
-  "attributes", "affinities", "immunities", "extra", "armor", "shield",
+  "attributes", "affinities", "immunities", "extra", "armor", "shield", "accessory", "routine",
   "attacks", "weaponattacks", "spells", "actions", "special", "raregear", "notes",
   "youtube", "spotify", // música tema (npcTheme.js)
 ];

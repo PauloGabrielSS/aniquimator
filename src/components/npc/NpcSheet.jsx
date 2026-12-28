@@ -1,6 +1,7 @@
 import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { moveClock, moveKey } from "../../libs/npcClocks";
 import MoveClock from "../combatSim/MoveClock";
+import { powerOf } from "../../libs/npcPowers";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
 import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
-import { npcDefenses, npcDie, npcDieOver, overText, spellDamage, villainUltima } from "../../libs/combat";
+import { npcDefenses, npcDie, npcDieOver, npcSpellDamage, overText, villainUltima } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
 import { CONDITIONS } from "../../libs/playerDerived";
 import CondIcon from "../player/playerSheet/CondIcon";
@@ -311,16 +312,12 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const spellLine = (s, i) => {
     const off = s.type === "offensive";
     const type = s.damagetype || "physical";
-    const fixed = s.damage != null && s.damage !== "";
     const many = Number(s.maxTargets) > 1 ? Number(s.maxTargets) : 0;
     const mod = safe(() => calcMagic(n)) || 0;
     // "Até três criaturas" já está dito no PM ("por alvo, até 3").
     const target = many && /^até .+ criaturas$/i.test(s.target || "") ? "" : s.target;
-    const damage = type === "nodmg" ? null : (ra) => {
-      if (fixed) return { damage: ra + Number(s.damage), type };
-      const d = spellDamage(s.effect, ra);
-      return { ...d, type: d.type || (d.damage != null ? s.damagetype : null) };
-    };
+    const dealt = off && type !== "nodmg" ? npcSpellDamage(s, n, 0).damage : null;
+    const damage = type === "nodmg" ? null : (ra) => npcSpellDamage(s, n, ra);
     return (
       <ActionLine
         key={i}
@@ -328,8 +325,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         name={s.name || "Magia"}
         badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", off ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{off ? "ofensiva" : "apoio"}</span>}
         line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration].filter(Boolean).join(" · ")}
-        damage={off && fixed && type !== "nodmg" ? `RA + ${s.damage}` : null}
-        type={off && fixed && type !== "nodmg" ? typeLabel(t, type) : null}
+        damage={dealt != null ? `RA + ${dealt}` : null}
+        type={dealt != null ? typeLabel(t, npcSpellDamage(s, n, 0).type || type) : null}
         text={s.effect}
         extra={clockFor("spells", s, i)}
         roll={off ? RollIt({ label: s.name || "Magia", a1: s.attr1, a2: s.attr2, mod, vs: "DEF M", damage }) : null}
@@ -345,6 +342,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   const affs = DAMAGE.filter((d) => AFF[n.affinities?.[d]]);
   const immune = STATUS.filter(([k]) => n.immunities?.[k]);
   const worn = [["Armadura", n.armor], ["Escudo", n.shield]].filter(([, x]) => x?.name && (x.cost > 0 || x.def || x.defbonus || x.mdefbonus));
+  const opposed = n.extra?.opposed ? [{ name: "Especialista", effect: `+3 em testes opostos${n.extra.opposedWhen ? `: ${n.extra.opposedWhen}` : ""}.` }] : [];
   // No combate (e no companheiro): as condições que ele está sofrendo agora.
   const suffering = CONDITIONS.filter((c) => (n.combatStats?.statusEffects || []).some((s) => String(s).toLowerCase() === c.key));
   const species = SPECIES_RULE[n.species];
@@ -511,18 +509,23 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 {n.spells.map(spellLine)}
               </Section>
             )}
-            {!study && worn.length > 0 && <Section icon={Shield} title="Equipamento" count={worn.length}>{worn.map(([kind, item]) => <Gear key={kind} kind={kind} item={item} />)}</Section>}
+            {!study && (worn.length > 0 || n.accessory?.name) && (
+              <Section icon={Shield} title="Equipamento" count={worn.length + (n.accessory?.name ? 1 : 0)}>
+                {worn.map(([kind, item]) => <Gear key={kind} kind={kind} item={item} />)}
+                {n.accessory?.name && <li className="text-sm"><b>{n.accessory.name}</b> <span className="text-muted-foreground">(acessório) {n.accessory.effect && <Md>{n.accessory.effect}</Md>}</span></li>}
+              </Section>
+            )}
             {[
               ["actions", ListChecks, "Outras ações"],
               ["special", Swords, "Regras especiais"],
               ["raregear", Gem, "Equipamento raro"],
               ["notes", NotebookPen, "Notas"],
             ].map(([key, Icon, title]) =>
-              !study && (n[key]?.length || (key === "special" && species)) ? (
-                <Section key={key} icon={Icon} title={title} count={(n[key]?.length || 0) + (key === "special" && species ? 1 : 0)}>
-                  {[...(n[key] || []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
+              !study && (n[key]?.length || (key === "special" && (species || opposed.length))) ? (
+                <Section key={key} icon={Icon} title={title} count={(n[key]?.length || 0) + (key === "special" ? opposed.length + (species ? 1 : 0) : 0)}>
+                  {[...(n[key] || []), ...(key === "special" ? opposed : []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
                     <li key={i} className="text-sm">
-                      <b className="block font-semibold">{it.name || "Sem nome"}</b>
+                      <b className="flex items-center gap-1.5 font-semibold">{key === "special" && powerOf(it) && React.createElement(powerOf(it).icon, { className: cn("size-3.5 shrink-0", powerOf(it).tone), "aria-hidden": true })}{it.name || "Sem nome"}</b>
                       {key === "actions" && moveClock(it) && <span className="my-1 block">{clockFor("actions", it, i)}</span>}
                       {it.effect && <span className="block text-muted-foreground"><Md>{it.effect}</Md></span>}
                     </li>

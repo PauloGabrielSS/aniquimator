@@ -14,6 +14,7 @@ import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
 import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
+import useEditHistory from "../../hooks/useEditHistory";
 import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
 import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
@@ -131,6 +132,8 @@ export default function NpcEdit() {
     setNpcTemp,
     !!user && user.uid === npc?.uid
   );
+  // Daqui em diante, as mudanças da tela passam por `edit`, que sabe desfazer.
+  const history = useEditHistory(npcTemp, setNpcTemp);
   const setIsUpdated = () => {}; // mantido para as chamadas existentes
 
   // Handler for Ctrl+S to save NPC
@@ -178,7 +181,7 @@ export default function NpcEdit() {
   // O editor inteiro trabalha sobre a fase aberta, como se ela fosse o NPC.
   const at = clampPhase(npcTemp, phase);
   const shown = phaseNpc(npcTemp, at);
-  const setShown = (next) => setNpcTemp((p) => writePhase(p, at, typeof next === "function" ? next(phaseNpc(p, at)) : next));
+  const setShown = (next) => history.edit((p) => writePhase(p, at, typeof next === "function" ? next(phaseNpc(p, at)) : next));
 
   // Function to publish NPC
   const publish = () => {
@@ -298,7 +301,7 @@ export default function NpcEdit() {
                 npc={shown}
                 encounters={encounters}
                 ref={prettyRef}
-                onMood={user && user.uid === npc.uid ? (mood) => setNpcTemp((p) => ({ ...p, mood: mood || null })) : undefined}
+                onMood={user && user.uid === npc.uid ? (mood) => history.edit((p) => ({ ...p, mood: mood || null })) : undefined}
                 onAffinity={user && user.uid === npc.uid ? (type, value) => setShown((p) => {
                   const next = { ...(p.affinities || {}) };
                   if (!value) delete next[type];
@@ -312,7 +315,7 @@ export default function NpcEdit() {
               <NpcSkillMeter npc={shown} />
               <EditPublish
                   npc={npcTemp}
-                  setNpc={setNpcTemp}
+                  setNpc={history.edit}
                   user={user}
                   isModerator={isModerator}
                   checkedRules={checkedRules}
@@ -326,7 +329,7 @@ export default function NpcEdit() {
                   isUpdated={isUpdated}
                 />
               {user && user.uid === npc.uid && (
-                <TagList npc={npcTemp} setNpc={setNpcTemp} />
+                <TagList npc={npcTemp} setNpc={history.edit} />
               )}
             </aside>
           </div>
@@ -335,7 +338,7 @@ export default function NpcEdit() {
             <>
               {/* Atalhos para as seções */}
               <div className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3">
-              <NpcSectionNav sections={NPC_SECTIONS.map((sec) => ({ ...sec, alert: sec.id === "npc-basico" && attributeBalance(shown).missing > 0 ? "Falta aumentar atributos" : null, count: (sec.lists || []).reduce((sum, k) => sum + (shown[k]?.length || 0), 0) }))} />
+              <NpcSectionNav history={history} sections={NPC_SECTIONS.map((sec) => ({ ...sec, alert: sec.id === "npc-basico" && attributeBalance(shown).missing > 0 ? "Falta aumentar atributos" : null, count: (sec.lists || []).reduce((sum, k) => sum + (shown[k]?.length || 0), 0) }))} />
               {/* Depois do card Básico, os números do NPC ficam à vista ao rolar. */}
               <div className="relative h-0">
                 <AnimatePresence>
@@ -350,7 +353,7 @@ export default function NpcEdit() {
 
               <div key={at} className="space-y-4 pb-32">
                 <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
-                  <NpcBasicsForm npc={shown} setNpc={setShown} phases={{ npc: npcTemp, value: at, onChange: setPhase, setNpc: setNpcTemp }} />
+                  <NpcBasicsForm npc={shown} setNpc={setShown} phases={{ npc: npcTemp, value: at, onChange: setPhase, setNpc: history.edit }} />
                 </NpcSection>
                 <div ref={setBasicsEnd} aria-hidden="true" style={{ height: 1, marginTop: -1 }} />
 

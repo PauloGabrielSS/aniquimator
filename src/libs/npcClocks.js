@@ -22,6 +22,15 @@ export const ownedBy = (clock, combatId) => !!clock.npcMove?.startsWith(`${comba
 export const filledOf = (c) => (c?.state || []).filter(Boolean).length;
 export const isFull = (c) => !!c && filledOf(c) >= c.sections;
 
+/** O id (o da aba Rolagens) do feitiço ou da ação de um relógio, ou null. */
+export function readyId(npc, key) {
+  for (const [list, letter] of [["spells", "s"], ["actions", "c"]]) {
+    const i = (npc[list] || []).findIndex((it, j) => moveClock(it) && moveKey(npc, list, it, j) === key);
+    if (i >= 0) return `${letter}${i}`;
+  }
+  return null;
+}
+
 /** Os que enchem por rodada e ainda não têm relógio no combate: nascem na primeira virada. */
 export function roundClocks(npcs, clocks, max, newId) {
   const out = [];

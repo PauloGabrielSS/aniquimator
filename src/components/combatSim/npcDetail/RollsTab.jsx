@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Crosshair, Dices, Megaphone, Sparkles, Sword, Swords, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
 import { findMoveClock, isFull, moveClock, moveKey } from "../../../libs/npcClocks";
 import { TypeIcon } from "../../player/stats/types";
 import MoveClock from "../MoveClock";
+import RoutineStrip from "./RoutineStrip";
+import { afterStep, routineAt, routineMoves, routineSteps } from "../../../libs/npcRoutine";
 
 const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-xs">{children}</span>;
@@ -63,7 +65,7 @@ function SpellTargets({ spell, mp, free, onCast, onCancel }) {
 
 /** Ataques e feitiços do NPC, cada um com o seu botão de rolar. */
 /** `grid`: cards lado a lado (painel do turno), com o texto em até 3 linhas. */
-export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell, onUse, moves, picked, onWeight, grid }) {
+export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSpell, onUse, moves, picked, onWeight, grid, routine }) {
   const [asking, setAsking] = useState(null);
   const mp = npc.combatStats?.currentMp ?? 0;
   const items = [
@@ -74,15 +76,32 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
     ...(npc.actions || []).flatMap((a, i) => (moveClock(a) ? [{ id: `c${i}`, a, name: a.name || "Ação", action: true, text: a.effect, key: moveKey(npc, "actions", a, i) }] : [])),
   ];
   const magic = calcMagic(npc);
+  // Usar o passo da vez faz a rotina andar.
+  const step = (x) => {
+    const at = routine ? afterStep(npc, x.move) : null;
+    if (at !== null) routine.onAt(at);
+  };
+  const steps = routineSteps(npc);
+  const nextId = routine && steps.length ? steps[routineAt(npc, steps)].id : null;
+  const moveOf = Object.fromEntries(routineMoves(npc).map((m) => [m.id, m.key]));
+  items.forEach((x) => (x.move = moveOf[x.id]));
+  // A ação apontada (sugerida ou de um relógio que encheu) vem para a vista.
+  const box = useRef(null);
+  useEffect(() => {
+    if (picked) box.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, [picked]);
   const weights = npc.combatStats?.routine || {};
   const cast = (x, n) => {
     setAsking(null);
     onSpell(x.a, n);
     if (x.key) moves?.reset(x.key);
+    step(x);
   };
   if (!items.length) return <p className="m-0 rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Este NPC não tem ataques nem feitiços. Use Editar para criar.</p>;
   return (
-    <ul className={cn("m-0 p-0", grid ? "grid list-none grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2" : "space-y-2")}>
+    <div className="space-y-2">
+    {routine && steps.length > 0 && <RoutineStrip npc={npc} onAt={routine.onAt} />}
+    <ul ref={box} className={cn("m-0 p-0", grid ? "grid list-none grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-2" : "space-y-2")}>
       {items.map((x) => {
         const off = x.spell && x.a.type === "offensive";
         const short = x.spell && autoUseMP && (Number(x.a.mp) || 0) > mp;
@@ -91,11 +110,11 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
         const waiting = !!x.key && !!moves && !isFull(clock);
         const Icon = x.action ? Megaphone : x.spell ? (off ? Zap : Sparkles) : x.far ? Crosshair : Sword;
         return (
-          <li key={x.id} aria-current={picked === x.id || undefined} className={cn("rounded-xl border bg-background/60 p-3", picked === x.id && "border-primary ring-2 ring-primary/40")}>
+          <li key={x.id} aria-current={picked === x.id || undefined} className={cn("rounded-xl border bg-background/60 p-3", picked === x.id ? "border-primary ring-2 ring-primary/40" : nextId === x.id && "border-primary/60 bg-primary/5")}>
             <div className="flex items-start gap-2.5">
               <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", off ? "bg-rose-500/15 text-rose-700 dark:text-rose-400" : "bg-primary/15 text-primary")} title={x.action ? "Ação" : x.spell ? (off ? "Feitiço ofensivo" : "Feitiço") : x.far ? "À distância" : "Corpo a corpo"}><Icon className="size-4" /></span>
               <div className="min-w-0 flex-1">
-                <p className="m-0 break-words text-sm font-semibold">{x.name}</p>
+                <p className="m-0 break-words text-sm font-semibold">{x.name}{nextId === x.id && <span className="ml-1.5 rounded bg-primary px-1.5 py-px align-middle text-[0.625rem] font-bold text-primary-foreground">próxima</span>}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {x.action && <Chip>Ação</Chip>}
                   {!x.spell && !x.action && <Chip>【{attrShort(x.at[0])} + {attrShort(x.at[1])}】{plus(calcPrecision(x.a, npc))}</Chip>}
@@ -111,7 +130,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
                   )}
                 </div>
               </div>
-              <Button size="sm" disabled={short || waiting} title={waiting ? "O relógio ainda não encheu" : short ? "PM insuficientes" : undefined} aria-label={`${x.action ? "Usar" : x.spell ? "Lançar" : "Rolar"} ${x.name}`} onClick={() => (x.action ? (onUse(x.a), moves?.reset(x.key)) : !x.spell ? onAttack(x.a, x) : one && (autoOneTarget || !off) ? cast(x, 1) : setAsking(asking === x.id ? null : x.id))}>
+              <Button size="sm" disabled={short || waiting} title={waiting ? "O relógio ainda não encheu" : short ? "PM insuficientes" : undefined} aria-label={`${x.action ? "Usar" : x.spell ? "Lançar" : "Rolar"} ${x.name}`} onClick={() => (x.action ? (onUse(x.a), moves?.reset(x.key), step(x)) : !x.spell ? (onAttack(x.a, x), step(x)) : one && (autoOneTarget || !off) ? cast(x, 1) : setAsking(asking === x.id ? null : x.id))}>
                 {x.action ? <Megaphone /> : x.spell ? <Sparkles /> : <Dices />} {x.action ? "Usar" : x.spell ? "Lançar" : "Rolar"}
               </Button>
             </div>
@@ -122,5 +141,6 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
         );
       })}
     </ul>
+    </div>
   );
 }
