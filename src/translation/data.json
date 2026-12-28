@@ -13288,7 +13288,7 @@
     "pl": "Choose any number of creatures you can see: each of them suffers **(choose one: dazed, shaken, slow, weak)**.",
     "fr": "Choisissez autant de créatures que vous voulez parmi celles que vous voyez ; chacune subit l'état **(choisissez un état : étourdi, traumatisé, ralenti ou affaibli)**.",
     "es": "Choose any number of creatures you can see: each of them suffers **(choose one: dazed, shaken, slow, weak)**.",
-    "pt-BR": "Todos os inimigos que você possa ver sofrem **(escolha um: atordoado, abalado, lento, fraco)**."
+    "pt-BR": "Cada inimigo que você possa ver fica **(escolha um: atordoado, abalado, lento, fraco)**."
   },
   {
     "key": "Breath",

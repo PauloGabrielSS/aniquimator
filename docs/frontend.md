@@ -349,6 +349,8 @@ No combate, a fase fica em `combatStats.phase`. `phaseStats` dá PV e PM cheios,
 
 ## Compêndio
 
+No editor do NPC, "Do compêndio" abre [`EditCompendiumModal.jsx`](../src/components/npc/EditCompendiumModal.jsx): em Magias só feitiços (abas NPC, Elementalista, Entropista e Espiritualista), em Ataques só ataques. A lista vem de [`libs/npcSpellbook.js`](../src/libs/npcSpellbook.js), que junta `npcSpells` e `spellList`; o tipo de dano e a condição que o livro manda escolher são escritos no texto ao copiar.
+
 `/npc-compedium` ([`routes/npc-compedium/`](../src/routes/npc-compedium)) tem duas abas:
 
 - **Biblioteca** (`Library.jsx`): busca em classes, poderes, feitiços, itens raros, Arcanos, peculiaridades, condições e oportunidades. O índice é montado por [`libs/library.js`](../src/libs/library.js) a partir dos catálogos; um catálogo novo entra em `buildLibrary`. Filtros (`q`, `tipo`, `livro`) e a entrada aberta (`ver`) ficam no endereço.

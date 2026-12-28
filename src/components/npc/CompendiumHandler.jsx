@@ -2,8 +2,8 @@ import React from "react";
 import { toast } from "@/components/shell/toast";
 import EditCompendiumModal from "./EditCompendiumModal";
 
-/** Compêndio que copia a magia ou o ataque escolhido para o NPC. */
-export default function CompendiumHandler({ setNpc, typeName, open, onClose }) {
+/** Compêndio que copia o feitiço ou o ataque para o NPC. Continua aberto: dá para pôr vários. */
+export default function CompendiumHandler({ npc, setNpc, typeName, open, onClose }) {
   const save = (item) => {
     const key = item.itemType === "spell" ? "spells" : "attacks";
     const base = { itemType: item.itemType, name: item.name, attr1: item.attr1 || "dexterity", attr2: item.attr2 || "dexterity", special: [] };
@@ -13,7 +13,7 @@ export default function CompendiumHandler({ setNpc, typeName, open, onClose }) {
         : { ...base, type: item.type, range: item.range === "distance" ? "distance" : "melee", flathit: item.flathit, flatdmg: item.flatdmg };
     setNpc((p) => ({ ...p, [key]: [...(p[key] || []), copy] }));
     toast.success(`${item.name} entrou no NPC`);
-    onClose();
   };
-  return <EditCompendiumModal open={open} onClose={onClose} typeName={typeName} onSave={save} />;
+  const names = [...(typeName === "spell" ? npc.spells : npc.attacks) || []].map((x) => x.name);
+  return <EditCompendiumModal names={names} open={open} onClose={onClose} typeName={typeName} onSave={save} />;
 }

@@ -201,7 +201,7 @@ export default function NpcSpellsForm({ npc, setNpc }) {
       <div className="flex flex-wrap gap-2">
         <MakeButton icon={Wand2} title="Magia ofensiva" hint="Faz um teste e causa dano" onClick={() => make({ type: "offensive", damage: 15 })} />
         <MakeButton icon={HandHeart} title="Magia de apoio" hint="Cura, protege ou fortalece" onClick={() => make({ type: "" })} />
-        <MakeButton icon={BookOpen} title="Do compêndio" hint="Copiar uma magia pronta" onClick={() => setCompendium(true)} />
+        <MakeButton icon={BookOpen} title="Do compêndio" hint="Lista de NPC e feitiços de classe" onClick={() => setCompendium(true)} />
         <MakeButton icon={CopyPlus} title="De outro NPC" hint="Copiar de um dos seus" onClick={() => setCopying(true)} />
       </div>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="spell" open={compendium} onClose={() => setCompendium(false)} />

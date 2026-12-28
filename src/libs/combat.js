@@ -53,10 +53,11 @@ export function spellDamage(text, high) {
 
 /** Dano de uma magia do NPC com o maior dado `high`: { damage?, type }. O fixo do editor vale mais que o do texto. */
 export function npcSpellDamage(s, npc, high) {
-  const fixed = s.damage != null && s.damage !== "" && s.damagetype !== "nodmg";
+  if (s.damagetype === "nodmg") return { damage: undefined, type: null };
+  const fixed = s.damage != null && s.damage !== "";
   const found = fixed ? { damage: high + Number(s.damage), type: s.damagetype || "physical" } : spellDamage(s.effect, high);
   if (found.damage == null) return found;
-  return { damage: found.damage + spellBonus(s, npc), type: found.type || (s.damagetype !== "nodmg" ? s.damagetype : null) || null };
+  return { damage: found.damage + spellBonus(s, npc), type: found.type || s.damagetype || null };
 }
 
 /** Turnos por rodada conforme a patente. */
