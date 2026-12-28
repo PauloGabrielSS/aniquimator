@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 // Tipos de vilão (Pontos Ultima: 5, 10 e 15). Cada um com a sua cor; o escolhido brilha.
 const TIERS = [
   { id: "", label: "Nenhum", hint: "NPC comum", icon: UserRound, tone: "text-muted-foreground", ring: "border-foreground/25 bg-muted/40", glow: "rgb(127 127 127 / 0.25)" },
-  { id: "minor", label: "Menor", hint: "5 Pontos Ultima", icon: Crown, crowns: 1, tone: "text-amber-500", ring: "border-amber-500/70 bg-amber-500/10", glow: "rgb(245 158 11 / 0.45)" },
-  { id: "major", label: "Maior", hint: "10 Pontos Ultima", icon: Crown, crowns: 2, tone: "text-orange-500", ring: "border-orange-500/70 bg-orange-500/10", glow: "rgb(249 115 22 / 0.5)" },
-  { id: "supreme", label: "Supremo", hint: "15 Pontos Ultima", icon: Skull, crowns: 3, tone: "text-rose-500", ring: "border-rose-500/70 bg-rose-500/12", glow: "rgb(244 63 94 / 0.55)" },
+  { id: "minor", label: "Menor", hint: "5 Pontos Ultima", icon: Crown, crowns: 1, tone: "text-amber-700 dark:text-amber-400", ring: "border-amber-500/70 bg-amber-500/10", glow: "rgb(245 158 11 / 0.45)" },
+  { id: "major", label: "Maior", hint: "10 Pontos Ultima", icon: Crown, crowns: 2, tone: "text-orange-700 dark:text-orange-400", ring: "border-orange-500/70 bg-orange-500/10", glow: "rgb(249 115 22 / 0.5)" },
+  { id: "supreme", label: "Supremo", hint: "15 Pontos Ultima", icon: Skull, crowns: 3, tone: "text-rose-700 dark:text-rose-400", ring: "border-rose-500/70 bg-rose-500/12", glow: "rgb(244 63 94 / 0.55)" },
 ];
 export const villainTone = (v) => TIERS.find((x) => x.id === (v || ""));
 

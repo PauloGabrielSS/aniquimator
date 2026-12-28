@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, HeartHandshake, Minus, Plus, Shield, ShieldHalf, Truck, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { rankSummary } from "../../../libs/combat";
+import { RANK_OPTS, levelColor } from "../../../libs/npcLook";
 import { CUSTOM_ICONS, SPECIES_INFO, addCustomSpecies, removeCustomSpecies, speciesView, useCustomSpecies } from "../../../libs/npcSpecies";
 
 const tile = (on) =>
@@ -119,13 +120,6 @@ export function SpeciesPicker({ npc, t, onPick, onlyIds }) {
   );
 }
 
-const RANK_OPTS = [
-  { id: "soldier", label: "Soldado", hint: "Inimigo comum", icon: Shield, ring: "border-slate-400/70 bg-slate-400/10", tone: "text-slate-300", glow: "rgb(148 163 184 / 0.4)" },
-  { id: "elite", label: "Elite", hint: "Vale por dois", icon: ShieldHalf, ring: "border-sky-500/70 bg-sky-500/10", tone: "text-sky-400", glow: "rgb(14 165 233 / 0.45)" },
-  { id: "champion", label: "Campeão", hint: "Chefe", icon: Crown, ring: "border-amber-500/70 bg-amber-500/10", tone: "text-amber-400", glow: "rgb(245 158 11 / 0.5)" },
-  { id: "companion", label: "Companheiro", hint: "Do Andarilho", icon: HeartHandshake, ring: "border-emerald-500/70 bg-emerald-500/10", tone: "text-emerald-400", glow: "rgb(16 185 129 / 0.45)" },
-  { id: "groupvehicle", label: "Veículo", hint: "Do grupo", icon: Truck, ring: "border-violet-500/70 bg-violet-500/10", tone: "text-violet-400", glow: "rgb(139 92 246 / 0.45)" },
-];
 
 /** Patente em cartões coloridos. O Campeão tem ‹ › para mudar quantos jogadores ele enfrenta (1 a 6). Embaixo, o que a patente muda. */
 export function RankPicker({ value = "soldier", onChange }) {
@@ -199,15 +193,12 @@ export function RankPicker({ value = "soldier", onChange }) {
   );
 }
 
-// Cor do nível: esquenta conforme ele sobe.
-const LEVEL_TONES = [[10, "#10b981"], [20, "#14b8a6"], [30, "#0ea5e9"], [40, "#8b5cf6"], [50, "#f97316"], [60, "#f43f5e"]];
-const toneOf = (l) => (LEVEL_TONES.find(([max]) => l <= max) || LEVEL_TONES[5])[1];
 const stepBtn = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-30";
 
 /** Nível de 5 em 5 (até 60) numa linha só: menos, trilho para arrastar, número e mais. */
 export function LevelPicker({ value = 5, onChange }) {
   const v = Number(value) || 5;
-  const color = toneOf(v);
+  const color = levelColor(v);
   const pct = ((Math.max(5, Math.min(60, v)) - 5) / 55) * 100;
   return (
     <div className="flex h-10 items-center gap-1 rounded-md border bg-background px-1">

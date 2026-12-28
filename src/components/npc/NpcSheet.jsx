@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crown, Dices, Gem, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,8 @@ import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
 import { RANK_LABEL } from "./NpcCard";
 import useNpcTest from "./useNpcTest";
 import { speciesView } from "@/libs/npcSpecies";
+import { levelColor, rankLook } from "@/libs/npcLook";
+import { villainTone } from "./pickers/VillainPicker";
 
 const ATTRS = [
   ["dexterity", "DES"],
@@ -53,12 +55,6 @@ const safe = (fn) => {
   }
 };
 
-const DmgIcon = ({ type }) => (
-  <span className="inline-flex align-[-3px]">
-    <TypeIcon type={type} />
-  </span>
-);
-
 function Md({ children }) {
   if (!children) return null;
   return (
@@ -75,7 +71,7 @@ const AttrDie = ({ short, size, base, count, over = 0, onClick }) => (
   <button
     type="button"
     aria-pressed={count > 0}
-    aria-label={`${short} d${size}${over ? `, ${overText(over)} ${Math.abs(over) === 1 ? "passo" : "passos"} além do limite` : ""}${count ? ", no teste" : ""}`}
+    aria-label={`${short} d${size}${over ? `, ${overText(over)} ${Math.abs(over) === 1 ? "passo" : "passos"} além do limite` : ""}${size !== base ? `, normalmente d${base}` : ""}${count ? ", no teste" : ""}`}
     title={count ? "No teste. Toque de novo para mudar." : "Toque para montar um teste"}
     onClick={onClick}
     className={cn(
@@ -85,6 +81,7 @@ const AttrDie = ({ short, size, base, count, over = 0, onClick }) => (
   >
     <span className="block text-[0.5625rem] font-bold tracking-wider text-muted-foreground">{short}</span>
     <span className={cn("block text-sm font-bold tabular-nums", size > base && "text-emerald-700 dark:text-emerald-400", size < base && "text-rose-700 dark:text-rose-400")}>
+      {size !== base && <s aria-hidden="true" className="mr-1 text-[0.6875rem] font-semibold text-muted-foreground">d{base}</s>}
       d{size}
       {over !== 0 && <sup className={cn("ml-px text-[0.5625rem] font-bold", over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")} title={over > 0 ? "Passos acima do d12 (o dado não sobe mais)" : "Passos abaixo do d6 (o dado não desce mais)"}>{overText(over)}</sup>}
     </span>
@@ -121,6 +118,29 @@ function Gear({ kind, item }) {
   );
 }
 
+/** Um ataque ou uma magia: ícone, nome e teste, dano à direita e o botão de rolar. */
+function ActionLine({ icon, name, badge, line, damage, type, text, roll }) {
+  return (
+    <li className="list-none">
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">{icon}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="flex min-w-0 items-center gap-1.5"><b className="min-w-0 break-words text-sm font-semibold">{name}</b>{badge}</span>
+          <span className="text-xs tabular-nums text-muted-foreground">{line}</span>
+        </span>
+        {(damage || type) && (
+          <span className="flex shrink-0 flex-col items-end leading-tight">
+            {damage && <b className="whitespace-nowrap text-sm font-bold tabular-nums">{damage}</b>}
+            <span className="text-[0.6875rem] text-muted-foreground">{type}</span>
+          </span>
+        )}
+        {roll}
+      </div>
+      {text && <div className="mt-1 pl-[2.875rem] text-sm text-muted-foreground"><Md>{text}</Md></div>}
+    </li>
+  );
+}
+
 function Section({ icon: Icon, title, count, children }) {
   return (
     <section className="border-t px-4 py-3">
@@ -128,7 +148,7 @@ function Section({ icon: Icon, title, count, children }) {
         <Icon className="size-3.5" /> {title}
         {count > 1 && <span className="rounded bg-primary/10 px-1 tabular-nums">{count}</span>}
       </h4>
-      <ul className="space-y-2">{children}</ul>
+      <ul className="m-0 space-y-2.5 p-0">{children}</ul>
     </section>
   );
 }
@@ -250,11 +270,63 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         }}
         title={`Rolar ${label}`}
         aria-label={`Rolar ${label}`}
-        className="mr-1.5 inline-flex size-6 translate-y-[3px] items-center justify-center rounded-md border bg-background text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+        className="grid size-9 shrink-0 place-items-center rounded-lg border bg-background text-muted-foreground outline-none transition-[color,border-color,transform] duration-150 hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
       >
-        <Dices className="size-3.5" />
+        <Dices className="size-4" />
       </button>
     );
+  // "DES d10 + VIG d6 + 2", com os dados de agora.
+  const testText = (k1, k2, mod) => [k1, k2].map((k) => (SHORT[k] ? `${SHORT[k]} d${npcDie(n, k)}` : "?")).join(" + ") + (Number(mod) ? ` ${mod > 0 ? "+" : "−"} ${Math.abs(mod)}` : "");
+  // Um ataque (`w` = a arma, quando há).
+  const attackLine = (key, a, w) => {
+    const [a1, a2] = w ? [w.att1, w.att2] : [a.attr1, a.attr2];
+    const type = a.type || w?.type || "physical";
+    const mod = safe(() => calcPrecision(a, n)) || 0;
+    const damage = type === "nodmg" ? null : safe(() => calcDamage(a, n));
+    const name = a.name || w?.name || "Ataque";
+    const far = (w || a).range === "distance";
+    const Range = far ? Crosshair : Sword;
+    return (
+      <ActionLine
+        key={key}
+        icon={type === "nodmg" ? <Range className="size-4 text-muted-foreground" /> : <TypeIcon type={type} />}
+        name={name}
+        badge={<Range className="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label={far ? "À distância" : "Corpo a corpo"} />}
+        line={[testText(a1, a2, mod), w && [a.name && a.name !== w.name && w.name, hands(w), w.martial && "marcial"].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+        damage={damage == null ? null : `RA + ${damage}`}
+        type={damage == null ? "sem dano" : t(type)}
+        text={effectsOf(a).join(" ")}
+        roll={RollIt({ label: name, a1, a2, mod, vs: "DEF", damage: damage == null ? null : (ra) => ({ damage: ra + (Number(damage) || 0), type }) })}
+      />
+    );
+  };
+  const spellLine = (s, i) => {
+    const off = s.type === "offensive";
+    const type = s.damagetype || "physical";
+    const fixed = s.damage != null && s.damage !== "";
+    const many = Number(s.maxTargets) > 1 ? Number(s.maxTargets) : 0;
+    const mod = safe(() => calcMagic(n)) || 0;
+    // "Até três criaturas" já está dito no PM ("por alvo, até 3").
+    const target = many && /^até .+ criaturas$/i.test(s.target || "") ? "" : s.target;
+    const damage = type === "nodmg" ? null : (ra) => {
+      if (fixed) return { damage: ra + Number(s.damage), type };
+      const d = spellDamage(s.effect, ra);
+      return { ...d, type: d.type || (d.damage != null ? s.damagetype : null) };
+    };
+    return (
+      <ActionLine
+        key={i}
+        icon={!off ? <HandHeart className="size-4 text-emerald-600 dark:text-emerald-400" /> : type === "nodmg" ? <Zap className="size-4 text-rose-600 dark:text-rose-400" /> : <TypeIcon type={type} />}
+        name={s.name || "Magia"}
+        badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", off ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{off ? "ofensiva" : "apoio"}</span>}
+        line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration].filter(Boolean).join(" · ")}
+        damage={off && fixed && type !== "nodmg" ? `RA + ${s.damage}` : null}
+        type={off && fixed && type !== "nodmg" ? t(type) : null}
+        text={s.effect}
+        roll={off ? RollIt({ label: s.name || "Magia", a1: s.attr1, a2: s.attr2, mod, vs: "DEF M", damage }) : null}
+      />
+    );
+  };
   if (!onPick && Object.keys(test.dice).length) n.combatStats = { ...n.combatStats, dice: test.dice };
   const hp = maxHp ?? safe(() => calcHP(n));
   const mp = safe(() => calcMP(n));
@@ -267,6 +339,9 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
   // No combate (e no companheiro): as condições que ele está sofrendo agora.
   const suffering = CONDITIONS.filter((c) => (n.combatStats?.statusEffects || []).some((s) => String(s).toLowerCase() === c.key));
   const species = SPECIES_RULE[n.species];
+  const look = speciesView(n, t);
+  const rank = rankLook(n.rank);
+  const villain = villainTone(n.villain) || villainTone("minor");
   const counts = [
     [n.attacks?.length + (n.weaponattacks?.length || 0), "ataque", "ataques"],
     [n.spells?.length, "magia", "magias"],
@@ -294,18 +369,21 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
             <h3 className="min-w-0 flex-1 text-lg font-bold leading-tight">{n.name || "Sem nome"}</h3>
-            <span className="shrink-0 rounded-lg bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground tabular-nums">Nv {n.lvl ?? 5}</span>
+            <span className="shrink-0 rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums" style={{ borderColor: levelColor(n.lvl ?? 5), backgroundColor: `color-mix(in srgb, ${levelColor(n.lvl ?? 5)} 22%, transparent)` }}>Nv {n.lvl ?? 5}</span>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {speciesView(n, t).name} · {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
-            {n.rank === "groupvehicle" && SIZE[n.sizes] ? ` ${SIZE[n.sizes]}` : ""}
-            {n.traits && sees(2) ? ` · ${n.traits}` : ""}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><look.icon className="size-3.5 text-primary" /> {look.name}</span>
+            <span className="inline-flex items-center gap-1">
+              <rank.icon className={cn("size-3.5", rank.tone)} /> {t(RANK_LABEL[n.rank || "soldier"] || "Soldier")}
+              {n.rank === "groupvehicle" && SIZE[n.sizes] ? ` ${SIZE[n.sizes]}` : ""}
+            </span>
+            {n.traits && sees(2) ? <span className="min-w-0">{n.traits}</span> : null}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[0.625rem]" />}
             {n.villain && (
-              <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-bold text-amber-800 dark:text-amber-300">
-                <Crown className="size-3" /> {t(`${n.villain}_villain`)}
+              <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[0.625rem] font-bold", villain.ring, villain.tone)}>
+                <villain.icon className="size-3" /> {t(`${n.villain}_villain`)}
                 {villainUltima(n.villain) != null && <span className="ml-1 font-semibold" title="Pontos de Ultima">· {villainUltima(n.villain)} PU</span>}
               </span>
             )}
@@ -353,7 +431,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             <div className="flex items-center justify-center gap-0.5 whitespace-nowrap text-[0.5625rem] font-bold tracking-wide text-muted-foreground">
               {typeof Icon === "string" ? <VitalIcon kind={Icon} value={1} max={1} color={Icon === "hp" ? "var(--aq-hp, #e11d48)" : "var(--aq-mp, #0284c7)"} className="size-2.5" /> : <Icon className="size-2.5" />} {k}
             </div>
-            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}{sub != null && <span className="text-[0.625rem] font-semibold text-muted-foreground"> · {sub}</span>}</div>
+            <div className={cn("text-sm font-bold tabular-nums", c)}>{v}</div>
+            {sub != null && <div className="text-[0.625rem] font-medium leading-tight tabular-nums text-muted-foreground">crise {sub}</div>}
           </button>
         ))}
       </div>
@@ -371,7 +450,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
 
       {/* Afinidades e imunidades */}
       {sees(2) && <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
-        {DAMAGE.map((d) => {
+        {(onAffinity ? DAMAGE : affs).map((d) => {
           const a = AFF[n.affinities?.[d]];
           const chipCls = cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[0.625rem] font-bold", !a && "opacity-35");
           const inner = (
@@ -394,7 +473,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             <ShieldCheck className="size-3.5" /> Imune a {immune.map(([, l]) => l.toLowerCase()).join(", ")}
           </span>
         )}
-        {!affs.length && !immune.length && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
+        {!affs.length && !immune.length && <span className="text-[0.6875rem] text-muted-foreground">{onAffinity ? "Toque num ícone para definir." : "Sem afinidades."}</span>}
       </div>}
 
       {compact ? (
@@ -413,91 +492,13 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {sees(3) && (n.attacks?.length > 0 || n.weaponattacks?.length > 0) && (
               <Section icon={Sword} title="Ataques" count={(n.attacks?.length || 0) + (n.weaponattacks?.length || 0)}>
-                {(n.attacks || []).map((a, i) => (
-                  <li key={`a${i}`} className="text-sm">
-                    <RollIt label={a.name || "Ataque"} a1={a.attr1} a2={a.attr2} mod={safe(() => calcPrecision(a, n)) || 0} vs="DEF" damage={a.type === "nodmg" ? null : (ra) => ({ damage: ra + (safe(() => calcDamage(a, n)) || 0), type: a.type })} />
-                    <span className="mr-1">{a.range === "distance" ? "🏹" : "⚔️"}</span>
-                    <b>{a.name || "Ataque"}</b>{" "}
-                    <span className="text-muted-foreground">
-                      ◆ 【{SHORT[a.attr1]} + {SHORT[a.attr2]}】{safe(() => calcPrecision(a, n)) > 0 ? ` +${safe(() => calcPrecision(a, n))}` : ""}
-                      {a.type !== "nodmg" && (
-                        <>
-                          {" "}
-                          ◆ <b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type} /> {t(a.type)}
-                        </>
-                      )}
-                    </span>
-                    {effectsOf(a).length > 0 && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        ◆ <Md>{effectsOf(a).join(" ")}</Md>
-                      </span>
-                    )}
-                  </li>
-                ))}
-                {(n.weaponattacks || []).map((a, i) => (
-                  <li key={`w${i}`} className="text-sm">
-                    <RollIt label={a.name || a.weapon?.name || "Ataque"} a1={a.weapon?.att1} a2={a.weapon?.att2} mod={safe(() => calcPrecision(a, n)) || 0} vs="DEF" damage={(a.type || a.weapon?.type) === "nodmg" ? null : (ra) => ({ damage: ra + (safe(() => calcDamage(a, n)) || 0), type: a.type || a.weapon?.type })} />
-                    <span className="mr-1">{a.weapon?.range === "distance" ? "🏹" : "🗡️"}</span>
-                    <b>{a.name || a.weapon?.name}</b>
-                    {a.weapon?.name && <span className="text-muted-foreground"> ({[a.weapon.name, hands(a.weapon), a.weapon.martial && "marcial"].filter(Boolean).join(", ")})</span>}{" "}
-                    <span className="text-muted-foreground">
-                      ◆ 【{SHORT[a.weapon?.att1]} + {SHORT[a.weapon?.att2]}】{safe(() => calcPrecision(a, n)) > 0 ? ` +${safe(() => calcPrecision(a, n))}` : ""} ◆{" "}
-                      {(a.type || a.weapon?.type) === "nodmg" ? "sem dano" : <><b className="text-foreground">RA + {safe(() => calcDamage(a, n))}</b> <DmgIcon type={a.type || a.weapon?.type} /> {t(a.type || a.weapon?.type)}</>}
-                    </span>
-                    {effectsOf(a).length > 0 && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        ◆ <Md>{effectsOf(a).join(" ")}</Md>
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {(n.attacks || []).map((a, i) => attackLine(`a${i}`, a))}
+                {(n.weaponattacks || []).map((a, i) => attackLine(`w${i}`, a, a.weapon || {}))}
               </Section>
             )}
             {sees(3) && n.spells?.length > 0 && (
               <Section icon={Wand2} title="Magias" count={n.spells.length}>
-                {n.spells.map((s, i) => (
-                  <li key={i} className="text-sm">
-                    {s.type === "offensive" && (
-                      <RollIt
-                        label={s.name || "Magia"}
-                        a1={s.attr1}
-                        a2={s.attr2}
-                        mod={safe(() => calcMagic(n)) || 0}
-                        vs="DEF M"
-                        damage={
-                          s.damagetype === "nodmg"
-                            ? null
-                            : (ra) => {
-                                if (s.damage != null && s.damage !== "") return { damage: ra + Number(s.damage), type: s.damagetype || "physical" };
-                                const d = spellDamage(s.effect, ra);
-                                return { ...d, type: d.type || (d.damage != null ? s.damagetype : null) };
-                              }
-                        }
-                      />
-                    )}
-                    <b>{s.name || "Magia"}</b> {s.type === "offensive" && <span title="Ofensiva">⚡</span>}{" "}
-                    <span className="text-muted-foreground">
-                      {s.type === "offensive" && (
-                        <>
-                          ◆ 【{SHORT[s.attr1]} + {SHORT[s.attr2]}】{safe(() => calcMagic(n)) > 0 ? ` +${safe(() => calcMagic(n))}` : ""}{" "}
-                        </>
-                      )}
-                      {s.type === "offensive" && s.damage != null && s.damage !== "" && s.damagetype !== "nodmg" && (
-                        <>
-                          ◆ <b className="text-foreground">RA + {s.damage}</b> <DmgIcon type={s.damagetype || "physical"} /> {t(s.damagetype || "physical")}{" "}
-                        </>
-                      )}
-                      ◆ {s.mp || 0} PM{s.maxTargets ? ` × até ${s.maxTargets}` : ""} ◆ {s.target || "—"} ◆ {s.duration || "—"}
-                    </span>
-                    {s.effect && (
-                      <p className="mt-0.5 text-muted-foreground">
-                        <Md>{s.effect}</Md>
-                      </p>
-                    )}
-                  </li>
-                ))}
+                {n.spells.map(spellLine)}
               </Section>
             )}
             {!study && worn.length > 0 && <Section icon={Shield} title="Equipamento" count={worn.length}>{worn.map(([kind, item]) => <Gear key={kind} kind={kind} item={item} />)}</Section>}
@@ -511,13 +512,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                 <Section key={key} icon={Icon} title={title} count={(n[key]?.length || 0) + (key === "special" && species ? 1 : 0)}>
                   {[...(n[key] || []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
                     <li key={i} className="text-sm">
-                      <b>{it.name}</b>
-                      {it.effect && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          ◆ <Md>{it.effect}</Md>
-                        </span>
-                      )}
+                      <b className="block font-semibold">{it.name || "Sem nome"}</b>
+                      {it.effect && <span className="block text-muted-foreground"><Md>{it.effect}</Md></span>}
                     </li>
                   ))}
                 </Section>
