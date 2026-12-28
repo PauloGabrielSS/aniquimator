@@ -41,6 +41,7 @@ export default function ImagePicker({ value, onChange, preset = "portrait", clas
 
   const fromLink = async (e) => {
     e?.preventDefault();
+    e?.stopPropagation(); // dentro de outro formulário (o da pasta), usar o link não pode enviá-lo
     const url = link.trim();
     if (!url) return;
     setBusy(true);

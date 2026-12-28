@@ -75,7 +75,7 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Barra de nível** ([`LevelPicker.jsx`](../src/components/npc/pickers/LevelPicker.jsx)): `magnet` prende o botão perto de cada nível e uma mola curta suaviza; `onChange` só ao soltar.
 
-**Rotina fixa** ([`npcRoutine.js`](../src/libs/npcRoutine.js), `RoutineEditor.jsx`, `RoutineStrip.jsx`): `routine` no NPC é a lista de passos `lista|nome`. No combate, `combatStats.steps` troca a sequência só ali e `combatStats.stepAt` é o próximo passo; usar a ação da vez faz andar.
+**Rotina fixa** ([`npcRoutine.js`](../src/libs/npcRoutine.js), `RoutineEditor.jsx`, `RoutineStrip.jsx`): `routine` no NPC é a lista de passos `lista|nome`. No combate, `combatStats.steps` troca a sequência só ali e `combatStats.stepAt` é o próximo passo; usar a ação da vez faz andar. Renomear um ataque, feitiço ou ação leva os passos junto (`followRename`).
 
 **Lista de NPCs:** o olho do cartão abre a ficha sem sair da lista; "Levar para o combate" ([`SendToCombat.jsx`](../src/components/npc/SendToCombat.jsx), `libs/encounters.js`) põe cópias num encontro ou cria um.
 
@@ -330,7 +330,7 @@ Em qualquer visual, clicar numa classe abre [`ClassDetailDialog`](../src/compone
 
 ## NPCs
 
-- O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
+- O editor ([`npc-edit.jsx`](../src/routes/npc-edit/npc-edit.jsx)) usa `useAutoSave` e atalhos para cada seção. O NPC lido passa por `fixNpc` ([`npcShape.js`](../src/libs/npcShape.js)), que completa fichas antigas ou feitas à mão (sem atributos, números em texto, listas nulas) sem gravar nada até a pessoa editar; a lista, os publicados e a importação usam o mesmo. NPC excluído ou sem acesso mostra "NPC não encontrado". A barra do topo mostra o contador de pontos de habilidade ([`NpcBarExtras.jsx`](../src/components/shell/NpcBarExtras.jsx)).
 - [`components/npc/`](../src/components/npc) tem os formulários (básico, afinidades, ataques, feitiços, extras), as visualizações (`Pretty`, `Ugly`, `NpcCard`), o estudo do NPC e a publicação no compêndio ([`EditPublish.jsx`](../src/components/npc/EditPublish.jsx)).
 - Contas de PV, PM, Defesa e precisão estão em [`libs/npcs.js`](../src/libs/npcs.js).
 
