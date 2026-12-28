@@ -27,7 +27,6 @@ import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
 import { attributeBalance } from "../../libs/npcLevel";
 import NpcMenu from "../../components/npc/NpcMenu";
 import NpcSectionNav from "../../components/npc/NpcSectionNav";
-import { ThemeButton } from "../../components/npc/NpcTheme";
 import { speciesView } from "../../libs/npcSpecies";
 import NpcMiniStatus from "../../components/npc/NpcMiniStatus";
 import { AnimatePresence, motion } from "motion/react";
@@ -276,7 +275,6 @@ export default function NpcEdit() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <ThemeButton npc={shown} />
               {user && user.uid !== npc.uid && (
                 <Button size="sm" onClick={() => copyNpc(npcTemp)}>
                   <CopyIcon /> Copiar e editar

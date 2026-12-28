@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { SpotifyIcon, YoutubeIcon, isYoutube, openSpotify, spotifyLink, useSpotify, youtubeLink } from "@/components/shell/SpotifyPlayer";
 import { useMusicPreview } from "@local-db/musicPreview";
 import { npcTheme, withTheme } from "../../libs/npcTheme";
@@ -19,6 +20,23 @@ export function ThemeButton({ npc, compact = false }) {
     <Button type="button" size="sm" variant={on ? "secondary" : "outline"} aria-pressed={on} aria-label={label} title={label} onClick={() => openSpotify(on ? null : item)}>
       <Brand item={item} /> {!compact && (on ? "Fechar" : "Tema")} {compact && (on ? <Pause /> : <Play />)}
     </Button>
+  );
+}
+
+/** O tema na linha de etiquetas do card: serviço, título e tocar. Sem capa, que só carrega no editor. */
+export function ThemeChip({ npc }) {
+  const item = npcTheme(npc);
+  const { title } = useMusicPreview(item);
+  const playing = useSpotify();
+  if (!item) return null;
+  const on = playing?.id === item.id;
+  const name = title || "Música tema";
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${on ? "Fechar" : "Tocar"} o tema: ${name}`} title={`${on ? "Fechar" : "Tocar"}: ${name}`} onClick={() => openSpotify(on ? null : item)} className={cn("inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-lg border px-1.5 text-xs font-medium outline-none transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/15" : "bg-background/70 hover:bg-accent")}>
+      <Brand item={item} />
+      <span className="max-w-56 truncate">{name}</span>
+      {on ? <Pause className="size-3.5 shrink-0" /> : <Play className="size-3.5 shrink-0" />}
+    </button>
   );
 }
 

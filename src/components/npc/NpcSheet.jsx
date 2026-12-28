@@ -21,6 +21,7 @@ import { RANK_LABEL } from "./NpcCard";
 import useNpcTest from "./useNpcTest";
 import { speciesView } from "@/libs/npcSpecies";
 import { levelColor, rankLook } from "@/libs/npcLook";
+import { ThemeChip } from "./NpcTheme";
 import { villainTone } from "./pickers/VillainPicker";
 
 const ATTRS = [
@@ -251,7 +252,7 @@ function statBreakdown(n, key, value) {
 
 const STAT_TITLE = { PV: "Pontos de Vida", PM: "Pontos de Mente", INIC: "Iniciativa", DEF: "Defesa", "DEF M": "Defesa Mágica" };
 
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity, onMood }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity, onMood, theme = true }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -379,8 +380,9 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
             </span>
             {n.traits && sees(2) ? <span className="min-w-0">{n.traits}</span> : null}
           </p>
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {onMood && <MoodPicker mood={n.mood} onChange={onMood} className="py-px text-[0.625rem]" />}
+            {theme && !study && <ThemeChip npc={n} />}
             {n.villain && (
               <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[0.625rem] font-bold", villain.ring, villain.tone)}>
                 <villain.icon className="size-3" /> {t(`${n.villain}_villain`)}
