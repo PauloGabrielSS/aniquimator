@@ -94,6 +94,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
               npc={npc}
               ref={sheetRef}
               study={study}
+              moves={moves}
               theme={false} // o botão já está no alto do painel, em todas as abas
               pick={pick}
               onPick={tapAttr}

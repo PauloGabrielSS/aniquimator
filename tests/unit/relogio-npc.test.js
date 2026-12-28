@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { clockText, findMoveClock, isFull, moveClock, moveKey, newMoveClock, ownedBy } from "../../src/libs/npcClocks";
+import { clockText, findMoveClock, isFull, moveClock, moveKey, newMoveClock, ownedBy, roundClocks } from "../../src/libs/npcClocks";
 import { npcOptions } from "../../src/libs/enemyTurn";
 
 it("relógio de feitiços e ações do NPC", () => {
@@ -19,4 +19,8 @@ it("relógio de feitiços e ações do NPC", () => {
   const full = { ...c, state: Array(4).fill(true) };
   expect(isFull(findMoveClock([full], key))).toBe(true);
   expect(short([full])).toEqual([["Sopro", true], ["Rugido", false]]);
+  // Só o que enche por rodada nasce sozinho, uma vez, e não o de quem está escondido.
+  expect(roundClocks([npc], [], 9, () => "y").map((x) => x.name)).toEqual(["Rugido (Dragão)"]);
+  expect(roundClocks([npc], [c], 9, () => "y")).toEqual([]);
+  expect(roundClocks([{ ...npc, combatStats: { hidden: true } }], [], 9, () => "y")).toEqual([]);
 });

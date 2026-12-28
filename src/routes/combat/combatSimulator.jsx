@@ -58,7 +58,7 @@ import { SKIP_TITLE, battleSnapshot, fieldMode, healthOf } from "../../libs/live
 import { ZonesView } from "../../components/combatSim/ZoneMap";
 import BoardPanel from "../../components/combatSim/BoardPanel";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
-import { findMoveClock, newMoveClock, ownedBy } from "../../libs/npcClocks";
+import { newMoveClock, ownedBy, roundClocks } from "../../libs/npcClocks";
 import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
 import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
@@ -348,8 +348,9 @@ function CombatSim({ id, user, onDirty }) {
     // O relógio de um feitiço ou ação para quando o NPC dele cai.
     const down = npcs.filter((n) => (n.combatStats?.currentHp ?? 1) <= 0);
     const perRound = (c) => (down.some((n) => ownedBy(c, n.combatId)) ? 0 : clockAuto(c).round);
+    const born = by === 1 ? roundClocks(npcs, latest.current?.clocks || [], MAX_CLOCKS, newClockId) : [];
     if (by === 1)
-      (latest.current?.clocks || []).forEach((c) => {
+      [...(latest.current?.clocks || []), ...born].forEach((c) => {
         const n = perRound(c);
         const now = (c.state || []).filter(Boolean).length;
         if (n && now < c.sections) addLog(`Relógio ${c.name}: +${Math.min(n, c.sections - now)} pela nova rodada (${Math.min(c.sections, now + n)}/${c.sections})`);
@@ -363,7 +364,7 @@ function CombatSim({ id, user, onDirty }) {
       ...(by === 1 && { lastRound: roundMemory(e) }),
       ...(by === 1 && e.surprise && { surprise: null, first: null }),
       // Relógios com avanço automático por rodada enchem ao virar a rodada.
-      ...(by === 1 && (e.clocks || []).some(perRound) && { clocks: e.clocks.map((c) => (perRound(c) ? { ...c, state: fillClockBy(c, perRound(c)) } : c)) }),
+      ...(by === 1 && (born.length > 0 || (e.clocks || []).some(perRound)) && { clocks: [...(e.clocks || []), ...born].map((c) => (perRound(c) ? { ...c, state: fillClockBy(c, perRound(c)) } : c)) }),
       ...(freshTurns && { turnLog: [], selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })) }),
     }));
     if (log) addLog(log, round);
@@ -531,17 +532,18 @@ function CombatSim({ id, user, onDirty }) {
         return patch.sections ? { ...next, state: fillClockBy({ ...next, state: [] }, Math.min(patch.sections, (c.state || []).filter(Boolean).length)) } : next;
       }),
     }));
-  // Relógios dos feitiços e ações dos NPCs (`npcMove`): começar, encher e esvaziar ao usar.
+  // Relógios dos feitiços e ações dos NPCs (`npcMove`): avançar, voltar e esvaziar ao usar.
   const moveClocks = {
     clocks,
-    start: (npc, key, it) => {
-      if (findMoveClock(latest.current?.clocks, key)) return;
-      if (clocks.length >= MAX_CLOCKS) return toast(`O combate já tem ${MAX_CLOCKS} relógios. Exclua um para começar este.`, "info", 6000);
-      addClock(newMoveClock(npc, key, it, newClockId()));
-    },
-    fill: (key, n) => {
-      const i = (latest.current?.clocks || []).findIndex((c) => c.npcMove === key);
-      if (i >= 0) fillClock(i, fillClockBy(latest.current.clocks[i], n));
+    // O relógio só entra no combate na primeira seção.
+    fill: (npc, key, it, n) => {
+      const list = latest.current?.clocks || [];
+      const i = list.findIndex((c) => c.npcMove === key);
+      if (i >= 0) return fillClock(i, fillClockBy(list[i], n));
+      if (n <= 0) return undefined;
+      if (list.length >= MAX_CLOCKS) return toast(`O combate já tem ${MAX_CLOCKS} relógios. Exclua um para usar este.`, "info", 6000);
+      const fresh = newMoveClock(npc, key, it, newClockId());
+      return addClock({ ...fresh, state: fillClockBy(fresh, n) });
     },
     reset: (key) => {
       const i = (latest.current?.clocks || []).findIndex((c) => c.npcMove === key);
@@ -1344,7 +1346,7 @@ function CombatSim({ id, user, onDirty }) {
                   <PcDetail id={pcView} isMobile={isMobile} width={isMobile ? `${width}%` : "100%"} onClose={() => setPcView(null)} onOpenFull={() => navigate(`/pc-gallery/${pcView}`, { state: { from: `/combat-sim/${id}` } })} />
                 ) : (
                 <NPCDetail
-                  moves={moveClocks}
+                  moves={readOnly ? { clocks } : moveClocks}
                   onShowRoll={live?.groupId ? (r) => showToTable(live.groupId, rollCard(r, selected?.combatStats?.hidden ? "O mestre" : tableName(selected))).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message)) : null}
                   openTab={npcTab}
                   npc={selected}

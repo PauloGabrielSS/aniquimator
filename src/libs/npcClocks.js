@@ -22,6 +22,22 @@ export const ownedBy = (clock, combatId) => !!clock.npcMove?.startsWith(`${comba
 export const filledOf = (c) => (c?.state || []).filter(Boolean).length;
 export const isFull = (c) => !!c && filledOf(c) >= c.sections;
 
+/** Os que enchem por rodada e ainda não têm relógio no combate: nascem na primeira virada. */
+export function roundClocks(npcs, clocks, max, newId) {
+  const out = [];
+  npcs.forEach((n) => {
+    if (n.combatStats?.hidden || (n.combatStats?.currentHp ?? 1) <= 0) return;
+    ["spells", "actions"].forEach((list) =>
+      (n[list] || []).forEach((it, i) => {
+        const key = moveKey(n, list, it, i);
+        if (!moveClock(it)?.round || findMoveClock([...clocks, ...out], key) || clocks.length + out.length >= max) return;
+        out.push(newMoveClock(n, key, it, newId()));
+      })
+    );
+  });
+  return out;
+}
+
 /** Relógio novo, vazio e escondido da mesa. Sem o nome verdadeiro de quem está anônimo. */
 export function newMoveClock(npc, key, it, id) {
   const { sections, round } = moveClock(it);

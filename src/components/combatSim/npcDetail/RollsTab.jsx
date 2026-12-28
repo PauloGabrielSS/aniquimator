@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Clock, Crosshair, Dices, Megaphone, Minus, Plus, Sparkles, Sword, Swords, X, Zap } from "lucide-react";
+import { Crosshair, Dices, Megaphone, Sparkles, Sword, Swords, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { attrShort } from "../../../libs/combat";
 import { damageType } from "../../../libs/damageTypes";
 import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
-import { filledOf, findMoveClock, isFull, moveClock, moveKey } from "../../../libs/npcClocks";
+import { findMoveClock, isFull, moveClock, moveKey } from "../../../libs/npcClocks";
 import { TypeIcon } from "../../player/stats/types";
-import { ClockPie } from "../CombatSimClocks";
+import MoveClock from "../MoveClock";
 
 const plus = (n) => (n ? ` ${n > 0 ? "+" : "−"} ${Math.abs(n)}` : "");
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-xs">{children}</span>;
@@ -57,32 +57,6 @@ function SpellTargets({ spell, mp, free, onCast, onCancel }) {
         })}
         <Button size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>
       </div>
-    </div>
-  );
-}
-
-/** O relógio que libera um feitiço ou uma ação: começar, encher e ver quanto falta. */
-function MoveClock({ it, name, clock, onStart, onFill }) {
-  const { sections, round } = moveClock(it);
-  if (!clock)
-    return (
-      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-2.5 py-1.5 text-xs text-muted-foreground">
-        <Clock className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1">Precisa de um relógio de {sections} cheio{round ? ` (+${round} por rodada)` : ""}.</span>
-        <Button size="sm" variant="outline" aria-label={`Começar o relógio de ${name}`} onClick={onStart}><Clock /> Começar</Button>
-      </div>
-    );
-  const n = filledOf(clock);
-  const full = isFull(clock);
-  return (
-    <div className={cn("mt-2 flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs", full ? "border-emerald-500/50 bg-emerald-500/10" : "bg-muted/40")}>
-      <ClockPie sections={clock.sections} filled={n} className="size-8" label="" />
-      <span role="status" className="min-w-0 flex-1 tabular-nums">
-        <b className="block text-sm">{n} de {clock.sections}</b>
-        <span className="text-muted-foreground">{full ? "Pronto para usar" : clock.auto?.round ? `+${clock.auto.round} por rodada` : "Enche à mão"}</span>
-      </span>
-      <Button size="icon-sm" variant="ghost" disabled={!n} aria-label={`Apagar uma seção do relógio de ${name}`} onClick={() => onFill(-1)}><Minus /></Button>
-      <Button size="icon-sm" variant="outline" disabled={full} aria-label={`Encher uma seção do relógio de ${name}`} onClick={() => onFill(1)}><Plus /></Button>
     </div>
   );
 }
@@ -142,7 +116,7 @@ export default function RollsTab({ npc, autoUseMP, autoOneTarget, onAttack, onSp
               </Button>
             </div>
             {x.text?.trim() && <div className={cn("mt-2 text-sm text-muted-foreground [&_p]:m-0 [&_strong]:text-foreground", grid && "line-clamp-3")} title={grid ? x.text : undefined}><ReactMarkdown>{x.text}</ReactMarkdown></div>}
-            {x.key && moves && <MoveClock it={x.a} name={x.name} clock={clock} onStart={() => moves.start(npc, x.key, x.a)} onFill={(n) => moves.fill(x.key, n)} />}
+            {x.key && moves && <div className="mt-2"><MoveClock npc={npc} it={x.a} id={x.key} moves={moves} /></div>}
             {asking === x.id && <SpellTargets spell={x.a} mp={mp} free={!autoUseMP} onCast={(n) => cast(x, n)} onCancel={() => setAsking(null)} />}
           </li>
         );

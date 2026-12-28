@@ -1,12 +1,13 @@
 import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
-import { clockText } from "../../libs/npcClocks";
+import { moveClock, moveKey } from "../../libs/npcClocks";
+import MoveClock from "../combatSim/MoveClock";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
-import { Clock, ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -123,7 +124,7 @@ function Gear({ kind, item }) {
 
 /** Um ataque ou uma magia: ícone, nome e teste, dano à direita e o botão de rolar. */
 /** Uma linha de ataque ou magia. Também na ficha do jogador vista no combate. */
-export function ActionLine({ icon, name, badge, line, damage, type, text, roll }) {
+export function ActionLine({ icon, name, badge, line, damage, type, text, roll, extra }) {
   return (
     <li className="list-none">
       <div className="flex items-center gap-2.5">
@@ -140,6 +141,7 @@ export function ActionLine({ icon, name, badge, line, damage, type, text, roll }
         )}
         {roll}
       </div>
+      {extra && <div className="mt-1 pl-[2.875rem]">{extra}</div>}
       {text && <div className="mt-1 pl-[2.875rem] text-sm text-muted-foreground"><Md>{text}</Md></div>}
     </li>
   );
@@ -255,7 +257,7 @@ function statBreakdown(n, key, value) {
 
 const STAT_TITLE = { PV: "Pontos de Vida", PM: "Pontos de Mente", INIC: "Iniciativa", DEF: "Defesa", "DEF M": "Defesa Mágica" };
 
-export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity, onMood, theme = true }) {
+export default function NpcSheet({ npc, compact = false, onToggle, ref, className, study = 0, pick, onPick, maxHp, onAffinity, onMood, theme = true, moves }) {
   const { t } = useTranslate();
   const [descOpen, setDescOpen] = useState(false);
   const [zoom, setZoom] = useState(false);
@@ -304,6 +306,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
       />
     );
   };
+  // Feitiço ou ação que espera um relógio: no combate (`moves`), dá para avançar e voltar.
+  const clockFor = (list, it, i) => moveClock(it) && <MoveClock npc={n} it={it} id={moveKey(n, list, it, i)} moves={study ? undefined : moves} />;
   const spellLine = (s, i) => {
     const off = s.type === "offensive";
     const type = s.damagetype || "physical";
@@ -323,10 +327,11 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         icon={!off ? <HandHeart className="size-4 text-emerald-600 dark:text-emerald-400" /> : type === "nodmg" ? <Zap className="size-4 text-rose-600 dark:text-rose-400" /> : <TypeIcon type={type} />}
         name={s.name || "Magia"}
         badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", off ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{off ? "ofensiva" : "apoio"}</span>}
-        line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration, clockText(s)].filter(Boolean).join(" · ")}
+        line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration].filter(Boolean).join(" · ")}
         damage={off && fixed && type !== "nodmg" ? `RA + ${s.damage}` : null}
         type={off && fixed && type !== "nodmg" ? typeLabel(t, type) : null}
         text={s.effect}
+        extra={clockFor("spells", s, i)}
         roll={off ? RollIt({ label: s.name || "Magia", a1: s.attr1, a2: s.attr2, mod, vs: "DEF M", damage }) : null}
       />
     );
@@ -518,7 +523,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                   {[...(n[key] || []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
                     <li key={i} className="text-sm">
                       <b className="block font-semibold">{it.name || "Sem nome"}</b>
-                      {key === "actions" && clockText(it) && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="size-3" /> {clockText(it)}</span>}
+                      {key === "actions" && moveClock(it) && <span className="my-1 block">{clockFor("actions", it, i)}</span>}
                       {it.effect && <span className="block text-muted-foreground"><Md>{it.effect}</Md></span>}
                     </li>
                   ))}
