@@ -8,21 +8,20 @@ import GearPicker from "../pickers/GearPicker";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
-import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip } from "../../../libs/npcs";
+import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip, FREE_STATUS, paidStatusImmunities } from "../../../libs/npcs";
 
 const COND_ATTRS = { slow: "DES", dazed: "AST", weak: "VIG", shaken: "VON", enraged: "DES · AST", poisoned: "VIG · VON" };
 
 const DEFENSES = [[0, 0], [1, 2], [2, 1], [3, 3], [2, 4], [4, 2]];
-const FREE = { Construct: ["poisoned"], Elemental: ["poisoned"], Undead: ["poisoned"], Plant: ["dazed", "shaken", "enraged"] };
 
 /** Defesas, equipamento, bônus e imunidades a condições do NPC. */
 export default function NpcExtraForm({ npc, setNpc }) {
   const extra = npc.extra || {};
   const setExtra = (patch) => setNpc((p) => ({ ...p, extra: { ...p.extra, ...patch } }));
   const fixed = !!(extra.defOverride || extra.mDefOverride);
-  const free = FREE[npc.species] || [];
-  const picked = NPC_STATUS.filter(([k]) => npc.immunities?.[k.toLowerCase()]).length;
-  const allowed = (Number(extra.statusImmunity) || 0) * 2 + free.length;
+  const free = FREE_STATUS[npc.species] || [];
+  const paid = paidStatusImmunities(npc).length;
+  const immCost = Math.ceil(paid / 2);
   const gear = (key, label, list) => (
     <Field label={label}>
       <GearPicker kind={key} list={list} value={npc[key]} disabled={fixed} onChange={(item) => setNpc((p) => ({ ...p, [key]: item, extra: p.extra || {} }))} />
@@ -113,7 +112,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
           </div>
         </div>
       </SubCard>
-      <SubCard title="Imunidade a condições" className="lg:col-span-2" action={<span className={cn("text-xs font-semibold tabular-nums", picked > allowed ? "text-destructive" : "text-muted-foreground")}>{picked} de {allowed}</span>}>
+      <SubCard title="Imunidade a condições" className="lg:col-span-2" action={immCost ? <CostChip cost={immCost} on /> : null}>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {NPC_STATUS.map(([key, name]) => {
             const k = key.toLowerCase();
@@ -134,9 +133,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
             );
           })}
         </div>
-        <Field label="Habilidade Imunidade a Condições" aside={Number(extra.statusImmunity) ? <CostChip cost={Number(extra.statusImmunity)} on /> : null} hint="Cada ponto de habilidade dá 2 imunidades, até 3 vezes." className="mt-3 max-w-72">
-          <Stepper label="imunidade a condições" min={0} max={3} value={Number(extra.statusImmunity) || 0} onChange={(v) => setExtra({ statusImmunity: v })} />
-        </Field>
+        <p className="m-0 mt-2 text-[0.6875rem] text-muted-foreground">1 ponto dá duas imunidades.{paid % 2 ? <b className="text-foreground"> A próxima sai sem custo.</b> : ""}</p>
       </SubCard>
     </div>
   );

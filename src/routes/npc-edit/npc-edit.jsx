@@ -30,7 +30,8 @@ import { AnimatePresence, motion } from "motion/react";
 import useScrolledPast from "../../hooks/useScrolledPast";
 import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
 import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
-import { NpcAttacksForm, NpcWeaponAttacksForm, NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
+import NpcAttacksForm from "../../components/npc/forms/NpcAttacksForm";
+import { NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
 import NpcHitChance from "../../components/npc/forms/NpcHitChance";
 import { RANK_LABEL } from "../../components/npc/NpcCard";
 import { Button } from "@/components/ui/button";
@@ -376,11 +377,8 @@ export default function NpcEdit() {
                   </div>
                 </NpcSection>
 
-                <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Ataques básicos e com armas">
+                <NpcSection id="npc-ataques" icon={Swords} title="Ataques" subtitle="Próprios, com arma ou do compêndio">
                   <NpcAttacksForm npc={shown} setNpc={setShown} />
-                  <div className="mt-5 border-t pt-4">
-                    <NpcWeaponAttacksForm npc={shown} setNpc={setShown} />
-                  </div>
                 </NpcSection>
 
                 <NpcSection id="npc-magias" icon={Sparkles} title="Magias">

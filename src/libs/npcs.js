@@ -383,8 +383,15 @@ export function calcUsedSkills(npc) {
   );
 }
 
+/** Condições a que a espécie já é imune, sem gastar pontos. */
+export const FREE_STATUS = { Construct: ["poisoned"], Elemental: ["poisoned"], Undead: ["poisoned"], Plant: ["dazed", "shaken", "enraged"] };
+const STATUS_KEYS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
+/** Imunidades a condições que contam para o custo (fora as da espécie). */
+export const paidStatusImmunities = (npc) => STATUS_KEYS.filter((k) => npc.immunities?.[k] && !(FREE_STATUS[npc.species] || []).includes(k));
+
+/** Cada ponto dá imunidade a duas condições: a conta vem das condições marcadas. */
 export function calcUsedSkillsFromStatusImmunity(npc) {
-  return parseInt(npc.extra?.statusImmunity) || 0;
+  return Math.ceil(paidStatusImmunities(npc).length / 2);
 }
 
 export function calcUsedSkillsFromOtherActions(npc) {
