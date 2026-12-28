@@ -1,0 +1,30 @@
+// Relógio de um feitiço ou de uma ação do NPC (`clock: { sections, round }` no item):
+// no combate vira um relógio comum da cena, ligado ao item por `npcMove`. Só com ele
+// cheio o item pode ser usado, e usar esvazia o relógio.
+
+export const CLOCK_SIZES = [4, 6, 8, 10, 12];
+
+/** O relógio pedido pelo item, ou null. `round`: seções que enchem a cada rodada. */
+export function moveClock(it) {
+  const sections = Math.round(Number(it?.clock?.sections) || 0);
+  if (sections < 2) return null;
+  return { sections: Math.min(30, sections), round: Math.max(0, Math.min(3, Number(it.clock.round) || 0)) };
+}
+export const clockText = (it) => {
+  const c = moveClock(it);
+  return c && `relógio de ${c.sections}${c.round ? `, +${c.round} por rodada` : ""}`;
+};
+
+/** Liga o item ao relógio do combate. Pelo nome: a ordem da lista pode mudar. */
+export const moveKey = (npc, list, it, i) => `${npc.combatId}|${list}|${it.name || `#${i}`}`;
+export const findMoveClock = (clocks, key) => (clocks || []).find((c) => c.npcMove === key) || null;
+export const ownedBy = (clock, combatId) => !!clock.npcMove?.startsWith(`${combatId}|`);
+export const filledOf = (c) => (c?.state || []).filter(Boolean).length;
+export const isFull = (c) => !!c && filledOf(c) >= c.sections;
+
+/** Relógio novo, vazio e escondido da mesa. Sem o nome verdadeiro de quem está anônimo. */
+export function newMoveClock(npc, key, it, id) {
+  const { sections, round } = moveClock(it);
+  const who = npc.combatStats?.anon || npc.name || "NPC";
+  return { id, name: `${it.name || "Ação"} (${who})`.slice(0, 30), sections, state: Array(sections).fill(false), npcMove: key, ...(round && { auto: { round } }) };
+}

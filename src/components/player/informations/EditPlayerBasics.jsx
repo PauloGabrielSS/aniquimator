@@ -1,7 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { confetti } from "@/lib/buttonFx";
-import { useMotionLevel } from "@/lib/motionPref";
-import Confetti from "react-confetti";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
@@ -9,20 +6,12 @@ import SpinButtons from "../../shell/SpinButtons";
 import MarkdownField from "../../shell/MarkdownField";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
 import LevelInfo from "./LevelInfo";
+import LevelUpDialog from "./LevelUpDialog";
 import FabulaCard from "../playerSheet/FabulaCard";
-import { playSfx } from "@/lib/sfx";
-import { SPRING, SPRING_FLICK } from "@/lib/motion";
+import { SPRING } from "@/lib/motion";
 
 
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
@@ -248,27 +237,9 @@ function StatBox({ icon: Icon, label, tone, children, footer }) {
   );
 }
 
-/** O número antigo sai e o novo entra, com um anel dourado se abrindo. */
-function LevelBurst({ level }) {
-  const full = useMotionLevel() === "full";
-  return (
-    <div aria-hidden="true" className="relative mx-auto mt-2 grid size-28 place-items-center">
-      {full &&
-        [0, 0.18, 0.36].map((delay) => (
-          <motion.span key={delay} className="absolute inset-0 rounded-full border-2 border-amber-400" initial={{ scale: 0.6, opacity: 0.9 }} animate={{ scale: 1.7, opacity: 0 }} transition={{ duration: 1.1, delay: 0.45 + delay, ease: "easeOut" }} />
-        ))}
-      <span className="aq-crit absolute inset-2 rounded-full border-2 border-amber-500/70" />
-      <motion.span className="absolute text-4xl font-black tabular-nums text-muted-foreground" initial={{ opacity: full ? 1 : 0, y: 0 }} animate={{ opacity: 0, y: -26 }} transition={{ duration: 0.35, delay: 0.35 }}>{level - 1}</motion.span>
-      <motion.span className="absolute text-5xl font-black tabular-nums text-amber-700 dark:text-amber-200" initial={{ opacity: 0, y: 26, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...SPRING_FLICK, delay: full ? 0.5 : 0 }}>{level}</motion.span>
-    </div>
-  );
-}
-
 export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, isEditMode }) {
   const info = player.info || {};
   const [levelUpOpen, setLevelUpOpen] = useState(false);
-  const [celebrate, setCelebrate] = useState(false);
-  const motionNow = useMotionLevel();
 
   const setInfo = (key, value) => setPlayer((p) => ({ ...p, info: { ...p.info, [key]: value } }));
 
@@ -280,21 +251,6 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
   const exp = info.exp ?? 0;
   const canLevelUp = exp >= 10 && player.lvl < MAX_LVL;
   const expPct = Math.min(100, (exp / 10) * 100);
-
-  const confirmLevelUp = () => {
-    confetti();
-    setPlayer((p) => ({
-      ...p,
-      lvl: Math.min(MAX_LVL, p.lvl + 1),
-      info: { ...p.info, exp: Math.max(0, (p.info.exp || 0) - 10) },
-    }));
-    updateMaxStats?.();
-    setLevelUpOpen(false);
-    setCelebrate(true);
-    playSfx("levelup");
-    if (motionNow !== "off") navigator.vibrate?.([40, 60, 40, 60, 140]);
-  };
-  const newLevel = player.lvl;
 
   return (
     <div className="tw space-y-3">
@@ -415,51 +371,7 @@ export default function EditPlayerBasics({ player, setPlayer, updateMaxStats, is
         </div>
       </SectionCard>
 
-      {/* ---------- Subir de nível ---------- */}
-      <Dialog open={levelUpOpen} onOpenChange={setLevelUpOpen}>
-        <DialogContent className="tw sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Subir para o nível {player.lvl + 1}?</DialogTitle>
-            <DialogDescription>Isso gasta 10 EXP (você tem {exp}).</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setLevelUpOpen(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={confirmLevelUp}>
-              <ChevronsUp /> Subir de nível
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={celebrate} onOpenChange={setCelebrate}>
-        <DialogContent className="tw sm:max-w-lg">
-          <LevelBurst level={newLevel} />
-          <DialogHeader>
-            <DialogTitle className="text-center text-xl">Nível {newLevel} alcançado!</DialogTitle>
-            <DialogDescription className="text-center">{player.name ? `${player.name} ficou mais forte. ` : ""}O que muda:</DialogDescription>
-          </DialogHeader>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm">
-            <li>Você pode trocar a <b>Identidade</b> e/ou o <b>Tema</b>.</li>
-            <li>PV e PM máximos sobem 1 cada (os atuais não mudam).</li>
-            {(newLevel === 20 || newLevel === 40) && (
-              <li>
-                No nível <b>{newLevel}</b>, aumente o dado base de um <b>atributo</b> em um passo (até d12).
-              </li>
-            )}
-            <li>Ganhe um nível em uma classe que já tem, ou o primeiro nível em uma nova.</li>
-          </ul>
-          <div className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
-            Limites: no máximo 10 níveis por classe (ao chegar em 10 ela é dominada e dá uma Habilidade Heroica) e no máximo 3
-            classes não dominadas ao mesmo tempo.
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setCelebrate(false)}>Entendi</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {celebrate && motionNow === "full" && <Confetti recycle={false} numberOfPieces={350} style={{ position: "fixed", inset: 0, zIndex: 1300, pointerEvents: "none" }} />}
+      <LevelUpDialog open={levelUpOpen} onOpenChange={setLevelUpOpen} player={player} setPlayer={setPlayer} />
     </div>
   );
 }

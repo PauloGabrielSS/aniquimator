@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { CostChip, fmtSP, useNpcSkillData } from "../NpcSkillMeter";
 import { Field } from "./NpcBasicsForm";
-import { EditRow, Ideas, MakeButton, Segmented, useList } from "./editRow";
+import { clockText } from "../../../libs/npcClocks";
+import { ClockField, EditRow, Ideas, MakeButton, Segmented, useList } from "./editRow";
 
 // As quatro listas do NPC que são só nome e texto. `cost`: gasta pontos de habilidade.
 const KINDS = [
@@ -36,7 +37,7 @@ function TraitCard({ kind, it, left, open, onChange, onKind, ...row }) {
   const cost = kind.cost ? costOf(it) : 0;
   const costs = COSTS.includes(cost) ? COSTS : [...COSTS, cost].sort((a, b) => a - b);
   return (
-    <EditRow tile={<kind.icon className={cn("size-4", kind.tone)} />} name={it.name} placeholder={kind.none} badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", kind.tone)}>{kind.one.toLowerCase()}</span>} line={it.effect ? <span className={cn(!open && "line-clamp-2")}>{it.effect}</span> : "Sem descrição"} cost={cost} open={open} {...row}>
+    <EditRow tile={<kind.icon className={cn("size-4", kind.tone)} />} name={it.name} placeholder={kind.none} badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", kind.tone)}>{kind.one.toLowerCase()}</span>} note={kind.key === "actions" ? clockText(it) : null} line={it.effect ? <span className={cn(!open && "line-clamp-2")}>{it.effect}</span> : "Sem descrição"} cost={cost} open={open} {...row}>
       <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
         <Field label="Nome">
           <Input value={it.name || ""} onChange={(e) => onChange({ name: e.target.value })} placeholder={kind.name} className="h-10" />
@@ -49,6 +50,7 @@ function TraitCard({ kind, it, left, open, onChange, onKind, ...row }) {
         <Textarea rows={3} value={it.effect || ""} onChange={(e) => onChange({ effect: e.target.value })} placeholder={kind.text} aria-label="Descrição" />
         {!it.effect && kind.ideas.length > 0 && <Ideas list={kind.ideas} onPick={(effect) => onChange({ effect })} />}
       </Field>
+      {kind.key === "actions" && <ClockField it={it} onChange={onChange} />}
       {kind.cost && (
         <Field label="Quantos pontos custa">
           <div className="flex flex-wrap items-center gap-2">

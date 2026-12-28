@@ -15,7 +15,7 @@ const Toggle = ({ on, onClick, icon: Icon, children }) => (
  * Ajuda opcional do turno do inimigo, desligada por padrão.
  * targets: personagens em pé [{ id, name }]; sem jogadores no encontro, sorteia números.
  */
-export default function EnemyTurn({ npc, settings: s, onSetting, targets, total, onPicked, onTargets, onLog }) {
+export default function EnemyTurn({ npc, settings: s, onSetting, targets, total, onPicked, onTargets, onLog, clocks }) {
   const [count, setCount] = useState(1);
   const [players, setPlayers] = useState(4);
   const [out, setOut] = useState([]); // fora do sorteio desta vez
@@ -36,7 +36,7 @@ export default function EnemyTurn({ npc, settings: s, onSetting, targets, total,
     if (list.length) onLog(`Alvo de ${npc.name} sorteado: ${list.map((t) => t.name).join(", ")}`);
   };
   const drawAction = () => {
-    const a = pickAction(npcOptions(npc, s));
+    const a = pickAction(npcOptions(npc, s, clocks));
     setAction({ n: (action?.n || 0) + 1, name: a?.name });
     onPicked(a?.id || null);
   };

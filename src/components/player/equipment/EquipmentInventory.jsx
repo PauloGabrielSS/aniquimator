@@ -25,6 +25,7 @@ import useTurnedOn from "../../../hooks/useTurnedOn";
 import DragGallery from "./DragGallery";
 import RareItemPicker from "./RareItemPicker";
 import { derivePlayer } from "../../../libs/playerDerived";
+import { equipDiff } from "../../../libs/equipCompare";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 import { playSfx } from "@/lib/sfx";
@@ -504,7 +505,33 @@ function ItemDescription({ text }) {
   );
 }
 
-function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
+/** O que muda ao equipar: { rows, swapped }, ou null quando nada muda. */
+function previewEquip(player, entry) {
+  if (entry.kind === "item" || entry.item.isEquipped) return null;
+  const { next, swapped } = applyEquip(player, entry, true);
+  const rows = equipDiff(player, next);
+  return rows.length || swapped.length ? { rows, swapped: swapped.filter(Boolean) } : null;
+}
+const diffText = (diff, t) =>
+  [...diff.rows.map((r) => `${r.weapon ? `${t(r.weapon)}: ` : ""}${r.label} ${r.from} → ${r.to}`), diff.swapped.length && `guarda ${diff.swapped.map((n) => t(n)).join(", ")}`].filter(Boolean).join(" · ");
+
+function EquipDiff({ diff, t, className }) {
+  if (!diff) return null;
+  return (
+    <p className={cn("m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs tabular-nums", className)}>
+      <span className="text-muted-foreground">Se equipar:</span>
+      {diff.rows.map((r) => (
+        <span key={`${r.weapon || ""}-${r.label}`} className="whitespace-nowrap">
+          {r.weapon && <span className="text-muted-foreground">{t(r.weapon)}: </span>}
+          {r.label} {r.from} → <b className={r.up ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}>{r.to}</b>
+        </span>
+      ))}
+      {diff.swapped.length > 0 && <span className="text-muted-foreground">guarda {diff.swapped.map((n) => t(n)).join(", ")}</span>}
+    </p>
+  );
+}
+
+function ItemCard({ entry, diff, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
   const { kind, item } = entry;
   const K = KINDS[kind];
   const Icon = (kind === "custom" && weaponIcon(normalizeCustom(item).icon)) || (kind === "weapon" && item.melee === false ? Crosshair : K.icon);
@@ -565,6 +592,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
       <div className="flex flex-wrap gap-1">
         <ItemStats kind={kind} item={item} t={t} />
       </div>
+      <EquipDiff diff={diff} t={t} />
       {quality && <ItemDescription text={qualityRaw} />}
       {isEditMode && (
         <div className="mt-auto flex justify-end gap-1 border-t border-dashed pt-2">
@@ -590,7 +618,7 @@ function ItemCard({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, on
 }
 
 /** Mesmo item em uma linha compacta (modo Lista). Clique para ver a descrição. */
-function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
+function ItemRow({ entry, diff, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQty }) {
   const { kind, item } = entry;
   const [open, setOpen] = useState(false);
   const K = KINDS[kind];
@@ -608,9 +636,9 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <button
           type="button"
-          onClick={() => quality && setOpen((v) => !v)}
-          className={cn("flex min-w-0 flex-1 items-center gap-2.5 text-left", !quality && "cursor-default")}
-          aria-expanded={quality ? open : undefined}
+          onClick={() => (quality || diff) && setOpen((v) => !v)}
+          className={cn("flex min-w-0 flex-1 items-center gap-2.5 text-left", !quality && !diff && "cursor-default")}
+          aria-expanded={quality || diff ? open : undefined}
         >
           <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
             <Icon className="size-4" />
@@ -645,7 +673,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
             <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums">×{qty}</span>
           )
         ) : isEditMode ? (
-          <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} title={on ? "Equipado" : "Guardado"} className="shrink-0" />
+          <Switch checked={on} onCheckedChange={onToggle} aria-label={on ? "Desequipar" : "Equipar"} title={on ? "Equipado" : diff ? `Se equipar: ${diffText(diff, t)}` : "Guardado"} className="shrink-0" />
         ) : (
           on && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[0.625rem] font-bold uppercase text-primary-foreground">Equipado</span>
         )}
@@ -669,15 +697,18 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
           </div>
         )}
       </div>
-      {open && quality && (
+      {open && (quality || diff) && (
         <div className="flex flex-col gap-2 border-t border-dashed px-3 py-2">
           <div className="flex flex-wrap gap-1 md:hidden">
             <ItemStats kind={kind} item={item} t={t} />
           </div>
+          <EquipDiff diff={diff} t={t} />
+          {quality && (
           <div className="flex gap-1.5 text-xs">
             <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
             <Markdown className="min-w-0 text-xs">{qualityRaw}</Markdown>
           </div>
+          )}
         </div>
       )}
     </div>
@@ -693,7 +724,7 @@ function ItemRow({ entry, t, isEditMode, onToggle, onEdit, onDelete, onGive, onQ
  * Espaço de equipamento (mão, armadura, acessório): clicar abre a lista do que cabe ali para equipar,
  * e o que está no espaço pode ser guardado. Equipar segue a regra de mãos de sempre (toggle).
  */
-function SlotPicker({ editable, label, items, kinds, current, onToggle, t, className, children }) {
+function SlotPicker({ player, editable, label, items, kinds, current, onToggle, t, className, children }) {
   const [open, setOpen] = useState(false);
   const box = cn("flex w-full flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2 text-left", className);
   if (!editable) return <div className={box}>{children}</div>;
@@ -706,7 +737,7 @@ function SlotPicker({ editable, label, items, kinds, current, onToggle, t, class
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="tw w-72 p-1.5">
+      <PopoverContent align="start" className="tw w-80 p-1.5">
         <p className="px-2 pb-1 pt-1 text-xs font-semibold">{label}</p>
         {fits.length === 0 && <p className="px-2 py-2 text-xs text-muted-foreground">Nada no inventário cabe aqui.</p>}
         <div className="max-h-72 overflow-y-auto">
@@ -714,6 +745,7 @@ function SlotPicker({ editable, label, items, kinds, current, onToggle, t, class
             const Icon = (e.kind === "custom" && weaponIcon(normalizeCustom(e.item).icon)) || KINDS[e.kind].icon;
             const on = !!e.item.isEquipped;
             const elsewhere = on && current?.key !== e.key;
+            const diff = open ? previewEquip(player, e) : null;
             return (
               <button
                 key={e.key}
@@ -726,7 +758,10 @@ function SlotPicker({ editable, label, items, kinds, current, onToggle, t, class
                 className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent", on && "font-semibold text-primary")}
               >
                 <Icon className="size-4 shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{nameOf(e)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{nameOf(e)}</span>
+                  {diff?.rows.length > 0 && <span className="block text-[0.6875rem] font-normal tabular-nums text-muted-foreground">{diffText({ ...diff, swapped: [] }, t)}</span>}
+                </span>
                 <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
                   {on ? (elsewhere ? "na outra mão" : "guardar") : e.kind === "shield" ? "1 mão" : e.kind === "weapon" || e.kind === "custom" ? `${handsOf(e.kind, e.item)} ${handsOf(e.kind, e.item) === 1 ? "mão" : "mãos"}` : "equipar"}
                 </span>
@@ -863,6 +898,8 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
     setNote(want && swapped.length ? `Guardado para liberar espaço: ${swapped.filter(Boolean).join(", ")}.` : null);
   };
 
+  const diffs = useMemo(() => (isEditMode ? Object.fromEntries(items.map((e) => [e.key, previewEquip(player, e)])) : {}), [items, player, isEditMode]);
+
   const kinds = FILTERS.find((f) => f.id === filter)?.kinds;
   const qq = q.trim().toLowerCase();
   const shown = items.filter(
@@ -919,7 +956,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               const e = handSlots[i];
               const same = i === 1 && e && e === handSlots[0];
               return (
-                <SlotPicker key={i} editable={isEditMode} label={`Mão ${i === 0 ? "principal" : "secundária"}`} items={items} kinds={["weapon", "custom", "shield"]} current={e} onToggle={toggle} t={t} className={cn("min-h-16", e && "border-solid border-primary/40 bg-primary/5")}>
+                <SlotPicker player={player} key={i} editable={isEditMode} label={`Mão ${i === 0 ? "principal" : "secundária"}`} items={items} kinds={["weapon", "custom", "shield"]} current={e} onToggle={toggle} t={t} className={cn("min-h-16", e && "border-solid border-primary/40 bg-primary/5")}>
                   <span className="flex items-center gap-1 text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">
                     <Hand className={cn("size-3", i === 0 && "-scale-x-100")} /> Mão {i === 0 ? "principal" : "secundária"}
                   </span>
@@ -930,7 +967,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               );
             })}
             {[["Armadura", armor, Shirt, "armor"], ["Acessório", accessory, Gem, "accessory"]].map(([label, e, I, kind]) => (
-              <SlotPicker key={label} editable={isEditMode} label={label} items={items} kinds={[kind]} current={e} onToggle={toggle} t={t} className={cn("min-h-12", e && "border-solid border-primary/40 bg-primary/5")}>
+              <SlotPicker player={player} key={label} editable={isEditMode} label={label} items={items} kinds={[kind]} current={e} onToggle={toggle} t={t} className={cn("min-h-12", e && "border-solid border-primary/40 bg-primary/5")}>
                 <span className="flex items-center gap-1 text-[0.625rem] font-bold uppercase tracking-wide text-muted-foreground">
                   <I className="size-3" /> {label}
                 </span>
@@ -1046,6 +1083,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
             return (
               <Comp
                 entry={e}
+                diff={diffs[e.key]}
                 t={t}
                 isEditMode={isEditMode}
                 onToggle={() => toggle(e)}

@@ -13,6 +13,8 @@ import ResourceCard from "../playerSheet/ResourceCard";
 import CondIcon from "../playerSheet/CondIcon";
 import { AFFINITY, CONDITION_ICON } from "../playerSheet/CharacterOverview";
 import { ATTRS, CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
+import { playerAttributeBalance } from "../../../libs/levelUp";
+import { Button } from "@/components/ui/button";
 import { TypeIcon, TypeName, typeList } from "./types";
 
 const DICE = [6, 8, 10, 12];
@@ -122,6 +124,9 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
     setPlayer((p) => ({ ...p, attributes: { ...p.attributes, [key]: value } }));
     updateMaxStats?.();
   };
+  const { due, missing } = playerAttributeBalance(player);
+  const n = Math.abs(missing);
+  const setFree = (freeAttrs) => setPlayer((p) => ({ ...p, freeAttrs }));
   return (
     <SectionCard
       icon={Dices}
@@ -129,6 +134,23 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
       subtitle="Dado base de cada atributo. Condições podem reduzir o dado atual."
       action={<LockToggle locked={locked} onToggle={toggleLock} isEditMode={canEdit} />}
     >
+      {missing !== 0 && (
+        <div role="status" className={cn("mb-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm", missing > 0 ? "border-amber-500/50 bg-amber-500/10" : "bg-muted/40")}>
+          <span className="min-w-0 flex-1 basis-56">
+            <b>{missing > 0 ? (n === 1 ? "Falta 1 aumento" : `Faltam ${n} aumentos`) : n === 1 ? "1 aumento a mais" : `${n} aumentos a mais`}</b>
+            <span className="block text-xs text-muted-foreground">
+              {missing > 0 ? (isEditMode ? "Suba um atributo em um passo: os dados que servem estão marcados." : "Um atributo pode subir um passo.") : `No nível ${player.lvl || 5}, ${due === 0 ? "ainda não há aumento de atributo" : due === 1 ? "é 1 aumento" : "são 2 aumentos"}.`}
+            </span>
+          </span>
+          {isEditMode && <Button type="button" size="sm" variant="ghost" onClick={() => setFree(true)}>Deixar livre</Button>}
+        </div>
+      )}
+      {player.freeAttrs && (
+        <p className="m-0 mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          Atributos livres: a ficha não confere a quantidade.
+          {isEditMode && <button type="button" onClick={() => setFree(false)} className="min-h-8 rounded font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Voltar a conferir</button>}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {ATTRS.map((a) => {
           const base = player.attributes?.[a.key] ?? 8;
@@ -172,7 +194,8 @@ function AttributesCard({ player, setPlayer, isEditMode: canEdit, updateMaxStats
                       className={cn(
                         "rounded-lg py-1.5 text-sm font-bold tabular-nums transition-colors disabled:cursor-default",
                         active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground",
-                        !active && isEditMode && "hover:bg-background/70 hover:text-foreground"
+                        !active && isEditMode && "hover:bg-background/70 hover:text-foreground",
+                        isEditMode && missing > 0 && die === base + 2 && "bg-amber-500/15 text-amber-800 ring-1 ring-inset ring-amber-500/60 dark:text-amber-300"
                       )}
                     >
                       d{die}

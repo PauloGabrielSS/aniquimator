@@ -19,7 +19,7 @@ const TABS = [["sheet", "Ficha", ScrollText], ["stats", "Estado", HeartPulse], [
 const LABEL = { dexterity: "DEX", insight: "INS", might: "MIG", will: "WLP" };
 
 /** Painel do NPC aberto no combate (tela cheia no celular). */
-export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting, openTab, onShowRoll }) {
+export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly, onClose, onPatch, onStat, onStatus, onUltima, onPhase, onEdit, onTurn, addLog, openLogs, sheetRef, onDownload, onHitPlayers, onKnown, targets = [], partySize = 0, onSetting, openTab, onShowRoll, moves }) {
   const [tab, setTab] = useState("sheet");
   // Pedido de fora (a barra de baixo, na vez do NPC): abre numa aba, como a de ações.
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
   }, [openTab]);
   const [study, setStudy] = useState(0);
   const rolls = useNpcRolls({ npc, settings: s, addLog, onPatch, onTurn, openLogs, isMobile });
-  const { last, setLast, attack, spell, finish } = rolls;
+  const { last, setLast, attack, spell, use, finish } = rolls;
   const [picked, setPicked] = useState(null); // ação sugerida
   const [aimed, setAimed] = useState([]); // alvos sorteados
   const [pick, setPick] = useState([]); // atributos do próximo teste
@@ -103,8 +103,8 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           </div>
         )}
         {tab === "stats" && <StatsTab npc={npc} onStat={onStat} onStatus={onStatus} onUltima={onUltima} onPhase={onPhase} />}
-        {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} />}
-        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
+        {tab === "rolls" && !readOnly && onSetting && <EnemyTurn npc={npc} settings={s} onSetting={onSetting} targets={targets} total={partySize} onPicked={setPicked} onTargets={setAimed} onLog={(text) => addLog(text)} clocks={moves?.clocks} />}
+        {tab === "rolls" && <RollsTab key={npc.combatId} npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={attack} onSpell={spell} onUse={use} moves={readOnly ? null : moves} picked={picked} onWeight={s.enemyRoutine && !readOnly ? (routine) => onPatch({ routine }) : null} />}
         {tab === "notes" && <NotesTab key={npc.combatId} npc={npc} onChange={onPatch} addLog={addLog} hideLogs={s.hideLogs} />}
       </div>
       <AttributeBar npc={npc} addLog={readOnly ? undefined : addLog} onDice={readOnly ? undefined : (dice) => onPatch({ dice })} pick={pick} onTap={tapAttr} onClear={clearTest} mod={mod} onMod={setMod} onRoll={() => { standard(pick[0], pick[1]); clearTest(); }} />

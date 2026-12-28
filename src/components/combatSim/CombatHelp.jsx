@@ -56,7 +56,7 @@ const HELP = [
     [EyeOff, "Escondido", "Os jogadores não veem esse NPC. Com a mesa aberta, quem você adiciona já entra assim. Toque no aviso para mostrar, ou use Mais ações para esconder de novo."],
     [Gauge, "Dificuldade do encontro", "Compara os NPCs com o número e o nível dos personagens. Toque para ver a conta."],
     [NotebookPen, "Anotações", "Táticas, terreno e falas do encontro. Só você vê."],
-    [Clock, "Relógios", "Para perigos, fugas e objetivos. Toque numa fatia para preencher até ela."],
+    [Clock, "Relógios", "Para perigos, fugas e objetivos. Toque numa fatia para preencher até ela. Feitiços e ações de NPC que esperam um relógio começam o deles na aba Rolagens."],
   ]],
   ["Ficha do NPC", [
     [ScrollText, "Ficha", "Toque em um NPC para abrir. Estudo mostra só o que os jogadores descobririam com aquele resultado; A mesa sabe define o que eles já veem."],

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { BookOpen, ExternalLink, HeartCrack, Pencil, Shield, ShieldCheck, Sparkles, Sword, Wand2, X, Zap } from "lucide-react";
+import { BookOpen, Crosshair, ExternalLink, HandHeart, HeartCrack, Pencil, Shield, ShieldCheck, Sparkles, Sword, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -19,6 +19,7 @@ import { TypeIcon } from "../types";
 import CondIcon from "../player/playerSheet/CondIcon";
 import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
 import { typeLabel } from "@/libs/damageTypes";
+import { ActionLine } from "../npc/NpcSheet";
 
 // Ficha do jogador no combate, no mesmo formato da ficha do NPC: retrato, números
 // num quadro, condições, afinidades, ataques equipados, feitiços e habilidades.
@@ -59,6 +60,8 @@ function PcCard({ player, edit, setPlayer }) {
     .filter((s) => (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
   const skills = classes.flatMap((c) => (c.skills || []).filter((s) => s.currentLvl > 0).map((s, i) => ({ key: `${c.name}-${i}`, name: c.isHomebrew === false ? t(s.skillName) : s.skillName, lvl: s.currentLvl })));
 
+  // "DES d8 + VIG d10 + 1", com o dado de agora.
+  const testText = (a, b, mod) => [a, b].map((k) => `${attrShort(k)} d${d.attrs[attrShort(k)].current}`).join(" + ") + (mod ? ` ${mod > 0 ? "+" : "−"} ${Math.abs(mod)}` : "");
   const setStat = async (k, label) => {
     const cur = st[k] || { current: 0, max: 0 };
     const v = await appPrompt({ title: `${label} de ${player.name || "personagem"}`, text: `Máximo: ${cur.max}.` }, String(cur.current ?? 0));
@@ -165,17 +168,20 @@ function PcCard({ player, edit, setPlayer }) {
 
       {eq.weapons.length > 0 && (
         <Section icon={Sword} title="Ataques">
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+          <ul className="m-0 space-y-2.5 p-0">
             {eq.weapons.map((w) => {
               const prec = w.prec + (w.melee ? eq.mods.precMelee : eq.mods.precRanged);
-              const dmg = w.damage + (w.melee ? eq.mods.dmgMelee : eq.mods.dmgRanged);
+              const Range = w.melee ? Sword : Crosshair;
               return (
-                <li key={w.key} className="leading-snug">
-                  <b>{w.name ? t(w.name) : "Arma"}</b>{" "}
-                  <span className="text-muted-foreground">
-                    【{attrShort(w.att1)} + {attrShort(w.att2)}】{prec ? ` ${prec > 0 ? "+" : "−"}${Math.abs(prec)}` : ""} ◆ RA + {dmg} {typeLabel(t, w.type)}
-                  </span>
-                </li>
+                <ActionLine
+                  key={w.key}
+                  icon={<TypeIcon type={w.type} />}
+                  name={w.name ? t(w.name) : "Arma"}
+                  badge={<Range className="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label={w.melee ? "Corpo a corpo" : "À distância"} />}
+                  line={testText(w.att1, w.att2, prec)}
+                  damage={`RA + ${w.damage + (w.melee ? eq.mods.dmgMelee : eq.mods.dmgRanged)}`}
+                  type={typeLabel(t, w.type)}
+                />
               );
             })}
           </ul>
@@ -184,14 +190,15 @@ function PcCard({ player, edit, setPlayer }) {
 
       {spells.length > 0 && (
         <Section icon={Wand2} title="Feitiços">
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+          <ul className="m-0 space-y-2.5 p-0">
             {spells.map((s) => (
-              <li key={s._key} className="leading-snug">
-                <b>{s.name || s.spellName}</b>{" "}
-                <span className="text-muted-foreground">
-                  ◆ {spellMp(s, player).mp} PM{s.targetDesc ? ` ◆ ${s.targetDesc}` : ""}{s.duration ? ` ◆ ${s.duration}` : ""}
-                </span>
-              </li>
+              <ActionLine
+                key={s._key}
+                icon={s.isOffensive ? <Zap className="size-4 text-rose-600 dark:text-rose-400" /> : <HandHeart className="size-4 text-emerald-600 dark:text-emerald-400" />}
+                name={s.name || s.spellName}
+                badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", s.isOffensive ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{s.isOffensive ? "ofensiva" : "apoio"}</span>}
+                line={[s.isOffensive && s.attr1 && s.attr2 && testText(s.attr1, s.attr2, 0), `${spellMp(s, player).mp} PM`, s.targetDesc, s.duration].filter(Boolean).join(" · ")}
+              />
             ))}
           </ul>
         </Section>

@@ -1,11 +1,12 @@
 import { MoodPicker, ThoughtBubble } from "@/components/shell/ThoughtBubble";
+import { clockText } from "../../libs/npcClocks";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import VitalIcon from "@/components/shell/VitalIcon";
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
+import { Clock, ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -121,7 +122,8 @@ function Gear({ kind, item }) {
 }
 
 /** Um ataque ou uma magia: ícone, nome e teste, dano à direita e o botão de rolar. */
-function ActionLine({ icon, name, badge, line, damage, type, text, roll }) {
+/** Uma linha de ataque ou magia. Também na ficha do jogador vista no combate. */
+export function ActionLine({ icon, name, badge, line, damage, type, text, roll }) {
   return (
     <li className="list-none">
       <div className="flex items-center gap-2.5">
@@ -321,7 +323,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         icon={!off ? <HandHeart className="size-4 text-emerald-600 dark:text-emerald-400" /> : type === "nodmg" ? <Zap className="size-4 text-rose-600 dark:text-rose-400" /> : <TypeIcon type={type} />}
         name={s.name || "Magia"}
         badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", off ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{off ? "ofensiva" : "apoio"}</span>}
-        line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration].filter(Boolean).join(" · ")}
+        line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration, clockText(s)].filter(Boolean).join(" · ")}
         damage={off && fixed && type !== "nodmg" ? `RA + ${s.damage}` : null}
         type={off && fixed && type !== "nodmg" ? typeLabel(t, type) : null}
         text={s.effect}
@@ -516,6 +518,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
                   {[...(n[key] || []), ...(key === "special" && species ? [{ name: species[0], effect: species[1] }] : [])].map((it, i) => (
                     <li key={i} className="text-sm">
                       <b className="block font-semibold">{it.name || "Sem nome"}</b>
+                      {key === "actions" && clockText(it) && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="size-3" /> {clockText(it)}</span>}
                       {it.effect && <span className="block text-muted-foreground"><Md>{it.effect}</Md></span>}
                     </li>
                   ))}

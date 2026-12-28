@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ArrowRightLeft, Coins, Shield, Sparkles, Star } from "lucide-react";
+import React, { Suspense, lazy, useState } from "react";
+import { ArrowRightLeft, ChevronsUp, Coins, Shield, Sparkles, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AmountField from "@/components/shell/AmountField";
@@ -9,6 +9,8 @@ import { GiveZenitDialog } from "../equipment/Transfers";
 
 // Cards que abrem ao clicar em Zênites, Nível/EXP e Defesas, como o de Pontos de Fabula.
 // Os textos são resumos próprios das regras do Livro Básico.
+
+const LevelUpDialog = lazy(() => import("../informations/LevelUpDialog"));
 
 const trigger = "rounded-md text-left outline-none decoration-dotted underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -100,6 +102,7 @@ export function ZenitCard({ player, setPlayer, can, className, children }) {
 }
 
 export function ExpCard({ player, setPlayer, can, className, children }) {
+  const [rising, setRising] = useState(false);
   const [open, setOpen] = useState(false);
   const level = Number(player.lvl) || 0;
   const exp = Math.max(0, Number(player.info?.exp) || 0);
@@ -113,9 +116,12 @@ export function ExpCard({ player, setPlayer, can, className, children }) {
         <DialogContent className="tw max-h-[90vh] gap-3 overflow-y-auto sm:max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2"><Star className="size-5 text-amber-500" /> Nível {level} e experiência</DialogTitle>
-            <DialogDescription>{maxed ? "Nível máximo alcançado." : exp >= 10 ? "Pronto para subir de nível: use Subir de nível, na aba Informações." : `Faltam ${10 - exp} EXP para o nível ${level + 1}.`}</DialogDescription>
+            <DialogDescription>{maxed ? "Nível máximo alcançado." : exp >= 10 ? "Pronto para subir de nível." : `Faltam ${10 - exp} EXP para o nível ${level + 1}.`}</DialogDescription>
           </DialogHeader>
           <Amount label="EXP" value={exp} can={can} onChange={(n) => setPlayer((p) => ({ ...p, info: { ...(p.info || {}), exp: n } }))} suffix={`${Math.min(exp, 10)} de 10 para o próximo nível`} />
+          {can && !maxed && exp >= 10 && (
+            <Button type="button" onClick={() => (setOpen(false), setRising(true))}><ChevronsUp /> Subir para o nível {level + 1}</Button>
+          )}
           <List
             title="Como ganhar EXP"
             items={[
@@ -127,12 +133,13 @@ export function ExpCard({ player, setPlayer, can, className, children }) {
             title="Subir de nível"
             items={[
               ["10 EXP", "Com 10 EXP você sobe um nível, e os 10 são gastos. O resto continua."],
-              ["O que ganha", "Um nível numa classe, os PV, PM e benefícios dela e, em alguns níveis, um dado de atributo maior. O passo a passo fica em Informações → Subir de nível."],
+              ["O que ganha", "Um nível numa classe, os PV, PM e benefícios dela e, em alguns níveis, um dado de atributo maior. O botão Subir para o nível abre o passo a passo."],
               ["Limite", "Nível 50 é o máximo. Cada classe vai até o nível 10."],
             ]}
           />
         </DialogContent>
       </Dialog>
+      {rising && <Suspense fallback={null}><LevelUpDialog open onOpenChange={setRising} player={player} setPlayer={setPlayer} /></Suspense>}
     </>
   );
 }

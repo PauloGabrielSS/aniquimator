@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { ProgressClock } from "../player/informations/EditPlayerNotes";
 
-const MAX = 9;
-const newId = () => `clk${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+export const MAX = 9;
+export const newId = () => `clk${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 /**
  * Criar, preencher, zerar e anotar relógios (na janela ou na lateral do combate). `narrow`: uma coluna.

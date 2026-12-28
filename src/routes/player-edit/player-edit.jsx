@@ -29,9 +29,9 @@ import EditPlayerNotes from "../../components/player/informations/EditPlayerNote
 import EditPlayerBonds from "../../components/player/informations/EditPlayerBonds";
 import RuleGate from "../../components/player/RuleGate";
 import EditPlayerQuirk from "../../components/player/informations/EditPlayerQuirk";
-import { openSpotify, SPOTIFY_OUTSIDE, SpotifyIcon, useSpotify, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
-import { savedSpotify } from "../../libs/spotify";
-import { savedYoutube } from "../../libs/youtube";
+import { openSpotify, SpotifyIcon, useSpotify, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
+import { ThemeChip } from "@/components/npc/NpcTheme";
+import { npcTheme } from "../../libs/npcTheme";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
 import EditPlayerClasses from "../../components/player/classes/EditPlayerClasses";
 import PlayerControls from "../../components/player/playerSheet/PlayerControls";
@@ -102,8 +102,7 @@ import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
 import { ArrowLeft, ArrowRight, BookOpen, ChevronsLeft, ChevronsRight, Pin, Sparkles, Swords, Zap, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { optionalMax } from "../../libs/quirks";
-import { accessoryMax } from "../../libs/playerDerived";
+import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
 import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
@@ -396,89 +395,7 @@ export default function PlayerEdit() {
     setDrawerOpen(false);
   };
 
-  const updateMaxStats = () => {
-    if (playerTemp) {
-      setPlayerTemp((prevPlayer) => {
-        const baseMaxHP =
-          prevPlayer.lvl + (prevPlayer.attributes?.might || 0) * 5;
-        const baseMaxMP =
-          prevPlayer.lvl + (prevPlayer.attributes?.willpower || 0) * 5;
-
-        let hpBonus = 0;
-        let mpBonus = 0;
-        let ipBonus = 0;
-
-        (prevPlayer.classes || []).forEach((cls) => {
-          // Ensure playerTemp.classes exists and is an array
-          if (cls.benefits) {
-            hpBonus += cls.benefits.hpplus || 0;
-            mpBonus += cls.benefits.mpplus || 0;
-            ipBonus += cls.benefits.ipplus || 0;
-          }
-        });
-
-        if (prevPlayer.modifiers) {
-          hpBonus += prevPlayer.modifiers.hp || 0;
-          mpBonus += prevPlayer.modifiers.mp || 0;
-          ipBonus += prevPlayer.modifiers.ip || 0;
-        }
-
-        // Guardian - Fortress Skill Bonus
-        const fortressBonus = prevPlayer.classes
-          .map((cls) => cls.skills)
-          .flat()
-          .filter((skill) => skill.specialSkill === "Fortress")
-          .map((skill) => skill.currentLvl * 3)
-          .reduce((a, b) => a + b, 0);
-        hpBonus += fortressBonus;
-
-        // Loremaster - Focused Skill Bonus
-        const focusedBonus = prevPlayer.classes
-          .map((cls) => cls.skills)
-          .flat()
-          .filter((skill) => skill.specialSkill === "Focused")
-          .map((skill) => skill.currentLvl * 3)
-          .reduce((a, b) => a + b, 0);
-        mpBonus += focusedBonus;
-
-        // Peculiaridade e regra de tecnosferas (aumentos permanentes).
-        const extra = optionalMax(prevPlayer);
-        hpBonus += extra.quirk.hp + extra.tech.hp;
-        mpBonus += extra.quirk.mp + extra.tech.mp;
-        ipBonus += extra.quirk.ip;
-
-        const gear = accessoryMax(prevPlayer);
-        hpBonus += gear.hp;
-        mpBonus += gear.mp;
-        ipBonus += gear.ip;
-
-        const maxHP = baseMaxHP + hpBonus;
-        const maxMP = baseMaxMP + mpBonus;
-        const maxIP = 6 + ipBonus;
-
-        return {
-          ...prevPlayer,
-          stats: {
-            hp: {
-              ...prevPlayer.stats.hp,
-              max: maxHP,
-              current: Math.min(prevPlayer.stats.hp.current, maxHP),
-            },
-            mp: {
-              ...prevPlayer.stats.mp,
-              max: maxMP,
-              current: Math.min(prevPlayer.stats.mp.current, maxMP),
-            },
-            ip: {
-              ...prevPlayer.stats.ip,
-              max: maxIP,
-              current: Math.min(prevPlayer.stats.ip.current, maxIP),
-            },
-          },
-        };
-      });
-    }
-  };
+  const updateMaxStats = () => setPlayerTemp((p) => (p ? withMaxStats(p) : p));
 
   // Equipar, trocar ou editar um acessório que dá PV, PM ou PI muda os máximos na hora.
   const gearMax = playerTemp ? Object.values(accessoryMax(playerTemp)).join() : null;
@@ -575,25 +492,9 @@ export default function PlayerEdit() {
 
   // Painéis próprios de cada classe (somem sozinhos quando não se aplicam).
   // Música do personagem: selo debaixo do nome (e item no menu "⋯").
-  const music = [
-    savedSpotify(playerTemp?.spotify) && { key: "spotify", Icon: SpotifyIcon, on: playing?.id === playerTemp.spotify.id, open: () => openSpotify(playing?.id === playerTemp.spotify.id ? null : savedSpotify(playerTemp.spotify)), title: SPOTIFY_OUTSIDE ? "Abrir a playlist deste personagem no navegador" : "Tocar ou fechar a playlist deste personagem" },
-    savedYoutube(playerTemp?.youtube) && { key: "youtube", Icon: YoutubeIcon, on: playing?.id === playerTemp.youtube.id, open: () => openSpotify(playing?.id === playerTemp.youtube.id ? null : { provider: "youtube", ...savedYoutube(playerTemp.youtube) }), title: "Tocar ou fechar o vídeo do YouTube deste personagem" },
-  ].filter(Boolean);
-  const musicChips = music.map((m) => (
-    <button
-      key={m.key}
-      type="button"
-      onClick={m.open}
-      aria-pressed={m.on}
-      title={m.title}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5",
-        m.on ? "border-primary/50 bg-primary/15 text-primary" : "border-transparent bg-primary/10 text-primary hover:bg-primary/15"
-      )}
-    >
-      <m.Icon /> {m.on ? "Tocando" : "Tema"}
-    </button>
-  ));
+  const theme = npcTheme(playerTemp);
+  const themeOn = !!theme && playing?.id === theme.id;
+  const musicChip = theme ? <ThemeChip npc={playerTemp} /> : null;
 
   // Menu "⋯" na faixa de abas: ferramentas e os momentos (pouco usados, por isso escondidos aqui).
   const canMoments = canEdit && !simulation;
@@ -640,11 +541,11 @@ export default function PlayerEdit() {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         )}
-        {music.map((m) => (
-          <DropdownMenuItem key={m.key} onSelect={m.open}>
-            <m.Icon /> {m.on ? "Fechar a música" : "Música do personagem"}
+        {theme && (
+          <DropdownMenuItem onSelect={() => openSpotify(themeOn ? null : theme)}>
+            {theme.provider === "youtube" ? <YoutubeIcon /> : <SpotifyIcon />} {themeOn ? "Fechar a música" : "Música do personagem"}
           </DropdownMenuItem>
-        ))}
+        )}
         {isOwner && !simulation && (
           <DropdownMenuItem onSelect={() => setTool("history")}>
             <History /> Histórico
@@ -702,7 +603,7 @@ export default function PlayerEdit() {
         )}
         <div className={cn("tw grid gap-3", sideCollapsed ? "min-[1440px]:grid-cols-[minmax(0,1fr)_3rem]" : "min-[1440px]:grid-cols-[minmax(0,1fr)_300px]")}>
           <div className="min-w-0">
-            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChips.length ? musicChips : null} editing={!locked} onMaxChange={updateMaxStats} foldState />
+            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
             {/* Abaixo de 1440 px: efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
             <div className="min-[1440px]:hidden">
               {effectsCard(true)}
@@ -946,7 +847,7 @@ export default function PlayerEdit() {
                 uid={user?.uid}
                 lean={battleMode && canEdit && !battleLayout.hidden.has("controls")}
                 afterHero={battleMode && canEdit && narrow && !battleLayout.hidden.has("controls") ? <PlayerControls bare player={playerTemp} setPlayer={setPlayerTemp} /> : null}
-                nameExtra={musicChips.length ? musicChips : null}
+                nameExtra={musicChip}
               />
               <div ref={setFirstCardEnd} aria-hidden="true" style={{ height: 1 }} />
               <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />

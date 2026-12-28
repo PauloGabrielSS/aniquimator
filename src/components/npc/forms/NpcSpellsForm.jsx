@@ -8,7 +8,8 @@ import { useTranslate } from "../../../translation/translate";
 import { calcMagic } from "../../../libs/npcs";
 import CompendiumHandler from "../CompendiumHandler";
 import { Field, Stepper } from "./NpcBasicsForm";
-import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
+import { clockText } from "../../../libs/npcClocks";
+import { AttrPicker, ClockField, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 import { typeLabel } from "@/libs/damageTypes";
 
 // Cada escolha grava o texto do alvo e o máximo de alvos juntos.
@@ -50,7 +51,7 @@ function SpellCard({ s, npc, t, open, onChange, ...row }) {
         <>
           {off && <>{short(s.attr1)} {dieOf(npc, s.attr1)} + {short(s.attr2)} {dieOf(npc, s.attr2)}{signed(safe(() => calcMagic(npc)))} · </>}
           {off && type !== "nodmg" && <>{hasDamage(s) && <b className="font-semibold text-foreground">RA + {s.damage} </b>}{typeLabel(t, type)} · </>}
-          {mp} PM{many ? ` por alvo, até ${many}` : ""}{s.duration && norm(s.duration) !== "instantanea" ? ` · ${s.duration}` : ""}
+          {mp} PM{many ? ` por alvo, até ${many}` : ""}{s.duration && norm(s.duration) !== "instantanea" ? ` · ${s.duration}` : ""}{clockText(s) ? ` · ${clockText(s)}` : ""}
         </>
       }
       note={s.effect}
@@ -133,6 +134,7 @@ function SpellCard({ s, npc, t, open, onChange, ...row }) {
         <Textarea rows={3} value={s.effect || ""} onChange={(e) => onChange({ effect: e.target.value })} placeholder={off ? "O que acontece além do dano?" : "Quem ela ajuda e como?"} aria-label="Efeito" />
         {!s.effect && <Ideas list={IDEAS[off ? "offensive" : ""]} onPick={(effect) => onChange({ effect })} />}
       </Field>
+      <ClockField it={s} onChange={onChange} />
     </EditRow>
   );
 }

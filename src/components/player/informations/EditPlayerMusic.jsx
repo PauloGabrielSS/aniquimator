@@ -1,41 +1,27 @@
-import { SpotifyIcon, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
 import React from "react";
 import { Music } from "lucide-react";
-import SpotifyField from "@/components/shell/SpotifyField";
-import { toast } from "@/components/shell/toast";
 import { SectionCard } from "./EditPlayerBasics";
-import { cleanSpotify, savedSpotify } from "../../../libs/spotify";
-import { cleanYoutube, savedYoutube } from "../../../libs/youtube";
+import { Button } from "@/components/ui/button";
+import { ThemeField } from "../../npc/NpcTheme";
+import { savedSpotify } from "../../../libs/spotify";
+import { savedYoutube } from "../../../libs/youtube";
 
-/** Playlists do personagem (`spotify` e `youtube`: { type, id }). Os botões de música aparecem no alto da ficha. */
+/** Música do personagem: um link só, do YouTube ou do Spotify, nos mesmos campos do tema do NPC. */
 export default function EditPlayerMusic({ player, setPlayer }) {
-  const save = (url) => {
-    const item = url && cleanSpotify({ url });
-    setPlayer((p) => {
-      const { spotify: _old, ...rest } = p;
-      return item ? { ...rest, spotify: item } : rest;
-    });
-    toast.success(item ? "Música ligada à ficha" : "Música removida da ficha");
-  };
-  const saveYoutube = (url) => {
-    const item = url && cleanYoutube({ url });
-    setPlayer((p) => {
-      const { youtube: _old, ...rest } = p;
-      return item ? { ...rest, youtube: item } : rest;
-    });
-    toast.success(item ? "YouTube ligado à ficha" : "YouTube removido da ficha");
-  };
+  // Fichas de quando havia um campo para cada serviço: vale a do YouTube até a pessoa escolher.
+  const both = savedYoutube(player.youtube) && savedSpotify(player.spotify);
+  const keep = (gone) => setPlayer(({ [gone]: _old, ...rest }) => rest);
   return (
-    <SectionCard icon={Music} title="Música do personagem" subtitle="Uma música ou playlist do Spotify e/ou do YouTube para tocar com a ficha aberta">
-      <div className="tw flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-2 text-sm font-semibold"><SpotifyIcon /> Spotify</span>
-          <SpotifyField item={savedSpotify(player.spotify)} onSave={save} hint="Cole o link de uma música, playlist ou álbum, e a ficha ganha o botão Música." />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-2 text-sm font-semibold"><YoutubeIcon /> YouTube</span>
-          <SpotifyField provider="youtube" item={savedYoutube(player.youtube)} onSave={saveYoutube} hint="Cole o link de uma playlist (ou de um vídeo), e a ficha ganha o botão do YouTube." />
-        </div>
+    <SectionCard icon={Music} title="Música do personagem" subtitle="Toca com a ficha aberta. O botão fica no retrato, ao lado do humor.">
+      <div className="tw space-y-2">
+        <ThemeField npc={player} setNpc={setPlayer} />
+        {both && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
+            <span className="min-w-0 flex-1 basis-52">Esta ficha tem uma música do YouTube e outra do Spotify. A que toca é a do YouTube.</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => keep("youtube")}>Usar a do Spotify</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => keep("spotify")}>Ficar com a do YouTube</Button>
+          </div>
+        )}
       </div>
     </SectionCard>
   );

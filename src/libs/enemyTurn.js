@@ -1,14 +1,19 @@
 // Ajuda opcional para o turno do inimigo: sortear alvos (Livro Básico, p. 297)
 // e sugerir a ação, com pesos que o mestre escolhe.
 
+import { findMoveClock, isFull, moveClock, moveKey } from "./npcClocks";
+
 /** Ações que podem ser sugeridas; a chave é a mesma da aba Rolagens. */
-export function npcOptions(npc, { autoUseMP = true } = {}) {
+/** `clocks`: os do combate. O que espera um relógio só entra com ele cheio. */
+export function npcOptions(npc, { autoUseMP = true } = {}, clocks = []) {
+  const waits = (list, a, i) => !!moveClock(a) && !isFull(findMoveClock(clocks, moveKey(npc, list, a, i)));
   const mp = npc.combatStats?.currentMp ?? 0;
   const weight = npc.combatStats?.routine || {};
   const list = [
     ...(npc.attacks || []).map((a, i) => ({ id: `a${i}`, name: a.name || "Ataque" })),
     ...(npc.weaponattacks || []).map((a, i) => ({ id: `w${i}`, name: a.name || a.weapon?.name || "Ataque" })),
-    ...(npc.spells || []).map((a, i) => ({ id: `s${i}`, name: a.name || "Feitiço", short: autoUseMP && (Number(a.mp) || 0) > mp })),
+    ...(npc.spells || []).map((a, i) => ({ id: `s${i}`, name: a.name || "Feitiço", short: (autoUseMP && (Number(a.mp) || 0) > mp) || waits("spells", a, i) })),
+    ...(npc.actions || []).flatMap((a, i) => (moveClock(a) ? [{ id: `c${i}`, name: a.name || "Ação", short: waits("actions", a, i) }] : [])),
   ];
   return list.map((x) => ({ ...x, weight: weight[x.id] ?? 1 }));
 }

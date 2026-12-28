@@ -9,7 +9,7 @@ import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
 export default function useNpcRolls({ npc, settings: s, addLog, onPatch, onTurn, openLogs, isMobile }) {
   const [last, setLast] = useState(null);
   useEffect(() => setLast(null), [npc?.combatId]);
-  if (!npc) return { last: null, setLast, attack: () => {}, spell: () => {}, roll: () => null };
+  if (!npc) return { last: null, setLast, attack: () => {}, spell: () => {}, use: () => {}, roll: () => null };
   const name = npcLabel(npc);
   const after = () => {
     if (s.autoOpenLogs && !isMobile) openLogs?.();
@@ -52,5 +52,10 @@ export default function useNpcRolls({ npc, settings: s, addLog, onPatch, onTurn,
     const dealt = { ...found, type: found.type || (found.damage != null && a.damagetype !== "nodmg" ? a.damagetype : null) };
     return finish({ ...roll, vs: "mdef", name: a.name, type: dealt.type || null, damage: dealt.damage ?? null });
   };
-  return { last, setLast, attack, spell, finish, name };
+  // Ação com relógio: não tem teste, só o registro e o turno.
+  const use = (a) => {
+    addLog(`${name} usou ${a.name || "uma ação"}`);
+    after();
+  };
+  return { last, setLast, attack, spell, use, finish, name };
 }

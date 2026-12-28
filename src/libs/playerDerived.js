@@ -61,6 +61,26 @@ export function accessoryMax(player) {
   return { hp: Number(a?.hpModifier) || 0, mp: Number(a?.mpModifier) || 0, ip: Number(a?.ipModifier) || 0 };
 }
 
+/** A ficha com PV, PM e PI máximos recalculados; o atual só desce se passar do máximo. */
+export function withMaxStats(player) {
+  const sum = (f) => (player.classes || []).reduce((n, c) => n + f(c), 0);
+  const benefit = (k) => sum((c) => Number(c.benefits?.[k]) || 0);
+  const special = (name) => sum((c) => (c.skills || []).filter((s) => s.specialSkill === name).reduce((n, s) => n + (Number(s.currentLvl) || 0) * 3, 0));
+  const mod = (k) => Number(player.modifiers?.[k]) || 0;
+  // Peculiaridade e regra de tecnosferas (aumentos permanentes).
+  const extra = optionalMax(player);
+  const gear = accessoryMax(player);
+  const lvl = Number(player.lvl) || 0;
+  const max = {
+    hp: lvl + (player.attributes?.might || 0) * 5 + benefit("hpplus") + special("Fortress") + mod("hp") + extra.quirk.hp + extra.tech.hp + gear.hp,
+    mp: lvl + (player.attributes?.willpower || 0) * 5 + benefit("mpplus") + special("Focused") + mod("mp") + extra.quirk.mp + extra.tech.mp + gear.mp,
+    ip: 6 + benefit("ipplus") + mod("ip") + extra.quirk.ip + gear.ip,
+  };
+  const stats = { ...player.stats };
+  for (const k of ["hp", "mp", "ip"]) stats[k] = { ...stats[k], max: max[k], current: Math.min(Number(stats[k]?.current) || 0, max[k]) };
+  return { ...player, stats };
+}
+
 export function derivePlayer(player) {
   const statuses = player?.statuses || {};
   const attributes = player?.attributes || {};

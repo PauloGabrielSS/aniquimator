@@ -51,7 +51,7 @@
     "pl": "**Rośliny** są podatne na (wybierz jeden: **Powietrzne**, **Elektryczne**, **Ogniste**, **Lodowe**) Obrażenia.",
     "fr": "**Les plantes** sont vulnérables aux dégâts de (au choix: **air**, **foudre**, **feu**, **glace**).",
     "es": "Las **plantas** son vulnerables al daño (elige uno: **aire**, **rayo**, **fuego**, **hielo**).",
-    "pt-BR": "**Plantas** são Vulneráveis a dano (escolha um: **ar**, **relâmpago**, **fogo**, **gelo**).",
+    "pt-BR": "**Plantas** são Vulneráveis a dano (escolha um: **ar**, **raio**, **fogo**, **gelo**).",
     "zh": "**植物**免疫**眩晕**、**动摇**和**激怒**，但对（**风**、**雷**、**火**、**冰**其中之一）的伤害具有弱点。"
   },
   {
@@ -524,7 +524,7 @@
     "pl": "elektryczne",
     "fr": "foudre",
     "es": "rayo",
-    "pt-BR": "relâmpago",
+    "pt-BR": "raio",
     "zh": ""
   },
   {
@@ -535,7 +535,7 @@
     "pl": "Elektryczne",
     "fr": "Foudre",
     "es": "Rayo",
-    "pt-BR": "Relâmpago",
+    "pt-BR": "Raio",
     "zh": ""
   },
   {

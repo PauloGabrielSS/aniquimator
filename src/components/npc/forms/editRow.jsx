@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { CostChip } from "../NpcSkillMeter";
 import { typeLabel } from "@/libs/damageTypes";
+import { CLOCK_SIZES, moveClock } from "../../../libs/npcClocks";
+import { Field } from "./NpcBasicsForm";
 
 export const ATTRS = [["dexterity", "DES", "Destreza"], ["insight", "AST", "Astúcia"], ["might", "VIG", "Vigor"], ["will", "VON", "Vontade"]];
 const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
@@ -118,6 +120,25 @@ export function EditRow({ tile, name, placeholder, badge, line, note, cost = 0, 
         </div>
       )}
     </div>
+  );
+}
+
+/** Relógio que precisa encher antes de o NPC usar isto (`clock: { sections, round }`). */
+export function ClockField({ it, onChange }) {
+  const c = moveClock(it);
+  const sizes = c && !CLOCK_SIZES.includes(c.sections) ? [...CLOCK_SIZES, c.sections].sort((a, b) => a - b) : CLOCK_SIZES;
+  return (
+    <Field label="Relógio para ativar" hint={c ? "No combate, só dá para usar com o relógio cheio. Usar esvazia o relógio." : undefined}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Segmented label="Seções do relógio" value={c?.sections || 0} onChange={(sections) => onChange({ clock: sections ? { sections, round: c ? c.round : 1 } : null })} options={[[0, "Sem relógio"], ...sizes.map((n) => [n, String(n), `${n} seções`])]} />
+        {c && (
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            Enche por rodada
+            <Segmented label="Seções que enchem por rodada" value={c.round} onChange={(round) => onChange({ clock: { sections: c.sections, round } })} options={[[0, "À mão"], [1, "+1"], [2, "+2"], [3, "+3"]]} />
+          </span>
+        )}
+      </div>
+    </Field>
   );
 }
 
