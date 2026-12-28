@@ -94,7 +94,7 @@ function NpcTurn({ npc, props: p }) {
     setAimed(list.map((t) => t.id));
     if (list.length) p.addLog(`Alvo de ${npc.name} sorteado: ${list.map((t) => t.name).join(", ")}`);
   };
-  const suggest = () => setPicked(pickAction(npcOptions(npc, s, props.moves?.clocks))?.id || null);
+  const suggest = () => setPicked(pickAction(npcOptions(npc, s, p.moves?.clocks))?.id || null);
   return (
     <div className="flex flex-col gap-4">
       <Hero
@@ -142,7 +142,7 @@ function NpcTurn({ npc, props: p }) {
         {!rolls.last && <p className="m-0 text-xs text-muted-foreground">Marque o alvo e role uma ação abaixo. Com o combate aberto para a mesa, o resultado vai direto para os alvos marcados, que aceitam no aparelho deles.</p>}
       </Section>
       <Section title="Ações" actions={<Button size="sm" variant="ghost" onClick={suggest}><WandSparkles /> {picked ? "Sugerir outra" : "Sugerir ação"}</Button>}>
-        <RollsTab key={npc.combatId} grid npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={rolls.attack} onSpell={rolls.spell} onUse={rolls.use} moves={props.moves} picked={picked} />
+        <RollsTab key={npc.combatId} grid npc={npc} autoUseMP={s.autoUseMP} autoOneTarget={s.autoRollSpellOneTarget} onAttack={rolls.attack} onSpell={rolls.spell} onUse={rolls.use} moves={p.moves} picked={picked} />
       </Section>
 
     </div>
