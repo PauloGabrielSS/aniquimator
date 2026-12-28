@@ -48,7 +48,7 @@ import { TurnFx } from "@/components/battle/CardFx";
 import { MomentBanner } from "@/components/battle/HitFx";
 import KnownProfile from "@/components/battle/KnownProfile";
 import SuperiorityBar from "@/components/battle/SuperiorityBar";
-import MyActions from "@/components/battle/MyActions";
+import MyActions, { isDown } from "@/components/battle/MyActions";
 import RoundTimeline from "@/components/battle/RoundTimeline";
 import { Hit } from "@/components/battle/BattleInbox";
 import { roundState, since, useNow } from "@/components/battle/RoundPanel";
@@ -608,7 +608,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   }, [myDeclined.map((a) => a.id).join()]);
   // Lembrete do lado: quando vira a vez dos jogadores e um personagem seu ainda não agiu.
   // (A própria vez já tem a faixa "Sua vez!" com vibração.)
-  const sideOpen = !!battle && battle.side === "pc" && !battle.turn && battle.party.some((m) => m.mine && !m.acted && !m.down);
+  const sideOpen = !!battle && battle.side === "pc" && !battle.turn && battle.party.some((m) => m.mine && !m.acted && !isDown(m));
   const sideKey = sideOpen ? `${battle.round}` : "";
   const lastSide = useRef("");
   useEffect(() => {

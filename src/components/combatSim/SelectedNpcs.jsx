@@ -246,7 +246,7 @@ export default function SelectedNpcs({
       <NpcListItem
         key={x.key}
         npc={x.npc}
-        selectedNPCID={selectedId}
+        selectedNpcID={selectedId}
         handleListItemClick={(_e, id) => onOpen(id)}
         handleUpdateNpcTurns={onTurns}
         handleRemoveNPC={onRemove}

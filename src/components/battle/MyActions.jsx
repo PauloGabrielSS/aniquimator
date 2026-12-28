@@ -17,6 +17,7 @@ import { useDocumentData } from "@local-db/hooks-firestore";
 import { answerAction, sendAction } from "@local-db/battles";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { attrShort, currentDice, getEquipment } from "../../libs/playerEquipment";
+import { useGroups } from "@local-db/groups";
 import { useDiscordLinked } from "@local-db/profile";
 import { useTranslate } from "../../translation/translate";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
@@ -48,9 +49,17 @@ const writePlan = (battle, id, plan) => {
   }
 };
 
+/** Nome de um personagem da mesa: o combate só manda os ids. */
+function useCharNames() {
+  const { groups } = useGroups();
+  return useMemo(() => new Map((groups || []).flatMap((g) => g.characters || []).map((c) => [c.id, c.name])), [groups]);
+}
+export const isDown = (m) => m.state?.v?.hp?.[0] === 0;
+
 /** Guarda: escolhe quem proteger (ou só a si mesmo). */
 function GuardForm({ player, battle, groupId, battleRef, onClose }) {
-  const allies = (battle.party || []).filter((m) => m.id !== player.id && !m.down);
+  const names = useCharNames();
+  const allies = (battle.party || []).filter((m) => m.id !== player.id && !isDown(m)).map((m) => ({ ...m, name: names.get(m.id) || "Personagem" }));
   const [who, setWho] = useState(null);
   const [busy, setBusy] = useState(false);
   const send = async () => {
@@ -128,6 +137,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState(() => readPlan(battle, member.id));
   const [sent, flashSent] = useSentTag();
+  const names = useCharNames();
   useEffect(() => {
     if (myTurn) setOpen(true);
     if (!myTurn) return;
@@ -135,7 +145,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
     if (!p?.title) return;
     writePlan(battle, member.id, null);
     setPlan(null);
-    sendAction(battleRef || groupId, { charId: member.id, name: member.name, kind: "note", title: p.title, targets: (p.targets || []).filter((k) => battle.npcs.some((n) => n.key === k)) })
+    sendAction(battleRef || groupId, { charId: member.id, name: names.get(member.id) || saved?.name || "Personagem", kind: "note", title: p.title, targets: (p.targets || []).filter((k) => battle.npcs.some((n) => n.key === k)) })
       .then(() => toast(`Ação planejada enviada: ${p.title}`, "success"))
       .catch((e) => toast.error(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -29,7 +29,7 @@ export function ClocksBody({ clocks, onSave, onUpdate, onRemove, onReset, onLog,
   const cancel = () => {
     const { i, isNew, before } = editing;
     if (isNew) onDiscard?.(i);
-    else onEdit(i, { name: before.name, sections: before.sections, state: before.state });
+    else onEdit(i, { name: before.name, sections: before.sections, state: before.state, onFull: before.onFull || [] });
     setEditing(null);
   };
   // Chave estável para arrastar: o id (relógios antigos sem id usam o nome, e ganham um id ao editar).

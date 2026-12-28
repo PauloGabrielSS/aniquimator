@@ -60,6 +60,7 @@ import BoardPanel from "../../components/combatSim/BoardPanel";
 import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { newMoveClock, ownedBy, roundClocks } from "../../libs/npcClocks";
 import { MAX_NPCS } from "../../libs/encounters";
+import { fixNpc } from "../../libs/npcShape";
 import { clampPhase, freshStats, hasNextPhase, phaseNpc, phaseStats } from "../../libs/npcPhases";
 import { useGroups } from "@local-db/groups";
 import { useCombatSettings, useCombatSimSettingsStore } from "../../stores/combatSimSettingsStore";
@@ -189,7 +190,7 @@ function CombatSim({ id, user, onDirty }) {
           return c ? { ...r, combatStats: { ...r.combatStats, notes: c.notes, combatNotes: c.combatNotes, hidden: c.hidden } } : r;
         });
       }
-      if (back.clocks) back.clocks = back.clocks.map((c) => ({ ...c, public: (e.clocks || []).find((x) => x.name === c.name)?.public ?? c.public }));
+      if (back.clocks) back.clocks = back.clocks.map((c) => ({ ...c, public: (e.clocks || []).find((x) => (c.id ? x.id === c.id : x.name === c.name))?.public ?? c.public }));
       const mine = new Set(last.logs.map((l) => `${l.timestamp}|${l.text}`));
       return { ...back, logs: last.cleared ? logs : (e.logs || []).filter((l) => !mine.has(`${l.timestamp}|${l.text}`)) };
     });
@@ -246,7 +247,8 @@ function CombatSim({ id, user, onDirty }) {
       () => setOwnerNpcs([])
     );
   }, [readOnly, enc?.uid]);
-  const source = readOnly ? ownerNpcs : myNpcs;
+  const rawNpcs = readOnly ? ownerNpcs : myNpcs;
+  const source = useMemo(() => rawNpcs?.map(fixNpc), [rawNpcs]);
   const npcs = useMemo(() => {
     const byId = new Map((source || []).map((n) => [n.id, n]));
     return (enc?.selectedNPCs || []).map((r) => mergeNpc(r, byId.get(r.id)));
@@ -263,8 +265,12 @@ function CombatSim({ id, user, onDirty }) {
     change((e) => ({ logs: [...(e.logs || []), entry].slice(-MAX_LOGS) }));
   };
 
+  /** `patch` pode ser uma função do estado mais novo (várias mudanças seguidas no mesmo NPC). */
   const patchNpc = (combatId, patch) =>
-    change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.combatId === combatId ? { ...r, combatStats: { ...r.combatStats, ...patch } } : r)) }));
+    change((e) => ({ selectedNPCs: e.selectedNPCs.map((r) => (r.combatId === combatId ? { ...r, combatStats: { ...r.combatStats, ...(typeof patch === "function" ? patch(r.combatStats || {}) : patch) } } : r)) }));
+  const statsNow = (combatId) => (latest.current?.selectedNPCs || []).find((r) => r.combatId === combatId)?.combatStats || {};
+  /** Efeito tirado: a duração marcada nele vai junto, para não valer se ele voltar. */
+  const dropTimer = (tkey) => (latest.current?.timers || []).some((t) => t.key === tkey) && change((e) => ({ timers: e.timers.filter((t) => t.key !== tkey) }));
 
   /** groupOf com alguém num grupo (sem entrada quando é o grupo de sempre dele). */
   const placed = (e, key, group, def) => {
@@ -274,7 +280,7 @@ function CombatSim({ id, user, onDirty }) {
     return next;
   };
   const addNpc = (npcId, at, group) => {
-    const npc = (myNpcs || []).find((n) => n.id === npcId);
+    const npc = (source || []).find((n) => n.id === npcId);
     if (!npc) return;
     if (npcs.length >= MAX_NPCS) {
       toast.error(`O encontro aceita até ${MAX_NPCS} NPCs`);
@@ -298,6 +304,7 @@ function CombatSim({ id, user, onDirty }) {
     act(`${npc?.name || "NPC"} saiu`, () => {
       change((e) => ({
         selectedNPCs: e.selectedNPCs.filter((r) => r.combatId !== combatId),
+        ...(e.turn?.npc === combatId && { turn: null }),
         // Os relógios dos feitiços e ações dele vão junto.
         ...((e.clocks || []).some((c) => ownedBy(c, combatId)) && { clocks: e.clocks.filter((c) => !ownedBy(c, combatId)) }),
       }));
@@ -395,7 +402,7 @@ function CombatSim({ id, user, onDirty }) {
   const giveTurn = (turn) => saveNow({ turn: JSON.stringify(turn) === JSON.stringify(latest.current.turn) ? null : turn });
 
   /* ---------- Avançar, voltar e pular o turno ---------- */
-  const whoIs = (turn) => (turn?.pc ? names[turn.pc] || "Personagem" : turn?.npc ? npcLabel(npcs.find((n) => n.combatId === turn.npc)) : "");
+  const whoIs = (turn) => (turn?.pc ? names[turn.pc] || "Personagem" : npcs.some((n) => n.combatId === turn?.npc) ? npcLabel(npcs.find((n) => n.combatId === turn.npc)) : "");
   /** Grava a mudança na hora e deixa o Desfazer voltar. */
   const applyTurn = (label, patch, log) =>
     act(label, () => {
@@ -454,8 +461,10 @@ function CombatSim({ id, user, onDirty }) {
   const changeStat = ({ npc, stat: type, delta, type: damage }) => {
     const hp = type === "HP";
     if (hp) hitTypes.current[npc.combatId] = damage || "";
-    const before = hp ? npc.combatStats.currentHp : npc.combatStats.currentMp;
-    const after = Math.max(0, Math.min(hp ? calcHP(npc) : calcMP(npc), before + delta));
+    // O valor de agora, e não o de quando a janela abriu: um pedido aceito no meio pode ter mudado.
+    const top = hp ? calcHP(npc) : calcMP(npc);
+    const before = Math.min(top, statsNow(npc.combatId)[hp ? "currentHp" : "currentMp"] ?? top);
+    const after = Math.max(0, Math.min(top, before + delta));
     patchNpc(npc.combatId, hp ? { currentHp: after } : { currentMp: after });
     const name = npcLabel(npc);
     const n = Math.abs(delta);
@@ -488,8 +497,9 @@ function CombatSim({ id, user, onDirty }) {
   const phaseRef = useRef(null); // o aviso pode ser tocado depois de outras mudanças
   phaseRef.current = goToPhase;
   const toggleStatus = (npc, status) => act(`condição de ${npc.name}`, () => {
-    const list = npc.combatStats.statusEffects || [];
+    const list = statsNow(npc.combatId).statusEffects || [];
     const on = list.includes(status);
+    if (on) dropTimer(`${npc.combatId}|${statusName(status)}`);
     patchNpc(npc.combatId, { statusEffects: on ? list.filter((x) => x !== status) : [...list, status] });
     if (on ? s.logStatusEffectRemoved : s.logStatusEffectAdded) addLog(on ? "combat_sim_log_status_effect_removed" : "combat_sim_log_status_effect_added", npcLabel(npc), null, status);
   });
@@ -530,7 +540,7 @@ function CombatSim({ id, user, onDirty }) {
       clocks: e.clocks.map((c, j) => {
         if (j !== i) return c;
         const next = { ...c, ...patch };
-        return patch.sections ? { ...next, state: fillClockBy({ ...next, state: [] }, Math.min(patch.sections, (c.state || []).filter(Boolean).length)) } : next;
+        return patch.sections && !patch.state ? { ...next, state: fillClockBy({ ...next, state: [] }, Math.min(patch.sections, (c.state || []).filter(Boolean).length)) } : next;
       }),
     }));
   // Relógios dos feitiços e ações dos NPCs (`npcMove`): avançar, voltar e esvaziar ao usar.
@@ -602,8 +612,8 @@ function CombatSim({ id, user, onDirty }) {
             img: n.imgurl,
             ring: gStyles[groupOf(enc, { npc: n.combatId })].ring,
             items: [
-              ...(n.combatStats.statusEffects || []).filter(Boolean).map((st) => ({ label: statusName(st), remove: () => patchNpc(n.combatId, { statusEffects: (n.combatStats.statusEffects || []).filter((x) => x !== st) }) })),
-              ...Object.entries(n.combatStats.dice || {}).filter(([, v]) => v).map(([k, v]) => ({ label: `${attrShort(k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`, remove: () => patchNpc(n.combatId, { dice: { ...(n.combatStats.dice || {}), [k]: 0 } }) })),
+              ...(n.combatStats.statusEffects || []).filter(Boolean).map((st) => ({ label: statusName(st), remove: () => (dropTimer(`${n.combatId}|${statusName(st)}`), patchNpc(n.combatId, (now) => ({ statusEffects: (now.statusEffects || []).filter((x) => x !== st) }))) })),
+              ...Object.entries(n.combatStats.dice || {}).filter(([, v]) => v).map(([k, v]) => ({ label: `${attrShort(k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`, remove: () => patchNpc(n.combatId, (now) => ({ dice: { ...(now.dice || {}), [k]: 0 } })) })),
             ],
           })),
       ]
@@ -736,9 +746,8 @@ function CombatSim({ id, user, onDirty }) {
     seenCrisis.current = now;
     if (!before) return;
     npcs.forEach((n) => {
-      const phases = n.phases?.length || 0;
-      const phase = n.combatStats.phase || 0;
-      if (now.get(n.combatId) && !before.get(n.combatId) && phases > 1 && phase < phases - 1)
+      const phase = n.phaseAt || 0;
+      if (now.get(n.combatId) && before.get(n.combatId) === false && hasNextPhase(n))
         toast(`${npcLabel(n)} entrou em Crise`, "info", 12000, { action: { label: `Ir para a fase ${phase + 2}`, run: () => goToPhase(n.combatId, phase + 1) } });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

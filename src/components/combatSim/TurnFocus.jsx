@@ -6,7 +6,7 @@ import React, { useEffect, useState } from "react";
 import { Crosshair, Droplet, Hand, HeartPulse, RotateCcw, ScrollText, SkipForward, Swords, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { npcLabel } from "../../libs/combat";
+import { groupName, groupOf, npcLabel, statusName } from "../../libs/combat";
 import { calcHP, calcMP } from "../../libs/npcs";
 import { npcOptions, pickAction, pickTargets } from "../../libs/enemyTurn";
 import RollsTab, { RollResult } from "./npcDetail/RollsTab";
@@ -71,7 +71,7 @@ function Hero({ side, img, name, label, children, buttons, onSkip, onNext }) {
 
 function Conds({ list }) {
   if (!list?.length) return null;
-  return <span className="flex flex-wrap gap-1">{list.map((c) => <span key={c} className="rounded-md bg-muted px-1.5 text-[0.6875rem] font-medium capitalize">{c}</span>)}</span>;
+  return <span className="flex flex-wrap gap-1">{list.map((c) => <span key={c} className="rounded-md bg-muted px-1.5 text-[0.6875rem] font-medium">{statusName(c)}</span>)}</span>;
 }
 
 /** Vez de um NPC: as ações dele em cards, os alvos e o resultado com "Aplicar em jogadores". */
@@ -101,7 +101,7 @@ function NpcTurn({ npc, props: p }) {
         side="npc"
         img={npc.imgurl}
         name={npcLabel(npc)}
-        label={`Turno atual · Adversários${turns.length > 1 ? ` · ${Math.min(used + 1, turns.length)}º turno de ${turns.length}` : ""}`}
+        label={`Turno atual · ${groupName(p.enc, groupOf(p.enc, { npc: npc.combatId }))}${turns.length > 1 ? ` · ${Math.min(used + 1, turns.length)}º turno de ${turns.length}` : ""}`}
         onSkip={p.onSkip}
         onNext={p.onNext}
         buttons={
@@ -163,7 +163,7 @@ function PcTurn({ member, props: p }) {
         side="pc"
         img={c?.info?.imgurl || sheet?.info?.imgurl}
         name={p.names[member.id] || c?.name || sheet?.name || "Personagem"}
-        label="Turno atual · Aliados"
+        label={`Turno atual · ${groupName(p.enc, groupOf(p.enc, { pc: member.id }))}`}
         onSkip={p.onSkip}
         onNext={p.onNext}
         buttons={
@@ -250,7 +250,7 @@ function NoTurn({ props: p }) {
 
 export default function TurnFocus(props) {
   const { enc, npcs, party } = props;
-  const npc = enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc) : null;
+  const npc = enc.turn?.npc ? npcs.find((n) => n.combatId === enc.turn.npc && n.id) : null;
   const member = enc.turn?.pc ? party.find((m) => m.id === enc.turn.pc) : null;
   if (npc) return <NpcTurn npc={npc} props={props} />;
   if (member) return <PcTurn member={member} props={props} />;

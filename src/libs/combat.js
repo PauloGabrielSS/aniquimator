@@ -3,7 +3,7 @@ import { detectDamageTypes } from "./damageTypes";
 import { calcDef, calcInit, calcMDef, spellBonus } from "./npcs";
 
 /** Nome no registro: inclui o apelido do combate, se houver. */
-export const npcLabel = (npc) => `${npc.name || "NPC"}${npc.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
+export const npcLabel = (npc) => `${npc?.name || "NPC"}${npc?.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
 
 /**
  * Dano final depois de afinidade, Guarda e exceções. Negativo = cura (absorção).
