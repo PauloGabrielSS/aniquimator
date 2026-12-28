@@ -112,6 +112,8 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS avatar TEXT;
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- NPCs que o mestre pôs no grupo: [{ id, npcId, name, alias, note, status, shown }].
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS npcs JSONB;
+-- Categorias desses NPCs, na ordem do mestre: [{ name, hidden }].
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS npc_cats JSONB;
 -- O que o link de convite exige: 'link', 'password' ou 'approval'. join_pass é só o resumo da senha.
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_mode TEXT NOT NULL DEFAULT 'link';
 ALTER TABLE groups ADD COLUMN IF NOT EXISTS join_pass TEXT;

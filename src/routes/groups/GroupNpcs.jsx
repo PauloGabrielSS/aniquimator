@@ -2,10 +2,13 @@ import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
 import { TiltPortrait } from "@/components/shell/CharacterCard";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, ExternalLink, Eye, EyeOff, FolderPlus, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
+import { Reorder, useDragControls } from "motion/react";
+import { ArrowUpDown, Check, ChevronDown, EllipsisVertical, ExternalLink, Eye, EyeOff, FolderPlus, GripVertical, ListFilter, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { toast } from "@/components/shell/toast";
@@ -15,11 +18,14 @@ import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { addGroupNpcs, removeGroupNpc, setGroupNpc, setNpcCategory } from "@local-db/groups";
-import { Pills, norm } from "../../components/player/informations/QuirkPicker";
+import { norm } from "../../components/player/informations/QuirkPicker";
 import { NPC_STATUS, npcName } from "../../libs/groupNpcs";
 import { globalConfirm } from "../../utility/globalConfirm";
 
 const STATUS = Object.entries(NPC_STATUS);
+const OTHERS = "Outros"; // quem está sem categoria (ou numa que o mestre ocultou)
+/** Categorias da mesa, na ordem do mestre: [{ name, hidden }]. */
+const catsOf = (g) => g.npcCats || [...new Set(g.npcs.map((n) => n.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((name) => ({ name }));
 
 function Portrait({ n, className }) {
   if (n.mood)
@@ -165,9 +171,11 @@ function EditDialog({ group, npc, cats, onClose }) {
   );
 }
 
-/** Criar ou mudar uma categoria: o nome e quem fica nela. `cat`: "" cria; null fecha. */
-function CategoryDialog({ group, cat, onClose }) {
-  const open = cat !== null;
+/** Criar ou mudar uma categoria: nome, quem fica nela e se a mesa vê. `edit`: { cat, ids? }; cat "" cria; null fecha. */
+function CategoryDialog({ group, edit, onClose }) {
+  const open = edit !== null;
+  const cat = edit?.cat || "";
+  const [seen, setSeen] = useState(true);
   const [name, setName] = useState("");
   const [ids, setIds] = useState([]);
   const [q, setQ] = useState("");
@@ -175,9 +183,10 @@ function CategoryDialog({ group, cat, onClose }) {
   useEffect(() => {
     if (!open) return;
     setName(cat);
-    setIds(cat ? group.npcs.filter((n) => n.cat === cat).map((n) => n.id) : []);
+    setIds(edit.ids || (cat ? group.npcs.filter((n) => n.cat === cat).map((n) => n.id) : []));
+    setSeen(!catsOf(group).find((c) => c.name === cat)?.hidden);
     setQ("");
-  }, [cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (body, text) => {
     setBusy(true);
     try {
@@ -193,10 +202,7 @@ function CategoryDialog({ group, cat, onClose }) {
   const title = name.trim();
   const save = (e) => {
     e.preventDefault();
-    run({ from: cat, cat: title, ids }, cat ? "Categoria salva" : `Categoria ${title} criada`);
-  };
-  const undo = async () => {
-    if (await globalConfirm(`Excluir a categoria ${cat}? Os NPCs continuam na mesa, sem categoria.`)) run({ from: cat }, "Categoria excluída");
+    run({ from: cat, cat: title, ids, hidden: !seen }, cat ? "Categoria salva" : `Categoria ${title} criada`);
   };
   const list = group.npcs.filter((n) => norm(`${n.name} ${n.alias || ""}`).includes(norm(q.trim()))).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   return (
@@ -205,9 +211,13 @@ function CategoryDialog({ group, cat, onClose }) {
         <form onSubmit={save} className="flex max-h-[78vh] flex-col gap-3">
           <DialogHeader>
             <DialogTitle>{cat ? "Editar categoria" : "Nova categoria"}</DialogTitle>
-            <DialogDescription>{group.features?.npcCategories ? "Os jogadores veem este nome, com os NPCs mostrados." : "Só você vê as categorias. Dá para liberar em Funções."}</DialogDescription>
+            <DialogDescription>Escolha quem fica nela. NPC oculto continua oculto.</DialogDescription>
           </DialogHeader>
           <label className="block space-y-1 text-sm font-medium">Nome<Input autoFocus required value={name} maxLength={40} placeholder="Vilões, Taverna, Corte real…" onChange={(e) => setName(e.target.value)} /></label>
+          <label className="flex items-center gap-3 rounded-xl border p-3 text-sm font-medium">
+            <span className="min-w-0 flex-1">Os jogadores veem a categoria<span className="block text-xs font-normal text-muted-foreground">{seen ? "Aparece quando tiver um NPC mostrado." : `Os NPCs mostrados aparecem para eles em “${OTHERS}”.`}</span></span>
+            <Switch checked={seen} onCheckedChange={setSeen} />
+          </label>
           <p className="m-0 flex items-baseline gap-2 text-sm font-medium">NPCs <span className="text-xs font-normal tabular-nums text-muted-foreground">{ids.length} {ids.length === 1 ? "escolhido" : "escolhidos"}</span></p>
           {group.npcs.length > 8 && <Input value={q} aria-label="Buscar NPC" placeholder="Buscar" onChange={(e) => setQ(e.target.value)} className="h-9" />}
           <ul className="m-0 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto p-0">
@@ -225,12 +235,107 @@ function CategoryDialog({ group, cat, onClose }) {
             })}
           </ul>
           <DialogFooter className="gap-2">
-            {cat && <Button type="button" variant="ghost" disabled={busy} className="text-destructive hover:text-destructive sm:mr-auto" onClick={undo}><Trash2 /> Excluir categoria</Button>}
-            <Button type="submit" disabled={busy || !title || !ids.length} title={ids.length ? undefined : "Escolha pelo menos um NPC"}>{busy ? "Salvando…" : cat ? "Salvar" : "Criar categoria"}</Button>
+            <Button type="submit" disabled={busy || !title}>{busy ? "Salvando…" : cat ? "Salvar" : "Criar categoria"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Uma linha da ordem: arrasta pela alça; no teclado, setas. */
+function OrderRow({ c, count, onKeyMove }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item value={c.name} dragListener={false} dragControls={controls} className="flex min-h-12 list-none items-center gap-2 rounded-xl border bg-card pr-3 text-sm">
+      <button
+        type="button"
+        aria-label={`Mover ${c.name} (arraste ou use as setas)`}
+        onPointerDown={(e) => controls.start(e)}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          onKeyMove(e.key === "ArrowUp" ? -1 : 1);
+        }}
+        className="grid h-12 w-11 shrink-0 cursor-grab touch-none place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      >
+        <GripVertical className="size-4" />
+      </button>
+      <span className="min-w-0 flex-1 break-words font-medium">{c.name}</span>
+      {c.hidden && <EyeOff aria-label="Oculta dos jogadores" className="size-3.5 shrink-0 text-muted-foreground" />}
+      <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+    </Reorder.Item>
+  );
+}
+
+/** A ordem das categorias, a mesma para o mestre e os jogadores. */
+function OrderDialog({ group, open, onClose }) {
+  const [names, setNames] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const cats = catsOf(group);
+  useEffect(() => {
+    if (open) setNames(cats.map((c) => c.name));
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const move = (i, d) => {
+    if (i + d < 0 || i + d >= names.length) return;
+    const next = [...names];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    setNames(next);
+  };
+  const save = async () => {
+    setBusy(true);
+    try {
+      await setNpcCategory(group.id, { order: names });
+      onClose();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && !busy && onClose()}>
+      <DialogContent className="tw flex max-h-[88vh] flex-col gap-3 sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Ordem das categorias</DialogTitle>
+          <DialogDescription>Arraste pela alça. Os jogadores veem na mesma ordem.</DialogDescription>
+        </DialogHeader>
+        <Reorder.Group axis="y" values={names} onReorder={setNames} className="m-0 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0">
+          {names.map((name, i) => {
+            const c = cats.find((x) => x.name === name);
+            return c && <OrderRow key={name} c={c} count={group.npcs.filter((n) => n.cat === name).length} onKeyMove={(d) => move(i, d)} />;
+          })}
+        </Reorder.Group>
+        <DialogFooter><Button disabled={busy} onClick={save}>{busy ? "Salvando…" : "Salvar ordem"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Menu de uma categoria (só o mestre). */
+function CategoryMenu({ group, c, onEdit, onOrder }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (body, text) => {
+    setBusy(true);
+    await setNpcCategory(group.id, body).then(() => toast.success(text), (e) => toast.error(e.message));
+    setBusy(false);
+  };
+  const remove = async () => {
+    if (await globalConfirm(`Excluir a categoria ${c.name}? Os NPCs continuam na mesa, em “${OTHERS}”.`)) run({ from: c.name }, "Categoria excluída");
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" disabled={busy} title="Opções da categoria" aria-label={`Opções da categoria ${c.name}`}><EllipsisVertical /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="tw">
+        <DropdownMenuItem onSelect={onEdit}><Pencil /> Nome e NPCs</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => run({ from: c.name, hidden: !c.hidden }, c.hidden ? `Os jogadores veem ${c.name}` : `${c.name} ficou só para você`)}>{c.hidden ? <><Eye /> Mostrar aos jogadores</> : <><EyeOff /> Ocultar dos jogadores</>}</DropdownMenuItem>
+        {catsOf(group).length > 1 && <DropdownMenuItem onSelect={onOrder}><ArrowUpDown /> Mudar a ordem</DropdownMenuItem>}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={remove}><Trash2 /> Excluir categoria</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -300,7 +405,7 @@ function ShowDialog({ group, npc, onClose }) {
   );
 }
 
-function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
+function NpcItem({ n, group, me, effects, onShow, onEdit, onNewCategory, onRemoveEffect }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const master = group.isOwner;
@@ -328,7 +433,21 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
           <span className="-mr-1 -mt-1 flex shrink-0">
             {n.npcId && !n.gone && <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${n.name}`} onClick={() => navigate(`/npc-gallery/${n.npcId}`)}><ExternalLink /></Button>}
             <Button size="icon-sm" variant="ghost" title="Nome e descrição" aria-label={`Editar ${n.name}`} onClick={onEdit}><Pencil /></Button>
-            <Button size="icon-sm" variant="ghost" title="Tirar da mesa" className="hover:text-destructive" disabled={busy} aria-label={`Tirar ${n.name} da mesa`} onClick={remove}><Trash2 /></Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon-sm" variant="ghost" disabled={busy} title="Mais opções" aria-label={`Mais opções de ${n.name}`}><EllipsisVertical /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="tw max-w-64">
+                <DropdownMenuLabel>Mover para</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={n.cat || ""} onValueChange={(c) => c !== (n.cat || "") && run(setGroupNpc(group.id, n.id, { cat: c }), `${n.name} foi para ${c || OTHERS}`)}>
+                  {catsOf(group).map((c) => <DropdownMenuRadioItem key={c.name} value={c.name}><span className="min-w-0 break-words">{c.name}</span></DropdownMenuRadioItem>)}
+                  {catsOf(group).length > 0 && <DropdownMenuRadioItem value="">{OTHERS}</DropdownMenuRadioItem>}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuItem onSelect={onNewCategory}><FolderPlus /> Nova categoria…</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={remove}><Trash2 /> Tirar da mesa</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </span>
         )}
       </div>
@@ -367,65 +486,94 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
   const all = group.npcs;
   const is = { all: () => true, hidden: (n) => !n.shown, ...Object.fromEntries(STATUS.map(([k]) => [k, (n) => n.status === k])) };
   const options = [["all", "Todos"], ...STATUS.map(([k, s]) => [k, s.label]), ...(master ? [["hidden", "Ocultos"]] : [])].map(([k, label]) => [k, label, all.filter(is[k]).length]).filter(([k, , n]) => k === "all" || n || k === filter);
-  const cats = [...new Set(all.map((n) => n.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  // Filtro por categoria, junto com o de situação. "" = sem categoria; null = todas.
-  const [onlyCat, setOnlyCat] = useState(null);
+  const cats = catsOf(group);
+  const [picked, setPicked] = useState(null); // aba de categoria; "" = sem categoria, null = todas
   const inCat = (c) => all.filter((n) => (n.cat || "") === c).length;
-  const catOptions = cats.length ? [...cats, ""].filter(inCat).map((c) => [c, `${c || "Sem categoria"} ${inCat(c)}`]) : [];
-  const cat = catOptions.some(([c]) => c === onlyCat) ? onlyCat : null; // a categoria pode ter sumido
+  // O mestre vê também as vazias; "Outros" só aparece se houver alguém fora das categorias.
+  const tabs = cats.length ? [...cats, ...(inCat("") ? [{ name: "" }] : [])] : [];
+  const cat = tabs.some((c) => c.name === picked) ? picked : null; // a categoria pode ter sumido
   const list = all.filter((n) => cat === null || (n.cat || "") === cat).filter(is[filter] || is.all).filter((n) => norm(`${n.name} ${n.alias || ""}`).includes(norm(q.trim()))).sort((a, b) => npcName(a).localeCompare(npcName(b), "pt-BR"));
   const [closed, toggleClosed] = useClosed(group.id);
-  const [category, setCategory] = useState(null); // nome em edição, "" = nova, null = fechado
-  const sections = cats.length ? [...cats, ""].map((c) => ({ c, list: list.filter((n) => (n.cat || "") === c) })).filter((s) => s.list.length) : [{ c: null, list }];
+  const [category, setCategory] = useState(null); // { cat, ids? } em edição, null = fechado
+  const [ordering, setOrdering] = useState(false);
+  const plain = filter === "all" && !q.trim();
+  const sections = tabs.length && cat === null ? tabs.map((c) => ({ c, list: list.filter((n) => (n.cat || "") === c.name) })).filter((x) => x.list.length || (master && plain)) : [{ c: null, list }];
+  const catMenu = (c) => master && c?.name && <CategoryMenu group={group} c={c} onEdit={() => setCategory({ cat: c.name })} onOrder={() => setOrdering(true)} />;
+  const tab = (key, label, n, on, c) => (
+    <button key={key} type="button" aria-pressed={on} onClick={(e) => (setPicked(c ? c.name : null), e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }))} className={cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}>
+      <span className="max-w-48 truncate">{label}</span>
+      {c?.hidden && <EyeOff aria-label="Oculta dos jogadores" className="size-3.5 shrink-0" />}
+      <span className="text-xs tabular-nums opacity-75">{n}</span>
+    </button>
+  );
   const grid = (items) => (
     <ul className="m-0 grid items-stretch gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((n) => <NpcItem key={n.id} n={n} group={group} me={me} effects={(group.effects || []).filter((e) => e.targetId === n.id)} onShow={() => setShowing(n.id)} onEdit={() => setEditing(n.id)} onRemoveEffect={onRemoveEffect} />)}
+      {items.map((n) => <NpcItem key={n.id} n={n} group={group} me={me} effects={(group.effects || []).filter((e) => e.targetId === n.id)} onShow={() => setShowing(n.id)} onEdit={() => setEditing(n.id)} onNewCategory={() => setCategory({ cat: "", ids: [n.id] })} onRemoveEffect={onRemoveEffect} />)}
     </ul>
   );
   const byId = (id) => all.find((n) => n.id === id) || null;
   return (
     <div className="flex flex-col gap-4">
       {all.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {master && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>}
-          {master && <Button variant="outline" size="sm" onClick={() => setCategory("")}><FolderPlus /> Nova categoria</Button>}
-          <Pills label="Situação" value={filter} onChange={setFilter} options={options.map(([k, label, n]) => [k, `${label} ${n}`])} />
-          {catOptions.length > 0 && (
-            <>
-              <span aria-hidden="true" className="h-5 w-px bg-border" />
-              <Pills label="Categoria" value={cat} onChange={(c) => setOnlyCat(c === cat ? null : c)} options={catOptions} />
-            </>
+        <div className="flex flex-col gap-3">
+          {(master || all.length > 6) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {master && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>}
+              {master && <Button variant="outline" size="sm" onClick={() => setCategory({ cat: "" })}><FolderPlus /> Nova categoria</Button>}
+              {all.length > 6 && (
+                <label className="relative block min-w-44 flex-1 sm:max-w-64">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={q} aria-label="Buscar NPC" placeholder="Buscar" onChange={(e) => setQ(e.target.value)} className="h-9 pl-8" />
+                </label>
+              )}
+            </div>
           )}
-          {all.length > 6 && (
-            <label className="relative block min-w-44 flex-1 sm:max-w-64">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} aria-label="Buscar NPC" placeholder="Buscar" onChange={(e) => setQ(e.target.value)} className="h-9 pl-8" />
-            </label>
-          )}
+          <div className="flex items-center gap-2">
+            {tabs.length > 0 && (
+              <div role="group" aria-label="Categoria" className="flex min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {tab("all", "Todos", all.length, cat === null)}
+                {tabs.map((c) => tab(`c:${c.name}`, c.name || OTHERS, inCat(c.name), cat === c.name, c))}
+              </div>
+            )}
+            <span className="flex shrink-0 items-center">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant={filter === "all" ? "outline" : "secondary"} aria-label={`Situação: ${options.find(([k]) => k === filter)?.[1] || "Todos"}`}><ListFilter /> {filter === "all" ? <span className={tabs.length ? "max-sm:sr-only" : ""}>Situação</span> : options.find(([k]) => k === filter)?.[1]}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="tw">
+                  <DropdownMenuRadioGroup value={filter} onValueChange={setFilter}>
+                    {options.map(([k, label, n]) => <DropdownMenuRadioItem key={k} value={k}>{label} <span className="ml-auto pl-4 text-xs tabular-nums text-muted-foreground">{n}</span></DropdownMenuRadioItem>)}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              {cat && catMenu(tabs.find((c) => c.name === cat))}
+            </span>
+          </div>
         </div>
       )}
       {all.length ? (
         <div className="flex flex-col gap-5">
           {sections.map(({ c, list: items }) => {
             if (c === null) return <React.Fragment key="all">{grid(items)}</React.Fragment>;
-            const shut = closed.includes(c) && !q.trim() && cat === null; // a busca e o filtro abrem
-            const title = c || "Sem categoria";
+            const shut = closed.includes(c.name) && !q.trim(); // a busca abre todas
+            const title = c.name || OTHERS;
             return (
-              <section key={c || "none"} aria-label={title} className="flex flex-col gap-2.5">
+              <section key={c.name || "none"} aria-label={title} className="flex flex-col gap-2.5">
                 <div className="flex items-center gap-1">
-                  <button type="button" aria-expanded={!shut} onClick={() => toggleClosed(c)} className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <button type="button" aria-expanded={!shut} onClick={() => toggleClosed(c.name)} className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", shut && "-rotate-90")} />
-                    <span className={cn("min-w-0 break-words text-sm font-semibold", !c && "text-muted-foreground")}>{title}</span>
+                    <span className={cn("min-w-0 break-words text-sm font-semibold", !c.name && "text-muted-foreground")}>{title}</span>
+                    {c.hidden && <EyeOff aria-label="Oculta dos jogadores" className="size-3.5 shrink-0 text-muted-foreground" />}
                     <span className="text-xs tabular-nums text-muted-foreground">{items.length}</span>
                   </button>
-                  {master && c && <Button size="icon-sm" variant="ghost" title="Editar categoria" aria-label={`Editar a categoria ${c}`} onClick={() => setCategory(c)}><Pencil /></Button>}
+                  {catMenu(c)}
                   <span aria-hidden="true" className="h-px flex-1 bg-border" />
                 </div>
-                {!shut && grid(items)}
+                {!shut && (items.length ? grid(items) : <p className="m-0 text-sm text-muted-foreground">Ninguém aqui ainda. Use “Mover para” no NPC.</p>)}
               </section>
             );
           })}
-          {!list.length && <p className="m-0 py-8 text-center text-sm text-muted-foreground">Nenhum NPC com esse filtro.</p>}
+          {!list.length && (cat !== null || !plain) && <p className="m-0 py-8 text-center text-sm text-muted-foreground">{plain ? "Ninguém nesta categoria ainda." : "Nenhum NPC com esse filtro."}</p>}
         </div>
       ) : (
         <EmptyState icon={VenetianMask} title={master ? "Quem a mesa já conheceu?" : "Nenhum NPC ainda"} description={master ? "Adicione seus NPCs e marque se estão vivos, mortos ou desaparecidos. Só você vê, até mostrar." : "Os NPCs que o mestre mostrar aparecem aqui."} action={master && <Button onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>} />
@@ -434,8 +582,9 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
         <>
           <AddDialog group={group} open={adding} onClose={() => setAdding(false)} />
           <ShowDialog group={group} npc={byId(showing)} onClose={() => setShowing(null)} />
-          <EditDialog group={group} npc={byId(editing)} cats={cats} onClose={() => setEditing(null)} />
-          <CategoryDialog group={group} cat={category} onClose={() => setCategory(null)} />
+          <EditDialog group={group} npc={byId(editing)} cats={cats.map((c) => c.name)} onClose={() => setEditing(null)} />
+          <CategoryDialog group={group} edit={category} onClose={() => setCategory(null)} />
+          <OrderDialog group={group} open={ordering} onClose={() => setOrdering(false)} />
         </>
       )}
     </div>

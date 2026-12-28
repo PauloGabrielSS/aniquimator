@@ -83,7 +83,7 @@ Regra de gravação (`upsertDoc`): a linha só é sobrescrita se já for do mesm
 
 **`group_journal`**: `id`, `group_id`, `kind` (`world`, `place`, `npc`, `villain`, `mystery`, `session`), `title`, `body`, `secret`, `data` (números da sessão), `author_uid`, `created_at`, `updated_at`.
 
-**`groups.npcs`**: `[{ id, npcId, name, alias, note, status, shown, at }]`. `npcId` nulo = sem ficha; com ficha, nome e retrato são lidos dela.
+**`groups.npcs`**: `[{ id, npcId, name, alias, note, status, shown, cat, at }]`. `npcId` nulo = sem ficha; com ficha, nome e retrato são lidos dela. **`groups.npc_cats`**: `[{ name, hidden }]`, na ordem do mestre.
 
 **`group_classes`**: `id`, `group_id`, `data` (classe no formato de `classes.js`, com `about`, `look` e `heroics`), `published`, datas. `groups.classes_rev` muda junto.
 

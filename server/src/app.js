@@ -69,7 +69,7 @@ import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
 import { CLASS_LIMITS, cleanClass } from "./classes.js";
 import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
-import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName, catName, setCategory } from "./group-npcs.js";
+import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName, catName, cleanCats, setCategory } from "./group-npcs.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { createMusicPreview } from "./music-preview.js";
@@ -744,23 +744,30 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const run = async () => {
         const group = await groups.get(id); // lido de novo já na vez desta gravação
         const list = listOf(group.npcs);
+        const cats = cleanCats(group.npc_cats, list);
+        // A categoria continua existindo (e oculta, se for o caso) mesmo sem ninguém nela.
+        const save = (npcs, effects = null, saved = cats) => {
+          const all = cleanCats(saved, npcs);
+          if (all.length > NPC_LIMITS.cats && all.length > cats.length) throw httpError(400, `Cabem até ${NPC_LIMITS.cats} categorias por mesa.`);
+          return groups.setNpcs(id, npcs, effects, all);
+        };
         if (p.length === 2 && method === "POST") {
           const ids = listOf(body.npcIds).map(String).filter((x) => NAME_RE.test(x) && !list.some((n) => n.npcId === x)).slice(0, NPC_LIMITS.npcs);
           const name = cleanText(body.name, NPC_LIMITS.name, "O nome");
           const add = name ? [{ name }] : ids.length ? await groups.ownNpcs(user.uid, ids) : [];
           if (!add.length) throw httpError(400, "Escolha um NPC seu que ainda não esteja na mesa.");
           if (list.length + add.length > NPC_LIMITS.npcs) throw httpError(400, `Cabem até ${NPC_LIMITS.npcs} NPCs por mesa.`);
-          return groups.setNpcs(id, [...list, ...add.map(newNpc)]);
+          return save([...list, ...add.map(newNpc)]);
         }
         if (p.length === 2 && method === "PATCH") {
-          const next = setCategory(list, body);
-          if (!next) throw httpError(400, "Dê um nome à categoria e escolha pelo menos um NPC.");
-          return groups.setNpcs(id, next);
+          const next = setCategory(list, cats, body);
+          if (!next) throw httpError(400, "Dê um nome à categoria.");
+          return save(next.npcs, null, next.cats);
         }
         const npc = p.length === 3 && list.find((n) => n.id === p[2]);
         if (!npc) throw httpError(404, "Este NPC não está mais na mesa.");
-        if (method === "PATCH") return groups.setNpcs(id, list.map((n) => (n === npc ? patchNpc(n, body.cat === undefined ? body : { ...body, cat: catName(list.filter((x) => x !== npc), body.cat) }) : n)));
-        if (method === "DELETE") return groups.setNpcs(id, list.filter((n) => n !== npc), listOf(group.effects).filter((e) => e.targetId !== npc.id));
+        if (method === "PATCH") return save(list.map((n) => (n === npc ? patchNpc(n, body.cat === undefined ? body : { ...body, cat: catName(cats, body.cat) }) : n)));
+        if (method === "DELETE") return save(list.filter((n) => n !== npc), listOf(group.effects).filter((e) => e.targetId !== npc.id));
         throw httpError(404, "Rota não encontrada.");
       };
       const turn = (npcQueue.get(id) || Promise.resolve()).then(run, run);
