@@ -8,8 +8,7 @@ import { useTranslate } from "../../../translation/translate";
 import { calcMagic } from "../../../libs/npcs";
 import CompendiumHandler from "../CompendiumHandler";
 import { Field, Stepper } from "./NpcBasicsForm";
-import { useList } from "./NpcListForms";
-import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed } from "./editRow";
+import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 
 // Cada escolha grava o texto do alvo e o máximo de alvos juntos.
 const TARGETS = [

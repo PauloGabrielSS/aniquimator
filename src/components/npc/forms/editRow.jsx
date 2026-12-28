@@ -2,6 +2,7 @@
 import React from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { removeAt } from "@/lib/undoRemove";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { CostChip } from "../NpcSkillMeter";
@@ -19,6 +20,27 @@ export const safe = (fn) => {
 export const focus = "outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 export const signed = (v) => (Number(v) ? ` ${v > 0 ? "+" : "−"} ${Math.abs(v)}` : "");
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Mudar, criar, tirar (com desfazer) e mover itens de uma lista do NPC. */
+export function useList(setNpc, key) {
+  const update = (i, patch) =>
+    setNpc((p) => {
+      const list = [...(p[key] || [])];
+      list[i] = { ...list[i], ...patch };
+      return { ...p, [key]: list };
+    });
+  const add = (item) => setNpc((p) => ({ ...p, [key]: [...(p[key] || []), item] }));
+  const remove = (i, name) => removeAt(setNpc, [key], i, name);
+  const move = (i, dir) =>
+    setNpc((p) => {
+      const list = [...(p[key] || [])];
+      const j = i + dir;
+      if (j < 0 || j >= list.length) return p;
+      [list[i], list[j]] = [list[j], list[i]];
+      return { ...p, [key]: list };
+    });
+  return { update, add, remove, move };
+}
 
 /** Fileira de opções de escolha única. */
 export function Segmented({ label, options, value, onChange }) {

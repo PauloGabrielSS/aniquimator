@@ -11,8 +11,7 @@ import { baseWeapons } from "../../../libs/equip";
 import CompendiumHandler from "../CompendiumHandler";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { Field, Stepper } from "./NpcBasicsForm";
-import { useList } from "./NpcListForms";
-import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed } from "./editRow";
+import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 
 const EFFECTS = ["O alvo fica lento.", "O alvo fica atordoado.", "O alvo fica fraco.", "O alvo fica abalado.", "O alvo fica furioso.", "O alvo fica envenenado.", "Atinge até dois alvos: multi (2).", "Ignora resistências."];
 /** Arma do livro: busca, categorias e os números de cada uma. */

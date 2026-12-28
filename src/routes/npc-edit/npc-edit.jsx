@@ -32,7 +32,7 @@ import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
 import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
 import NpcAttacksForm from "../../components/npc/forms/NpcAttacksForm";
 import NpcSpellsForm from "../../components/npc/forms/NpcSpellsForm";
-import { NpcTextListForm } from "../../components/npc/forms/NpcListForms";
+import NpcTraitsForm from "../../components/npc/forms/NpcTraitsForm";
 import NpcHitChance from "../../components/npc/forms/NpcHitChance";
 import { RANK_LABEL } from "../../components/npc/NpcCard";
 import { Button } from "@/components/ui/button";
@@ -386,13 +386,8 @@ export default function NpcEdit() {
                   <NpcSpellsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
-                <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="Outras ações, regras especiais, equipamento raro e notas">
-                  <div className="grid gap-6 lg:grid-cols-2">
-                    <NpcTextListForm npc={shown} setNpc={setShown} cost field="actions" title="Outras ações" addLabel="Ação" namePlaceholder="Ex.: Rugido" empty="Nenhuma ação extra. Clique para adicionar." hint="Cada outra ação custa pontos de habilidade (veja o medidor)." />
-                    <NpcTextListForm npc={shown} setNpc={setShown} cost field="special" title="Regras especiais" addLabel="Regra" namePlaceholder="Ex.: Pele de pedra" empty="Nenhuma regra especial. Clique para adicionar." />
-                    <NpcTextListForm npc={shown} setNpc={setShown} field="raregear" title="Equipamento raro" addLabel="Item" namePlaceholder="Ex.: Lâmina rúnica" empty="Nenhum equipamento raro." />
-                    <NpcTextListForm npc={shown} setNpc={setShown} field="notes" title="Notas" addLabel="Nota" namePlaceholder="Ex.: Táticas" empty="Nenhuma nota." />
-                  </div>
+                <NpcSection id="npc-acoes" icon={ListChecks} title="Ações, regras e equipamento" subtitle="O que ele faz de diferente, o que carrega e o que você quer lembrar">
+                  <NpcTraitsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
                 <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Simule a precisão contra uma defesa">
