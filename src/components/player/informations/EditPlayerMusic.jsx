@@ -15,7 +15,7 @@ export default function EditPlayerMusic({ player, setPlayer }) {
       const { spotify: _old, ...rest } = p;
       return item ? { ...rest, spotify: item } : rest;
     });
-    toast.success(item ? "Playlist ligada à ficha" : "Playlist removida da ficha");
+    toast.success(item ? "Música ligada à ficha" : "Música removida da ficha");
   };
   const saveYoutube = (url) => {
     const item = url && cleanYoutube({ url });
@@ -23,14 +23,14 @@ export default function EditPlayerMusic({ player, setPlayer }) {
       const { youtube: _old, ...rest } = p;
       return item ? { ...rest, youtube: item } : rest;
     });
-    toast.success(item ? "Playlist do YouTube ligada à ficha" : "Playlist do YouTube removida da ficha");
+    toast.success(item ? "YouTube ligado à ficha" : "YouTube removido da ficha");
   };
   return (
-    <SectionCard icon={Music} title="Música do personagem" subtitle="Uma playlist do Spotify e/ou do YouTube para tocar com a ficha aberta">
+    <SectionCard icon={Music} title="Música do personagem" subtitle="Uma música ou playlist do Spotify e/ou do YouTube para tocar com a ficha aberta">
       <div className="tw flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <span className="flex items-center gap-2 text-sm font-semibold"><SpotifyIcon /> Spotify</span>
-          <SpotifyField item={savedSpotify(player.spotify)} onSave={save} hint="Cole o link de uma playlist ou de um álbum, e a ficha ganha o botão Música." />
+          <SpotifyField item={savedSpotify(player.spotify)} onSave={save} hint="Cole o link de uma música, playlist ou álbum, e a ficha ganha o botão Música." />
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="flex items-center gap-2 text-sm font-semibold"><YoutubeIcon /> YouTube</span>

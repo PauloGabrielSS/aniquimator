@@ -72,6 +72,7 @@ import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
 import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName } from "./group-npcs.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
+import { createMusicPreview } from "./music-preview.js";
 import { cleanRoll20 } from "./roll20.js";
 import { cleanSpotify } from "./spotify.js";
 import { cleanYoutube } from "./youtube.js";
@@ -164,7 +165,7 @@ function cleanGroupFields(body) {
   };
 }
 
-export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console, now = Date.now, limits = createLimits() }) {
+export function createApp({ store, groups, chat, offers, history, journal, classes, tables, shares, auth, allowedOrigin = "*", log = console, now = Date.now, limits = createLimits(), musicPreview = createMusicPreview() }) {
   const bot = createBotBridge({ groups });
   const desktopLogin = createDesktopLogin();
   const presence = createPresence();
@@ -1266,6 +1267,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     const user = requireUser(req);
 
     groups.seen(user.uid);
+
+    // /api/music/:provider/:type/:id  GET título e capa (oEmbed deles, só em memória)
+    if (parts[1] === "music" && parts.length === 5 && method === "GET") {
+      const found = await musicPreview(parts[2], parts[3], parts[4]);
+      if (!found) throw httpError(404, "Música não encontrada.");
+      return send(res, 200, found, cors);
+    }
 
     // /api/presence  POST {state: online|away|offline}  -> batida do aparelho
     if (parts[1] === "presence" && parts.length === 2 && method === "POST") {

@@ -124,6 +124,7 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
 
   const { due, missing } = attributeBalance(npc);
   const over = missing < 0;
+  const free = !!npc.extra?.freeAttrs;
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   return (
@@ -235,7 +236,12 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
           icon={Sparkles}
           title="Atributos"
           action={
-            isVehicle ? null : (
+            isVehicle ? null : free ? (
+              <span className="flex items-center gap-2 text-[0.6875rem]">
+                <span className="rounded-md bg-muted px-1.5 py-0.5 font-semibold text-muted-foreground">Livre</span>
+                <button type="button" onClick={() => setExtra({ freeAttrs: undefined })} className="min-h-7 rounded font-medium text-primary hover:underline">Seguir a regra do nível</button>
+              </span>
+            ) : (
               <span className={cn("rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold", !missing ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : over ? "bg-rose-500/15 text-rose-800 dark:text-rose-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
                 {!missing ? (profile ? t(profile[0]) : "Certo para o nível") : over ? `${-missing} ${plural(-missing, "aumento", "aumentos")} a mais` : `${plural(missing, "Falta", "Faltam")} ${missing}`}
               </span>
@@ -277,6 +283,7 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
                 {over ? `Desça ${-missing} ${plural(-missing, "dado", "dados")} nas opções marcadas.` : `Suba ${missing} ${plural(missing, "dado", "dados")} nas opções marcadas.`}
               </span>
               <Button type="button" size="sm" variant="outline" onClick={() => setNpc((p) => ({ ...p, attributes: { ...(p.attributes || {}), ...balanceAttributes(p) } }))}>Ajustar para mim</Button>
+              <Button type="button" size="sm" variant="ghost" title="Não avisar mais neste NPC" onClick={() => setExtra({ freeAttrs: true })}>Deixar livre</Button>
             </div>
           )}
         </SubCard>

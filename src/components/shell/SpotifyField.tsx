@@ -5,8 +5,8 @@ import { toast } from "@/components/shell/toast";
 import { spotifyLink, youtubeLink, type SpotifyItem } from "./SpotifyPlayer";
 
 const HOW = {
-  spotify: { how: "No Spotify: ⋯ → Compartilhar → Copiar link da playlist. Ela precisa ser pública.", label: "Link da playlist no Spotify", placeholder: "https://open.spotify.com/playlist/…" },
-  youtube: { how: "No YouTube: abra a playlist → Compartilhar → Copiar. Ela precisa ser pública ou não listada. Um vídeo só também serve.", label: "Link da playlist no YouTube", placeholder: "https://www.youtube.com/playlist?list=…" },
+  spotify: { how: "No Spotify: ⋯ → Compartilhar → Copiar link da música, da playlist ou do álbum. Playlists precisam ser públicas.", label: "Link da música no Spotify", placeholder: "https://open.spotify.com/playlist/…" },
+  youtube: { how: "No YouTube: abra a playlist → Compartilhar → Copiar. Ela precisa ser pública ou não listada. Uma música só (um vídeo) também serve.", label: "Link da playlist no YouTube", placeholder: "https://www.youtube.com/playlist?list=…" },
 };
 
 /** Campo para ligar uma playlist. `onSave` recebe o link (null = remover) e lança Error com o motivo se não der. */
@@ -37,7 +37,7 @@ export default function SpotifyField({ item, onSave, hint, provider = "spotify" 
       <p className="m-0 text-xs text-muted-foreground">{hint} {how.how}</p>
       <div className="flex flex-wrap gap-2">
         <Input value={url} inputMode="url" autoComplete="off" maxLength={1000} aria-label={how.label} placeholder={how.placeholder} className="min-w-48 flex-1" onChange={(e) => setUrl(e.target.value)} />
-        <Button type="submit" disabled={busy || !url.trim() || url.trim() === saved}>{busy ? "Salvando…" : item ? "Atualizar" : "Ligar playlist"}</Button>
+        <Button type="submit" disabled={busy || !url.trim() || url.trim() === saved}>{busy ? "Salvando…" : item ? "Atualizar" : "Ligar música"}</Button>
         {item && <Button type="button" variant="ghost" disabled={busy} onClick={() => save(null)}>Remover</Button>}
       </div>
     </form>

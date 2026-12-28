@@ -16,5 +16,7 @@ export function withTheme(npc, url) {
   if (!link) return rest;
   if (spotifyItem(link) || /spotify/i.test(link)) return { ...rest, spotify: cleanSpotify({ url: link }) };
   if (!/youtu/i.test(link)) throw new Error("Cole um link do YouTube ou do Spotify.");
-  return { ...rest, youtube: cleanYoutube({ url: link }) };
+  // Link copiado com um vídeo aberto dentro de uma playlist: o tema é a música, não a lista toda.
+  const one = /[?&]v=/.test(link) || /youtu\.be\//i.test(link) ? link.replace(/([?&])list=[^&#]*/i, "$1") : link;
+  return { ...rest, youtube: cleanYoutube({ url: one }) };
 }

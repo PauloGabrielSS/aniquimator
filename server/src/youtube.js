@@ -24,7 +24,8 @@ export function youtubeItem(value) {
     params = new URLSearchParams(rest.split("?")[1]?.split("#")[0] || "");
   }
   const list = params.get("list");
-  if (list && LIST.test(list)) return { type: "playlist", id: list };
+  // "RD…" é a lista automática que o YouTube cria em volta de um vídeo: vale o vídeo.
+  if (list && LIST.test(list) && !list.startsWith("RD")) return { type: "playlist", id: list };
   const video = path === "/watch" ? params.get("v") : path.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})$/)?.[1];
   return video && VIDEO.test(video) ? { type: "video", id: video } : null;
 }

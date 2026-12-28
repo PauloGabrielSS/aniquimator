@@ -55,6 +55,7 @@ As funções `create*` recebem as dependências (`pool`, `now`, `fetchImpl`), o 
 
 | Método | Caminho | Observação |
 |---|---|---|
+| GET | `/api/music/:serviço/:tipo/:id` | Título, autor e capa (`{ title, by, image }`) de uma música do `spotify` ou do `youtube`, pelo oEmbed deles ([`music-preview.js`](../server/src/music-preview.js)). Só em memória (1 dia), sem banco; 60 por minuto |
 | GET | `/api/me` | `{ user, seq, groupsKey }` |
 | GET / PATCH | `/api/profile` | Nome (até 40) e foto (até 120 KB) escolhidos no Aniquimator. O GET também traz `drolling` (personagens do DRolling enviados pelo bot) e `discordPrefs`; o PATCH aceita `discordPrefs` (`connected`, `character`, `picture`, `mention`, `dice`, `text`; ver `cleanDiscordPrefs` em `store.js`) |
 | POST | `/api/profile/discord/code` | Código de 8 caracteres (15 min) para `/aniquimator conta` no Discord |

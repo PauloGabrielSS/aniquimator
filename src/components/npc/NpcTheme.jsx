@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SpotifyIcon, YoutubeIcon, isYoutube, openSpotify, useSpotify } from "@/components/shell/SpotifyPlayer";
+import { SpotifyIcon, YoutubeIcon, isYoutube, openSpotify, spotifyLink, useSpotify, youtubeLink } from "@/components/shell/SpotifyPlayer";
+import { useMusicPreview } from "@local-db/musicPreview";
 import { npcTheme, withTheme } from "../../libs/npcTheme";
 
 const Brand = ({ item }) => (isYoutube(item) ? <YoutubeIcon /> : <SpotifyIcon />);
@@ -18,6 +19,34 @@ export function ThemeButton({ npc, compact = false }) {
     <Button type="button" size="sm" variant={on ? "secondary" : "outline"} aria-pressed={on} aria-label={label} title={label} onClick={() => openSpotify(on ? null : item)}>
       <Brand item={item} /> {!compact && (on ? "Fechar" : "Tema")} {compact && (on ? <Pause /> : <Play />)}
     </Button>
+  );
+}
+
+const KIND = { video: "Vídeo", track: "Música", album: "Álbum", playlist: "Playlist" };
+/** O tema escolhido, com capa e título. A capa fica inteira e sem nada por cima, como eles pedem, e leva à página da música. */
+function ThemeCard({ npc, item, onEdit, onRemove }) {
+  const { title, by, image } = useMusicPreview(item);
+  const [broken, setBroken] = useState(null);
+  const yt = isYoutube(item);
+  const link = yt ? youtubeLink(item) : spotifyLink(item);
+  const where = yt ? "YouTube" : "Spotify";
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-background p-2.5">
+      {image && broken !== image && (
+        <a href={link} target="_blank" rel="noopener noreferrer nofollow" title={`Abrir no ${where}`} className="shrink-0 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(image)} className={yt ? "block aspect-video w-32 rounded object-cover" : "block h-20 w-auto max-w-32 rounded object-contain"} />
+        </a>
+      )}
+      <div className="min-w-0 flex-1 basis-40">
+        <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-2 break-words text-sm font-semibold hover:underline">{title || `${KIND[item.type]} do ${where}`}</a>
+        <p className="m-0 mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Brand item={item} /> {[KIND[item.type], by].filter(Boolean).join(" · ")}</p>
+      </div>
+      <div className="flex items-center gap-1">
+        <ThemeButton npc={npc} compact />
+        <Button type="button" size="sm" variant="ghost" onClick={onEdit}><Pencil /> Trocar</Button>
+        <Button type="button" size="icon-sm" variant="ghost" aria-label="Tirar a música" title="Tirar a música" className="text-muted-foreground hover:text-destructive" onClick={onRemove}><Trash2 /></Button>
+      </div>
+    </div>
   );
 }
 
@@ -40,16 +69,7 @@ export function ThemeField({ npc, setNpc }) {
       setErr(x.message);
     }
   };
-  if (item && !editing)
-    return (
-      <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-lg border bg-background px-2.5 py-1.5 text-sm">
-        <Brand item={item} />
-        <span className="min-w-0 flex-1 truncate">{item.type === "video" ? "Vídeo" : item.type === "album" ? "Álbum" : "Playlist"} {isYoutube(item) ? "do YouTube" : "do Spotify"}</span>
-        <ThemeButton npc={npc} compact />
-        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}><Pencil /> Trocar</Button>
-        <Button type="button" size="icon-sm" variant="ghost" aria-label="Tirar a música" title="Tirar a música" className="text-muted-foreground hover:text-destructive" onClick={() => setNpc((p) => withTheme(p, ""))}><Trash2 /></Button>
-      </div>
-    );
+  if (item && !editing) return <ThemeCard npc={npc} item={item} onEdit={() => setEditing(true)} onRemove={() => setNpc((p) => withTheme(p, ""))} />;
   return (
     <form onSubmit={save} className="space-y-1.5">
       <div className="flex gap-2">
@@ -57,7 +77,7 @@ export function ThemeField({ npc, setNpc }) {
         <Button type="submit" className="h-10" disabled={!url.trim()}>Usar</Button>
         {editing && <Button type="button" variant="ghost" className="h-10" onClick={() => (setEditing(false), setUrl(""), setErr(""))}>Cancelar</Button>}
       </div>
-      {err ? <p role="alert" className="m-0 text-xs text-destructive">{err}</p> : <p className="m-0 text-[0.6875rem] text-muted-foreground">Do YouTube serve vídeo ou playlist; do Spotify, playlist ou álbum.</p>}
+      {err ? <p role="alert" className="m-0 text-xs text-destructive">{err}</p> : <p className="m-0 text-[0.6875rem] text-muted-foreground">Serve uma música só, uma playlist ou um álbum.</p>}
     </form>
   );
 }

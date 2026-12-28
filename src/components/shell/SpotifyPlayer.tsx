@@ -14,7 +14,7 @@ import { toast } from "./toast";
  * distorcer; e o site não pode sugerir parceria com o Spotify.
  */
 export interface SpotifyItem {
-  type: "playlist" | "album";
+  type: "track" | "playlist" | "album";
   id: string;
 }
 export const spotifyLink = (s: SpotifyItem) => `https://open.spotify.com/${s.type}/${encodeURIComponent(s.id)}`;
@@ -63,7 +63,7 @@ export const SPOTIFY_OUTSIDE = !!desktop;
 export function openSpotify(item: MusicItem | null) {
   if (item && SPOTIFY_OUTSIDE && !isYoutube(item)) {
     window.open(spotifyLink(item), "_blank", "noopener"); // o app entrega ao navegador padrão
-    toast.success("Playlist aberta no seu navegador");
+    toast.success("Música aberta no seu navegador");
     return;
   }
   now = item;
@@ -140,7 +140,7 @@ export default function SpotifyPlayer() {
       {/* Ao lado, e não por cima: cobrir o player vai contra as regras deles. */}
       <div className="flex flex-col">
         <Button size="icon-sm" variant="ghost" className="size-[26px]" aria-label="Fechar o player" title="Fechar" onClick={() => openSpotify(null)}><X /></Button>
-        {!yt && <Button size="icon-sm" variant="ghost" className="size-[26px]" aria-expanded={tall} aria-label={tall ? "Diminuir o player" : "Abrir a lista de músicas"} title={tall ? "Diminuir" : "Lista de músicas"} onClick={() => setTall(!tall)}>{tall ? <ChevronDown /> : <ChevronUp />}</Button>}
+        {!yt && item.type !== "track" && <Button size="icon-sm" variant="ghost" className="size-[26px]" aria-expanded={tall} aria-label={tall ? "Diminuir o player" : "Abrir a lista de músicas"} title={tall ? "Diminuir" : "Lista de músicas"} onClick={() => setTall(!tall)}>{tall ? <ChevronDown /> : <ChevronUp />}</Button>}
         {yt ? (
           <InfoTip label="Sobre o player do YouTube" align="start" className="size-[26px] rounded-md">
             <p className="m-0 text-muted-foreground">O volume, a lista e a tela cheia ficam nos controles do próprio player. Ele usa o modo de privacidade aprimorada do YouTube.</p>

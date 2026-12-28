@@ -16,7 +16,7 @@ export function SpotifyCard({ group }: { group: any }) {
     <section aria-label="Playlist da mesa no Spotify" className="tw mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3">
       <SpotifyIcon big />
       <span className="min-w-36 flex-1">
-        <span className="block text-sm font-semibold">{s.type === "album" ? "Álbum da mesa" : "Playlist da mesa"}</span>
+        <span className="block text-sm font-semibold">{s.type === "track" ? "Música da mesa" : s.type === "album" ? "Álbum da mesa" : "Playlist da mesa"}</span>
         <span className="block text-xs text-muted-foreground">{on ? "O player está no canto da tela e continua tocando nas outras páginas." : SPOTIFY_OUTSIDE ? "No app, ela abre no seu navegador, com a sua conta e a música inteira." : "Cada pessoa ouve no próprio aparelho. Ao tocar, o player do Spotify é carregado."}</span>
       </span>
       <span className="flex flex-wrap gap-1.5">
@@ -32,9 +32,9 @@ export function SpotifyForm({ group }: { group: any }) {
   const save = async (url: string | null) => {
     const g: any = await updateGroup(group.id, { spotify: url ? { url } : null } as any);
     if (url && !g?.spotify) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
-    toast.success(url ? "Playlist ligada à mesa" : "Playlist removida da mesa");
+    toast.success(url ? "Música ligada à mesa" : "Música removida da mesa");
   };
-  return <SpotifyField item={group.spotify} onSave={save} hint="Cole o link de uma playlist ou de um álbum, e a mesa ganha um player na aba Mesa." />;
+  return <SpotifyField item={group.spotify} onSave={save} hint="Cole o link de uma música, playlist ou álbum, e a mesa ganha um player na aba Mesa." />;
 }
 
 /** Playlist (ou vídeo) do YouTube da mesa, na aba Mesa. Toca no site e no app. */
@@ -65,5 +65,5 @@ export function YoutubeForm({ group }: { group: any }) {
     if (url && !g?.youtube) throw new Error("O servidor ainda está atualizando. Tente de novo em um minuto.");
     toast.success(url ? "Playlist do YouTube ligada à mesa" : "Playlist do YouTube removida da mesa");
   };
-  return <SpotifyField provider="youtube" item={group.youtube} onSave={save} hint="Cole o link de uma playlist do YouTube, e a mesa ganha um player na aba Mesa." />;
+  return <SpotifyField provider="youtube" item={group.youtube} onSave={save} hint="Cole o link de uma playlist ou de um vídeo do YouTube, e a mesa ganha um player na aba Mesa." />;
 }

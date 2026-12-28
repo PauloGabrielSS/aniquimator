@@ -224,14 +224,14 @@ Funciona como o servidor do Discord: o mestre cola o *Player Join Link* (`app.ro
 
 ## Playlist no Spotify
 
-O mestre cola em Ajustes o link de uma playlist ou de um álbum. O servidor guarda só `{ type, id }` ([`server/src/spotify.js`](../server/src/spotify.js)), e o endereço do player é sempre montado pelo site. O jogador faz o mesmo na ficha (Informações → Música do personagem, campo `spotify`), com o botão **Música** no alto dela. O cartão do grupo fica na aba Mesa, e **Ouvir aqui** abre o player oficial ([`SpotifyPlayer.tsx`](../src/components/shell/SpotifyPlayer.tsx)), montado fora das rotas para a música continuar ao trocar de página.
+O mestre cola em Ajustes o link de uma música, de uma playlist ou de um álbum. O servidor guarda só `{ type, id }` ([`server/src/spotify.js`](../server/src/spotify.js)), e o endereço do player é sempre montado pelo site. O jogador faz o mesmo na ficha (Informações → Música do personagem, campo `spotify`), com o botão **Música** no alto dela. O cartão do grupo fica na aba Mesa, e **Ouvir aqui** abre o player oficial ([`SpotifyPlayer.tsx`](../src/components/shell/SpotifyPlayer.tsx)), montado fora das rotas para a música continuar ao trocar de página.
 
 Regras deles, que o código precisa manter ([termos dos widgets](https://developer.spotify.com/documentation/embeds/terms), [marca](https://developer.spotify.com/documentation/design)):
 
 - O player aparece como é entregue: nada por cima, sem esconder e sem mudar a forma. Por isso ele só abre ou fecha, sem um modo "tocando escondido", e os botões ficam ao lado. A largura é 372 (o mínimo deles é 280), e a altura vai de 80 para 352 pelo botão.
 - Não há volume: nem o iframe nem a iFrame API oferecem. O Web Playback SDK teria, mas exige Premium e um app aprovado; em modo de desenvolvimento, só 5 pessoas podem usar.
 - A conta é a do navegador. Quem pede acesso aos cookies é o próprio player, no play.
-- Nada do Spotify é carregado antes do clique. Os cookies deles estão na Política de Privacidade.
+- Nada do Spotify é carregado antes do clique, menos a capa da música tema no editor de NPC, só para o dono (`GET /api/music/…`). A capa fica inteira, sem nada por cima, e leva à página da música. Os cookies deles estão na Política de Privacidade.
 - O símbolo fica em preto ou branco, com 21 px ou mais. Verde, só sobre preto ou branco puro.
 - Não sincronizar a música com cenas ou efeitos do site, nem tocar por ação do mestre.
 
@@ -239,7 +239,7 @@ Regras deles, que o código precisa manter ([termos dos widgets](https://develop
 
 Igual ao Spotify, em `groups.youtube` e no campo `youtube` da ficha: o servidor guarda só `{ type: "playlist" | "video", id }` ([`server/src/youtube.js`](../server/src/youtube.js), cópia em `src/libs/youtube.js`, conferida por `server/test/youtube.test.js`). Aceita links de playlist (`list=`), de vídeo (`watch?v=`, `youtu.be`, `shorts`) e o código de incorporar. O mesmo player do canto (`SpotifyPlayer.tsx`, item com `provider: "youtube"`) mostra o player do `youtube-nocookie.com`, que toca também no app para Windows.
 
-Regras deles ([termos da API](https://developers.google.com/youtube/terms/developer-policies), [marca](https://developers.google.com/youtube/terms/branding-guidelines)): o player fica como é entregue, com pelo menos 200 × 200 px e nada por cima; o ícone (`YoutubeIcon`) vai nas cores oficiais, vermelho com o triângulo branco, sem mudar a forma; nada carrega antes do clique; e nada sugere parceria. A Política de Privacidade cita o Google.
+Regras deles ([termos da API](https://developers.google.com/youtube/terms/developer-policies), [marca](https://developers.google.com/youtube/terms/branding-guidelines)): o player fica como é entregue, com pelo menos 200 × 200 px e nada por cima; o ícone (`YoutubeIcon`) vai nas cores oficiais, vermelho com o triângulo branco, sem mudar a forma; nada carrega antes do clique (menos a imagem do tema no editor de NPC, só para o dono); e nada sugere parceria. A Política de Privacidade cita o Google.
 
 ## Ver como jogador
 

@@ -16,6 +16,10 @@ describe("aumentos de atributo pelo nível", () => {
     expect(missing(5, [8, 8, 8, 8], "companion")).toBe(0);
     expect(missing(60, [8, 8, 8, 8], "groupvehicle")).toBe(0);
   });
+  it("deixar livre dispensa a regra", () => {
+    expect(attributeBalance({ ...npc(55, [10, 10, 10, 12]), extra: { freeAttrs: true } }).missing).toBe(0);
+    expect(missing(55, [10, 10, 10, 12])).toBe(-3);
+  });
   it("ajustar resolve os dois casos", () => {
     for (const n of [npc(60, [8, 8, 8, 8]), npc(5, [12, 8, 6, 12]), npc(40, [12, 12, 6, 6])]) expect(attributeBalance({ ...n, attributes: balanceAttributes(n) }).missing).toBe(0);
   });

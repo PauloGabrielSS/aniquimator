@@ -9,7 +9,7 @@ const video = "dQw4w9WgXcQ";
 test("aceita playlist e vídeo, em link ou código de incorporar", () => {
   for (const v of [`https://www.youtube.com/playlist?list=${list}`, ` youtube.com/playlist?list=${list}&si=abc `, `https://music.youtube.com/playlist?list=${list}`, `https://www.youtube.com/watch?v=${video}&list=${list}&index=2`, `https://m.youtube.com/playlist?list=${list}`, `<iframe width="560" src="https://www.youtube-nocookie.com/embed/videoseries?si=x&list=${list}" title="YouTube"></iframe>`])
     assert.deepEqual(youtubeItem(v), { type: "playlist", id: list }, v);
-  for (const v of [`https://www.youtube.com/watch?v=${video}`, `https://youtu.be/${video}?si=x`, `https://www.youtube.com/embed/${video}`, `https://www.youtube.com/shorts/${video}`])
+  for (const v of [`https://www.youtube.com/watch?v=${video}`, `https://youtu.be/${video}?si=x`, `https://www.youtube.com/embed/${video}`, `https://www.youtube.com/shorts/${video}`, `https://www.youtube.com/watch?v=${video}&list=RD${video}&start_radio=1`])
     assert.deepEqual(youtubeItem(v), { type: "video", id: video }, v);
   assert.deepEqual(cleanYoutube({ url: `https://youtube.com/playlist?list=${list}` }), { type: "playlist", id: list });
 });

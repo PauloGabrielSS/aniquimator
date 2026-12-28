@@ -35,7 +35,7 @@ export function suggestPicks(attributes, n) {
  * então a soma dos dados diz tudo. Veículos não seguem os perfis; o companheiro é nível 5.
  */
 export function attributeBalance(npc) {
-  if (npc?.rank === "groupvehicle") return { due: 0, missing: 0 };
+  if (npc?.rank === "groupvehicle" || npc?.extra?.freeAttrs) return { due: 0, missing: 0 }; // freeAttrs: o mestre dispensou a regra
   const due = npc?.rank === "companion" ? 0 : Math.max(0, diceSteps(0, Number(npc?.lvl) || 5));
   const sum = NPC_ATTRS.reduce((n, [k]) => n + (Number(npc?.attributes?.[k]) || 8), 0);
   return { due, missing: due - (sum - 32) / 2 };

@@ -16,6 +16,12 @@ describe("música tema do NPC", () => {
     expect(() => withTheme({}, "https://exemplo.com/x")).toThrow(/YouTube ou do Spotify/);
     expect(npcTheme({ youtube: { type: "video", id: '"><script>' } })).toBeNull();
   });
+  it("aceita música solta", () => {
+    expect(npcTheme(withTheme({}, "https://open.spotify.com/intl-pt/track/4uLU6hMCjMI75M1A2tKUQC?si=x"))).toEqual({ type: "track", id: "4uLU6hMCjMI75M1A2tKUQC" });
+    const list = "PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG";
+    for (const u of [`https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=${list}&index=2`, `https://www.youtube.com/watch?list=${list}&v=dQw4w9WgXcQ`, `https://youtu.be/dQw4w9WgXcQ?list=${list}`, "https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RDAMVMdQw4w9WgXcQ"]) expect(npcTheme(withTheme({}, u)).type, u).toBe("video");
+    expect(npcTheme(withTheme({}, `https://www.youtube.com/playlist?list=${list}`)).type).toBe("playlist");
+  });
   it("cada fase tem a sua", () => {
     const two = addPhase(withTheme({ name: "Rei" }, video));
     const changed = writePhase(two, 1, withTheme(phaseNpc(two, 1), album));

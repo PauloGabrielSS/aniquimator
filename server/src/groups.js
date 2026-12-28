@@ -22,7 +22,7 @@ export function cleanFrame(f) {
 }
 
 export function musicOf(spotify, youtube) {
-  const sp = spotify && ["playlist", "album"].includes(spotify.type) && /^[A-Za-z0-9]{22}$/.test(String(spotify.id)) ? { type: spotify.type, id: spotify.id } : undefined;
+  const sp = spotify && ["track", "playlist", "album"].includes(spotify.type) && /^[A-Za-z0-9]{22}$/.test(String(spotify.id)) ? { type: spotify.type, id: spotify.id } : undefined;
   const yt =
     youtube && ((youtube.type === "playlist" && /^[A-Za-z0-9_-]{12,64}$/.test(String(youtube.id))) || (youtube.type === "video" && /^[A-Za-z0-9_-]{11}$/.test(String(youtube.id))))
       ? { type: youtube.type, id: youtube.id }

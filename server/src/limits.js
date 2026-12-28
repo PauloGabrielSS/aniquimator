@@ -16,6 +16,7 @@ export const RULES = [
   ["POST", /^\/api\/groups\/[^/]+\/invites$/, 40, 3_600_000, "convites"],
   ["POST", /^\/api\/groups\/join\/[^/]+$/, 20, 600_000, "entrar em mesas"],
   ["POST", /^\/api\/share\//, 30, 3_600_000, "links públicos"],
+  ["GET", /^\/api\/music\//, 60, 60_000, "prévias de música"],
   ["PUT", /^\/api\/docs\//, 600, 60_000, "gravações"],
 ];
 // Geral, por pessoa: as consultas periódicas de várias abas somam algumas centenas por minuto.
