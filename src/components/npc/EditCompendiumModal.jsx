@@ -14,6 +14,8 @@ import { Markdown } from "@/components/shell/MarkdownField";
 import { typeLabel } from "@/libs/damageTypes";
 
 const LISTS = { spell: npcSpells, basic: npcAttacks };
+/** "20 PM", ou "10 PM por alvo" quando aceita vários (em alvo especial o custo é um só). */
+const cost = (x) => `${x.mp} PM${x.maxTargets > 1 ? " por alvo" : ""}`;
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs">{children}</span>;
 
 /** Magias e ataques prontos para NPCs. Sem `onSave`, serve só para consulta. */
@@ -50,14 +52,14 @@ export default function EditCompendiumModal({ open, onClose, typeName = "spell",
                 <button type="button" aria-expanded={on} onClick={() => setPicked(on ? null : x)} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
                   <Icon className={cn("size-4 shrink-0", off ? "text-rose-700 dark:text-rose-400" : "text-primary")} />
                   <span className="min-w-0 flex-1 text-sm font-semibold">{x.name}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{kind === "spell" ? `${x.mp} PM` : x.category}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{kind === "spell" ? cost(x) : x.category}</span>
                 </button>
                 {on && (
                   <div className="flex flex-col gap-2.5 px-3 pb-3">
                     <div className="flex flex-wrap gap-1">
                       {kind === "spell" ? (
                         <>
-                          <Chip>{x.mp} PM{x.maxTargets !== 1 ? " por alvo" : ""}</Chip>
+                          <Chip>{cost(x)}</Chip>
                           <Chip>{x.target}</Chip>
                           <Chip>{x.duration}</Chip>
                         </>

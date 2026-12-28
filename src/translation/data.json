@@ -13288,7 +13288,7 @@
     "pl": "Choose any number of creatures you can see: each of them suffers **(choose one: dazed, shaken, slow, weak)**.",
     "fr": "Choisissez autant de créatures que vous voulez parmi celles que vous voyez ; chacune subit l'état **(choisissez un état : étourdi, traumatisé, ralenti ou affaibli)**.",
     "es": "Choose any number of creatures you can see: each of them suffers **(choose one: dazed, shaken, slow, weak)**.",
-    "pt-BR": "Escolha qualquer número de criaturas que você possa ver: cada uma delas sofre **(escolha uma: atordoada, abalada, lenta, fraca)**."
+    "pt-BR": "Todos os inimigos que você possa ver sofrem **(escolha um: atordoado, abalado, lento, fraco)**."
   },
   {
     "key": "Breath",
@@ -13308,7 +13308,7 @@
     "pl": "The target suffers **【HR + 10】 (choose type)** damage.",
     "fr": "La cible subit **【VH + 10】dégâts de **(choisissez un type)**.",
     "es": "The target suffers **【HR + 10】 (choose type)** damage.",
-    "pt-BR": "O alvo sofre dano de **【RA + 10】 (escolha o tipo)**."
+    "pt-BR": "O alvo sofre **【RA + 10】** de dano **(escolha o tipo)**."
   },
   {
     "key": "Cursed Breath",
@@ -13328,7 +13328,7 @@
     "pl": "The target suffers **【HR + 15】 (choose type)** damage and suffers **(choose one: dazed,\nshaken, slow, weak).**",
     "fr": "La cible subit **【VH + 15】dégâts de **(choisissez un type)** ainsi que l'état **(choisissez un état : étourdi, traumatisé, ralenti ou affaibli)**.",
     "es": "The target suffers **【HR + 15】 (choose type)** damage and suffers **(choose one: dazed,\nshaken, slow, weak).**",
-    "pt-BR": "O alvo sofre **【RA + 15】 (escolha o tipo)** de dano e sofre **(escolha um: atordoado, abalado, lento, fraco).**"
+    "pt-BR": "O alvo sofre **【RA + 15】** de dano **(escolha o tipo)** e fica **(escolha um: atordoado, abalado, lento, fraco)**."
   },
   {
     "key": "Curse",
@@ -13348,7 +13348,7 @@
     "pl": "The target suffers **(choose one: dazed, shaken, slow, weak)**.",
     "fr": "La cible subit l'état **(choisissez un état : étourdi, traumatisé, ralenti ou affaibli)**.",
     "es": "The target suffers **(choose one: dazed, shaken, slow, weak)**.",
-    "pt-BR": "O alvo sofre **(escolha um: atordoado, abalado, lento, fraco)**."
+    "pt-BR": "O alvo fica **(escolha um: atordoado, abalado, lento, fraco)**."
   },
   {
     "key": "Curse XL",
@@ -13368,7 +13368,7 @@
     "pl": "The target suffers **(choose two: dazed, shaken, slow, weak)**.",
     "fr": "La cible subit l'état **(choisissez deux états parmi les suivants : étourdi, traumatisé, ralenti ou affaibli)**.",
     "es": "The target suffers **(choose two: dazed, shaken, slow, weak)**.",
-    "pt-BR": "O alvo sofre **(escolha dois: atordoado, abalado, lento, fraco)**."
+    "pt-BR": "O alvo fica **(escolha dois: atordoado, abalado, lento, fraco)**."
   },
   {
     "key": "Devastation",
@@ -13388,7 +13388,7 @@
     "pl": "Choose any number of creatures you can see: each of them suffers 30 **(choose type)** damage. You may only cast this spell **once per turn**.\\nThis spell should only be given to **champion** and **elite** creatures **level 30 or higher**, and said creatures can only cast this spell during their **last turn in the round**.",
     "fr": "Choisissez autant de créatures que vous voulez parmi celles que vous voyez : chacune subit 30 dégâts de **(choisissez un type)**. Vous ne pouvez lancer ce sort qu'**une fois par tour**. Ce sort ne devrait être confié qu'à des PNJ de type **champion** ou **élite** de **niveau 30 ou plus**, et ceux-ci ne peuvent le lancer que lors de leur **dernier tour du round**. ",
     "es": "Choose any number of creatures you can see: each of them suffers 30 **(choose type)** damage. You may only cast this spell **once per turn**.\\nThis spell should only be given to **champion** and **elite** creatures **level 30 or higher**, and said creatures can only cast this spell during their **last turn in the round**.",
-    "pt-BR": "Escolha qualquer número de criaturas que você possa ver: cada uma delas sofre 30 **(escolha o tipo)** de dano. Você só pode lançar este feitiço **uma vez por turno**.\\nEste feitiço só deve ser dado a criaturas **campeãs** e de **elite** de **nível 30 ou superior**, e essas criaturas só podem lançar este feitiço feitiço durante seu **último turno na rodada**."
+    "pt-BR": "Cada inimigo que você possa ver sofre **30** de dano **(escolha o tipo)**. Dê este feitiço só a **elites** e **campeões** de **nível 30 ou mais**; eles só podem lançá-lo no **último turno que têm na rodada**."
   },
   {
     "key": "Lick Wounds",
@@ -13408,7 +13408,7 @@
     "pl": "You recover 20 Hit Points. This amount increases to 30 Hit Points if you are **level 20 or higher**, to 40 Hit Points if you are **level 40 or higher**, or to 50 Hit Points if you are **level 60** or higher.",
     "fr": "Vous récupérez 20 Points de Vie. Ce nombre passe à 30 Points de Vie si vous êtes de **niveau 20 ou plus**, à 40 Points de Vie si vous êtes de **niveau 40 ou plus**, ou à 50 Points de Vie si vous êtes de **niveau 60 ou plus**.",
     "es": "You recover 20 Hit Points. This amount increases to 30 Hit Points if you are **level 20 or higher**, to 40 Hit Points if you are **level 40 or higher**, or to 50 Hit Points if you are **level 60** or higher.",
-    "pt-BR": "Você recupera 20 pontos de vida. Este valor aumenta para 30 Pontos de Vida se você estiver no **nível 20 ou superior**, para 40 Pontos de Vida se você estiver no **nível 40 ou superior**, ou para 50 Pontos de Vida se você estiver no **nível 60** ou mais alto."
+    "pt-BR": "Você recupera **20 PV**, ou **30 PV** a partir do **nível 20**, **40 PV** a partir do **nível 40** e **50 PV** no **nível 60**."
   },
   {
     "key": "Life Theft",
@@ -13428,7 +13428,7 @@
     "pl": "The target suffers **【HR + 15】 (choose type)** damage. Then, you recover an amount of Hit Points equal to half the Hit Point loss they suffered.",
     "fr": "La cible subit **【VH + 15】dégâts de **(choisissez un type)**. Ensuite, vous regagnez un nombre de Points de Vie égal à la moitié des PV perdus par la cible.",
     "es": "The target suffers **【HR + 15】 (choose type)** damage. Then, you recover an amount of Hit Points equal to half the Hit Point loss they suffered.",
-    "pt-BR": "O alvo sofre dano de **【RA + 15】 (escolha o tipo)**. Então, você recupera uma quantidade de Pontos de Vida igual à metade da perda de Pontos de Vida que sofreu."
+    "pt-BR": "O alvo sofre **【RA + 15】** de dano **(escolha o tipo)**. Depois, você recupera PV igual à metade dos PV que ele perdeu."
   },
   {
     "key": "Mind Theft",
@@ -13448,7 +13448,7 @@
     "pl": "The target suffers **【HR + 15】 (choose type)** damage. Then, you recover an amount of Mind Points equal to half the Hit Point loss they suffered.",
     "fr": "La cible subit **【VH + 15】dégâts de **(choisissez un type)**. Ensuite, vous regagnez un nombre de Points de Magie égal à la moitié des PV perdus par la cible.",
     "es": "The target suffers **【HR + 15】 (choose type)** damage. Then, you recover an amount of Mind Points equal to half the Hit Point loss they suffered.",
-    "pt-BR": "O alvo sofre dano de **【RA + 15】 (escolha o tipo)**. Então, você recupera uma quantidade de Pontos de Mana igual à metade da perda de Pontos de Vida que sofreu."
+    "pt-BR": "O alvo sofre **【RA + 15】** de dano **(escolha o tipo)**. Depois, você recupera PM igual à metade dos PV que ele perdeu."
   },
   {
     "key": "Poison",
@@ -13468,7 +13468,7 @@
     "pl": "Each target hit by this spell suffers **poisoned**.",
     "fr": "Chaque cible touchée par ce sort subit l'état **empoisonné**.",
     "es": "Each target hit by this spell suffers **poisoned**.",
-    "pt-BR": "Cada alvo atingido por este feitiço sofre **envenenamento**."
+    "pt-BR": "Cada alvo atingido por este feitiço fica **envenenado**."
   },
   {
     "key": "Quicken",
@@ -13548,7 +13548,7 @@
     "pl": "Until this spell ends, each target gains a +1 bonus to Accuracy Checks.",
     "fr": "Jusqu'à ce que l'effet de ce sort s'achève, vous recevez un bonus de +1 aux tests de précision.",
     "es": "Until this spell ends, each target gains a +1 bonus to Accuracy Checks.",
-    "pt-BR": "Até que esta magia termine, cada alvo ganha +1 de bônus em testes de precisão."
+    "pt-BR": "Até que este feitiço termine, cada alvo recebe +1 em testes de Precisão."
   },
   {
     "key": "Weaken",
@@ -13568,7 +13568,7 @@
     "pl": "Until this spell ends, the target suffers 5 extra damage from all sources that deal **(choose type)** damage.",
     "fr": "Jusqu'à ce que l'effet de ce sort s'achève, la cible subit 5 dégâts supplémentaires de la part de toutes les sources infligeant des dégâts de **(choisissez un type)**.",
     "es": "Until this spell ends, the target suffers 5 extra damage from all sources that deal **(choose type)** damage.",
-    "pt-BR": "Até que este feitiço termine, o alvo sofre 5 de dano extra de todas as fontes que causam **(escolha o tipo)** dano."
+    "pt-BR": "Até que este feitiço termine, o alvo sofre 5 de dano extra de toda fonte que cause dano **(escolha o tipo)**."
   },
   {
     "key": "Arcane Circle",
