@@ -29,6 +29,24 @@ export function suggestPicks(attributes, n) {
   return out;
 }
 
+/**
+ * Aumentos de atributo que faltam (positivo) ou sobram (negativo) no nível do NPC. Todos os
+ * perfis iniciais do livro somam 32 (d8 d8 d8 d8, d10 d8 d8 d6…) e cada aumento soma 2,
+ * então a soma dos dados diz tudo. Veículos não seguem os perfis; o companheiro é nível 5.
+ */
+export function attributeBalance(npc) {
+  if (npc?.rank === "groupvehicle") return { due: 0, missing: 0 };
+  const due = npc?.rank === "companion" ? 0 : Math.max(0, diceSteps(0, Number(npc?.lvl) || 5));
+  const sum = NPC_ATTRS.reduce((n, [k]) => n + (Number(npc?.attributes?.[k]) || 8), 0);
+  return { due, missing: due - (sum - 32) / 2 };
+}
+/** Os atributos com o que falta (ou sobra) já resolvido, pela sugestão de sempre. */
+export function balanceAttributes(npc) {
+  const { missing } = attributeBalance(npc);
+  const start = Object.fromEntries(NPC_ATTRS.map(([k]) => [k, Number(npc.attributes?.[k]) || 8]));
+  return suggestPicks(start, missing).reduce((a, k) => step(a, k, missing > 0), start);
+}
+
 const apply = (npc, lvl, picks, up) => ({ ...npc, lvl, attributes: picks.reduce((a, k) => step(a, k, up), npc.attributes) });
 
 /** Cópia do NPC no nível `to`. As outras fases andam junto, com a mesma diferença. */

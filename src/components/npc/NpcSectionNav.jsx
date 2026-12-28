@@ -53,6 +53,7 @@ export default function NpcSectionNav({ sections }) {
             className={cn("flex min-h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/50", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
           >
             <sec.icon className="size-3.5 shrink-0" /> {sec.label}
+            {sec.alert && <span title={sec.alert} className="size-2 rounded-full bg-amber-500"><span className="sr-only">{sec.alert}</span></span>}
             {sec.count > 0 && <span className={cn("rounded px-1 text-[0.625rem] font-bold tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{sec.count}</span>}
           </button>
         );

@@ -1,5 +1,6 @@
 import React from "react";
 import { AlignLeft, Crown, IdCard, Image as ImageIcon, Layers, Minus, Music, PawPrint, Plus, Puzzle, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { SumResult, useSumField } from "@/lib/sumField";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
+import { attributeBalance, balanceAttributes } from "../../../libs/npcLevel";
 import { phaseCount } from "../../../libs/npcPhases";
 import { npcDefenses } from "../../../libs/combat";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
@@ -120,6 +122,10 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
   const dice = ATTRS.map(([k]) => attrs[k]).sort((a, b) => b - a).join(",");
   const profile = PROFILES.find(([, d]) => [...d].sort((a, b) => b - a).join(",") === dice);
 
+  const { due, missing } = attributeBalance(npc);
+  const over = missing < 0;
+  const plural = (n, one, many) => (n === 1 ? one : many);
+
   return (
     <div className="tw space-y-4">
       <div className="grid gap-4 md:grid-cols-[1fr_176px]">
@@ -143,7 +149,7 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
               />
             </Field>
             {!isCompanion && (
-              <Field label="Nível" icon={TrendingUp} hint={isVehicle ? "Veículos sobem de 1 em 1." : undefined}>
+              <Field label="Nível" icon={TrendingUp} hint={isVehicle ? "Veículos sobem de 1 em 1." : undefined} aside={missing > 0 ? <span className="font-medium text-amber-700 dark:text-amber-400">{missing === 1 ? "falta 1 aumento de atributo" : `faltam ${missing} aumentos de atributo`}</span> : null}>
                 {isVehicle ? (
                   <Stepper label="nível" value={npc.lvl ?? 5} step={1} min={1} max={60} onChange={(v) => set("lvl", v)} />
                 ) : (
@@ -229,9 +235,11 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
           icon={Sparkles}
           title="Atributos"
           action={
-            <span className={cn("rounded-md px-1.5 py-px text-[0.6875rem] font-semibold", profile ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
-              {profile ? t(profile[0]) : "Fora dos perfis"}
-            </span>
+            isVehicle ? null : (
+              <span className={cn("rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold", !missing ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : over ? "bg-rose-500/15 text-rose-800 dark:text-rose-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
+                {!missing ? (profile ? t(profile[0]) : "Certo para o nível") : over ? `${-missing} ${plural(-missing, "aumento", "aumentos")} a mais` : `${plural(missing, "Falta", "Faltam")} ${missing}`}
+              </span>
+            )
           }
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -249,7 +257,10 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
                       onClick={() => setNpc((p) => ({ ...p, attributes: { ...(p.attributes || attrs), [key]: d } }))}
                       className={cn(
                         "rounded px-1 text-[0.625rem] font-semibold tabular-nums",
-                        attrs[key] === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                        attrs[key] === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground",
+                        // O próximo passo que resolve: maior quando falta, menor quando sobra.
+                        missing > 0 && d === attrs[key] + 2 && "text-amber-800 ring-1 ring-amber-500/70 dark:text-amber-300",
+                        over && d === attrs[key] - 2 && "text-rose-800 ring-1 ring-rose-500/70 dark:text-rose-300"
                       )}
                     >
                       d{d}
@@ -259,6 +270,15 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
               </div>
             ))}
           </div>
+          {missing !== 0 && (
+            <div role="status" className={cn("mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-2.5 py-2 text-xs", over ? "border-rose-500/40 bg-rose-500/5" : "border-amber-500/40 bg-amber-500/5")}>
+              <span className="min-w-0 flex-1 basis-56">
+                {isCompanion ? "Companheiros começam sem aumentos." : due ? `No nível ${npc.lvl ?? 5} são ${due} ${plural(due, "aumento", "aumentos")}.` : `Os aumentos começam no nível 20.`}{" "}
+                {over ? `Desça ${-missing} ${plural(-missing, "dado", "dados")} nas opções marcadas.` : `Suba ${missing} ${plural(missing, "dado", "dados")} nas opções marcadas.`}
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={() => setNpc((p) => ({ ...p, attributes: { ...(p.attributes || {}), ...balanceAttributes(p) } }))}>Ajustar para mim</Button>
+            </div>
+          )}
         </SubCard>
         <SubCard title="Perfis de atributos" className="text-xs">
           <ul className="space-y-1">

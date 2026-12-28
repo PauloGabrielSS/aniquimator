@@ -24,6 +24,7 @@ import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
 import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
+import { attributeBalance } from "../../libs/npcLevel";
 import NpcMenu from "../../components/npc/NpcMenu";
 import NpcSectionNav from "../../components/npc/NpcSectionNav";
 import { ThemeButton } from "../../components/npc/NpcTheme";
@@ -336,7 +337,7 @@ export default function NpcEdit() {
             <>
               {/* Atalhos para as seções */}
               <div className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3">
-              <NpcSectionNav sections={NPC_SECTIONS.map((sec) => ({ ...sec, count: (sec.lists || []).reduce((sum, k) => sum + (shown[k]?.length || 0), 0) }))} />
+              <NpcSectionNav sections={NPC_SECTIONS.map((sec) => ({ ...sec, alert: sec.id === "npc-basico" && attributeBalance(shown).missing > 0 ? "Falta aumentar atributos" : null, count: (sec.lists || []).reduce((sum, k) => sum + (shown[k]?.length || 0), 0) }))} />
               {/* Depois do card Básico, os números do NPC ficam à vista ao rolar. */}
               <div className="relative h-0">
                 <AnimatePresence>

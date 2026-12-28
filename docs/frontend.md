@@ -73,6 +73,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Música tema do NPC** ([`NpcTheme.jsx`](../src/components/npc/NpcTheme.jsx), [`npcTheme.js`](../src/libs/npcTheme.js)): um link só, do YouTube ou do Spotify, guardado em `youtube` ou `spotify` (`{ type, id }`, como na ficha do personagem), um por fase. Toca no player do site pelo alto do editor e pelo painel do NPC no combate, só no aparelho de quem aperta.
 
+**Aumentos de atributo do NPC** (`attributeBalance` em [`npcLevel.js`](../src/libs/npcLevel.js)): um dado a cada 20 níveis, conferido pela soma dos dados (os perfis iniciais somam 32). Quando falta ou sobra, avisam o card Atributos (com "Ajustar para mim"), o campo Nível e a aba Básico. Só avisa, não bloqueia.
+
 **Pontos de habilidade do NPC** ([`NpcSkillMeter.jsx`](../src/components/npc/NpcSkillMeter.jsx)): a ilha [`NpcSkillIsland.jsx`](../src/components/npc/NpcSkillIsland.jsx) fica no rodapé do editor (aberta, recolhida ou discreta, salvo em `aniq.npcSkillIsland`; no celular começa recolhida) com quanto resta e uma barra com uma casa por ponto, colorida pelo tipo de gasto (`GROUPS`: gasto novo em `COSTS` precisa entrar num grupo). Quando um gasto muda, ela avisa por um instante o quê (`skillChange.js`). `CostChip` mostra o custo ao lado de cada opção e fica vermelho quando não cabe no que resta; só avisa, não bloqueia.
 
 ## Dois sistemas visuais
