@@ -67,6 +67,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Ações, regras, equipamento raro e notas do NPC** ([`NpcTraitsForm.jsx`](../src/components/npc/forms/NpcTraitsForm.jsx)): uma lista só para `actions`, `special`, `raregear` e `notes` (separados no banco); trocar o tipo na edição passa o item de uma lista para a outra. Só `actions` e `special` têm custo (`spCost`, 1 quando vazio).
 
+**Chance de acerto do NPC** ([`NpcHitChance.jsx`](../src/components/npc/forms/NpcHitChance.jsx), contas em [`hitOdds.js`](../src/libs/hitOdds.js)): todos os ataques e magias ofensivas contra uma defesa ou um personagem das mesas em que a pessoa é mestre (as fichas vêm da cópia em memória). Ataques usam a DEF e magias, a DEF M.; o dano médio é a média do maior dado nos acertos mais o dano fixo, sem afinidades.
+
 **Pontos de habilidade do NPC** ([`NpcSkillMeter.jsx`](../src/components/npc/NpcSkillMeter.jsx)): a ilha [`NpcSkillIsland.jsx`](../src/components/npc/NpcSkillIsland.jsx) fica no rodapé do editor (aberta, recolhida ou discreta, salvo em `aniq.npcSkillIsland`; no celular começa recolhida) com quanto resta e uma barra com uma casa por ponto, colorida pelo tipo de gasto (`GROUPS`: gasto novo em `COSTS` precisa entrar num grupo). Quando um gasto muda, ela avisa por um instante o quê (`skillChange.js`). `CostChip` mostra o custo ao lado de cada opção e fica vermelho quando não cabe no que resta; só avisa, não bloqueia.
 
 ## Dois sistemas visuais

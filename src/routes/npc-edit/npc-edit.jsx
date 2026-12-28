@@ -390,7 +390,7 @@ export default function NpcEdit() {
                   <NpcTraitsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
-                <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Simule a precisão contra uma defesa">
+                <NpcSection id="npc-chance" icon={Percent} title="Chance de acerto" subtitle="Todos os ataques contra um personagem ou uma defesa">
                   <NpcHitChance npc={shown} />
                 </NpcSection>
               </div>

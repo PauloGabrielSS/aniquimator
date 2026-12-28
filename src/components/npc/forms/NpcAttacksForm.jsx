@@ -13,6 +13,16 @@ import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { Field, Stepper } from "./NpcBasicsForm";
 import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
 
+// Modelos para começar: já entram preenchidos, sem gastar pontos, e abrem para ajustar.
+const READY = [
+  ["Garras", "melee", "dexterity", "might", "physical"],
+  ["Mordida", "melee", "might", "might", "physical"],
+  ["Pancada", "melee", "might", "will", "physical"],
+  ["Espinhos", "distance", "dexterity", "insight", "physical"],
+  ["Sopro de fogo", "distance", "might", "will", "fire"],
+  ["Cuspe venenoso", "distance", "dexterity", "might", "poison"],
+  ["Raio sombrio", "distance", "insight", "will", "dark"],
+];
 const EFFECTS = ["O alvo fica lento.", "O alvo fica atordoado.", "O alvo fica fraco.", "O alvo fica abalado.", "O alvo fica furioso.", "O alvo fica envenenado.", "Atinge até dois alvos: multi (2).", "Ignora resistências."];
 /** Arma do livro: busca, categorias e os números de cada uma. */
 function WeaponPicker({ weapon, onChange, t }) {
@@ -154,7 +164,7 @@ export default function NpcAttacksForm({ npc, setNpc }) {
   const skill = useNpcSkillData(npc);
   const left = skill.avail - skill.used;
   const size = (key) => (npc[key] || []).length;
-  const addOwn = () => (own.add({ itemType: "basic", name: "", range: "melee", attr1: "dexterity", attr2: "might", type: "physical", special: [] }), setOpen(`attacks:${size("attacks")}`));
+  const addOwn = ([name, range, attr1, attr2, type] = ["", "melee", "dexterity", "might", "physical"]) => (own.add({ itemType: "basic", name, range, attr1, attr2, type, special: [] }), setOpen(`attacks:${size("attacks")}`));
   const addArmed = () => (armed.add({ name: "", weapon: baseWeapons[0], type: baseWeapons[0].type, special: [] }), setOpen(`weaponattacks:${size("weaponattacks")}`));
   const rows = [["attacks", own], ["weaponattacks", armed]].flatMap(([key, api]) =>
     (npc[key] || []).map((raw, i, list) => {
@@ -183,9 +193,17 @@ export default function NpcAttacksForm({ npc, setNpc }) {
     <div className="tw space-y-2">
       {rows}
       <div className="flex flex-wrap gap-2">
-        <MakeButton icon={Sword} title="Ataque próprio" hint="Garras, mordida, sopro: você monta" onClick={addOwn} />
+        <MakeButton icon={Sword} title="Ataque próprio" hint="Garras, mordida, sopro: você monta" onClick={() => addOwn()} />
         <MakeButton icon={Swords} title="Ataque com arma" hint="Os números vêm da arma do livro" onClick={addArmed} />
         <MakeButton icon={BookOpen} title="Do compêndio" hint="Copiar um ataque pronto" onClick={() => setCompendium(true)} />
+      </div>
+      <div role="group" aria-label="Modelos prontos de ataque" className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-0.5 text-xs text-muted-foreground">Prontos:</span>
+        {READY.map((m) => (
+          <button key={m[0]} type="button" onClick={() => addOwn(m)} className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border bg-background px-3 text-xs font-medium transition-[background-color,transform] duration-150 hover:bg-accent active:scale-95", focus)}>
+            <TypeIcon type={m[4]} /> {m[0]}
+          </button>
+        ))}
       </div>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="basic" open={compendium} onClose={() => setCompendium(false)} />
     </div>
