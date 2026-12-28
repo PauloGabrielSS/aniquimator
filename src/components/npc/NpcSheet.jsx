@@ -10,6 +10,7 @@ import { phaseCount } from "../../libs/npcPhases";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Crosshair, Dices, Gem, HandHeart, ListChecks, NotebookPen, Shield, ShieldCheck, Skull, Sparkles, Sword, Swords, Wand2, Zap } from "lucide-react";
 import VillainAura from "./VillainAura";
+import VillainFire from "./VillainFire";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
@@ -356,7 +357,12 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
     [n.special?.length, "regra", "regras"],
   ].filter(([c]) => c > 0);
 
+  // O vilão Supremo pega fogo. O estudo dos jogadores não entrega que ele é vilão.
+  const burning = n.villain === "supreme" && !study;
+
   return (
+    <div className={cn("tw", burning && "px-3.5 pb-2.5 pt-14")}>
+    <div className="relative">
     <article ref={ref} className={cn("tw @container overflow-hidden rounded-2xl border bg-card text-card-foreground", className)}>
       {/* Cabeçalho */}
       <header className={cn("relative isolate flex gap-3 bg-gradient-to-r from-primary/25 via-primary/10 to-transparent p-3", n.mood && !study && "pt-7")}>
@@ -575,5 +581,8 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         </Dialog>
       )}
     </article>
+    {burning && <VillainFire />}
+    </div>
+    </div>
   );
 }

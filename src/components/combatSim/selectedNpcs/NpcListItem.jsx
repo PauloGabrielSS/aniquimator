@@ -22,6 +22,7 @@ import useChanged from "../../../hooks/useChanged";
 import CastFlash from "../../player/spells/CastFlash";
 import { formsOf, hasNextPhase, phaseCount } from "../../../libs/npcPhases";
 import VillainAura from "../../npc/VillainAura";
+import VillainFire from "../../npc/VillainFire";
 import MiniBar from "../order/MiniBar";
 import { calcHP, calcMP } from "../../../libs/npcs";
 import { t } from "../../../translation/translate";
@@ -109,6 +110,7 @@ export default function NpcListItem({
       )}
     >
       {!down && <VillainAura npc={npc} />}
+      {!down && npc.villain === "supreme" && <VillainFire top={22} side={8} base={5} />}
       {onTheClock && !down && <TurnFx mode={view.turnFx} />}
       {down && <DefeatCracks live={fell} />}
       {changed > 0 && <CastFlash key={changed} kind="arcane" strong />}
