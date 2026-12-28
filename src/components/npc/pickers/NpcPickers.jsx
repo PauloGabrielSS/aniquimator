@@ -4,7 +4,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 import { rankSummary } from "../../../libs/combat";
+import { CHAMPION_BOOK, CHAMPION_MAX, championOf } from "../../../libs/npcs";
 import { RANK_OPTS } from "../../../libs/npcLook";
 import { CUSTOM_ICONS, SPECIES_INFO, addCustomSpecies, removeCustomSpecies, speciesView, useCustomSpecies } from "../../../libs/npcSpecies";
 
@@ -121,10 +123,13 @@ export function SpeciesPicker({ npc, t, onPick, onlyIds }) {
 }
 
 
-/** Patente em cartões coloridos. O Campeão tem ‹ › para mudar quantos jogadores ele enfrenta (1 a 6). Embaixo, o que a patente muda. */
+/** Patente em cartões coloridos. O Campeão tem ‹ › para mudar quantos jogadores ele enfrenta (1 a 6, ou até 10 com o limite do livro desligado). Embaixo, o que a patente muda. */
 /** `exclude`: patentes fora da escolha. */
 export function RankPicker({ value = "soldier", onChange, exclude = [] }) {
-  const champ = Number(/^champion(\d)$/.exec(value)?.[1] || 0);
+  const champ = championOf(value);
+  const [free, setFree] = useState(false);
+  const beyond = free || champ > CHAMPION_BOOK; // passa do limite do livro
+  const top = beyond ? CHAMPION_MAX : CHAMPION_BOOK;
   const sel = champ ? "champion" : value;
   const picked = React.useRef(false);
   const [bump, setBump] = useState(0); // refaz o efeito ao mudar o número do Campeão
@@ -132,7 +137,7 @@ export function RankPicker({ value = "soldier", onChange, exclude = [] }) {
   const setChamp = (n, e) => {
     e.stopPropagation();
     setBump((b) => b + 1);
-    choose(`champion${Math.max(1, Math.min(6, n))}`);
+    choose(`champion${Math.max(1, Math.min(top, n))}`);
   };
   const cur = RANK_OPTS.find((r) => r.id === sel) || RANK_OPTS[0];
   return (
@@ -170,9 +175,9 @@ export function RankPicker({ value = "soldier", onChange, exclude = [] }) {
                     <ChevronLeft className="size-3.5" />
                   </button>
                   <span className="flex gap-0.5" aria-hidden="true">
-                    {[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className={cn("size-1.5 rounded-full transition-colors", n <= champ ? "bg-amber-400" : "bg-muted-foreground/30")} />)}
+                    {Array.from({ length: top }, (_, i) => i + 1).map((n) => <span key={n} className={cn(top > CHAMPION_BOOK ? "size-1" : "size-1.5", "rounded-full transition-colors", n <= champ ? (n > CHAMPION_BOOK ? "bg-rose-500" : "bg-amber-400") : "bg-muted-foreground/30")} />)}
                   </span>
-                  <button type="button" aria-label="Enfrenta mais jogadores" disabled={champ >= 6} onClick={(e) => setChamp(champ + 1, e)} className="grid size-6 place-items-center rounded-md border bg-background/70 text-foreground transition-transform active:scale-90 disabled:opacity-30">
+                  <button type="button" aria-label="Enfrenta mais jogadores" disabled={champ >= top} onClick={(e) => setChamp(champ + 1, e)} className="grid size-6 place-items-center rounded-md border bg-background/70 text-foreground transition-transform active:scale-90 disabled:opacity-30">
                     <ChevronRight className="size-3.5" />
                   </button>
                 </span>
@@ -190,6 +195,22 @@ export function RankPicker({ value = "soldier", onChange, exclude = [] }) {
         ))}
         {champ > 0 && <span className="text-[0.6875rem] text-muted-foreground">· use o número de jogadores que ele enfrenta</span>}
       </div>
+      {champ > 0 && (
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-sm">
+          <Switch
+            checked={beyond}
+            aria-label="Passar do limite de 6 jogadores"
+            onCheckedChange={(v) => {
+              setFree(v);
+              if (!v && champ > CHAMPION_BOOK) choose(`champion${CHAMPION_BOOK}`);
+            }}
+          />
+          <span className="min-w-0">
+            <span className="block font-medium">Passar do limite de 6 jogadores</span>
+            <span className="block text-xs text-muted-foreground">O livro vai até Campeão (6). Ligado, vai até {CHAMPION_MAX}, com as mesmas contas: turnos, PV, Iniciativa e pontos de habilidade.</span>
+          </span>
+        </label>
+      )}
     </div>
   );
 }

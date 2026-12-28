@@ -9,7 +9,7 @@ export const RANK_OPTS = [
   { id: "groupvehicle", label: "Veículo", hint: "Do grupo", icon: Truck, ring: "border-violet-500/70 bg-violet-500/10", tone: "text-violet-600 dark:text-violet-400", glow: "rgb(139 92 246 / 0.45)" },
 ];
 /** Ícone e cor da patente ("champion3" conta como campeão). */
-export const rankLook = (rank) => RANK_OPTS.find((r) => r.id === String(rank || "soldier").replace(/^champion\d$/, "champion")) || RANK_OPTS[0];
+export const rankLook = (rank) => RANK_OPTS.find((r) => r.id === String(rank || "soldier").replace(/^champion\d+$/, "champion")) || RANK_OPTS[0];
 
 // Cor do nível: esquenta conforme ele sobe.
 const LEVEL_TONES = [[10, "#10b981"], [20, "#14b8a6"], [30, "#0ea5e9"], [40, "#8b5cf6"], [50, "#f97316"], [60, "#f43f5e"]];

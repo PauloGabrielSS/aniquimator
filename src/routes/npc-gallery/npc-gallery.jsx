@@ -58,6 +58,7 @@ import {
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fixNpc } from "../../libs/npcShape";
+import { CHAMPION_BOOK, championOf } from "../../libs/npcs";
 import { norm } from "../../libs/library";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { useTranslate } from "../../translation/translate";
@@ -486,7 +487,7 @@ function Personal({ user }) {
         </FilterSelect>
         <FilterSelect value={rank} onChange={updateRank} label="Patente">
           <option value="">Todas as patentes</option>
-          {Object.entries(RANK_LABEL).map(([id, label]) => (
+          {Object.entries(RANK_LABEL).filter(([id]) => championOf(id) <= CHAMPION_BOOK || id === rank || (personalList || []).some((n) => n.rank === id)).map(([id, label]) => (
             <option key={id} value={id}>
               {t(label)}
             </option>

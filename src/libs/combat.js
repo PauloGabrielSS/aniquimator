@@ -1,6 +1,6 @@
 // Regras e contas do combate, usadas pela tela e pelas janelas.
 import { detectDamageTypes } from "./damageTypes";
-import { calcDef, calcInit, calcMDef, spellBonus } from "./npcs";
+import { calcDef, calcInit, calcMDef, championOf, spellBonus } from "./npcs";
 
 /** Nome no registro: inclui o apelido do combate, se houver. */
 export const npcLabel = (npc) => `${npc?.name || "NPC"}${npc?.combatStats?.combatNotes ? `【${npc.combatStats.combatNotes}】` : ""}`;
@@ -62,16 +62,14 @@ export function npcSpellDamage(s, npc, high) {
 /** Turnos por rodada conforme a patente. */
 export function turnCount(rank) {
   if (rank === "elite") return 2;
-  const m = String(rank || "").match(/^champion(\d)/);
-  return m ? Number(m[1]) : 1;
+  return championOf(rank) || 1;
 }
 
 /** O que a patente muda no NPC, em poucas palavras (as contas ficam em npcs.js). */
 export function rankSummary(rank) {
   if (rank === "elite") return "2 turnos · PV ×2 · Inic +2 · vale por 2 soldados";
-  const m = String(rank || "").match(/^champion(\d)/);
-  if (m) {
-    const n = Number(m[1]);
+  const n = championOf(rank);
+  if (n) {
     return `${n} ${n === 1 ? "turno" : "turnos"}${n > 1 ? ` · PV ×${n}` : ""} · PM ×2 · Inic +${n} · vale por ${n} ${n === 1 ? "soldado" : "soldados"}`;
   }
   if (rank === "companion") return "Companheiro Fiel: PV pelo nível da habilidade e do dono";

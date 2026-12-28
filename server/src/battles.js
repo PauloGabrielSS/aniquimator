@@ -106,7 +106,7 @@ export function cleanBattle(b = {}) {
       conds: CONDITIONS.filter((c) => Array.isArray(n.conds) && n.conds.includes(c)),
       // Dado de atributo aumentado ou diminuído (ex.: { dexterity: 1 }).
       dice: n.dice && typeof n.dice === "object" && ATTR.some((k) => int(n.dice[k], -3, 3)) ? Object.fromEntries(ATTR.filter((k) => int(n.dice[k], -3, 3)).map((k) => [k, int(n.dice[k], -3, 3)])) : undefined,
-      turns: (Array.isArray(n.turns) ? n.turns : []).slice(0, 6).map(Boolean),
+      turns: (Array.isArray(n.turns) ? n.turns : []).slice(0, 10).map(Boolean),
       known: cleanProfile(n.known),
       g: n.g === "pc" ? "pc" : undefined, // NPC no grupo dos jogadores
     })),

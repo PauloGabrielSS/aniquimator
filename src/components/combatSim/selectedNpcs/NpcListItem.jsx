@@ -287,7 +287,7 @@ export default function NpcListItem({
           )}
         </div>
         {npc.id && turns.length > 0 && (
-          <div className="flex items-center gap-1" title="Turnos nesta rodada">
+          <div className="flex max-w-[10.5rem] flex-wrap items-center justify-end gap-1" title="Turnos nesta rodada">
             {/* Mesma mãozinha dos jogadores: marca de quem é a vez. */}
             {onTurnOf && !down && (
               <button

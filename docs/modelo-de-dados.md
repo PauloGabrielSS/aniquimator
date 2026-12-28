@@ -161,7 +161,7 @@ Campos mais usados pelas telas e por [`src/libs/npcs.js`](../src/libs/npcs.js):
 | Campo | Conteúdo |
 |---|---|
 | `uid`, `name`, `lvl`, `imgurl`, `description`, `traits`, `tags`, `language` | Identificação |
-| `species`, `rank` (`soldier`, `elite`, `champion1`…`champion6`, `companion`, `groupvehicle`), `villain` (em qualquer patente; dá 5, 10 ou 15 Pontos de Ultima), `phases`, `multipart`, `sizes` | Tipo e escala |
+| `species`, `rank` (`soldier`, `elite`, `champion1`…`champion10` (o livro vai até 6; acima disso, só com "Passar do limite de 6 jogadores" no seletor de patente), `companion`, `groupvehicle`), `villain` (em qualquer patente; dá 5, 10 ou 15 Pontos de Ultima), `phases`, `multipart`, `sizes` | Tipo e escala |
 | `attributes` | `dexterity`, `insight`, `might`, `will` |
 | `affinities`, `immunities` | Afinidades por tipo de dano e imunidades |
 | `attacks`, `weaponattacks`, `spells`, `actions`, `special`, `raregear`, `notes` | Habilidades; nas magias, `type: "offensive"`, `damagetype` e o opcional `damage` (N de【RA + N】; sem ele, o combate lê o dano do texto) |

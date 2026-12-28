@@ -100,7 +100,7 @@ function Face({ img, name, down, onClick, label }) {
 /** Marcas dos turnos: cheias as já usadas. */
 function Dots({ turns, used }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1" aria-label={`${used} de ${turns} turnos`}>
+    <span className="inline-flex max-w-[8.5rem] shrink-0 flex-wrap items-center justify-end gap-1" aria-label={`${used} de ${turns} turnos`}>
       {Array.from({ length: turns }, (_, i) => (
         <span key={i} className={cn("grid size-6 place-items-center rounded-full border text-[0.625rem] font-semibold tabular-nums", i < used ? "border-transparent bg-muted text-muted-foreground" : "border-primary/50 text-primary")}>{i + 1}</span>
       ))}

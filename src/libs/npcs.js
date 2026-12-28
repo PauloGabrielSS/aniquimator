@@ -1,6 +1,15 @@
 /** Número que o acessório equipado soma às contas. */
 const worn = (npc, key) => Number(npc.accessory?.[key]) || 0;
 
+/** O livro vai até Campeão (6); o mestre pode passar do limite, até 10. */
+export const CHAMPION_BOOK = 6;
+export const CHAMPION_MAX = 10;
+/** Quantos soldados o campeão vale ("champion3" = 3); 0 para as outras patentes. */
+export function championOf(rank) {
+  const n = Number(/^champion(\d{1,2})$/.exec(String(rank || ""))?.[1] || 0);
+  return Math.min(CHAMPION_MAX, n);
+}
+
 export function calcHP(npc) {
   let hp = 2 * npc.lvl + 5 * npc.attributes.might;
 
@@ -10,39 +19,13 @@ export function calcHP(npc) {
   }
 
   // Rank
-  if (npc.rank === "champion1") {
-    hp = hp * 1;
-  }
-
-  if (npc.rank === "elite" || npc.rank === "champion2") {
-    hp = hp * 2;
-  }
-
-  if (npc.rank === "champion3") {
-    hp = hp * 3;
-  }
-
-  if (npc.rank === "champion4") {
-    hp = hp * 4;
-  }
-
-  if (npc.rank === "champion5") {
-    hp = hp * 5;
-  }
-
-  if (npc.rank === "champion6") {
-    hp = hp * 6;
-  }
+  hp *= championOf(npc.rank) || (npc.rank === "elite" ? 2 : 1);
 
   if (npc.rank === "companion") {
     const sl = npc.companionlvl || 1;
     const lvl = npc.companionpclvl || 5;
     const extraHP = npc.extra && npc.extra.hp ? parseInt(npc.extra.hp) : 0;
     hp = sl * npc.attributes.might + Math.floor(lvl / 2) + extraHP;
-  }
-
-  if (npc.rank === "groupvehicle") {
-    hp = hp * 1;
   }
 
   return hp;
@@ -55,16 +38,7 @@ export function calcMP(npc) {
     mp += parseInt(npc.extra.mp);
   }
   // Rank
-  if (
-    npc.rank === "champion1" ||
-    npc.rank === "champion2" ||
-    npc.rank === "champion3" ||
-    npc.rank === "champion4" ||
-    npc.rank === "champion5" ||
-    npc.rank === "champion6"
-  ) {
-    mp = mp * 2;
-  }
+  if (championOf(npc.rank)) mp *= 2;
 
   return mp;
 }
@@ -83,24 +57,7 @@ export function calcInit(npc) {
   }
 
   // Rank
-  if (npc.rank === "champion1") {
-    init = init + 1;
-  }
-  if (npc.rank === "elite" || npc.rank === "champion2") {
-    init = init + 2;
-  }
-  if (npc.rank === "champion3") {
-    init = init + 3;
-  }
-  if (npc.rank === "champion4") {
-    init = init + 4;
-  }
-  if (npc.rank === "champion5") {
-    init = init + 5;
-  }
-  if (npc.rank === "champion6") {
-    init = init + 6;
-  }
+  init += championOf(npc.rank) || (npc.rank === "elite" ? 2 : 0);
   if (npc.rank === "groupvehicle") {
     init = 0;
   }
@@ -360,33 +317,8 @@ const affinitySum = (npc, kind, field) => {
 export const calcAvailableSkillsFromVulnerabilities = (npc) => affinitySum(npc, "vu", "gain");
 
 export function calcAvailableSkillsFromRank(npc) {
-  if (npc.rank === "elite") {
-    return 1;
-  }
-
-  if (npc.rank === "champion1") {
-    return 1;
-  }
-
-  if (npc.rank === "champion2") {
-    return 2;
-  }
-
-  if (npc.rank === "champion3") {
-    return 3;
-  }
-
-  if (npc.rank === "champion4") {
-    return 4;
-  }
-
-  if (npc.rank === "champion5") {
-    return 5;
-  }
-
-  if (npc.rank === "champion6") {
-    return 6;
-  }
+  if (npc.rank === "elite") return 1;
+  if (championOf(npc.rank)) return championOf(npc.rank);
 
   if (npc.rank === "groupvehicle") {
     return 3;

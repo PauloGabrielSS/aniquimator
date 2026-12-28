@@ -21,6 +21,10 @@ export const RANK_LABEL = {
   champion4: "Champion(4)",
   champion5: "Champion(5)",
   champion6: "Champion(6)",
+  champion7: "Champion(7)",
+  champion8: "Champion(8)",
+  champion9: "Champion(9)",
+  champion10: "Champion(10)",
   companion: "Companion",
   groupvehicle: "Group Vehicle",
 };

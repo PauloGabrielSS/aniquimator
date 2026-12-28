@@ -113,7 +113,8 @@ function mergeNpc(ref, data) {
       ...stats,
       currentHp: Math.min(stats.currentHp ?? maxHp, maxHp),
       currentMp: Math.min(stats.currentMp ?? maxMp, maxMp),
-      turns: stats.turns || Array(turnCount(data.rank)).fill(false),
+      // Patente trocada com o NPC já na luta: os turnos acompanham, sem perder os já feitos.
+      turns: Array.from({ length: turnCount(data.rank) }, (_, i) => !!stats.turns?.[i]),
       statusEffects: stats.statusEffects || [],
     },
   };
