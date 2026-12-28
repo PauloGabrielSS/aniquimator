@@ -1,12 +1,11 @@
 import React from "react";
-import { Droplet, Heart, Shield, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
+import { Droplet, Heart, Shield, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { calcAvailableSkills, calcHP, calcInit, calcMP, calcUsedSkills } from "../../libs/npcs";
+import { calcHP, calcInit, calcMP } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
 import { speciesView } from "../../libs/npcSpecies";
 import { NPC_STATUS } from "../../libs/combat";
 import { TypeIcon } from "../types";
-import { fmtSP } from "./NpcSkillMeter";
 import { useTranslate } from "../../translation/translate";
 
 const safe = (f, d = 0) => {
@@ -19,15 +18,12 @@ const safe = (f, d = 0) => {
 const AFF = { vu: "VU", rs: "RS", im: "IM", ab: "AB" };
 const AFF_CLS = { vu: "text-rose-500", rs: "text-sky-500", im: "text-violet-500", ab: "text-emerald-500" };
 
-/** Barra do NPC que fica no alto ao rolar o editor: números principais, afinidades, imunidades e pontos. */
+/** Barra do NPC que fica no alto ao rolar o editor: números principais, afinidades e imunidades. */
 export default function NpcMiniStatus({ npc }) {
   const { t } = useTranslate();
   const sp = speciesView(npc, t);
   const SpIcon = sp.icon;
   const { def, mdef } = safe(() => npcDefenses(npc), { def: 0, mdef: 0 });
-  const used = safe(() => calcUsedSkills(npc));
-  const avail = safe(() => calcAvailableSkills(npc));
-  const over = used > avail;
   const affs = Object.entries(npc.affinities || {}).filter(([, v]) => AFF[v]);
   const imm = NPC_STATUS.filter(([k]) => npc.immunities?.[k.toLowerCase()]);
   const stat = (Icon, label, value, cls) => (
@@ -70,10 +66,6 @@ export default function NpcMiniStatus({ npc }) {
           <span className="font-semibold">{imm.length}</span>
         </span>
       )}
-      <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums", over ? "bg-destructive/15 text-destructive" : "bg-muted text-foreground")} title={`Pontos de habilidade: ${fmtSP(used)} de ${fmtSP(avail)} usados`}>
-        <Star className="size-3.5" />
-        {over ? `${fmtSP(used - avail)} acima` : avail - used ? `${fmtSP(avail - used)} livre${avail - used > 1 ? "s" : ""}` : "tudo gasto"}
-      </span>
     </div>
   );
 }

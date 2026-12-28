@@ -115,19 +115,14 @@ export function SkillBar({ data, legend = false, className }) {
         {left < 0 && <span aria-hidden="true" className="absolute inset-y-0 right-0 border-l-2 border-foreground" style={{ width: w(-left), backgroundImage: "repeating-linear-gradient(45deg, rgb(0 0 0 / 0.55) 0 4px, transparent 4px 8px)" }} />}
       </div>
       {legend && (
-        <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-[0.6875rem] text-muted-foreground">
+        <ul className="m-0 mt-1.5 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 text-[0.6875rem] text-muted-foreground">
+          {!groups.length && <li>Nada gasto ainda.</li>}
           {groups.map((g) => (
             <li key={g.label} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className={cn("size-2 rounded-full", g.color)} />
               {g.label} <b className="tabular-nums text-foreground">{fmtSP(g.v)}</b>
             </li>
           ))}
-          {left > 0 && (
-            <li className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full border bg-muted" />
-              Livres <b className="tabular-nums text-foreground">{fmtSP(left)}</b>
-            </li>
-          )}
         </ul>
       )}
     </div>
@@ -142,20 +137,6 @@ export function SkillLeft({ data, className }) {
       <b className="text-xl font-bold tabular-nums">{fmtSP(Math.abs(left))}</b>
       <span className="text-xs font-medium">{left < 0 ? "acima do limite" : Math.abs(left) > 0 && Math.abs(left) <= 1 ? "resta" : "restam"}</span>
     </span>
-  );
-}
-
-/** Faixa dos pontos para o alto de uma seção: quanto resta, a barra e a legenda. */
-export function SkillBudget({ npc, className }) {
-  const data = useNpcSkillData(npc);
-  return (
-    <div className={cn("tw rounded-xl border bg-background/60 p-3", data.used > data.avail && "border-rose-500/50 bg-rose-500/5", className)}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="m-0 flex items-center gap-2 text-sm font-semibold"><Star className="size-4 text-primary" /> Pontos de habilidade <span className="text-xs font-normal tabular-nums text-muted-foreground">{fmtSP(data.used)} de {fmtSP(data.avail)} usados</span></p>
-        <SkillLeft data={data} />
-      </div>
-      <SkillBar data={data} legend />
-    </div>
   );
 }
 
