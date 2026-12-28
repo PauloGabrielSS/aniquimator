@@ -125,7 +125,7 @@ O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupN
 
 - Entram **ocultos**. Mostrar pede confirmação com a prévia do que a mesa vai ver; ocultar, não.
 - O jogador recebe só os mostrados, com nome para os jogadores (`alias`), nota, situação e retrato. Nome real e id da ficha não saem da API.
-- **Categorias** (`cat`, até 40 letras): o mestre cria, renomeia e desfaz em "Nova categoria" e no lápis de cada uma, escolhendo os NPCs, ou pela edição do NPC. A categoria existe enquanto algum NPC a tiver (`setCategory`). São privadas: os jogadores só as recebem com a função `npcCategories` ligada.
+- **Categorias** (`cat`, até 40 letras): o mestre cria, renomeia e desfaz em "Nova categoria" e no lápis de cada uma, escolhendo os NPCs, ou pela edição do NPC. A categoria existe enquanto algum NPC a tiver (`setCategory`). Cada uma também vira um filtro ao lado da situação (os dois valem juntos; tocar de novo tira). São privadas: os jogadores só as recebem com a função `npcCategories` ligada.
 - Podem receber efeitos como os personagens (`targetId` = id do NPC no grupo, `npc: true`). No seletor de aliados ([`AllyPicker.jsx`](../src/components/player/playerSheet/AllyPicker.jsx)) ficam numa janela com busca. Efeito em NPC oculto só aparece para o mestre.
 
 ## Mesa e painel do mestre

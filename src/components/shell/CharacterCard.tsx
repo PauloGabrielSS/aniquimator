@@ -332,7 +332,7 @@ export default function CharacterCard({
 
 
 /** Retrato ampliado com efeito de carta (inclina e brilha seguindo o ponteiro). */
-function TiltPortrait({ src, alt, children }: { src: string; alt: string; children?: React.ReactNode }) {
+export function TiltPortrait({ src, alt, children }: { src: string; alt: string; children?: React.ReactNode }) {
   const x = useMotionValue(0.5);
   const y = useMotionValue(0.5);
   const sx = useSpring(x, { stiffness: 220, damping: 28 });

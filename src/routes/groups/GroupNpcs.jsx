@@ -1,4 +1,5 @@
 import { ThoughtBubble } from "@/components/shell/ThoughtBubble";
+import { TiltPortrait } from "@/components/shell/CharacterCard";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, ExternalLink, Eye, EyeOff, FolderPlus, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
@@ -34,6 +35,32 @@ function Portrait({ n, className }) {
 function PortraitImg({ n, className }) {
   const gray = n.status === "dead" ? "grayscale" : n.status === "missing" ? "opacity-60" : "";
   return n.img ? <img src={n.img} alt="" loading="lazy" className={cn("shrink-0 rounded-xl object-cover", gray, className)} /> : <span className={cn("grid shrink-0 place-items-center rounded-xl bg-muted text-xl font-bold text-muted-foreground", className)}>{npcName(n).slice(0, 1).toUpperCase()}</span>;
+}
+
+/** A foto do NPC que amplia ao toque, como no card dos personagens. Quem não tem foto não abre. */
+function PortraitZoom({ n, master, className }) {
+  const [open, setOpen] = useState(false);
+  if (!n.img) return <Portrait n={n} className={className} />;
+  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Ver retrato de ${n.name}`} title="Ver o retrato" className="block shrink-0 cursor-zoom-in rounded-xl leading-none outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring">
+        <Portrait n={n} className={className} />
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent bottomSheet={false} className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">
+          <TiltPortrait src={n.img} alt={`Retrato de ${n.name}`}>
+            <div className="space-y-1.5 px-4 pb-4 pt-3">
+              <DialogTitle className="break-words text-base">{n.name}</DialogTitle>
+              {master && n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
+              <p className={cn("m-0 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>
+              <DialogDescription className={cn("whitespace-pre-line break-words text-xs", !n.note && "sr-only")}>{n.note || "Retrato do NPC"}</DialogDescription>
+            </div>
+          </TiltPortrait>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
 /** Escolher das fichas do mestre ou criar só com o nome. */
@@ -289,7 +316,7 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onRemoveEffect }) {
   return (
     <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", master && !n.shown && "border-dashed")}>
       <div className="flex items-start gap-3">
-        <Portrait n={n} className="size-16" />
+        <PortraitZoom n={n} master={master} className="size-16" />
         <div className="min-w-0 flex-1">
           <h3 className={cn("m-0 break-words text-sm font-semibold leading-tight", n.status === "dead" && "text-muted-foreground line-through decoration-1")}>{n.name}</h3>
           {n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
@@ -340,10 +367,15 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
   const all = group.npcs;
   const is = { all: () => true, hidden: (n) => !n.shown, ...Object.fromEntries(STATUS.map(([k]) => [k, (n) => n.status === k])) };
   const options = [["all", "Todos"], ...STATUS.map(([k, s]) => [k, s.label]), ...(master ? [["hidden", "Ocultos"]] : [])].map(([k, label]) => [k, label, all.filter(is[k]).length]).filter(([k, , n]) => k === "all" || n || k === filter);
-  const list = all.filter(is[filter] || is.all).filter((n) => norm(`${n.name} ${n.alias || ""}`).includes(norm(q.trim()))).sort((a, b) => npcName(a).localeCompare(npcName(b), "pt-BR"));
+  const cats = [...new Set(all.map((n) => n.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  // Filtro por categoria, junto com o de situação. "" = sem categoria; null = todas.
+  const [onlyCat, setOnlyCat] = useState(null);
+  const inCat = (c) => all.filter((n) => (n.cat || "") === c).length;
+  const catOptions = cats.length ? [...cats, ""].filter(inCat).map((c) => [c, `${c || "Sem categoria"} ${inCat(c)}`]) : [];
+  const cat = catOptions.some(([c]) => c === onlyCat) ? onlyCat : null; // a categoria pode ter sumido
+  const list = all.filter((n) => cat === null || (n.cat || "") === cat).filter(is[filter] || is.all).filter((n) => norm(`${n.name} ${n.alias || ""}`).includes(norm(q.trim()))).sort((a, b) => npcName(a).localeCompare(npcName(b), "pt-BR"));
   const [closed, toggleClosed] = useClosed(group.id);
   const [category, setCategory] = useState(null); // nome em edição, "" = nova, null = fechado
-  const cats = [...new Set(all.map((n) => n.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const sections = cats.length ? [...cats, ""].map((c) => ({ c, list: list.filter((n) => (n.cat || "") === c) })).filter((s) => s.list.length) : [{ c: null, list }];
   const grid = (items) => (
     <ul className="m-0 grid items-stretch gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -358,6 +390,12 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
           {master && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>}
           {master && <Button variant="outline" size="sm" onClick={() => setCategory("")}><FolderPlus /> Nova categoria</Button>}
           <Pills label="Situação" value={filter} onChange={setFilter} options={options.map(([k, label, n]) => [k, `${label} ${n}`])} />
+          {catOptions.length > 0 && (
+            <>
+              <span aria-hidden="true" className="h-5 w-px bg-border" />
+              <Pills label="Categoria" value={cat} onChange={(c) => setOnlyCat(c === cat ? null : c)} options={catOptions} />
+            </>
+          )}
           {all.length > 6 && (
             <label className="relative block min-w-44 flex-1 sm:max-w-64">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -370,7 +408,7 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
         <div className="flex flex-col gap-5">
           {sections.map(({ c, list: items }) => {
             if (c === null) return <React.Fragment key="all">{grid(items)}</React.Fragment>;
-            const shut = closed.includes(c) && !q.trim(); // a busca abre todas
+            const shut = closed.includes(c) && !q.trim() && cat === null; // a busca e o filtro abrem
             const title = c || "Sem categoria";
             return (
               <section key={c || "none"} aria-label={title} className="flex flex-col gap-2.5">
