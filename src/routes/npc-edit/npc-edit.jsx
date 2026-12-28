@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { dismissScope } from "@/components/shell/toast";
-import { goTo } from "@/lib/appUrl";
+import { appUrl, goTo } from "@/lib/appUrl";
 import { useParams, useLocation } from "react-router-dom";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -12,7 +12,6 @@ import useDownloadImage from "../../hooks/useDownloadImage";
 import { useTranslate } from "../../translation/translate";
 import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
-import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import useEditHistory from "../../hooks/useEditHistory";
 import { openCharTab } from "../../libs/charTabs";
@@ -29,6 +28,9 @@ import { attributeBalance } from "../../libs/npcLevel";
 import NpcMenu from "../../components/npc/NpcMenu";
 import NpcSectionNav from "../../components/npc/NpcSectionNav";
 import { speciesView } from "../../libs/npcSpecies";
+import { fixNpc } from "../../libs/npcShape";
+import { EmptyState } from "@/components/shell/PageHeader";
+import PageSkeleton from "@/components/shell/PageSkeleton";
 import NpcMiniStatus from "../../components/npc/NpcMiniStatus";
 import { AnimatePresence, motion } from "motion/react";
 import useScrolledPast from "../../hooks/useScrolledPast";
@@ -46,6 +48,7 @@ import {
   ListChecks,
   Percent,
   ScrollText,
+  SearchX,
   ShieldHalf,
   Sparkles,
   Swords,
@@ -112,7 +115,8 @@ export default function NpcEdit() {
   }
 
   const encounters = useMyEncounters(user?.uid);
-  const [live] = useDocumentData(ref, { idField: "id" });
+  const [stored, reading] = useDocumentData(ref, { idField: "id" });
+  const live = useMemo(() => fixNpc(stored), [stored]);
   // Se a leitura falhar (sessão, conexão, excluído em outra aba), o editor continua com o último NPC lido.
   const lastRead = useRef(null);
   if (live) lastRead.current = live;
@@ -146,15 +150,16 @@ export default function NpcEdit() {
   const history = useEditHistory(npcTemp, setNpcTemp);
   const setIsUpdated = () => {}; // mantido para as chamadas existentes
 
-  // Handler for Ctrl+S to save NPC
+  // Ctrl+S: grava na hora. Só o dono, e só com o NPC ainda no banco.
+  const canSave = !!user && !!live && user.uid === live.uid;
   const handleCtrlS = useCallback(
     (e) => {
-      if (e.ctrlKey && e.key === "s") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        setDoc(ref, npcTemp);
+        if (canSave && npcTemp) setDoc(ref, npcTemp);
       }
     },
-    [ref, npcTemp]
+    [ref, npcTemp, canSave]
   );
 
   // Effect for scroll, focus, and blur events, and keyboard shortcuts
@@ -185,7 +190,17 @@ export default function NpcEdit() {
   }
 
   if (!npcTemp) {
-    return null;
+    return (
+      <Layout loading>
+        {npc || reading ? (
+          <PageSkeleton kind="sheet" />
+        ) : (
+          <div className="tw py-8">
+            <EmptyState icon={SearchX} title="NPC não encontrado" description="Ele pode ter sido excluído, ou você não tem acesso a ele." />
+          </div>
+        )}
+      </Layout>
+    );
   }
 
   // O editor inteiro trabalha sobre a fase aberta, como se ela fosse o NPC.
@@ -199,10 +214,6 @@ export default function NpcEdit() {
     setDoc(ref, {
       ...npcTemp,
       published: true,
-      searchString: npcTemp.name
-        .replace(/[\W_]+/g, " ")
-        .toLowerCase()
-        .split(" "),
       publishedAt: Date.now(),
     });
   };
@@ -226,10 +237,9 @@ export default function NpcEdit() {
 
   // Function to copy NPC
   const copyNpc = async (npc) => {
-    const data = Object.assign({}, npc);
-    data.uid = user.uid;
-    delete data.id;
-    data.published = false;
+    // Pasta, grupos e publicação são de quem criou.
+    const { id: _id, folder: _f, groups: _g, publishedAt: _p, ...rest } = npc;
+    const data = { ...rest, uid: user.uid, published: false };
 
     const ref = collection(firestore, "npc-personal");
 
@@ -239,6 +249,7 @@ export default function NpcEdit() {
       })
       .catch(function (error) {
         console.error("Error adding document: ", error);
+        toast.error("Não foi possível copiar. Tente de novo.");
       });
   };
 
@@ -258,10 +269,11 @@ export default function NpcEdit() {
 
   // Function to share NPC link
   const shareNpc = async () => {
-    const url = new URL(window.location.href);
-    url.search = ""; // Strip query params
-    await navigator.clipboard.writeText(url.toString());
-    toast.success("Link copiado");
+    // Sem os filtros da lista, que vêm no endereço.
+    await navigator.clipboard.writeText(appUrl(`/npc-gallery/${npc.id}`)).then(
+      () => toast.success("Link copiado"),
+      () => toast.error("Não foi possível copiar")
+    );
   };
 
   // Function to download NPC as image

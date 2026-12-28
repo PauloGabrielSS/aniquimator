@@ -3,7 +3,6 @@ import { AlignLeft, Crown, IdCard, Image as ImageIcon, Layers, Minus, Music, Paw
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { SumResult, useSumField } from "@/lib/sumField";
@@ -115,6 +114,8 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
   const rank = npc.rank || "soldier";
   const isVehicle = rank === "groupvehicle";
   const isCompanion = rank === "companion";
+  // O companheiro é sempre de nível 5; o veículo sobe de 1 em 1, os outros de 5 em 5.
+  const setRank = (v) => setNpc((p) => ({ ...p, rank: v, ...(v === "companion" ? { lvl: 5 } : isVehicle && v !== "groupvehicle" && { lvl: Math.max(5, Math.min(60, Math.round((Number(p.lvl) || 5) / 5) * 5)) }) }));
   const attrs = npc.attributes || { dexterity: 8, insight: 8, might: 8, will: 8 };
   const dice = ATTRS.map(([k]) => attrs[k]).sort((a, b) => b - a).join(",");
   const profile = PROFILES.find(([, d]) => [...d].sort((a, b) => b - a).join(",") === dice);
@@ -164,7 +165,7 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
               </Field>
             )}
             <Field label="Patente" icon={ShieldHalf} className="sm:col-span-2">
-              <RankPicker value={rank} onChange={(v) => set("rank", v)} />
+              <RankPicker value={rank} onChange={setRank} />
             </Field>
             {isCompanion && (
               <>

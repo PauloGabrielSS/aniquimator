@@ -438,17 +438,19 @@ export function calcUsedSkillsFromOtherActions(npc) {
   return sum;
 }
 
+// Fichas antigas guardam o efeito como um texto solto.
+const effects = (a) => (Array.isArray(a.special) ? a.special.length : a.special ? 1 : 0);
 export function calcUsedSkillsFromSpecialAttacks(npc) {
   let sum = 0;
   npc.attacks?.forEach((attack) => {
-    sum += attack.special.length;
+    sum += effects(attack);
     if (attack.extraDamage) {
       sum++;
     }
   });
 
   npc.weaponattacks?.forEach((attack) => {
-    sum += attack.special.length;
+    sum += effects(attack);
     if (attack.extraDamage) {
       sum++;
     }

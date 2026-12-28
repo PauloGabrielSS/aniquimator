@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
-import { calcDamage, calcDef, calcHP, calcInit, calcMDef, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
+import { calcDamage, calcHP, calcInit, calcMagic, calcMP, calcPrecision } from "../../libs/npcs";
 import { npcDefenses, npcDie, npcDieOver, npcSpellDamage, overText, villainUltima } from "../../libs/combat";
 import DieBoosts from "./DieBoosts";
 import { CONDITIONS } from "../../libs/playerDerived";
@@ -212,8 +212,16 @@ function statBreakdown(n, key, value) {
   const lvl = Number(n.lvl) || 0;
   const rows = [];
   let note = "";
+  const worn = (k) => Number(n.accessory?.[k]) && rows.push([`Acessório (${n.accessory.name || "sem nome"})`, Number(n.accessory[k])]);
   const times = (base) => (base > 0 && value && value !== base ? Math.round((value / base) * 10) / 10 : 1);
-  if (key === "PV") {
+  if (key === "PV" && n.rank === "companion") {
+    const sl = n.companionlvl || 1;
+    rows.push([`${sl} (nível da habilidade) × dado de VIG (d${a.might})`, sl * (a.might || 0)], ["Metade do nível do dono", Math.floor((n.companionpclvl || 5) / 2)]);
+    if (Number(ex.hp)) rows.push(["PV extras", Number(ex.hp)]);
+    const sum = rows.reduce((s, r) => s + r[1], 0);
+    if (value !== sum) rows.push(["Bônus do dono", value - sum]);
+    note = `Em Crise com ${Math.floor(value / 2)} PV ou menos.`;
+  } else if (key === "PV") {
     rows.push(["2 × nível", 2 * lvl], ["5 × dado de VIG (d" + a.might + ")", 5 * (a.might || 0)]);
     if (Number(ex.hp)) rows.push(["PV extras", Number(ex.hp)]);
     const base = rows.reduce((s, r) => s + r[1], 0);
@@ -231,6 +239,7 @@ function statBreakdown(n, key, value) {
     if (Number(ex.extrainit)) rows.push(["Iniciativa extra", Number(ex.extrainit)]);
     if (ex.init) rows.push(["Bônus de habilidade", 4]);
     if (Number(n.armor?.init)) rows.push([`Armadura (${n.armor.name})`, Number(n.armor.init)]);
+    worn("initModifier");
     const sum = rows.reduce((s, r) => s + r[1], 0);
     if (value !== sum) rows.push(["Patente", value - sum]);
     note = "Na rodada, a ordem dos lados vem do teste de Iniciativa dos personagens contra a soma dos NPCs.";
@@ -240,7 +249,8 @@ function statBreakdown(n, key, value) {
       if (n.armor?.def > 0) rows.push([`Armadura (${n.armor.name}), no lugar do dado de DES`, n.armor.def]);
       else rows.push([`Dado de DES (d${npcDie(n, "dexterity")})`, npcDie(n, "dexterity")]);
       if (n.armor?.defbonus) rows.push([`Armadura (${n.armor.name})`, n.armor.defbonus]);
-      if (n.shield?.defbonus) rows.push([`Escudo (${n.shield.name})`, n.shield.defbonus]);
+      if ((n.shield?.def || 0) + (n.shield?.defbonus || 0)) rows.push([`Escudo (${n.shield.name})`, (n.shield.def || 0) + (n.shield.defbonus || 0)]);
+      worn("defModifier");
       if (Number(ex.def)) rows.push(["Bônus de defesa", Number(ex.def)]);
     }
     note = "Ataques comuns acertam com resultado igual ou maior que a Defesa.";
@@ -250,6 +260,7 @@ function statBreakdown(n, key, value) {
       rows.push([`Dado de AST (d${npcDie(n, "insight")})`, npcDie(n, "insight")]);
       if (n.armor?.mdefbonus) rows.push([`Armadura (${n.armor.name})`, n.armor.mdefbonus]);
       if (n.shield?.mdefbonus) rows.push([`Escudo (${n.shield.name})`, n.shield.mdefbonus]);
+      worn("mDefModifier");
       if (Number(ex.mDef)) rows.push(["Bônus de defesa", Number(ex.mDef)]);
     }
     note = "Magias ofensivas acertam com resultado igual ou maior que a Defesa Mágica.";

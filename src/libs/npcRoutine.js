@@ -22,3 +22,14 @@ export function afterStep(npc, key) {
   const at = routineAt(npc, steps);
   return steps.length && steps[at].key === key ? (at + 1) % steps.length : null;
 }
+
+/** Ação renomeada (ou com a arma trocada): os passos da rotina seguem o nome novo. `id` = "a0", "s1"… */
+export function followRename(before, after, id) {
+  if (!Array.isArray(before?.routine) || !before.routine.length) return after;
+  const keyOf = (n) => routineMoves(n).find((m) => m.id === id)?.key;
+  const from = keyOf(before);
+  const to = keyOf(after);
+  if (!from || !to || from === to || routineMoves(after).some((m) => m.key === from)) return after;
+  return { ...after, routine: before.routine.map((k) => (k === from ? to : k)) };
+}
+export const moveId = (list, i) => { const l = LISTS.find(([k]) => k === list); return l ? `${l[1]}${i}` : null; };

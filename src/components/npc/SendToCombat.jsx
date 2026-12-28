@@ -33,7 +33,7 @@ function Body({ npc, encounters, uid, onClose }) {
         if (!now) throw new Error("Este encontro não existe mais.");
         await setDoc(ref, withNpcs(now, npc, n));
       }
-      toast(n === 1 ? `${npc.name} entrou no combate` : `${n} × ${npc.name} no combate`, "success", 8000, { action: { label: "Abrir", run: () => goTo(`/combat-sim/${id}`) } });
+      toast(n === 1 ? `${npc.name || "NPC"} entrou no combate` : `${n} × ${npc.name || "NPC"} no combate`, "success", 8000, { action: { label: "Abrir", run: () => goTo(`/combat-sim/${id}`) } });
       onClose();
     } catch (e) {
       toast.error(e.message);

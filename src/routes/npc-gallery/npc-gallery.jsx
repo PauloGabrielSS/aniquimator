@@ -1,9 +1,8 @@
 import { closeCharTab } from "../../libs/charTabs";
-import { appAlert, appConfirm } from "@/components/shell/appDialog";
+import { appConfirm } from "@/components/shell/appDialog";
 import { removeDocs } from "@/lib/undoRemove";
 import { appUrl, goTo } from "@/lib/appUrl";
 import {
-  Link as RouterLink,
   useSearchParams,
   useNavigate,
   useLocation,
@@ -57,9 +56,10 @@ import {
   X,
 } from "lucide-react";
 import { useCollectionData } from "@local-db/hooks-firestore";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fixNpc } from "../../libs/npcShape";
+import { norm } from "../../libs/library";
 import useDownloadImage from "../../hooks/useDownloadImage";
-import Export from "../../components/Export";
 import { useTranslate } from "../../translation/translate";
 import { sheetFileName } from "@/lib/importFile";
 import ExportAllNPCs from "../../components/common/ExportAllNPCs";
@@ -102,9 +102,10 @@ function Personal({ user }) {
     orderBy("name", "asc")
   );
   const encounters = useMyEncounters(user.uid);
-  const [personalList, loading, err] = useCollectionData(personalQuery, {
+  const [stored, loading, err] = useCollectionData(personalQuery, {
     idField: "id",
   });
+  const personalList = useMemo(() => stored?.map(fixNpc), [stored]);
 
   const [searchParams] = useSearchParams();
 
@@ -266,6 +267,7 @@ function Personal({ user }) {
       const data = Object.assign({}, npc);
       data.uid = user.uid;
       delete data.id;
+      delete data.publishedAt;
       data.published = false;
 
       const ref = collection(firestore, "npc-personal");
@@ -298,8 +300,6 @@ function Personal({ user }) {
     );
   };
 
-  const isMobile = window.innerWidth < 900;
-
   if (err?.code === "resource-exhausted") {
     return (
       <div className="tw mb-5 rounded-2xl border bg-card p-6 text-sm">Não foi possível carregar os dados agora. Tente de novo em instantes.</div>
@@ -312,7 +312,7 @@ function Personal({ user }) {
           // Filter based on name, species, and rank
           if (
             name !== "" &&
-            !item.name.toLowerCase().includes(name.toLowerCase())
+            !norm(item.name).includes(norm(name.trim()))
           )
             return false;
 
@@ -339,7 +339,7 @@ function Personal({ user }) {
           // Sort based on selected sort and direction
           if (direction === "ascending") {
             if (sort === "name") {
-              return item1.name.localeCompare(item2.name);
+              return item1.name.localeCompare(item2.name, "pt-BR");
             } else if (sort === "level") {
               return item1.lvl - item2.lvl;
             } else if (sort === "publishedAt") {
@@ -350,7 +350,7 @@ function Personal({ user }) {
             }
           } else {
             if (sort === "name") {
-              return item2.name.localeCompare(item1.name);
+              return item2.name.localeCompare(item1.name, "pt-BR");
             } else if (sort === "level") {
               return item2.lvl - item1.lvl;
             } else if (sort === "publishedAt") {

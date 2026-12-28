@@ -10,7 +10,7 @@ import AccessoryField from "../pickers/AccessoryField";
 import { Input } from "@/components/ui/input";
 import { ArrowRight, ShieldCheck, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip, FREE_STATUS, paidStatusImmunities } from "../../../libs/npcs";
+import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip, calcUsedSkillsFromExtraDefs, FREE_STATUS, paidStatusImmunities } from "../../../libs/npcs";
 
 const COND_ATTRS = { slow: "DES", dazed: "AST", weak: "VIG", shaken: "VON", enraged: "DES · AST", poisoned: "VIG · VON" };
 
@@ -29,12 +29,13 @@ export default function NpcExtraForm({ npc, setNpc }) {
   const extra = npc.extra || {};
   const setExtra = (patch) => setNpc((p) => ({ ...p, extra: { ...p.extra, ...patch } }));
   const fixed = !!(extra.defOverride || extra.mDefOverride);
+  const bothFixed = !!(extra.defOverride && extra.mDefOverride);
   const free = FREE_STATUS[npc.species] || [];
   const paid = paidStatusImmunities(npc).length;
   const immCost = Math.ceil(paid / 2);
   const gear = (key, label, list) => (
     <Field label={label}>
-      <GearPicker kind={key} list={list} value={npc[key]} disabled={fixed} onChange={(item) => setNpc((p) => ({ ...p, [key]: item, extra: p.extra || {} }))} />
+      <GearPicker kind={key} list={list} value={npc[key]} disabled={bothFixed} onChange={(item) => setNpc((p) => ({ ...p, [key]: item, extra: p.extra || {} }))} />
     </Field>
   );
   // Prévia: o número agora e o que ele vira com o bônus ligado.
@@ -48,7 +49,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
   };
   const skill = useNpcSkillData(npc);
   const left = skill.avail - skill.used;
-  const defCost = fixed ? 0 : ((Number(extra.def) || 0) + (Number(extra.mDef) || 0)) / 3;
+  const defCost = num(calcUsedSkillsFromExtraDefs, npc);
   const equipCost = num(calcUsedSkillsFromEquip, npc);
   const total = npcDefenses(npc);
   const bonuses = [
@@ -71,7 +72,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
               );
             })}
           </div>
-          {fixed && <p className="m-0 text-xs text-muted-foreground">As defesas estão fixadas em Básico, então bônus e equipamento não contam.</p>}
+          {fixed && <p className="m-0 text-xs text-muted-foreground">{bothFixed ? "As defesas estão fixadas em Básico, então bônus e equipamento não contam." : `A ${extra.defOverride ? "DEF" : "DEF M."} está fixada em Básico: nela, bônus e equipamento não contam.`}</p>}
           <div className="grid gap-2.5 sm:grid-cols-2">
             {gear("armor", "Armadura", baseArmors)}
             {gear("shield", "Escudo", baseShields)}

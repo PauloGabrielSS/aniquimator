@@ -52,7 +52,6 @@ export default function NpcCard({ npc, label, index = 0, onOpen, onPeek, menu, f
       avail: safe(calcAvailableSkills, n),
     };
   }, [npc]);
-  const champion = String(npc.rank || "").startsWith("champion");
   const affs = Object.entries(npc.affinities || {}).filter(([, v]) => AFF[v]);
   const look = speciesView(npc, t);
   const rank = rankLook(npc.rank);
@@ -67,7 +66,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, onPeek, menu, f
       transition={{ duration: 0.14, delay: Math.min(index, 10) * 0.014 }}
       className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-shadow hover:shadow-[0_8px_30px_-16px_rgb(0_0_0/0.35)]"
     >
-      {champion && <VillainAura npc={npc} still />}
+      {villain && <VillainAura npc={npc} still />}
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={label || `Editar ${npc.name}`} />
 
       <div className="pointer-events-none flex gap-3 p-3">

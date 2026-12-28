@@ -10,6 +10,7 @@ import { TypeIcon } from "../../types";
 import { CostChip } from "../NpcSkillMeter";
 import { typeLabel } from "@/libs/damageTypes";
 import { CLOCK_SIZES, moveClock } from "../../../libs/npcClocks";
+import { followRename, moveId } from "../../../libs/npcRoutine";
 import { Field } from "./NpcBasicsForm";
 
 export const ATTRS = [["dexterity", "DES", "Destreza"], ["insight", "AST", "Astúcia"], ["might", "VIG", "Vigor"], ["will", "VON", "Vontade"]];
@@ -32,7 +33,7 @@ export function useList(setNpc, key) {
     setNpc((p) => {
       const list = [...(p[key] || [])];
       list[i] = sameRow(list[i], { ...list[i], ...patch });
-      return { ...p, [key]: list };
+      return followRename(p, { ...p, [key]: list }, moveId(key, i));
     });
   const add = (item) => setNpc((p) => ({ ...p, [key]: [...(p[key] || []), item] }));
   const remove = (i, name) => removeAt(setNpc, [key], i, name);

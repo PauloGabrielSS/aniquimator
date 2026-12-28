@@ -18,6 +18,7 @@ import NpcSheet from "../../components/npc/NpcSheet";
 import { SearchBox } from "../../components/player/informations/QuirkPicker";
 import useDownloadImage from "../../hooks/useDownloadImage";
 import { norm } from "../../libs/library";
+import { fixNpc } from "../../libs/npcShape";
 import { languageOptions, useTranslate } from "../../translation/translate";
 import allToken from "../icons/All-token.webp";
 import beast from "../icons/Beast-token.webp";
@@ -33,6 +34,8 @@ const SPECIES = [["", allToken], ["Beast", beast], ["Construct", construct], ["D
 const LEVELS = [["", "Qualquer nível"], ["5-10", "Nível 5 a 10"], ["11-20", "Nível 11 a 20"], ["21-30", "Nível 21 a 30"], ["31-40", "Nível 31 a 40"], ["41-60", "Nível 41 a 60"]];
 const SORTS = { new: ["Mais recentes", (a, b) => (b.publishedAt || 0) - (a.publishedAt || 0)], name: ["Nome", (a, b) => String(a.name || "").localeCompare(b.name || "", "pt-BR")], level: ["Nível", (a, b) => (a.lvl || 0) - (b.lvl || 0)] };
 const PAGE = 24;
+// O humanoide variante fica junto dos humanoides.
+const speciesOf = (n) => (n.species === "Variant Humanoid" ? "Humanoid" : n.species || "Beast");
 
 function Choice({ label, value, onChange, children }) {
   return (
@@ -78,7 +81,7 @@ export default function PublishedNpcs({ user }) {
   const [shown, setShown] = useState(PAGE);
   const [openId, setOpenId] = useState(null);
 
-  const all = useMemo(() => list || [], [list]);
+  const all = useMemo(() => (list || []).map(fixNpc), [list]);
   const langs = useMemo(() => [...new Set(all.map((n) => n.language).filter(Boolean))], [all]);
   const found = useMemo(() => {
     const words = norm(q).split(/\s+/).filter(Boolean);
@@ -91,7 +94,7 @@ export default function PublishedNpcs({ user }) {
       })
       .sort(SORTS[sort][1]);
   }, [all, q, rank, levels, lang, sort]);
-  const visible = species ? found.filter((n) => (n.species || "Beast") === species) : found;
+  const visible = species ? found.filter((n) => speciesOf(n) === species) : found;
   const open = all.find((n) => n.id === openId) || null;
 
   const copy = async (npc) => {
@@ -135,7 +138,7 @@ export default function PublishedNpcs({ user }) {
         <div className="grid grid-cols-5 gap-1 sm:grid-cols-9" role="group" aria-label="Espécie">
           {SPECIES.map(([k, img]) => {
             const on = species === k;
-            const n = k ? found.filter((x) => (x.species || "Beast") === k).length : found.length;
+            const n = k ? found.filter((x) => speciesOf(x) === k).length : found.length;
             return (
               <button key={k || "all"} type="button" aria-pressed={on} onClick={() => setSpecies(k)} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl border border-transparent px-0.5 py-1.5 text-center outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", on && "border-primary/50 bg-primary/10", !n && !on && "opacity-45")}>
                 <img src={img} alt="" className="size-11 rounded-full bg-white object-cover sm:size-14" />

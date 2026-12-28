@@ -5,6 +5,7 @@ import { addDoc, collection } from "@local-db/firestore";
 import { firestore } from "@/firebase";
 import { getCurrentUser } from "@local-db/auth";
 import { validateCharacter, validateNpc } from "@/utility/validateJson";
+import { fixNpc } from "@/libs/npcShape";
 import { toast } from "@/components/shell/toast";
 import { newPlayer } from "@/libs/newPlayer";
 
@@ -44,7 +45,7 @@ function classify(raw) {
   const data = completeSheet(raw);
   const pc = data.dataType === "pc" || (data.dataType !== "npc" && validateCharacter(data));
   if (pc) return [validateCharacter(data) ? "pc" : null, data];
-  return [validateNpc(raw) ? "npc" : null, raw];
+  return validateNpc(raw) ? ["npc", fixNpc(raw)] : [null, raw];
 }
 
 async function save(data, kind, folder) {

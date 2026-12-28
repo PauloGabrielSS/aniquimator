@@ -6,6 +6,7 @@ import { firestore } from "../../../firebase";
 import { useGroups } from "@local-db/groups";
 import { cn } from "@/lib/utils";
 import { calcDamage, calcMagic, calcPrecision } from "../../../libs/npcs";
+import { npcSpellDamage } from "../../../libs/combat";
 import { hitOdds } from "../../../libs/hitOdds";
 import { derivePlayer } from "../../../libs/playerDerived";
 import { TypeIcon } from "../../types";
@@ -28,7 +29,7 @@ function testsOf(npc) {
   return [
     ...(npc.attacks || []).map((a, i) => attack(`a${i}`, a)),
     ...(npc.weaponattacks || []).filter((a) => a.weapon).map((a, i) => attack(`w${i}`, a, a.weapon)),
-    ...(npc.spells || []).filter((s) => s.type === "offensive").map((s, i) => ({ id: `s${i}`, name: s.name || "Magia sem nome", k1: s.attr1, k2: s.attr2, bonus: num(safe(() => calcMagic(npc))), type: s.damagetype || "physical", damage: s.damagetype === "nodmg" || s.damage == null || s.damage === "" ? null : num(s.damage), vs: "mdef", spell: true })),
+    ...(npc.spells || []).filter((s) => s.type === "offensive").map((s, i) => ({ id: `s${i}`, name: s.name || "Magia sem nome", k1: s.attr1, k2: s.attr2, bonus: num(safe(() => calcMagic(npc))), type: s.damagetype || "physical", damage: s.damagetype === "nodmg" ? null : npcSpellDamage(s, npc, 0).damage, vs: "mdef", spell: true })),
   ];
 }
 
