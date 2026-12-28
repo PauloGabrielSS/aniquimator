@@ -63,6 +63,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Ataques do NPC** ([`NpcAttacksForm.jsx`](../src/components/npc/forms/NpcAttacksForm.jsx)): uma lista só para `attacks` e `weaponattacks` (continuam separados no banco). Cada ataque é uma linha com teste, dano e efeito; tocar abre a edição, um por vez. O editor grava um efeito por ataque (`special[0]`), que é o que o combate lê; efeitos a mais de fichas antigas são mantidos. A imunidade a condições é cobrada pelas condições marcadas (`paidStatusImmunities`, 1 ponto a cada duas, fora as da espécie); o campo antigo `extra.statusImmunity` não é mais lido.
 
+**Magias do NPC** ([`NpcSpellsForm.jsx`](../src/components/npc/forms/NpcSpellsForm.jsx)): o mesmo formato dos ataques, com as peças de [`editRow.jsx`](../src/components/npc/forms/editRow.jsx). A escolha de alvos grava `target` (texto) e `maxTargets` juntos (`TARGETS`), e o PM é por alvo quando há mais de um. Sem `damage`, o combate procura o "RA + N" no texto do efeito.
+
 **Pontos de habilidade do NPC** ([`NpcSkillMeter.jsx`](../src/components/npc/NpcSkillMeter.jsx)): a ilha [`NpcSkillIsland.jsx`](../src/components/npc/NpcSkillIsland.jsx) fica no rodapé do editor (aberta, recolhida ou discreta, salvo em `aniq.npcSkillIsland`; no celular começa recolhida) com quanto resta e uma barra com uma casa por ponto, colorida pelo tipo de gasto (`GROUPS`: gasto novo em `COSTS` precisa entrar num grupo). Quando um gasto muda, ela avisa por um instante o quê (`skillChange.js`). `CostChip` mostra o custo ao lado de cada opção e fica vermelho quando não cabe no que resta; só avisa, não bloqueia.
 
 ## Dois sistemas visuais

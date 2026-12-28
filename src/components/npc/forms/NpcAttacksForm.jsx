@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, Copy, Crosshair, Search, SlidersHorizontal, Sparkles, Sword, Swords, Target, Trash2, X, Zap } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BookOpen, Check, ChevronDown, Crosshair, Search, SlidersHorizontal, Sparkles, Sword, Swords, Target, X, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,54 +12,9 @@ import CompendiumHandler from "../CompendiumHandler";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { Field, Stepper } from "./NpcBasicsForm";
 import { useList } from "./NpcListForms";
+import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed } from "./editRow";
 
-const ATTRS = [["dexterity", "DES", "Destreza"], ["insight", "AST", "Astúcia"], ["might", "VIG", "Vigor"], ["will", "VON", "Vontade"]];
-const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const EFFECTS = ["O alvo fica lento.", "O alvo fica atordoado.", "O alvo fica fraco.", "O alvo fica abalado.", "O alvo fica furioso.", "O alvo fica envenenado.", "Atinge até dois alvos: multi (2).", "Ignora resistências."];
-const short = (k) => ATTRS.find(([a]) => a === k)?.[1] || "?";
-const safe = (fn) => {
-  try {
-    return fn();
-  } catch {
-    return "?";
-  }
-};
-const focus = "outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
-const signed = (v) => (Number(v) ? ` ${v > 0 ? "+" : "−"} ${Math.abs(v)}` : "");
-const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-/** Fileira de opções de escolha única. */
-function Segmented({ label, options, value, onChange }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full rounded-lg bg-muted p-0.5">
-      {options.map(([v, text, title, sub]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} title={title} onClick={() => onChange(v)} className={cn("flex min-h-9 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-[background-color,color]", focus, value === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-          {text}
-          {sub && <span className="text-[0.625rem] font-medium text-muted-foreground">{sub}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Tipo de dano pelos ícones; o nome do escolhido aparece ao lado. */
-function DamagePicker({ value, onChange, t }) {
-  return (
-    <div role="radiogroup" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1">
-      {[...DAMAGE, "nodmg"].map((d) => {
-        const on = value === d;
-        const name = d === "nodmg" ? "Sem dano" : t(d);
-        return (
-          <button key={d} type="button" role="radio" aria-checked={on} aria-label={name} title={name} onClick={() => onChange(d)} className={cn("flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-[background-color,border-color,transform] duration-150 active:scale-95", focus, on ? "border-primary bg-primary/12" : "bg-background hover:bg-accent")}>
-            {d === "nodmg" ? <X className="size-3.5 text-muted-foreground" /> : <TypeIcon type={d} />}
-            {on && <span>{name}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** Arma do livro: busca, categorias e os números de cada uma. */
 function WeaponPicker({ weapon, onChange, t }) {
   const [open, setOpen] = useState(false);
@@ -112,7 +66,7 @@ function WeaponPicker({ weapon, onChange, t }) {
 }
 
 /** Um ataque: a linha com o resultado pronto e, aberta, a edição. */
-function AttackCard({ a, npc, t, left, open, onOpen, onChange, onRemove, onCopy, onUp, onDown }) {
+function AttackCard({ a, npc, t, left, open, onChange, ...row }) {
   const w = a.weapon;
   const src = w ? { attr1: w.att1, attr2: w.att2, range: w.range } : a;
   const type = a.type || w?.type || "physical";
@@ -121,32 +75,20 @@ function AttackCard({ a, npc, t, left, open, onOpen, onChange, onRemove, onCopy,
   const [tune, setTune] = useState(false);
   const tuned = !!(Number(a.flathit) || Number(a.flatdmg));
   const far = src.range === "distance";
-  const cost = (a.special?.length || 0) + (a.extraDamage ? 1 : 0);
   // Só o primeiro efeito é editado aqui; outros que já existam ficam como estão.
   const setEffect = (text) => onChange({ special: [...(text ? [text] : []), ...(Array.isArray(a.special) ? a.special.slice(1) : [])] });
-  const die = (k) => `d${npc.attributes?.[k] || 8}`;
-  const name = a.name || w?.name;
-  const attrOptions = ATTRS.map(([k, s, full]) => [k, s, full, die(k)]);
   return (
-    <div className={cn("rounded-xl border bg-background/60 transition-colors", open && "border-primary/50")}>
-      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-accent/50", focus)}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted">{type === "nodmg" ? <Target className="size-4 text-muted-foreground" /> : <TypeIcon type={type} />}</span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <b className={cn("truncate text-sm font-semibold", !name && "font-medium text-muted-foreground")}>{name || "Ataque sem nome"}</b>
-            {far ? <Crosshair className="size-3.5 shrink-0 text-muted-foreground" aria-label="À distância" /> : <Sword className="size-3.5 shrink-0 text-muted-foreground" aria-label="Corpo a corpo" />}
-          </span>
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {short(src.attr1)} {die(src.attr1)} + {short(src.attr2)} {die(src.attr2)}{signed(safe(() => calcPrecision(a, npc)))}
-            {type !== "nodmg" && <> · <b className="font-semibold text-foreground">RA + {safe(() => calcDamage(a, npc))}</b> {t(type)}</>}
-          </span>
-          {effect && !open && <span className="truncate text-xs text-muted-foreground">{effect}</span>}
-        </span>
-        {cost > 0 && <CostChip cost={cost} on />}
-        <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="space-y-3.5 border-t p-3">
+    <EditRow
+      tile={type === "nodmg" ? <Target className="size-4 text-muted-foreground" /> : <TypeIcon type={type} />}
+      name={a.name || w?.name}
+      placeholder="Ataque sem nome"
+      badge={far ? <Crosshair className="size-3.5 shrink-0 text-muted-foreground" aria-label="À distância" /> : <Sword className="size-3.5 shrink-0 text-muted-foreground" aria-label="Corpo a corpo" />}
+      line={<>{short(src.attr1)} {dieOf(npc, src.attr1)} + {short(src.attr2)} {dieOf(npc, src.attr2)}{signed(safe(() => calcPrecision(a, npc)))}{type !== "nodmg" && <> · <b className="font-semibold text-foreground">RA + {safe(() => calcDamage(a, npc))}</b> {t(type)}</>}</>}
+      note={effect}
+      cost={(a.special?.length || 0) + (a.extraDamage ? 1 : 0)}
+      open={open}
+      {...row}
+    >
           <div className={cn("grid gap-3", w ? "sm:grid-cols-2" : "sm:grid-cols-[1fr_auto]")}>
             <Field label="Nome">
               <Input value={a.name || ""} onChange={(e) => onChange({ name: e.target.value })} placeholder={w?.name || "Ex.: Garras afiadas"} className="h-10" />
@@ -163,11 +105,7 @@ function AttackCard({ a, npc, t, left, open, onOpen, onChange, onRemove, onCopy,
           </div>
           {!w && (
             <Field label="Acerta com">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Segmented label="Primeiro atributo" value={a.attr1} onChange={(attr1) => onChange({ attr1 })} options={attrOptions} />
-                <span className="text-muted-foreground">+</span>
-                <Segmented label="Segundo atributo" value={a.attr2} onChange={(attr2) => onChange({ attr2 })} options={attrOptions} />
-              </div>
+              <AttrPicker npc={npc} a1={a.attr1} a2={a.attr2} onChange={onChange} />
             </Field>
           )}
           <Field label="Causa dano de">
@@ -194,11 +132,7 @@ function AttackCard({ a, npc, t, left, open, onOpen, onChange, onRemove, onCopy,
                 <Textarea autoFocus={effectOpen && !effect} rows={2} value={effect} onChange={(e) => (setEffectOpen(true), setEffect(e.target.value))} placeholder="O que acontece quando acerta?" aria-label="Efeito especial" className="pr-10" />
                 <button type="button" aria-label="Tirar o efeito" title="Tirar o efeito" onClick={() => (setEffect(""), setEffectOpen(false))} className={cn("absolute right-1 top-1 grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground", focus)}><X className="size-4" /></button>
               </div>
-              {!effect && (
-                <div className="flex flex-wrap gap-1">
-                  {EFFECTS.map((x) => <button key={x} type="button" onClick={() => setEffect(x)} className={cn("min-h-8 rounded-full border border-dashed px-2.5 text-xs text-muted-foreground transition-transform hover:border-solid hover:bg-accent hover:text-foreground active:scale-95", focus)}>{x.replace(/\.$/, "")}</button>)}
-                </div>
-              )}
+              {!effect && <Ideas list={EFFECTS} onPick={setEffect} />}
             </Field>
           )}
           {(tuned || tune) && (
@@ -207,16 +141,7 @@ function AttackCard({ a, npc, t, left, open, onOpen, onChange, onRemove, onCopy,
               <Field label="Dano, a mais"><Stepper label="dano" value={Number(a.flatdmg) || 0} min={-20} max={40} onChange={(v) => onChange({ flatdmg: v })} /></Field>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1 border-t pt-2">
-            {onUp && <Button type="button" size="sm" variant="ghost" onClick={onUp} aria-label="Subir" title="Subir"><ArrowUp /></Button>}
-            {onDown && <Button type="button" size="sm" variant="ghost" onClick={onDown} aria-label="Descer" title="Descer"><ArrowDown /></Button>}
-            <Button type="button" size="sm" variant="ghost" onClick={onCopy}><Copy /> Duplicar</Button>
-            <Button type="button" size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={onRemove}><Trash2 /> Excluir</Button>
-            <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={onOpen}>Pronto</Button>
-          </div>
-        </div>
-      )}
-    </div>
+    </EditRow>
   );
 }
 
@@ -255,23 +180,13 @@ export default function NpcAttacksForm({ npc, setNpc }) {
       );
     })
   );
-  const make = cn("flex min-h-14 flex-1 basis-56 items-center gap-3 rounded-xl border border-dashed px-3 py-2 text-left transition-[background-color,border-color,transform] duration-150 hover:border-primary/60 hover:bg-accent active:scale-[0.99]", focus);
   return (
     <div className="tw space-y-2">
       {rows}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={addOwn} className={make}>
-          <Sword className="size-5 shrink-0 text-primary" />
-          <span className="flex flex-col leading-tight"><span className="text-sm font-semibold">Ataque próprio</span><span className="text-xs text-muted-foreground">Garras, mordida, sopro: você monta</span></span>
-        </button>
-        <button type="button" onClick={addArmed} className={make}>
-          <Swords className="size-5 shrink-0 text-primary" />
-          <span className="flex flex-col leading-tight"><span className="text-sm font-semibold">Ataque com arma</span><span className="text-xs text-muted-foreground">Os números vêm da arma do livro</span></span>
-        </button>
-        <button type="button" onClick={() => setCompendium(true)} className={make}>
-          <BookOpen className="size-5 shrink-0 text-primary" />
-          <span className="flex flex-col leading-tight"><span className="text-sm font-semibold">Do compêndio</span><span className="text-xs text-muted-foreground">Copiar um ataque pronto</span></span>
-        </button>
+        <MakeButton icon={Sword} title="Ataque próprio" hint="Garras, mordida, sopro: você monta" onClick={addOwn} />
+        <MakeButton icon={Swords} title="Ataque com arma" hint="Os números vêm da arma do livro" onClick={addArmed} />
+        <MakeButton icon={BookOpen} title="Do compêndio" hint="Copiar um ataque pronto" onClick={() => setCompendium(true)} />
       </div>
       <CompendiumHandler npc={npc} setNpc={setNpc} typeName="basic" open={compendium} onClose={() => setCompendium(false)} />
     </div>

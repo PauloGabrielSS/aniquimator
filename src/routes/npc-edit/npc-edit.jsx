@@ -31,7 +31,8 @@ import useScrolledPast from "../../hooks/useScrolledPast";
 import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
 import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
 import NpcAttacksForm from "../../components/npc/forms/NpcAttacksForm";
-import { NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
+import NpcSpellsForm from "../../components/npc/forms/NpcSpellsForm";
+import { NpcTextListForm } from "../../components/npc/forms/NpcListForms";
 import NpcHitChance from "../../components/npc/forms/NpcHitChance";
 import { RANK_LABEL } from "../../components/npc/NpcCard";
 import { Button } from "@/components/ui/button";
@@ -381,7 +382,7 @@ export default function NpcEdit() {
                   <NpcAttacksForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
-                <NpcSection id="npc-magias" icon={Sparkles} title="Magias">
+                <NpcSection id="npc-magias" icon={Sparkles} title="Magias" subtitle="Ofensivas, de apoio ou do compêndio">
                   <NpcSpellsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
 
