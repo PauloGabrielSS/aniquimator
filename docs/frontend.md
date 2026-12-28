@@ -59,6 +59,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Editor de NPC, card Básico:** espécie, patente e nível usam os seletores de [`NpcPickers.jsx`](../src/components/npc/pickers/NpcPickers.jsx). A espécie tem ícone por tipo ([`npcSpecies.js`](../src/libs/npcSpecies.js)) e o mestre pode criar espécies (nome, ícone e a espécie das regras que ela segue), salvas no aparelho (`aniq.customSpecies`). No NPC, `species` continua com a chave das regras (afinidades e contas não mudam) e o nome e o ícone ficam em `extra.speciesName` e `extra.speciesIcon`; `speciesView()` dá o nome e o ícone a mostrar. A patente vem em cartões (Campeão pede de 1 a 6 jogadores) e o nível em botões de 5 em 5 (veículos mantêm o contador).
 
+**Editor de NPC, resto do lote:** nível com cor por faixa; imagem no modo `minimal` do `ImagePicker` (botões por cima da imagem, link só quando pedido); rótulos dos campos com ícone e texto mais forte (`Field` com `icon` e `aside`). Armadura e escudo em [`GearPicker.jsx`](../src/components/npc/pickers/GearPicker.jsx) (ícones do game-icons, os mesmos das armas, e o que cada item dá ao passar o mouse). "Ajuste de defesas" mostra o número final (`npcDefenses`) e como ele se forma, com "Somar bônus" ou "Valor fixo". Bônus mostram o número antes e depois; imunidades a condições usam o visual da ficha do jogador (escudo e "Imune"). Ao rolar além do card Básico aparece a barra [`NpcMiniStatus.jsx`](../src/components/npc/NpcMiniStatus.jsx) (PV, PM, Inic, DEF, DEF M., afinidades, imunidades e pontos de habilidade).
+
 ## Dois sistemas visuais
 
 O app está em transição:

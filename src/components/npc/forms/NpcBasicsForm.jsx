@@ -1,5 +1,5 @@
 import React from "react";
-import { Crown, Minus, Plus, ShieldHalf, Sparkles } from "lucide-react";
+import { AlignLeft, Crown, IdCard, Image as ImageIcon, Minus, PawPrint, Plus, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -9,16 +9,23 @@ import { SumResult, useSumField } from "@/lib/sumField";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
+import { npcDefenses } from "../../../libs/combat";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
 import VillainPicker from "../pickers/VillainPicker";
 import TraitsInput from "../pickers/TraitsInput";
 
 /* Peças reaproveitadas pelos formulários do editor de NPC. */
 
-export function Field({ label, hint, children, className }) {
+export function Field({ label, hint, children, className, icon: Icon, aside }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      {label && <Label className="text-xs font-semibold text-muted-foreground">{label}</Label>}
+      {label && (
+        <div className="flex items-center gap-1.5">
+          {Icon && <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
+          <Label className="text-[0.8125rem] font-semibold text-foreground/90">{label}</Label>
+          {aside && <span className="ml-auto text-[0.6875rem] text-muted-foreground">{aside}</span>}
+        </div>
+      )}
       {children}
       {hint && <p className="text-[0.6875rem] text-muted-foreground">{hint}</p>}
     </div>
@@ -113,13 +120,13 @@ export default function NpcBasicsForm({ npc, setNpc }) {
 
   return (
     <div className="tw space-y-4">
-      <div className="grid gap-4 md:grid-cols-[1fr_200px]">
+      <div className="grid gap-4 md:grid-cols-[1fr_176px]">
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome" className="sm:col-span-2">
+            <Field label="Nome" icon={IdCard} className="sm:col-span-2">
               <Input value={npc.name || ""} maxLength={100} onChange={(e) => set("name", e.target.value)} placeholder="Nome do NPC" className="h-10 text-base font-medium" />
             </Field>
-            <Field label="Espécie" hint="Trocar a espécie redefine as afinidades e imunidades grátis dela.">
+            <Field label="Espécie" icon={PawPrint} hint="Trocar redefine as afinidades grátis.">
               <SpeciesPicker
                 npc={npc}
                 t={t}
@@ -134,7 +141,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
               />
             </Field>
             {!isCompanion && (
-              <Field label="Nível" hint={isVehicle ? "Veículos sobem de 1 em 1." : undefined}>
+              <Field label="Nível" icon={TrendingUp} hint={isVehicle ? "Veículos sobem de 1 em 1." : undefined}>
                 {isVehicle ? (
                   <Stepper label="nível" value={npc.lvl ?? 5} step={1} min={1} max={60} onChange={(v) => set("lvl", v)} />
                 ) : (
@@ -142,10 +149,10 @@ export default function NpcBasicsForm({ npc, setNpc }) {
                 )}
               </Field>
             )}
-            <Field label="Patente" className="sm:col-span-2">
+            <Field label="Patente" icon={ShieldHalf} className="sm:col-span-2">
               <RankPicker value={rank} onChange={(v) => set("rank", v)} />
             </Field>
-            <Field label="Traços" className="sm:col-span-2" hint="Palavras que descrevem o NPC. Enter ou vírgula separa; as sugestões aparecem ao clicar no campo.">
+            <Field label="Traços" icon={Tags} className="sm:col-span-2" aside="Enter ou vírgula separa">
               <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
             </Field>
             {isCompanion && (
@@ -200,19 +207,19 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           </SubCard>
         </div>
 
-        <Field label="Imagem" hint="Lembre de creditar o artista na descrição ou nas notas.">
-          <ImagePicker preset="portrait" value={npc.imgurl || ""} onChange={(v) => set("imgurl", v || "")} />
+        <Field label="Imagem" icon={ImageIcon} hint="Credite o artista na descrição.">
+          <ImagePicker minimal preset="portrait" value={npc.imgurl || ""} onChange={(v) => set("imgurl", v || "")} />
         </Field>
       </div>
 
-      <Field label="Descrição">
+      <Field label="Descrição" icon={AlignLeft} aside="aceita **negrito** e *itálico*">
         <Textarea
           value={npc.description || ""}
           maxLength={5000}
           rows={4}
           className="max-h-[60vh] min-h-28"
           onChange={(e) => set("description", e.target.value)}
-          placeholder="Aparência, comportamento, onde vive… (aceita **negrito** e *itálico*)"
+          placeholder="Aparência, comportamento, onde vive…"
         />
       </Field>
 
@@ -265,23 +272,39 @@ export default function NpcBasicsForm({ npc, setNpc }) {
         </SubCard>
       </div>
 
-      {/* Ajustes de defesa */}
-      <SubCard icon={ShieldHalf} title="Ajuste de defesas" className="space-y-0">
+      {/* Ajustes de defesa: prévia do número final e como ele se forma. */}
+      <SubCard icon={ShieldHalf} title="Ajuste de defesas" action={<span className="text-[0.6875rem] text-muted-foreground">bônus custa ⅓ de ponto cada</span>}>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            ["defOverride", "def", "DEF"],
-            ["mDefOverride", "mDef", "DEF M."],
-          ].map(([flag, key, label]) => {
+            ["defOverride", "def", "DEF", "dexterity", "DES"],
+            ["mDefOverride", "mDef", "DEF M.", "insight", "AST"],
+          ].map(([flag, key, label, attr, short]) => {
             const on = !!npc.extra?.[flag];
+            const bonus = Number(npc.extra?.[key]) || 0;
+            const total = npcDefenses(npc)[key === "def" ? "def" : "mdef"];
+            const base = npcDefenses({ ...npc, extra: { ...(npc.extra || {}), [flag]: false, [key]: 0 } })[key === "def" ? "def" : "mdef"];
+            const armorFixed = key === "def" && npc.armor?.def > 0;
             return (
-              <div key={key} className="flex items-end gap-3 rounded-lg border bg-card p-2.5">
-                <Field label={on ? `${label}: valor fixo` : `${label}: bônus`} className="flex-1">
-                  <Stepper label={label} value={npc.extra?.[key] || 0} min={-20} max={40} onChange={(v) => setExtra({ [key]: v })} />
-                </Field>
-                <label className="flex items-center gap-2 pb-2 text-xs text-muted-foreground">
-                  <Switch checked={on} onCheckedChange={(v) => setExtra({ [flag]: v, [key]: v ? npc.extra?.[key] || 0 : undefined })} />
-                  Valor fixo
-                </label>
+              <div key={key} className="flex flex-col gap-2.5 rounded-lg border bg-card p-2.5">
+                <div className="flex items-center gap-3">
+                  <div className={cn("grid size-14 shrink-0 place-items-center rounded-xl border-2 text-2xl font-bold tabular-nums", key === "def" ? "border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-300" : "border-violet-500/50 bg-violet-500/10 text-violet-700 dark:text-violet-300")} aria-label={`${label} final ${total}`}>
+                    {total}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 text-sm font-semibold">{label}</p>
+                    <p className="m-0 text-[0.6875rem] leading-snug text-muted-foreground tabular-nums">
+                      {on ? "Valor fixo: ignora dado, armadura e escudo." : <>{armorFixed ? `Armadura ${npc.armor.def}` : `d${attrs[attr]} de ${short}`}{base - (armorFixed ? npc.armor.def : attrs[attr]) ? ` + equipamento ${base - (armorFixed ? npc.armor.def : attrs[attr])}` : ""} = {base}{bonus ? <b className="text-foreground"> {bonus > 0 ? "+" : "−"} {Math.abs(bonus)} de bônus</b> : ""}</>}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div role="radiogroup" aria-label={`Como ajustar a ${label}`} className="inline-flex rounded-lg bg-muted p-0.5 text-xs font-medium">
+                    {[[false, "Somar bônus"], [true, "Valor fixo"]].map(([v, txt]) => (
+                      <button key={txt} type="button" role="radio" aria-checked={on === v} onClick={() => on !== v && setExtra({ [flag]: v, [key]: v ? total : 0 })} className={cn("min-h-7 rounded-md px-2.5", on === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{txt}</button>
+                    ))}
+                  </div>
+                  <Stepper label={on ? `${label} fixa` : `bônus de ${label}`} value={bonus} min={on ? 0 : -20} max={40} onChange={(v) => setExtra({ [key]: v })} className="w-32" />
+                </div>
               </div>
             );
           })}

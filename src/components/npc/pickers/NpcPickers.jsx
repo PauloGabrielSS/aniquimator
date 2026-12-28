@@ -199,13 +199,31 @@ export function RankPicker({ value = "soldier", onChange }) {
   );
 }
 
-/** Nível de 5 em 5 (até 60), em botões. */
+// Cor por faixa de nível: verde no começo, depois azul, violeta, laranja e vermelho nos mais altos.
+const LEVEL_TONES = [
+  [10, "bg-emerald-500", "bg-emerald-500 text-white border-emerald-500"],
+  [20, "bg-teal-500", "bg-teal-500 text-white border-teal-500"],
+  [30, "bg-sky-500", "bg-sky-500 text-white border-sky-500"],
+  [40, "bg-violet-500", "bg-violet-500 text-white border-violet-500"],
+  [50, "bg-orange-500", "bg-orange-500 text-white border-orange-500"],
+  [60, "bg-rose-500", "bg-rose-500 text-white border-rose-500"],
+];
+const toneOf = (l) => LEVEL_TONES.find(([max]) => l <= max) || LEVEL_TONES[5];
+
+/** Nível de 5 em 5 (até 60), em botões com a cor da faixa. */
 export function LevelPicker({ value = 5, onChange }) {
   return (
     <div className="grid grid-cols-6 gap-1" role="radiogroup" aria-label="Nível">
-      {Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map((l) => (
-        <button key={l} type="button" role="radio" aria-checked={value === l} onClick={() => onChange(l)} className={cn("min-h-8 rounded-md border text-sm font-semibold tabular-nums transition-transform active:scale-95", value === l ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground")}>{l}</button>
-      ))}
+      {Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map((l) => {
+        const on = value === l;
+        const [, bar, fill] = toneOf(l);
+        return (
+          <button key={l} type="button" role="radio" aria-checked={on} onClick={() => onChange(l)} className={cn("relative min-h-8 overflow-hidden rounded-md border text-sm font-semibold tabular-nums transition-[transform,background-color,color] duration-150 active:scale-95", on ? cn(fill, "shadow-sm") : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground")}>
+            {l}
+            {!on && <span aria-hidden="true" className={cn("absolute inset-x-2 bottom-0.5 h-0.5 rounded-full opacity-70", bar)} />}
+          </button>
+        );
+      })}
     </div>
   );
 }

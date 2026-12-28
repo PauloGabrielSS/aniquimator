@@ -24,6 +24,9 @@ import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
 import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
+import NpcMiniStatus from "../../components/npc/NpcMiniStatus";
+import { AnimatePresence, motion } from "motion/react";
+import useScrolledPast from "../../hooks/useScrolledPast";
 import NpcAffinitiesForm from "../../components/npc/forms/NpcAffinitiesForm";
 import NpcExtraForm from "../../components/npc/forms/NpcExtraForm";
 import { NpcAttacksForm, NpcWeaponAttacksForm, NpcSpellsForm, NpcTextListForm } from "../../components/npc/forms/NpcListForms";
@@ -81,6 +84,8 @@ export default function NpcEdit() {
   const [user] = useAuthState(auth); // Authentication state hook
 
   const [checkedRules, setCheckedRules] = useState(false);
+  const [basicsEnd, setBasicsEnd] = useState(null); // fim do card Básico: daí em diante a barra do NPC aparece
+  const pastBasics = useScrolledPast(basicsEnd, 120);
   const [rulesDialogOpen, setRulesDialogOpen] = useState(false);
 
   const handleCheckboxChange = (event) => {
@@ -332,7 +337,8 @@ export default function NpcEdit() {
           {user && user.uid === npc.uid && (
             <>
               {/* Atalhos para as seções */}
-              <nav className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3 flex gap-1 overflow-x-auto rounded-xl border bg-background/90 p-1 backdrop-blur" aria-label="Seções do NPC">
+              <div className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3">
+              <nav className="flex gap-1 overflow-x-auto rounded-xl border bg-background/90 p-1 backdrop-blur" aria-label="Seções do NPC">
                 {NPC_SECTIONS.map((sec) => (
                   <button
                     key={sec.id}
@@ -344,11 +350,23 @@ export default function NpcEdit() {
                   </button>
                 ))}
               </nav>
+              {/* Depois do card Básico, os números do NPC ficam à vista ao rolar. */}
+              <div className="relative h-0">
+                <AnimatePresence>
+                  {pastBasics && (
+                    <motion.div key="npc-mini" className="absolute inset-x-0 top-1.5" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+                      <NpcMiniStatus npc={shown} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              </div>
 
               <div key={at} className="space-y-4 pb-24">
                 <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
                   <NpcBasicsForm npc={shown} setNpc={setShown} />
                 </NpcSection>
+                <div ref={setBasicsEnd} aria-hidden="true" style={{ height: 1, marginTop: -1 }} />
 
                 <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
                   <NpcAffinitiesForm npc={shown} setNpc={setShown} />
