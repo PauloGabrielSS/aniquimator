@@ -17,7 +17,7 @@ import deepEqual from "deep-equal";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { openCharTab } from "../../libs/charTabs";
 import { NpcProvider } from "../../components/npc/NpcContext";
-import NpcSkillMeter from "../../components/npc/NpcSkillMeter";
+import NpcSkillMeter, { SkillBudget } from "../../components/npc/NpcSkillMeter";
 import NpcGroupEffects from "../../components/npc/NpcGroupEffects";
 import NpcInPlay, { useMyEncounters } from "../../components/npc/NpcInPlay";
 import LevelDialog from "../../components/npc/LevelDialog";
@@ -369,6 +369,7 @@ export default function NpcEdit() {
                 <div ref={setBasicsEnd} aria-hidden="true" style={{ height: 1, marginTop: -1 }} />
 
                 <NpcSection id="npc-afinidades" icon={ShieldHalf} title="Afinidades e bônus" subtitle="Vulnerabilidades dão pontos; resistências e imunidades custam">
+                  <SkillBudget npc={shown} className="mb-4" />
                   <NpcAffinitiesForm npc={shown} setNpc={setShown} />
                   <div className="mt-5 border-t pt-4">
                     <NpcExtraForm npc={shown} setNpc={setShown} />

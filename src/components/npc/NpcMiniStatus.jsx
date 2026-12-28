@@ -1,11 +1,12 @@
 import React from "react";
-import { Droplet, Gauge, Heart, Shield, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Droplet, Heart, Shield, ShieldCheck, Sparkles, Star, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { calcAvailableSkills, calcHP, calcInit, calcMP, calcUsedSkills } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
 import { speciesView } from "../../libs/npcSpecies";
 import { NPC_STATUS } from "../../libs/combat";
 import { TypeIcon } from "../types";
+import { fmtSP } from "./NpcSkillMeter";
 import { useTranslate } from "../../translation/translate";
 
 const safe = (f, d = 0) => {
@@ -69,9 +70,9 @@ export default function NpcMiniStatus({ npc }) {
           <span className="font-semibold">{imm.length}</span>
         </span>
       )}
-      <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums", over ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground")} title="Pontos de habilidade usados / disponíveis">
-        <Gauge className="size-3.5" />
-        {Math.round(used * 10) / 10}/{avail}
+      <span className={cn("ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold tabular-nums", over ? "bg-destructive/15 text-destructive" : "bg-muted text-foreground")} title={`Pontos de habilidade: ${fmtSP(used)} de ${fmtSP(avail)} usados`}>
+        <Star className="size-3.5" />
+        {over ? `${fmtSP(used - avail)} acima` : avail - used ? `${fmtSP(avail - used)} livre${avail - used > 1 ? "s" : ""}` : "tudo gasto"}
       </span>
     </div>
   );

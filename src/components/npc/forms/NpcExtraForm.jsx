@@ -1,14 +1,14 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { NPC_STATUS } from "../../../libs/combat";
+import { NPC_STATUS, npcDefenses } from "../../../libs/combat";
 import { baseArmors, baseShields } from "../../../libs/equip";
 import { CONDITION_ICON } from "../../player/playerSheet/CharacterOverview";
 import { Field, Stepper, SubCard } from "./NpcBasicsForm";
 import GearPicker from "../pickers/GearPicker";
-import { Switch } from "@/components/ui/switch";
+import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { motion } from "motion/react";
-import { calcHP, calcInit, calcMP, calcMagic } from "../../../libs/npcs";
+import { calcHP, calcInit, calcMP, calcMagic, calcUsedSkillsFromEquip } from "../../../libs/npcs";
 
 const COND_ATTRS = { slow: "DES", dazed: "AST", weak: "VIG", shaken: "VON", enraged: "DES · AST", poisoned: "VIG · VON" };
 
@@ -37,21 +37,27 @@ export default function NpcExtraForm({ npc, setNpc }) {
       return 0;
     }
   };
+  const skill = useNpcSkillData(npc);
+  const left = skill.avail - skill.used;
+  const defCost = fixed ? 0 : ((Number(extra.def) || 0) + (Number(extra.mDef) || 0)) / 3;
+  const equipCost = num(calcUsedSkillsFromEquip, npc);
+  const total = npcDefenses(npc);
   const bonuses = [
     { key: "init", label: "+4 em Iniciativa", stat: "Iniciativa", calc: calcInit, cost: 1 },
     { key: "precision", label: "+3 em testes de precisão", stat: "Precisão dos ataques", plain: "+3 em todos os ataques", cost: 1 },
     { key: "magic", label: "+3 em testes de magia", stat: "Magia", calc: calcMagic, cost: 1 },
   ];
   return (
-    <div className="tw grid items-start gap-3 lg:grid-cols-2">
-      <SubCard title="Defesas">
-        <div className="flex flex-col gap-3">
-          <div role="radiogroup" aria-label="Bônus de defesa" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+    <div className="tw grid gap-3 lg:grid-cols-2">
+      <SubCard title="Defesas" className="flex flex-col" action={<span className="text-xs tabular-nums text-muted-foreground">DEF <b className="text-foreground">{total.def}</b> · DEF M. <b className="text-foreground">{total.mdef}</b></span>}>
+        <div className="flex flex-1 flex-col gap-3">
+          <div role="radiogroup" aria-label="Bônus de defesa" className="grid flex-1 auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3">
             {DEFENSES.map(([d, m]) => {
               const on = (Number(extra.def) || 0) === d && (Number(extra.mDef) || 0) === m;
               return (
-                <button key={`${d}${m}`} type="button" role="radio" aria-checked={on} disabled={fixed} onClick={() => setExtra({ def: d, mDef: m })} className={cn("min-h-10 rounded-lg border px-2 text-xs font-semibold tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", on ? "border-primary bg-primary/10" : "text-muted-foreground hover:bg-muted")}>
+                <button key={`${d}${m}`} type="button" role="radio" aria-checked={on} disabled={fixed} onClick={() => setExtra({ def: d, mDef: m })} className={cn("flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50", on ? "border-primary bg-primary/10" : "text-muted-foreground hover:bg-muted")}>
                   {d || m ? `DEF +${d} · DEF M +${m}` : "Sem bônus"}
+                  {d || m ? <CostChip cost={(d + m) / 3} on={on} extra={(d + m) / 3 - defCost} left={left} /> : null}
                 </button>
               );
             })}
@@ -61,9 +67,12 @@ export default function NpcExtraForm({ npc, setNpc }) {
             {gear("armor", "Armadura", baseArmors)}
             {gear("shield", "Escudo", baseShields)}
           </div>
+          <p className="m-0 flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
+            {/humanoid/i.test(npc.species || "") ? "Humanoides usam equipamento sem gastar pontos." : <><CostChip cost={1} on={equipCost > 0} left={left} /> uma vez só por usar equipamento (armadura, escudo e armas).</>}
+          </p>
         </div>
       </SubCard>
-      <SubCard title="Bônus" action={<span className="text-[0.6875rem] text-muted-foreground">cada um gasta pontos de habilidade</span>}>
+      <SubCard title="Bônus">
         <div className="flex flex-col gap-1.5">
           {bonuses.map((b) => {
             const on = !!extra[b.key];
@@ -71,10 +80,10 @@ export default function NpcExtraForm({ npc, setNpc }) {
             const next = b.calc && num(b.calc, after({ [b.key]: true }));
             return (
               <button key={b.key} type="button" aria-pressed={on} onClick={() => setExtra({ [b.key]: !on })} className={cn("flex min-h-11 items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-[background-color,border-color,transform] duration-150 active:scale-[0.98]", on ? "border-primary/60 bg-primary/10" : "bg-background hover:bg-accent")}>
-                <Switch checked={on} tabIndex={-1} aria-hidden="true" className="pointer-events-none" />
+                <span aria-hidden="true" className={cn("flex h-[1.125rem] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors", on ? "bg-primary" : "bg-input")}><span className={cn("size-3.5 rounded-full bg-background transition-transform", on && "translate-x-3.5")} /></span>
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
                   <span className="font-medium">{b.label}</span>
-                  <span className="text-[0.6875rem] text-muted-foreground">{b.stat} · {b.cost} ponto</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">{b.stat}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums">
                   {b.calc ? (
@@ -87,6 +96,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
                     <span className={cn(on ? "text-primary" : "text-muted-foreground")}>{b.plain}</span>
                   )}
                 </span>
+                <CostChip cost={b.cost} on={on} left={left} />
               </button>
             );
           })}
@@ -96,7 +106,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
               ["mp", "PM extras", 10, calcMP, "PM", (v) => v / 20],
               ["extrainit", "Iniciativa extra", 1, calcInit, "Inic", () => null],
             ].map(([k, label, step, f, short, cost]) => (
-              <Field key={k} label={label} hint={<span className="tabular-nums">{short} {num(f, npc)}{Number(extra[k]) ? ` · ${num(f, after({ [k]: "0" }))} sem isto` : ""}{cost(Number(extra[k]) || 0) ? ` · ${cost(Number(extra[k]) || 0)} pt` : ""}</span>}>
+              <Field key={k} label={label} hint={<span className="tabular-nums">{short} {num(f, npc)}{Number(extra[k]) ? ` · ${num(f, after({ [k]: "0" }))} sem isto` : ""}</span>} aside={Number(extra[k]) && cost(Number(extra[k])) ? <CostChip cost={cost(Number(extra[k]))} on /> : k === "hp" ? "10 = 1 pt" : k === "mp" ? "20 = 1 pt" : "grátis"}>
                 <Stepper label={label} step={step} value={Number(extra[k]) || 0} onChange={(v) => setExtra({ [k]: String(v) })} />
               </Field>
             ))}
@@ -124,7 +134,7 @@ export default function NpcExtraForm({ npc, setNpc }) {
             );
           })}
         </div>
-        <Field label="Habilidade Imunidade a Condições" hint="Cada ponto de habilidade dá 2 imunidades, até 3 vezes." className="mt-3 max-w-60">
+        <Field label="Habilidade Imunidade a Condições" aside={Number(extra.statusImmunity) ? <CostChip cost={Number(extra.statusImmunity)} on /> : null} hint="Cada ponto de habilidade dá 2 imunidades, até 3 vezes." className="mt-3 max-w-72">
           <Stepper label="imunidade a condições" min={0} max={3} value={Number(extra.statusImmunity) || 0} onChange={(v) => setExtra({ statusImmunity: v })} />
         </Field>
       </SubCard>

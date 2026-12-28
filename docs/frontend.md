@@ -61,6 +61,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Editor de NPC, resto do lote:** nível com cor por faixa; imagem no modo `minimal` do `ImagePicker` (botões por cima da imagem, link só quando pedido); rótulos dos campos com ícone e texto mais forte (`Field` com `icon` e `aside`). Armadura e escudo em [`GearPicker.jsx`](../src/components/npc/pickers/GearPicker.jsx) (ícones do game-icons, os mesmos das armas, e o que cada item dá ao passar o mouse). "Ajuste de defesas" mostra o número final (`npcDefenses`) e como ele se forma, com "Somar bônus" ou "Valor fixo". Bônus mostram o número antes e depois; imunidades a condições usam o visual da ficha do jogador (escudo e "Imune"). Ao rolar além do card Básico aparece a barra [`NpcMiniStatus.jsx`](../src/components/npc/NpcMiniStatus.jsx) (PV, PM, Inic, DEF, DEF M., afinidades, imunidades e pontos de habilidade).
 
+**Pontos de habilidade do NPC** ([`NpcSkillMeter.jsx`](../src/components/npc/NpcSkillMeter.jsx)): `SkillBudget` abre a seção "Afinidades e bônus" com quanto resta e uma barra com uma casa por ponto, colorida pelo tipo de gasto (`GROUPS`: gasto novo em `COSTS` precisa entrar num grupo). `CostChip` mostra o custo ao lado de cada opção e fica vermelho quando não cabe no que resta; só avisa, não bloqueia.
+
 ## Dois sistemas visuais
 
 O app está em transição:
