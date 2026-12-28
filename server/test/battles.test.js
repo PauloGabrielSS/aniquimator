@@ -78,7 +78,7 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
     return { status: r.status, ...(await r.json()) };
   };
   const P = "/api/groups/g1/battle";
-  const battle = { title: "Ponte", round: 1, npcs: [{ key: "k", npcId: "n1", name: "Lobo", state: "ok", turns: [false] }], party: [{ id: "c1" }, { id: "c2" }, { id: "fora" }] };
+  const battle = { title: "Ponte", round: 1, npcs: [{ key: "k", npcId: "n1", name: "Lobo", state: "ok", turns: [false] }], party: [{ id: "c1" }, { id: "c2" }, { id: "fora" }], turn: { pc: "c2" }, zones: [{ id: "z", name: "Ponte", tokens: ["pc:c1", "pc:c2", "k"] }], board: { bg: "none", pins: [{ k: "pc:c1", x: 1, y: 1 }, { k: "pc:c2", x: 2, y: 2 }] } };
   try {
     assert.equal((await call("ana", "GET", P)).battle, null);
     assert.equal((await call("ana", "PUT", P, { encounterId: "e1", open: true, battle })).status, 403);
@@ -90,12 +90,17 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
     assert.equal(a.battle.encounterId, undefined);
     assert.match(a.battle.npcs[0].img, /\/api\/img\/npc\/n1\/0123456789abcdef$/);
     assert.deepEqual(a.battle.party.map((m) => [m.id, m.mine]), [["c1", true]], "personagem oculto e de fora não aparecem");
+    assert.ok(!JSON.stringify(a.battle).includes("c2"), "nem na vez, nas zonas ou no mapa");
+    assert.deepEqual(a.battle.turn, { hidden: true });
+    assert.deepEqual(a.battle.zones[0].tokens, ["pc:c1", "k"]);
     assert.deepEqual(a.battle.party[0].state.v.hp, [5, 40]);
     assert.equal((await call("ana", "GET", `${P}?v=${a.v}`)).same, true);
     const bia = await call("bia", "GET", P);
     assert.equal(bia.battle.party[0].state.v, undefined, "PV dos outros segue a regra do grupo");
     assert.deepEqual(bia.battle.party[0].state.c, ["slow"]);
-    assert.equal((await call("mestre", "GET", P)).battle.party.length, 2);
+    const m = await call("mestre", "GET", P);
+    assert.equal(m.battle.party.length, 2);
+    assert.deepEqual([m.battle.turn.pc, m.battle.board.pins.length], ["c2", 2]);
 
     const open = (await call("ana", "POST", "/api/presence", { state: "online" })).battles;
     assert.deepEqual(open.map((b) => [b.groupId, b.title, b.encounterId]), [["g1", "Ponte", "e1"]]);

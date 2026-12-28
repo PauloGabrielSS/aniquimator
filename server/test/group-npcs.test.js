@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createApp } from "../src/app.js";
-import { newNpc, patchNpc, viewEffects, viewNpcs } from "../src/group-npcs.js";
+import { catName, newNpc, patchNpc, setCategory, viewEffects, viewNpcs } from "../src/group-npcs.js";
 
 test("jogador só recebe NPC mostrado, com o nome escolhido para ele", () => {
   const a = { ...newNpc({ id: "x1", name: "Barão Vorn" }), alias: "Homem encapuzado", shown: true };
@@ -18,6 +18,24 @@ test("jogador só recebe NPC mostrado, com o nome escolhido para ele", () => {
   const fx = [{ id: 1, targetId: a.id, npc: true, targetName: "Barão Vorn" }, { id: 2, targetId: b.id, npc: true }, { id: 3, targetId: "c1", targetName: "Kaito" }];
   assert.deepEqual(viewEffects(fx, [a, b], seen, false).map((e) => [e.id, e.targetName]), [[1, "Homem encapuzado"], [3, "Kaito"]]);
   assert.equal(viewEffects(fx, [a, b], all, true).length, 3);
+});
+
+test("categorias: criar, renomear, juntar e desfazer; jogador só vê se liberado", () => {
+  const [a, b, c] = ["A", "B", "C"].map((name) => ({ ...newNpc({ name }), id: name, shown: true }));
+  const cats = (l) => l.map((n) => n.cat || "");
+  let l = setCategory([a, b, c], { cat: " Vilões ", ids: ["A", "B"] });
+  assert.deepEqual(cats(l), ["Vilões", "Vilões", ""]);
+  l = setCategory(l, { from: "Vilões", cat: "Corte", ids: ["B", "C"] });
+  assert.deepEqual(cats(l), ["", "Corte", "Corte"]);
+  l = setCategory(l, { cat: "corte", ids: ["A"] });
+  assert.deepEqual(cats(l), ["Corte", "Corte", "Corte"]);
+  assert.equal(catName(l, "CORTE"), "Corte");
+  assert.deepEqual(cats(setCategory(l, { from: "Corte", cat: "corte" })), ["corte", "corte", "corte"]);
+  assert.equal(setCategory(l, { cat: "Vazia", ids: [] }), null);
+  assert.equal(setCategory(l, {}), null);
+  assert.equal(JSON.stringify(viewNpcs(l, {}, false)).includes("Corte"), false);
+  assert.equal(viewNpcs(l, {}, false, true)[0].cat, "Corte");
+  assert.deepEqual(cats(setCategory(l, { from: "Corte" })), ["", "", ""]);
 });
 
 test("mudanças aceitas: situação conhecida, e nome só em quem não tem ficha", () => {
@@ -56,6 +74,10 @@ test("rotas: só o mestre muda; efeito em NPC oculto, só dele", async (tc) => {
   assert.equal(await call("ana", "POST", "effects", fx), 201);
   assert.deepEqual([g.effects[0].npc, g.effects[0].targetOwner], [true, "mestre"]);
   assert.equal(await call("ana", "PATCH", `npcs/${id}`, { status: "dead" }), 403);
+  assert.equal(await call("ana", "PATCH", "npcs", { cat: "X", ids: [id] }), 403);
+  assert.equal(await call("mestre", "PATCH", "npcs", { cat: "", ids: [id] }), 400);
+  assert.equal(await call("mestre", "PATCH", "npcs", { cat: "Porto", ids: [id] }), 200);
+  assert.equal(g.npcs.find((n) => n.id === id).cat, "Porto");
   await call("mestre", "DELETE", `npcs/${id}`);
   assert.deepEqual([g.npcs.length, g.effects.length], [3, 0]);
 });

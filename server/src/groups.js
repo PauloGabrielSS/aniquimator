@@ -306,7 +306,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
       const npcDocs = npcIds.length ? Object.fromEntries((await q(SQL.npcDocs, [npcIds])).rows.map((r) => [r.id, { name: r.name, img: r.hash ? imgPath("npc", r.id, r.hash) : r.url || undefined, mood: cleanMood(r.mood) }])) : {};
       return groups.map((g) => {
         const isOwner = g.owner_uid === as;
-        const npcs = viewNpcs(g.npcs, npcDocs, isOwner);
+        const npcs = viewNpcs(g.npcs, npcDocs, isOwner, fullFeatures(g.features).npcCategories);
         return limitForPlayer({
           id: g.id,
           name: g.name,

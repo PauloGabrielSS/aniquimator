@@ -567,7 +567,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const now = useNow(30000);
   const { group, loaded: groupLoaded } = useGroup(groupId);
   const fetched = useBattle(masterView?.battle ? null : bref);
-  const battle = masterView?.battle || fetched.battle;
+  const received = masterView?.battle || fetched.battle;
+  // O mestre recebe tudo: ao ver como jogador, os personagens ocultos saem daqui.
+  const veiled = new Set(masterView ? (group?.characters || []).filter((c) => c.groupHidden).map((c) => c.id) : []);
+  const battle = received && veiled.size ? { ...received, party: received.party.filter((m) => !veiled.has(m.id)), log: (received.log || []).filter((x) => !veiled.has(x.pc)), turn: veiled.has(received.turn?.pc) ? { hidden: true } : received.turn } : received;
   const loaded = masterView?.battle ? true : fetched.loaded;
   const offline = masterView?.battle ? false : fetched.offline;
   const [dock, toggleDock] = useCombatDock();
@@ -667,7 +670,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
   });
   const declinedShown = myDeclined.filter((a) => !dismissed.has(a.id));
-  const sideText = { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
+  const sideText = battle.turn?.hidden ? "Esperando o mestre" : { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
 
   const tabs = [
     {

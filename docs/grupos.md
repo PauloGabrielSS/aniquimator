@@ -30,7 +30,7 @@ Uma ficha entra no grupo quando o dono põe o id do grupo no campo `groups` da f
 - tira o grupo das fichas quando a pessoa sai ou o grupo é excluído (`unshareGroup`);
 - deixa o dono ou o mestre tirarem uma ficha (`/characters/:id/remove`), o que também apaga os efeitos sobre ela.
 
-`groupHidden: true` mantém a ficha no grupo, mas escondida dos outros jogadores. O dono e o mestre continuam vendo.
+`groupHidden: true` mantém a ficha no grupo, mas escondida dos outros jogadores. O dono e o mestre continuam vendo, e os dois podem mudar: o dono pela ficha ou pelo diálogo, o mestre pelo olho no card da mesa ou, no combate, pelo menu do cartão e arrastando para "Esconder dos jogadores". O campo é um só por ficha: vale em todas as mesas dela. No combate aberto, quem não vê a ficha também não a recebe na ordem, na vez (`turn: { hidden: true }`), nas zonas nem no mapa (`withoutHidden` em `server/src/app.js`).
 
 ## Quem vê o quê
 
@@ -72,6 +72,7 @@ O (i) ao lado das abas explica a aba aberta e abre o guia de configuração ([`M
 | `groupChecks` | ligado | Jogadores chamam teste em grupo |
 | `journal` | ligado | Jogadores veem o diário (sem os segredos) |
 | `journalWrite` | ligado | Jogadores escrevem no diário e mudam o que é deles |
+| `npcCategories` | **desligado** | Categorias dos NPCs da mesa: ligado, os jogadores veem os NPCs mostrados separados por elas |
 | `bondsShared` | **desligado** | Céu de Laços (aba Mundo › Laços): ligado, os jogadores veem os Laços de todos; desligado, cada um vê só os da própria ficha e o mestre vê todos |
 | `partyChest` | **desligado** | Baú do grupo (aba Mundo › Baú). Desligado, some para todos, o mestre inclusive; o conteúdo fica guardado |
 
@@ -124,6 +125,7 @@ O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupN
 
 - Entram **ocultos**. Mostrar pede confirmação com a prévia do que a mesa vai ver; ocultar, não.
 - O jogador recebe só os mostrados, com nome para os jogadores (`alias`), nota, situação e retrato. Nome real e id da ficha não saem da API.
+- **Categorias** (`cat`, até 40 letras): o mestre cria, renomeia e desfaz em "Nova categoria" e no lápis de cada uma, escolhendo os NPCs, ou pela edição do NPC. A categoria existe enquanto algum NPC a tiver (`setCategory`). São privadas: os jogadores só as recebem com a função `npcCategories` ligada.
 - Podem receber efeitos como os personagens (`targetId` = id do NPC no grupo, `npc: true`). No seletor de aliados ([`AllyPicker.jsx`](../src/components/player/playerSheet/AllyPicker.jsx)) ficam numa janela com busca. Efeito em NPC oculto só aparece para o mestre.
 
 ## Mesa e painel do mestre

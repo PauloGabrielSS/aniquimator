@@ -1253,6 +1253,7 @@ function CombatSim({ id, user, onDirty }) {
                   round={turns}
                   readOnly={readOnly}
                   pcLive={live ? { groupId: live.groupId, hits: tableView?.hits || [], votes: tableView?.votes, states, onHit: (pcId) => setHitTarget({ id: pcId }), onCancel: (h) => cancelHit(liveKey, h).catch((e) => toast.error(e.message)) } : null}
+                  onHidePc={readOnly ? null : (pcId, hide) => updateDoc(doc(firestore, "player-personal", pcId), { groupHidden: hide }).then(() => toast(hide ? `${whoIs({ pc: pcId }) || "Personagem"} está escondido: só o dono e você veem` : `${whoIs({ pc: pcId }) || "Personagem"} aparece para a mesa`, "info"), (e) => toast.error(e.message))}
                   onParty={updateParty}
                   onBase={setBase}
                   onPcTurn={(pc) => giveTurn({ pc })}

@@ -134,7 +134,7 @@ export default function SheetSettings({ open, onOpenChange, player, setPlayer })
                   <Row
                     id="sheet-pref-hidden"
                     title="Esconder da mesa"
-                    hint="Só você e o mestre veem este personagem na lista da mesa."
+                    hint="Só você e o mestre veem este personagem na mesa e no combate. O mestre também pode mudar isto."
                     checked={!!player.groupHidden}
                     onChange={(v) => setPlayer((p) => ({ ...p, groupHidden: v }))}
                   />

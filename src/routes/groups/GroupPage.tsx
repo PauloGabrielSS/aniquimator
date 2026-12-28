@@ -252,6 +252,17 @@ function DiscordSettings({ group }: { group: any }) {
   );
 }
 
+/** Oculta ou mostra o personagem para os outros jogadores (o dono ou o mestre). */
+async function toggleCharacterHidden(c: Character) {
+  const hide = !c.groupHidden;
+  try {
+    await updateDoc(doc(firestore, "player-personal", c.id), { groupHidden: hide });
+    toast(hide ? `${c.name || "Personagem"} está oculto: só o dono e o mestre veem` : `${c.name || "Personagem"} aparece para a mesa`, "info");
+  } catch (e) {
+    toast.error((e as Error).message);
+  }
+}
+
 function ShareDialog({
   open,
   onOpenChange,
@@ -263,13 +274,6 @@ function ShareDialog({
   groupId: string;
   mine: Character[];
 }) {
-  const toggleHidden = async (c: Character) => {
-    try {
-      await updateDoc(doc(firestore, "player-personal", c.id), { groupHidden: !c.groupHidden });
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  };
   const toggle = async (c: Character) => {
     const current = Array.isArray(c.groups) ? c.groups : [];
     const inGroup = current.includes(groupId);
@@ -331,7 +335,7 @@ function ShareDialog({
                   variant={c.groupHidden ? "secondary" : "ghost"}
                   size="icon"
                   title={c.groupHidden ? "Oculto: só você e o mestre veem. Clique para mostrar a todos." : "Visível para a mesa. Clique para ocultar (só você e o mestre)."}
-                  onClick={() => toggleHidden(c)}
+                  onClick={() => toggleCharacterHidden(c)}
                 >
                   {c.groupHidden ? <EyeOff /> : <Eye />}
                 </Button>
@@ -845,6 +849,22 @@ function GroupScreen() {
                           }}
                         >
                           <MessageCircle />
+                        </Button>
+                      )}
+                      {canOpen(c) && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className={c.groupHidden ? "text-primary" : "text-muted-foreground hover:text-foreground"}
+                          aria-pressed={!!c.groupHidden}
+                          title={c.groupHidden ? "Oculto: só o dono e o mestre veem. Toque para mostrar à mesa." : "Ocultar da mesa (só o dono e o mestre veem)"}
+                          aria-label={`${c.groupHidden ? "Mostrar" : "Ocultar"} ${c.name || "personagem"} ${c.groupHidden ? "à" : "da"} mesa`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleCharacterHidden(c);
+                          }}
+                        >
+                          {c.groupHidden ? <EyeOff /> : <Eye />}
                         </Button>
                       )}
                       {(c.uid === user?.uid || group.isOwner) && (

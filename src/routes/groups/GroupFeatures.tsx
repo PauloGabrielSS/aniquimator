@@ -19,6 +19,7 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
       ["showProfile", "Identidade e dados pessoais", "Identidade, idade, altura e peso."],
       ["showEffects", "Lista de efeitos da mesa", "O quadro “Efeitos ativos na mesa”. Desligado, cada um vê só os que fez ou recebeu."],
       ["showPresence", "Quem está online", "A bolinha de presença, o “visto por último” e quem está com a ficha aberta."],
+      ["npcCategories", "Categorias dos NPCs", "As categorias que você cria na aba NPCs são só suas. Ligado, os jogadores veem os NPCs mostrados separados por elas, com o nome da categoria."],
       ["bondsShared", "Laços de todos no céu da mesa", "Os Laços são privados: cada um vê só os seus e você vê todos. Ligado, os jogadores também veem os Laços dos outros no céu, em Mundo."],
     ],
   },
@@ -43,7 +44,7 @@ const SECTIONS: { title: string; hint: string; items: [string, string, string][]
   },
 ];
 
-const OFF_BY_DEFAULT = ["showVitals", "bondsShared", "partyChest", "polls", "safetyTools", "tableRolls"];
+const OFF_BY_DEFAULT = ["showVitals", "npcCategories", "bondsShared", "partyChest", "polls", "safetyTools", "tableRolls"];
 
 /** O mestre escolhe o que aparece e o que pode ser feito no grupo. Salva na hora. */
 export default function GroupFeatures({ group }: { group: any }) {

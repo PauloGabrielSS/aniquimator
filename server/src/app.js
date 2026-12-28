@@ -69,7 +69,7 @@ import { createViews } from "./views.js";
 import { MOMENT_KINDS, addAward, endsAt } from "./moments.js";
 import { CLASS_LIMITS, cleanClass } from "./classes.js";
 import { JOIN_MODES, createTries, hashPass, passMatches } from "./join.js";
-import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName } from "./group-npcs.js";
+import { NPC_LIMITS, listOf, newNpc, patchNpc, publicName, catName, setCategory } from "./group-npcs.js";
 import { cleanEntry } from "./journal.js";
 import { readInvite } from "./discord-invite.js";
 import { createMusicPreview } from "./music-preview.js";
@@ -211,6 +211,18 @@ export function createApp({ store, groups, chat, offers, history, journal, class
   }
   // Personagem oculto: só o dono e o mestre sabem que está na luta.
   const inParty = (c, master, uid) => !!c && (master || !c.hidden || c.owner === uid);
+
+  /** Combate sem o rastro de quem a pessoa não vê: ordem, vez, zonas e fichas no mapa. */
+  function withoutHidden(data, seen) {
+    const ok = (k) => !String(k).startsWith("pc:") || seen.has(String(k).slice(3));
+    return {
+      log: (data.log || []).filter((x) => !x.pc || seen.has(x.pc)),
+      // Continua sendo a vez de alguém, só não diz de quem.
+      ...(data.turn?.pc && !seen.has(data.turn.pc) && { turn: { hidden: true } }),
+      ...(Array.isArray(data.zones) && { zones: data.zones.map((z) => ({ ...z, tokens: (z.tokens || []).filter(ok) })) }),
+      ...(data.board && { board: { ...data.board, pins: (data.board.pins || []).filter((x) => ok(x.k)) } }),
+    };
+  }
 
   async function statesOf(gid, uid) {
     if (!charStates.isLoaded(gid) && groups.charStates) {
@@ -370,9 +382,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
     let battle = null;
     if (b) {
       const { states } = await statesOf(gid, PLAYER_VIEW);
-      battle = { ...b.data, openedAt: b.openedAt, roundAt: b.roundAt, actions: [], hits: [], party: b.data.party.filter((m) => shown.has(m.id)).map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })), log: (b.data.log || []).filter((x) => !x.pc || shown.has(x.pc)) };
-      // Fichas ocultas também saem das zonas.
-      if (Array.isArray(battle.zones)) battle.zones = battle.zones.map((z) => ({ ...z, tokens: (z.tokens || []).filter((k) => !String(k).startsWith("pc:") || shown.has(String(k).slice(3))) }));
+      battle = { ...b.data, openedAt: b.openedAt, roundAt: b.roundAt, actions: [], hits: [], party: b.data.party.filter((m) => shown.has(m.id)).map((m) => ({ id: m.id, acted: !!m.acted, state: states[m.id] })), ...withoutHidden(b.data, shown) };
     }
     const t = tables ? await tables.get(gid, false, PLAYER_VIEW) : { handouts: [], clocks: [] };
     const table = {
@@ -742,9 +752,14 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           if (list.length + add.length > NPC_LIMITS.npcs) throw httpError(400, `Cabem até ${NPC_LIMITS.npcs} NPCs por mesa.`);
           return groups.setNpcs(id, [...list, ...add.map(newNpc)]);
         }
+        if (p.length === 2 && method === "PATCH") {
+          const next = setCategory(list, body);
+          if (!next) throw httpError(400, "Dê um nome à categoria e escolha pelo menos um NPC.");
+          return groups.setNpcs(id, next);
+        }
         const npc = p.length === 3 && list.find((n) => n.id === p[2]);
         if (!npc) throw httpError(404, "Este NPC não está mais na mesa.");
-        if (method === "PATCH") return groups.setNpcs(id, list.map((n) => (n === npc ? patchNpc(n, body) : n)));
+        if (method === "PATCH") return groups.setNpcs(id, list.map((n) => (n === npc ? patchNpc(n, body.cat === undefined ? body : { ...body, cat: catName(list.filter((x) => x !== npc), body.cat) }) : n)));
         if (method === "DELETE") return groups.setNpcs(id, list.filter((n) => n !== npc), listOf(group.effects).filter((e) => e.targetId !== npc.id));
         throw httpError(404, "Rota não encontrada.");
       };
@@ -1431,8 +1446,8 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           ...b.data,
           openedAt: b.openedAt,
           roundAt: b.roundAt,
-          // Personagem que esta pessoa não vê também sai da ordem da rodada.
-          log: (b.data.log || []).filter((x) => !x.pc || inView.has(x.pc)),
+          // Personagem que esta pessoa não vê também sai da ordem, da vez, das zonas e do mapa.
+          ...withoutHidden(b.data, inView),
           bg: b.data.bgUrl || (b.bgHash ? abs(imgPath("encbg", b.encounterId, b.bgHash)) : undefined),
           img: imgOfBattle(b),
           // Votos em quem age: a contagem por personagem, o voto da pessoa e quantos podem votar.

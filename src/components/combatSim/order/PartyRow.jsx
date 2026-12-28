@@ -7,7 +7,7 @@ import NpcSheet from "../../npc/NpcSheet";
 import { SORT_TRANSITION } from "@/lib/motion";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, Check, Clock, Droplet, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes, ArrowRightLeft, Vote } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clock, Droplet, Eye, EyeOff, FileText, GripVertical, Hand, Heart, HeartCrack, MoreHorizontal, PawPrint, Skull, Swords, Trash2, Boxes, ArrowRightLeft, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -28,12 +28,12 @@ const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
  * Um personagem do grupo na ordem do combate. Os números vêm da ficha do
  * jogador, ao vivo: quem altera é ele.
  */
-export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switches = [], onFabula, onConds }) {
+export default function PartyRow({ member, index, count, readOnly, drag, onTheClock, skipped, live, onBase, onTurn, onActed, onMove, onRemove, onOpenSheet, picked, onPick, switches = [], onFabula, onConds, onToggleHidden }) {
+  const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Segurar e arrastar o cartão: soltar no outro grupo, em "Tirar do combate" ou em "Esconder" (SelectedNpcs).
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${member.id}`, data: { kind: "pc", id: member.id }, disabled: readOnly });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `row:${member.id}`, data: { kind: "pc", id: member.id, hidden: !!pc?.groupHidden }, disabled: readOnly });
   const transform = null;
   const transition = undefined;
-  const [pc, loading] = useDocumentData(doc(firestore, "player-personal", member.id), { idField: "id" });
   // Com quantos PV, PM e PI entrou na luta, para o resumo do fim.
   const st = pc?.stats;
   useEffect(() => {
@@ -68,6 +68,8 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
   const [menu, setMenu] = useState(false); // botão direito no cartão abre o mesmo menu do ⋯
   const view = useCombatView();
   const [petBar, setPetBar] = useState(false); // modo "só o ícone": tocar no ícone mostra a barra
+  // Oculto da mesa: o mesmo interruptor do card na mesa.
+  const hidden = !!pc?.groupHidden;
   const savePet = (patch) => updateDoc(doc(firestore, "player-personal", member.id), { companionCombat: companionState(pc, patch) }).catch((e) => toast.error(e?.message || "Não foi possível salvar o companheiro"));
 
   const petBlock = (cls) => (
@@ -140,6 +142,11 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
             </button>
           )}
           {live?.votes > 0 && <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-primary/12 px-1 text-[0.625rem] font-semibold text-primary" title="Votos dos jogadores para agir"><Vote className="size-3" /> {live.votes} {live.votes === 1 ? "voto" : "votos"}</span>}
+          {hidden && !readOnly && (
+            <button type="button" onClick={onToggleHidden && (() => onToggleHidden(member.id, !hidden))} title="Só o dono e o mestre veem este personagem. Toque para mostrar à mesa." className="inline-flex shrink-0 items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground hover:text-foreground">
+              <EyeOff className="size-3" /> Escondido
+            </button>
+          )}
           {skipped && <span className="shrink-0 rounded bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground">Pulou</span>}
           {crisis && view.statusMode !== "none" && <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400"><HeartCrack className="size-3" /> Crise</span>}
           {down && <span className="shrink-0 text-[0.625rem] font-semibold text-rose-700 dark:text-rose-400">Caído</span>}
@@ -185,6 +192,7 @@ export default function PartyRow({ member, index, count, readOnly, drag, onTheCl
               {onMove && <DropdownMenuItem disabled={index === count - 1} onSelect={() => onMove(1)}><ArrowDown /> Descer na ordem</DropdownMenuItem>}
               {switches.map((w) => <DropdownMenuItem key={w.label} onSelect={w.onSelect}><ArrowRightLeft /> <span className="min-w-0 truncate">Mudar para {w.label}</span></DropdownMenuItem>)}
               {pc && <DropdownMenuItem onSelect={onOpenSheet}><FileText /> Abrir a ficha</DropdownMenuItem>}
+              {pc && onToggleHidden && <DropdownMenuItem onSelect={() => onToggleHidden(member.id, !hidden)}>{hidden ? <Eye /> : <EyeOff />} {hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"}</DropdownMenuItem>}
               {pet && <DropdownMenuItem onSelect={() => savePet({ on: !pet.on })}><PawPrint /> {pet.on ? `Tirar ${pet.npc.name}` : `Trazer ${pet.npc.name} (companheiro)`}</DropdownMenuItem>}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={onRemove}><Trash2 /> Tirar do encontro</DropdownMenuItem>

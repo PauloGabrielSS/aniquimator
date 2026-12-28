@@ -22,6 +22,7 @@ export const FEATURE_DEFAULTS = {
   polls: false, // enquetes na mesa (o mestre liga)
   safetyTools: false, // carta X e linhas e véus (o mestre liga)
   tableRolls: false, // registro de rolagens na mesa (o mestre liga)
+  npcCategories: false, // categorias dos NPCs da mesa: só o mestre vê, até liberar
   bondsShared: false, // céu de Laços: o mestre libera para os jogadores verem os Laços dos outros
 };
 

@@ -183,7 +183,7 @@ function Side({ side, look, name, round, extra, editor, points, who = [], droppi
  */
 export default function SelectedNpcs({
   npcs, selectedId, isMobile, useDragAndDrop = true, onOpen, onSort, onRemove, onTurns, onStat, onNewRound, onClocks, onNotes, live, onToggleHidden, onRevealAll, onMemo, onAnon, onPhase, turn, onTurnOf, pcs, hitTypes,
-  party = [], first, skipped = [], round, readOnly, pcLive, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, timeline, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
+  party = [], first, skipped = [], round, readOnly, pcLive, onHidePc, onParty, onBase, onPcTurn, onOpenSheet, pickedPc, onPickPc, orient = "auto", tools, onAddParty, top, timeline, info, downPcs = [], groupOf = (ref) => (ref.pc ? "pc" : "npc"), groupNames = { pc: "Jogadores", npc: "Adversários" }, onSwitchGroup, groupEditor, groupStyles = PLAIN, onConds, pcNames = {}, pcImgs = {}, groupList = ["pc", "npc"],
 }) {
   const [dragged, setDragged] = useState(null); // { kind, id, g, name, img, hidden }
   // Mouse: arrastar começa ao mover 8 px com o botão apertado (clicar continua abrindo a ficha).
@@ -240,6 +240,7 @@ export default function SelectedNpcs({
         onPick={onPickPc ? () => onPickPc(x.pc.id) : null}
         onFabula={onFabula}
         onConds={onConds}
+        onToggleHidden={readOnly || !x.pc.groupId ? null : onHidePc}
         switches={switchesOf({ pc: x.pc.id }, x.g)}
       />
     ) : (
@@ -330,7 +331,7 @@ export default function SelectedNpcs({
           const d = active.data.current || {};
           const x = members.find((m) => (d.kind === "pc" ? m.pc?.id === d.id : m.npc?.combatId === d.id));
           if (!x) return;
-          setDragged({ ...d, g: x.g, name: x.pc ? pcNames[x.pc.id] || "Personagem" : x.npc.name, img: x.pc ? pcImgs[x.pc.id] : x.npc.imgurl, hidden: !!x.npc?.combatStats?.hidden, npc: x.npc });
+          setDragged({ ...d, g: x.g, name: x.pc ? pcNames[x.pc.id] || "Personagem" : x.npc.name, img: x.pc ? pcImgs[x.pc.id] : x.npc.imgurl, hidden: x.pc ? !!d.hidden : !!x.npc?.combatStats?.hidden, npc: x.npc });
         }}
         onDragCancel={() => setDragged(null)}
         onDragEnd={({ over }) => {
@@ -344,7 +345,7 @@ export default function SelectedNpcs({
           } else if (over.id === "drop:remove") {
             if (d.kind === "pc") onParty(party.filter((m) => m.id !== d.id));
             else onRemove(d.id);
-          } else if (over.id === "drop:hide" && d.npc) onToggleHidden?.(d.npc);
+          } else if (over.id === "drop:hide") d.npc ? onToggleHidden?.(d.npc) : onHidePc?.(d.id, !d.hidden);
           else if (over.id === "drop:sheet") d.kind === "pc" ? onPickPc?.(d.id) : onOpen(d.id);
         }}
       >
@@ -367,7 +368,7 @@ export default function SelectedNpcs({
           <div className="tw pointer-events-auto fixed inset-x-0 bottom-20 z-50 flex flex-wrap justify-center gap-3 px-3">
             {(dragged.kind === "npc" || onPickPc) && <DropTarget id="drop:sheet" icon={FileText} label="Ver a ficha" tone="border-primary/60 text-primary" />}
             <DropTarget id="drop:remove" icon={Trash2} label="Tirar do combate" tone="border-rose-500/60 text-rose-700 dark:text-rose-300" />
-            {dragged.kind === "npc" && live && onToggleHidden && <DropTarget id="drop:hide" icon={dragged.hidden ? Eye : EyeOff} label={dragged.hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"} tone="border-muted-foreground/50 text-foreground" />}
+            {(dragged.kind === "npc" ? live && onToggleHidden : onHidePc) && <DropTarget id="drop:hide" icon={dragged.hidden ? Eye : EyeOff} label={dragged.hidden ? "Revelar aos jogadores" : "Esconder dos jogadores"} tone="border-muted-foreground/50 text-foreground" />}
             <p className="m-0 w-full text-center text-xs font-medium text-muted-foreground">ou solte no outro grupo para mudar de time</p>
           </div>
         )}

@@ -213,7 +213,9 @@ const npcCall = async (groupId, method, sub, body) => {
 };
 /** { npcIds: [...] } (fichas suas) ou { name } (sem ficha). Entram ocultos. */
 export const addGroupNpcs = (groupId, body) => npcCall(groupId, "POST", "", body);
-/** { status: "alive" | "dead" | "missing", shown, alias, note, name } */
+/** { from, cat, ids }: cria, renomeia ou desfaz (sem `cat`) uma categoria de NPCs da mesa. */
+export const setNpcCategory = (groupId, body) => npcCall(groupId, "PATCH", "", body);
+/** { status: "alive" | "dead" | "missing", shown, alias, note, name, cat } */
 export const setGroupNpc = (groupId, id, fields) => npcCall(groupId, "PATCH", `/${enc(id)}`, fields);
 export const removeGroupNpc = (groupId, id) => npcCall(groupId, "DELETE", `/${enc(id)}`);
 
