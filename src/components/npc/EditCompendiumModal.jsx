@@ -11,6 +11,7 @@ import { Segmented } from "../player/equipment/GearEditor";
 import { SearchBox, norm } from "../player/informations/QuirkPicker";
 import { TypeIcon } from "../player/stats/types";
 import { Markdown } from "@/components/shell/MarkdownField";
+import { typeLabel } from "@/libs/damageTypes";
 
 const LISTS = { spell: npcSpells, basic: npcAttacks };
 const Chip = ({ children }) => <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs">{children}</span>;
@@ -63,7 +64,7 @@ export default function EditCompendiumModal({ open, onClose, typeName = "spell",
                       ) : (
                         <>
                           <Chip>【{attrShort(x.attr1)} + {attrShort(x.attr2)}】{x.flathit > 0 ? ` +${x.flathit}` : ""}</Chip>
-                          <Chip>RA + {5 + (x.flatdmg || 0)} <TypeIcon type={x.type} /> {t(x.type)}</Chip>
+                          <Chip>RA + {5 + (x.flatdmg || 0)} <TypeIcon type={x.type} /> {typeLabel(t, x.type)}</Chip>
                           <Chip>{x.range === "distance" ? "À distância" : "Corpo a corpo"}</Chip>
                           <Chip>{x.hands === 1 ? "Uma mão" : "Duas mãos"}</Chip>
                           {x.martial && <Chip>Marcial</Chip>}

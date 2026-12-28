@@ -9,6 +9,7 @@ import { calcMagic } from "../../../libs/npcs";
 import CompendiumHandler from "../CompendiumHandler";
 import { Field, Stepper } from "./NpcBasicsForm";
 import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
+import { typeLabel } from "@/libs/damageTypes";
 
 // Cada escolha grava o texto do alvo e o máximo de alvos juntos.
 const TARGETS = [
@@ -48,7 +49,7 @@ function SpellCard({ s, npc, t, open, onChange, ...row }) {
       line={
         <>
           {off && <>{short(s.attr1)} {dieOf(npc, s.attr1)} + {short(s.attr2)} {dieOf(npc, s.attr2)}{signed(safe(() => calcMagic(npc)))} · </>}
-          {off && type !== "nodmg" && <>{hasDamage(s) && <b className="font-semibold text-foreground">RA + {s.damage} </b>}{t(type)} · </>}
+          {off && type !== "nodmg" && <>{hasDamage(s) && <b className="font-semibold text-foreground">RA + {s.damage} </b>}{typeLabel(t, type)} · </>}
           {mp} PM{many ? ` por alvo, até ${many}` : ""}{s.duration && norm(s.duration) !== "instantanea" ? ` · ${s.duration}` : ""}
         </>
       }

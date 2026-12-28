@@ -7,6 +7,7 @@ import { speciesView } from "../../libs/npcSpecies";
 import { NPC_STATUS } from "../../libs/combat";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
+import { typeLabel } from "@/libs/damageTypes";
 
 const safe = (f, d = 0) => {
   try {
@@ -53,7 +54,7 @@ export default function NpcMiniStatus({ npc }) {
       {affs.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5" aria-label="Afinidades">
           {affs.map(([type, v]) => (
-            <span key={type} className="inline-flex items-center gap-0.5" title={`${t(type)}: ${AFF[v]}`}>
+            <span key={type} className="inline-flex items-center gap-0.5" title={`${typeLabel(t, type)}: ${AFF[v]}`}>
               <TypeIcon type={type} />
               <span className={cn("text-[0.625rem] font-bold", AFF_CLS[v])}>{AFF[v]}</span>
             </span>

@@ -8,6 +8,7 @@ import { useTranslate } from "../../translation/translate";
 import { calcAvailableSkills, calcHP, calcMP, calcUsedSkills } from "../../libs/npcs";
 import { npcDefenses } from "../../libs/combat";
 import { speciesView } from "@/libs/npcSpecies";
+import { typeLabel } from "@/libs/damageTypes";
 
 export const RANK_LABEL = {
   soldier: "Soldier",
@@ -126,7 +127,7 @@ export default function NpcCard({ npc, label, index = 0, onOpen, menu, folder })
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           {affs.length ? (
             affs.slice(0, 7).map(([type, v]) => (
-              <span key={type} className={cn("inline-flex items-center gap-0.5 text-[0.625rem] font-semibold", AFF[v][1])} title={`${AFF[v][0]}: ${t(type)}`}>
+              <span key={type} className={cn("inline-flex items-center gap-0.5 text-[0.625rem] font-semibold", AFF[v][1])} title={`${AFF[v][0]}: ${typeLabel(t, type)}`}>
                 <TypeIcon type={type} />
                 {v.toUpperCase()}
               </span>

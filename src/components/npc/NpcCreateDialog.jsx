@@ -13,6 +13,7 @@ import { useTranslate } from "../../translation/translate";
 import { COMPANION_SPECIES } from "../../libs/companion";
 import { SPECIES_INFO } from "../../libs/npcSpecies";
 import { calcAvailableSkills, calcHP, calcInit, calcMP } from "../../libs/npcs";
+import { typeLabel } from "@/libs/damageTypes";
 
 /* ---------- Regras usadas na criação (as mesmas do editor e do Livro Básico) ---------- */
 
@@ -266,7 +267,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
                     {(sp.pick.only || DAMAGE.filter((d) => !(SPECIES_AFFINITIES[species] || {})[d])).map((type) => (
                       <Chip key={type} on={picks.includes(type)} onClick={() => togglePick(type)} className="flex items-center gap-1.5">
                         <TypeIcon type={type} />
-                        {t(type)}
+                        {typeLabel(t, type)}
                       </Chip>
                     ))}
                   </div>
@@ -384,7 +385,7 @@ export default function NpcCreateDialog({ open, onOpenChange, onCreate, companio
             {Object.keys(affinities).length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {Object.entries(affinities).map(([type, v]) => (
-                  <span key={type} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem]" title={t(type)}>
+                  <span key={type} className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem]" title={typeLabel(t, type)}>
                     <TypeIcon type={type} />
                     {v === "im" ? "Imune" : v === "rs" ? "Resiste" : v === "vu" ? "Vulnerável" : "Absorve"}
                   </span>

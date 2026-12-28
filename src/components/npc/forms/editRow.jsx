@@ -6,6 +6,7 @@ import { removeAt } from "@/lib/undoRemove";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { CostChip } from "../NpcSkillMeter";
+import { typeLabel } from "@/libs/damageTypes";
 
 export const ATTRS = [["dexterity", "DES", "Destreza"], ["insight", "AST", "Astúcia"], ["might", "VIG", "Vigor"], ["will", "VON", "Vontade"]];
 const DAMAGE = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
@@ -62,7 +63,7 @@ export function DamagePicker({ value, onChange, t }) {
     <div role="radiogroup" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1">
       {[...DAMAGE, "nodmg"].map((d) => {
         const on = value === d;
-        const name = d === "nodmg" ? "Sem dano" : t(d);
+        const name = d === "nodmg" ? "Sem dano" : typeLabel(t, d);
         return (
           <button key={d} type="button" role="radio" aria-checked={on} aria-label={name} title={name} onClick={() => onChange(d)} className={cn("flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-[background-color,border-color,transform] duration-150 active:scale-95", focus, on ? "border-primary bg-primary/12" : "bg-background hover:bg-accent")}>
             {d === "nodmg" ? <X className="size-3.5 text-muted-foreground" /> : <TypeIcon type={d} />}

@@ -12,6 +12,7 @@ import CompendiumHandler from "../CompendiumHandler";
 import { CostChip, useNpcSkillData } from "../NpcSkillMeter";
 import { Field, Stepper } from "./NpcBasicsForm";
 import { AttrPicker, DamagePicker, EditRow, Ideas, MakeButton, Segmented, dieOf, focus, norm, safe, short, signed, useList } from "./editRow";
+import { typeLabel } from "@/libs/damageTypes";
 
 // Modelos para começar: já entram preenchidos, sem gastar pontos, e abrem para ajustar.
 const READY = [
@@ -92,7 +93,7 @@ function AttackCard({ a, npc, t, left, open, onChange, ...row }) {
       name={a.name || w?.name}
       placeholder="Ataque sem nome"
       badge={far ? <Crosshair className="size-3.5 shrink-0 text-muted-foreground" aria-label="À distância" /> : <Sword className="size-3.5 shrink-0 text-muted-foreground" aria-label="Corpo a corpo" />}
-      line={<>{short(src.attr1)} {dieOf(npc, src.attr1)} + {short(src.attr2)} {dieOf(npc, src.attr2)}{signed(safe(() => calcPrecision(a, npc)))}{type !== "nodmg" && <> · <b className="font-semibold text-foreground">RA + {safe(() => calcDamage(a, npc))}</b> {t(type)}</>}</>}
+      line={<>{short(src.attr1)} {dieOf(npc, src.attr1)} + {short(src.attr2)} {dieOf(npc, src.attr2)}{signed(safe(() => calcPrecision(a, npc)))}{type !== "nodmg" && <> · <b className="font-semibold text-foreground">RA + {safe(() => calcDamage(a, npc))}</b> {typeLabel(t, type)}</>}</>}
       note={effect}
       cost={(a.special?.length || 0) + (a.extraDamage ? 1 : 0)}
       open={open}

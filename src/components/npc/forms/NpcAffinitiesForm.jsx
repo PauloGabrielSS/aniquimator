@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../../types";
 import { useTranslate } from "../../../translation/translate";
+import { typeLabel } from "@/libs/damageTypes";
 
 const TYPES = ["physical", "wind", "bolt", "dark", "earth", "fire", "ice", "light", "poison"];
 const OPTIONS = [
@@ -117,7 +118,7 @@ export default function NpcAffinitiesForm({ npc, setNpc }) {
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
                 <TypeIcon type={type} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{t(type)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{typeLabel(t, type)}</span>
               <AffinitySlider label={`Afinidade a ${t(type)}`} value={v} onChange={(val) => setAff(type, val)} />
             </div>
           );

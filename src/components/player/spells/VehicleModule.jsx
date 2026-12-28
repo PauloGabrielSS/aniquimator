@@ -12,6 +12,7 @@ import { moduleTypes } from "../../../libs/pilotVehicleData";
 import ModuleDropdown from "./ModuleDropdown";
 import { Field, NativeSelect } from "../../npc/forms/NpcBasicsForm";
 import { Toggle } from "../equipment/GearEditor";
+import { typeLabel } from "@/libs/damageTypes";
 
 const DAMAGE = ["Physical", "Air", "Bolt", "Dark", "Earth", "Fire", "Ice", "Light", "Poison"];
 
@@ -60,7 +61,7 @@ const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, block
               {module.isComplex && <Settings2 className="size-3.5 text-violet-600" aria-label={t("pilot_complex")} />}
             </span>
             <span className="block text-xs text-muted-foreground">
-              {t(module.type)}
+              {typeLabel(t, module.type)}
               {weapon && module.equipped && <> · {module.cumbersome ? t("both_hand") : slot === "main" ? t("main_hand") : t("off_hand")}</>}
             </span>
           </span>
@@ -121,7 +122,7 @@ const VehicleModule = memo(({ module, moduleIndex, vehicleIndex, canEquip, block
                 {num("damage", t("Damage Modifier"))}
                 <Field label={t("Damage Type")}>
                   <NativeSelect value={module.damageType || "Physical"} disabled={!custom} onChange={(v) => set("damageType", v)}>
-                    {DAMAGE.map((d) => <option key={d} value={d}>{t(d)}</option>)}
+                    {DAMAGE.map((d) => <option key={d} value={d}>{typeLabel(t, d)}</option>)}
                   </NativeSelect>
                 </Field>
                 {num("cost", t("Cost"))}

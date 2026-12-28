@@ -23,6 +23,7 @@ import { speciesView } from "@/libs/npcSpecies";
 import { levelColor, rankLook } from "@/libs/npcLook";
 import { ThemeChip } from "./NpcTheme";
 import { villainTone } from "./pickers/VillainPicker";
+import { typeLabel } from "@/libs/damageTypes";
 
 const ATTRS = [
   ["dexterity", "DES"],
@@ -169,7 +170,7 @@ function AffinityPicker({ d, a, value, cls, inner, onPick, t }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" title={`${t(d)}${a ? `: ${a[2]}` : ""} (mudar)`} aria-label={`Afinidade a ${t(d)}: ${a ? a[2] : "nenhuma"}. Mudar`} className={cn(cls, "outline-none transition-opacity hover:opacity-100 hover:ring-1 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring")}>
+        <button type="button" title={`${typeLabel(t, d)}${a ? `: ${a[2]}` : ""} (mudar)`} aria-label={`Afinidade a ${t(d)}: ${a ? a[2] : "nenhuma"}. Mudar`} className={cn(cls, "outline-none transition-opacity hover:opacity-100 hover:ring-1 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring")}>
           {inner}
         </button>
       </PopoverTrigger>
@@ -295,7 +296,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         badge={<Range className="size-3.5 shrink-0 text-muted-foreground" role="img" aria-label={far ? "À distância" : "Corpo a corpo"} />}
         line={[testText(a1, a2, mod), w && [a.name && a.name !== w.name && w.name, hands(w), w.martial && "marcial"].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
         damage={damage == null ? null : `RA + ${damage}`}
-        type={damage == null ? "sem dano" : t(type)}
+        type={damage == null ? "Sem dano" : typeLabel(t, type)}
         text={effectsOf(a).join(" ")}
         roll={RollIt({ label: name, a1, a2, mod, vs: "DEF", damage: damage == null ? null : (ra) => ({ damage: ra + (Number(damage) || 0), type }) })}
       />
@@ -322,7 +323,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
         badge={<span className={cn("shrink-0 text-[0.6875rem] font-medium", off ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{off ? "ofensiva" : "apoio"}</span>}
         line={[off && testText(s.attr1, s.attr2, mod), `${Number(s.mp) || 0} PM${many ? ` por alvo, até ${many}` : ""}`, target, s.duration].filter(Boolean).join(" · ")}
         damage={off && fixed && type !== "nodmg" ? `RA + ${s.damage}` : null}
-        type={off && fixed && type !== "nodmg" ? t(type) : null}
+        type={off && fixed && type !== "nodmg" ? typeLabel(t, type) : null}
         text={s.effect}
         roll={off ? RollIt({ label: s.name || "Magia", a1: s.attr1, a2: s.attr2, mod, vs: "DEF M", damage }) : null}
       />
@@ -463,7 +464,7 @@ export default function NpcSheet({ npc, compact = false, onToggle, ref, classNam
           );
           if (!onAffinity)
             return (
-              <span key={d} title={`${t(d)}${a ? `: ${a[2]}` : ""}`} className={chipCls}>
+              <span key={d} title={`${typeLabel(t, d)}${a ? `: ${a[2]}` : ""}`} className={chipCls}>
                 {inner}
               </span>
             );

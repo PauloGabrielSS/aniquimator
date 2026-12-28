@@ -3,6 +3,7 @@ import { npcDie, NPC_ATTRS } from "../../libs/combat";
 import { MAX_DICE, RollBar, RollResultDialog, rollDice, cycleAttr } from "../player/playerSheet/AttributeRoller";
 import { TypeIcon } from "../types";
 import { useTranslate } from "../../translation/translate";
+import { typeLabel } from "@/libs/damageTypes";
 
 const OPENED = "aq-npc-test";
 
@@ -61,7 +62,7 @@ export default function useNpcTest(npc, container) {
             <div className="flex items-center justify-center gap-1 text-3xl font-bold tabular-nums text-red-700 dark:text-red-400">
               {dealt.damage} {dealt.type && <span className="scale-75"><TypeIcon type={dealt.type} /></span>}
             </div>
-            <div className="text-[0.6875rem] text-muted-foreground">{dealt.type ? t(dealt.type) : "dano"}{roll.critFail ? " · erra na falha crítica" : ""}</div>
+            <div className="text-[0.6875rem] text-muted-foreground">{dealt.type ? typeLabel(t, dealt.type) : "Dano"}{roll.critFail ? " · erra na falha crítica" : ""}</div>
           </>
         ) : (
           <div className="text-sm font-semibold text-muted-foreground">sem dano</div>

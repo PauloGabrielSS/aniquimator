@@ -13,6 +13,12 @@ export const DAMAGE_TYPES = [
   { key: "poison", label: "Veneno", color: "#d757a1", re: /\b(veneno|venenos[oa]s?|t[oó]xic[oa]s?)\b/ },
 ];
 
+/** Nome do tipo quando ele aparece sozinho, como rótulo: "Fogo". No meio de frase ("dano de fogo"), use t(tipo). */
+export const typeLabel = (t, key) => {
+  const name = String(t(key) || "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
 export const damageType = (key) => DAMAGE_TYPES.find((d) => d.key === key) || null;
 
 /**

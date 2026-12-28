@@ -18,6 +18,7 @@ import { spellMp } from "../../libs/spellCost";
 import { TypeIcon } from "../types";
 import CondIcon from "../player/playerSheet/CondIcon";
 import { CONDITION_ICON } from "../player/playerSheet/CharacterOverview";
+import { typeLabel } from "@/libs/damageTypes";
 
 // Ficha do jogador no combate, no mesmo formato da ficha do NPC: retrato, números
 // num quadro, condições, afinidades, ataques equipados, feitiços e habilidades.
@@ -172,7 +173,7 @@ function PcCard({ player, edit, setPlayer }) {
                 <li key={w.key} className="leading-snug">
                   <b>{w.name ? t(w.name) : "Arma"}</b>{" "}
                   <span className="text-muted-foreground">
-                    【{attrShort(w.att1)} + {attrShort(w.att2)}】{prec ? ` ${prec > 0 ? "+" : "−"}${Math.abs(prec)}` : ""} ◆ RA + {dmg} {t(w.type)}
+                    【{attrShort(w.att1)} + {attrShort(w.att2)}】{prec ? ` ${prec > 0 ? "+" : "−"}${Math.abs(prec)}` : ""} ◆ RA + {dmg} {typeLabel(t, w.type)}
                   </span>
                 </li>
               );
