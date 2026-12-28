@@ -1,12 +1,8 @@
 import React, { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { GiAbdominalArmor, GiBreastplate, GiCloak, GiLamellar, GiLeatherVest, GiMagicShield, GiMetalPlate, GiRobe, GiRoundShield, GiShield, GiShirt, GiSleevelessTop } from "react-icons/gi";
+import { ARMOR_ICONS, ArmorFallback, SHIELD_ICONS, ShieldFallback } from "./gearIcons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-
-// Ícones do game-icons (os mesmos das armas), pela posição na lista de equip.js.
-const ARMOR_ICONS = [GiShirt, GiCloak, GiSleevelessTop, GiLeatherVest, GiRobe, GiLamellar, GiBreastplate, GiAbdominalArmor, GiMetalPlate];
-const SHIELD_ICONS = [GiShield, GiRoundShield, GiMagicShield];
 
 /** O que o item dá, em etiquetas curtas. */
 export function gearStats(item) {
@@ -30,7 +26,7 @@ export default function GearPicker({ kind, list, value, onChange, disabled }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(null);
   const icons = kind === "shield" ? SHIELD_ICONS : ARMOR_ICONS;
-  const iconOf = (name) => icons[list.findIndex((x) => x.name === name)] || (kind === "shield" ? GiShield : GiChestArmorFallback);
+  const iconOf = (name) => icons[list.findIndex((x) => x.name === name)] || (kind === "shield" ? ShieldFallback : ArmorFallback);
   const cur = value?.name ? value : list[0];
   const custom = value?.name && !list.some((x) => x.name === value.name) ? [value] : [];
   const CurIcon = iconOf(cur.name);
@@ -71,4 +67,3 @@ export default function GearPicker({ kind, list, value, onChange, disabled }) {
     </Popover>
   );
 }
-const GiChestArmorFallback = GiLamellar;

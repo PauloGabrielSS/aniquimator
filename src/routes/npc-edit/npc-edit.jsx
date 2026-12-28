@@ -294,7 +294,7 @@ export default function NpcEdit() {
           </div>
 
           {user && <LevelDialog npc={npcTemp} open={leveling} onClose={() => setLeveling(false)} onCreate={createAtLevel} />}
-          <PhaseBar npc={npcTemp} value={at} onChange={setPhase} setNpc={user && user.uid === npc.uid ? setNpcTemp : null} />
+          <PhaseBar npc={npcTemp} value={at} onChange={setPhase} />
 
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
@@ -365,7 +365,7 @@ export default function NpcEdit() {
 
               <div key={at} className="space-y-4 pb-32">
                 <NpcSection id="npc-basico" icon={ScrollText} title="Básico" subtitle="Nome, espécie, nível, patente, atributos e descrição">
-                  <NpcBasicsForm npc={shown} setNpc={setShown} />
+                  <NpcBasicsForm npc={shown} setNpc={setShown} phases={{ npc: npcTemp, value: at, onChange: setPhase, setNpc: setNpcTemp }} />
                 </NpcSection>
                 <div ref={setBasicsEnd} aria-hidden="true" style={{ height: 1, marginTop: -1 }} />
 

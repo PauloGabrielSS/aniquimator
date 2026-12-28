@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, HeartHandshake, Plus, Shield, ShieldHalf, Truck, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Crown, HeartHandshake, Minus, Plus, Shield, ShieldHalf, Truck, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export function SpeciesPicker({ npc, t, onPick, onlyIds }) {
   return (
     <Popover open={open} onOpenChange={(o) => (setOpen(o), !o && (setForm(null), setHover(null)))}>
       <PopoverTrigger asChild>
-        <button type="button" className="flex h-9 w-full items-center gap-2 rounded-md border bg-background px-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40" aria-label={`Espécie: ${cur.name}`}>
+        <button type="button" className="flex h-10 w-full items-center gap-2 rounded-md border bg-background px-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40" aria-label={`Espécie: ${cur.name}`}>
           <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/15 text-primary"><Icon className="size-3.5" /></span>
           <span className="min-w-0 flex-1 truncate">{cur.name}</span>
           {cur.custom && <span className="shrink-0 text-[0.6875rem] text-muted-foreground">regras de {t(cur.base)}</span>}
@@ -199,31 +199,32 @@ export function RankPicker({ value = "soldier", onChange }) {
   );
 }
 
-// Cor por faixa de nível: verde no começo, depois azul, violeta, laranja e vermelho nos mais altos.
-const LEVEL_TONES = [
-  [10, "bg-emerald-500", "bg-emerald-500 text-white border-emerald-500"],
-  [20, "bg-teal-500", "bg-teal-500 text-white border-teal-500"],
-  [30, "bg-sky-500", "bg-sky-500 text-white border-sky-500"],
-  [40, "bg-violet-500", "bg-violet-500 text-white border-violet-500"],
-  [50, "bg-orange-500", "bg-orange-500 text-white border-orange-500"],
-  [60, "bg-rose-500", "bg-rose-500 text-white border-rose-500"],
-];
-const toneOf = (l) => LEVEL_TONES.find(([max]) => l <= max) || LEVEL_TONES[5];
+// Cor do nível: esquenta conforme ele sobe.
+const LEVEL_TONES = [[10, "#10b981"], [20, "#14b8a6"], [30, "#0ea5e9"], [40, "#8b5cf6"], [50, "#f97316"], [60, "#f43f5e"]];
+const toneOf = (l) => (LEVEL_TONES.find(([max]) => l <= max) || LEVEL_TONES[5])[1];
+const stepBtn = "grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-30";
 
-/** Nível de 5 em 5 (até 60), em botões com a cor da faixa. */
+/** Nível de 5 em 5 (até 60) numa linha só: menos, trilho para arrastar, número e mais. */
 export function LevelPicker({ value = 5, onChange }) {
+  const v = Number(value) || 5;
+  const color = toneOf(v);
+  const pct = ((Math.max(5, Math.min(60, v)) - 5) / 55) * 100;
   return (
-    <div className="grid grid-cols-6 gap-1" role="radiogroup" aria-label="Nível">
-      {Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map((l) => {
-        const on = value === l;
-        const [, bar, fill] = toneOf(l);
-        return (
-          <button key={l} type="button" role="radio" aria-checked={on} onClick={() => onChange(l)} className={cn("relative min-h-8 overflow-hidden rounded-md border text-sm font-semibold tabular-nums transition-[transform,background-color,color] duration-150 active:scale-95", on ? cn(fill, "shadow-sm") : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground")}>
-            {l}
-            {!on && <span aria-hidden="true" className={cn("absolute inset-x-2 bottom-0.5 h-0.5 rounded-full opacity-70", bar)} />}
-          </button>
-        );
-      })}
+    <div className="flex h-10 items-center gap-1 rounded-md border bg-background px-1">
+      <button type="button" aria-label="Diminuir o nível" disabled={v <= 5} onClick={() => onChange(Math.max(5, Math.ceil(v / 5) * 5 - 5))} className={stepBtn}><Minus className="size-3.5" /></button>
+      <input
+        type="range"
+        min={5}
+        max={60}
+        step={5}
+        value={v}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label="Nível"
+        className="aq-level h-8 min-w-0 flex-1 cursor-pointer"
+        style={{ "--lv": color, "--pct": `${pct}%` }}
+      />
+      <b className="w-8 shrink-0 text-center text-base font-bold tabular-nums">{v}</b>
+      <button type="button" aria-label="Aumentar o nível" disabled={v >= 60} onClick={() => onChange(Math.min(60, Math.floor(v / 5) * 5 + 5))} className={stepBtn}><Plus className="size-3.5" /></button>
     </div>
   );
 }

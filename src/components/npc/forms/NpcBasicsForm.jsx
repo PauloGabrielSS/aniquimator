@@ -1,5 +1,5 @@
 import React from "react";
-import { AlignLeft, Crown, IdCard, Image as ImageIcon, Minus, PawPrint, Plus, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
+import { AlignLeft, Crown, IdCard, Image as ImageIcon, Layers, Minus, PawPrint, Plus, Puzzle, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +11,7 @@ import { useTranslate } from "../../../translation/translate";
 import { phaseCount } from "../../../libs/npcPhases";
 import { npcDefenses } from "../../../libs/combat";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
+import { PhaseTrack } from "../PhaseBar";
 import VillainPicker from "../pickers/VillainPicker";
 import TraitsInput from "../pickers/TraitsInput";
 
@@ -107,7 +108,7 @@ function speciesDefaults(value) {
 }
 
 /** Card "Básico" do editor de NPC. */
-export default function NpcBasicsForm({ npc, setNpc }) {
+export default function NpcBasicsForm({ npc, setNpc, phases }) {
   const { t } = useTranslate();
   const set = (key, value) => setNpc((p) => ({ ...p, [key]: value }));
   const setExtra = (patch) => setNpc((p) => ({ ...p, extra: { ...(p.extra || {}), ...patch } }));
@@ -126,7 +127,7 @@ export default function NpcBasicsForm({ npc, setNpc }) {
             <Field label="Nome" icon={IdCard} className="sm:col-span-2">
               <Input value={npc.name || ""} maxLength={100} onChange={(e) => set("name", e.target.value)} placeholder="Nome do NPC" className="h-10 text-base font-medium" />
             </Field>
-            <Field label="Espécie" icon={PawPrint} hint="Trocar redefine as afinidades grátis.">
+            <Field label="Espécie" icon={PawPrint} aside="muda as afinidades grátis">
               <SpeciesPicker
                 npc={npc}
                 t={t}
@@ -151,9 +152,6 @@ export default function NpcBasicsForm({ npc, setNpc }) {
             )}
             <Field label="Patente" icon={ShieldHalf} className="sm:col-span-2">
               <RankPicker value={rank} onChange={(v) => set("rank", v)} />
-            </Field>
-            <Field label="Traços" icon={Tags} className="sm:col-span-2" aside="Enter ou vírgula separa">
-              <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
             </Field>
             {isCompanion && (
               <>
@@ -190,20 +188,14 @@ export default function NpcBasicsForm({ npc, setNpc }) {
             className={cn("transition-[border-color,background-color] duration-300", npc.villain === "minor" && "border-amber-500/40 bg-amber-500/5", npc.villain === "major" && "border-orange-500/45 bg-orange-500/5", npc.villain === "supreme" && "border-rose-500/50 bg-rose-500/5")}
           >
             <VillainPicker value={npc.villain || ""} onChange={(v) => set("villain", v)} />
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {phaseCount(npc) > 1 ? (
-                <Field label="Fases" hint="Monte e troque no topo da página.">
-                  <p className="m-0 flex h-9 items-center text-sm font-semibold">{phaseCount(npc)} fases montadas</p>
-                </Field>
-              ) : (
-                <Field label="Fases" hint="Só a etiqueta. Para dar uma ficha a cada fase, use o topo da página.">
-                  <Stepper label="fases" value={npc.phases || 0} min={0} max={10} onChange={(v) => set("phases", v)} />
-                </Field>
-              )}
-              <Field label="Multiparte" hint="Links das outras partes vão bem nas notas.">
-                <Input value={npc.multipart || ""} maxLength={200} onChange={(e) => set("multipart", e.target.value)} placeholder="Ex.: Braço esquerdo" />
+            {phases && (
+              <Field label="Fases" icon={Layers} className="mt-4" aside={phaseCount(npc) > 1 ? "a 0 PV, passa para a próxima" : null}>
+                <PhaseTrack {...phases} />
               </Field>
-            </div>
+            )}
+            <Field label="Parte de um inimigo maior" icon={Puzzle} className="mt-4">
+              <Input value={npc.multipart || ""} maxLength={200} onChange={(e) => set("multipart", e.target.value)} placeholder="Só se for multiparte. Ex.: braço esquerdo do colosso" />
+            </Field>
           </SubCard>
         </div>
 
@@ -211,6 +203,10 @@ export default function NpcBasicsForm({ npc, setNpc }) {
           <ImagePicker minimal preset="portrait" value={npc.imgurl || ""} onChange={(v) => set("imgurl", v || "")} />
         </Field>
       </div>
+
+      <Field label="Traços" icon={Tags} aside="Enter ou vírgula separa">
+        <TraitsInput value={npc.traits || ""} onChange={(v) => set("traits", v)} />
+      </Field>
 
       <Field label="Descrição" icon={AlignLeft} aside="aceita **negrito** e *itálico*">
         <Textarea
