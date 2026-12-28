@@ -112,7 +112,17 @@ export default function NpcEdit() {
   }
 
   const encounters = useMyEncounters(user?.uid);
-  const [npc] = useDocumentData(ref, { idField: "id" }); // Firestore document data hook
+  const [live] = useDocumentData(ref, { idField: "id" });
+  // Se a leitura falhar (sessão, conexão, excluído em outra aba), o editor continua com o último NPC lido.
+  const lastRead = useRef(null);
+  if (live) lastRead.current = live;
+  const npc = live || lastRead.current || undefined;
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (live || !lastRead.current) return setMissing(false);
+    const timer = setTimeout(() => setMissing(true), 3000);
+    return () => clearTimeout(timer);
+  }, [live]);
 
   const [npcTemp, setNpcTemp] = useState(npc); // Temporary NPC state
   const [leveling, setLeveling] = useState(false);
@@ -127,7 +137,7 @@ export default function NpcEdit() {
   // Auto-save: cada alteração no NPC é gravada no banco local na hora.
   const { isUpdated } = useAutoSave(
     ref,
-    npc,
+    live,
     npcTemp,
     setNpcTemp,
     !!user && user.uid === npc?.uid
@@ -263,6 +273,11 @@ export default function NpcEdit() {
     <NpcProvider npcData={npcTemp}>
       <Layout unsavedChanges={isUpdated}>
         {/* Main Grid Container */}
+        {missing && (
+          <p role="status" className="tw m-0 mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm">
+            <b>Não estou conseguindo ler este NPC agora.</b> O que você mudar fica nesta tela e só é salvo quando ele voltar. Se ele foi excluído, não volta.
+          </p>
+        )}
         {user && isModerator && user.uid !== npc.uid && (
           <p className="tw m-0 mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm">Você está vendo como moderador.</p>
         )}

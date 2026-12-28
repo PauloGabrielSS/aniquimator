@@ -43,6 +43,7 @@ export function useAutoSave(ref, saved, draft, setDraft, enabled = true, paused 
     }
     if (savedPrint === lastWritten.current) return; // eco do nosso próprio save
     lastWritten.current = savedPrint;
+    if (draft && draftPrint !== savedPrint) discarded.current = draftPrint; // vale o que veio de fora
     setDraft(cloneValue(saved));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved, paused]);
@@ -60,7 +61,8 @@ export function useAutoSave(ref, saved, draft, setDraft, enabled = true, paused 
       console.error("Falha no auto-save:", e)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftPrint, enabled, paused]);
+    // `!!saved`: a ficha sumiu por um instante e voltou, e o que foi digitado nesse meio-tempo é gravado.
+  }, [draftPrint, enabled, paused, !!saved]);
 
   const isUpdated = !paused && !!draft && !!saved && draftPrint !== fingerprint(saved);
   return { isUpdated };
