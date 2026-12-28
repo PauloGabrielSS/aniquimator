@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 import { npcLabel, rollNpc } from "../../libs/combat";
 import NpcSheet from "../npc/NpcSheet";
+import { ThemeButton } from "../npc/NpcTheme";
 import { Segmented } from "../player/equipment/GearEditor";
 import { fmtMod } from "../player/playerSheet/AttributeRoller";
 import AttributeBar from "./npcDetail/AttributeBar";
@@ -60,6 +61,7 @@ export default function NPCDetail({ npc, settings: s, isMobile, width, readOnly,
           <h2 className="m-0 break-words text-lg font-bold leading-tight">{npc.name || "Sem nome"}</h2>
           {npc.combatStats?.combatNotes && <p className="m-0 text-xs font-semibold text-primary">{npc.combatStats.combatNotes}</p>}
         </div>
+        <ThemeButton npc={npc} compact />
         {!readOnly && <Button size="sm" variant="ghost" onClick={onEdit}><Pencil /> Editar</Button>}
         <Button size="icon-sm" variant="ghost" aria-label="Fechar o NPC" onClick={onClose}><X /></Button>
       </header>

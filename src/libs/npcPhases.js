@@ -15,6 +15,7 @@ const FIELDS = [
   "name", "traits", "species", "rank", "lvl", "description", "imgurl",
   "attributes", "affinities", "immunities", "extra", "armor", "shield",
   "attacks", "weaponattacks", "spells", "actions", "special", "raregear", "notes",
+  "youtube", "spotify", // música tema (npcTheme.js)
 ];
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const pick = (npc) => Object.fromEntries(FIELDS.filter((k) => npc[k] !== undefined).map((k) => [k, npc[k]]));

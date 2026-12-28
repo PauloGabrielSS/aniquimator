@@ -1,5 +1,5 @@
 import React from "react";
-import { AlignLeft, Crown, IdCard, Image as ImageIcon, Layers, Minus, PawPrint, Plus, Puzzle, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
+import { AlignLeft, Crown, IdCard, Image as ImageIcon, Layers, Minus, Music, PawPrint, Plus, Puzzle, ShieldHalf, Sparkles, Tags, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -12,6 +12,7 @@ import { phaseCount } from "../../../libs/npcPhases";
 import { npcDefenses } from "../../../libs/combat";
 import { LevelPicker, RankPicker, SpeciesPicker } from "../pickers/NpcPickers";
 import { PhaseTrack } from "../PhaseBar";
+import { ThemeField } from "../NpcTheme";
 import VillainPicker from "../pickers/VillainPicker";
 import TraitsInput from "../pickers/TraitsInput";
 
@@ -217,6 +218,10 @@ export default function NpcBasicsForm({ npc, setNpc, phases }) {
           onChange={(e) => set("description", e.target.value)}
           placeholder="Aparência, comportamento, onde vive…"
         />
+      </Field>
+
+      <Field label="Música tema" icon={Music} aside={phaseCount(npc) > 1 ? "cada fase tem a sua" : null}>
+        <ThemeField npc={npc} setNpc={setNpc} />
       </Field>
 
       <div className="grid gap-3 lg:grid-cols-[1fr_260px]">

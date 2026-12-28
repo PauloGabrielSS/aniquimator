@@ -71,6 +71,8 @@ As telas de ficha, NPC e combate são montadas com `key={id}` (`PlayerEditKeyed`
 
 **Card do NPC** ([`NpcSheet.jsx`](../src/components/npc/NpcSheet.jsx), usado no editor, no combate, no compêndio e no companheiro): ataques e magias são `ActionLine` (ícone, teste com os dados de agora, dano e rolar). Cores e ícones de patente e nível vêm de [`npcLook.js`](../src/libs/npcLook.js), os mesmos do editor. Um dado mudado por condição mostra o normal riscado. Fora do editor só aparecem as afinidades que o NPC tem.
 
+**Música tema do NPC** ([`NpcTheme.jsx`](../src/components/npc/NpcTheme.jsx), [`npcTheme.js`](../src/libs/npcTheme.js)): um link só, do YouTube ou do Spotify, guardado em `youtube` ou `spotify` (`{ type, id }`, como na ficha do personagem), um por fase. Toca no player do site pelo alto do editor e pelo painel do NPC no combate, só no aparelho de quem aperta.
+
 **Pontos de habilidade do NPC** ([`NpcSkillMeter.jsx`](../src/components/npc/NpcSkillMeter.jsx)): a ilha [`NpcSkillIsland.jsx`](../src/components/npc/NpcSkillIsland.jsx) fica no rodapé do editor (aberta, recolhida ou discreta, salvo em `aniq.npcSkillIsland`; no celular começa recolhida) com quanto resta e uma barra com uma casa por ponto, colorida pelo tipo de gasto (`GROUPS`: gasto novo em `COSTS` precisa entrar num grupo). Quando um gasto muda, ela avisa por um instante o quê (`skillChange.js`). `CostChip` mostra o custo ao lado de cada opção e fica vermelho quando não cabe no que resta; só avisa, não bloqueia.
 
 ## Dois sistemas visuais

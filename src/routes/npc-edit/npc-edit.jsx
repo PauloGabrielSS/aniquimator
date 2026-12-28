@@ -9,7 +9,6 @@ import { useAuthState } from "@local-db/hooks-auth";
 import Layout from "../../components/Layout";
 import EditPublish from "../../components/npc/EditPublish";
 import useDownloadImage from "../../hooks/useDownloadImage";
-import Export from "../../components/Export";
 import { useTranslate } from "../../translation/translate";
 import TagList from "../../components/TagList";
 import { moderators } from "../../libs/userGroups";
@@ -25,6 +24,10 @@ import LevelDialog from "../../components/npc/LevelDialog";
 import PhaseBar from "../../components/npc/PhaseBar";
 import { clampPhase, phaseNpc, writePhase } from "../../libs/npcPhases";
 import NpcBasicsForm from "../../components/npc/forms/NpcBasicsForm";
+import NpcMenu from "../../components/npc/NpcMenu";
+import NpcSectionNav from "../../components/npc/NpcSectionNav";
+import { ThemeButton } from "../../components/npc/NpcTheme";
+import { speciesView } from "../../libs/npcSpecies";
 import NpcMiniStatus from "../../components/npc/NpcMiniStatus";
 import { AnimatePresence, motion } from "motion/react";
 import useScrolledPast from "../../hooks/useScrolledPast";
@@ -39,12 +42,9 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
 import {
   Copy as CopyIcon,
-  Download as DownloadIcon,
   ListChecks,
   Percent,
-  ChevronsUpDown,
   ScrollText,
-  Share2,
   ShieldHalf,
   Sparkles,
   Swords,
@@ -53,16 +53,16 @@ import {
 const NPC_SECTIONS = [
   { id: "npc-basico", label: "Básico", icon: ScrollText },
   { id: "npc-afinidades", label: "Afinidades", icon: ShieldHalf },
-  { id: "npc-ataques", label: "Ataques", icon: Swords },
-  { id: "npc-magias", label: "Magias", icon: Sparkles },
-  { id: "npc-acoes", label: "Ações e regras", icon: ListChecks },
-  { id: "npc-chance", label: "Chance de acerto", icon: Percent },
+  { id: "npc-ataques", label: "Ataques", icon: Swords, lists: ["attacks", "weaponattacks"] },
+  { id: "npc-magias", label: "Magias", icon: Sparkles, lists: ["spells"] },
+  { id: "npc-acoes", label: "Ações e regras", icon: ListChecks, lists: ["actions", "special", "raregear", "notes"] },
+  { id: "npc-chance", label: "Chance", icon: Percent },
 ];
 
 /** Seção do editor de NPC (card com título e âncora para os atalhos). */
 function NpcSection({ id, icon: Icon, title, subtitle, children }) {
   return (
-    <section id={id} data-slot="section-card" className="scroll-mt-32 overflow-hidden rounded-2xl border bg-card text-card-foreground">
+    <section id={id} data-slot="section-card" className="scroll-mt-40 overflow-hidden rounded-2xl border bg-card text-card-foreground">
       <header className="tw flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
           <Icon className="size-4" />
@@ -270,28 +270,23 @@ export default function NpcEdit() {
               <p className="text-xs font-medium text-muted-foreground">NPC's</p>
               <h1 className="truncate text-2xl font-semibold tracking-tight">{npcTemp.name || "Sem nome"}</h1>
               <p className="text-sm text-muted-foreground">
-                Nv. {npcTemp.lvl ?? 5} · {t(npcTemp.species || "Beast")} · {t(RANK_LABEL[npcTemp.rank || "soldier"] || "Soldier")}
+                Nv. {npcTemp.lvl ?? 5} · {speciesView(npcTemp, t).name} · {t(RANK_LABEL[npcTemp.rank || "soldier"] || "Soldier")}
                 {npcTemp.villain ? ` · ${t(`${npcTemp.villain}_villain`)}` : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button variant="outline" size="sm" onClick={DownloadImage}>
-                <DownloadIcon /> Imagem
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => shareNpc(npc.id)}>
-                <Share2 /> Copiar link
-              </Button>
-              {user && !["companion", "groupvehicle"].includes(npcTemp.rank) && (
-                <Button variant="outline" size="sm" onClick={() => setLeveling(true)}>
-                  <ChevronsUpDown /> Outro nível
-                </Button>
-              )}
-              <Export name={`${npc.name}`} dataType="npc" data={npc} />
+              <ThemeButton npc={shown} />
               {user && user.uid !== npc.uid && (
                 <Button size="sm" onClick={() => copyNpc(npcTemp)}>
                   <CopyIcon /> Copiar e editar
                 </Button>
               )}
+              <NpcMenu
+                npc={npc}
+                onImage={DownloadImage}
+                onLink={() => shareNpc(npc.id)}
+                onLevel={user && !["companion", "groupvehicle"].includes(npcTemp.rank) ? () => setLeveling(true) : null}
+              />
             </div>
           </div>
 
@@ -341,18 +336,7 @@ export default function NpcEdit() {
             <>
               {/* Atalhos para as seções */}
               <div className="tw sticky top-16 z-20 -mx-1 mt-6 mb-3">
-              <nav className="flex gap-1 overflow-x-auto rounded-xl border bg-background/90 p-1 backdrop-blur" aria-label="Seções do NPC">
-                {NPC_SECTIONS.map((sec) => (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => document.getElementById(sec.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                    className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <sec.icon className="size-3.5" /> {sec.label}
-                  </button>
-                ))}
-              </nav>
+              <NpcSectionNav sections={NPC_SECTIONS.map((sec) => ({ ...sec, count: (sec.lists || []).reduce((sum, k) => sum + (shown[k]?.length || 0), 0) }))} />
               {/* Depois do card Básico, os números do NPC ficam à vista ao rolar. */}
               <div className="relative h-0">
                 <AnimatePresence>
