@@ -1,6 +1,6 @@
 // Fogo em estilo de desenho: labaredas de curvas simples, em cores chapadas, com contorno.
-const OUTLINE = "#17052b";
-const COLORS = ["#520f8c", "#a838eb", "#f2adff"]; // de fora para dentro
+const OUTLINE = "#2a040b";
+const COLORS = ["#8f0d26", "#ee2f4c", "#ffb0a6"]; // de fora para dentro
 // Largura e altura de cada camada, em relação à labareda inteira.
 const LAYERS = [[1, 1], [0.74, 0.68], [0.46, 0.38]];
 

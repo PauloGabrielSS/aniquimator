@@ -10,7 +10,7 @@ const GROW_S = 0.45;
 const radiusOf = (el) => (el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 : 0);
 
 /**
- * Labaredas sombrias, em estilo de desenho, em volta do elemento pai (que precisa de
+ * Labaredas vermelhas, em estilo de desenho, em volta do elemento pai (que precisa de
  * `relative`), só do vilão Supremo. `top`, `side` e `base`: quanto o fogo passa da borda, em
  * px. `ignite`: nasce crescendo. Os cantos seguem os do pai ou, se ele não tiver, os do
  * elemento anterior. Só anima à vista e com as animações completas; senão, fica parado.
