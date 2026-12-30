@@ -1,0 +1,98 @@
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SPRING } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+const EVENT = "aniq:prepare";
+/** Só um feitiço em preparo por vez: começar outro fecha o anterior. */
+export function useOnlyOne(active, onOther) {
+  const [id] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    if (!active) return undefined;
+    const other = (e) => e.detail !== id && onOther();
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: id }));
+    window.addEventListener(EVENT, other);
+    return () => window.removeEventListener(EVENT, other);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, id]);
+}
+
+/** Altura ocupada pelas barras fixas de baixo (abas no celular, turnos do combate). */
+function useBottomBars(open) {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const measure = () =>
+      setHeight(
+        [...document.querySelectorAll("[data-bottom-bar]")].reduce((h, el) => {
+          const r = el.getBoundingClientRect();
+          return r.height ? Math.max(h, window.innerHeight - r.top) : h;
+        }, 0)
+      );
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [open]);
+  return height;
+}
+
+/**
+ * Ilha do feitiço em preparo: fica embaixo da tela com os alvos, o custo e o
+ * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
+ * janela, a ilha fica no pé da própria janela.
+ */
+export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, onCancel, children }) {
+  const [host, setHost] = useState(null);
+  const bars = useBottomBars(open);
+  useLayoutEffect(() => setHost(anchor.current?.closest('[role="dialog"]') || document.body), [anchor]);
+  if (!host) return null;
+  const inDialog = host !== document.body;
+  const shown = targets.slice(0, 4);
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div
+          key="island"
+          className={cn("tw pointer-events-none z-[1150] flex justify-center px-3", inDialog ? "sticky bottom-2" : "fixed inset-x-0")}
+          style={inDialog ? undefined : { bottom: bars ? bars + 8 : "calc(0.75rem + env(safe-area-inset-bottom))" }}
+        >
+          <motion.section
+            role="region"
+            aria-label={`Preparando ${title}`}
+            initial={{ opacity: 0, y: 24, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.95 }}
+            transition={SPRING}
+            className="pointer-events-auto flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border-2 bg-card/95 py-2 pl-4 pr-2 text-foreground shadow-xl backdrop-blur-md"
+            style={{ borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` }}
+          >
+            <div className="min-w-0 flex-[1_1_9rem]">
+              <p className="m-0 truncate text-sm font-bold">{title}</p>
+              <div aria-live="polite" className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                {shown.length > 0 && (
+                  <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+                    {shown.map((x) =>
+                      x.img ? <img key={x.id} src={x.img} alt="" className="size-6 rounded-full border-2 border-card object-cover" /> : <span key={x.id} className="grid size-6 place-items-center rounded-full border-2 border-card bg-muted text-[0.625rem] font-bold">{x.name.slice(0, 1)}</span>
+                    )}
+                  </span>
+                )}
+                <span className="min-w-0 truncate" title={targets.map((x) => x.name).join(", ") || undefined}>
+                  {[targets.map((x) => x.name).join(", "), count].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+            </div>
+            <div className="shrink-0 text-xs tabular-nums">{cost}</div>
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <Button size="icon" variant="ghost" className="rounded-full" onClick={onCancel} aria-label="Cancelar o preparo" title="Cancelar"><X /></Button>
+              {children}
+            </div>
+          </motion.section>
+        </div>
+      )}
+    </AnimatePresence>,
+    host
+  );
+}

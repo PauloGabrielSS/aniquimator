@@ -232,7 +232,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
         {locked && <div className="h-2 md:hidden" />}
       </div>
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
-      <nav role="tablist" aria-label="Abas da ficha" className="fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+      <nav data-bottom-bar role="tablist" aria-label="Abas da ficha" className="fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         {places.map((o) => tab(o, true))}
       </nav>
     </div>

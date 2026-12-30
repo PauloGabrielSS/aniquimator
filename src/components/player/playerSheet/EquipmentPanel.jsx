@@ -274,7 +274,7 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
         <span className="text-[0.6875rem] text-muted-foreground">{[spell.targetDesc, spell.duration].filter(Boolean).join(" · ")}</span>
         {isEditMode && (
           <Button size="sm" variant={casting ? "secondary" : "outline"} className="ml-auto" onClick={() => setCasting((v) => !v)}>
-            <Wand2 /> {casting ? "Fechar" : "Lançar"}
+            <Wand2 /> {casting ? "Fechar" : "Preparar"}
           </Button>
         )}
       </div>

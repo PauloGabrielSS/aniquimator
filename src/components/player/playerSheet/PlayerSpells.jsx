@@ -1,5 +1,5 @@
 import { TypeIcon } from "../stats/types";
-import React, { useRef, useMemo, useState } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
@@ -19,7 +19,10 @@ import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
-import SendToBattle from "../../battle/SendToBattle";
+import SendToBattle, { TargetPicker } from "../../battle/SendToBattle";
+import { useMyBattle } from "@local-db/battles";
+import { aimedIn, useAim } from "@/lib/aim";
+import CastIsland, { useOnlyOne } from "./CastIsland";
 import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
@@ -90,9 +93,12 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
   const [result, setResult] = useState(null);
+  const [paid, setPaid] = useState({ cost: 0, count: 1 }); // o que o último lançamento gastou
   const [flash, setFlash] = useState(null); // clarão no card: um por lançamento
   const castBtn = useRef(null);
-  const [preview, setPreview] = useState(false); // prévia do custo ao passar o mouse no botão
+  const panel = useRef(null);
+  const [preparing, setPreparing] = useState(true); // escolhendo alvos: a ilha fica embaixo da tela
+  useOnlyOne(preparing, () => (result ? setPreparing(false) : onClose()));
   const allies = useGroupAllies(player.id);
   const aims = spellTargets(spell, t);
   const lasting = !spell.isOffensive && !!spell.duration && !/instant/i.test(`${spell.duration} ${t(spell.duration)}`);
@@ -102,7 +108,21 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const [dtype, setDtype] = useState("");
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const { mp: each, reduced } = spellMp(spell, player);
-  const cost = each * (multi ? targets : 1);
+  // Ofensivo em combate aberto: os alvos são os adversários; tocar no cartão de um deles também marca.
+  const fight = useMyBattle(player.id, player.groups);
+  const [foes, setFoes] = useState(() => aimedIn(fight?.battle?.npcs));
+  const aim = useAim();
+  useEffect(() => {
+    if (!aim || !spell.isOffensive || !aimedIn(fight?.battle?.npcs).length) return;
+    setFoes((v) => (v.includes(aim) ? v : multi ? [...v, aim].slice(-maxT) : [aim]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aim]);
+  const marked = spell.isOffensive ? (fight ? foes.map((k) => fight.battle.npcs.find((n) => n.key === k)).filter(Boolean).map((n) => ({ id: n.key, name: n.name, img: n.img })) : [])
+    : allyIds.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player.info?.imgurl } : allies.find((a) => a.id === id))).filter(Boolean);
+  const picked = gamble ? [] : marked;
+  // Cada alvo marcado conta no custo; o contador serve para quem não está na lista.
+  const count = multi ? Math.min(maxT, Math.max(1, targets, picked.length)) : 1;
+  const cost = each * count;
   const mp = player.stats?.mp?.current ?? 0;
   const ip = player.stats?.ip?.current ?? 0;
   const lackMp = useMp && mp < cost;
@@ -130,6 +150,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   };
   const doCast = () => {
     pay();
+    setPaid({ cost, count });
+    setPreparing(false);
+    requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
     castRings(castBtn.current, color, big);
     if (useMp && cost > 0) manaOrb(castBtn.current);
     const burst = (strong = false) => setFlash({ id: crypto.randomUUID(), kind: castKind(spell, t), strong });
@@ -151,7 +174,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
     if (gamble) {
       burst();
       const size = attrs[spell.attr] || 6;
-      const rolls = Array.from({ length: targets }, () => {
+      const rolls = Array.from({ length: count }, () => {
         const first = rollDie(size);
         const row = (spell.targets || []).find((e) => first >= e.rangeFrom && first <= e.rangeTo);
         const r = { first, size, effect: row ? row.effect : "No effect" };
@@ -226,28 +249,60 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const dealt = result?.kind === "test" ? spellDamageOf(spell, t(spell.description), result.hr, player) : {};
 
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+    <div ref={panel} className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
       {flash && <CastFlash key={flash.id} kind={flash.kind} color={gamble ? "#a855f7" : undefined} strong={flash.strong} />}
+      <CastIsland
+        open={preparing}
+        anchor={panel}
+        color={color}
+        title={t(spell.name || spell.spellName || "") || "Feitiço"}
+        targets={picked}
+        count={gamble ? `${count} dado${count > 1 ? "s" : ""}` : picked.length < count ? (picked.length ? `mais ${count - picked.length}` : multi || spell.isOffensive ? `${count} alvo${count > 1 ? "s" : ""}` : "Nenhum alvo marcado") : ""}
+        onCancel={onClose}
+        cost={
+          <div className="flex flex-col items-end gap-0.5">
+            <span className={cn("font-semibold", lackMp ? "text-red-600 dark:text-red-400" : useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground")} title={reduced ? "Custo em Crise" : undefined}>
+              {lackMp ? `Faltam ${cost - mp} PM` : useMp ? `${cost} PM` : "Sem gastar PM"}
+            </span>
+            {useMp && cost > 0 && mpMax > 0 && !lackMp && (
+              <span data-cost-preview="" className="inline-flex items-center gap-1.5 text-[#0284c7] dark:text-sky-400">
+                <span className="aq-cost-bar" aria-hidden="true">
+                  <i style={{ width: `${Math.min(100, (mp / mpMax) * 100)}%` }} />
+                  <b style={{ left: `${Math.max(0, ((mp - cost) / mpMax) * 100)}%`, width: `${Math.min(100, (cost / mpMax) * 100)}%` }} />
+                </span>
+                <span className="aq-cost-after"><span className="sr-only">Restam </span>→ {mp - cost}</span>
+              </span>
+            )}
+            {spell.isMagisphere && useIp && <span className={lackIp ? "text-red-600 dark:text-red-400" : "text-[#059669] dark:text-emerald-400"}>2 PI (tem {ip})</span>}
+          </div>
+        }
+      >
+        <Button
+          ref={castBtn}
+          onClick={cast}
+          disabled={lackMp || lackIp}
+          style={{ "--aq-spell": color }}
+          className={cn("aq-spell rounded-full", big && "aq-spell-rune", spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}
+        >
+          {spell.isOffensive || gamble ? <Dices className="size-4" /> : <Wand2 className="size-4" />}
+          {spell.isOffensive || gamble ? "Lançar e rolar" : "Lançar"}
+        </Button>
+      </CastIsland>
+      {!preparing && (
+        <div className="flex justify-end gap-1.5">
+          <Button size="sm" variant="ghost" onClick={onClose}>Fechar</Button>
+          <Button size="sm" variant="outline" onClick={() => setPreparing(true)}><Wand2 className="size-4" /> Preparar de novo</Button>
+        </div>
+      )}
+      {preparing && (multi || canArtillery) && (
       <div className="flex flex-wrap items-center gap-3">
         {multi && (
           <div className="flex items-center gap-1.5 text-xs">
             {gamble ? "Dados" : "Alvos"}
-            <Button size="icon" variant="outline" className="size-7" onClick={() => setTargets((v) => Math.max(1, v - 1))}>−</Button>
-            <span className="w-5 text-center text-sm font-bold tabular-nums">{targets}</span>
-            <Button size="icon" variant="outline" className="size-7" onClick={() => setTargets((v) => Math.min(maxT, v + 1))}>+</Button>
+            <Button size="icon" variant="outline" className="size-7" aria-label="Diminuir" disabled={count <= Math.max(1, picked.length)} onClick={() => setTargets(count - 1)}>−</Button>
+            <span className="w-5 text-center text-sm font-bold tabular-nums">{count}</span>
+            <Button size="icon" variant="outline" className="size-7" aria-label="Aumentar" disabled={count >= maxT} onClick={() => setTargets(count + 1)}>+</Button>
           </div>
-        )}
-        <span className={cn("text-xs", useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground/60")}>
-          {useMp ? <>Custa <b>{cost} PM</b>{reduced ? " (custo em Crise)" : ""} (tem {mp})</> : "Sem gastar PM"}
-        </span>
-        {useMp && cost > 0 && mpMax > 0 && !lackMp && (
-          <span data-cost-preview={preview ? "" : undefined} className="inline-flex items-center gap-1.5 text-xs tabular-nums text-[#0284c7] dark:text-sky-400" aria-hidden="true">
-            <span className="aq-cost-bar">
-              <i style={{ width: `${Math.min(100, (mp / mpMax) * 100)}%` }} />
-              <b style={{ left: `${Math.max(0, ((mp - cost) / mpMax) * 100)}%`, width: `${Math.min(100, (cost / mpMax) * 100)}%` }} />
-            </span>
-            <span className="aq-cost-after">→ {mp - cost}</span>
-          </span>
         )}
         {canArtillery && (
           <button
@@ -261,31 +316,12 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             {!artillery.armed && <span className="text-[0.625rem] opacity-70">(sem arma arcana)</span>}
           </button>
         )}
-        {spell.isMagisphere && (
-          <span className={cn("text-xs", useIp ? "text-[#059669] dark:text-emerald-400" : "text-muted-foreground/60")}>
-            {useIp ? <>Magisfera: <b>2 PI</b> (tem {ip})</> : "Magisfera sem gastar PI"}
-          </span>
-        )}
-        <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="ghost" onClick={onClose}><X className="size-4" /></Button>
-          <Button
-            ref={castBtn}
-            size="sm"
-            onClick={cast}
-            disabled={lackMp || lackIp}
-            onPointerEnter={() => setPreview(true)}
-            onPointerLeave={() => setPreview(false)}
-            onFocus={() => setPreview(true)}
-            onBlur={() => setPreview(false)}
-            style={{ "--aq-spell": color }}
-            className={cn("aq-spell", big && "aq-spell-rune", spell.isOffensive && !gamble && "bg-red-600 text-white hover:bg-red-700")}
-          >
-            {spell.isOffensive || gamble ? <Dices className="size-4" /> : <Wand2 className="size-4" />}
-            {result ? "Lançar de novo" : spell.isOffensive && !gamble ? "Lançar e rolar" : gamble ? "Lançar e rolar" : "Lançar"}
-          </Button>
-        </div>
       </div>
-      {choosing && (
+      )}
+      {preparing && spell.isOffensive && !gamble && fight && (
+        <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={multi ? maxT : 1} />
+      )}
+      {preparing && choosing && (
         <div role="group" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="font-medium text-muted-foreground">Resistência a:</span>
           {choosing.types.map((k) => (
@@ -296,11 +332,10 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           ))}
         </div>
       )}
-      {!spell.isOffensive && !gamble && (aims.self || aims.ally) && (
+      {preparing && !spell.isOffensive && !gamble && (aims.self || aims.ally) && (
         <AllyPicker allies={aims.ally ? allies : []} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={aims.self ? { img: player.info?.imgurl } : undefined} label="Aplicar em" />
       )}
-      {lasting && (aims.self || aims.ally) && !allyIds.length && <span className="text-xs text-muted-foreground">Marque quem recebe para o efeito aparecer no Status.</span>}
-      {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
+      {preparing && lasting && (aims.self || aims.ally) && !allyIds.length && <span className="text-xs text-muted-foreground">Marque quem recebe para o efeito aparecer no Status.</span>}
 
       {result?.kind === "test" && (
         <div
@@ -338,26 +373,27 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       )}
       {result?.kind === "cast" && (
         <div className="flex items-center gap-2 rounded-lg border bg-background p-3 text-sm">
-          <Sparkles className="size-4 text-primary" /> Feitiço lançado{useMp ? ` (−${cost} PM)` : ""}.
+          <Sparkles className="size-4 text-primary" /> Feitiço lançado{useMp ? ` (−${paid.cost} PM)` : ""}.
         </div>
       )}
       {(result?.kind === "test" || result?.kind === "cast") && (
         <SendToBattle
           key={result.ref}
           player={player}
+          start={spell.isOffensive ? foes : undefined}
           action={{
             ref: result.ref,
             kind: "spell",
             title: t(spell.name) || "Feitiço",
             vs: "mdef",
-            max: multi ? targets : 1,
+            max: paid.count,
             ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...dealt }),
           }}
         />
       )}
       {gamble && (
         <p className="-mt-1 text-xs text-muted-foreground">
-          {targets} dado{targets > 1 ? "s" : ""} de {attributes[spell.attr]?.shortcaps} (d{attrs[spell.attr] || 6}) · {Number(spell.mp) || 0} PM por dado
+          {count} dado{count > 1 ? "s" : ""} de {attributes[spell.attr]?.shortcaps} (d{attrs[spell.attr] || 6}) · {Number(spell.mp) || 0} PM por dado
           {multi ? " · role mais dados para ter mais opções e escolher uma" : ""}
         </p>
       )}
@@ -606,7 +642,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                       style={{ "--aq-spell": spellColor(s, t) }}
                       className={cn("aq-spell shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
                     >
-                      <Wand2 className="size-4" /> Lançar
+                      {isCasting ? <X className="size-4" /> : <Wand2 className="size-4" />} {isCasting ? "Fechar" : "Preparar"}
                     </Button>
                     </span>
                   );

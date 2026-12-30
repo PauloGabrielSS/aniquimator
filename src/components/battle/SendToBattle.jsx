@@ -45,11 +45,12 @@ export function ActionStatus({ action, npcs }) {
 
 /**
  * Depois de rolar: manda o resultado para o combate aberto, com os alvos.
+ * `start` são os alvos já marcados no preparo do feitiço.
  * Não mostra nada quando o personagem não está em um combate aberto.
  */
-export default function SendToBattle({ player, action }) {
+export default function SendToBattle({ player, action, start }) {
   const mine = useMyBattle(player?.id, player?.groups);
-  const [targets, setTargets] = useState(() => aimedIn(mine?.battle?.npcs));
+  const [targets, setTargets] = useState(() => (start?.length ? start : aimedIn(mine?.battle?.npcs)));
   const [edit, setEdit] = useState({}); // dano e tipo ajustados à mão
   const [sent, setSent] = useState(""); // o que foi mandado, para saber se mudou
   const [busy, setBusy] = useState(false);

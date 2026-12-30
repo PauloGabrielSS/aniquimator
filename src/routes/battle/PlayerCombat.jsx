@@ -883,7 +883,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       </div>
 
       {/* Barra de baixo: de quem é a vez. As ações ficam na lateral. */}
-      <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
+      <div data-bottom-bar role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
         <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
           {current ? (
             <button type="button" onClick={() => setPeek(current.ref)} className="flex min-w-0 max-w-72 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">

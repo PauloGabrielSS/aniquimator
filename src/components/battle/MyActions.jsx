@@ -270,8 +270,8 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
                       <span className="block break-words text-sm font-semibold">{t(s.name)}</span>
                       <span className="block text-xs text-muted-foreground">{spellMp(s, player).mp} PM{s.targetDesc ? ` · ${t(s.targetDesc)}` : ""}</span>
                     </span>
-                    <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} className="aq-spell" style={{ "--aq-spell": spellColor(s, t) }} aria-label={`Lançar ${t(s.name)}`} onClick={() => setCasting(casting === s._key ? null : s._key)}>
-                      {casting === s._key ? <X /> : <Wand2 />} {casting === s._key ? "Fechar" : "Lançar"}
+                    <Button size="sm" variant={casting === s._key ? "secondary" : "outline"} className="aq-spell" style={{ "--aq-spell": spellColor(s, t) }} aria-label={`${casting === s._key ? "Fechar" : "Preparar"} ${t(s.name)}`} onClick={() => setCasting(casting === s._key ? null : s._key)}>
+                      {casting === s._key ? <X /> : <Wand2 />} {casting === s._key ? "Fechar" : "Preparar"}
                     </Button>
                   </div>
                   {casting === s._key && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp useIp />}

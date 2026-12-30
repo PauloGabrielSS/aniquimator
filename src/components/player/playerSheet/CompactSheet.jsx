@@ -519,7 +519,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                     action={
                       isEditMode && (
                         <Button data-ripple size="sm" variant={on ? "secondary" : "outline"} className="aq-spell" style={{ "--aq-spell": spellColor(s, t) }} onClick={() => setCasting(on ? null : s._key)}>
-                          <Wand2 /> Lançar
+                          <Wand2 /> {on ? "Fechar" : "Preparar"}
                         </Button>
                       )
                     }

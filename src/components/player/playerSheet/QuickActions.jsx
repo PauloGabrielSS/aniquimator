@@ -138,7 +138,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                           <span className="text-right text-xs tabular-nums text-muted-foreground">{cost} PM</span>
                           {can ? (
                             <Button size="sm" className={cn(action, short && "text-amber-700 dark:text-amber-300")} variant={casting === s._key ? "secondary" : "outline"} onClick={() => setCasting(casting === s._key ? null : s._key)} title={short ? `Faltam ${cost - mpNow} PM` : undefined}>
-                              {short ? `Faltam ${cost - mpNow}` : "Lançar"}
+                              {short ? `Faltam ${cost - mpNow}` : casting === s._key ? "Fechar" : "Preparar"}
                             </Button>
                           ) : <span />}
                         </div>
