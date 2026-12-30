@@ -78,7 +78,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                 {active && (
                   <div key={`${active.name}-${active.customName || ""}`} className={cn("aq-merged relative isolate flex flex-wrap items-center gap-3 overflow-hidden rounded-2xl border-2 p-3", flash && "aq-merged-in")} style={{ "--aura": danceColor(active) }}>
                     <DamageAura type="dance" color={danceColor(active)} />
-                    <DanceBadge name={active.name} active />
+                    <DanceBadge name={active.name} />
                     <div className="min-w-52 flex-1">
                       <span className="text-[0.625rem] font-bold uppercase tracking-[0.2em] text-foreground/75">Em efeito · até o início do seu próximo turno</span>
                       <div className="text-lg font-black leading-tight">{danceName(active, t)}</div>

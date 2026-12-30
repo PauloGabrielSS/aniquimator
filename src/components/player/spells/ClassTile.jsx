@@ -3,7 +3,23 @@ import { cn } from "@/lib/utils";
 
 // Fundos lisos das classes com magia própria (viewBox 0 0 64 64), pintados na cor do poder.
 // `at`: onde fica o centro do ícone, em % da caixa.
+const RIBS = [-38, -19, 0, 19, 38].map((deg) => {
+  const a = (deg * Math.PI) / 180;
+  const r = deg ? 53 - Math.abs(deg) / 6 : 53;
+  return `M32 58L${(32 + r * Math.sin(a)).toFixed(1)} ${(58 - r * Math.cos(a)).toFixed(1)}`;
+}).join("");
 const SHAPES = {
+  fan: {
+    at: [50, 46],
+    draw: (color) => (
+      <>
+        <path d="M32 60L1 26C8 10 19 3 32 3s24 7 31 23Z" style={{ fill: color }} />
+        <path d={RIBS} stroke="#000" strokeWidth="1.6" opacity="0.26" />
+        <path d="M8 28C14 17 22 12 32 12s18 5 24 16" fill="none" stroke="#fff" strokeWidth="1.6" opacity="0.45" />
+        <circle cx="32" cy="58" r="4.5" style={{ fill: color }} />
+      </>
+    ),
+  },
   disc: {
     at: [50, 50],
     draw: (color) => (
@@ -18,6 +34,9 @@ const SHAPES = {
     ),
   },
 };
+
+/** Fecha uma cor clara (amarelo, verde-limão) para o ícone branco aparecer em cima dela. */
+export const deepen = (color) => `color-mix(in oklab, ${color} 72%, black)`;
 
 /** Ícone branco sobre o formato da classe. `color` precisa ser fechada o bastante para o branco aparecer. */
 export default function ClassTile({ shape, color = "var(--primary)", icon, className }) {

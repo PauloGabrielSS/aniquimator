@@ -2,6 +2,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { Clock, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import ClassTile, { deepen } from "./ClassTile";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { useTranslate } from "../../../translation/translate";
 
@@ -30,20 +31,9 @@ export function danceEffect(dan, t) {
   return dan.name === "dance_custom_name" ? dan.effect || "" : t(dan.effect || `${dan.name}_desc`);
 }
 
-/** Selo redondo com o ícone da dança. */
-export function DanceBadge({ name, active, size = "md" }) {
-  const dims = size === "sm" ? "size-9" : "size-12";
-  return (
-    <span
-      className={cn(
-        "relative grid shrink-0 place-items-center rounded-full border-2 transition-colors",
-        dims,
-        active ? "border-fuchsia-500 bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white shadow-[0_0_18px_rgba(217,70,239,.45)]" : "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-300"
-      )}
-    >
-      <SkillIcon skillName={name} className={size === "sm" ? "size-5" : "size-7"} />
-    </span>
-  );
+/** Leque na cor da dança, com o ícone dela. */
+export function DanceBadge({ name, size = "md" }) {
+  return <ClassTile shape="fan" color={deepen(danceColor({ name }))} icon={<SkillIcon skillName={name} className="opacity-100" />} className={size === "sm" ? "size-9" : undefined} />;
 }
 
 export function DurationChip({ dan, t }) {
@@ -65,7 +55,7 @@ export function DanceCard({ dan, action, active, className, children }) {
     <article className={cn("relative isolate flex flex-col gap-2 rounded-xl border bg-background/40 p-3 transition-colors", active && "border-fuchsia-500 bg-fuchsia-500/5", className)}>
       {children}
       <div className="flex items-start gap-3">
-        <DanceBadge name={dan.name} active={active} />
+        <DanceBadge name={dan.name} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{danceName(dan, t)}</h4>
           <div className="mt-1 flex flex-wrap gap-1">
