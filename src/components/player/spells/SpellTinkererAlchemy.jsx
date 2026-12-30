@@ -189,6 +189,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
           color={mixColor(tRow && currentText(tRow.effect, t), eRow && currentText(eRow.effect, t)) || "#10b981"}
           title={`Mistura ${MIX[(dice.length ? rolledMix.current : mix) - 1]}`}
           targets={chosen}
+          onRemove={(id) => (aims.foe ? setFoes : setIds)((v) => v.filter((x) => x !== id))}
           count={!dice.length ? "Os dados decidem os alvos" : tIdx == null ? "Escolha o dado do alvo" : !tRow ? "Dado sem alvo na tabela" : !effectDone ? "Escolha o efeito" : chosen.length ? "" : aims.foe && !fight ? (aims.many ? "Todos os inimigos" : "Um inimigo") : "Ninguém marcado"}
           cost={dice.length ? <span className="text-muted-foreground">{spend ? "PI já pagos" : "Sem gastar PI"}</span> : <IslandCost cost={cost} have={ip ?? 0} on={!!spend} />}
           onCancel={() => setPreparing(false)}

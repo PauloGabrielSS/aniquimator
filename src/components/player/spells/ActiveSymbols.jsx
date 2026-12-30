@@ -109,6 +109,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
         color={meta.color}
         title={`${meta.prefix} ${meta.title}${needsChoice && choice != null ? ` (${meta.options[choice]})` : ""}`}
         targets={shown}
+        onRemove={picked.length ? (id) => (how === "enemy" ? setFoes : setAllyIds)((v) => v.filter((x) => x !== id)) : undefined}
         count={missing || (count > shown.length ? `${count} cópia${count > 1 ? "s" : ""}` : "")}
         cost={<IslandCost cost={COST} have={pay?.have ?? 0} on={!!pay?.on} />}
         onCancel={onCancel}

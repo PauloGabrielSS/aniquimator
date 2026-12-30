@@ -250,7 +250,9 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 | Salvar, enviar ou copiar | `StatefulButton` (`busy`, `done`; a promessa que rejeita faz tremer) | Salvar no diário (resumo da luta), Copiar (links da ficha e dos espectadores, gerador, biblioteca) |
 | Momento dramático da ficha | `aq-spin-border` | Despertar e Ativar o Poder Zero, Invocar Arcano |
 
-**Preparar feitiço:** o botão da lista é "Preparar" e abre o `CastPanel` (alvos, tipo, dados). Enquanto prepara, a `CastIsland.jsx` fica fixa embaixo com alvos, custo e "Lançar"; some ao lançar e o resultado aparece no painel. Cada alvo marcado conta no custo; em combate aberto, os alvos do ofensivo já seguem para o "Enviar ao mestre". Só um feitiço em preparo por vez. Barras fixas de baixo levam `data-bottom-bar` para a ilha ficar acima delas; dentro de uma janela, ela fica no pé da janela.
+**Preparar feitiço:** o botão da lista é "Preparar" e abre o `CastPanel` (alvos, tipo, dados). Enquanto prepara, a `CastIsland.jsx` fica fixa embaixo com alvos, custo e "Lançar"; ao lançar, mostra o resultado, que fica também no painel. Cada alvo marcado conta no custo; em combate aberto, os alvos do ofensivo seguem com o envio automático. Só um feitiço em preparo por vez. Barras fixas de baixo levam `data-bottom-bar` para a ilha ficar acima delas; dentro de uma janela, ela fica no pé da janela.
+
+**Dentro da ilha:** mostra a prévia do efeito (`spellPreview`: dano com os bônus automáticos ou cura no nível atual), tocar num alvo o tira (`onRemove`), e ao lançar vira o resultado por 8 s (`result`; até 30 s esperando o mestre). Feitiço ofensivo com alvo marcado em combate aberto vai sozinho ao mestre (`SendToBattle auto`); o cartão serve para corrigir e reenviar. Feitiço que tira PM manda "alvo perde N PM", sem dano.
 
 **Em crise:** o aviso de PV do `CrisisOverlay` some enquanto há algo em preparo e vira a faixa de cima da `CastIsland`, com a borda vermelha (`src/lib/islands.js`).
 

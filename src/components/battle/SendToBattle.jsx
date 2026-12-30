@@ -1,5 +1,5 @@
 import { aimedIn } from "@/lib/aim";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, Clock, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ export function TargetPicker({ npcs, value, onChange, max = 30 }) {
   );
 }
 
+const autoSent = new Set(); // pedidos que já foram sozinhos: remontar o painel não manda de novo
 const RESULT = { hit: "acertou", miss: "errou" };
 /** Como está o pedido: esperando, respondido ou recusado. */
 export function ActionStatus({ action, npcs }) {
@@ -46,14 +47,22 @@ export function ActionStatus({ action, npcs }) {
 /**
  * Depois de rolar: manda o resultado para o combate aberto, com os alvos.
  * `start` são os alvos já marcados no preparo do feitiço.
+ * `auto` já manda sozinho ao aparecer, se há alvo marcado; `onAuto(erro?)` avisa como foi.
  * Não mostra nada quando o personagem não está em um combate aberto.
  */
-export default function SendToBattle({ player, action, start }) {
+export default function SendToBattle({ player, action, start, auto, onAuto }) {
   const mine = useMyBattle(player?.id, player?.groups);
   const [targets, setTargets] = useState(() => (start?.length ? start : aimedIn(mine?.battle?.npcs)));
   const [edit, setEdit] = useState({}); // dano e tipo ajustados à mão
   const [sent, setSent] = useState(""); // o que foi mandado, para saber se mudou
   const [busy, setBusy] = useState(false);
+  const sendNow = useRef(null);
+  useEffect(() => {
+    if (!auto || !start?.length || autoSent.has(action.ref)) return;
+    autoSent.add(action.ref);
+    sendNow.current?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!mine) return null;
   const { battle, groupId } = mine;
   const { max, ...rest } = action;
@@ -67,12 +76,15 @@ export default function SendToBattle({ player, action, start }) {
     try {
       await sendAction(groupId, { ...body, charId: player.id, name: player.name });
       setSent(print);
+      onAuto?.();
     } catch (e) {
       toast.error(e.message);
+      onAuto?.(e);
     } finally {
       setBusy(false);
     }
   };
+  if (body.targets.length) sendNow.current = send;
   return (
     <section className="tw flex flex-col gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-3 text-left" aria-label="Usar no combate">
       <p className="m-0 text-xs font-semibold">Usar no combate: {battle.title}</p>

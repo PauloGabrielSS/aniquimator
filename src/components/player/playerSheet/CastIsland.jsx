@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
@@ -12,13 +12,14 @@ const EVENT = "aniq:prepare";
 /** Só um feitiço em preparo por vez: começar outro fecha o anterior. */
 export function useOnlyOne(active, onOther) {
   const [id] = useState(() => crypto.randomUUID());
+  const latest = useRef(onOther);
+  useEffect(() => { latest.current = onOther; });
   useEffect(() => {
     if (!active) return undefined;
-    const other = (e) => e.detail !== id && onOther();
+    const other = (e) => e.detail !== id && latest.current();
     window.dispatchEvent(new CustomEvent(EVENT, { detail: id }));
     window.addEventListener(EVENT, other);
     return () => window.removeEventListener(EVENT, other);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, id]);
 }
 
@@ -49,13 +50,32 @@ export function IslandCost({ unit = "PI", cost, have, on = true }) {
   return <span className={TONE[unit]}><b>{cost} {unit}</b> <span className="sr-only">Restam </span>→ {have - cost}</span>;
 }
 
+/** Alvo marcado: foto e nome; tocar tira. */
+function Target({ target: x, onRemove }) {
+  const face = (
+    <>
+      {x.img ? <img src={x.img} alt="" className="size-6 rounded-full object-cover" /> : <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-muted text-[0.625rem] font-bold">{x.name.slice(0, 1)}</span>}
+      <span className="max-w-24 truncate text-foreground">{x.name}</span>
+    </>
+  );
+  const cls = "flex min-h-8 shrink-0 items-center gap-1 rounded-full border bg-background/60 py-0.5 pl-0.5 pr-2";
+  if (!onRemove) return <span className={cls}>{face}</span>;
+  return (
+    <button type="button" onClick={() => onRemove(x.id)} aria-label={`Tirar ${x.name} dos alvos`} title={`Tirar ${x.name}`} className={cn(cls, "outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>
+      {face}
+      <X className="size-3 text-muted-foreground" aria-hidden="true" />
+    </button>
+  );
+}
+
 /**
  * Ilha do feitiço em preparo: fica embaixo da tela com os alvos, o custo e o
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
  * janela, a ilha fica no pé da própria janela. Em crise, ela leva também o aviso
- * dos PV (veja lib/islands.js).
+ * dos PV (veja lib/islands.js). `preview` é o efeito previsto, `onRemove(id)` tira
+ * um alvo pela foto e `result` troca o preparo pelo que aconteceu.
  */
-export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, onCancel, children }) {
+export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, onRemove, onCancel, children }) {
   const [host, setHost] = useState(null);
   const bars = useBottomBars(open);
   const { crisis } = useIslands();
@@ -63,7 +83,6 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
   useLayoutEffect(() => setHost(anchor.current?.closest('[role="dialog"]') || document.body), [anchor]);
   if (!host) return null;
   const inDialog = host !== document.body;
-  const shown = targets.slice(0, 4);
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -74,7 +93,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
         >
           <motion.section
             role="region"
-            aria-label={`Preparando ${title}`}
+            aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}
             initial={{ opacity: 0, y: 24, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
@@ -87,20 +106,24 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
                 <CrisisLabel {...crisis} />
               </div>
             )}
+            {result ? (
+              <div className="flex items-center gap-2 py-2 pl-4 pr-2">
+                <div className="min-w-0 flex-1" role="status">
+                  <p className="m-0 truncate text-xs font-bold text-muted-foreground">{title}</p>
+                  {result}
+                </div>
+                <Button size="icon" variant="ghost" className="shrink-0 rounded-full" onClick={onCancel} aria-label="Fechar o resultado" title="Fechar"><X /></Button>
+              </div>
+            ) : (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 pl-4 pr-2">
             <div className="min-w-0 flex-[1_1_9rem]">
-              <p className="m-0 truncate text-sm font-bold">{title}</p>
-              <div aria-live="polite" className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                {shown.length > 0 && (
-                  <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
-                    {shown.map((x) =>
-                      x.img ? <img key={x.id} src={x.img} alt="" className="size-6 rounded-full border-2 border-card object-cover" /> : <span key={x.id} className="grid size-6 place-items-center rounded-full border-2 border-card bg-muted text-[0.625rem] font-bold">{x.name.slice(0, 1)}</span>
-                    )}
-                  </span>
-                )}
-                <span className="min-w-0 truncate" title={targets.map((x) => x.name).join(", ") || undefined}>
-                  {[targets.map((x) => x.name).join(", "), count].filter(Boolean).join(" · ")}
-                </span>
+              <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+                <b className="min-w-0 truncate">{title}</b>
+                {preview && <span className="shrink-0 text-xs font-semibold tabular-nums">{preview}</span>}
+              </p>
+              <div aria-live="polite" className="mt-1 flex min-w-0 items-center gap-1 overflow-x-auto text-xs text-muted-foreground [scrollbar-width:none]">
+                {targets.map((x) => <Target key={x.id} target={x} onRemove={onRemove} />)}
+                {count && <span className="shrink-0 whitespace-nowrap">{count}</span>}
               </div>
             </div>
             <div className="shrink-0 text-xs tabular-nums">{cost}</div>
@@ -109,6 +132,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
               {children}
             </div>
             </div>
+            )}
           </motion.section>
         </div>
       )}

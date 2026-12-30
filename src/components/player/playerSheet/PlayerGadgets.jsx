@@ -60,7 +60,7 @@ function Prep({ player, title, text, hint, color, cost, unit, have, pay, foes: m
   return (
     <div ref={panel} className={fight ? "rounded-lg border border-primary/30 bg-primary/5 p-2" : undefined}>
       {fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} />}
-      <CastIsland open anchor={panel} color={color} title={title} targets={marked} count={marked.length ? "" : fight ? "Marque o alvo" : hint} cost={<IslandCost unit={unit} cost={cost} have={have} on={pay} />} onCancel={onClose}>
+      <CastIsland open anchor={panel} color={color} title={title} targets={marked} onRemove={(id) => setFoes((v) => v.filter((x) => x !== id))} count={marked.length ? "" : fight ? "Marque o alvo" : hint} cost={<IslandCost unit={unit} cost={cost} have={have} on={pay} />} onCancel={onClose}>
         <Button className="rounded-full" disabled={busy || (pay && have < cost)} onClick={use}><Check className="size-4" /> {ok}</Button>
       </CastIsland>
     </div>
