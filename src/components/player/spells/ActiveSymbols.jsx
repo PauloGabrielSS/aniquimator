@@ -106,6 +106,8 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
       <CastIsland
         open
         anchor={panel}
+        player={me}
+        pill={shown.map((x) => x.name).join(", ")}
         color={meta.color}
         title={`${meta.prefix} ${meta.title}${needsChoice && choice != null ? ` (${meta.options[choice]})` : ""}`}
         targets={shown}

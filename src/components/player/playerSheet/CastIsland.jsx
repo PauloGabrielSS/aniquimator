@@ -1,11 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { CalendarClock, ChevronUp, HeartCrack, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useIslands, usePrepOpen } from "@/lib/islands";
+import { toast } from "@/components/shell/toast";
+import { useMyBattle } from "@local-db/battles";
+import AffTag from "../../battle/AffTag";
 import { CrisisLabel } from "./CrisisOverlay";
 
 const EVENT = "aniq:prepare";
@@ -62,11 +65,12 @@ export function IslandCost({ unit = "PI", cost, have, on = true }) {
 }
 
 /** Alvo marcado: foto e nome; tocar tira. */
-function Target({ target: x, onRemove }) {
+function Target({ target: x, onRemove, dmgType, pierce }) {
   const face = (
     <>
       {x.img ? <img src={x.img} alt="" className="size-6 rounded-full object-cover" /> : <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-muted text-[0.625rem] font-bold">{x.name.slice(0, 1)}</span>}
       <span className="max-w-24 truncate text-foreground">{x.name}</span>
+      <AffTag affs={x.affs} type={dmgType} pierce={pierce} />
     </>
   );
   const cls = "flex min-h-8 shrink-0 items-center gap-1 rounded-full border bg-background/60 py-0.5 pl-0.5 pr-2";
@@ -84,16 +88,44 @@ function Target({ target: x, onRemove }) {
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
  * janela, a ilha fica no pé da própria janela. Em crise, ela leva também o aviso
  * dos PV (veja lib/islands.js). `preview` é o efeito previsto, `onRemove(id)` tira
- * um alvo pela foto, `top` é uma faixa acima do título (cartas, dados) e `result` troca o preparo pelo que aconteceu.
+ * um alvo pela foto (com o aviso de afinidade a `dmgType`, se já revelada), `top` é uma faixa acima do título (cartas, dados) e `result` troca o preparo pelo que aconteceu.
+ * Encolhe numa pílula (`pill`) pela alça; `restAfter` encolhe o resultado sozinho.
+ * Com `player` em combate aberto e fora da vez, oferece "Na minha vez".
  */
-export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, top, onRemove, onCancel, children }) {
+export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, top, onRemove, onCancel, player, dmgType, pierce, pill, restAfter, children }) {
   const [host, setHost] = useState(null);
   const bars = useBottomBars(open);
   const { crisis } = useIslands();
   usePrepOpen(open);
+  const controls = useDragControls();
+  const dragged = useRef(false); // o clique que termina um arraste não conta como toque na alça
+  const [small, setSmall] = useState(false);
+  const [held, setHeld] = useState(false); // guardado para a minha vez
+  const hasResult = !!result;
+  useEffect(() => {
+    setSmall(false);
+    setHeld(false);
+  }, [open, hasResult]);
+  // Resultado que não some: depois de um tempo, encolhe.
+  useEffect(() => {
+    if (!open || !hasResult || !restAfter) return undefined;
+    const id = setTimeout(() => setSmall(true), restAfter);
+    return () => clearTimeout(id);
+  }, [open, hasResult, restAfter]);
+  const fight = useMyBattle(open ? player?.id : null, player?.groups);
+  const myTurn = !!fight && fight.battle.turn?.pc === player.id;
+  const canHold = !!fight && !fight.battle.init && !myTurn && !hasResult;
+  useEffect(() => {
+    if (!held || !myTurn) return;
+    setHeld(false);
+    setSmall(false);
+    toast(`Sua vez! ${title} está no ponto.`, "success");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held, myTurn]);
   useLayoutEffect(() => setHost(anchor.current?.closest('[role="dialog"]') || document.body), [anchor]);
   if (!host) return null;
   const inDialog = host !== document.body;
+  const edge = crisis ? { borderColor: "rgb(239 68 68 / .7)", boxShadow: "0 6px 24px rgba(220,38,38,.45)" } : { borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` };
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -102,21 +134,63 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
           className={cn("tw pointer-events-none z-[1150] flex justify-center px-3", inDialog ? "sticky bottom-2" : "fixed inset-x-0")}
           style={inDialog ? undefined : { bottom: bars ? bars + 8 : "calc(0.75rem + env(safe-area-inset-bottom))" }}
         >
+          {small ? (
+            <motion.button
+              key="pill"
+              type="button"
+              onClick={() => setSmall(false)}
+              aria-expanded={false}
+              aria-label={`Abrir ${title}`}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, y: 16, scale: 0.95 }}
+              transition={SPRING}
+              className="pointer-events-auto flex min-h-11 max-w-full items-center gap-2 rounded-full border-2 bg-card/95 px-4 text-sm text-foreground shadow-xl outline-none backdrop-blur-md focus-visible:ring-2 focus-visible:ring-ring"
+              style={edge}
+            >
+              {held && <CalendarClock className="size-4 shrink-0 text-primary" aria-label="Guardado para a sua vez" />}
+              {crisis && <span className="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-red-700 dark:text-red-400"><HeartCrack className="size-4" /> {crisis.cur}/{crisis.max}</span>}
+              <b className="min-w-0 truncate">{title}</b>
+              {pill && <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground">{pill}</span>}
+              <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
+            </motion.button>
+          ) : (
           <motion.section
+            key="full"
             role="region"
             aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}
+            drag="y"
+            dragListener={false}
+            dragControls={controls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.05, bottom: 0.6 }}
+            onDragStart={() => (dragged.current = true)}
+            onDragEnd={(_, info) => (info.offset.y > 48 || info.velocity.y > 500) && setSmall(true)}
             initial={{ opacity: 0, y: 24, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
             transition={SPRING}
-            className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-3xl border-2 bg-card/95 text-foreground shadow-xl backdrop-blur-md"
-            style={crisis ? { borderColor: "rgb(239 68 68 / .7)", boxShadow: "0 6px 24px rgba(220,38,38,.45)" } : { borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` }}
+            className="pointer-events-auto relative w-full max-w-xl overflow-hidden rounded-3xl border-2 bg-card/95 text-foreground shadow-xl backdrop-blur-md"
+            style={edge}
           >
             {crisis && (
               <div className="flex items-center justify-center gap-2 bg-red-950 px-4 py-1 text-xs font-bold uppercase tracking-wider text-red-100">
                 <CrisisLabel {...crisis} />
               </div>
             )}
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                dragged.current = false;
+                controls.start(e);
+              }}
+              onClick={() => !dragged.current && setSmall(true)}
+              aria-label="Encolher"
+              title="Toque ou arraste para baixo para encolher"
+              className="group -mb-2 flex h-5 w-full touch-none cursor-grab items-center justify-center outline-none active:cursor-grabbing"
+            >
+              <span className="h-1 w-10 rounded-full bg-muted-foreground/35 transition-colors group-hover:bg-muted-foreground/60 group-focus-visible:bg-ring" />
+            </button>
             {!result && top}
             {result ? (
               <div className="flex items-center gap-2 py-2 pl-4 pr-2">
@@ -134,18 +208,24 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
                 {preview && <span className="shrink-0 text-xs font-semibold tabular-nums">{preview}</span>}
               </p>
               <div aria-live="polite" className="mt-1 flex min-w-0 items-center gap-1 overflow-x-auto text-xs text-muted-foreground [scrollbar-width:none]">
-                {targets.map((x) => <Target key={x.id} target={x} onRemove={onRemove} />)}
+                {targets.map((x) => <Target key={x.id} target={x} onRemove={onRemove} dmgType={dmgType} pierce={pierce} />)}
                 {count && <span className="shrink-0 whitespace-nowrap">{count}</span>}
               </div>
             </div>
             <div className="shrink-0 text-xs tabular-nums">{cost}</div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <Button size="icon" variant="ghost" className="rounded-full" onClick={onCancel} aria-label="Cancelar o preparo" title="Cancelar"><X /></Button>
+              {canHold && (
+                <Button variant="outline" className="rounded-full max-sm:size-9 max-sm:p-0" onClick={() => (setHeld(true), setSmall(true))} title="Guarda com os alvos e avisa quando chegar a sua vez">
+                  <CalendarClock className="size-4" /> <span className="max-sm:sr-only">Na minha vez</span>
+                </Button>
+              )}
               {children}
             </div>
             </div>
             )}
           </motion.section>
+          )}
         </div>
       )}
     </AnimatePresence>,

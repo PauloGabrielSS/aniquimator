@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shell/toast";
-import useFoes, { tellMaster } from "@/hooks/useFoes";
+import useFoes, { standingFoes, tellMaster } from "@/hooks/useFoes";
 import { damageType } from "../../../libs/damageTypes";
 import { TypeIcon } from "../stats/types";
 import { TargetPicker } from "../../battle/SendToBattle";
@@ -50,7 +50,7 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
   useEffect(() => {
     setConds([]);
     setIds(eff?.aim === "allies" ? [...(setPlayer ? [SELF_ID] : []), ...allies.filter((a) => !a.npc).map((a) => a.id)] : []);
-    if (foeAim && battleOn) setFoes((v) => (eff.max ? v.slice(0, eff.max) : fight.battle.npcs.filter((x) => x.state !== "down").map((x) => x.key)));
+    if (foeAim && battleOn) setFoes((v) => (eff.max ? v.slice(0, eff.max) : standingFoes(fight.battle.npcs)));
   }, [set?.id, eff?.aim, battleOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const targets = !eff ? [] : foeAim ? marked : eff.aim === "allies" ? ids.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player?.info?.imgurl } : allies.find((a) => a.id === id))).filter(Boolean) : [];
@@ -83,6 +83,9 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
     <div ref={panel}>
       <CastIsland
         open={open || showing}
+        player={player}
+        dmgType={foeAim ? dmgType : undefined}
+        pill={open ? `${n} carta${n > 1 ? "s" : ""}` : ""}
         anchor={panel}
         color={set ? damageType(dmgType)?.color || "#10b981" : "#94a3b8"}
         title={open ? set?.name || (n < 2 ? "Montando a jogada" : "Sem conjunto") : played?.name}
@@ -159,7 +162,7 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
               ))}
             </div>
           )}
-          {foeAim && fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} />}
+          {foeAim && fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} dmgType={dmgType} />}
           {eff?.aim === "allies" && <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Quem recebe" self={setPlayer ? { img: player?.info?.imgurl } : undefined} />}
         </div>
       )}

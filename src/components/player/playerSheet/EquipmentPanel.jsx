@@ -5,6 +5,8 @@ import { shareRoll } from "@local-db/groups";
 import { FabulaReroll, bondsTotal, bondsText } from "./AttributeRoller";
 import { bondsOf } from "../../battle/CheckForm";
 import SendToBattle from "../../battle/SendToBattle";
+import AttackIsland, { attackAction } from "../../battle/AttackIsland";
+import { useMyBattle } from "@local-db/battles";
 import { Feather, Sparkles, Sprout, Undo2, Wand2, Wrench } from "lucide-react";
 import { CastPanel } from "./PlayerSpells";
 import { spellMp } from "@/libs/spellCost";
@@ -85,7 +87,10 @@ function Stat({ label, value, hint }) {
 /** Rolagem de ataque e troca de forma, usadas no painel e na ficha compacta. */
 export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   const { t } = useTranslate();
-  const [roll, setRoll] = useState(null); // { weapon, result }
+  const [roll, setRoll] = useState(null); // { weapon, result, foes? }
+  const [prep, setPrep] = useState(null); // arma preparada na ilha (só em combate aberto)
+  const [details, setDetails] = useState(false); // janela com Fabula, Laço e oportunidade
+  const fight = useMyBattle(isEditMode ? player?.id : null, player?.groups);
 
   // Ponto de Fabula: re-rola só os dados escolhidos do ataque.
   const fabulaReroll = (indices) => askFabula(() => {
@@ -137,9 +142,17 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
     });
   };
 
+  // Em combate aberto, o ataque é preparado na ilha; fora dele, rola direto na janela.
   const doRoll = (weapon) => {
+    if (!fight) return rollNow(weapon);
+    setRoll(null);
+    setDetails(false);
+    setPrep(weapon);
+  };
+  const rollNow = (weapon, foes) => {
+    if (!foes) setDetails(true);
     const result = rollAttack(player, weapon, eq.mods);
-    setRoll({ weapon, result, id: Date.now(), ref: crypto.randomUUID() });
+    setRoll({ weapon, result, foes: foes || roll?.foes, auto: !!foes, id: Date.now(), ref: crypto.randomUUID() });
     shareRoll(player, {
       title: `Ataque: ${weapon.name || "Arma"}`,
       dice: result.dice,
@@ -177,17 +190,38 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   };
 
   const dialog = (
+    <>
+      {prep && fight && (
+        <AttackIsland
+          player={player}
+          weapon={prep}
+          mods={eq.mods}
+          roll={roll}
+          details={details}
+          t={t}
+          onRoll={rollNow}
+          onDetails={() => setDetails(true)}
+          onClose={() => {
+            setPrep(null);
+            if (!details) setRoll(null);
+          }}
+        />
+      )}
       <RollDialog
-        roll={roll}
+        roll={details ? roll : null}
         player={isEditMode ? player : null}
-        onClose={() => setRoll(null)}
-        onReroll={() => roll && doRoll(roll.weapon)}
+        onClose={() => {
+          setDetails(false);
+          if (!prep) setRoll(null);
+        }}
+        onReroll={() => roll && rollNow(roll.weapon)}
         t={t}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}
         bonds={isEditMode ? bondsOf(player) : undefined}
         onAddBond={isEditMode ? addBond : undefined}
       />
+    </>
   );
   // Evolução da arma personalizada: troca pela outra (ou volta), com confirmação.
   const evolve = (weapon, back = false) => {
@@ -629,7 +663,8 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                     <SendToBattle
                       key={roll.ref}
                       player={player}
-                      action={{ ref: roll.ref, kind: "attack", title: t(roll.weapon.name) || "Ataque", total: r.precision, crit: r.critSuccess, fumble: r.critFail, damage: r.damage, type: r.type, vs: "def" }}
+                      start={roll.foes}
+                      action={attackAction(roll, t)}
                     />
                   )}
                   {canFabula && <FabulaReroll count={r.dice.length} selected={picked} fp={fp} onReroll={() => onFabula(picked)} />}

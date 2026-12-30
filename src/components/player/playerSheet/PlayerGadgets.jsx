@@ -37,7 +37,7 @@ function Block({ icon: Icon, title, badge, children }) {
 }
 
 /** Uma invenção em preparo: alvos (em combate aberto) no cartão e a ilha embaixo com custo e confirmação. */
-function Prep({ player, title, text, hint, color, cost, unit, have, pay, foes: max = 0, ok, onPay, onUse, onDone, onClose }) {
+function Prep({ player, title, text, hint, color, cost, unit, have, pay, foes: max = 0, ok, dmgType, onPay, onUse, onDone, onClose }) {
   const panel = useRef(null);
   const [busy, setBusy] = useState(false);
   useOnlyOne(true, onClose);
@@ -59,8 +59,8 @@ function Prep({ player, title, text, hint, color, cost, unit, have, pay, foes: m
   };
   return (
     <div ref={panel} className={fight ? "rounded-lg border border-primary/30 bg-primary/5 p-2" : undefined}>
-      {fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} />}
-      <CastIsland open anchor={panel} color={color} title={title} targets={marked} onRemove={(id) => setFoes((v) => v.filter((x) => x !== id))} count={marked.length ? "" : fight ? "Marque o alvo" : hint} cost={<IslandCost unit={unit} cost={cost} have={have} on={pay} />} onCancel={onClose}>
+      {fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} dmgType={dmgType} />}
+      <CastIsland open player={player} dmgType={dmgType} pill={pay ? `${cost} ${unit}` : ""} anchor={panel} color={color} title={title} targets={marked} onRemove={(id) => setFoes((v) => v.filter((x) => x !== id))} count={marked.length ? "" : fight ? "Marque o alvo" : hint} cost={<IslandCost unit={unit} cost={cost} have={have} on={pay} />} onCancel={onClose}>
         <Button className="rounded-full" disabled={busy || (pay && have < cost)} onClick={use}><Check className="size-4" /> {ok}</Button>
       </CastIsland>
     </div>
@@ -191,7 +191,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                         )}
                       </div>
                       <Md className="text-xs text-muted-foreground">{text}</Md>
-                      {can && prep === `inf${i}` && <Prep {...prepProps(`inf${i}`)} cost={2} foes={/vamp/i.test(infusionName(e.name, t)) ? 1 : 30} color={d?.color} title={`Infusão ${infusionName(e.name, t)}`} text={text} hint="No ataque que acertou" ok="Aplicar" />}
+                      {can && prep === `inf${i}` && <Prep {...prepProps(`inf${i}`)} cost={2} foes={/vamp/i.test(infusionName(e.name, t)) ? 1 : 30} color={d?.color} dmgType={d?.key} title={`Infusão ${infusionName(e.name, t)}`} text={text} hint="No ataque que acertou" ok="Aplicar" />}
                     </div>
                   );
                 })}

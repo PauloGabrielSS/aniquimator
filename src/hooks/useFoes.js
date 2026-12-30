@@ -17,10 +17,13 @@ export default function useFoes(player, { on = true, max = 1 } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aim, on, !!npcs]);
   const marked = fight
-    ? foes.map((k) => npcs.find((n) => n.key === k)).filter(Boolean).map((n) => ({ id: n.key, name: [n.name, n.note].filter(Boolean).join(" "), img: n.img }))
+    ? foes.map((k) => npcs.find((n) => n.key === k)).filter(Boolean).map((n) => ({ id: n.key, name: [n.name, n.note].filter(Boolean).join(" "), img: n.img, affs: n.known?.affinities }))
     : [];
   return { fight, foes, setFoes, marked };
 }
+
+/** Todos os adversários de pé (sem os NPCs do lado dos jogadores). */
+export const standingFoes = (npcs) => npcs.filter((n) => n.state !== "down" && n.g !== "pc").map((n) => n.key);
 
 /** Avisa o mestre, no combate aberto, do que foi usado e em quem (ele aplica à mão). */
 export function tellMaster(fight, player, title, targets) {

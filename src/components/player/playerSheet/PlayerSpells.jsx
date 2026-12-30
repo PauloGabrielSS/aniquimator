@@ -20,6 +20,7 @@ import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
 import SendToBattle, { ActionStatus, TargetPicker } from "../../battle/SendToBattle";
+import { ignoresResistance } from "../../battle/AffTag";
 import useFoes from "@/hooks/useFoes";
 import CastIsland, { useOnlyOne } from "./CastIsland";
 import { inCrisis, spellDamageOf, spellMp, spellPreview } from "../../../libs/spellCost";
@@ -153,6 +154,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
 
   const removeTarget = (id) => (spell.isOffensive ? setFoes((v) => v.filter((x) => x !== id)) : setAllyIds((v) => v.filter((x) => x !== id)));
   const seen = gamble ? null : spellPreview(spell, t(spell.description), player);
+  const pierce = ignoresResistance(t(spell.description));
   // O resultado sai da ilha sozinho; esperando o mestre, fica mais tempo para mostrar a resposta.
   const answer = result?.ref ? fight?.battle?.actions?.find((a) => a.ref === result.ref) : null;
   const waiting = sendState === "sending" || answer?.status === "pending";
@@ -287,6 +289,10 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       {flash && <CastFlash key={flash.id} kind={flash.kind} color={gamble ? "#a855f7" : undefined} strong={flash.strong} />}
       <CastIsland
         open={preparing || showing}
+        player={player}
+        dmgType={spell.isOffensive ? seen?.type : undefined}
+        pierce={pierce}
+        pill={[picked.map((x) => x.name).join(", "), useMp && !showing ? `${cost} PM` : ""].filter(Boolean).join(" · ")}
         anchor={panel}
         preview={seen && <span className="inline-flex items-center gap-1">{seen.text}{seen.type && <><span className="inline-flex [&_svg]:size-3.5"><TypeIcon type={seen.type} /></span><span className="sr-only">de {damageType(seen.type)?.label}</span></>}</span>}
         onRemove={removeTarget}
@@ -358,7 +364,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       </div>
       )}
       {preparing && spell.isOffensive && !gamble && fight && (
-        <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={multi ? maxT : 1} />
+        <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={multi ? maxT : 1} dmgType={seen?.type} pierce={pierce} />
       )}
       {preparing && choosing && (
         <div role="group" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1.5 text-xs">

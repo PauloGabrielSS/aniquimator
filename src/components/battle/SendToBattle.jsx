@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { sendAction, useMyBattle } from "@local-db/battles";
+import AffTag from "./AffTag";
 import { DAMAGE_TYPES } from "../../libs/damageTypes";
 import { selectCls } from "../gm/MaterialGenerator";
 
 /** Escolha de alvos entre os adversários que o jogador vê. */
-export function TargetPicker({ npcs, value, onChange, max = 30 }) {
+export function TargetPicker({ npcs, value, onChange, max = 30, dmgType, pierce }) {
   const toggle = (k) => onChange(value.includes(k) ? value.filter((x) => x !== k) : max === 1 ? [k] : [...value, k].slice(-max));
   const list = npcs.filter((n) => n.state !== "down" || value.includes(n.key));
   if (!list.length) return <p className="m-0 text-xs text-muted-foreground">Nenhum adversário de pé.</p>;
@@ -22,6 +23,7 @@ export function TargetPicker({ npcs, value, onChange, max = 30 }) {
           <button key={n.key} type="button" aria-pressed={on} onClick={() => toggle(n.key)} className={cn("flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "border-primary bg-primary/12" : "bg-background hover:bg-muted")}>
             {n.img && <span className="size-6 shrink-0 rounded-md bg-cover bg-center" style={{ backgroundImage: `url("${n.img}")` }} />}
             <span className="min-w-0 break-words">{n.name}{n.note ? <span className="text-primary"> {n.note}</span> : ""}</span>
+            <AffTag affs={n.known?.affinities} type={dmgType} pierce={pierce} />
             {on && <Check className="size-3.5 shrink-0 text-primary" />}
           </button>
         );
@@ -30,6 +32,7 @@ export function TargetPicker({ npcs, value, onChange, max = 30 }) {
   );
 }
 
+const remember = new Map(); // ref → o que já foi mandado, para outra janela do mesmo pedido saber
 const autoSent = new Set(); // pedidos que já foram sozinhos: remontar o painel não manda de novo
 const RESULT = { hit: "acertou", miss: "errou" };
 /** Como está o pedido: esperando, respondido ou recusado. */
@@ -52,9 +55,10 @@ export function ActionStatus({ action, npcs }) {
  */
 export default function SendToBattle({ player, action, start, auto, onAuto }) {
   const mine = useMyBattle(player?.id, player?.groups);
-  const [targets, setTargets] = useState(() => (start?.length ? start : aimedIn(mine?.battle?.npcs)));
-  const [edit, setEdit] = useState({}); // dano e tipo ajustados à mão
-  const [sent, setSent] = useState(""); // o que foi mandado, para saber se mudou
+  const before = remember.get(action.ref);
+  const [targets, setTargets] = useState(() => (before ? before.targets : start?.length ? start : aimedIn(mine?.battle?.npcs)));
+  const [edit, setEdit] = useState(before?.edit || {}); // dano e tipo ajustados à mão
+  const [sent, setSent] = useState(before?.print || ""); // o que foi mandado, para saber se mudou
   const [busy, setBusy] = useState(false);
   const sendNow = useRef(null);
   useEffect(() => {
@@ -76,6 +80,7 @@ export default function SendToBattle({ player, action, start, auto, onAuto }) {
     try {
       await sendAction(groupId, { ...body, charId: player.id, name: player.name });
       setSent(print);
+      remember.set(action.ref, { print, targets, edit });
       onAuto?.();
     } catch (e) {
       toast.error(e.message);

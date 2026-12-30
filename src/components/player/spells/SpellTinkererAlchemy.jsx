@@ -15,7 +15,8 @@ import CastIsland, { IslandCost, useBriefly, useOnlyOne } from "../playerSheet/C
 import AllyPicker, { SELF_ID, useGroupAllies } from "../playerSheet/AllyPicker";
 import { markSent, sendMix } from "../playerSheet/AlchemyLog";
 import { TargetPicker } from "../../battle/SendToBattle";
-import useFoes, { tellMaster } from "@/hooks/useFoes";
+import { detectDamageTypes } from "../../../libs/damageTypes";
+import useFoes, { standingFoes, tellMaster } from "@/hooks/useFoes";
 import { toast } from "@/components/shell/toast";
 import AlchemyFlask from "./AlchemyFlask";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
@@ -152,9 +153,10 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
   const battleOn = !!fight;
   React.useEffect(() => {
     if (!table || applied || !battleOn) return;
-    if (aims.foe) setFoes((v) => (aims.many ? fight.battle.npcs.filter((n) => n.state !== "down").map((n) => n.key) : v.slice(-1)));
+    if (aims.foe) setFoes((v) => (aims.many ? standingFoes(fight.battle.npcs) : v.slice(-1)));
   }, [tRow, battleOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const chosen = !tRow ? [] : aims.foe ? marked : ids.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player.info?.imgurl } : allies.find((a) => a.id === id))).filter(Boolean);
+  const brewType = eRow ? detectDamageTypes(currentText(eRow.effect, t))[0] : undefined;
   const reset = () => {
     setDice([]);
     setTIdx(null);
@@ -192,6 +194,9 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
       {table && (
         <CastIsland
           open={preparing || showing}
+          player={player}
+          dmgType={brewType}
+          pill={preparing ? (dice.length ? chosen.map((x) => x.name).join(", ") || "Escolha os dados" : `${cost} PI`) : ""}
           result={showing && brew ? (
             <>
               <p className="m-0 line-clamp-3 text-sm font-semibold"><InlineMd>{brew.effect}</InlineMd></p>
@@ -318,7 +323,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
             </div>
           )}
           {table && preparing && tRow && (aims.foe ? (
-            fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={aims.many ? 30 : 1} />
+            fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={aims.many ? 30 : 1} dmgType={brewType} />
           ) : (
             <>
               <AllyPicker allies={allies} selected={ids} onChange={setIds} max={aims.many ? undefined : 1 + rain} label="Quem recebe" self={{ img: player.info?.imgurl }} />
