@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { SPELL_TILE, spellTileColor } from "../../src/libs/spellIcons";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SPELL_SHAPE, SPELL_TILE, SpellTile, spellTileColor } from "../../src/libs/spellIcons";
 import { DAMAGE_TYPES } from "../../src/libs/damageTypes";
 
 const lum = (hex) => {
@@ -8,6 +10,12 @@ const lum = (hex) => {
 };
 
 describe("quadradinho do feitiço", () => {
+  it("dá o formato de flor de lótus aos do Espiritualista", () => {
+    const html = (cls) => renderToStaticMarkup(<SpellTile cls={cls} spell={{ name: "Cura" }} targets={3} />);
+    expect(html("Spiritist")).toContain(SPELL_SHAPE.Spiritist);
+    expect(html("Elementalist")).toContain("bg-primary");
+    expect(html("Spiritist")).toContain("Até 3 alvos");
+  });
   it("tem cor para todo tipo de dano, com contraste para o desenho branco", () => {
     for (const { key } of DAMAGE_TYPES) expect(1.05 / (lum(SPELL_TILE[key]) + 0.05), key).toBeGreaterThan(3);
   });

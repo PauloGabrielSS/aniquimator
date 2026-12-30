@@ -164,7 +164,7 @@ function IconPicker({ spell, value, onChange }) {
 }
 
 /** Editor de feitiço comum, com prévia de como fica na ficha. */
-export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spell }) {
+export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spell, cls }) {
   const [s, setS] = useState(spell || {});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -222,6 +222,7 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
               <Eye className="size-3" /> Prévia
             </p>
             <SpellDefault
+              cls={cls}
               spellName={preview.spellName}
               mp={s.mp ?? 0}
               maxTargets={s.maxTargets ?? 1}

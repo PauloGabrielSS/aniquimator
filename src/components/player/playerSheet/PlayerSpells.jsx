@@ -699,6 +699,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                     <GambleCard key={s._key} spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} />
                   ) : (
                     <SpellDefault
+                      cls={cls.name}
                       key={s._key}
                       spell={s}
                       spellName={s.name}

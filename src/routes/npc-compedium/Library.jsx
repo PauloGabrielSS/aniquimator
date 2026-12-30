@@ -24,7 +24,7 @@ const ITEM_ICON = { weapon: Sword, armor: Shirt, shield: Shield, accessory: Gem,
 function EntryIcon({ e }) {
   if (e.kind === "class") return <ClassBadge name={e.cls} />;
   if (e.kind === "arcana") return <ArcanaBadge arcana={{ name: e.name, description: e.text }} size="sm" />;
-  if (e.kind === "spell") return <SpellTile spell={e.spell} targets={e.spell?.maxTargets} className="size-9 rounded-xl" glyph="size-5" />;
+  if (e.kind === "spell") return <SpellTile spell={e.spell} cls={e.cls} targets={e.spell?.maxTargets} className="size-9 rounded-xl" glyph="size-5" />;
   const color = e.item?.type ? damageType(e.item.type)?.color : undefined;
   let icon;
   if (e.kind === "skill") icon = <SkillIcon skillName={e.icon} className="size-5" />;

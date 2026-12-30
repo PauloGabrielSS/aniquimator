@@ -21,7 +21,7 @@ export function SkillCardView({ card }) {
     <>
       <div className="flex items-center gap-4 px-6 pb-5 pt-6 pr-12" style={{ background: `color-mix(in oklab, ${tint} 18%, transparent)` }}>
         {card.kind === "spell" ? (
-          <SpellTile spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-16 rounded-2xl" glyph="size-10" />
+          <SpellTile cls={card.cls} spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-16 rounded-2xl" glyph="size-10" />
         ) : (
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-background shadow-sm" style={{ color: tint }}>
           {card.kind === "summary" ? (

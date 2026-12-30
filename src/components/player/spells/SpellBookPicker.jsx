@@ -142,6 +142,7 @@ export default function SpellBookPicker({ open, onOpenChange, className, anyList
                 return (
                   <li key={s.name}>
                     <SpellDefault
+                      cls={anyList ? s.class : className}
                       spell={{ name: s.tName, description: s.tDesc, isOffensive: s.isOffensive }}
                       spellName={s.tName}
                       mp={s.mp}

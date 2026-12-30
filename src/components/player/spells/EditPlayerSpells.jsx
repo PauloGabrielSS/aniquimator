@@ -1690,6 +1690,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
                           </div>
                           {spell.spellType === "default" && (
                             <SpellDefault
+                              cls={cls.name}
                               spell={spell}
                               spellName={spell.name}
                               mp={spell.mp}
@@ -1997,6 +1998,7 @@ export default function EditPlayerSpells({ player: sheet, setPlayer: setSheet, i
         onSave={handleSaveEditedSpell}
         onDelete={handleDeleteSpell}
         spell={editingSpell}
+        cls={editingSpellClass}
       />
       <SpellArcanistModal
         open={openSpellArcanistModal}

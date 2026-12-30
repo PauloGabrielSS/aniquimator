@@ -97,14 +97,30 @@ export const SPELL_TILE = {
 /** Cor do feitiço: o tipo de dano; sem tipo, vermelho se ofensivo e nulo (cor do tema) se não. */
 export const spellTileColor = (spell) => spellDamageTypes(spell).map((k) => SPELL_TILE[k]).find(Boolean) || (spell?.isOffensive ? "#b52a2a" : null);
 
-/** Ícone do feitiço num quadradinho liso; com mais de um alvo, um ponto para cada embaixo (acima de 5, "×N"). */
-export function SpellTile({ spell, targets, className = "size-10 rounded-xl", glyph = "size-6" }) {
+// Formato do fundo por classe (viewBox 0 0 64 64). Classe sem formato próprio usa o quadradinho.
+// O cartão mostrado à mesa só leva o nome da classe em português, então ele também vale como chave.
+const LOTUS = "M32 1c8 5 11 9 11 14 7-3 12-1 20 4-2 9-5 12-9 13 4 1 7 4 9 13-8 5-13 7-20 4 0 5-3 9-11 14-8-5-11-9-11-14-7 3-12 1-20-4 2-9 5-12 9-13-4-1-7-4-9-13 8-5 13-7 20-4 0-5 3-9 11-14Z";
+export const SPELL_SHAPE = { Spiritist: LOTUS, Espiritualista: LOTUS };
+
+/**
+ * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
+ * com mais de um alvo, há um ponto para cada embaixo (acima de 5, "×N").
+ */
+export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl", glyph = "size-6" }) {
   const color = spellTileColor(spell);
+  const shape = SPELL_SHAPE[cls];
   const n = Math.floor(Number(targets) || 0);
   return (
     <span className="flex shrink-0 flex-col items-center gap-1">
-      <span className={cn("grid place-items-center", color ? "text-white" : "bg-primary text-primary-foreground", className)} style={color ? { background: color } : undefined}>
-        <SpellIcon spell={spell} className={glyph} />
+      <span className={cn("relative grid place-items-center", color ? "text-white" : "text-primary-foreground", !shape && !color && "bg-primary", className, shape && "mb-0.5")} style={color && !shape ? { background: color } : undefined}>
+        {shape && (
+          // Passa um pouco da caixa, para o desenho de dentro não encolher demais.
+          <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)]">
+            <path d={shape} style={{ fill: color || "var(--primary)" }} />
+            <circle cx="32" cy="32" r="19.5" fill="currentColor" opacity="0.16" />
+          </svg>
+        )}
+        <SpellIcon spell={spell} className={cn("relative", glyph, shape && "scale-[0.85]")} />
       </span>
       {n > 1 && (
         <span role="img" aria-label={`Até ${n} alvos`} title={`Até ${n} alvos`} className={cn("flex items-center justify-center gap-[3px] text-[0.6875rem] font-bold leading-none tabular-nums", !color && "text-primary")} style={color ? { color: `color-mix(in oklab, ${color} 75%, var(--foreground))` } : undefined}>
