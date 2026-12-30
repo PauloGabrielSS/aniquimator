@@ -132,7 +132,27 @@ const EGG = {
   ),
   down: "42%",
 };
-export const SPELL_SHAPE = { Chimerist: EGG, Quimerista: EGG, Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
+const burst = (points, out, into) =>
+  `M${Array.from({ length: points * 2 }, (_, i) => {
+    const a = (i * Math.PI) / points;
+    const r = i % 2 ? into : out;
+    return `${(32 + r * Math.sin(a)).toFixed(2)} ${(32 - r * Math.cos(a)).toFixed(2)}`;
+  }).join("L")}Z`;
+/** No Elementalista, o próprio fundo tem a forma do elemento; sem elemento, uma esfera. */
+export const ELEMENT_SHAPE = {
+  fire: { d: "M35 1c2 9 15 15 22 26 9 17-3 36-25 36S-2 45 7 28c3-6 7-9 8-15 5 2 8 6 9 10 1-8 4-16 11-22Z", down: "20%" },
+  ice: { d: burst(6, 32, 22.5) },
+  bolt: { d: "M38 1 58 7 52 20 63 29 51 38 56 53 38 51 26 63 22 49 3 48 12 34 1 21 20 18 24 4 33 11Z" },
+  wind: { d: "M17 56C2 56-4 39 9 32 4 17 20 6 31 14 39 1 60 8 56 26 69 31 66 54 49 55 40 62 25 62 17 56Z", down: "6%" },
+  earth: { d: "M18 5 42 2 58 14 62 38 50 58 24 62 6 50 2 26Z" },
+  light: { d: burst(8, 32, 24) },
+  dark: { d: "M32 1C50 1 59 14 59 32V62L50 54 41 63 32 55 23 63 14 54 5 62V32C5 14 14 1 32 1Z", down: "-6%" },
+  poison: { d: "M32 0C40 11 57 23 57 40A25 23.5 0 0 1 7 40C7 23 24 11 32 0Z", down: "20%" },
+  physical: { d: "M14 4H50L60 14V50L50 60H14L4 50V14Z" },
+  none: { d: "M32 4A28 28 0 0 1 32 60A28 28 0 0 1 32 4Z" },
+};
+const elementShape = (spell) => ELEMENT_SHAPE[spellDamageTypes(spell).find((k) => ELEMENT_SHAPE[k]) || "none"];
+export const SPELL_SHAPE = { Elementalist: elementShape, Elementalista: elementShape, Chimerist: EGG, Quimerista: EGG, Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
 
 /**
  * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
@@ -140,7 +160,8 @@ export const SPELL_SHAPE = { Chimerist: EGG, Quimerista: EGG, Entropist: ECLIPSE
  */
 export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl", glyph = "size-6" }) {
   const color = spellTileColor(spell);
-  const shape = SPELL_SHAPE[cls];
+  const own = SPELL_SHAPE[cls];
+  const shape = typeof own === "function" ? own(spell) : own;
   const n = Math.floor(Number(targets) || 0);
   return (
     <span className="flex shrink-0 flex-col items-center gap-1">

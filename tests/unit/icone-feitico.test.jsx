@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SPELL_SHAPE, SPELL_TILE, SpellTile, spellTileColor } from "../../src/libs/spellIcons";
+import { ELEMENT_SHAPE, SPELL_SHAPE, SPELL_TILE, SpellTile, spellTileColor } from "../../src/libs/spellIcons";
 import { DAMAGE_TYPES } from "../../src/libs/damageTypes";
 
 const lum = (hex) => {
@@ -13,7 +13,7 @@ describe("quadradinho do feitiço", () => {
   it("dá o formato da classe: flor de lótus no Espiritualista, engrenagem nas Magisferas, eclipse no Entropista", () => {
     const html = (cls) => renderToStaticMarkup(<SpellTile cls={cls} spell={{ name: "Cura" }} targets={3} />);
     expect(html("Spiritist")).toContain(SPELL_SHAPE.Spiritist.d);
-    expect(html("Elementalist")).toContain("bg-primary");
+    expect(html("Categoria própria")).toContain("bg-primary");
     expect(html("Entropist")).toContain(SPELL_SHAPE.Entropist.d);
     expect(html("Entropist")).toContain("text-white");
     expect(html("Chimerist")).toContain(SPELL_SHAPE.Chimerist.d);
@@ -23,6 +23,14 @@ describe("quadradinho do feitiço", () => {
   });
   it("tem cor para todo tipo de dano, com contraste para o desenho branco", () => {
     for (const { key } of DAMAGE_TYPES) expect(1.05 / (lum(SPELL_TILE[key]) + 0.05), key).toBeGreaterThan(3);
+  });
+  it("no Elementalista, o fundo tem a forma do elemento", () => {
+    const html = (spell) => renderToStaticMarkup(<SpellTile cls="Elementalist" spell={spell} />);
+    for (const { key } of DAMAGE_TYPES) {
+      expect(ELEMENT_SHAPE[key].d, key).not.toContain("NaN");
+      expect(html({ damageType: key }), key).toContain(ELEMENT_SHAPE[key].d);
+    }
+    expect(html({ description: "O alvo fica invisível." })).toContain(ELEMENT_SHAPE.none.d);
   });
   it("usa o tipo escolhido, o do texto, ou o vermelho dos ofensivos", () => {
     expect(spellTileColor({ damageType: "ice" })).toBe(SPELL_TILE.ice);
