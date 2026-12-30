@@ -75,7 +75,7 @@ export default function SpellDefault({
       )}
     >
       <div className={cn("flex items-start gap-2.5", action && "flex-wrap sm:flex-nowrap")}>
-        <SpellTile spell={iconSpell} cls={cls} targets={maxTargets ?? spell?.maxTargets} />
+        <SpellTile spell={iconSpell} cls={isMagisphere ? "Tinkerer" : cls} targets={maxTargets ?? spell?.maxTargets} />
         {/* No celular, custo e botões descem para uma linha própria. */}
         <div className={cn("min-w-0 flex-1", action && "basis-[calc(100%-3.5rem)] sm:basis-0")}>
           <div className="flex flex-wrap items-center gap-1.5">

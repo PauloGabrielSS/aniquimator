@@ -99,8 +99,19 @@ export const spellTileColor = (spell) => spellDamageTypes(spell).map((k) => SPEL
 
 // Formato do fundo por classe (viewBox 0 0 64 64). Classe sem formato próprio usa o quadradinho.
 // O cartão mostrado à mesa só leva o nome da classe em português, então ele também vale como chave.
-const LOTUS = "M32 1c8 5 11 9 11 14 7-3 12-1 20 4-2 9-5 12-9 13 4 1 7 4 9 13-8 5-13 7-20 4 0 5-3 9-11 14-8-5-11-9-11-14-7 3-12 1-20-4 2-9 5-12 9-13-4-1-7-4-9-13 8-5 13-7 20-4 0-5 3-9 11-14Z";
-export const SPELL_SHAPE = { Spiritist: LOTUS, Espiritualista: LOTUS };
+const LOTUS = { d: "M32 1c8 5 11 9 11 14 7-3 12-1 20 4-2 9-5 12-9 13 4 1 7 4 9 13-8 5-13 7-20 4 0 5-3 9-11 14-8-5-11-9-11-14-7 3-12 1-20-4 2-9 5-12 9-13-4-1-7-4-9-13 8-5 13-7 20-4 0-5 3-9 11-14Z", inner: { fill: "currentColor", opacity: 0.16 } };
+const GEAR = {
+  // Disco com oito dentes; todos no sentido horário, para as sobreposições não furarem.
+  d: `M32 7A25 25 0 0 1 32 57A25 25 0 0 1 32 7Z${Array.from({ length: 8 }, (_, i) => {
+    const at = (x, y) => {
+      const a = (i * Math.PI) / 4;
+      return `${(32 + (x - 32) * Math.cos(a) - (y - 32) * Math.sin(a)).toFixed(2)} ${(32 + (x - 32) * Math.sin(a) + (y - 32) * Math.cos(a)).toFixed(2)}`;
+    };
+    return `M${at(26, 13)}L${at(26, 3)}Q${at(26, 1)} ${at(28, 1)}L${at(36, 1)}Q${at(38, 1)} ${at(38, 3)}L${at(38, 13)}Z`;
+  }).join("")}`,
+  inner: { fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeDasharray: "2 2.6", opacity: 0.7 },
+};
+export const SPELL_SHAPE = { Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
 
 /**
  * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
@@ -116,8 +127,8 @@ export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl
         {shape && (
           // Passa um pouco da caixa, para o desenho de dentro não encolher demais.
           <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)]">
-            <path d={shape} style={{ fill: color || "var(--primary)" }} />
-            <circle cx="32" cy="32" r="19.5" fill="currentColor" opacity="0.16" />
+            <path d={shape.d} style={{ fill: color || "var(--primary)" }} />
+            <circle cx="32" cy="32" r="19.5" {...shape.inner} />
           </svg>
         )}
         <SpellIcon spell={spell} className={cn("relative", glyph, shape && "scale-[0.85]")} />
