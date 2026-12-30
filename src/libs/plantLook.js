@@ -80,3 +80,18 @@ export function plantLook(seed) {
   }
   return { stem: ["#3f9142", 3.4], tops: [86, 66, 46, 36], side: [], ground: "soil", glow: look.petals[0][2], ...look };
 }
+
+// Cor do vaso de cada planta: a da flor, fechada para o desenho branco aparecer (as brancas usam a do detalhe).
+const POTS = {
+  arctic_narcissus: "#3a78a8", blazing_chrysanthemum: "#c2410c", desert_dahlia: "#a83c52", golden_ginkgo: "#967200",
+  grave_asphodel: "#5b4a8a", hermit_iris: "#5145b0", hookleaf_nightshade: "#5b21a6", horned_hawthorn: "#a3213f",
+  lunar_magnolia: "#7a63b8", ocean_lotus: "#0a74a6", pilgrim_gazalia: "#b85a14", prancing_dandelion: "#5f7a52",
+  regal_protea: "#a8165a", remedy_lily: "#1f8060", serrated_rose: "#8f1536", silver_strelitzia: "#4a6478",
+  star_peony: "#b53a7c", striped_orchid: "#a02aae", wardwattle: "#587a12", wrathful_carnation: "#8f6a00",
+};
+export function potColor(seed) {
+  const own = POTS[String(seed?.name || "").replace("magiseed_", "")];
+  if (own) return own;
+  // Própria: a cor da planta desenhada no jardim; sem nome ainda, barro.
+  return seed?.customName ? `color-mix(in oklab, ${plantLook(seed).petals[0][2]} 72%, black)` : "#a3522c";
+}

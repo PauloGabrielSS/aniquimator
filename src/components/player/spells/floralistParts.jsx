@@ -3,13 +3,15 @@ import InlineMd from "../../shell/InlineMd";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import ReactMarkdown from "react-markdown";
-import { ChevronRight, Droplet, Flag, Minus, Plus, Shovel, Sprout, Undo2 } from "lucide-react";
+import { ChevronRight, Droplet, Flag, Flower2, Minus, Plus, Shovel, Sprout, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { LAST_STAGE, advanceGermination, germination } from "../../../libs/germination";
 import { gardenEffect } from "../../../libs/gardenShare";
+import { potColor } from "../../../libs/plantLook";
+import ClassTile from "./ClassTile";
 import GardenPlant from "./GardenPlant";
 import GardenShare from "./GardenShare";
 import { SkillIcon } from "../../../libs/skillIcons";
@@ -57,19 +59,9 @@ function GrowthClock({ value }) {
   );
 }
 
-/** Selo com o ícone da flor. */
-export function SeedBadge({ name, active, size = "md" }) {
-  return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-2xl border-2 transition-colors",
-        size === "sm" ? "size-9" : "size-12",
-        active ? "border-emerald-500 bg-gradient-to-br from-emerald-500 to-lime-600 text-white shadow-[0_0_16px_rgba(16,185,129,.4)]" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-      )}
-    >
-      <SkillIcon skillName={name} className={size === "sm" ? "size-5" : "size-7"} />
-    </span>
-  );
+/** Vaso na cor da planta, com o ícone da flor. */
+export function SeedBadge({ seed, size = "md" }) {
+  return <ClassTile shape="pot" color={potColor(seed)} icon={isCustom(seed) ? <Flower2 /> : <SkillIcon skillName={seed.name} className="opacity-100" />} className={size === "sm" ? "size-9" : undefined} />;
 }
 
 /** Lista dos efeitos por T, com o atual em destaque. */
@@ -101,7 +93,7 @@ export function SeedCard({ seed, action, active, compact }) {
   return (
     <article className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3", active && "border-emerald-500 bg-emerald-500/5")}>
       <div className="flex items-start gap-3">
-        <SeedBadge name={seed.name} active={active} />
+        <SeedBadge seed={seed} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{seedName(seed, t)}</h4>
           <p className="text-xs italic text-muted-foreground"><InlineMd>{seedDesc(seed, t)}</InlineMd></p>
@@ -223,7 +215,7 @@ export function FloralistPanel({ data = {}, player, onUpdate, onSpendMp, editabl
           {seed ? (
             <>
               <div className="flex items-center gap-3">
-                <SeedBadge name={seed.name} active />
+                <SeedBadge seed={seed} />
                 <div className="min-w-0">
                   <div className="text-lg font-black leading-tight">{seedName(seed, t)}</div>
                   <div className="text-xs italic text-muted-foreground"><InlineMd>{seedDesc(seed, t)}</InlineMd></div>

@@ -50,7 +50,7 @@ export default function SpellMagiseedMagiseedsModal({ open, onClose, onSave, mag
         {customs.map(([s, i]) => (
           <div key={i} className="flex flex-col gap-2 rounded-xl border border-dashed p-3">
             <div className="flex items-center gap-2">
-              <SeedBadge name="magiseed_custom" size="sm" />
+              <SeedBadge seed={{ name: "magiseed_custom" }} size="sm" />
               <input value={s.customName || ""} onChange={(e) => setCustom(i, { customName: e.target.value })} placeholder="Nome da magissemente" className="h-8 flex-1 rounded-md border bg-background px-2 text-sm" />
               <button type="button" onClick={() => setCurrent((c) => c.filter((_, j) => j !== i))} className="rounded p-1.5 text-muted-foreground hover:text-red-500" aria-label="Remover"><Trash2 className="size-4" /></button>
             </div>

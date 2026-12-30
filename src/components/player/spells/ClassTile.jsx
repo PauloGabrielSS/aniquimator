@@ -9,6 +9,16 @@ const RIBS = [-38, -19, 0, 19, 38].map((deg) => {
   return `M32 58L${(32 + r * Math.sin(a)).toFixed(1)} ${(58 - r * Math.cos(a)).toFixed(1)}`;
 }).join("");
 const SHAPES = {
+  pot: {
+    at: [50, 72],
+    draw: (color) => (
+      <>
+        <path d="M32 24C31 16 32 12 32 9M32 15C24 16 17 12 16 4 25 3 32 7 32 15ZM32 11C33 4 39 0 48 1 48 9 41 13 32 11Z" fill="#5c8f1a" stroke="#5c8f1a" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M7 24H57V34H53L48 58C47 61 45 63 42 63H22C19 63 17 61 16 58L11 34H7Z" style={{ fill: color }} />
+        <path d="M11 34H53" stroke="#000" strokeWidth="2" opacity="0.25" />
+      </>
+    ),
+  },
   fan: {
     at: [50, 46],
     draw: (color) => (
