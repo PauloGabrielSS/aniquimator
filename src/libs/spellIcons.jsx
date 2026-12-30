@@ -120,7 +120,19 @@ const ECLIPSE = {
   inner: { r: 20, fill: "#000", opacity: 0.62 },
   white: true,
 };
-export const SPELL_SHAPE = { Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
+const EGG = {
+  d: "M32 1c14 0 25 20 25 37S46 63 32 63 7 55 7 38 18 1 32 1Z",
+  // Casca trincada e pintas; o desenho fica na metade de baixo.
+  details: (
+    <>
+      <path d="M9 28l8 5 6-7 9 6 8-6 7 7 8-5" fill="none" stroke="#000" strokeWidth="2.4" strokeLinejoin="round" opacity="0.38" />
+      <circle cx="26" cy="15" r="3" fill="currentColor" opacity="0.35" />
+      <circle cx="39" cy="18" r="2.2" fill="currentColor" opacity="0.35" />
+    </>
+  ),
+  down: "42%",
+};
+export const SPELL_SHAPE = { Chimerist: EGG, Quimerista: EGG, Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
 
 /**
  * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
@@ -137,10 +149,13 @@ export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl
           // Passa um pouco da caixa, para o desenho de dentro não encolher demais.
           <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)]">
             <path d={shape.d} style={{ fill: color || "var(--primary)" }} />
-            <circle cx="32" cy="32" r="19.5" {...shape.inner} />
+            {shape.inner && <circle cx="32" cy="32" r="19.5" {...shape.inner} />}
+            {shape.details}
           </svg>
         )}
-        <SpellIcon spell={spell} className={cn("relative", glyph, shape && "scale-[0.85]")} />
+        <span className="relative" style={shape?.down ? { translate: `0 ${shape.down}` } : undefined}>
+          <SpellIcon spell={spell} className={cn(glyph, shape && "scale-[0.85]")} />
+        </span>
       </span>
       {n > 1 && (
         <span role="img" aria-label={`Até ${n} alvos`} title={`Até ${n} alvos`} className={cn("flex items-center justify-center gap-[3px] text-[0.6875rem] font-bold leading-none tabular-nums", !color && "text-primary")} style={color ? { color: `color-mix(in oklab, ${color} 75%, var(--foreground))` } : undefined}>

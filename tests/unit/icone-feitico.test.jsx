@@ -16,6 +16,7 @@ describe("quadradinho do feitiço", () => {
     expect(html("Elementalist")).toContain("bg-primary");
     expect(html("Entropist")).toContain(SPELL_SHAPE.Entropist.d);
     expect(html("Entropist")).toContain("text-white");
+    expect(html("Chimerist")).toContain(SPELL_SHAPE.Chimerist.d);
     expect(html("Tinkerer")).toContain(SPELL_SHAPE.Tinkerer.d);
     expect(SPELL_SHAPE.Tinkerer.d).not.toContain("NaN");
     expect(html("Spiritist")).toContain("Até 3 alvos");
