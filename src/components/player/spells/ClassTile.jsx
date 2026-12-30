@@ -32,6 +32,15 @@ const SHAPES = {
       </>
     ),
   },
+  crest: {
+    at: [50, 47],
+    draw: (color) => (
+      <g style={{ fill: color }}>
+        <path d="M32 3 49 10V32C49 44 42 52 32 59 22 52 15 44 15 32V10Z" />
+        <path d="M12 14 0 12C1 20 5 25 12 27ZM12 30 3 29C5 35 8 38 13 39ZM52 14 64 12C63 20 59 25 52 27ZM52 30 61 29C59 35 56 38 51 39Z" />
+      </g>
+    ),
+  },
   cauldron: {
     at: [50, 66],
     draw: (color, color2) => (

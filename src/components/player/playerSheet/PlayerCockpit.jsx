@@ -7,6 +7,7 @@ import { useTranslate } from "../../../translation/translate";
 import { attrShort } from "../../../libs/playerEquipment";
 import { availableFrames } from "../../../libs/pilotVehicleData";
 import { damageType } from "../../../libs/damageTypes";
+import { ModuleBadge, VehicleBadge } from "../spells/VehicleBadge";
 import SpellPilotVehiclesModal from "../spells/SpellPilotVehiclesModal";
 import { Md } from "../spells/TinkererParts";
 import { useAttackRoll } from "./EquipmentPanel";
@@ -78,6 +79,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
             return (
               <article key={`${x.ci}-${x.si}-${x.vi}`} aria-label={title(v)} className="overflow-hidden rounded-2xl border bg-card">
                 <Dashboard on={on}>
+                  <VehicleBadge vehicle={v} />
                   <div className="min-w-0 flex-1 basis-40">
                     <p className="m-0 text-[0.6875rem] font-semibold text-slate-300">{on ? "Sistemas ligados" : "Desligado"}</p>
                     <h4 className="m-0 break-words text-lg font-bold leading-tight text-white">{title(v)}</h4>
@@ -101,7 +103,8 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
                         : m.type === "pilot_module_armor" ? [`DEF ${def(m.def, "DES")}`, `DEF M ${def(m.mdef, "AST")}`] : m.isShield ? [m.def && `DEF + ${m.def}`, m.mdef && `DEF M + ${m.mdef}`].filter(Boolean) : [];
                       return (
                         <li key={i} className="flex list-none flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5">
-                          <div className="min-w-48 flex-1">
+                          <ModuleBadge module={m} />
+                          <div className="min-w-40 flex-1">
                             <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-sm font-semibold">{nameOf(m)}{m.cumbersome && <span className="inline-flex items-center gap-0.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>}</p>
                             {facts.length > 0 && <p className="m-0 text-xs text-muted-foreground">{facts.join(" · ")}</p>}
                             {textOf(m).trim() && <Md className="mt-0.5 text-foreground/85">{textOf(m)}</Md>}

@@ -1,11 +1,12 @@
 import React from "react";
-import { Car, EyeOff, Pencil, Settings2, TriangleAlert } from "lucide-react";
+import { EyeOff, Pencil, Settings2, TriangleAlert } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { availableFrames } from "../../../libs/pilotVehicleData";
+import { ModuleBadge, VehicleBadge } from "./VehicleBadge";
 import { HowItWorks } from "./TinkererParts";
 
 const CUSTOM = ["pilot_custom_armor", "pilot_custom_weapon", "pilot_custom_support"];
@@ -175,7 +176,7 @@ export default function SpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, 
         return (
           <article key={i} className={cn("overflow-hidden rounded-2xl border bg-card text-left", vehicle.enabled && "border-primary/50")}>
             <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-primary/10 px-3 py-2.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Car className="size-5" /></span>
+              <VehicleBadge vehicle={vehicle} />
               <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                 <h4 className="m-0 break-words font-bold leading-tight">{vehicle.customName || t("pilot_vehicle")}</h4>
                 <p className="m-0 text-xs text-muted-foreground">
@@ -215,7 +216,8 @@ export default function SpellPilot({ pilot, onEditVehicles, isEditMode, onEdit, 
                       return (
                         <li key={m.originalIndex} className={cn("px-3 py-2.5", m.equipped ? "bg-primary/5" : "opacity-80")}>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={cn("min-w-0 flex-1 break-words text-sm font-semibold", isEditMode && type === "weapon" && m.equipped && "basis-full sm:basis-0")}>
+                            <ModuleBadge module={m} />
+                            <span className={cn("min-w-0 flex-1 break-words text-sm font-semibold", isEditMode && type === "weapon" && m.equipped && "basis-[calc(100%-3.5rem)] sm:basis-0")}>
                               {moduleName(m)}
                               {m.cumbersome && (
                                 <span className="ml-1.5 inline-flex items-center gap-0.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="size-3" /> Volumoso</span>

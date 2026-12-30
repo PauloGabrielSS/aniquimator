@@ -9,6 +9,8 @@ import { magiseeds } from "../../src/libs/floralistMagiseedData";
 import { potColor } from "../../src/libs/plantLook";
 import DishBadge, { TASTE } from "../../src/components/player/spells/DishBadge";
 import { INVOCATIONS, InvocationBadge } from "../../src/components/player/spells/invokerParts";
+import { ModuleBadge, VehicleBadge } from "../../src/components/player/spells/VehicleBadge";
+import { availableModules } from "../../src/libs/pilotVehicleData";
 import { CHANT_KEYS } from "../../src/libs/magichant";
 import { SPELL_TILE } from "../../src/libs/spellIcons";
 
@@ -41,6 +43,15 @@ describe("formatos das classes com magia própria", () => {
     const seen = new Set(INVOCATIONS.map((inv) => renderToStaticMarkup(<InvocationBadge inv={inv} />)));
     expect(seen.size).toBe(INVOCATIONS.length);
     for (const html of seen) expect(html).toContain('data-shape="spring"');
+  });
+  it("Piloto: veículos e módulos no emblema, com a cor do tipo de módulo", () => {
+    const { armor, weapon, support } = availableModules;
+    const all = [...armor, ...weapon, ...support];
+    const html = all.map((module) => renderToStaticMarkup(<ModuleBadge module={module} />));
+    html.forEach((h) => expect(h).toContain('data-shape="crest"'));
+    expect(html[0]).toContain("#2f6f94");
+    expect(html.at(-1)).toContain("#3f7a3a");
+    expect(renderToStaticMarkup(<VehicleBadge vehicle={{}} />)).toContain('data-shape="crest"');
   });
   it("Dançarino: cada dança num leque na cor dela", () => {
     for (const [name] of DANCE_KEYS) {
