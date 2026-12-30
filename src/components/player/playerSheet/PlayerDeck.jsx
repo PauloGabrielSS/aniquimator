@@ -49,6 +49,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
               <SpellDeck
                 deck={spell}
                 player={player}
+                setPlayer={isEditMode ? setPlayer : undefined}
                 isEditMode={isEditMode && !!setPlayer}
                 onDeckUpdate={(d) => update(cls, idx, d)}
                 onSpendMp={spendMp}

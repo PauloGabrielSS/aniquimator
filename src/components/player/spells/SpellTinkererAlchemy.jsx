@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { mixColor } from "../../../libs/alchemyLook";
-import CastIsland, { IslandCost, useOnlyOne } from "../playerSheet/CastIsland";
+import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
+import CastIsland, { IslandCost, useBriefly, useOnlyOne } from "../playerSheet/CastIsland";
 import AllyPicker, { SELF_ID, useGroupAllies } from "../playerSheet/AllyPicker";
 import { markSent, sendMix } from "../playerSheet/AlchemyLog";
 import { TargetPicker } from "../../battle/SendToBattle";
@@ -133,7 +135,9 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
   const [applied, setApplied] = useState(false);
   const [ids, setIds] = useState([]);
   const [busy, setBusy] = useState(false);
-  useOnlyOne(preparing, () => setPreparing(false));
+  const [brew, setBrew] = useState(null); // a poção aplicada, mostrada na ilha por alguns segundos
+  const [showing, setShowing] = useBriefly();
+  useOnlyOne(preparing || showing, () => (setPreparing(false), setShowing(false)));
   const allies = useGroupAllies(table ? player.id : null);
   const aims = potionAims(tRow ? currentText(tRow.effect, t) : "");
   const { fight, foes, setFoes, marked } = useFoes(player, { on: table && preparing && aims.foe, max: aims.many ? 30 : 1 });
@@ -157,6 +161,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
     setEIdx(null);
     setAnyIdx(null);
     setApplied(false);
+    setShowing(false);
     setPreparing(true);
   };
   const apply = async () => {
@@ -170,8 +175,10 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
       } else if (chosen.length) {
         await sendMix({ mix: made, ids, allies, player, setPlayer, note: rain && chosen.length > 1 ? " (Chuva de Poções: metade da cura para cada criatura)" : "" });
       }
+      setBrew({ mix: made.mix, effect: made.effect, status: chosen.length ? `${aims.foe ? "Enviada ao mestre" : "Aplicada"}: ${chosen.map((x) => x.name).join(", ")}` : made.target });
       setApplied(true);
       setPreparing(false);
+      setShowing(true);
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -184,7 +191,42 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
     <div ref={panel} className="flex flex-col gap-3 rounded-xl border bg-card p-3">
       {table && (
         <CastIsland
-          open={preparing}
+          open={preparing || showing}
+          result={showing && brew ? (
+            <>
+              <p className="m-0 line-clamp-3 text-sm font-semibold"><InlineMd>{brew.effect}</InlineMd></p>
+              <DamageChips text={brew.effect} className="mt-1" />
+              <p className="m-0 mt-0.5 text-xs text-muted-foreground"><InlineMd>{brew.status}</InlineMd></p>
+            </>
+          ) : null}
+          top={preparing && (dice.length ? (
+            <div className="flex flex-col gap-2 px-4 pt-3">
+              <div className="flex items-center gap-2">
+                <AlchemyFlask rollId={rollId.current} target={tRow ? currentText(tRow.effect, t) : null} effect={eRow ? currentText(eRow.effect, t) : null} className="w-12 shrink-0" />
+                {dice.map((v, i) => (
+                  <motion.span key={`${rollId.current}-${i}`} initial={{ opacity: 0, y: -18, rotate: -90 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ ...SPRING, delay: i * 0.07 }}>
+                    <Die value={v} role={i === tIdx ? "target" : i === eIdx ? "effect" : null} onClick={() => pick(i)} disabled={tIdx != null && effectDone && i !== tIdx && i !== eIdx} />
+                  </motion.span>
+                ))}
+              </div>
+              {tIdx != null && eIdx == null && anyEffects.length > 0 && (
+                <div role="group" aria-label="Efeitos sempre disponíveis" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+                  {anyEffects.map((e, i) => (
+                    <button key={i} type="button" aria-pressed={anyIdx === i} onClick={() => pickAny(i)} className={cn("min-h-8 shrink-0 rounded-full border border-dashed px-2.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", anyIdx === i ? "border-solid border-emerald-500 bg-emerald-500/15 font-semibold" : "hover:bg-muted")}>
+                      <InlineMd>{currentText(e.effect, t)}</InlineMd>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {eRow && <p className="m-0 line-clamp-2 text-xs"><InlineMd>{currentText(eRow.effect, t)}</InlineMd></p>}
+            </div>
+          ) : rank > 1 ? (
+            <div role="group" aria-label="Tipo de mistura" className="flex gap-1.5 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
+              {MIX.slice(0, rank).map((m, i) => (
+                <button key={m} type="button" aria-pressed={mix === i + 1} onClick={() => setMix(i + 1)} className={cn("min-h-8 shrink-0 rounded-full border px-2.5 text-xs font-medium capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", mix === i + 1 ? "border-emerald-500 bg-emerald-500/15" : "hover:bg-muted")}>{m}</button>
+              ))}
+            </div>
+          ) : null)}
           anchor={panel}
           color={mixColor(tRow && currentText(tRow.effect, t), eRow && currentText(eRow.effect, t)) || "#10b981"}
           title={`Mistura ${MIX[(dice.length ? rolledMix.current : mix) - 1]}`}
@@ -192,7 +234,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
           onRemove={(id) => (aims.foe ? setFoes : setIds)((v) => v.filter((x) => x !== id))}
           count={!dice.length ? "Os dados decidem os alvos" : tIdx == null ? "Escolha o dado do alvo" : !tRow ? "Dado sem alvo na tabela" : !effectDone ? "Escolha o efeito" : chosen.length ? "" : aims.foe && !fight ? (aims.many ? "Todos os inimigos" : "Um inimigo") : "Ninguém marcado"}
           cost={dice.length ? <span className="text-muted-foreground">{spend ? "PI já pagos" : "Sem gastar PI"}</span> : <IslandCost cost={cost} have={ip ?? 0} on={!!spend} />}
-          onCancel={() => setPreparing(false)}
+          onCancel={() => (preparing ? setPreparing(false) : setShowing(false))}
         >
           {dice.length ? (
             <Button className="rounded-full" disabled={!ready || busy} onClick={apply}><FlaskConical className="size-4" /> {chosen.length ? "Aplicar" : "Concluir"}</Button>

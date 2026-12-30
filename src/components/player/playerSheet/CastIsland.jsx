@@ -23,6 +23,17 @@ export function useOnlyOne(active, onOther) {
   }, [active, id]);
 }
 
+/** Resultado que some sozinho da ilha. */
+export function useBriefly(ms = 8000) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return undefined;
+    const id = setTimeout(() => setOn(false), ms);
+    return () => clearTimeout(id);
+  }, [on, ms]);
+  return [on, setOn];
+}
+
 /** Altura ocupada pelas barras fixas de baixo (abas no celular, turnos do combate). */
 function useBottomBars(open) {
   const [height, setHeight] = useState(0);
@@ -73,9 +84,9 @@ function Target({ target: x, onRemove }) {
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
  * janela, a ilha fica no pé da própria janela. Em crise, ela leva também o aviso
  * dos PV (veja lib/islands.js). `preview` é o efeito previsto, `onRemove(id)` tira
- * um alvo pela foto e `result` troca o preparo pelo que aconteceu.
+ * um alvo pela foto, `top` é uma faixa acima do título (cartas, dados) e `result` troca o preparo pelo que aconteceu.
  */
-export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, onRemove, onCancel, children }) {
+export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, top, onRemove, onCancel, children }) {
   const [host, setHost] = useState(null);
   const bars = useBottomBars(open);
   const { crisis } = useIslands();
@@ -106,6 +117,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
                 <CrisisLabel {...crisis} />
               </div>
             )}
+            {!result && top}
             {result ? (
               <div className="flex items-center gap-2 py-2 pl-4 pr-2">
                 <div className="min-w-0 flex-1" role="status">

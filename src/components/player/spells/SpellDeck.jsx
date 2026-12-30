@@ -10,6 +10,7 @@ import { playCards as cardSound, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
 import { HowItWorks, Md } from "./TinkererParts";
 import DeckHand from "./DeckHand";
+import DeckPlay from "./DeckPlay";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 
@@ -116,19 +117,19 @@ function setEffect(set, deck, level) {
   const suits = [...new Set(set.cards.map((c) => c.suit))];
   switch (set.id) {
     case "jackpot":
-      return { text: "Você e todos os aliados na cena recuperam **777 PV e 777 PM**; PJs rendidos ainda em cena recobram a consciência." };
+      return { aim: "allies", brief: "777 PV e PM", text: "Você e todos os aliados na cena recuperam **777 PV e 777 PM**; PJs rendidos ainda em cena recobram a consciência." };
     case "magicFlush":
-      return { text: `Causa **${25 + total + bonus}** de dano a cada inimigo na cena.`, types: [elementOf(deck, set.cards[0].suit)] };
+      return { aim: "foes", damage: 25 + total + bonus, text: `Causa **${25 + total + bonus}** de dano a cada inimigo na cena.`, types: [elementOf(deck, set.cards[0].suit)] };
     case "blindingFlush":
-      return { text: `Causa **${15 + total + bonus}** de dano a cada inimigo na cena (maior valor ${high}: ${high % 2 ? "ímpar → trevas" : "par → luz"}).`, types: [high % 2 ? "dark" : "light"] };
+      return { aim: "foes", damage: 15 + total + bonus, text: `Causa **${15 + total + bonus}** de dano a cada inimigo na cena (maior valor ${high}: ${high % 2 ? "ímpar → trevas" : "par → luz"}).`, types: [high % 2 ? "dark" : "light"] };
     case "fullStatus":
-      return { text: high % 2 ? `Maior valor ${high} (ímpar): cada inimigo na cena sofre **duas condições** à sua escolha entre abalado, atordoado, fraco e lento.` : `Maior valor ${high} (par): você e os aliados na cena se recuperam de **duas condições** à sua escolha entre abalado, atordoado, fraco e lento.` };
+      return { aim: high % 2 ? "foes" : "allies", conditions: true, text: high % 2 ? `Maior valor ${high} (ímpar): cada inimigo na cena sofre **duas condições** à sua escolha entre abalado, atordoado, fraco e lento.` : `Maior valor ${high} (par): você e os aliados na cena se recuperam de **duas condições** à sua escolha entre abalado, atordoado, fraco e lento.` };
     case "tripleSupport":
-      return { text: `Você e todos os aliados na cena recuperam **${3 * total} PV e PM**.` };
+      return { aim: "allies", brief: `${3 * total} PV e PM`, text: `Você e todos os aliados na cena recuperam **${3 * total} PV e PM**.` };
     case "doubleTrouble":
-      return { text: `Causa **${10 + high + bonus}** de dano a um ou dois inimigos que você veja. Tipo à escolha entre os naipes usados.`, types: suits.map((s) => elementOf(deck, s)) };
+      return { aim: "foes", max: 2, damage: 10 + high + bonus, text: `Causa **${10 + high + bonus}** de dano a um ou dois inimigos que você veja. Tipo à escolha entre os naipes usados.`, types: suits.map((s) => elementOf(deck, s)) };
     case "magicPair":
-      return { text: "Faça um **ataque livre** com uma arma equipada; se causar dano, ele vira o tipo de um dos naipes usados.", types: suits.map((s) => elementOf(deck, s)) };
+      return { brief: "Ataque livre", text: "Faça um **ataque livre** com uma arma equipada; se causar dano, ele vira o tipo de um dos naipes usados.", types: suits.map((s) => elementOf(deck, s)) };
     default:
       return { text: "" };
   }
@@ -270,7 +271,7 @@ function skillLevel(player, name) {
   return lvl;
 }
 
-export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, isEditMode, player, onSpendMp, spend }) {
+export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, isEditMode, player, setPlayer, onSpendMp, spend }) {
   const { t } = useTranslate();
   const [selected, setSelected] = useState([]); // índices na mão
   const [history, setHistory] = useState([]); // { label, state, log, mp }
@@ -297,7 +298,18 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
   const sets = useMemo(() => possibleSets(picked), [JSON.stringify(picked)]); // eslint-disable-line
   const mpCost = picked.length * 5;
   const mp = player?.stats?.mp?.current;
-  const lackMp = useMp && onSpendMp && mp != null && mp < mpCost;
+  const [setId, setSetId] = useState(null); // conjunto escolhido quando as cartas cumprem mais de um
+  // Cartas da mão que, somadas às escolhidas, formam um conjunto melhor.
+  const near = useMemo(() => {
+    if (!picked.length || picked.length >= maxCards) return { idx: [], name: "" };
+    const rank = (id) => SETS.findIndex((s) => s.id === id);
+    const now = sets.length ? rank(sets[0].id) : 99;
+    const found = state.hand
+      .map((c, i) => (selected.includes(i) ? null : { i, best: possibleSets([...picked, c])[0] }))
+      .filter((x) => x?.best && rank(x.best.id) < now)
+      .sort((a, b) => rank(a.best.id) - rank(b.best.id));
+    return { idx: found.map((x) => x.i), name: found[0]?.best.name || "" };
+  }, [JSON.stringify(state.hand), JSON.stringify(selected), maxCards]); // eslint-disable-line
 
   useEffect(() => {
     if (can) warmSfx("card");
@@ -324,6 +336,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     onDeckUpdate({ ...deck, ...next, cardsInDeck: (next.fullDeck ?? state.fullDeck).length });
     if (logEntry) setLog((l) => [{ id: Date.now(), ...logEntry }, ...l]);
     setSelected([]);
+    setSetId(null);
   };
   const undo = () => {
     const [last, ...rest] = history;
@@ -368,7 +381,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     const out = idx.map((i) => strip(state.hand[i]));
     commit(`Descartar ${out.length}`, { hand: keep, discardPile: [...state.discardPile, ...out] }, { title: "Descarte", cards: out });
   };
-  const playCards = (set, idx) => {
+  const playCards = (set, idx, detail) => {
     const out = idx.map((i) => strip(state.hand[i]));
     const keep = state.hand.filter((_, i) => !idx.includes(i));
     const r = drawFrom({ fullDeck: state.fullDeck, hand: keep, discardPile: [...state.discardPile, ...out] }, out.length);
@@ -378,9 +391,10 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     commit(
       set ? set.name : "Cartas Mágicas",
       { fullDeck: r.fullDeck, hand: r.hand, discardPile: r.discardPile },
-      { title: set ? set.name : "Cartas Mágicas (sem conjunto)", text: eff ? eff.text : "Nenhum conjunto: as cartas foram descartadas e repostas.", types: eff?.types, cards: set ? set.cards : out, mp: spent },
+      { title: set ? set.name : "Cartas Mágicas (sem conjunto)", text: eff ? detail || eff.text : "Nenhum conjunto: as cartas foram descartadas e repostas.", types: eff?.types, cards: set ? set.cards : out, mp: spent },
       spent
     );
+    return r.hand.slice(keep.length);
   };
   const trap = (suit) => {
     setTrapOpen(false);
@@ -422,7 +436,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
     if (n >= 2 && n <= maxCards) {
       const options = possibleSets(group.map((k) => state.hand[k]));
       options.forEach((set) =>
-        zones.push({ id: `set:${set.id}`, tone: "use", icon: set.icon, label: set.name, hint: noMp ? "PM insuficientes" : `${setEffect(set, deck, level).text.replace(/\*\*/g, "")} (${price})`, disabled: noMp, run: () => playCards(set, group) })
+        zones.push({ id: `set:${set.id}`, tone: "use", icon: set.icon, label: set.name, hint: noMp ? "PM insuficientes" : `${setEffect(set, deck, level).text.replace(/\*\*/g, "")} (${price})`, disabled: noMp, run: () => (cardSound(), setSelected(group), setSetId(set.id)) })
       );
       if (!options.length)
         zones.push({ id: "none", tone: "use", icon: <Sparkles />, label: "Usar sem conjunto", hint: noMp ? "PM insuficientes" : `Descarta e compra ${n} (${price})`, disabled: noMp, run: () => playCards(null, group) });
@@ -564,7 +578,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
               actionsFor={actionsFor}
               onJoin={join}
               renderCard={(i, floating) => (
-                <PlayingCard card={state.hand[i]} deck={deck} selected={selected.includes(i)} preview={!floating && hover?.includes(i)} onClick={can && !floating ? () => toggle(i) : undefined} />
+                <PlayingCard card={state.hand[i]} deck={deck} selected={selected.includes(i)} preview={!floating && (hover || near.idx).includes(i)} onClick={can && !floating ? () => toggle(i) : undefined} />
               )}
             />
           ) : (
@@ -577,65 +591,27 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
         </p>
       )}
 
-      {/* Seleção → conjuntos */}
-      {can && selected.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-xl border border-primary/40 bg-primary/5 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold">{selected.length} carta{selected.length > 1 ? "s" : ""} selecionada{selected.length > 1 ? "s" : ""}</span>
-            {onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} amount={mpCost} have={mp} />}
-            {onSpendMp && spend && <span className={cn("text-xs", useMp ? "text-sky-700 dark:text-sky-400" : "text-muted-foreground/60")}>{useMp ? `Custa ${mpCost} PM` : "Sem gastar PM"}</span>}
-            <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => discardCards(selected)}>
-              Só descartar
-            </Button>
-          </div>
-          {selected.length < 2 ? (
-            <p className="text-xs text-muted-foreground">Cartas Mágicas usam de 2 a {maxCards} cartas.</p>
-          ) : selected.length > maxCards ? (
-            <p className="text-xs font-medium text-red-500">Seu NP em Cartas Mágicas permite até {maxCards} cartas.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {sets.map((s) => {
-                const eff = setEffect(s, deck, level);
-                return (
-                  <article key={s.id} className="flex flex-col gap-1.5 rounded-xl border border-emerald-500/60 bg-card p-3">
-                    <div className="flex items-center gap-2">
-                      <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/15 text-lg text-emerald-700 dark:text-emerald-300">{s.icon}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold leading-tight">{s.name}</div>
-                        <div className="text-[0.6875rem] text-muted-foreground">{s.req}</div>
-                      </div>
-                      <Button size="sm" disabled={lackMp} onClick={() => playCards(s, selected)} className="bg-emerald-600 text-white hover:bg-emerald-700">
-                        <Sparkles className="size-3.5" /> Usar
-                      </Button>
-                    </div>
-                    <Md className="text-sm">{eff.text}</Md>
-                    {eff.types && (
-                      <span className="flex flex-wrap gap-1">
-                        {[...new Set(eff.types)].map((k) => (
-                          <span key={k} className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: damageType(k)?.color, borderColor: damageType(k)?.color + "70" }}>
-                            <TypeIcon type={k} /> {damageType(k)?.label}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    {s.cards.some((c) => c.isJoker) && (
-                      <span className="text-[0.6875rem] text-fuchsia-600 dark:text-fuchsia-300">
-                        Curinga como: {s.cards.filter((c) => c.isJoker).map((c) => `${c.value}${SUITS[c.suit].sym}`).join(", ")}
-                      </span>
-                    )}
-                  </article>
-                );
-              })}
-              <article className="flex items-center gap-2 rounded-xl border border-dashed p-3">
-                <div className="min-w-0 flex-1 text-xs text-muted-foreground">
-                  {sets.length ? "Ou usar sem efeito:" : "Nenhum conjunto com estas cartas."} descarta e compra {selected.length}.
-                </div>
-                <Button size="sm" variant="outline" disabled={lackMp} onClick={() => playCards(null, selected)}>Usar mesmo assim</Button>
-              </article>
-            </div>
-          )}
-          {lackMp && <span className="text-xs font-medium text-red-500">PM insuficientes.</span>}
-        </div>
+      {/* Jogada em preparo: a ilha com as cartas, o conjunto e os alvos */}
+      {can && inConflict && (
+        <DeckPlay
+          player={player}
+          setPlayer={setPlayer}
+          picks={selected.filter((i) => state.hand[i]).map((i) => ({ i, card: state.hand[i] }))}
+          sets={sets}
+          maxCards={maxCards}
+          near={near.name}
+          effectOf={(s) => setEffect(s, deck, level)}
+          renderCard={(card, onClick) => <PlayingCard card={card} deck={deck} size="sm" onClick={onClick} />}
+          setId={setId}
+          onSetId={setSetId}
+          onToggle={toggle}
+          onClear={() => (setSelected([]), setSetId(null))}
+          onPlay={(set, text) => playCards(set, selected, text)}
+          pay={{ on: !!(useMp && onSpendMp), have: mp }}
+        >
+          {onSpendMp && !spend && <SpendToggle checked={useMp} onChange={setUseMp} amount={mpCost} have={mp} />}
+          <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => discardCards(selected)}>Só descartar</Button>
+        </DeckPlay>
       )}
 
       {/* Sugestões */}
