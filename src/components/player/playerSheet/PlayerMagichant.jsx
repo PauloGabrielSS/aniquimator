@@ -12,7 +12,8 @@ import DamageAura from "../equipment/DamageAura";
 import CastFlash from "../spells/CastFlash";
 import ChantStaff from "../spells/ChantStaff";
 import { VOLUME_ICON } from "../spells/SpellChanter";
-import { KeyFacts } from "../spells/chantParts";
+import { KeyBadge, KeyFacts } from "../spells/chantParts";
+import ClassTile from "../spells/ClassTile";
 import { Md } from "../spells/TinkererParts";
 import PrepIsland, { IslandChips } from "./PrepIsland";
 
@@ -34,7 +35,7 @@ function Pick({ on, onClick, color = "var(--primary)", icon, title, children }) 
       className={cn("flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left outline-none transition-[background-color,border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring", !on && "bg-background/40 hover:border-foreground/30")}
       style={on ? { borderColor: color, background: `color-mix(in oklab, ${color} 16%, transparent)`, boxShadow: `inset 0 0 0 1px ${color}` } : undefined}
     >
-      <span className="shrink-0 [&_svg]:size-5" style={{ color }}>{icon}</span>
+      <span className="shrink-0" style={{ color }}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block break-words text-sm font-semibold leading-tight">{title}</span>
         {children && <span className="block text-[0.6875rem] leading-tight text-muted-foreground">{children}</span>}
@@ -141,16 +142,16 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
                 <Picks step={1} label="Volume" className="grid-cols-3">
                   {VOLUMES.map(([k, n, who], i) => {
                     const Icon = VOLUME_ICON[k];
-                    return <Pick key={k} on={i === vol} onClick={() => setVol(i)} icon={<span className="max-sm:hidden"><Icon /></span>} title={t(`magichant_volume_${k}`)}><b className="text-sky-700 dark:text-sky-300">{n} PM</b> · {who}</Pick>;
+                    return <Pick key={k} on={i === vol} onClick={() => setVol(i)} icon={<span className="max-sm:hidden"><Icon className="size-5" /></span>} title={t(`magichant_volume_${k}`)}><b className="text-sky-700 dark:text-sky-300">{n} PM</b> · {who}</Pick>;
                   })}
                 </Picks>
                 <Picks step={2} label="Escala" className="grid-cols-2 sm:grid-cols-3">
-                  {keys.map((k, i) => <Pick key={i} on={k === key} color={k.color} onClick={() => setKeyAt(i)} icon={k.type ? <TypeIcon type={k.type} /> : <Music2 />} title={k.name}><span className="first-letter:uppercase">{[k.typeText, k.status.toLowerCase()].filter(Boolean).join(", ")}</span></Pick>)}
+                  {keys.map((k, i) => <Pick key={i} on={k === key} color={k.color} onClick={() => setKeyAt(i)} icon={<KeyBadge k={k} className="size-8" />} title={k.name}><span className="first-letter:uppercase">{[k.typeText, k.status.toLowerCase()].filter(Boolean).join(", ")}</span></Pick>)}
                 </Picks>
                 <Picks step={3} label="Tom" className="grid-cols-2 sm:grid-cols-3">
                   {tones.map((x, i) => {
                     const { icon: Icon, short } = toneLook(x);
-                    return <Pick key={i} on={x === tone} onClick={() => setToneAt(i)} icon={<Icon />} title={toneName(x, t)}>{short}</Pick>;
+                    return <Pick key={i} on={x === tone} onClick={() => setToneAt(i)} icon={<ClassTile shape="disc" icon={<Icon />} className="size-8" />} title={toneName(x, t)}>{short}</Pick>;
                   })}
                 </Picks>
               </div>

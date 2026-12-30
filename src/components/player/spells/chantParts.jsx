@@ -1,9 +1,11 @@
 import React from "react";
-import { HeartPulse, Music2, Shapes, Dice5 } from "lucide-react";
+import { Anvil, Dice5, Flame, FlaskConical, HeartPulse, Moon, Mountain, Music2, Shapes, Snowflake, Sun, Wind, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { readKey, toneLook, toneName, CUSTOM } from "../../../libs/magichant";
+import { SPELL_TILE } from "../../../libs/spellIcons";
 import { TypeIcon } from "../stats/types";
+import ClassTile from "./ClassTile";
 import { CONDITION_ICON } from "../playerSheet/CharacterOverview";
 import { Md } from "./TinkererParts";
 
@@ -28,12 +30,12 @@ export function KeyFacts({ k, className }) {
   );
 }
 
+const TYPE_ICON = { fire: Flame, ice: Snowflake, bolt: Zap, wind: Wind, earth: Mountain, light: Sun, dark: Moon, physical: Anvil, poison: FlaskConical };
+
+/** Escala num disco, na cor e com o ícone do tipo de dano dela. */
 export function KeyBadge({ k, className }) {
-  return (
-    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-white shadow-sm [&_svg]:size-5", className)} style={{ background: `linear-gradient(145deg, ${k.color}, color-mix(in oklab, ${k.color} 50%, black))` }}>
-      <Music2 />
-    </span>
-  );
+  const Icon = TYPE_ICON[k.type] || Music2;
+  return <ClassTile shape="disc" color={SPELL_TILE[k.type]} icon={<Icon />} className={className} />;
 }
 
 /** Card de escala, na cor do tipo de dano dela. */
@@ -59,7 +61,7 @@ export function ToneCard({ tone, active, action }) {
   return (
     <article className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3", active && "border-primary/70 bg-primary/5")}>
       <div className="flex items-center gap-2.5">
-        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", active ? "bg-primary text-primary-foreground" : "bg-primary/12 text-primary")}><Icon className="size-5" /></span>
+        <ClassTile shape="disc" icon={<Icon />} />
         <div className="min-w-0 flex-1">
           <h4 className="m-0 break-words font-bold leading-tight">{toneName(tone, t)}</h4>
           {short && <p className="m-0 text-xs text-muted-foreground">{short}</p>}
