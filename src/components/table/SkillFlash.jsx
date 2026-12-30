@@ -6,7 +6,7 @@ import { readableOn } from "@/theme/build";
 import { onFlash } from "@/local-db/flashes";
 import { toast } from "@/components/shell/toast";
 import { SkillIcon } from "@/libs/skillIcons";
-import { SpellIcon } from "@/libs/spellIcons";
+import { SpellTile } from "@/libs/spellIcons";
 import { SkillStars } from "../player/classes/SkillStars";
 import { Markdown } from "../shell/MarkdownField";
 import TargetBadges from "../player/TargetBadges";
@@ -20,15 +20,17 @@ export function SkillCardView({ card }) {
   return (
     <>
       <div className="flex items-center gap-4 px-6 pb-5 pt-6 pr-12" style={{ background: `color-mix(in oklab, ${tint} 18%, transparent)` }}>
+        {card.kind === "spell" ? (
+          <SpellTile spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-16 rounded-2xl" glyph="size-10" />
+        ) : (
         <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-background shadow-sm" style={{ color: tint }}>
           {card.kind === "summary" ? (
             <Flag className="size-9" />
-          ) : card.kind === "spell" ? (
-            <SpellIcon spell={{ name: card.name, description: card.text, isOffensive: card.offensive, icon: card.icon || undefined }} className="size-9" />
           ) : (
             <SkillIcon skillName={card.icon || card.name} fallback={card.heroic ? Crown : undefined} className="size-9 opacity-100" />
           )}
         </span>
+        )}
         <span className="min-w-0">
           {card.by && <span className="block text-xs font-medium text-muted-foreground">{card.kind === "summary" ? `Resumo de ${card.by}` : `${card.by} mostrou ${card.kind === "spell" ? "um feitiço" : "uma habilidade"} à mesa`}</span>}
           <DialogTitle className="text-xl font-semibold leading-tight">{card.name}</DialogTitle>

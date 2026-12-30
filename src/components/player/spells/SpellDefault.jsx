@@ -8,7 +8,7 @@ import TargetBadges from "../TargetBadges";
 import { limitFromText } from "../../../libs/skillLimits";
 import { useTranslate } from "../../../translation/translate";
 import { Markdown } from "../../shell/MarkdownField";
-import { SpellIcon } from "../../../libs/spellIcons";
+import { SpellTile } from "../../../libs/spellIcons";
 import { damageType, spellDamageTypes } from "../../../libs/damageTypes";
 import { TypeIcon } from "../stats/types";
 
@@ -62,6 +62,7 @@ export default function SpellDefault({
     description: spell?.description ?? description,
     isOffensive: spell?.isOffensive ?? isOffensive,
     icon: icon !== undefined ? icon : spell?.icon,
+    damageType: spell?.damageType,
   };
 
   return (
@@ -73,16 +74,7 @@ export default function SpellDefault({
       )}
     >
       <div className={cn("flex items-start gap-2.5", action && "flex-wrap sm:flex-nowrap")}>
-        <span
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-xl shadow-sm ring-1 ring-inset ring-white/15",
-            isOffensive
-              ? "bg-gradient-to-br from-red-500 to-red-800 text-white"
-              : "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground"
-          )}
-        >
-          <SpellIcon spell={iconSpell} className="size-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" />
-        </span>
+        <SpellTile spell={iconSpell} targets={maxTargets ?? spell?.maxTargets} />
         {/* No celular, custo e botões descem para uma linha própria. */}
         <div className={cn("min-w-0 flex-1", action && "basis-[calc(100%-3.5rem)] sm:basis-0")}>
           <div className="flex flex-wrap items-center gap-1.5">

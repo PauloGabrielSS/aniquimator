@@ -72,7 +72,7 @@ Como os catálogos são copiados para as fichas, as correções precisam reconhe
 ## Ícones
 
 - Classes, habilidades, feitiços e arcanos usam desenhos de game-icons.net (CC BY 3.0), com os autores citados no cabeçalho de cada arquivo de dados.
-- Os arquivos grandes (`skillIconData.js` ≈ 250 KB, `spellIconData.js` ≈ 100 KB) são carregados sob demanda por `useSkillIcons` e `useSpellIcons`. O ícone de um feitiço é escolhido por palavras-chave em português no nome e no efeito.
+- Os arquivos grandes (`skillIconData.js` ≈ 250 KB, `spellIconData.js` ≈ 100 KB) são carregados sob demanda por `useSkillIcons` e `useSpellIcons`. O ícone de um feitiço é escolhido por palavras-chave em português no nome e no efeito. `SpellTile` desenha o quadradinho liso: a cor é o tipo de dano (`SPELL_TILE`), vermelho se ofensivo sem tipo e a cor do tema nos demais; com mais de um alvo (`maxTargets`), os pontos embaixo dizem quantos.
 
 ## Como adicionar conteúdo
 

@@ -14,7 +14,7 @@ import { ClassBadge } from "../../libs/classIcons";
 import { damageType } from "../../libs/damageTypes";
 import { BOOKS, KINDS, KIND_LABEL, buildLibrary, plain, searchLibrary, sourceText } from "../../libs/library";
 import { SkillIcon } from "../../libs/skillIcons";
-import { SpellIcon } from "../../libs/spellIcons";
+import { SpellTile } from "../../libs/spellIcons";
 import { useTranslate } from "../../translation/translate";
 
 const PAGE = 48;
@@ -22,11 +22,11 @@ const ITEM_ICON = { weapon: Sword, armor: Shirt, shield: Shield, accessory: Gem,
 
 function EntryIcon({ e }) {
   if (e.kind === "class") return <ClassBadge name={e.cls} />;
+  if (e.kind === "spell") return <SpellTile spell={e.spell} targets={e.spell?.maxTargets} className="size-9 rounded-xl" glyph="size-5" />;
   const color = e.item?.type ? damageType(e.item.type)?.color : undefined;
   let icon;
   if (e.kind === "skill") icon = <SkillIcon skillName={e.icon} className="size-5" />;
   else if (e.kind === "heroic") icon = <SkillIcon skillName={e.name} fallback={Crown} className="size-5 opacity-100" />;
-  else if (e.kind === "spell") icon = <SpellIcon spell={e.spell} className="size-5" />;
   else {
     const Icon =
       e.kind === "heroic" ? Crown : e.kind === "arcana" ? Orbit : e.kind === "quirk" ? UserRoundPen : e.kind === "item" ? (e.item.kind === "weapon" && !e.item.melee ? Crosshair : ITEM_ICON[e.item.kind] || Sparkles) : (e.condition && CONDITION_ICON[e.condition]) || Dices;
