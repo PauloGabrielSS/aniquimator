@@ -11,6 +11,7 @@ import DishBadge, { TASTE } from "../../src/components/player/spells/DishBadge";
 import { INVOCATIONS, InvocationBadge } from "../../src/components/player/spells/invokerParts";
 import { ModuleBadge, VehicleBadge } from "../../src/components/player/spells/VehicleBadge";
 import { availableModules } from "../../src/libs/pilotVehicleData";
+import { GIFTS, GiftBadge } from "../../src/components/player/spells/esperParts";
 import { CHANT_KEYS } from "../../src/libs/magichant";
 import { SPELL_TILE } from "../../src/libs/spellIcons";
 
@@ -52,6 +53,13 @@ describe("formatos das classes com magia própria", () => {
     expect(html[0]).toContain("#2f6f94");
     expect(html.at(-1)).toContain("#3f7a3a");
     expect(renderToStaticMarkup(<VehicleBadge vehicle={{}} />)).toContain('data-shape="crest"');
+  });
+  it("Esper: dons nas ondas mentais, com os dois tipos de dano quando houver", () => {
+    for (const { name, types = [] } of GIFTS) {
+      const html = renderToStaticMarkup(<GiftBadge name={name} />);
+      expect(html).toContain('data-shape="waves"');
+      types.forEach((k) => expect(html, name).toContain(SPELL_TILE[k]));
+    }
   });
   it("Dançarino: cada dança num leque na cor dela", () => {
     for (const [name] of DANCE_KEYS) {

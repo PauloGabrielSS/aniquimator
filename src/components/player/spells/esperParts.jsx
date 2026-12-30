@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SkillIcon } from "../../../libs/skillIcons";
 import { TypeIcon } from "../stats/types";
+import { SPELL_TILE } from "../../../libs/spellIcons";
+import ClassTile from "./ClassTile";
 import { damageType } from "../../../libs/damageTypes";
 import SpendToggle from "../../shell/SpendToggle";
 
@@ -88,18 +90,16 @@ function MindClock({ value }) {
   );
 }
 
-export function GiftBadge({ name, active, size = "md" }) {
-  return (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center rounded-2xl border-2",
-        size === "sm" ? "size-9" : "size-12",
-        active ? "border-violet-500 bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white" : "border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300"
-      )}
-    >
-      <SkillIcon skillName={name} className={size === "sm" ? "size-5" : "size-7"} />
-    </span>
-  );
+// Dons sem tipo de dano têm cor própria.
+const GIFT_COLOR = {
+  esper_gift_clairvoyance: "#5b57b8", esper_gift_life_transference: "#a3213f", esper_gift_psychic_backlash: "#8a2f8f",
+  esper_gift_psychic_shield: "#2f64a8", esper_gift_reassuring_presence: "#1f8060",
+};
+/** Dom no centro das ondas mentais; nos de dois tipos de dano, o centro tem a cor de um e as ondas a do outro. */
+export function GiftBadge({ name, size = "md" }) {
+  const [a, b] = GIFTS.find((g) => g.name === name)?.types || [];
+  const color = SPELL_TILE[a] || GIFT_COLOR[name] || "#6d3fc0";
+  return <ClassTile shape="waves" color={color} color2={SPELL_TILE[b]} icon={<SkillIcon skillName={name} className="opacity-100" />} className={size === "sm" ? "size-9" : undefined} />;
 }
 
 /** Card de um dom. */
@@ -109,7 +109,7 @@ export function GiftCard({ gift, action, active, C = 0, level = 0, wlp = 6 }) {
   return (
     <article className={cn("flex flex-col gap-2 rounded-xl border bg-background/40 p-3", active && "border-violet-500 bg-violet-500/5")}>
       <div className="flex items-start gap-3">
-        <GiftBadge name={gift.name} active={active} />
+        <GiftBadge name={gift.name} />
         <div className="min-w-0 flex-1">
           <h4 className="font-bold leading-tight">{giftName(gift, t)}</h4>
           {ev && (

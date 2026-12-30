@@ -11,7 +11,21 @@ const RIBS = [-38, -19, 0, 19, 38].map((deg) => {
 const polar = (deg, r) => `${(32 + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)} ${(32 - r * Math.cos((deg * Math.PI) / 180)).toFixed(1)}`;
 const FLOW = [0, 90, 180, 270].map((a) => `M${polar(a + 11, 28)}A28 28 0 0 1 ${polar(a + 79, 28)}`).join("");
 const TIPS = [0, 90, 180, 270].map((a) => `M${polar(a, 32)}L${polar(a + 7, 24.5)}L${polar(a - 7, 24.5)}Z`).join("");
+const arcs = (r, half) => [90, 270].map((a) => `M${polar(a - half, r)}A${r} ${r} 0 0 1 ${polar(a + half, r)}`).join("");
+const WAVES = [arcs(24.5, 46), arcs(30, 36)];
 const SHAPES = {
+  waves: {
+    at: [50, 50],
+    draw: (color, color2) => (
+      <>
+        <g fill="none" strokeWidth="3" strokeLinecap="round" style={{ stroke: color2 }}>
+          <path d={WAVES[0]} />
+          <path d={WAVES[1]} opacity="0.6" />
+        </g>
+        <circle cx="32" cy="32" r="19" style={{ fill: color }} />
+      </>
+    ),
+  },
   spring: {
     at: [50, 50],
     draw: (color) => (

@@ -270,7 +270,7 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Arcanos** (`ArcanaBadge.jsx`): o desenho de cada um (`src/libs/arcanaIconData.js`) num altar em arco com raios, na cor dele. Os criados pela mesa usam a cor do tema e um desenho sugerido pelos domínios.
 
-**Classes com magia própria** (`ClassTile.jsx`): cada uma tem um formato liso para os ícones, na cor do poder. Até agora: Virtuoso, disco (`disc`); Dançarino, leque (`fan`); Floralista, vaso (`pot`, cor em `potColor`); Gourmet, caldeirão (`cauldron`, com os dois sabores, em `DishBadge.jsx`); Invocador, manancial (`spring`); Piloto, emblema de esquadrão (`crest`, em `VehicleBadge.jsx`). Cor clara passa por `deepen`, para o ícone branco aparecer.
+**Classes com magia própria** (`ClassTile.jsx`): cada uma tem um formato liso para os ícones, na cor do poder. Até agora: Virtuoso, disco (`disc`); Dançarino, leque (`fan`); Floralista, vaso (`pot`, cor em `potColor`); Gourmet, caldeirão (`cauldron`, com os dois sabores, em `DishBadge.jsx`); Invocador, manancial (`spring`); Piloto, emblema de esquadrão (`crest`, em `VehicleBadge.jsx`); Esper, ondas mentais (`waves`). Cor clara passa por `deepen`, para o ícone branco aparecer.
 
 **Símbolos do Simbolista** (`SymbolSigil.jsx`, desenhos e cores em `src/libs/symbolSigils.js`: `lines`, `fills` e `turns`): pintados a pincel, o traço dentro de um círculo de tinta. Os pontos de escolha na borda só aparecem a partir de 90 px; com `draw` (painel de criar), a pincelada se desenha ao trocar de símbolo.
 
