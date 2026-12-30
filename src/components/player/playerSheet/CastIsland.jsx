@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useIslands, usePrepOpen } from "@/lib/islands";
+import { CrisisLabel } from "./CrisisOverlay";
 
 const EVENT = "aniq:prepare";
 /** Só um feitiço em preparo por vez: começar outro fecha o anterior. */
@@ -50,11 +52,14 @@ export function IslandCost({ unit = "PI", cost, have, on = true }) {
 /**
  * Ilha do feitiço em preparo: fica embaixo da tela com os alvos, o custo e o
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
- * janela, a ilha fica no pé da própria janela.
+ * janela, a ilha fica no pé da própria janela. Em crise, ela leva também o aviso
+ * dos PV (veja lib/islands.js).
  */
 export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, onCancel, children }) {
   const [host, setHost] = useState(null);
   const bars = useBottomBars(open);
+  const { crisis } = useIslands();
+  usePrepOpen(open);
   useLayoutEffect(() => setHost(anchor.current?.closest('[role="dialog"]') || document.body), [anchor]);
   if (!host) return null;
   const inDialog = host !== document.body;
@@ -74,9 +79,15 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.95 }}
             transition={SPRING}
-            className="pointer-events-auto flex w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-2 rounded-3xl border-2 bg-card/95 py-2 pl-4 pr-2 text-foreground shadow-xl backdrop-blur-md"
-            style={{ borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` }}
+            className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-3xl border-2 bg-card/95 text-foreground shadow-xl backdrop-blur-md"
+            style={crisis ? { borderColor: "rgb(239 68 68 / .7)", boxShadow: "0 6px 24px rgba(220,38,38,.45)" } : { borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` }}
           >
+            {crisis && (
+              <div className="flex items-center justify-center gap-2 bg-red-950 px-4 py-1 text-xs font-bold uppercase tracking-wider text-red-100">
+                <CrisisLabel {...crisis} />
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 pl-4 pr-2">
             <div className="min-w-0 flex-[1_1_9rem]">
               <p className="m-0 truncate text-sm font-bold">{title}</p>
               <div aria-live="polite" className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -96,6 +107,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             <div className="ml-auto flex shrink-0 items-center gap-1">
               <Button size="icon" variant="ghost" className="rounded-full" onClick={onCancel} aria-label="Cancelar o preparo" title="Cancelar"><X /></Button>
               {children}
+            </div>
             </div>
           </motion.section>
         </div>
