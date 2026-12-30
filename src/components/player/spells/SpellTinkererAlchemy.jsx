@@ -8,11 +8,23 @@ import InlineMd from "../../shell/InlineMd";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { useTranslate } from "../../../translation/translate";
+import { mixColor } from "../../../libs/alchemyLook";
+import CastIsland, { IslandCost, useOnlyOne } from "../playerSheet/CastIsland";
+import AllyPicker, { SELF_ID, useGroupAllies } from "../playerSheet/AllyPicker";
+import { markSent, sendMix } from "../playerSheet/AlchemyLog";
+import { TargetPicker } from "../../battle/SendToBattle";
+import useFoes, { tellMaster } from "@/hooks/useFoes";
+import { toast } from "@/components/shell/toast";
 import AlchemyFlask from "./AlchemyFlask";
 import { DamageChips, HowItWorks, Md, PartTitle, RankLadder, RANK_LABELS } from "./TinkererParts";
 
 const DICE = [2, 3, 4];
 const MIX = ["básica", "avançada", "superior"];
+/** Quem a poção afeta, pelo texto da tabela de alvos (vale para tabelas editadas). */
+export function potionAims(text) {
+  const s = String(text || "").toLowerCase();
+  return { foe: /inimig|enem(y|ies)/.test(s), many: /\btod[oa]s?\b|\bcada\b|\bevery\b|\beach\b/.test(s) };
+}
 const d20 = () => 1 + Math.floor(Math.random() * 20);
 
 /** Dado de 20 lados desenhado (losango), com o valor. */
@@ -53,8 +65,11 @@ function Die({ value, role, onClick, disabled }) {
  * dado (ou um efeito "Qualquer") para o efeito. `spend` (opcional) gasta os PI.
  * `onMix({ id, mix, target, effect })` avisa a mistura pronta; trocar os dados
  * da mesma rolagem avisa de novo com o mesmo `id`.
+ * Com `player` e `setPlayer` (ficha), a mistura é preparada: a ilha embaixo leva
+ * do custo aos dados e aos alvos, e a poção é aplicada por ali.
  */
-export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, showToggle = true }) {
+export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, showToggle = true, player, setPlayer }) {
+  const table = !!player && !!setPlayer;
   const { t } = useTranslate();
   const targets = alchemy.targets || [];
   const effects = alchemy.effects || [];
@@ -112,10 +127,79 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
     setEIdx(null);
     setAnyIdx(anyIdx === i ? null : i);
   };
+  // ---- Preparo na ficha: dados e depois alvos ----
+  const panel = React.useRef(null);
+  const [preparing, setPreparing] = useState(false);
+  const [applied, setApplied] = useState(false);
+  const [ids, setIds] = useState([]);
+  const [busy, setBusy] = useState(false);
+  useOnlyOne(preparing, () => setPreparing(false));
+  const allies = useGroupAllies(table ? player.id : null);
+  const aims = potionAims(tRow ? currentText(tRow.effect, t) : "");
+  const { fight, foes, setFoes, marked } = useFoes(player, { on: table && preparing && aims.foe, max: aims.many ? 30 : 1 });
+  // Chuva de Poções: cura de uma criatura pode ir a mais NH, com metade para cada.
+  const heals = eRow ? /recupera[^.]*(PV|PM|Pontos de (Vida|Mente))/i.test(currentText(eRow.effect, t)) : false;
+  const rain = table && heals && !aims.foe && !aims.many ? (player.classes || []).flatMap((c) => c.skills || []).filter((s) => s?.skillName === "Potion Rain").reduce((n, s) => n + (Number(s.currentLvl) || 0), 0) : 0;
+  // O dado do alvo já marca todo mundo quando a poção afeta todos.
+  React.useEffect(() => {
+    if (!table || applied) return;
+    setIds(tRow && !aims.foe && aims.many ? [SELF_ID, ...allies.filter((a) => !a.npc).map((a) => a.id)] : []);
+  }, [tRow]); // eslint-disable-line react-hooks/exhaustive-deps
+  const battleOn = !!fight;
+  React.useEffect(() => {
+    if (!table || applied || !battleOn) return;
+    if (aims.foe) setFoes((v) => (aims.many ? fight.battle.npcs.filter((n) => n.state !== "down").map((n) => n.key) : v.slice(-1)));
+  }, [tRow, battleOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chosen = !tRow ? [] : aims.foe ? marked : ids.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player.info?.imgurl } : allies.find((a) => a.id === id))).filter(Boolean);
+  const reset = () => {
+    setDice([]);
+    setTIdx(null);
+    setEIdx(null);
+    setAnyIdx(null);
+    setApplied(false);
+    setPreparing(true);
+  };
+  const apply = async () => {
+    const made = { id: rollId.current, mix: MIX[rolledMix.current - 1], target: currentText(tRow.effect, t), effect: currentText(eRow.effect, t) };
+    setBusy(true);
+    try {
+      if (chosen.length && aims.foe) {
+        await tellMaster(fight, player, `Poção ${made.mix}: ${made.effect}`, chosen.map((x) => x.id));
+        markSent(setPlayer, made.id, chosen.map((x) => x.name));
+        toast.success("Poção enviada ao mestre");
+      } else if (chosen.length) {
+        await sendMix({ mix: made, ids, allies, player, setPlayer, note: rain && chosen.length > 1 ? " (Chuva de Poções: metade da cura para cada criatura)" : "" });
+      }
+      setApplied(true);
+      setPreparing(false);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const effectDone = eIdx != null || anyIdx != null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-card p-3">
+    <div ref={panel} className="flex flex-col gap-3 rounded-xl border bg-card p-3">
+      {table && (
+        <CastIsland
+          open={preparing}
+          anchor={panel}
+          color={mixColor(tRow && currentText(tRow.effect, t), eRow && currentText(eRow.effect, t)) || "#10b981"}
+          title={`Mistura ${MIX[(dice.length ? rolledMix.current : mix) - 1]}`}
+          targets={chosen}
+          count={!dice.length ? "Os dados decidem os alvos" : tIdx == null ? "Escolha o dado do alvo" : !tRow ? "Dado sem alvo na tabela" : !effectDone ? "Escolha o efeito" : chosen.length ? "" : aims.foe && !fight ? (aims.many ? "Todos os inimigos" : "Um inimigo") : "Ninguém marcado"}
+          cost={dice.length ? <span className="text-muted-foreground">{spend ? "PI já pagos" : "Sem gastar PI"}</span> : <IslandCost cost={cost} have={ip ?? 0} on={!!spend} />}
+          onCancel={() => setPreparing(false)}
+        >
+          {dice.length ? (
+            <Button className="rounded-full" disabled={!ready || busy} onClick={apply}><FlaskConical className="size-4" /> {chosen.length ? "Aplicar" : "Concluir"}</Button>
+          ) : (
+            <Button className="rounded-full" disabled={short} onClick={roll}><Dices className="size-4" /> Rolar {DICE[mix - 1]}d20</Button>
+          )}
+        </CastIsland>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Dices className="size-4 text-primary" />
         <span className="text-sm font-bold uppercase tracking-wide">Preparar mistura</span>
@@ -124,6 +208,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
             <button
               key={m}
               type="button"
+              disabled={table && dice.length > 0 && !applied}
               onClick={() => setMix(i + 1)}
               className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", mix === i + 1 ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted")}
             >
@@ -135,13 +220,21 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
           {spend && showToggle && (
             <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} amount={cost} have={ip} />
           )}
+          {table ? (
+            !preparing && (
+              <Button size="sm" onClick={() => (dice.length && !applied ? setPreparing(true) : reset())}>
+                <FlaskConical className="size-4" /> {dice.length ? (applied ? "Preparar outra" : "Continuar") : "Preparar"}
+              </Button>
+            )
+          ) : (
           <Button size="sm" onClick={roll} disabled={short}>
             {dice.length ? <RotateCcw className="size-4" /> : <Dices className="size-4" />}
             {dice.length ? "Rolar de novo" : `Rolar ${DICE[mix - 1]}d20`}
           </Button>
+          )}
         </div>
       </div>
-      {short && <span className="text-xs font-medium text-red-500">PI insuficientes para criar esta mistura ({cost} PI).</span>}
+      {short && !dice.length && <span className="text-xs font-medium text-red-500">PI insuficientes para criar esta mistura ({cost} PI).</span>}
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-4">
       <AlchemyFlask rollId={dice.length ? rollId.current : null} target={tRow ? currentText(tRow.effect, t) : null} effect={eRow ? currentText(eRow.effect, t) : null} className="w-28 shrink-0" />
       <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
@@ -154,7 +247,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
                 value={v}
                 role={i === tIdx ? "target" : i === eIdx ? "effect" : null}
                 onClick={() => pick(i)}
-                disabled={tIdx != null && effectDone && i !== tIdx && i !== eIdx}
+                disabled={applied || (tIdx != null && effectDone && i !== tIdx && i !== eIdx)}
               />
             ))}
             <span className="text-xs text-muted-foreground">
@@ -168,6 +261,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
                 <button
                   key={i}
                   type="button"
+                  disabled={applied}
                   onClick={() => pickAny(i)}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg border border-dashed px-2 py-1 text-xs transition-colors",
@@ -180,6 +274,14 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
               ))}
             </div>
           )}
+          {table && preparing && tRow && (aims.foe ? (
+            fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={aims.many ? 30 : 1} />
+          ) : (
+            <>
+              <AllyPicker allies={allies} selected={ids} onChange={setIds} max={aims.many ? undefined : 1 + rain} label="Quem recebe" self={{ img: player.info?.imgurl }} />
+              {rain > 0 && <span className="text-xs text-muted-foreground">Chuva de Poções: até {1 + rain} criaturas; com mais de uma, cada uma recupera metade.</span>}
+            </>
+          ))}
           {(tRow || eRow) && (
             <div className="rounded-lg border-l-4 border-primary bg-primary/5 p-3 text-sm">
               <Sparkles className="mr-1 inline size-4 text-primary" />

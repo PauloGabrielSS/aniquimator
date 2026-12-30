@@ -24,6 +24,17 @@ function durationOf(text) {
   return "Instantânea";
 }
 
+/** Aplica a poção em quem foi escolhido e anota no histórico. */
+export async function sendMix({ mix, ids, allies, player, setPlayer, note = "" }) {
+  const text = `${plain(mix.target)} ${plain(mix.effect)}${note}`.trim();
+  const sent = await applyToTargets({ allies, ids, setPlayer, kind: "other", effect: { title: `Poção ${mix.mix}`, text: text.slice(0, 780), duration: durationOf(text), fromName: player.name || "Inventor" } });
+  const others = ids.filter((x) => x !== SELF_ID);
+  const names = [...(ids.includes(SELF_ID) ? ["você"] : []), ...(sent === others.length ? allies.filter((a) => others.includes(a.id)).map((a) => a.name) : [])];
+  markSent(setPlayer, mix.id, names);
+}
+export const markSent = (setPlayer, id, names) =>
+  names.length && setPlayer((p) => ({ ...p, alchemyLog: (p.alchemyLog || []).map((m) => (m.id === id ? { ...m, sent: [...new Set([...(m.sent || []), ...names])] } : m)) }));
+
 function Entry({ mix, allies, player, setPlayer }) {
   const [open, setOpen] = useState(false);
   const [ids, setIds] = useState([]);
@@ -31,11 +42,7 @@ function Entry({ mix, allies, player, setPlayer }) {
   const patch = (fn) => setPlayer((p) => ({ ...p, alchemyLog: fn(p.alchemyLog || []) }));
   const send = async () => {
     setBusy(true);
-    const text = `${plain(mix.target)} ${plain(mix.effect)}`.trim();
-    const sent = await applyToTargets({ allies, ids, setPlayer, kind: "other", effect: { title: `Poção ${mix.mix}`, text: text.slice(0, 780), duration: durationOf(text), fromName: player.name || "Inventor" } });
-    const others = ids.filter((x) => x !== SELF_ID);
-    const names = [...(ids.includes(SELF_ID) ? ["você"] : []), ...(sent === others.length ? allies.filter((a) => others.includes(a.id)).map((a) => a.name) : [])];
-    if (names.length) patch((l) => l.map((m) => (m.id === mix.id ? { ...m, sent: [...new Set([...(m.sent || []), ...names])] } : m)));
+    await sendMix({ mix, ids, allies, player, setPlayer });
     setBusy(false);
     setIds([]);
     setOpen(false);

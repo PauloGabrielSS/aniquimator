@@ -58,6 +58,7 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
                 active={spell.active || []}
                 level={level}
                 selfId={player.id}
+                groups={player.groups}
                 fromName={player.name}
                 editable={can}
                 ip={ip}

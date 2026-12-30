@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Flame, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,10 @@ import SymbolSigil from "./SymbolSigil";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
 import SpendToggle from "../../shell/SpendToggle";
 import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
+import CastIsland, { IslandCost, useOnlyOne } from "../playerSheet/CastIsland";
+import { TargetPicker } from "../../battle/SendToBattle";
+import useFoes, { tellMaster } from "@/hooks/useFoes";
+import { toast } from "@/components/shell/toast";
 import { useTranslate } from "../../../translation/translate";
 
 /** Nível de Simbolismo do personagem (limite de ativos = NP + 1). */
@@ -46,7 +50,9 @@ function BearerFace({ ally }) {
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay }) {
+function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromName, pay }) {
+  const panel = useRef(null);
+  useOnlyOne(true, onCancel);
   const { t } = useTranslate();
   const allies = useGroupAllies(selfId);
   const [allyIds, setAllyIds] = useState([]);
@@ -59,14 +65,19 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
   const sym = learned.find((s) => s.name === name) || learned[0];
   const meta = symbolMeta(sym);
   const needsChoice = !!meta.options;
-  const count = how === "enemy" ? copies : 1;
+  const me = { id: selfId, name: fromName, groups };
+  const { fight, foes, setFoes, marked } = useFoes(me, { on: how === "enemy", max: 30 });
+  const picked = how === "enemy" ? marked : how === "ally" ? allies.filter((a) => allyIds.includes(a.id)) : [];
+  const typed = targets.split(",").map((s) => s.trim()).filter(Boolean);
+  const count = how !== "enemy" ? 1 : fight ? Math.max(1, marked.length) : copies;
   const over = count > free;
   const short = !!pay?.on && pay.have < COST;
-  const ok = sym && (!needsChoice || choice != null) && !over && !short;
+  const missing = needsChoice && choice == null ? "Falta a escolha" : over ? "Limite de ativos" : how === "enemy" && fight && !marked.length ? "Marque quem foi atingido" : how === "ally" && allies.length && !picked.length ? "Marque o aliado" : "";
+  const ok = sym && !missing && !short;
+  const shown = how === "self" ? [{ id: "self", name: "Em mim" }] : picked.length ? picked : typed.slice(0, count).map((n, i) => ({ id: `${i}`, name: n }));
 
   const create = () => {
-    const picked = how === "ally" ? allies.filter((a) => allyIds.includes(a.id)) : [];
-    const names = picked.length ? picked.map((a) => a.name) : targets.split(",").map((s) => s.trim()).filter(Boolean);
+    const names = picked.length ? picked.map((a) => a.name) : typed;
     const base = { name: sym.name, customName: sym.customName, effect: sym.effect };
     if (needsChoice) Object.assign(base, { choice, ...(meta.modes ? { mode } : {}) });
     const list = Array.from({ length: count }, (_, i) => ({
@@ -76,7 +87,8 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
       ...(picked[i] && { targetId: picked[i].id }),
       target: how === "self" ? "Eu" : names[i] || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"),
     }));
-    if (picked.length) {
+    if (how === "enemy" && fight) tellMaster(fight, me, `${meta.prefix} ${meta.title}${needsChoice ? ` (${meta.options[choice]})` : ""}`, foes).catch((e) => toast.error(e.message));
+    if (how === "ally" && picked.length) {
       const choiceTxt = needsChoice && meta.options ? ` (${meta.options[choice]}${meta.modes ? ` · ${meta.modes.find((m) => m.id === mode)?.label}` : ""})` : "";
       const desc = SYMBOLS[sym.name] ? t(`${sym.name}_desc`) : sym.effect || "";
       applyToAllies(allies, allyIds, {
@@ -90,9 +102,21 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3">
+    <div ref={panel} className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-3">
+      <CastIsland
+        open
+        anchor={panel}
+        color={meta.color}
+        title={`${meta.prefix} ${meta.title}${needsChoice && choice != null ? ` (${meta.options[choice]})` : ""}`}
+        targets={shown}
+        count={missing || (count > shown.length ? `${count} cópia${count > 1 ? "s" : ""}` : "")}
+        cost={<IslandCost cost={COST} have={pay?.have ?? 0} on={!!pay?.on} />}
+        onCancel={onCancel}
+      >
+        <Button className="rounded-full" disabled={!ok} onClick={create}><Sparkles className="size-4" /> Criar{count > 1 ? ` ${count}` : ""}</Button>
+      </CastIsland>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">Criar símbolo · ação Inventário, 2 PI</span>
+        <span className="text-sm font-semibold">Preparar símbolo · ação Inventário, 2 PI</span>
         <button type="button" onClick={onCancel} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Cancelar">
           <X className="size-4" />
         </button>
@@ -170,7 +194,8 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
               </div>
             </div>
             {how === "ally" && allies.length > 0 && <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado da mesa" />}
-            {how !== "self" && !(how === "ally" && allies.length > 0) && (
+            {how === "enemy" && fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} />}
+            {how !== "self" && !(how === "ally" && allies.length > 0) && !(how === "enemy" && fight) && (
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={targets}
@@ -194,18 +219,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
                 Limite atingido: destrua {count - free} símbolo{count - free > 1 ? "s" : ""} ativo{count - free > 1 ? "s" : ""} antes.
               </span>
             )}
-            {short && (
-              <span className="text-xs font-medium text-red-500">
-                PI insuficientes: você tem {pay.have}. Para criar sem gastar, desligue “Gastar PI”.
-              </span>
-            )}
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {pay?.set && <SpendToggle kind="ip" amount={COST} checked={pay.on} onChange={pay.set} have={pay.have} className="mr-auto" />}
-              <Button size="sm" variant="ghost" onClick={onCancel}>Cancelar</Button>
-              <Button size="sm" disabled={!ok} onClick={create}>
-                <Sparkles className="size-4" /> Criar{count > 1 ? ` ${count} cópias` : ""}{pay?.on ? ` · ${COST} PI` : ""}
-              </Button>
-            </div>
+            {pay?.set && <SpendToggle kind="ip" amount={COST} checked={pay.on} onChange={pay.set} have={pay.have} />}
           </div>
         </div>
       )}
@@ -218,7 +232,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, fromName, pay 
  * e a configuração de cada um (opção escolhida e em quem está).
  * `onSpendIp` desconta os PI ao criar; `spend` = { useIp } quando o interruptor fica fora daqui.
  */
-export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend }) {
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups }) {
   const [ownUseIp, setOwnUseIp] = useState(true);
   const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip } : null;
   const everyone = useGroupAllies(selfId, null); // só para a foto: não depende das funções do grupo
@@ -230,8 +244,9 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
 
   const add = (list) => {
     // Uma criatura só carrega um símbolo: o novo substitui o anterior.
-    const names = new Set(list.map((s) => s.target.toLowerCase()));
-    set([...active.filter((a) => !names.has((a.target || "").toLowerCase())), ...list]);
+    // Dois adversários com o mesmo nome se distinguem pela chave no combate.
+    const same = (a, s) => (a.target || "").toLowerCase() === s.target.toLowerCase() && (!a.targetId || !s.targetId || a.targetId === s.targetId);
+    set([...active.filter((a) => !list.some((s) => same(a, s))), ...list]);
     if (pay?.on) onSpendIp(COST);
     setCreating(false);
   };
@@ -264,13 +279,13 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
               </Button>
             )}
             <Button size="sm" onClick={() => setCreating(true)} disabled={!learnedValid.length || creating}>
-              <Plus className="size-4" /> Criar símbolo
+              <Sparkles className="size-4" /> Preparar símbolo
             </Button>
           </div>
         )}
       </div>
 
-      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} fromName={fromName} pay={pay} />}
+      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
 
       {active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>

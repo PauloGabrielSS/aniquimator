@@ -1,5 +1,5 @@
 import { TypeIcon } from "../stats/types";
-import React, { useEffect, useRef, useMemo, useState } from "react";
+import React, { useRef, useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
@@ -20,8 +20,7 @@ import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
 import { spellTargets } from "../../../libs/skillTargets";
 import SendToBattle, { TargetPicker } from "../../battle/SendToBattle";
-import { useMyBattle } from "@local-db/battles";
-import { aimedIn, useAim } from "@/lib/aim";
+import useFoes from "@/hooks/useFoes";
 import CastIsland, { useOnlyOne } from "./CastIsland";
 import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
@@ -109,15 +108,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const { mp: each, reduced } = spellMp(spell, player);
   // Ofensivo em combate aberto: os alvos são os adversários; tocar no cartão de um deles também marca.
-  const fight = useMyBattle(player.id, player.groups);
-  const [foes, setFoes] = useState(() => aimedIn(fight?.battle?.npcs));
-  const aim = useAim();
-  useEffect(() => {
-    if (!aim || !spell.isOffensive || !aimedIn(fight?.battle?.npcs).length) return;
-    setFoes((v) => (v.includes(aim) ? v : multi ? [...v, aim].slice(-maxT) : [aim]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aim]);
-  const marked = spell.isOffensive ? (fight ? foes.map((k) => fight.battle.npcs.find((n) => n.key === k)).filter(Boolean).map((n) => ({ id: n.key, name: n.name, img: n.img })) : [])
+  const { fight, foes, setFoes, marked: foeMarks } = useFoes(player, { on: !!spell.isOffensive && !gamble, max: multi ? maxT : 1 });
+  const marked = spell.isOffensive ? foeMarks
     : allyIds.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player.info?.imgurl } : allies.find((a) => a.id === id))).filter(Boolean);
   const picked = gamble ? [] : marked;
   // Cada alvo marcado conta no custo; o contador serve para quem não está na lista.

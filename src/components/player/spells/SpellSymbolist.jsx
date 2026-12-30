@@ -54,6 +54,7 @@ export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEd
             active={symbol.active || []}
             level={symbolismLevel(player)}
             selfId={player.id}
+            groups={player.groups}
             fromName={player.name}
             onChange={onChangeActive}
             editable={!!onChangeActive}

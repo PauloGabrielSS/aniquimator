@@ -39,6 +39,14 @@ function useBottomBars(open) {
   return height;
 }
 
+const TONE = { PM: "text-[#0284c7] dark:text-sky-400", PI: "text-[#059669] dark:text-emerald-400" };
+/** Custo simples na ilha: "2 PI → 4", ou quanto falta. */
+export function IslandCost({ unit = "PI", cost, have, on = true }) {
+  if (!on) return <span className="text-muted-foreground">Sem gastar {unit}</span>;
+  if (have < cost) return <span className="font-semibold text-red-600 dark:text-red-400">Faltam {cost - have} {unit}</span>;
+  return <span className={TONE[unit]}><b>{cost} {unit}</b> <span className="sr-only">Restam </span>→ {have - cost}</span>;
+}
+
 /**
  * Ilha do feitiço em preparo: fica embaixo da tela com os alvos, o custo e o
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { currentText, infusionName } from "../../../libs/savedTexts";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
@@ -13,6 +13,11 @@ import { Md, RANK_LABELS } from "../spells/TinkererParts";
 import { damageType } from "../../../libs/damageTypes";
 import { TypeIcon } from "../stats/types";
 import AlchemyLog, { addMix } from "./AlchemyLog";
+import CastIsland, { IslandCost, useOnlyOne } from "./CastIsland";
+import { CastPanel } from "./PlayerSpells";
+import { TargetPicker } from "../../battle/SendToBattle";
+import useFoes, { tellMaster } from "@/hooks/useFoes";
+import { toast } from "@/components/shell/toast";
 
 const CANNON_TYPES = ["physical", "wind", "bolt", "earth", "fire", "ice"];
 
@@ -27,6 +32,37 @@ function Block({ icon: Icon, title, badge, children }) {
         {badge && <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{badge}</span>}
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Uma invenção em preparo: alvos (em combate aberto) no cartão e a ilha embaixo com custo e confirmação. */
+function Prep({ player, title, text, hint, color, cost, unit, have, pay, foes: max = 0, ok, onPay, onUse, onDone, onClose }) {
+  const panel = useRef(null);
+  const [busy, setBusy] = useState(false);
+  useOnlyOne(true, onClose);
+  const { fight, foes, setFoes, marked } = useFoes(player, { on: max > 0, max: max || 1 });
+  const use = async () => {
+    setBusy(true);
+    try {
+      if (marked.length) {
+        await tellMaster(fight, player, text ? `${title}: ${text}` : title, marked.map((x) => x.id));
+        toast.success("Enviado ao mestre");
+      }
+      if (pay) onPay(cost);
+      onUse?.();
+      onDone();
+    } catch (e) {
+      toast.error(e.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div ref={panel} className={fight ? "rounded-lg border border-primary/30 bg-primary/5 p-2" : undefined}>
+      {fight && <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={max} />}
+      <CastIsland open anchor={panel} color={color} title={title} targets={marked} count={marked.length ? "" : fight ? "Marque o alvo" : hint} cost={<IslandCost unit={unit} cost={cost} have={have} on={pay} />} onCancel={onClose}>
+        <Button className="rounded-full" disabled={busy || (pay && have < cost)} onClick={use}><Check className="size-4" /> {ok}</Button>
+      </CastIsland>
     </div>
   );
 }
@@ -47,6 +83,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
   const [equip, setEquip] = useState(false);
   const [useIp, setUseIp] = useState(true);
   const [flash, setFlash] = useState(null);
+  const [prep, setPrep] = useState(null); // invenção em preparo (uma por vez)
 
   const all = (player.classes || []).flatMap((c) => (c.spells || []).filter(Boolean));
   const visible = (type) => all.find((s) => s.spellType === type && s.showInPlayerSheet !== false);
@@ -64,27 +101,25 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
     setFlash(id);
     setTimeout(() => setFlash((f) => (f === id ? null : f)), 1500);
   };
-  const UseButton = ({ id, cost, stat = "ip", label = "Usar", onUse }) => {
-    const have = stat === "ip" ? ip : mp;
-    const pay = stat === "ip" ? useIp : true;
-    const lacking = pay && have < cost;
-    return (
-      <Button
-        size="sm"
-        variant={flash === id ? "secondary" : "outline"}
-        disabled={!can || lacking}
-        title={lacking ? `${stat === "ip" ? "PI" : "PM"} insuficientes` : undefined}
-        onClick={() => {
-          if (pay) spendStat(stat, cost);
-          onUse && onUse();
-          done(id);
-        }}
-      >
-        {flash === id ? <Check className="size-3.5" /> : null}
-        {label} · {cost} {stat === "ip" ? "PI" : "PM"}
+  const close = () => setPrep(null);
+  const PrepButton = ({ id }) => {
+    const on = prep === id;
+    return can ? (
+      <Button size="sm" variant={on || flash === id ? "secondary" : "outline"} aria-expanded={on} onClick={() => setPrep(on ? null : id)}>
+        {flash === id && <Check className="size-3.5" />} {on ? "Fechar" : flash === id ? "Feito" : "Preparar"}
       </Button>
-    );
+    ) : null;
   };
+  // Comum a todos os preparos daqui.
+  const prepProps = (id, stat = "ip") => ({
+    player,
+    unit: stat === "ip" ? "PI" : "PM",
+    have: stat === "ip" ? ip : mp,
+    pay: stat === "ip" ? useIp : true,
+    onClose: close,
+    onPay: (n) => spendStat(stat, n),
+    onDone: () => (done(id), close()),
+  });
 
   const createCannon = () =>
     setPlayer((p) => ({
@@ -95,6 +130,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
       ],
       shields: equip ? (p.shields || []).map((s) => ({ ...s, isEquipped: false })) : p.shields,
     }));
+  const cannonLook = damageType(cannonType);
   const hasCannon = (player.weapons || []).find((w) => w.magicannon);
   const magispheres = all.filter((s) => s.spellType === "default" && s.isMagisphere);
   const mRank = magitech?.rank || 1;
@@ -120,6 +156,8 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                 spend={can && useIp ? (n) => spendStat("ip", n) : undefined}
                 ip={ip}
                 showToggle={false}
+                player={can ? player : undefined}
+                setPlayer={can ? setPlayer : undefined}
                 onMix={can ? (m) => setPlayer((p) => ({ ...p, alchemyLog: addMix(p.alchemyLog, m) })) : undefined}
               />
               <AlchemyLog player={player} setPlayer={can ? setPlayer : null} />
@@ -148,11 +186,12 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                           <Lock className="ml-auto size-3.5 text-muted-foreground" />
                         ) : (
                           <span className="ml-auto">
-                            <UseButton id={`inf${i}`} cost={2} />
+                            <PrepButton id={`inf${i}`} />
                           </span>
                         )}
                       </div>
                       <Md className="text-xs text-muted-foreground">{text}</Md>
+                      {can && prep === `inf${i}` && <Prep {...prepProps(`inf${i}`)} cost={2} foes={/vamp/i.test(infusionName(e.name, t)) ? 1 : 30} color={d?.color} title={`Infusão ${infusionName(e.name, t)}`} text={text} hint="No ataque que acertou" ok="Aplicar" />}
                     </div>
                   );
                 })}
@@ -170,7 +209,8 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                     <span className="text-sm font-bold">{t("Magitech Override")}</span>
                   </div>
                   <p className="text-xs text-muted-foreground">Teste Oposto 【AST + AST】 contra um construto soldado próximo: se vencer, você o controla até o fim da cena. Um por vez; ele se liberta se você ou um aliado o ferir.</p>
-                  <div className="mt-auto"><UseButton id="override" cost={10} stat="mp" /></div>
+                  {can && prep === "override" && <Prep {...prepProps("override", "mp")} cost={10} foes={1} title={t("Magitech Override")} text="Teste Oposto AST + AST contra o construto" hint="Um construto soldado próximo" ok="Usar" />}
+                  <div className="mt-auto"><PrepButton id="override" /></div>
                 </div>
 
                 {/* Magicanhão */}
@@ -183,6 +223,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                   <p className="text-xs text-muted-foreground">Precisão 【DES + AST】 +1 · Dano 【RA + 10】 · duas mãos · à distância</p>
                   {mRank >= 2 && (
                     <>
+                      {prep === "cannon" && (<>
                       <div className="flex flex-wrap gap-1">
                         {CANNON_TYPES.map((k) => {
                           const dt = damageType(k);
@@ -207,12 +248,14 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                       <p className="text-[0.6875rem] text-muted-foreground">
                         Criar usa a ação Inventário; em conflito, equipar pede a ação Equipamento.
                       </p>
+                      </>)}
                       {hasCannon && (
                         <span className="text-[0.6875rem] text-muted-foreground">
                           Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
                         </span>
                       )}
-                      <div className="mt-auto"><UseButton id="cannon" cost={3} label="Criar" onUse={createCannon} /></div>
+                      {can && prep === "cannon" && <Prep {...prepProps("cannon")} cost={3} color={cannonLook?.color} title={`${t("Magicannon")} (${cannonLook?.label})`} hint={equip ? "Equipar ao criar" : "Vai para a mochila"} onUse={createCannon} ok="Criar" />}
+                      <div className="mt-auto"><PrepButton id="cannon" /></div>
                     </>
                   )}
                 </div>
@@ -228,9 +271,10 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                     (magispheres.length ? (
                       <ul className="flex flex-col gap-1.5">
                         {magispheres.map((s, i) => (
-                          <li key={i} className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1">
+                          <li key={i} className="relative isolate flex flex-wrap items-center gap-2 rounded-md bg-muted/50 px-2 py-1">
                             <span className="min-w-0 flex-1 break-words sm:truncate text-xs font-semibold">{t(s.name)}</span>
-                            <UseButton id={`ms${i}`} cost={2} label="Criar" />
+                            <PrepButton id={`ms${i}`} />
+                            {can && prep === `ms${i}` && <div className="basis-full"><CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={close} useMp useIp={useIp} /></div>}
                           </li>
                         ))}
                       </ul>
