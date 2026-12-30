@@ -182,7 +182,7 @@ function CreatePanel({ learned, active, limit, everyone, onDestroy, onCreate, on
       {sym && (
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
           <div className="aq-sigil-well shrink-0 rounded-xl p-1" style={{ "--sigil": meta.color }}>
-            <SymbolSigil meta={meta} choice={choice} onPick={needsChoice ? setChoice : undefined} size={120} />
+            <SymbolSigil key={meta.title} draw meta={meta} choice={choice} onPick={needsChoice ? setChoice : undefined} size={120} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {needsChoice && (
