@@ -18,14 +18,18 @@ export default function SymbolSigil({ meta, choice = null, onPick, size = 180, c
   const mask = useId();
   const color = meta.color;
   const ink = `color-mix(in oklab, ${color} 62%, black)`;
-  const R = size < 40 ? 17.5 : 15.5; // raio do traço: maior nos tamanhos pequenos
-  const lines = (meta.glyph || []).map((line) => line.map(([x, y]) => `${C + x * R},${C + y * R}`).join(" "));
-  // Símbolos de muitos traços usam um pincel mais fino, para não virar um borrão.
-  const thin = lines.length > 9;
+  const lines = meta.lines || [];
+  const shapes = [...lines.map((d) => ({ d })), ...(meta.fills || []).map((d) => ({ d, full: true }))];
+  const zoom = size < 40 ? 1.14 : 1; // o traço ocupa mais do círculo nos tamanhos pequenos
+  const turns = Array.from({ length: meta.turns || 1 }, (_, i) => (i * 360) / (meta.turns || 1));
   const options = onPick || size >= 90 ? meta.options || [] : [];
-  const stroke = (paint, width) => (
-    <g fill="none" style={{ stroke: paint }} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
-      {lines.map((points, i) => <polyline key={i} points={points} pathLength={1} style={draw ? { "--i": i } : undefined} className={draw ? "aq-ink-line" : undefined} />)}
+  const paint = (tone, width, fullWidth) => (
+    <g transform={`translate(${C} ${C}) scale(${zoom})`} style={{ stroke: tone }} fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {turns.map((turn) =>
+        shapes.map(({ d, full }, i) => (
+          <path key={`${turn}:${i}`} d={d} transform={turn ? `rotate(${turn})` : undefined} pathLength={1} strokeWidth={full ? fullWidth : width} style={{ fill: full ? tone : undefined, "--i": i + turn / 60 }} className={draw ? "aq-ink-line" : undefined} />
+        ))
+      )}
     </g>
   );
   return (
@@ -36,8 +40,8 @@ export default function SymbolSigil({ meta, choice = null, onPick, size = 180, c
         </mask>
       )}
       <path d={BRUSH} style={{ fill: ink }} mask={draw ? `url(#${mask})` : undefined} />
-      {stroke(ink, thin ? 4.6 : 6)}
-      {stroke(color, thin ? 1.9 : 2.4)}
+      {paint(ink, 5.4, 3.6)}
+      {paint(color, 2.3, 0.6)}
       {options.map((label, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / options.length;
         const x = C + EDGE * Math.cos(a);
