@@ -109,3 +109,7 @@ Habilidades, poderes heroicos e o Arcano fundido somam na ficha sem gravar nada:
 - O que depende da jogada (Golpe Baixo, Cataclismo, Coração Ardente) é só lembrete.
 - `live: true` = depende da situação e está valendo agora; vira status (`selfStatusList`), junto com forma mágica, magissemente e veículo.
 - O resumo para os outros membros da mesa (`server/src/charstate.js`) leva Arcano, forma, magissemente e veículo, mas não os bônus automáticos.
+
+## Arcano da Forja
+
+Ao dispensar por vontade própria, a ficha abre `ForgeDialog`: cria arma, armadura ou escudo básico (`src/libs/forge.js`), equipa, guarda ou oferece a um aliado (mesmo fluxo de "Dar item"). Arma causa fogo no lugar de físico; o item forjado antes (`forged: true`) sai da própria ficha.

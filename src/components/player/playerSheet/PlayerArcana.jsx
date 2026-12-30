@@ -2,7 +2,7 @@ import { passives } from "../../../libs/passives";
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { Check, Droplet, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
+import { Check, Droplet, Hammer, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -11,6 +11,8 @@ import DamageAura from "../equipment/DamageAura";
 import CastFlash from "../spells/CastFlash";
 import { arcanaLook } from "../../../libs/arcanaLook";
 import SpellArcanist, { ArcanaBadge } from "../spells/SpellArcanist";
+import ForgeDialog from "./ForgeDialog";
+import { FORGE_ARCANUM } from "../../../libs/forge";
 
 const REWORK = "arcanist-rework";
 const REWORK_CLASS = "Arcanist-Rework";
@@ -49,6 +51,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const [lastDismiss, setLastDismiss] = useState(null);
   const [flash, setFlash] = useState(null); // clarão ao fundir ou dispensar nesta tela
   const [quick, setQuick] = useState(null); // { a, cheap, pulse }: opções de Invocação Rápida
+  const [forging, setForging] = useState(false);
 
   const arcana = [];
   (player.classes || []).forEach((c) =>
@@ -101,6 +104,8 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const dismiss = (voluntary) => {
     const heal = voluntary && isRework && crisis ? regenOut : 0;
     if (voluntary && merged) setLastDismiss({ ...merged, _points: points, _none: noDismiss, _heal: heal });
+    // A Forja já abre a criação do item (quem prefere o Inferno só fecha).
+    if (voluntary && !noDismiss && merged?.name === FORGE_ARCANUM) setForging(true);
     setDismissing(false);
     // O clarão forte é do efeito de dispensar; sem efeito, só uma luz que se apaga.
     if (merged) setFlash({ id: crypto.randomUUID(), kind: "dismiss", color: look.color, strong: voluntary && !noDismiss });
@@ -113,6 +118,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw mt-3">
+      {can && <ForgeDialog open={forging} onOpenChange={setForging} player={player} setPlayer={setPlayer} />}
       <SectionCard
         icon={InfinityIcon}
         title="Arcanos"
@@ -221,6 +227,9 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                 {pointsOf(lastDismiss) && <p className="mt-1 text-xs font-semibold">{pointsOf(lastDismiss).name} ao dispensar: {lastDismiss._points}</p>}
                 {lastDismiss._heal > 0 && <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">Regeneração Arcana: você recuperou {lastDismiss._heal} PV. Cada aliado na cena também recupera {lastDismiss._heal}.</p>}
                 <div className="mt-1 text-sm">{lastDismiss._none ? "Sem efeito de dispensar nesta invocação." : <Markdown>{lastDismiss.dismissDesc || "—"}</Markdown>}</div>
+                {can && !lastDismiss._none && lastDismiss.name === FORGE_ARCANUM && (
+                  <Button size="sm" className="mt-2 bg-amber-500 text-black hover:bg-amber-400" onClick={() => setForging(true)}><Hammer /> Forjar item</Button>
+                )}
               </div>
               <button type="button" onClick={() => setLastDismiss(null)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Fechar">
                 <X className="size-4" />
