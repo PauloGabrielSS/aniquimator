@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { Droplet, Droplets, Flame, Mountain, Sparkles, Users, Wind, Zap, Skull, HeartPulse, Info } from "lucide-react";
+import { Activity, CloudLightning, Cloudy, Droplets, Feather, Flame, Hourglass, Info, Mountain, Skull, Snowflake, Sparkle, Sparkles, Sprout, ThermometerSnowflake, Tornado, Users, Wind, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../stats/types";
+import { SPELL_TILE } from "../../../libs/spellIcons";
+import ClassTile from "./ClassTile";
 import DamageAura from "../equipment/DamageAura";
 import CastFlash from "./CastFlash";
 import { damageType } from "../../../libs/damageTypes";
@@ -44,6 +46,18 @@ export const INVOCATIONS = [
   { key: "invoker_chill", ws: "Water", type: "utility", name: "Calafrio", fx: { mp: 20, status: "abalado" } },
   { key: "invoker_frostbite", ws: "Water", type: "utility", name: "Congelamento", fx: { dmg: 10, el: "ice", status: "fraco" } },
 ];
+// Ícone de cada utilitária; explosão usa o do manancial e praga, a caveira.
+const OWN_ICON = {
+  invoker_breeze: Feather, invoker_twister: Tornado, invoker_growth: Sprout, invoker_quicksand: Hourglass, invoker_burst: Sparkle,
+  invoker_smoke: Cloudy, invoker_static: Activity, invoker_thunder: CloudLightning, invoker_chill: ThermometerSnowflake, invoker_frostbite: Snowflake,
+};
+/** Invocação saindo do manancial, na cor dele. */
+export function InvocationBadge({ inv, className }) {
+  const w = WELLSPRINGS[inv.ws];
+  const Icon = inv.type === "hex" ? Skull : OWN_ICON[inv.key] || w.icon;
+  return <ClassTile shape="spring" color={SPELL_TILE[w.dmg]} icon={<Icon />} className={className} />;
+}
+
 const TYPES = {
   blast: { label: "Explosão", np: 1, cls: "bg-red-500/12 text-red-700 dark:text-red-300" },
   hex: { label: "Praga", np: 2, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300" },
@@ -236,7 +250,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
       {/* Última invocação */}
       {last && (
         <div className="flex items-center gap-3 rounded-xl border-2 p-3" style={{ borderColor: WELLSPRINGS[last.inv.ws].color, background: WELLSPRINGS[last.inv.ws].color + "14" }}>
-          {React.createElement(WELLSPRINGS[last.inv.ws].icon, { className: "size-6 shrink-0", style: { color: WELLSPRINGS[last.inv.ws].color } })}
+          <InvocationBadge inv={last.inv} className="size-10" />
           <div className="min-w-0 flex-1 text-sm">
             <b>{last.inv.name}</b> em {last.targets} alvo{last.targets > 1 ? "s" : ""}{last.cost ? <span className="text-xs text-sky-700 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
             <div className="text-muted-foreground"><Effect inv={last.inv} level={level} expand={expandLvl} /></div>
@@ -256,16 +270,11 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
             const w = WELLSPRINGS[inv.ws];
             const T = TYPES[inv.type];
             const usable = available.has(inv.ws) && types.includes(inv.type);
-            const Icon = w.icon;
-            const TIcon = inv.type === "hex" ? Skull : inv.fx.heal ? HeartPulse : null;
             return (
               <article key={inv.key} className={cn("relative isolate flex flex-col gap-2 rounded-xl border bg-background/40 p-3", !usable && "opacity-50")}>
                 {last?.inv.key === inv.key && <CastFlash key={last.at} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={w.color} />}
                 <div className="flex flex-wrap items-start gap-3">
-                  <span className="relative grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: `linear-gradient(135deg, ${w.color}, ${w.color}aa)` }}>
-                    <Icon className="size-5" />
-                    {TIcon && <TIcon className="absolute -bottom-1 -right-1 size-4 rounded-full bg-background p-0.5 text-foreground" />}
-                  </span>
+                  <InvocationBadge inv={inv} />
                   <div className="min-w-28 flex-1">
                     <h4 className="font-bold leading-tight">{inv.name}</h4>
                     <div className="mt-1 flex flex-wrap gap-1 text-[0.6875rem]">

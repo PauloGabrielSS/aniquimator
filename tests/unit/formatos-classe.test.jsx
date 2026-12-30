@@ -8,6 +8,7 @@ import { SeedBadge } from "../../src/components/player/spells/floralistParts";
 import { magiseeds } from "../../src/libs/floralistMagiseedData";
 import { potColor } from "../../src/libs/plantLook";
 import DishBadge, { TASTE } from "../../src/components/player/spells/DishBadge";
+import { INVOCATIONS, InvocationBadge } from "../../src/components/player/spells/invokerParts";
 import { CHANT_KEYS } from "../../src/libs/magichant";
 import { SPELL_TILE } from "../../src/libs/spellIcons";
 
@@ -35,6 +36,11 @@ describe("formatos das classes com magia própria", () => {
     expect(html("Doce + Amargo")).toContain(TASTE.bitter.color);
     expect((html("Doce + Doce").match(/lucide/g) || []).length).toBeLessThan((html("Doce + Amargo").match(/lucide/g) || []).length);
     expect(html("")).toContain('data-shape="cauldron"');
+  });
+  it("Invocador: cada invocação sai do manancial, com desenho próprio dentro dele", () => {
+    const seen = new Set(INVOCATIONS.map((inv) => renderToStaticMarkup(<InvocationBadge inv={inv} />)));
+    expect(seen.size).toBe(INVOCATIONS.length);
+    for (const html of seen) expect(html).toContain('data-shape="spring"');
   });
   it("Dançarino: cada dança num leque na cor dela", () => {
     for (const [name] of DANCE_KEYS) {

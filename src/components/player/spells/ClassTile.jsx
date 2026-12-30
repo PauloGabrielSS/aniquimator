@@ -8,7 +8,20 @@ const RIBS = [-38, -19, 0, 19, 38].map((deg) => {
   const r = deg ? 53 - Math.abs(deg) / 6 : 53;
   return `M32 58L${(32 + r * Math.sin(a)).toFixed(1)} ${(58 - r * Math.cos(a)).toFixed(1)}`;
 }).join("");
+const polar = (deg, r) => `${(32 + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)} ${(32 - r * Math.cos((deg * Math.PI) / 180)).toFixed(1)}`;
+const FLOW = [0, 90, 180, 270].map((a) => `M${polar(a + 11, 28)}A28 28 0 0 1 ${polar(a + 79, 28)}`).join("");
+const TIPS = [0, 90, 180, 270].map((a) => `M${polar(a, 32)}L${polar(a + 7, 24.5)}L${polar(a - 7, 24.5)}Z`).join("");
 const SHAPES = {
+  spring: {
+    at: [50, 50],
+    draw: (color) => (
+      <>
+        <path d={FLOW} fill="none" strokeWidth="4" strokeLinecap="round" style={{ stroke: color }} />
+        <path d={TIPS} style={{ fill: color }} />
+        <circle cx="32" cy="32" r="20.5" style={{ fill: color }} />
+      </>
+    ),
+  },
   pot: {
     at: [50, 72],
     draw: (color) => (
