@@ -53,7 +53,7 @@ export default function CharacterMiniStatus({ player, setPlayer, effects = [], u
     ...[arcanumStatusItem(player)].filter(Boolean).map((a) => ({ ...a, style: { color: a.style.color } })),
     ...selfStatusList(player, t).map((e) => ({ key: e.key, raw: { type: "self", data: e }, icon: e.icon || (SELF_KIND[e.kind] || SELF_KIND.other).icon, label: e.title, cls: (SELF_KIND[e.kind] || SELF_KIND.other).cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" "), style: e.color ? { color: e.color } : undefined })),
     ...effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, cls: "text-violet-500", raw: { type: "group", data: e } })),
-    ...affinityStatusItems(player).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
+    ...affinityStatusItems(player, effects).map((a) => ({ ...a, cls: a.cls.split(" ").filter((c) => c.startsWith("text-") || c.startsWith("dark:text-")).join(" ") })),
   ];
 
   if (!shown) {

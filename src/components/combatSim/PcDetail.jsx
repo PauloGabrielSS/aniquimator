@@ -1,4 +1,5 @@
-import { effectiveAffinities } from "../../libs/passives";
+import { affinityBreakdown, originText } from "../../libs/passives";
+import useReceivedEffects from "../../hooks/useReceivedEffects";
 import React, { useMemo, useState } from "react";
 import { BookOpen, Crosshair, ExternalLink, HandHeart, HeartCrack, Pencil, Shield, ShieldCheck, Sparkles, Sword, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ function PcCard({ player, edit, setPlayer }) {
   const down = hp.max > 0 && hp.current <= 0;
   const conds = CONDITIONS.filter((c) => player.statuses?.[c.key]);
   const classes = (player.classes || []).filter((c) => c?.name);
+  const affinities = affinityBreakdown(player, useReceivedEffects(player.id));
   const spells = spellOwnersInOrder(player)
     .flatMap((c) => (c.spells || []).map((s, i) => ({ ...s, _key: `${c.name}-${i}` })))
     .filter((s) => (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
@@ -156,15 +158,15 @@ function PcCard({ player, edit, setPlayer }) {
       {/* Afinidades */}
       <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
         {DAMAGE.map((k) => {
-          const a = AFF[effectiveAffinities(player)[k]];
+          const a = AFF[affinities[k]?.v];
           return (
-            <span key={k} title={`${t(k)}${a ? `: ${a[2]}` : ""}`} className={cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[0.625rem] font-bold", !a && "opacity-35")}>
+            <span key={k} title={`${t(k)}${a ? `: ${a[2]}` : ""}${affinities[k] ? ` (${originText(affinities[k].sources)})` : ""}`} className={cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[0.625rem] font-bold", !a && "opacity-35")}>
               <TypeIcon type={k} />
               {a && <span className={cn("rounded px-0.5", a[1])}>{a[0]}</span>}
             </span>
           );
         })}
-        {!DAMAGE.some((k) => AFF[effectiveAffinities(player)[k]]) && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
+        {!DAMAGE.some((k) => AFF[affinities[k]?.v]) && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
       </div>
 
       {eq.weapons.length > 0 && (

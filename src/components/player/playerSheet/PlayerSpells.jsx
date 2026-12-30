@@ -23,6 +23,8 @@ import SendToBattle from "../../battle/SendToBattle";
 import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
+import { spellChoice, choiceTitle } from "../../../libs/resistSources";
+import { damageType } from "../../../libs/damageTypes";
 import AllyPicker, { useGroupAllies, applyToTargets, SELF_ID } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
@@ -96,6 +98,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const lasting = !spell.isOffensive && !!spell.duration && !/instant/i.test(`${spell.duration} ${t(spell.duration)}`);
   const onlyMe = lasting && aims.self && !aims.ally ? [SELF_ID] : [];
   const [allyIds, setAllyIds] = useState(onlyMe);
+  const choosing = spellChoice(spell.name); // feitiços de "escolha um tipo de dano"
+  const [dtype, setDtype] = useState("");
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const { mp: each, reduced } = spellMp(spell, player);
   const cost = each * (multi ? targets : 1);
@@ -136,7 +140,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         setPlayer,
         kind: "spell",
         effect: {
-          title: spell.name || "Feitiço",
+          title: choosing && dtype ? choiceTitle(spell.name, dtype) : spell.name || "Feitiço",
           text: plainText(spell.description),
           duration: spell.duration ? t(spell.duration) : "",
           fromName: player.name || "Aliado",
@@ -281,6 +285,17 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </Button>
         </div>
       </div>
+      {choosing && (
+        <div role="group" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-medium text-muted-foreground">Resistência a:</span>
+          {choosing.types.map((k) => (
+            <button key={k} type="button" aria-pressed={dtype === k} onClick={() => setDtype(dtype === k ? "" : k)}
+              className={cn("flex min-h-8 items-center gap-1 rounded-full border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", dtype === k ? "border-violet-500 bg-violet-500/15 font-semibold" : "hover:bg-muted")}>
+              {damageType(k)?.label}
+            </button>
+          ))}
+        </div>
+      )}
       {!spell.isOffensive && !gamble && (aims.self || aims.ally) && (
         <AllyPicker allies={aims.ally ? allies : []} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={aims.self ? { img: player.info?.imgurl } : undefined} label="Aplicar em" />
       )}

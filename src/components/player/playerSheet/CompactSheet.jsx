@@ -349,7 +349,7 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
             statuses={statuses}
             effects={effects}
             crisis={false}
-            affinities={affinityStatusItems(player)}
+            affinities={affinityStatusItems(player, effects)}
             selfItems={selfStatusItems(selfStatusList(player, t))}
             player={player}
             setPlayer={isEditMode ? setPlayer : undefined}

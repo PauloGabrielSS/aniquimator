@@ -7,6 +7,8 @@
 // vira lembrete (`auto: false`), sem somar nada.
 
 import { activeArcanum } from "./arcanaLook";
+import { resistSources } from "./resistSources";
+import { damageType } from "./damageTypes";
 
 const RANGE_NAME = { melee: "corpo a corpo", ranged: "à distância", spell: "feitiços" };
 
@@ -53,7 +55,7 @@ const ARCANA = {
  * Tudo que a ficha ganha agora. Devolve a lista (para mostrar e desligar) e os
  * totais já sem o que foi desligado.
  */
-export function passives(player) {
+export function passives(player, received = []) {
   const off = player?.passivesOff || {};
   const lvl = Number(player?.lvl) || 0;
   const crisis = inCrisis(player);
@@ -67,7 +69,7 @@ export function passives(player) {
   };
   const tier = (base) => (lvl >= 40 ? base * 2 : base);
   const dmg = (name, value, when) => out.damage.push({ name, value, when });
-  const affinity = (from, kind, ...types) => types.forEach((type) => (out.aff[type] = { v: kind, from }));
+  const affinity = (from, kind, ...types) => types.forEach((type) => (out.aff[type] ||= []).push({ v: kind, from }));
   const immune = (from, ...conds) => conds.forEach((c) => (out.imm[c] = from));
 
   // ---- Poderes heroicos ----
@@ -152,6 +154,21 @@ export function passives(player) {
     });
   }
 
+  // ---- Feitiços, danças, símbolos e magissementes ----
+  if (hasHeroic(player, "Muralha de Espinhos")) add("h:Muralha de Espinhos", "Muralha de Espinhos", "Resistência a Luz e Veneno", () => affinity("Muralha de Espinhos", "rs", "light", "poison"));
+  resistSources(player, received).forEach((src) => {
+    if (out.list.some((x) => x.id === src.id)) return;
+    const bits = [
+      src.rs?.length && `Resistência a ${src.rs.map((k) => damageType(k)?.label || k).join(" e ")}`,
+      src.type && `dano vira ${damageType(src.type)?.label || src.type}`,
+    ].filter(Boolean);
+    add(src.id, src.from, bits.join(" · ") || "Escolha o efeito", () => {
+      if (src.rs?.length) affinity(src.from, "rs", ...src.rs);
+      if (src.type) out.type = { name: src.from, key: src.type };
+    });
+    if (src.choice) out.list[out.list.length - 1].choice = src.choice;
+  });
+
   // ---- Lembretes (dependem da jogada) ----
   const cheap = skillLevel(player, "Cheap Shot");
   if (cheap) add("cheapshot", "Golpe Baixo", `Alvo único com condições: +${cheap} +1 por condição dele`);
@@ -177,15 +194,37 @@ export function damageMods(player, ctx, all = passives(player)) {
   };
 }
 
-/** Afinidades da ficha somadas às ganhas agora (Imune e Absorve valem mais; Resistente anula Vulnerável). */
-export function effectiveAffinities(player, all = passives(player)) {
-  const out = { ...(player?.affinities || {}) };
-  for (const [type, { v }] of Object.entries(all.aff)) {
-    if (out[type] === "im" || out[type] === "ab") continue;
-    if (out[type] === "vu") delete out[type];
-    else out[type] = v;
-  }
+/**
+ * Afinidade final de cada tipo e de onde veio cada parte:
+ * { tipo: { v, sources: [{ from, v }] } }. `v` pode ficar vazio (anularam).
+ * Absorve e Imune prevalecem. Cada Resistência de uma fonte diferente sobe um
+ * degrau (Vulnerável → normal → Resistente → Imune); duas fazem Imune, por
+ * decisão da mesa (o livro não soma). Resistência nunca vira Absorção.
+ */
+export function affinityBreakdown(player, received = [], all = passives(player, received)) {
+  const out = {};
+  const push = (type, from, v) => {
+    const sources = (out[type] ||= { v: "", sources: [] }).sources;
+    if (!sources.some((x) => x.from === from && x.v === v)) sources.push({ from, v });
+  };
+  Object.entries(player?.affinities || {}).forEach(([type, v]) => v && push(type, "Ficha", v));
+  Object.entries(all.aff).forEach(([type, list]) => list.forEach((x) => push(type, x.from, x.v)));
+  Object.values(out).forEach((a) => {
+    const has = (v) => a.sources.some((x) => x.v === v);
+    const score = a.sources.filter((x) => x.v === "rs").length - (has("vu") ? 1 : 0);
+    a.v = has("ab") ? "ab" : has("im") || score >= 2 ? "im" : score === 1 ? "rs" : score < 0 ? "vu" : "";
+  });
   return out;
+}
+
+const KIND = { vu: "Vulnerável", rs: "Resistente", im: "Imune", ab: "Absorve" };
+/** "Ficha: Resistente + Mortalha Elemental: Resistente", para mostrar de onde veio. */
+export const originText = (sources = []) => sources.map((x) => `${x.from}: ${KIND[x.v] || x.v}`).join(" + ");
+
+export function effectiveAffinities(player, received = [], all = passives(player, received)) {
+  return Object.fromEntries(
+    Object.entries(affinityBreakdown(player, received, all)).filter(([, a]) => a.v).map(([type, a]) => [type, a.v])
+  );
 }
 
 export function effectiveImmunities(player, all = passives(player)) {

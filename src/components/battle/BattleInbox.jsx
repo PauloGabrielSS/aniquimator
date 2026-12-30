@@ -13,6 +13,7 @@ import { useDocumentData } from "@local-db/hooks-firestore";
 import { answerHit, battlePath, liveKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { effectiveAffinities, effectiveImmunities, passives } from "../../libs/passives";
+import useReceivedEffects from "../../hooks/useReceivedEffects";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../../libs/affinity";
 import { TypeIcon } from "../player/stats/types";
@@ -28,12 +29,13 @@ export function Hit({ hit, groupId, queue }) {
   const [amount, setAmount] = useState(String(hit.amount));
   const [guard, setGuard] = useState(false);
   const [busy, setBusy] = useState(false);
+  const received = useReceivedEffects(hit.charId);
   if (!pc) return null;
   const pool = POOL[hit.mode];
   const st = pc.stats?.[pool] || { current: 0, max: 0 };
   const n = Number(amount) || 0;
-  const auto = passives(pc);
-  const affs = effectiveAffinities(pc, auto);
+  const auto = passives(pc, received);
+  const affs = effectiveAffinities(pc, received, auto);
   const imms = effectiveImmunities(pc, auto);
   // Redução de dano (Maestria Defensiva) vale antes das afinidades.
   const cut = hit.mode === "damage" && n > 0 ? auto.reduce : null;

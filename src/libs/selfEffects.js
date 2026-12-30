@@ -28,7 +28,9 @@ export const SELF_KIND = {
 /** Aplica um efeito no próprio personagem. Mesmo título substitui o anterior. */
 export function addSelfEffect(setPlayer, effect) {
   setPlayer((p) => {
-    const list = (p.selfEffects || []).filter((e) => e.title !== effect.title);
+    // "Mortalha Elemental (Fogo)" substitui a mesma Mortalha com outro tipo.
+    const base = (x) => String(x || "").replace(/ \([^()]*\)$/, "");
+    const list = (p.selfEffects || []).filter((e) => base(e.title) !== base(effect.title || "Efeito"));
     const item = {
       id: newId(),
       kind: effect.kind || "other",

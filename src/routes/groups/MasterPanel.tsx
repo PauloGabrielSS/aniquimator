@@ -1,4 +1,5 @@
-import { effectiveAffinities } from "@/libs/passives";
+import { affinityBreakdown, originText } from "@/libs/passives";
+import useReceivedEffects from "@/hooks/useReceivedEffects";
 import * as React from "react";
 import SpringFill from "@/components/shell/SpringFill";
 import { ChevronDown, ClipboardList, ExternalLink, Heart, Link2, Shield, Sparkles, UsersRound } from "lucide-react";
@@ -32,7 +33,8 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: string; status?: "online" | "away" | "offline"; icons: any[]; more: boolean; onOpen: () => void }) {
   const d = React.useMemo(() => derivePlayer(c), [c]);
-  const affinities = DAMAGE_TYPES.map((t) => [t, effectiveAffinities(c)[t.key]] as const).filter(([, v]) => AFF_CLS[v]);
+  const breakdown = affinityBreakdown(c, useReceivedEffects(c.id));
+  const affinities = DAMAGE_TYPES.map((t) => [t, breakdown[t.key]?.v] as const).filter(([, v]) => AFF_CLS[v as string]);
   const bonds = ((c.info?.bonds || []) as any[]).filter((b) => b?.name || bondStrength(b));
   return (
     <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", d.crisis && "border-rose-500/60")}>
@@ -99,7 +101,7 @@ function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: stri
       {affinities.length > 0 && (
         <ul aria-label="Afinidades" className="m-0 flex flex-wrap gap-1 p-0">
           {affinities.map(([t, v]) => (
-            <li key={t.key} title={`${(AFFINITY as any)[v].name} a ${t.label}`} className={cn("inline-flex list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold [&_svg]:!size-3.5", AFF_CLS[v])}>
+            <li key={t.key} title={`${(AFFINITY as any)[v].name} a ${t.label} (${originText(breakdown[t.key].sources)})`} className={cn("inline-flex list-none items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.6875rem] font-semibold [&_svg]:!size-3.5", AFF_CLS[v])}>
               <TypeIcon type={t.key} /> {(AFFINITY as any)[v].label}<span className="sr-only"> {t.label}</span>
             </li>
           ))}

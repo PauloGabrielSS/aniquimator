@@ -104,6 +104,8 @@ Habilidades, poderes heroicos e o Arcano fundido somam na ficha sem gravar nada:
 
 - Os nomes são a chave (`skillName`, `heroic.name`, nome do Arcano): renomear no catálogo exige atualizar aqui. Habilidades inventadas não entram.
 - Cada efeito pode ser desligado no cartão "Bônus automáticos" (`player.passivesOff`).
+- Afinidades (`affinityBreakdown`): cada uma guarda a origem. Duas Resistências de fontes diferentes viram Imunidade (decisão da mesa, o livro não soma); Resistente anula Vulnerável; Imune e Absorve prevalecem (pág. 92) e Resistência nunca vira Absorção. A mesma fonte não conta duas vezes. Equipamentos não entram: marque na ficha.
+- Feitiços, danças, Símbolo de Proteção e magissementes que dão Resistência estão em `src/libs/resistSources.js`; o tipo vai no título do efeito ("Mortalha Elemental (Fogo)") ou em `player.passiveChoice`.
 - O que depende da jogada (Golpe Baixo, Cataclismo, Coração Ardente) é só lembrete.
 - `live: true` = depende da situação e está valendo agora; vira status (`selfStatusList`), junto com forma mágica, magissemente e veículo.
 - O resumo para os outros membros da mesa (`server/src/charstate.js`) leva Arcano, forma, magissemente e veículo, mas não os bônus automáticos.

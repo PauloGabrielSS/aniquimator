@@ -1,4 +1,4 @@
-import { effectiveAffinities } from "../../../libs/passives";
+import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
@@ -384,8 +384,10 @@ export function arcanumStatusItem(player) {
 }
 
 /** Afinidades de dano da ficha como itens de status (ícone do tipo + sigla). */
-export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.label || x) {
-  return Object.entries(effectiveAffinities(player))
+export function affinityStatusItems(player, received = [], typeLabel = (x) => damageType(x)?.label || x) {
+  const all = affinityBreakdown(player, received);
+  return Object.entries(all)
+    .map(([type, a]) => [type, a.v])
     .filter(([, v]) => AFFINITY[v])
     .sort((a, b) => AFF_ORDER.indexOf(a[1]) - AFF_ORDER.indexOf(b[1]))
     .map(([type, v]) => ({
@@ -397,7 +399,7 @@ export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.la
         </span>
       ),
       label: `${AFFINITY[v].name} a ${typeLabel(type)}`,
-      hint: `Afinidade: ${AFFINITY[v].effect}.`,
+      hint: `Afinidade: ${AFFINITY[v].effect}. Origem: ${originText(all[type].sources)}.`,
       cls: AFF_CLS[v],
       aff: v,
       raw: { type: "affinity", data: { aff: v, damage: type } },
@@ -661,6 +663,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
 export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange, foldState = false }) {
+  const breakdown = affinityBreakdown(player, effects);
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
@@ -812,7 +815,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                         statuses={statuses}
                         effects={effects}
                         crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
-                        affinities={affinityStatusItems(player)}
+                        affinities={affinityStatusItems(player, effects)}
                         selfItems={selfStatusItems(selfStatusList(player, t))}
                         player={player}
                         setPlayer={isEditMode ? setPlayer : undefined}
@@ -944,7 +947,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
             statuses={statuses}
             effects={effects}
             crisis={!hideStats && hp.max > 0 && hp.current <= hp.max / 2}
-            affinities={affinityStatusItems(player)}
+            affinities={affinityStatusItems(player, effects)}
             selfItems={selfStatusItems(selfStatusList(player, t))}
             player={player}
             setPlayer={isEditMode ? setPlayer : undefined}
@@ -1047,13 +1050,15 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-9">
           {typeList.map((type) => {
             const current = player.affinities?.[type] || "";
-            const aff = AFFINITY[current];
+            const found = breakdown[type];
+            const aff = AFFINITY[found?.v];
+            const gained = !!found?.sources.some((x) => x.from !== "Ficha");
             const tile = (
               <button
                 type="button"
                 aria-disabled={!isEditMode || !!player.locks?.affinities}
                 className={cn(
-                  "flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
                   aff ? aff.tone : "text-muted-foreground"
                 )}
@@ -1062,12 +1067,14 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
                   <TypeIcon type={type} disabled={!aff} />
                 </span>
                 {aff ? aff.label : <span className="opacity-40">—</span>}
+                {gained && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-teal-500" />}
               </button>
             );
             const hint = {
               title: <TypeName type={type} />,
               lines: [
                 aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.",
+                found ? `Origem: ${originText(found.sources)}.` : "",
                 isEditMode ? (player.locks?.affinities ? "Travado em Estatísticas." : "Clique para mudar.") : "",
               ],
             };
