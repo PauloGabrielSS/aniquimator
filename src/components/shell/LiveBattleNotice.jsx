@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { battlePath, liveKey, useLiveBattles } from "@local-db/battles";
+import { useIslands } from "@/lib/islands";
 import { osNotify } from "@/lib/desktopNotify";
 
 const KEY = "aniq.battleSeen";
@@ -46,7 +47,9 @@ export default function LiveBattleNotice() {
     if (b) osNotify({ key: `battle:${liveKey(b)}`, title: "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bKey]);
-  if (!b) return null;
+  // Na ficha de quem está nesse combate, a ilha de situação já avisa.
+  const { fight } = useIslands();
+  if (!b || fight?.id === liveKey(b)) return null;
   return (
     <div role="status" data-slot="battle-notice" className="tw aq-above-dock fixed left-1/2 z-[1200] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/40 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>

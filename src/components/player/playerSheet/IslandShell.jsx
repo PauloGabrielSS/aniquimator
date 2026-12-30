@@ -1,0 +1,131 @@
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, animate, motion, useIsPresent } from "motion/react";
+import { SPRING, SPRING_CSS } from "@/lib/motion";
+import { motionLevel, useReducedMotion } from "@/lib/motionPref";
+import { cn } from "@/lib/utils";
+
+const BORDER = 4; // borda de 2 px dos dois lados
+const WIDE = 576;
+
+/** Conteúdo de um estado da ilha: mede a si mesmo e, ao sair, some por baixo do novo. */
+function Face({ width, max, onSize, children }) {
+  const ref = useRef(null);
+  const present = useIsPresent();
+  useLayoutEffect(() => {
+    if (!present) return undefined;
+    const el = ref.current;
+    const measure = () => onSize(el.offsetWidth + BORDER, el.offsetHeight + BORDER);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [present, onSize]);
+  return (
+    <motion.div
+      ref={ref}
+      inert={!present}
+      className={cn("bottom-0 shrink-0", present ? "relative" : "pointer-events-none absolute")}
+      style={{ width: width || undefined, maxWidth: max || undefined }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: { duration: 0.18, delay: 0.06 } }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Ao ser desmontada aberta, a ilha deixa uma cópia que desce e some (a original já saiu da página). */
+function leave(el) {
+  const level = motionLevel();
+  if (!el?.animate || level === "off") return;
+  if (Number(getComputedStyle(el).opacity) < 0.2) return; // já saiu com a animação normal
+  const r = el.getBoundingClientRect();
+  const ghost = document.createElement("div");
+  ghost.className = "tw";
+  ghost.inert = true;
+  ghost.setAttribute("aria-hidden", "true");
+  Object.assign(ghost.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: 1150, pointerEvents: "none" });
+  const copy = el.cloneNode(true);
+  copy.removeAttribute("role");
+  copy.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  Object.assign(copy.style, { transform: "none", opacity: 1, width: "100%", height: "100%" });
+  ghost.append(copy);
+  queueMicrotask(() => {
+    if (el.isConnected) return; // não saiu de verdade (remontagem do React em desenvolvimento)
+    document.body.append(ghost);
+    const to = level === "soft" ? { opacity: 0 } : { opacity: 0, transform: "translateY(20px) scale(0.95)" };
+    const done = () => ghost.remove();
+    ghost.animate([level === "soft" ? { opacity: 1 } : { opacity: 1, transform: "none" }, to], { duration: 260, easing: SPRING_CSS, fill: "forwards" }).finished.then(done, done);
+  });
+}
+
+/**
+ * Corpo das ilhas do pé da tela: um bloco só, que muda de tamanho com mola quando
+ * o conteúdo muda. `face` é o estado (preparo, resultado, pílula): trocar de estado
+ * funde um conteúdo no outro. `wide` ocupa a largura toda, até 576 px.
+ */
+export default function IslandShell({ face, wide, className, children, ...rest }) {
+  const box = useRef(null);
+  const shell = useRef(null);
+  const calm = useReducedMotion();
+  const [avail, setAvail] = useState(0);
+  const [size, setSize] = useState(null);
+  const onSize = useCallback((width, height) => setSize((s) => (s?.width === width && s.height === height ? s : { width, height })), []);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const measure = () => setAvail(Math.max(0, el.clientWidth - BORDER));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useLayoutEffect(() => () => leave(shell.current), []);
+  const grow = calm ? { duration: 0 } : SPRING;
+  return (
+    <div ref={box} className="flex w-full min-w-0 items-end justify-center">
+      <motion.section
+        ref={shell}
+        layoutRoot
+        initial={{ opacity: 0, y: 24, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1, ...size }}
+        exit={{ opacity: 0, y: 16, scale: 0.95 }}
+        transition={{ ...SPRING, width: grow, height: grow }}
+        className={cn("pointer-events-auto relative box-border flex items-end justify-center overflow-hidden rounded-3xl border-2 shadow-xl backdrop-blur-md", className)}
+        {...rest}
+      >
+        <AnimatePresence initial={false}>
+          <Face key={face} width={wide && avail ? Math.min(WIDE, avail) : 0} max={avail} onSize={onSize}>{children}</Face>
+        </AnimatePresence>
+      </motion.section>
+    </div>
+  );
+}
+
+/** Número que anda até o valor novo (custo, PM que sobra). Mudou de novo no caminho, segue de onde está. */
+export function Num({ value }) {
+  const ref = useRef(null);
+  const at = useRef(value);
+  const calm = useReducedMotion();
+  useLayoutEffect(() => {
+    if (at.current === value) return undefined;
+    if (calm) {
+      at.current = value;
+      return undefined;
+    }
+    ref.current.textContent = Math.round(at.current);
+    const run = animate(at.current, value, {
+      ...SPRING,
+      onUpdate: (v) => {
+        at.current = v;
+        if (ref.current) ref.current.textContent = Math.round(v);
+      },
+      onComplete: () => {
+        at.current = value;
+        if (ref.current) ref.current.textContent = value;
+      },
+    });
+    return () => run.stop();
+  }, [value, calm]);
+  return <span ref={ref} className="tabular-nums">{value}</span>;
+}

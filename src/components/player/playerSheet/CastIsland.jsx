@@ -9,7 +9,8 @@ import { useIslands, usePrepOpen } from "@/lib/islands";
 import { toast } from "@/components/shell/toast";
 import { useMyBattle } from "@local-db/battles";
 import AffTag from "../../battle/AffTag";
-import { CrisisLabel } from "./CrisisOverlay";
+import IslandShell, { Num } from "./IslandShell";
+import { StatusStrip } from "./StatusIsland";
 
 const EVENT = "aniq:prepare";
 /** Só um feitiço em preparo por vez: começar outro fecha o anterior. */
@@ -61,7 +62,7 @@ const TONE = { PV: "text-rose-700 dark:text-rose-400", PM: "text-[#0284c7] dark:
 export function IslandCost({ unit = "PI", cost, have, on = true }) {
   if (!on) return <span className="text-muted-foreground">Sem gastar {unit}</span>;
   if (have < cost) return <span className="font-semibold text-red-600 dark:text-red-400">Faltam {cost - have} {unit}</span>;
-  return <span className={TONE[unit]}><b>{cost} {unit}</b> <span className="sr-only">Restam </span>→ {have - cost}</span>;
+  return <span className={TONE[unit]}><b><Num value={cost} /> {unit}</b> <span className="sr-only">Restam </span>→ <Num value={have - cost} /></span>;
 }
 
 /** Alvo marcado: foto e nome; tocar tira. */
@@ -73,13 +74,20 @@ function Target({ target: x, onRemove, dmgType, pierce }) {
       <AffTag affs={x.affs} type={dmgType} pierce={pierce} />
     </>
   );
-  const cls = "flex min-h-8 shrink-0 items-center gap-1 rounded-full border bg-background/60 py-0.5 pl-0.5 pr-2";
-  if (!onRemove) return <span className={cls}>{face}</span>;
+  const cls = "flex min-h-8 shrink-0 items-center gap-1 overflow-hidden rounded-full border bg-background/60 py-0.5 pl-0.5 pr-2";
+  // Entra crescendo; ao sair, fecha o próprio espaço e os vizinhos encostam.
+  const move = {
+    initial: { opacity: 0, scale: 0.6 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.6, width: 0, paddingLeft: 0, paddingRight: 0, marginRight: -4 },
+    transition: SPRING,
+  };
+  if (!onRemove) return <motion.span {...move} className={cls}>{face}</motion.span>;
   return (
-    <button type="button" onClick={() => onRemove(x.id)} aria-label={`Tirar ${x.name} dos alvos`} title={`Tirar ${x.name}`} className={cn(cls, "outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>
+    <motion.button {...move} type="button" onClick={() => onRemove(x.id)} aria-label={`Tirar ${x.name} dos alvos`} title={`Tirar ${x.name}`} className={cn(cls, "outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>
       {face}
       <X className="size-3 text-muted-foreground" aria-hidden="true" />
-    </button>
+    </motion.button>
   );
 }
 
@@ -102,6 +110,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
   const [small, setSmall] = useState(false);
   const [held, setHeld] = useState(false); // guardado para a minha vez
   const hasResult = !!result;
+  const face = small ? "pill" : hasResult ? "result" : "prep";
   useEffect(() => {
     setSmall(false);
     setHeld(false);
@@ -134,50 +143,32 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
           className={cn("tw pointer-events-none z-[1150] flex justify-center px-3", inDialog ? "sticky bottom-2" : "fixed inset-x-0")}
           style={inDialog ? undefined : { bottom: bars ? bars + 8 : "calc(0.75rem + env(safe-area-inset-bottom))" }}
         >
-          {small ? (
-            <motion.button
-              key="pill"
-              type="button"
-              onClick={() => setSmall(false)}
-              aria-expanded={false}
-              aria-label={`Abrir ${title}`}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.95 }}
-              transition={SPRING}
-              className="pointer-events-auto flex min-h-11 max-w-full items-center gap-2 rounded-full border-2 bg-card/95 px-4 text-sm text-foreground shadow-xl outline-none backdrop-blur-md focus-visible:ring-2 focus-visible:ring-ring"
-              style={edge}
-            >
-              {held && <CalendarClock className="size-4 shrink-0 text-primary" aria-label="Guardado para a sua vez" />}
-              {crisis && <span className="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-red-700 dark:text-red-400"><HeartCrack className="size-4" /> {crisis.cur}/{crisis.max}</span>}
-              <b className="min-w-0 truncate">{title}</b>
-              {pill && <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground">{pill}</span>}
-              <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
-            </motion.button>
-          ) : (
-          <motion.section
-            key="full"
+          <IslandShell
+            face={face}
+            wide={!small}
             role="region"
             aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}
-            drag="y"
+            drag={small ? false : "y"}
             dragListener={false}
             dragControls={controls}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0.05, bottom: 0.6 }}
             onDragStart={() => (dragged.current = true)}
             onDragEnd={(_, info) => (info.offset.y > 48 || info.velocity.y > 500) && setSmall(true)}
-            initial={{ opacity: 0, y: 24, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.95 }}
-            transition={SPRING}
-            className="pointer-events-auto relative w-full max-w-xl overflow-hidden rounded-3xl border-2 bg-card/95 text-foreground shadow-xl backdrop-blur-md"
+            className="bg-card/95 text-foreground"
             style={edge}
           >
-            {crisis && (
-              <div className="flex items-center justify-center gap-2 bg-red-950 px-4 py-1 text-xs font-bold uppercase tracking-wider text-red-100">
-                <CrisisLabel {...crisis} />
-              </div>
-            )}
+            {small ? (
+              <button type="button" onClick={() => setSmall(false)} aria-expanded={false} aria-label={`Abrir ${title}`} className="flex min-h-11 max-w-full items-center gap-2 px-4 text-sm text-foreground outline-none focus-visible:underline">
+                {held && <CalendarClock className="size-4 shrink-0 text-primary" aria-label="Guardado para a sua vez" />}
+                {crisis && <span className="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-red-700 dark:text-red-400"><HeartCrack className="size-4" /> {crisis.cur}/{crisis.max}</span>}
+                <b className="min-w-0 truncate">{title}</b>
+                {pill && <span className="min-w-0 truncate text-xs tabular-nums text-muted-foreground">{pill}</span>}
+                <ChevronUp className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            ) : (
+            <>
+            <StatusStrip />
             <button
               type="button"
               onPointerDown={(e) => {
@@ -208,7 +199,9 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
                 {preview && <span className="shrink-0 text-xs font-semibold tabular-nums">{preview}</span>}
               </p>
               <div aria-live="polite" className="mt-1 flex min-w-0 items-center gap-1 overflow-x-auto text-xs text-muted-foreground [scrollbar-width:none]">
+                <AnimatePresence initial={false}>
                 {targets.map((x) => <Target key={x.id} target={x} onRemove={onRemove} dmgType={dmgType} pierce={pierce} />)}
+                </AnimatePresence>
                 {count && <span className="shrink-0 whitespace-nowrap">{count}</span>}
               </div>
             </div>
@@ -224,8 +217,9 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             </div>
             </div>
             )}
-          </motion.section>
-          )}
+            </>
+            )}
+          </IslandShell>
         </div>
       )}
     </AnimatePresence>,

@@ -48,7 +48,7 @@ import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
 import { useAutoOffers } from "../../components/player/equipment/Transfers";
-import CrisisOverlay from "../../components/player/playerSheet/CrisisOverlay";
+import StatusIsland from "../../components/player/playerSheet/StatusIsland";
 import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
 import { useCharacterTheme } from "../../ThemeContext";
@@ -588,7 +588,8 @@ export default function PlayerEdit() {
   const protoContent = () => {
     if (shownPlace === "main") return (
       <>
-        {(myTurn || playersPhase) && (
+        {/* A ilha de situação já avisa a vez; este aviso fica para quem a desligou. */}
+        {playerTemp?.sheetPrefs?.noBattleIsland && (myTurn || playersPhase) && (
           <a href={`#${battlePath(myBattle.groupId)}`} className={cn("tw mb-3 flex items-center gap-3 rounded-2xl border px-4 py-3 no-underline", myTurn ? "aq-pulse border-primary bg-primary text-primary-foreground" : "border-primary/40 bg-primary/10 text-foreground")}>
             <Swords className="size-5 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -764,7 +765,7 @@ export default function PlayerEdit() {
         }
       />
       )}
-      {!hideStats && !playerTemp?.sheetPrefs?.noCrisisFx && <CrisisOverlay player={playerTemp} />}
+      <StatusIsland player={playerTemp} battle={myBattle} showCrisis={!hideStats && !playerTemp?.sheetPrefs?.noCrisisFx} showBattle={!playerTemp?.sheetPrefs?.noBattleIsland} />
       {/* Janelas abertas pelo menu "⋯" (valem em qualquer aba). */}
       {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
       {canEdit && playerTemp && <SheetSettings open={tool === "settings"} onOpenChange={(v) => setTool(v ? "settings" : null)} player={playerTemp} setPlayer={setPlayerTemp} />}

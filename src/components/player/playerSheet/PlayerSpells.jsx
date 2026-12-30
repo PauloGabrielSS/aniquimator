@@ -23,6 +23,7 @@ import SendToBattle, { ActionStatus, TargetPicker } from "../../battle/SendToBat
 import { ignoresResistance } from "../../battle/AffTag";
 import useFoes from "@/hooks/useFoes";
 import CastIsland, { useOnlyOne } from "./CastIsland";
+import { Num } from "./IslandShell";
 import { inCrisis, spellDamageOf, spellMp, spellPreview } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
@@ -307,7 +308,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         cost={
           <div className="flex flex-col items-end gap-0.5">
             <span className={cn("font-semibold", lackMp ? "text-red-600 dark:text-red-400" : useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground")} title={reduced ? "Custo em Crise" : undefined}>
-              {lackMp ? `Faltam ${cost - mp} PM` : useMp ? `${cost} PM` : "Sem gastar PM"}
+              {lackMp ? `Faltam ${cost - mp} PM` : useMp ? <><Num value={cost} /> PM</> : "Sem gastar PM"}
             </span>
             {useMp && cost > 0 && mpMax > 0 && !lackMp && (
               <span data-cost-preview="" className="inline-flex items-center gap-1.5 text-[#0284c7] dark:text-sky-400">
@@ -315,7 +316,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                   <i style={{ width: `${Math.min(100, (mp / mpMax) * 100)}%` }} />
                   <b style={{ left: `${Math.max(0, ((mp - cost) / mpMax) * 100)}%`, width: `${Math.min(100, (cost / mpMax) * 100)}%` }} />
                 </span>
-                <span className="aq-cost-after"><span className="sr-only">Restam </span>→ {mp - cost}</span>
+                <span className="aq-cost-after"><span className="sr-only">Restam </span>→ <Num value={mp - cost} /></span>
               </span>
             )}
             {spell.isMagisphere && useIp && <span className={lackIp ? "text-red-600 dark:text-red-400" : "text-[#059669] dark:text-emerald-400"}>2 PI (tem {ip})</span>}

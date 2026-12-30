@@ -25,6 +25,12 @@ const PREFS = [
     hint: "A borda vermelha na tela e o selo \"Em crise\" que flutua embaixo. Desligado, a crise aparece só nos números e no retrato.",
   },
   {
+    key: "noBattleIsland",
+    invert: true,
+    title: "Aviso de combate",
+    hint: "A ilha que flutua embaixo com a rodada, de quem é a vez e o atalho para o combate da mesa. Desligada, a sua vez aparece só no topo da aba principal.",
+  },
+  {
     key: "noQuickBar",
     invert: true,
     title: "Barra rápida ao rolar",

@@ -264,7 +264,9 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Carteador** (`spells/DeckPlay.jsx`): escolher cartas abre a ilha com elas em leque (`top`; tocar devolve à mão, e soltar uma carta ali junta), o conjunto formado, os alvos e o custo. As cartas da mão que completam um conjunto melhor ganham contorno âmbar (`near` em `SpellDeck.jsx`). Ao jogar, a ilha mostra o efeito e as cartas compradas; dano e condições vão ao mestre como aviso, cura vai aos aliados como efeito. **Poções:** dados, efeitos "Qualquer" e o frasco também ficam na ilha.
 
-**Em crise:** o aviso de PV do `CrisisOverlay` some enquanto há algo em preparo e vira a faixa de cima da `CastIsland`, com a borda vermelha (`src/lib/islands.js`).
+**Ilha de situação** (`StatusIsland.jsx`, no lugar do antigo `CrisisOverlay`): na ficha, avisa que o personagem está num combate aberto (rodada, de quem é a vez, atalho) e a crise. Abre ao entrar no combate e na vez dele e encolhe em 9 s; com algo em preparo, vira a faixa de cima da `CastIsland` (`src/lib/islands.js`). Desligam em Configurações da ficha: `noBattleIsland` e `noCrisisFx`.
+
+**Movimento das ilhas** (`IslandShell.jsx`): o corpo é um só e muda de tamanho com a mola padrão conforme o conteúdo (medido por `ResizeObserver`); trocar `face` (preparo, resultado, pílula) funde os conteúdos; desmontar deixa uma cópia que desce e some; `Num` faz o número andar. Com animações suaves, o tamanho muda direto e a saída só apaga.
 
 **Símbolos e invenções** seguem o mesmo preparo com a `CastIsland`: símbolo (`CreatePanel` em `ActiveSymbols.jsx`), mistura (`AlchemyRoller` com `player`/`setPlayer`: custo → dados → alvos), infusão, Controle e magicanhão (`Prep` em `PlayerGadgets.jsx`); magisfera abre o `CastPanel` do feitiço. Os adversários vêm de `useFoes`, e `tellMaster` manda um aviso (`kind: "note"`) ao mestre, que aplica à mão.
 

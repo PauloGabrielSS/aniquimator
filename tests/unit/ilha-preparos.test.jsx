@@ -16,6 +16,7 @@ import PlayerSpells from "../../src/components/player/playerSheet/PlayerSpells";
 import PlayerSymbol from "../../src/components/player/playerSheet/PlayerSymbol";
 import PlayerGadgets from "../../src/components/player/playerSheet/PlayerGadgets";
 import PlayerDeck from "../../src/components/player/playerSheet/PlayerDeck";
+import StatusIsland, { fightNow } from "../../src/components/player/playerSheet/StatusIsland";
 import CheckForm from "../../src/components/battle/CheckForm";
 import { tinkererAlchemy, tinkererInfusion } from "../../src/libs/classes";
 
@@ -159,5 +160,32 @@ describe("preparos na ilha", () => {
     await mount(CheckForm, base(), { kind: "study", battle, groupId: "g", onDone: () => {} });
     await click(/Rolar$/, island());
     expect(island().textContent).toContain("Enviar ao mestre");
+  });
+});
+
+describe("ilha de situação", () => {
+  const names = new Map([["p2", "Lia"]]);
+  const battle = (extra) => ({ groupId: "g~e", battle: { title: "Emboscada", round: 2, npcs: [{ key: "n1", name: "Lobo" }], party: [], ...extra } });
+  it("diz de quem é a vez", () => {
+    expect(fightNow(battle({ turn: { pc: "p1" } }), "p1", names)).toMatchObject({ round: 2, text: "Sua vez!", mine: true });
+    expect(fightNow(battle({ turn: { pc: "p2" } }), "p1", names).text).toBe("Vez de Lia");
+    expect(fightNow(battle({ turn: { npc: "n1" } }), "p1", names).text).toBe("Vez de Lobo");
+    expect(fightNow(battle({ init: { id: 1 }, turn: { pc: "p1" } }), "p1", names)).toMatchObject({ text: "Iniciativa", mine: false });
+    expect(fightNow(null, "p1", names)).toBeNull();
+  });
+  it("avisa o combate, encolhe e vira a faixa do preparo", async () => {
+    const Both = ({ player, setPlayer }) => (
+      <>
+        <StatusIsland player={player} battle={battle({ turn: { npc: "n1" } })} />
+        <PotionShop player={player} setPlayer={setPlayer} />
+      </>
+    );
+    await mount(Both, base());
+    expect(document.body.textContent).toContain("Teste está em combate");
+    await click(/Encolher o aviso/);
+    expect(document.body.textContent).toContain("Rodada 2");
+    await click(/Remédio/);
+    expect(island().textContent).toContain("Em combate · Rodada 2 · Vez de Lobo");
+    expect(island().textContent).toContain("Em crise");
   });
 });

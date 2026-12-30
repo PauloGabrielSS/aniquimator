@@ -1,8 +1,9 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
-// O aviso de crise e a ilha de preparo dividem o pé da tela: com as duas ao
-// mesmo tempo, a crise entra na ilha e o aviso solto some.
-let state = { crisis: null, prep: 0 }; // crisis: { down, cur, max }
+// A ilha de situação da ficha (crise e combate) e a ilha de preparo dividem o pé
+// da tela: com as duas ao mesmo tempo, a situação vira a faixa de cima do preparo.
+// crisis: { down, cur, max }; fight: { id, round, text, mine }
+let state = { crisis: null, fight: null, prep: 0 };
 const subs = new Set();
 const set = (next) => {
   state = { ...state, ...next };
@@ -14,13 +15,15 @@ const subscribe = (f) => {
 };
 export const useIslands = () => useSyncExternalStore(subscribe, () => state);
 
-/** O aviso de crise da ficha conta à ilha os PV (nulo fora de crise). */
-export function useCrisisNotice(on, down, cur, max) {
+/** A ficha conta a crise ou o combate às outras ilhas (nulo = fora disso). */
+export function useIslandNotice(key, value) {
+  const print = JSON.stringify(value);
   useLayoutEffect(() => {
-    if (!on) return undefined;
-    set({ crisis: { down, cur, max } });
-    return () => set({ crisis: null });
-  }, [on, down, cur, max]);
+    if (!value) return undefined;
+    set({ [key]: value });
+    return () => set({ [key]: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, print]);
 }
 /** A ilha de preparo avisa que está aberta. */
 export function usePrepOpen(open) {
