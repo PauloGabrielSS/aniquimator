@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
+import DishBadge from "./DishBadge";
 import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
 const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : "");
@@ -42,7 +43,8 @@ export default function SpellGourmet({ spell, onEdit, onEditCooking, isEditMode 
             const on = openKey === e.key;
             return (
               <li key={e.key} className="rounded-xl border bg-muted/30">
-                <button type="button" aria-expanded={on} onClick={() => setOpenKey(on ? null : e.key)} className="flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm font-medium">
+                <button type="button" aria-expanded={on} onClick={() => setOpenKey(on ? null : e.key)} className="flex min-h-12 w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm font-medium">
+                  <DishBadge name={e.tasteCombination} className="size-9" />
                   {e.tasteCombination || t("gourmet_delicacy")}
                   <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", on && "rotate-180")} />
                 </button>

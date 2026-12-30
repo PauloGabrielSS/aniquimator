@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import DishBadge from "./DishBadge";
 import { useTranslate } from "../../../translation/translate";
 import { currentText } from "../../../libs/savedTexts";
 import {
@@ -635,7 +636,7 @@ export default function SpellGourmetCookingModal({
                   return (
                     <div key={effect.tasteCombination} className={cn("rounded-xl border p-3", editing && "border-primary/40")}>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold">{effect.tasteCombination}</span>
+                        <span className="flex min-w-0 items-center gap-2 font-semibold"><DishBadge name={effect.tasteCombination} className="size-9" /> {effect.tasteCombination}</span>
                         <div className="flex shrink-0 gap-0.5">
                           <Button size="icon" variant="ghost" className="size-8" aria-label={editing ? "Fechar edição" : `Editar ${effect.tasteCombination}`} aria-expanded={editing} onClick={() => toggleEditMode(effect.tasteCombination)}>{editing ? <X /> : <Pencil />}</Button>
                           <Button size="icon" variant="ghost" className="size-8 text-destructive" aria-label={`Remover ${effect.tasteCombination}`} onClick={() => removeCombinationEffect(effect.tasteCombination)}><Trash2 /></Button>

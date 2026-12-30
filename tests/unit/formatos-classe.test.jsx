@@ -7,6 +7,7 @@ import { DANCE_KEYS, DanceBadge, danceColor } from "../../src/components/player/
 import { SeedBadge } from "../../src/components/player/spells/floralistParts";
 import { magiseeds } from "../../src/libs/floralistMagiseedData";
 import { potColor } from "../../src/libs/plantLook";
+import DishBadge, { TASTE } from "../../src/components/player/spells/DishBadge";
 import { CHANT_KEYS } from "../../src/libs/magichant";
 import { SPELL_TILE } from "../../src/libs/spellIcons";
 
@@ -27,6 +28,13 @@ describe("formatos das classes com magia própria", () => {
     }
     expect(potColor({ name: "magiseed_custom" })).toBe("#a3522c");
     expect(potColor({ name: "magiseed_custom", customName: "Girassol" })).toContain("#eab308");
+  });
+  it("Gourmet: a iguaria no caldeirão, com a cor dos dois sabores", () => {
+    const html = (name) => renderToStaticMarkup(<DishBadge name={name} />);
+    expect(html("Doce + Amargo")).toContain(TASTE.sweet.color);
+    expect(html("Doce + Amargo")).toContain(TASTE.bitter.color);
+    expect((html("Doce + Doce").match(/lucide/g) || []).length).toBeLessThan((html("Doce + Amargo").match(/lucide/g) || []).length);
+    expect(html("")).toContain('data-shape="cauldron"');
   });
   it("Dançarino: cada dança num leque na cor dela", () => {
     for (const [name] of DANCE_KEYS) {

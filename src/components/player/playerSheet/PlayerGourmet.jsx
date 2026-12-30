@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
+import DishBadge from "../spells/DishBadge";
 import CookIsland from "./CookIsland";
 import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
@@ -59,7 +60,7 @@ export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
                   <div className="grid gap-2 sm:grid-cols-2">
                     {effects.map((e, j) => (
                       <button key={e.key || j} type="button" onClick={() => setOpen({ spell: s, effect: e })} className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-left hover:bg-accent/60">
-                        <ChefHat className="size-4 shrink-0 text-primary" />
+                        <DishBadge name={e.tasteCombination} className="size-9" />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">{e.tasteCombination || t("gourmet_delicacy")}</span>
                         <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       </button>
@@ -88,7 +89,7 @@ export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="tw sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><ChefHat className="size-5 text-primary" /> {open?.effect?.tasteCombination || t("gourmet_delicacy")}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><DishBadge name={open?.effect?.tasteCombination} /> {open?.effect?.tasteCombination || t("gourmet_delicacy")}</DialogTitle>
             <DialogDescription>{open?.spell?.spellName}</DialogDescription>
           </DialogHeader>
           <div className="text-sm leading-relaxed">

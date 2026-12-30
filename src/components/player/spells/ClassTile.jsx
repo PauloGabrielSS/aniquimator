@@ -19,6 +19,20 @@ const SHAPES = {
       </>
     ),
   },
+  cauldron: {
+    at: [50, 66],
+    draw: (color, color2) => (
+      <>
+        <g style={{ fill: color2 }}>
+          <circle cx="21" cy="13" r="5" />
+          <circle cx="34" cy="8" r="6.5" />
+          <circle cx="46" cy="15" r="4" />
+        </g>
+        <path d="M4 22H60V28H57C61 46 50 58 47 59L50 64H42L40 61H24L22 64H14L17 59C14 58 3 46 7 28H4Z" style={{ fill: color }} />
+        <path d="M8 28H56" stroke="#fff" strokeWidth="1.5" opacity="0.4" />
+      </>
+    ),
+  },
   fan: {
     at: [50, 46],
     draw: (color) => (
@@ -48,13 +62,14 @@ const SHAPES = {
 /** Fecha uma cor clara (amarelo, verde-limão) para o ícone branco aparecer em cima dela. */
 export const deepen = (color) => `color-mix(in oklab, ${color} 72%, black)`;
 
-/** Ícone branco sobre o formato da classe. `color` precisa ser fechada o bastante para o branco aparecer. */
-export default function ClassTile({ shape, color = "var(--primary)", icon, className }) {
+/** Ícone branco (ou uma lista de dois) sobre o formato da classe. `color` precisa ser fechada o bastante para o branco aparecer. */
+export default function ClassTile({ shape, color = "var(--primary)", color2 = color, icon, className }) {
   const { at, draw } = SHAPES[shape];
+  const pair = Array.isArray(icon) && icon.length > 1;
   return (
     <span data-shape={shape} aria-hidden="true" className={cn("relative block size-12 shrink-0", className)}>
-      <svg viewBox="0 0 64 64" className="absolute left-0 top-0 size-full">{draw(color)}</svg>
-      <span className={cn("absolute grid size-[42%] -translate-x-1/2 -translate-y-1/2 place-items-center [&_svg]:size-full", color === "var(--primary)" ? "text-primary-foreground" : "text-white")} style={{ left: `${at[0]}%`, top: `${at[1]}%` }}>
+      <svg viewBox="0 0 64 64" className="absolute left-0 top-0 size-full">{draw(color, color2)}</svg>
+      <span className={cn("absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center", pair ? "h-[32%] w-[68%] gap-[6%] [&_svg]:h-full [&_svg]:w-[47%]" : "size-[42%] [&_svg]:size-full", color === "var(--primary)" ? "text-primary-foreground" : "text-white")} style={{ left: `${at[0]}%`, top: `${at[1]}%` }}>
         {icon}
       </span>
     </span>
