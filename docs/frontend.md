@@ -258,6 +258,8 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Encolher e guardar:** a alça da ilha (toque ou arraste) a reduz a uma pílula. Fora da vez, "Na minha vez" guarda o preparo encolhido e o reabre com aviso quando o turno chega; vive no componente, então sair da tela perde. **Afinidade:** `AffTag` marca VU/RES/IM/ABS nos alvos, só com o que o Estudo revelou (`npc.known.affinities`).
 
+**Símbolos ativos na ilha** (`ActiveStrip` em `ActiveSymbols.jsx`): ao preparar e logo depois de criar, a ilha lista os ativos com o limite, quem carrega e destruir (com desfazer). Quem já carrega um símbolo troca pelo novo, e o antigo não conta no limite.
+
 **Carteador** (`spells/DeckPlay.jsx`): escolher cartas abre a ilha com elas em leque (`top`; tocar devolve à mão, e soltar uma carta ali junta), o conjunto formado, os alvos e o custo. As cartas da mão que completam um conjunto melhor ganham contorno âmbar (`near` em `SpellDeck.jsx`). Ao jogar, a ilha mostra o efeito e as cartas compradas; dano e condições vão ao mestre como aviso, cura vai aos aliados como efeito. **Poções:** dados, efeitos "Qualquer" e o frasco também ficam na ilha.
 
 **Em crise:** o aviso de PV do `CrisisOverlay` some enquanto há algo em preparo e vira a faixa de cima da `CastIsland`, com a borda vermelha (`src/lib/islands.js`).

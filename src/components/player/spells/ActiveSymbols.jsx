@@ -7,7 +7,7 @@ import SymbolSigil from "./SymbolSigil";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
 import SpendToggle from "../../shell/SpendToggle";
 import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
-import CastIsland, { IslandCost, useOnlyOne } from "../playerSheet/CastIsland";
+import CastIsland, { IslandCost, useBriefly, useOnlyOne } from "../playerSheet/CastIsland";
 import { TargetPicker } from "../../battle/SendToBattle";
 import useFoes, { tellMaster } from "@/hooks/useFoes";
 import { toast } from "@/components/shell/toast";
@@ -50,7 +50,38 @@ function BearerFace({ ally }) {
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
-function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromName, pay }) {
+/** Uma criatura só carrega um símbolo. Dois adversários de mesmo nome se distinguem pela chave no combate. */
+export const sameBearer = (a, s) => (a.target || "").toLowerCase() === (s.target || "").toLowerCase() && (!a.targetId || !s.targetId || a.targetId === s.targetId);
+
+/** Símbolos ativos dentro da ilha: selo, quem carrega e destruir. `leaving` = os que o novo vai substituir. */
+function ActiveStrip({ active, limit, everyone, leaving = [], onDestroy, className }) {
+  return (
+    <div className={cn("flex items-center gap-2 overflow-x-auto [scrollbar-width:none]", className)}>
+      <span className="shrink-0 text-xs text-muted-foreground">Ativos <b className={cn("tabular-nums", active.length >= limit ? "text-amber-700 dark:text-amber-300" : "text-foreground")}>{active.length}/{limit}</b></span>
+      {active.map((a) => {
+        const meta = symbolMeta(a);
+        const choice = symbolChoiceLabel(a);
+        const bearer = bearerOf(a, everyone);
+        const out = leaving.includes(a.id);
+        const name = `${meta.prefix} ${meta.title}${choice ? ` (${choice})` : ""}`;
+        return (
+          <span key={a.id} title={`${name} em ${a.target}${out ? ": será substituído" : ""}`} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border bg-background/60 py-0.5 pl-0.5", out && "border-dashed opacity-60")} style={{ borderColor: `color-mix(in oklab, ${meta.color} 60%, transparent)` }}>
+            <SymbolSigil meta={meta} choice={a.choice ?? null} size={30} />
+            <span className="max-w-28 leading-tight">
+              <span className={cn("block truncate text-xs font-semibold", out && "line-through")}>{meta.title}{choice ? ` · ${choice}` : ""}</span>
+              <span className="block truncate text-[0.6875rem] text-muted-foreground">{bearer?.name || a.target}</span>
+            </span>
+            <button type="button" onClick={() => onDestroy(a)} aria-label={`Destruir ${name}, em ${a.target}`} title="Destruir" className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-red-500/10 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+              <Trash2 className="size-3.5" />
+            </button>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function CreatePanel({ learned, active, limit, everyone, onDestroy, onCreate, onCancel, selfId, groups, fromName, pay }) {
   const panel = useRef(null);
   useOnlyOne(true, onCancel);
   const { t } = useTranslate();
@@ -70,6 +101,11 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
   const picked = how === "enemy" ? marked : how === "ally" ? allies.filter((a) => allyIds.includes(a.id)) : [];
   const typed = targets.split(",").map((s) => s.trim()).filter(Boolean);
   const count = how !== "enemy" ? 1 : fight ? Math.max(1, marked.length) : copies;
+  const targetOf = (i) => (how === "self" ? "Eu" : (picked[i]?.name ?? typed[i]) || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"));
+  const plan = Array.from({ length: count }, (_, i) => ({ target: targetOf(i), targetId: picked[i]?.id }));
+  // Quem já carrega um símbolo troca de símbolo: esse não ocupa mais um lugar no limite.
+  const leaving = active.filter((a) => plan.some((s) => sameBearer(a, s))).map((a) => a.id);
+  const free = Math.max(0, limit - (active.length - leaving.length));
   const over = count > free;
   const short = !!pay?.on && pay.have < COST;
   const missing = needsChoice && choice == null ? "Falta a escolha" : over ? "Limite de ativos" : how === "enemy" && fight && !marked.length ? "Marque quem foi atingido" : how === "ally" && allies.length && !picked.length ? "Marque o aliado" : "";
@@ -77,7 +113,6 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
   const shown = how === "self" ? [{ id: "self", name: "Em mim" }] : picked.length ? picked : typed.slice(0, count).map((n, i) => ({ id: `${i}`, name: n }));
 
   const create = () => {
-    const names = picked.length ? picked.map((a) => a.name) : typed;
     const base = { name: sym.name, customName: sym.customName, effect: sym.effect };
     if (needsChoice) Object.assign(base, { choice, ...(meta.modes ? { mode } : {}) });
     const list = Array.from({ length: count }, (_, i) => ({
@@ -85,7 +120,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
       id: uid(),
       how,
       ...(picked[i] && { targetId: picked[i].id }),
-      target: how === "self" ? "Eu" : names[i] || (how === "enemy" ? `Inimigo ${i + 1}` : "Aliado"),
+      target: plan[i].target,
     }));
     if (how === "enemy" && fight) tellMaster(fight, me, `${meta.prefix} ${meta.title}${needsChoice ? ` (${meta.options[choice]})` : ""}`, foes).catch((e) => toast.error(e.message));
     if (how === "ally" && picked.length) {
@@ -115,6 +150,7 @@ function CreatePanel({ learned, free, onCreate, onCancel, selfId, groups, fromNa
         count={missing || (count > shown.length ? `${count} cópia${count > 1 ? "s" : ""}` : "")}
         cost={<IslandCost cost={COST} have={pay?.have ?? 0} on={!!pay?.on} />}
         onCancel={onCancel}
+        top={active.length > 0 && <ActiveStrip active={active} limit={limit} everyone={everyone} leaving={leaving} onDestroy={onDestroy} className="px-4 pt-3" />}
       >
         <Button className="rounded-full" disabled={!ok} onClick={create}><Sparkles className="size-4" /> Criar{count > 1 ? ` ${count}` : ""}</Button>
       </CastIsland>
@@ -242,16 +278,25 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
   const limit = level > 0 ? level + 1 : 0;
-  const free = Math.max(0, limit - active.length);
+  const [made, setMade] = useState(null); // o que acabou de ser criado, mostrado na ilha por alguns segundos
+  const [showing, setShowing] = useBriefly();
+  const anchor = useRef(null);
+  useOnlyOne(showing, () => setShowing(false));
   const set = (list) => onChange && onChange(list);
 
   const add = (list) => {
-    // Uma criatura só carrega um símbolo: o novo substitui o anterior.
-    // Dois adversários com o mesmo nome se distinguem pela chave no combate.
-    const same = (a, s) => (a.target || "").toLowerCase() === s.target.toLowerCase() && (!a.targetId || !s.targetId || a.targetId === s.targetId);
-    set([...active.filter((a) => !list.some((s) => same(a, s))), ...list]);
+    set([...active.filter((a) => !list.some((s) => sameBearer(a, s))), ...list]);
     if (pay?.on) onSpendIp(COST);
     setCreating(false);
+    setMade({ sym: list[0], names: list.map((s) => s.target).join(", ").replace(/^Eu$/, "você") });
+    setShowing(true);
+  };
+  // Destruir pela ilha é um toque só: dá para desfazer no aviso.
+  const latest = useRef(active);
+  latest.current = active;
+  const destroy = (a) => {
+    set(active.filter((x) => x.id !== a.id));
+    toast(`${symbolMeta(a).prefix} ${symbolMeta(a).title} destruído`, "info", 6000, { action: { label: "Desfazer", run: () => set([...latest.current.filter((x) => x.id !== a.id), a]) } });
   };
 
   const learnedValid = useMemo(() => learned.filter((s) => SYMBOLS[s.name] || s.customName), [learned]);
@@ -288,7 +333,22 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
         )}
       </div>
 
-      {creating && <CreatePanel learned={learnedValid} free={free} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
+      <span ref={anchor} hidden />
+      <CastIsland
+        open={showing && !creating && !!made}
+        anchor={anchor}
+        color={made ? symbolMeta(made.sym).color : undefined}
+        title={made ? `${symbolMeta(made.sym).prefix} ${symbolMeta(made.sym).title}` : ""}
+        pill={`${active.length}/${limit} ativos`}
+        onCancel={() => setShowing(false)}
+        result={made ? (
+          <>
+            <p className="m-0 text-sm font-semibold">Criado em {made.names}</p>
+            {active.length > 0 && <ActiveStrip active={active} limit={limit} everyone={everyone} onDestroy={destroy} className="mt-1" />}
+          </>
+        ) : null}
+      />
+      {creating && <CreatePanel learned={learnedValid} active={active} limit={limit} everyone={everyone} onDestroy={destroy} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
 
       {active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>
