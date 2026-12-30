@@ -140,10 +140,11 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
       {open && (
         <div
           key="island"
-          className={cn("tw pointer-events-none z-[1150] flex justify-center px-3", inDialog ? "sticky bottom-2" : "fixed inset-x-0")}
-          style={inDialog ? undefined : { bottom: bars ? bars + 8 : "calc(0.75rem + env(safe-area-inset-bottom))" }}
+          className={cn("tw pointer-events-none z-[1150] flex justify-center px-3", inDialog ? "sticky bottom-2" : "aq-prep-floor fixed inset-x-0")}
+          style={inDialog ? undefined : { "--bars": bars ? `${bars + 8}px` : "calc(0.75rem + env(safe-area-inset-bottom))" }}
         >
           <IslandShell
+            floor="prep"
             face={face}
             wide={!small}
             role="region"

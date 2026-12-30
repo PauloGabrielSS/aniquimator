@@ -44,7 +44,7 @@ export function RollFlashes({ list, onDone }) {
   const c = f?.card;
   const tone = c?.crit ? "border-emerald-500 text-emerald-700 dark:text-emerald-300" : c?.fumble ? "border-rose-500 text-rose-700 dark:text-rose-300" : "border-primary/50";
   return createPortal(
-    <div className="tw pointer-events-none fixed inset-x-0 top-16 z-[70] flex justify-center px-3">
+    <div className="tw aq-below-status pointer-events-none fixed inset-x-0 top-16 z-[70] flex justify-center px-3">
       <AnimatePresence mode="wait">
         {c && (
           <motion.div

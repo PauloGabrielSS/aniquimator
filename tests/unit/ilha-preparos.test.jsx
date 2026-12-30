@@ -17,6 +17,7 @@ import PlayerSymbol from "../../src/components/player/playerSheet/PlayerSymbol";
 import PlayerGadgets from "../../src/components/player/playerSheet/PlayerGadgets";
 import PlayerDeck from "../../src/components/player/playerSheet/PlayerDeck";
 import StatusIsland, { fightNow } from "../../src/components/player/playerSheet/StatusIsland";
+import { setFloor } from "../../src/lib/floor";
 import CheckForm from "../../src/components/battle/CheckForm";
 import { tinkererAlchemy, tinkererInfusion } from "../../src/libs/classes";
 
@@ -187,5 +188,16 @@ describe("ilha de situação", () => {
     await click(/Remédio/);
     expect(island().textContent).toContain("Em combate · Rodada 2 · Vez de Lobo");
     expect(island().textContent).toContain("Em crise");
+  });
+  it("os outros avisos sobem acima da ilha e voltam quando ela sai", () => {
+    const css = (v) => document.documentElement.style.getPropertyValue(v);
+    const [a, b] = [{}, {}];
+    setFloor("status", a, 48);
+    setFloor("status", b, 90);
+    expect(css("--aniq-status-h")).toBe("90px");
+    setFloor("status", b, 0);
+    expect(css("--aniq-status-h")).toBe("48px");
+    setFloor("status", a, 0);
+    expect(css("--aniq-status-h")).toBe("");
   });
 });

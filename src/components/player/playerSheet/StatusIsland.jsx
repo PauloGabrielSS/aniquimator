@@ -100,6 +100,7 @@ export default function StatusIsland({ player, battle, showCrisis = true, showBa
           {(crisis || fight) && !prep && (
             <IslandShell
               key="status"
+              floor="status"
               face={wide ? "open" : "line"}
               aria-label={fight ? "Combate em andamento" : "Em crise"}
               className={cn("text-white", crisis ? "bg-red-950/90 shadow-[0_6px_24px_rgba(220,38,38,.45)]" : "bg-emerald-950/90")}

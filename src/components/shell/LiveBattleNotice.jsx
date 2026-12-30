@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { battlePath, liveKey, useLiveBattles } from "@local-db/battles";
+import { useFloor } from "@/lib/floor";
 import { useIslands } from "@/lib/islands";
 import { osNotify } from "@/lib/desktopNotify";
 
@@ -14,6 +15,22 @@ const seenBefore = () => {
     return [];
   }
 };
+
+function Notice({ title, onOpen, onClose }) {
+  const box = useRef(null);
+  useFloor("live", box);
+  return (
+    <div ref={box} role="status" data-slot="battle-notice" className="tw aq-above-card fixed left-1/2 z-[1200] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/40 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
+      <p className="m-0 min-w-0 flex-1">
+        <b className="block break-words leading-tight">{title}</b>
+        <span className="text-xs text-muted-foreground">O mestre abriu um combate.</span>
+      </p>
+      <Button size="sm" className="aq-pulse" onClick={onOpen}>Entrar</Button>
+      <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={onClose}><X /></Button>
+    </div>
+  );
+}
 
 /** Avisa o jogador, em qualquer tela, que o mestre abriu um combate. */
 export default function LiveBattleNotice() {
@@ -51,14 +68,6 @@ export default function LiveBattleNotice() {
   const { fight } = useIslands();
   if (!b || fight?.id === liveKey(b)) return null;
   return (
-    <div role="status" data-slot="battle-notice" className="tw aq-above-dock fixed left-1/2 z-[1200] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/40 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
-      <p className="m-0 min-w-0 flex-1">
-        <b className="block break-words leading-tight">{b.title}</b>
-        <span className="text-xs text-muted-foreground">O mestre abriu um combate.</span>
-      </p>
-      <Button size="sm" className="aq-pulse" onClick={() => (hide(b), navigate(battlePath(liveKey(b))))}>Entrar</Button>
-      <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={() => hide(b)}><X /></Button>
-    </div>
+    <Notice title={b.title} onOpen={() => (hide(b), navigate(battlePath(liveKey(b))))} onClose={() => hide(b)} />
   );
 }

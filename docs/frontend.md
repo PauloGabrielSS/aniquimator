@@ -266,6 +266,8 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Ilha de situação** (`StatusIsland.jsx`, no lugar do antigo `CrisisOverlay`): na ficha, avisa que o personagem está num combate aberto (rodada, de quem é a vez, atalho) e a crise. Abre ao entrar no combate e na vez dele e encolhe em 9 s; com algo em preparo, vira a faixa de cima da `CastIsland` (`src/lib/islands.js`). Desligam em Configurações da ficha: `noBattleIsland` e `noCrisisFx`.
 
+**Pilha do pé da tela** (`src/lib/floor.js`): ilha, golpe do mestre ou "sua vez", combate aberto e mensagens curtas (toasts) têm cada um o seu andar e sobem conforme os de baixo aparecem. Aviso novo no rodapé: `useFloor(andar, ref)` e a classe `aq-above-island`, `aq-above-card` ou `aq-above-all`, nunca `aq-above-dock` (só a ilha de situação). No app para Windows a pilha desce do topo. O aviso solto de "sua vez" não aparece na ficha em que a ilha já avisa.
+
 **Movimento das ilhas** (`IslandShell.jsx`): o corpo é um só e muda de tamanho com a mola padrão conforme o conteúdo (medido por `ResizeObserver`); trocar `face` (preparo, resultado, pílula) funde os conteúdos; desmontar deixa uma cópia que desce e some; `Num` faz o número andar. Com animações suaves, o tamanho muda direto e a saída só apaga.
 
 **Símbolos e invenções** seguem o mesmo preparo com a `CastIsland`: símbolo (`CreatePanel` em `ActiveSymbols.jsx`), mistura (`AlchemyRoller` com `player`/`setPlayer`: custo → dados → alvos), infusão, Controle e magicanhão (`Prep` em `PlayerGadgets.jsx`); magisfera abre o `CastPanel` do feitiço. Os adversários vêm de `useFoes`, e `tellMaster` manda um aviso (`kind: "note"`) ao mestre, que aplica à mão.

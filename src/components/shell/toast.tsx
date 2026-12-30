@@ -125,7 +125,7 @@ export function Toaster() {
   );
   return (
     <div
-      className="aq-above-dock pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,400px)] -translate-x-1/2 flex-col gap-2"
+      className="aq-above-all pointer-events-none fixed left-1/2 z-[1500] flex w-[min(92vw,400px)] -translate-x-1/2 flex-col gap-2"
       role="status"
       aria-live="polite"
     >

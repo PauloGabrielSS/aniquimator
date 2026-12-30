@@ -166,7 +166,7 @@ export default function Alerts() {
     <>
       <Watch key={user.uid} uid={user.uid} />
       {/* Tocar no aviso não fecha a janela que estiver aberta por baixo. */}
-      <section aria-label="Avisos" aria-live="polite" onPointerDown={(e) => e.stopPropagation()} className="tw pointer-events-none fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-[1490] flex flex-col items-end gap-2 sm:left-auto sm:right-4 sm:w-[360px]">
+      <section aria-label="Avisos" aria-live="polite" onPointerDown={(e) => e.stopPropagation()} className="tw aq-side-status pointer-events-none fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-[1490] flex flex-col items-end gap-2 sm:left-auto sm:right-4 sm:w-[360px]">
         <AnimatePresence initial={false} mode="popLayout">
           {list.map((a) => (
             <motion.div

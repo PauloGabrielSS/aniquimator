@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useIsPresent } from "motion/react";
 import { SPRING, SPRING_CSS } from "@/lib/motion";
 import { motionLevel, useReducedMotion } from "@/lib/motionPref";
+import { setFloor } from "@/lib/floor";
 import { cn } from "@/lib/utils";
 
 const BORDER = 4; // borda de 2 px dos dois lados
@@ -63,9 +64,9 @@ function leave(el) {
 /**
  * Corpo das ilhas do pé da tela: um bloco só, que muda de tamanho com mola quando
  * o conteúdo muda. `face` é o estado (preparo, resultado, pílula): trocar de estado
- * funde um conteúdo no outro. `wide` ocupa a largura toda, até 576 px.
+ * funde um conteúdo no outro. `floor`: o andar na pilha de avisos (`lib/floor.js`). `wide` ocupa a largura toda, até 576 px.
  */
-export default function IslandShell({ face, wide, className, children, ...rest }) {
+export default function IslandShell({ floor, face, wide, className, children, ...rest }) {
   const box = useRef(null);
   const shell = useRef(null);
   const calm = useReducedMotion();
@@ -81,6 +82,13 @@ export default function IslandShell({ face, wide, className, children, ...rest }
     return () => ro.disconnect();
   }, []);
   useLayoutEffect(() => () => leave(shell.current), []);
+  // Os outros avisos sobem acima da ilha (pelo tamanho final, sem seguir a animação quadro a quadro).
+  const present = useIsPresent();
+  useLayoutEffect(() => {
+    const h = present && size ? size.height + 8 : 0;
+    setFloor(floor, box, h && floor === "prep" ? Math.round(window.innerHeight - box.current.getBoundingClientRect().bottom + h) : h);
+  });
+  useLayoutEffect(() => () => setFloor(floor, box, 0), [floor]);
   const grow = calm ? { duration: 0 } : SPRING;
   return (
     <div ref={box} className="flex w-full min-w-0 items-end justify-center">

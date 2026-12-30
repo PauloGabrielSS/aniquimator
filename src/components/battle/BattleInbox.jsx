@@ -7,6 +7,8 @@ import { ShieldHalf, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { useFloor } from "@/lib/floor";
+import { useIslands } from "@/lib/islands";
 import { firestore } from "@/firebase";
 import { doc, updateDoc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
@@ -24,13 +26,18 @@ const UNIT = { hp: "PV", mp: "PM" };
 
 /** Um golpe, cura ou condição que o mestre mandou: o dono aceita e a ficha muda. */
 export function Hit({ hit, groupId, queue }) {
+  const [pc] = useDocumentData(doc(firestore, "player-personal", hit.charId), { idField: "id" });
+  return pc ? <HitCard hit={hit} groupId={groupId} queue={queue} pc={pc} /> : null;
+}
+
+function HitCard({ hit, groupId, queue, pc }) {
   const ref = doc(firestore, "player-personal", hit.charId);
-  const [pc] = useDocumentData(ref, { idField: "id" });
+  const box = useRef(null);
+  useFloor("card", box);
   const [amount, setAmount] = useState(String(hit.amount));
   const [guard, setGuard] = useState(false);
   const [busy, setBusy] = useState(false);
   const received = useReceivedEffects(hit.charId);
-  if (!pc) return null;
   const pool = POOL[hit.mode];
   const st = pc.stats?.[pool] || { current: 0, max: 0 };
   const n = Number(amount) || 0;
@@ -61,7 +68,7 @@ export function Hit({ hit, groupId, queue }) {
   };
   const label = { damage: "de dano", heal: "PV de cura", mploss: "PM a menos", mpgain: "PM a mais" }[hit.mode];
   return (
-    <div role="alertdialog" aria-label={`O mestre mandou algo para ${pc.name}`} data-slot="battle-hit" className={cn("tw aq-above-dock fixed left-1/2 z-[1210] flex w-[min(94vw,420px)] -translate-x-1/2 flex-col gap-2.5 rounded-2xl border bg-popover p-3.5 text-sm text-popover-foreground shadow-[0_16px_48px_-12px_rgb(0_0_0/0.45)]", delta < 0 || conds.length ? "border-rose-500/50" : "border-emerald-500/50")}>
+    <div ref={box} role="alertdialog" aria-label={`O mestre mandou algo para ${pc.name}`} data-slot="battle-hit" className={cn("tw aq-above-island fixed left-1/2 z-[1210] flex w-[min(94vw,420px)] -translate-x-1/2 flex-col gap-2.5 rounded-2xl border bg-popover p-3.5 text-sm text-popover-foreground shadow-[0_16px_48px_-12px_rgb(0_0_0/0.45)]", delta < 0 || conds.length ? "border-rose-500/50" : "border-emerald-500/50")}>
       <div className="flex items-center gap-2.5">
         <span className="size-10 shrink-0 rounded-xl bg-muted bg-cover bg-center" style={pc.info?.imgurl ? { backgroundImage: `url("${pc.info.imgurl}")` } : undefined} />
         <div className="min-w-0 flex-1">
@@ -99,10 +106,25 @@ export function Hit({ hit, groupId, queue }) {
   );
 }
 
+/** Aviso de "sua vez" fora do combate e da ficha. */
+function TurnNotice({ onSeen, onOpen }) {
+  const box = useRef(null);
+  useFloor("card", box);
+  return (
+    <div ref={box} role="status" data-slot="battle-turn" className="tw aq-above-island fixed left-1/2 z-[1205] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/50 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
+      <p className="m-0 min-w-0 flex-1 font-semibold">É a sua vez no combate!</p>
+      <Button size="sm" variant="ghost" onClick={onSeen}>Já vi</Button>
+      <Button size="sm" onClick={onOpen}>Abrir</Button>
+    </div>
+  );
+}
+
 function Watcher({ groupId }) {
   const { battle } = useBattle(groupId);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { fight } = useIslands();
   const mine = battle?.party.filter((m) => m.mine).map((m) => m.id) || [];
   const hits = (battle?.hits || []).filter((h) => h.status === "pending" && mine.includes(h.charId));
   // Avisa uma vez quando chega a vez de um personagem seu.
@@ -137,14 +159,10 @@ function Watcher({ groupId }) {
   }, [hits.map((h) => h.id).join()]);
   const here = pathname.startsWith("/battle/") || pathname.startsWith("/combat-sim/");
   if (hits.length) return <Hit key={hits[0].id} hit={hits[0]} groupId={groupId} queue={hits.length} />;
-  if (notice && !here)
+  // Na ficha desse personagem, a ilha de situação já diz que é a vez dele.
+  if (notice && !here && fight?.id !== groupId)
     return (
-      <div role="status" data-slot="battle-turn" className="tw aq-above-dock fixed left-1/2 z-[1205] flex w-[min(94vw,400px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-emerald-500/50 bg-popover p-3 text-sm text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)]">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
-        <p className="m-0 min-w-0 flex-1 font-semibold">É a sua vez no combate!</p>
-        <Button size="sm" variant="ghost" onClick={() => setNotice("")}>Já vi</Button>
-        <Button size="sm" onClick={() => (setNotice(""), navigate(battlePath(groupId)))}>Abrir</Button>
-      </div>
+      <TurnNotice onSeen={() => setNotice("")} onOpen={() => (setNotice(""), navigate(battlePath(groupId)))} />
     );
   return null;
 }

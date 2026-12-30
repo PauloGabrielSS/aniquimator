@@ -46,7 +46,7 @@ export default function OfflineNotice() {
   const label = net ? "Sem internet" : "Servidor sem resposta";
 
   return (
-    <div className="tw pointer-events-none fixed inset-x-0 top-[62px] z-[1090] flex justify-center px-3" role="status">
+    <div className="tw aq-below-status pointer-events-none fixed inset-x-0 top-[62px] z-[1090] flex justify-center px-3" role="status">
       <AnimatePresence>
         {shown && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="pointer-events-auto">
