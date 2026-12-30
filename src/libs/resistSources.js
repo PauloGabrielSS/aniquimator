@@ -22,6 +22,9 @@ const SEEDS = {
 /** Mesma ordem das opções do Símbolo de Proteção (symbolSigils.js). */
 const SYMBOL_TYPES = ["wind", "fire", "ice", "light", "bolt", "earth", "dark", "poison"];
 
+/** Danças em que se escolhe entre Resistência e tipo do dano: { id, options }. A escolha fica em `player.passiveChoice[id]`. */
+export const danceChoice = (name) =>
+  DANCES[name] ? { id: `rs:${name}`, options: [{ v: "rs", label: `Resistência a ${label(DANCES[name])}` }, { v: "type", label: `Dano vira ${label(DANCES[name])}` }] } : null;
 export const spellChoice = (name) => SPELLS.find((s) => s.types && s.names.includes(name)) || null;
 export const choiceTitle = (name, type) => `${name} (${label(type)})`;
 
@@ -58,14 +61,14 @@ export function resistSources(player, received = []) {
       if (!s) return;
       const dance = s.activeDance?.name;
       if (DANCES[dance]) {
-        const id = `rs:${dance}`;
+        const { id, options } = danceChoice(dance);
         const value = picked[id] || "";
         const type = DANCES[dance];
         out.push({
           id, from: DANCE_NAMES[dance],
           rs: value === "rs" ? [type] : [],
           type: value === "type" ? type : undefined,
-          choice: { value, options: [{ v: "rs", label: `Resistência a ${label(type)}` }, { v: "type", label: `Dano vira ${label(type)}` }] },
+          choice: { value, options },
         });
       }
       if (s.spellType === "symbol" && Array.isArray(s.active))

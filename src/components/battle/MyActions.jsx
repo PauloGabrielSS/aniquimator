@@ -2,7 +2,7 @@ import { spellMp } from "@/libs/spellCost";
 import { spellColor } from "../player/spells/CastFlash";
 import { shake } from "@/lib/buttonFx";
 import { SentTag, useSentTag } from "@/components/ui/fx-buttons";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { spellOwners } from "../../libs/spellCategories";
 import { CalendarClock, ChevronDown, Dices, Eye, Hand, MessageSquarePlus, Send, Shield, SkipForward, Sparkle, Target, Wand2, X, Zap } from "lucide-react";
 import { aimedIn } from "@/lib/aim";
@@ -27,6 +27,8 @@ import { TypeIcon } from "../player/stats/types";
 import { useTableRules } from "../../libs/tableRules";
 import { SKIP_TITLE } from "../../libs/liveBattle";
 import CheckForm from "./CheckForm";
+import CastIsland, { useOnlyOne } from "../player/playerSheet/CastIsland";
+import { IslandChips } from "../player/playerSheet/PrepIsland";
 import CompanionPanel from "./CompanionPanel";
 import { ActionStatus, TargetPicker } from "./SendToBattle";
 import { guard } from "@/components/shell/ConfirmHost";
@@ -61,6 +63,8 @@ function GuardForm({ player, battle, groupId, battleRef, onClose }) {
   const names = useCharNames();
   const allies = (battle.party || []).filter((m) => m.id !== player.id && !isDown(m)).map((m) => ({ ...m, name: names.get(m.id) || "Personagem" }));
   const [who, setWho] = useState(null);
+  const anchor = useRef(null);
+  useOnlyOne(true, onClose);
   const [busy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
@@ -82,10 +86,19 @@ function GuardForm({ player, battle, groupId, battleRef, onClose }) {
           <button key={m.id} type="button" aria-pressed={who === m.id} onClick={() => setWho(m.id)} className={cn("min-h-8 max-w-[12rem] truncate rounded-lg border px-2.5 text-xs font-medium", who === m.id ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50")}>{m.name}</button>
         ))}
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button size="sm" disabled={busy} onClick={send}><Shield /> Ficar em guarda</Button>
-      </div>
+      <span ref={anchor} hidden />
+      <CastIsland
+        open
+        anchor={anchor}
+        player={player}
+        color="#64748b"
+        title={who ? `Guarda, protegendo ${allies.find((m) => m.id === who)?.name}` : "Guarda"}
+        count={who ? "" : "Só você"}
+        onCancel={onClose}
+        top={allies.length > 0 && <div className="px-4 pt-3"><IslandChips label="Proteger quem" value={who ?? ""} onChange={(v) => setWho(v || null)} items={[{ v: "", label: "Só eu" }, ...allies.map((m) => ({ v: m.id, label: m.name }))]} /></div>}
+      >
+        <Button className="rounded-full" disabled={busy} onClick={send}><Shield className="size-4" /> Ficar em guarda</Button>
+      </CastIsland>
     </div>
   );
 }

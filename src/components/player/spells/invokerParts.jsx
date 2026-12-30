@@ -8,7 +8,7 @@ import { TypeIcon } from "../stats/types";
 import DamageAura from "../equipment/DamageAura";
 import CastFlash from "./CastFlash";
 import { damageType } from "../../../libs/damageTypes";
-import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
+import PrepIsland from "../playerSheet/PrepIsland";
 
 // Invocador (Natural Fantasy, p. 155–157): 5 mananciais × 4 invocações.
 export const WELLSPRINGS = {
@@ -92,7 +92,7 @@ function Effect({ inv, level, expand }) {
  * Painel do Invocador: mananciais da cena (o mestre define 2), invocações disponíveis
  * pelo NP em Invocação, e lançar (5 PM + 10 PM por alvo extra com Invocações Conectadas).
  */
-export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, compact, spend }) {
+export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, compact, spend, setPlayer }) {
   const sl = skillLevel(player, "Invocation") || invoker.skillLevel || 0;
   const linked = skillLevel(player, "LinkedInvocation");
   const expandLvl = skillLevel(player, "WellspringExpansion");
@@ -107,8 +107,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const [last, setLast] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const mp = player?.stats?.mp?.current;
-  const allies = useGroupAllies(player?.id);
-  const [allyIds, setAllyIds] = useState([]);
+  const [prep, setPrep] = useState(null); // invocação em preparo
 
   const toggleWs = (k) => {
     if (!onUpdate || k === inner) return;
@@ -119,23 +118,17 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const types = Object.entries(TYPES).filter(([, v]) => v.np <= sl).map(([k]) => k);
   const list = INVOCATIONS.filter((i) => (showAll ? true : available.has(i.ws)) && (showAll || types.includes(i.type)));
   const cost = 5 + extra * 10;
-  const lack = useMp && mp != null && mp < cost;
 
-  const cast = (inv) => {
-    if (lack) return;
-    if (useMp && onSpendMp) onSpendMp(cost);
-    if (inv.fx.heal && allyIds.length) {
-      const lvPts = level >= 40 ? 20 : level >= 20 ? 10 : 0;
-      applyToAllies(allies, allyIds, {
-        title: inv.name,
-        text: `Recupera ${inv.fx.heal + lvPts} PV (invocação de ${player?.name || "Invocador"}).`,
-        duration: "Instantânea",
-        fromName: player?.name || "Invocador",
-      });
-      setAllyIds([]);
-    }
-    setLast({ inv, targets: 1 + extra, cost: useMp ? cost : 0, at: Date.now() });
-    setExtra(0);
+  // Texto do efeito com os números prontos, para o aviso ao mestre e para o aliado.
+  const lvDmg = level >= 40 ? 10 : level >= 20 ? 5 : 0;
+  const lvPts = level >= 40 ? 20 : level >= 20 ? 10 : 0;
+  const brief = (inv) => {
+    const f = inv.fx;
+    const type = (k) => damageType(k)?.label.toLowerCase();
+    if (f.hex) return `sofre +${5 + expandLvl} de dano de ${type(f.hex[0])} e ${type(f.hex[1])} até o seu próximo turno`;
+    if (f.heal) return `recupera ${f.heal + lvPts} PV`;
+    if (f.mp) return `perde ${f.mp + lvPts} PM e fica ${f.status}`;
+    return `${f.dmg + lvDmg + (inv.type === "blast" ? expandLvl : 0)} de dano de ${type(f.el)}${f.status ? ` e fica ${f.status}` : ""}`;
   };
 
   return (
@@ -213,8 +206,31 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
         </div>
       )}
 
-      {editable && allies.length > 0 && list.some((i) => i.fx.heal && available.has(i.ws) && types.includes(i.type)) && (
-        <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1 + linked} label="Curas (Brisa/Germinar) em aliados" />
+      {editable && prep && (
+        <PrepIsland
+          key={prep.key}
+          player={player}
+          setPlayer={setPlayer}
+          color={WELLSPRINGS[prep.ws].color}
+          title={prep.name}
+          preview={brief(prep)}
+          costs={(n) => [{ stat: "mp", n: 5 + (n - 1) * 10 }]}
+          pay={!!(useMp && onSpendMp)}
+          onPay={(bill) => onSpendMp(bill[0].n)}
+          minCount={1 + extra}
+          allies={prep.fx.heal ? { max: 1 + linked, self: !!setPlayer, effect: { title: prep.name, text: `${brief(prep)} (invocação de ${player?.name || "Invocador"}).`, duration: "Instantânea", fromName: player?.name || "Invocador" } } : undefined}
+          foes={prep.fx.heal ? 0 : 1 + linked}
+          foeNote={`${prep.name}: ${brief(prep)}`}
+          dmgType={prep.fx.el}
+          hint={linked > 0 && extra > 0 ? `${1 + extra} alvos` : ""}
+          ok="Invocar"
+          icon={<Sparkles className="size-4" />}
+          onUse={({ count }) => {
+            setLast({ inv: prep, targets: count, cost: useMp ? 5 + (count - 1) * 10 : 0, at: Date.now() });
+            setExtra(0);
+          }}
+          onClose={() => setPrep(null)}
+        />
       )}
 
       {/* Última invocação */}
@@ -258,8 +274,8 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
                     </div>
                   </div>
                   {editable && usable && (
-                    <Button data-ripple size="sm" onClick={() => cast(inv)} disabled={lack} className="ml-auto shrink-0" title={lack ? "PM insuficientes" : `Invocar (${cost} PM)`}>
-                      <Sparkles className="size-3.5" /> Invocar · {cost} PM
+                    <Button data-ripple size="sm" variant={prep?.key === inv.key ? "secondary" : "default"} onClick={() => setPrep(prep?.key === inv.key ? null : inv)} className="ml-auto shrink-0">
+                      <Sparkles className="size-3.5" /> {prep?.key === inv.key ? "Fechar" : `Preparar · ${cost} PM`}
                     </Button>
                   )}
                 </div>

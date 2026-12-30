@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { castRings, charge } from "@/lib/buttonFx";
+import PrepIsland, { IslandChips } from "./PrepIsland";
 import RollVerdict from "@/components/shell/RollVerdict";
 import RitualDetailsDialog from "./RitualDetailsDialog";
 import { AREA_EXAMPLES, POWER_EXAMPLES } from "../../../libs/ritualDetails";
@@ -118,6 +118,17 @@ export function OptionGrid({ items, value, onChange, render }) {
   );
 }
 
+/** Desfecho do teste, dentro da ilha. */
+function RitualOutcome({ roll }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      <b className="text-xl font-black leading-none tabular-nums">{roll.total}</b>
+      <span className={roll.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>{roll.crit ? "Sucesso crítico!" : roll.fumble ? "Falha crítica!" : roll.ok ? "Sucesso" : "Falha"}</span>
+      <span className="text-xs font-normal text-muted-foreground">contra ND {roll.nd}. Traço e Laço ficam no cartão.</span>
+    </span>
+  );
+}
+
 /** Rituais: disciplinas disponíveis, calculadora de custo/ND/relógio, teste e relógio de ritual. */
 export default function PlayerRituals({ player, setPlayer, clockSections, setClockSections, clockState, setClockState, isEditMode }) {
   const { t } = useTranslate();
@@ -132,6 +143,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const [alt, setAlt] = useState(false);
   const [useMp, setUseMp] = useState(true);
   const [roll, setRoll] = useState(null);
+  const [preparing, setPreparing] = useState(false);
   const [picked, setPicked] = useState([]); // dados que o Traço vai rolar de novo
   const [details, setDetails] = useState(null); // disciplina com a explicação aberta
   // Domínios dos Arcanos vinculados: é o que o Arcanismo pode fazer.
@@ -148,7 +160,6 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const attrs = d.key === "chimerism" && alt ? DISCIPLINES.chimerism.alt : d.attrs;
   const mpNow = player.stats?.mp?.current ?? 0;
   const can = isEditMode && !!setPlayer;
-  const lack = useMp && mpNow < pm;
 
   /** Manda ao Discord do grupo, como as outras rolagens da ficha. */
   const share = (r, note = "") => {
@@ -169,9 +180,6 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
     const d1 = 1 + Math.floor(Math.random() * s1);
     const d2 = 1 + Math.floor(Math.random() * s2);
     const bonus = player.modifiers?.magicPrec || 0;
-    if (can && useMp) {
-      setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - pm) } } }));
-    }
     setPicked([]);
     const r = judge({ at: Date.now(), d1, d2, s1, s2, bonus, nd, pm: can && useMp ? pm : 0, attrs: attrs.map(short), name: `${d.label}, potência ${P.label.toLowerCase()}, área ${A.label.toLowerCase()}` });
     setRoll(r);
@@ -202,6 +210,28 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
 
   return (
     <div className="tw mt-3">
+      {can && preparing && (
+        <PrepIsland
+          player={player}
+          setPlayer={setPlayer}
+          color={d.tone}
+          title={`Ritual: ${d.label}`}
+          preview={`ND ${nd} · relógio de ${clock}`}
+          costs={[{ stat: "mp", n: pm }]}
+          pay={useMp}
+          ok="Rolar"
+          icon={<Dices className="size-4" />}
+          done="Teste feito"
+          onUse={doRoll}
+          onClose={() => setPreparing(false)}
+          live={roll && <RitualOutcome roll={roll} />}
+        >
+          {list.length > 1 && <IslandChips label="Disciplina" value={d.key} onChange={setDisc} items={list.map((x) => ({ v: x.key, label: x.label, color: x.tone }))} />}
+          <IslandChips label="Potência" value={power} onChange={setPower} items={RITUAL_POWERS.map((p) => ({ v: p.id, label: `${p.label} · ${p.pm} PM` }))} />
+          <IslandChips label="Área" value={area} onChange={setArea} items={RITUAL_AREAS.map((a) => ({ v: a.id, label: `${a.label} ×${a.mult}` }))} />
+          <IslandChips label="Ajustes" value={[ingredient && "ingredient", fast && "fast"].filter(Boolean)} onChange={(k) => (k === "fast" ? setFast(!fast) : setIngredient(!ingredient))} items={[{ v: "ingredient", label: "Ingrediente raro (metade do PM)", icon: <FlaskConical /> }, { v: "fast", label: "Ritual rápido", icon: <Timer /> }]} />
+        </PrepIsland>
+      )}
       <SectionCard icon={Wand2} title="Rituais" subtitle={list.map((x) => x.label).join(" · ")} action={can && <SpendToggle checked={useMp} onChange={setUseMp} amount={pm} have={mpNow} />}>
         <div className="flex flex-col gap-4">
           {/* Disciplinas */}
@@ -333,12 +363,15 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
                   <ClockIcon className="size-4" /> Relógio de {clock}
                 </Button>
               )}
-              <Button size="sm" className="aq-spell aq-spell-rune" onClick={(e) => { const el = e.currentTarget; charge(el, () => (doRoll(), castRings(el, "var(--primary)", true))); }} disabled={can && lack}>
-                <Dices className="size-4" /> Rolar teste (ND {nd})
-              </Button>
+              {can ? (
+                <Button size="sm" className="aq-spell aq-spell-rune" variant={preparing ? "secondary" : "default"} onClick={() => setPreparing(!preparing)}>
+                  <Wand2 className="size-4" /> {preparing ? "Fechar o preparo" : "Preparar ritual"}
+                </Button>
+              ) : (
+                <Button size="sm" onClick={doRoll}><Dices className="size-4" /> Rolar teste (ND {nd})</Button>
+              )}
             </div>
           </div>
-          {can && lack && <span className="text-xs font-medium text-red-500">PM insuficientes para este ritual.</span>}
 
           {roll && (
             <div className={cn("flex flex-wrap items-center gap-4 rounded-xl border-2 p-3", roll.ok ? "border-emerald-500 bg-emerald-500/10" : "border-red-500 bg-red-500/10")}>

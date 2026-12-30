@@ -2,7 +2,7 @@ import { passives } from "../../../libs/passives";
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { Check, Droplet, Hammer, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
+import { Droplet, Hammer, Heart, Infinity as InfinityIcon, LogOut, Minus, Plus, Sparkles, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -11,6 +11,8 @@ import DamageAura from "../equipment/DamageAura";
 import CastFlash from "../spells/CastFlash";
 import { arcanaLook } from "../../../libs/arcanaLook";
 import SpellArcanist, { ArcanaBadge } from "../spells/SpellArcanist";
+import PrepIsland, { IslandChips } from "./PrepIsland";
+import { detectDamageTypes } from "../../../libs/damageTypes";
 import ForgeDialog from "./ForgeDialog";
 import { FORGE_ARCANUM } from "../../../libs/forge";
 
@@ -39,6 +41,32 @@ function skillLevel(player, name, rework) {
   return lvl;
 }
 
+/** Dispensar pela ilha: por vontade própria (com o efeito e os alvos) ou sem efeito. Guarda o Arcano, que some da ficha ao dispensar. */
+function DismissIsland({ arcana, reach, bonus, locked, noEffect, onDismiss, onClose, ...rest }) {
+  const [a] = useState(arcana);
+  const [r] = useState(reach);
+  const text = noEffect ? "O efeito de dispensar não vale nesta invocação." : a.dismissDesc;
+  return (
+    <PrepIsland
+      {...rest}
+      title={`Dispensar ${a.name}`}
+      text={text}
+      foes={r.foes}
+      foeNote={`${a.name} ao dispensar${bonus ? ` (+${bonus} de dano)` : ""}: ${a.dismissDesc || ""}`}
+      allies={r.allies && { ...r.allies, kind: "arcanum", effect: { title: `${a.name} (dispensar)`, text: a.dismissDesc, duration: "" } }}
+      dmgType={r.type}
+      disabled={locked}
+      ok="Dispensar"
+      icon={<Zap className="size-4" />}
+      done={noEffect ? "Dispensado, sem efeito" : a.dismissDesc || "Dispensado"}
+      onUse={() => onDismiss(true)}
+      onClose={onClose}
+    >
+      <Button size="sm" variant="outline" className="h-8 self-start rounded-full" title="Fim da cena, ficou inconsciente, morreu ou saiu de cena" onClick={() => (onDismiss(false), onClose())}><LogOut /> Dispensar sem efeito</Button>
+    </PrepIsland>
+  );
+}
+
 /**
  * Arcanos na ficha de combate: invocar (fundir) e dispensar —
  * voluntariamente (ativa o efeito de dispensar) ou sem efeito (fim de cena,
@@ -50,7 +78,8 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const [dismissing, setDismissing] = useState(false);
   const [lastDismiss, setLastDismiss] = useState(null);
   const [flash, setFlash] = useState(null); // clarão ao fundir ou dispensar nesta tela
-  const [quick, setQuick] = useState(null); // { a, cheap, pulse }: opções de Invocação Rápida
+  const [quick, setQuick] = useState(null); // { a, cheap, pulse }: Arcano em preparo e opções de Invocação Rápida
+  const [pulsing, setPulsing] = useState(false);
   const [forging, setForging] = useState(false);
 
   const arcana = [];
@@ -86,13 +115,25 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const lacks = (a, cheap) => useMp && mp < priceOf(a, cheap);
   const costs = [...new Set(arcana.map((a) => priceOf(a)))].sort();
 
-  const ask = (a) => (a.spellType === REWORK && quickLvl > 0 ? setQuick({ a, cheap: false, pulse: false }) : summon(a));
+  const ask = (a) => {
+    setDismissing(false);
+    setQuick({ a, cheap: false, pulse: false });
+  };
+  const canQuick = quick?.a.spellType === REWORK && quickLvl > 0;
+  const quickHint = !quick || (!quick.cheap && !quick.pulse) ? "" : quick.cheap && quick.pulse && !(revelation && crisis) ? "Sem dispensar até seu próximo turno, e sem o efeito de dispensar" : "Sem dispensar até seu próximo turno";
+  // Alvos do pulso e do dispensar: pelo que o texto diz.
+  const reach = (text) => ({
+    foes: /inimig|criatura|alvo/i.test(text || "") ? 30 : 0,
+    allies: /aliad/i.test(text || "") ? { self: true, label: "Aliados" } : undefined,
+    type: detectDamageTypes(String(text || "").replace(/\*\*/g, ""))[0],
+  });
+  const outReach = reach(noDismiss ? "" : merged?.dismissDesc);
+  const pulseReach = reach(merged?.pulseDesc);
   const summon = (a, { cheap = false, pulse = false } = {}) => {
     if (merged || lacks(a, cheap)) return;
     const price = priceOf(a, cheap);
     const heal = a.spellType === REWORK ? 0 : regen;
     setLastDismiss(null);
-    setQuick(null);
     setFlash({ id: crypto.randomUUID(), kind: "merge", color: arcanaLook(a).color });
     setPlayer((p) => {
       const st = { ...p.stats };
@@ -106,7 +147,6 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
     if (voluntary && merged) setLastDismiss({ ...merged, _points: points, _none: noDismiss, _heal: heal });
     // A Forja já abre a criação do item (quem prefere o Inferno só fecha).
     if (voluntary && !noDismiss && merged?.name === FORGE_ARCANUM) setForging(true);
-    setDismissing(false);
     // O clarão forte é do efeito de dispensar; sem efeito, só uma luz que se apaga.
     if (merged) setFlash({ id: crypto.randomUUID(), kind: "dismiss", color: look.color, strong: voluntary && !noDismiss });
     setPlayer((p) => {
@@ -118,6 +158,69 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
 
   return (
     <div className="tw mt-3">
+      {can && quick && (
+        <PrepIsland
+          key={quick.a._key}
+          player={player}
+          setPlayer={setPlayer}
+          color={arcanaLook(quick.a).color}
+          title={`Invocar ${quick.a.name}`}
+          text={quick.a.mergeDesc}
+          costs={[{ stat: "mp", n: priceOf(quick.a, quick.cheap) }]}
+          pay={useMp}
+          onPay={() => {}}
+          hint={quickHint || (regen > 0 && quick.a.spellType !== REWORK ? `Recupera ${regen} PV` : "")}
+          ok="Invocar"
+          icon={<Droplet className="size-4" />}
+          done={quick.pulse ? "Fundido. O pulso vale agora, de graça." : "Fundido"}
+          onUse={() => summon(quick.a, quick)}
+          onClose={() => setQuick(null)}
+        >
+          {canQuick && !merged && (
+            <IslandChips
+              label="Invocação Rápida"
+              value={["cheap", "pulse"].filter((k) => quick[k])}
+              onChange={(k) => setQuick({ ...quick, [k]: !quick[k] })}
+              items={[{ v: "cheap", label: `−${quickLvl * 5} PM` }, { v: "pulse", label: "Pulsar ao invocar" }]}
+            />
+          )}
+        </PrepIsland>
+      )}
+      {can && pulsing && merged && (
+        <PrepIsland
+          player={player}
+          setPlayer={setPlayer}
+          color={look.color}
+          title={`Pulsar: ${merged.name}`}
+          text={merged.pulseDesc}
+          foes={pulseReach.foes}
+          foeNote={`Pulso de ${merged.name}${tier + phantom > 0 ? ` (+${tier + phantom})` : ""}: ${merged.pulseDesc || ""}`}
+          allies={pulseReach.allies && { ...pulseReach.allies, kind: "arcanum", effect: { title: `Pulso de ${merged.name}`, text: merged.pulseDesc, duration: "" } }}
+          dmgType={pulseReach.type}
+          hint={player.arcanum.pulseNow ? "De graça nesta invocação" : ""}
+          ok="Pulsar"
+          icon={<Zap className="size-4" />}
+          done={merged.pulse || "Pulso usado"}
+          onUse={() => setPlayer((p) => (p.arcanum ? { ...p, arcanum: { ...p.arcanum, pulseNow: false } } : p))}
+          onClose={() => setPulsing(false)}
+        />
+      )}
+      {can && dismissing && (
+        <DismissIsland
+          player={player}
+          setPlayer={setPlayer}
+          arcana={merged}
+          color={look?.color}
+          reach={outReach}
+          bonus={isRework ? tier : 0}
+          locked={locked}
+          hint={locked ? "Só a partir do seu próximo turno" : noDismiss ? "Sem efeito nesta invocação" : isRework && regenOut > 0 && crisis ? `Recupera ${regenOut} PV` : ""}
+          silent={merged?.name === FORGE_ARCANUM && !noDismiss}
+          noEffect={noDismiss}
+          onDismiss={dismiss}
+          onClose={() => setDismissing(false)}
+        />
+      )}
       {can && <ForgeDialog open={forging} onOpenChange={setForging} player={player} setPlayer={setPlayer} />}
       <SectionCard
         icon={InfinityIcon}
@@ -146,9 +249,12 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                   <h4 className="text-xl font-black leading-tight">{merged.name}</h4>
                 </div>
                 {can && (
-                  <Button onClick={() => setDismissing(true)} className="bg-amber-500 text-black hover:bg-amber-400">
-                    <Zap className="size-4" /> Dispensar
-                  </Button>
+                  <div className="flex gap-2">
+                    {isRework && merged.pulseDesc && <Button variant="outline" onClick={() => (setDismissing(false), setQuick(null), setPulsing(true))}>Pulsar</Button>}
+                    <Button onClick={() => (setPulsing(false), setQuick(null), setDismissing(true))} className="bg-amber-500 text-black hover:bg-amber-400">
+                      <Zap className="size-4" /> Dispensar
+                    </Button>
+                  </div>
                 )}
               </div>
               {locked && (
@@ -193,26 +299,6 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                 </div>
               </div>
 
-              {dismissing && (
-                <div className="relative mt-3 flex flex-col gap-2 rounded-xl border bg-background p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold">Como o Arcano foi dispensado?</span>
-                    <button type="button" onClick={() => setDismissing(false)} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Cancelar">
-                      <X className="size-4" />
-                    </button>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <button type="button" disabled={locked} onClick={() => dismiss(true)} className="flex flex-col items-start gap-1 rounded-lg border-2 border-amber-500/60 bg-amber-500/10 p-3 text-left hover:bg-amber-500/20 disabled:opacity-50">
-                      <span className="flex items-center gap-1.5 text-sm font-bold"><Zap className="size-4 text-amber-500" /> Voluntariamente</span>
-                      <span className="text-xs text-muted-foreground">{locked ? "Só a partir do seu próximo turno (Invocação Rápida)." : noDismiss ? "Sem usar ação, no seu turno. O efeito de dispensar não vale nesta invocação." : "Sem usar ação, no seu turno. Ativa o efeito de dispensar."}{!locked && isRework && regenOut > 0 && (crisis ? ` Você recupera ${regenOut} PV (Regeneração Arcana).` : " Regeneração Arcana só vale em crise.")}</span>
-                    </button>
-                    <button type="button" onClick={() => dismiss(false)} className="flex flex-col items-start gap-1 rounded-lg border p-3 text-left hover:bg-muted">
-                      <span className="flex items-center gap-1.5 text-sm font-bold"><LogOut className="size-4" /> Sem efeito</span>
-                      <span className="text-xs text-muted-foreground">Fim da cena, ficou inconsciente, morreu ou saiu de cena.</span>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -243,32 +329,6 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
               {regen > 0 && arcana.some((a) => a.spellType !== REWORK) && <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><Heart className="size-3.5" /> Regeneração Arcana: +{regen} PV ao invocar</span>}
             </p>
           )}
-          {quick && !merged && (
-            <div className="flex flex-col gap-2.5 rounded-xl border-2 border-primary/50 bg-primary/5 p-3" role="group" aria-label="Invocação Rápida">
-              <p className="m-0 text-sm"><b>Invocação Rápida</b> · {quick.a.name}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {[["cheap", `Gastar ${quickLvl * 5} PM a menos`, `Custa ${priceOf(quick.a, true)} PM`], ["pulse", "Pulsar ao invocar", quick.a.pulse || "Usa o pulso na hora"]].map(([k, label, hint]) => (
-                  <button key={k} type="button" aria-pressed={quick[k]} onClick={() => setQuick({ ...quick, [k]: !quick[k] })} className={cn("flex items-center gap-2.5 rounded-lg border p-2.5 text-left text-sm", quick[k] ? "border-primary bg-primary/10" : "bg-background hover:bg-muted")}>
-                    <span className={cn("grid size-5 shrink-0 place-items-center rounded border", quick[k] && "border-primary bg-primary text-primary-foreground")}>{quick[k] && <Check className="size-3.5" />}</span>
-                    <span className="min-w-0"><b className="block leading-tight">{label}</b><span className="block text-xs text-muted-foreground">{hint}</span></span>
-                  </button>
-                ))}
-              </div>
-              <p className="m-0 text-xs text-muted-foreground">
-                {quick.cheap && quick.pulse
-                  ? revelation && crisis
-                    ? "Você não pode dispensar até seu próximo turno. Pela Revelação, em crise, o efeito de dispensar continua disponível."
-                    : "Você não pode dispensar até seu próximo turno, e o efeito de dispensar não vale nesta invocação."
-                  : quick.cheap || quick.pulse
-                    ? "Você não pode dispensar até seu próximo turno."
-                    : "Sem opções: invocação normal, sem restrições."}
-              </p>
-              <div className="flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setQuick(null)}>Cancelar</Button>
-                <Button data-ripple size="sm" disabled={lacks(quick.a, quick.cheap)} onClick={() => summon(quick.a, quick)}><Droplet className="size-3.5" /> Invocar{useMp ? ` (−${priceOf(quick.a, quick.cheap)} PM)` : ""}</Button>
-              </div>
-            </div>
-          )}
           {arcana.every((a) => lacks(a, a.spellType === REWORK && quickLvl > 0)) && !merged && can && <span className="text-xs font-medium text-red-500">PM insuficientes para invocar.</span>}
 
           {/* Lista */}
@@ -293,7 +353,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
                         onClick={() => ask(a)}
                         className={cn("mr-1", !merged && "aq-spin-border")}
                       >
-                        <Droplet className="size-3.5" /> Invocar
+                        <Droplet className="size-3.5" /> Preparar
                       </Button>
                     )
                   }

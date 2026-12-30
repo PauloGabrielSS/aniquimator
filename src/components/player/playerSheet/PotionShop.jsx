@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Check, Boxes } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { CONDITIONS } from "../../../libs/playerDerived";
+import PrepIsland, { IslandChips } from "./PrepIsland";
+import { SELF_ID, applyToAllies } from "./AllyPicker";
 
 /** Poções do Livro Básico (p. 109): compradas na hora com PI. */
 export const POTIONS = [
@@ -56,7 +54,38 @@ function PotionButton({ potion, disabled, onClick }) {
   );
 }
 
-/** Botões das três poções, com confirmação antes de gastar os PI. */
+/** Poção em preparo: quem toma, qual condição sai (Tônico) e quanto recupera. */
+function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, onClose }) {
+  const s = potion.stat && player.stats?.[potion.stat];
+  const unit = potion.stat === "hp" ? "PV" : "PM";
+  const gain = s ? Math.min(potion.amount, Math.max(0, s.max - s.current)) : 0;
+  const condName = CONDITIONS.find((c) => c.key === cond)?.name;
+  return (
+    <PrepIsland
+      player={player}
+      setPlayer={setPlayer}
+      color={potion.color}
+      title={potion.name}
+      text={potion.effect}
+      costs={[{ stat: "ip", n: potion.cost }]}
+      allies={{ max: 1, self: true, label: "Quem toma" }}
+      ok="Usar"
+      icon={<PotionIcon color={potion.color} className="size-5" />}
+      hint={s ? (gain < potion.amount ? `Em você, só cabem ${gain} ${unit}` : `Em você: ${s.current} → ${s.current + gain} ${unit}`) : ""}
+      done={({ ids, picked }) => (!picked.length ? potion.effect : ids.includes(SELF_ID) ? (s ? `Você recuperou ${gain} ${unit}` : condName ? `${condName} removido` : potion.effect) : potion.effect)}
+      onUse={(ctx) => {
+        onUse(ctx);
+        const allies = ctx.picked.filter((x) => x.id !== SELF_ID);
+        if (allies.length) applyToAllies(allies, allies.map((x) => x.id), { title: potion.name, text: potion.effect, duration: "Instantânea", fromName: player.name || "Aliado" });
+      }}
+      onClose={onClose}
+    >
+      {potion.id === "tonic" && (active.length ? <IslandChips label="Condição que sai" value={cond} onChange={setCond} items={active.map((c) => ({ v: c.key, label: c.name }))} /> : <span className="text-xs text-muted-foreground">Você não está com nenhuma condição agora.</span>)}
+    </PrepIsland>
+  );
+}
+
+/** Botões das três poções: abrem o preparo na ilha antes de gastar os PI. */
 export default function PotionShop({ player, setPlayer, only }) {
   const [open, setOpen] = useState(null);
   const [cond, setCond] = useState(null);
@@ -70,32 +99,18 @@ export default function PotionShop({ player, setPlayer, only }) {
     warmSfx(id);
   };
 
-  const stat = potion?.stat ? player.stats?.[potion.stat] : null;
-  const gain = stat ? Math.min(potion.amount, Math.max(0, stat.max - stat.current)) : 0;
-  const enough = potion ? ip >= potion.cost : false;
-  const canBuy = potion && enough && (potion.id === "tonic" ? !!cond : true);
-
-  const buy = () => {
-    if (!canBuy) return;
-    setPlayer((p) => {
-      const cur = p.stats.ip.current || 0;
-      if (cur < potion.cost) return p;
-      const stats = { ...p.stats, ip: { ...p.stats.ip, current: cur - potion.cost } };
-      if (potion.stat) {
-        const s = p.stats[potion.stat];
-        stats[potion.stat] = { ...s, current: Math.min(s.max, s.current + potion.amount) };
-      }
-      const next = { ...p, stats };
-      if (potion.id === "tonic" && cond) next.statuses = { ...(p.statuses || {}), [cond]: false };
-      return next;
-    });
+  // Em mim, a poção já mexe na ficha; num aliado, vai como efeito para ele aplicar.
+  const buy = ({ ids }) => {
     playSfx(potion.id);
-    const what =
-      potion.id === "tonic"
-        ? `${CONDITIONS.find((c) => c.key === cond)?.name} removido`
-        : `+${gain} ${potion.stat === "hp" ? "PV" : "PM"}`;
-    toast.success(`${potion.name} usado: ${what} (−${potion.cost} PI)`);
-    setOpen(null);
+    if (!ids.includes(SELF_ID)) return;
+    setPlayer((p) => {
+      const s = potion.stat && p.stats[potion.stat];
+      return {
+        ...p,
+        ...(s && { stats: { ...p.stats, [potion.stat]: { ...s, current: Math.min(s.max, s.current + potion.amount) } } }),
+        ...(cond && potion.id === "tonic" && { statuses: { ...(p.statuses || {}), [cond]: false } }),
+      };
+    });
   };
 
   return (
@@ -106,85 +121,7 @@ export default function PotionShop({ player, setPlayer, only }) {
         ))}
       </div>
 
-      <Dialog open={!!potion} onOpenChange={(v) => !v && setOpen(null)}>
-        {potion && (
-          <DialogContent className="tw sm:max-w-sm">
-            <DialogHeader>
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl border" style={{ borderColor: potion.color + "66", background: potion.color + "14" }}>
-                  <PotionIcon color={potion.color} className="size-8" />
-                </span>
-                <div className="min-w-0 text-left">
-                  <DialogTitle>{potion.name}</DialogTitle>
-                  <DialogDescription>{potion.effect}</DialogDescription>
-                </div>
-              </div>
-            </DialogHeader>
-
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-              <span className="flex items-center gap-2 text-muted-foreground">
-                <Boxes className="size-4 text-emerald-600" /> Custo
-              </span>
-              <span className="tabular-nums">
-                <b>{potion.cost} PI</b>
-                <span className="text-muted-foreground"> · você tem {ip} → fica com {Math.max(0, ip - potion.cost)}</span>
-              </span>
-            </div>
-
-            {stat && (
-              <div className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-                <span className="text-muted-foreground">{potion.stat === "hp" ? "PV" : "PM"}</span>
-                <span className="tabular-nums">
-                  {stat.current} → <b>{stat.current + gain}</b>
-                  <span className="text-muted-foreground"> / {stat.max}</span>
-                </span>
-              </div>
-            )}
-            {stat && gain < potion.amount && (
-              <p className="text-xs text-amber-700 dark:text-amber-400">
-                {gain === 0 ? "Você já está no máximo: a poção não recupera nada." : `Só ${gain} cabem até o máximo; o resto se perde.`}
-              </p>
-            )}
-
-            {potion.id === "tonic" &&
-              (active.length ? (
-                <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Qual condição remover?</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {active.map((c) => (
-                      <button
-                        key={c.key}
-                        type="button"
-                        onClick={() => setCond(c.key)}
-                        title={c.effect}
-                        className={cn(
-                          "flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors",
-                          cond === c.key ? "border-primary bg-primary/10 font-semibold" : "hover:bg-muted"
-                        )}
-                      >
-                        {c.name}
-                        {cond === c.key && <Check className="size-3.5 text-primary" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">Você não está com nenhuma condição agora.</p>
-              ))}
-
-            {!enough && <p className="text-xs font-medium text-rose-700 dark:text-rose-400">PI insuficientes para esta poção.</p>}
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(null)}>
-                Cancelar
-              </Button>
-              <Button onClick={buy} disabled={!canBuy}>
-                Comprar e usar
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
+      {potion && <PotionPrep key={potion.id} potion={potion} player={player} setPlayer={setPlayer} active={active} cond={cond} setCond={setCond} onUse={buy} onClose={() => setOpen(null)} />}
     </>
   );
 }

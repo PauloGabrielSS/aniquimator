@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, Compass, Crown, Infinity as InfinityIcon, LayoutGrid, Layers, List, RotateCcw, Search, Send, Swords, Undo2, Zap } from "lucide-react";
-import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
+import { Check, ChevronDown, Compass, Crown, Infinity as InfinityIcon, LayoutGrid, Layers, List, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
+import SkillPrep, { canPrepare } from "./SkillPrep";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
@@ -26,7 +26,6 @@ function LevelPips({ value, max }) {
 }
 
 const HEROIC_NAMES = new Set(heroicSkills.map((h) => h.name));
-const DURATIONS = ["", "Até o fim da cena", "Até o seu próximo turno", "Instantâneo", "Até ser usado"];
 
 const plain = (md) =>
   String(md || "")
@@ -34,53 +33,10 @@ const plain = (md) =>
     .replace(/\[(.*?)\]\(.*?\)/g, "$1")
     .trim();
 
-/** Aplicar o efeito em si e/ou em aliados do grupo, conforme o alvo da habilidade. */
-function SendToAllies({ skill, name, desc, allies, player, setPlayer, canSelf }) {
-  const [ids, setIds] = useState([]);
-  const [duration, setDuration] = useState("");
-  const [busy, setBusy] = useState(false);
-  const send = async () => {
-    setBusy(true);
-    try {
-      await applyToTargets({
-        allies,
-        ids,
-        setPlayer,
-        kind: "skill",
-        effect: {
-          title: skill.heroic ? name : `${name}${skill.currentLvl ? ` (NH ${skill.currentLvl})` : ""}`,
-          text: plain(desc).slice(0, 780),
-          duration,
-          fromName: player?.name || "Aliado",
-        },
-      });
-      setIds([]);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mt-3 space-y-2 rounded-xl border border-violet-500/30 bg-violet-500/5 p-2.5">
-      <AllyPicker allies={allies} selected={ids} onChange={setIds} label="Aplicar efeito em" self={canSelf ? { img: player?.info?.imgurl } : undefined} />
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={duration}
-          onChange={(e) => setDuration(e.target.value)}
-          aria-label="Duração do efeito"
-          className="h-8 rounded-lg border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {DURATIONS.map((d) => (
-            <option key={d} value={d}>
-              {d || "Duração (opcional)"}
-            </option>
-          ))}
-        </select>
-        <Button data-ripple size="sm" className="ml-auto" disabled={!ids.length || busy} onClick={send}>
-          <Send className="size-3.5" /> Aplicar{ids.length > 1 ? ` (${ids.length})` : ""}
-        </Button>
-      </div>
-    </div>
-  );
+/** Abre o preparo da habilidade na ilha (o preparo fica no topo do painel, em PlayerSkills). */
+function PrepareButton({ skill, desc, onPrepare, className }) {
+  if (!onPrepare || !canPrepare(skill, desc)) return null;
+  return <Button data-ripple size="sm" className={className} onClick={() => onPrepare(skill)}><Zap className="size-3.5" /> Preparar</Button>;
 }
 
 /** Nome, texto, alvos e limite de uso, já traduzidos. */
@@ -118,16 +74,14 @@ export function UseToggle({ skill, limit, player, setPlayer, full }) {
   );
 }
 
-function SkillDetail({ skill, info, allies, player, setPlayer }) {
-  const { name, desc, targets, limit } = info;
-  const shownAllies = targets.ally ? allies || [] : [];
-  const canSelf = targets.self && !!setPlayer;
+function SkillDetail({ skill, info, onPrepare }) {
+  const { desc, targets, limit } = info;
   return (
     <>
       <TargetBadges targets={targets} limit={limit} labeled className="mb-2" />
       {limit?.note && <p className="mb-2 text-xs text-muted-foreground">{limit.note}</p>}
       {desc?.trim() ? <Markdown terms className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
-      {(canSelf || shownAllies.length > 0) && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} canSelf={canSelf} />}
+      <PrepareButton skill={skill} desc={desc} onPrepare={onPrepare} className="mt-3" />
     </>
   );
 }
@@ -214,7 +168,7 @@ function SkillCards({ skills, cls, t, ...rest }) {
                   {!open.heroic && <LevelPips value={open.currentLvl} max={open.maxLvl} />}
                 </div>
               </DialogDescription>
-              <SkillDetail skill={open} info={info} {...rest} />
+              <SkillDetail skill={open} info={info} onPrepare={rest.onPrepare && ((s) => (setPicked(null), rest.onPrepare(s)))} />
               <div className="mt-3 flex justify-end empty:hidden">
                 <UseToggle skill={open} limit={info.limit} player={rest.player} setPlayer={rest.setPlayer} full />
               </div>
@@ -226,7 +180,7 @@ function SkillCards({ skills, cls, t, ...rest }) {
   );
 }
 
-function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
+function SkillRow({ skill, t, onPrepare, player, setPlayer, tag, onMove }) {
   const [open, setOpen] = useState(false);
   const info = skillInfo(skill, t);
   const { name, targets, limit } = info;
@@ -275,7 +229,7 @@ function SkillRow({ skill, t, allies, player, setPlayer, tag, onMove }) {
             transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="border-t px-3 py-2.5">
-              <SkillDetail skill={skill} info={info} allies={allies} player={player} setPlayer={setPlayer} />
+              <SkillDetail skill={skill} info={info} onPrepare={onPrepare} />
               {onMove && <MoveUse skill={skill} desc={info.desc} onMove={onMove} />}
             </div>
           </motion.div>
@@ -339,11 +293,9 @@ function ShowSkill({ skill, info, tag, cls, player }) {
 }
 
 /** Janela com tudo da habilidade, no meio da tela. */
-function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player, setPlayer, onMove }) {
+function SkillPanel({ open, onOpenChange, skill, info, tag, cls, onPrepare, player, setPlayer, onMove }) {
   const { name, desc, limit } = info;
   const color = skill.heroic ? "#d97706" : classColor(cls) || "var(--primary)";
-  const shownAllies = info.targets.ally ? allies || [] : [];
-  const canSelf = info.targets.self && !!setPlayer;
   return (
     <DetailPanel
       open={open}
@@ -373,8 +325,9 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player,
           <>
             {setPlayer && <ShowSkill skill={skill} info={info} tag={tag} cls={cls} player={player} />}
             {onMove && <MoveUse skill={skill} desc={desc} onMove={onMove} className="" />}
-            <span className="ml-auto">
+            <span className="ml-auto flex flex-wrap gap-2">
               <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} full />
+              <PrepareButton skill={skill} desc={desc} onPrepare={onPrepare} />
             </span>
           </>
         )
@@ -383,13 +336,12 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, allies, player,
       <TargetBadges targets={info.targets} limit={limit} labeled className="mb-3" />
       {limit?.note && <p className="mb-3 text-xs text-muted-foreground">{limit.note}</p>}
       {desc?.trim() ? <Markdown terms className="text-foreground/90">{desc}</Markdown> : <p className="text-sm text-muted-foreground">Sem descrição.</p>}
-      {(canSelf || shownAllies.length > 0) && <SendToAllies skill={skill} name={name} desc={desc} allies={shownAllies} player={player} setPlayer={setPlayer} canSelf={canSelf} />}
     </DetailPanel>
   );
 }
 
 /** Linha da lista "Por uso": nome, estrelas, alvos, uma frase do que faz e a classe. Tocar abre a janela. */
-function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, active }) {
+function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, active }) {
   const info = skillInfo(skill, t);
   const { name, limit, desc, targets } = info;
   const used = isUsed(player, skill);
@@ -421,7 +373,12 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, active }) {
           </span>
           <ClassTag skill={skill} tag={tag} cls={cls} className="mt-0.5 hidden sm:flex" />
         </button>
-        <span className="pt-2.5">
+        <span className="flex gap-1 pt-2.5">
+          {onPrepare && canPrepare(skill, desc) && (
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={`Preparar ${name}`} onClick={() => onPrepare(skill)}>
+              <Zap className="size-3" /> <span className="max-sm:sr-only">Preparar</span>
+            </Button>
+          )}
           <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
         </span>
       </div>
@@ -490,7 +447,7 @@ const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
  */
-function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
+function SkillsByUse({ groups, t, onPrepare, player, setPlayer, onMove }) {
   const [openId, setOpenId] = useState(null);
   const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
@@ -512,7 +469,7 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
           ) : (
             <ul className="m-0 grid items-start gap-2 p-0 md:grid-cols-2">
               {by[u.id].map((x) => (
-                <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} active={x.id === openId} onOpen={() => setOpenId(x.id)} />
+                <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} active={x.id === openId} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onOpen={() => setOpenId(x.id)} />
               ))}
             </ul>
           )}
@@ -526,7 +483,7 @@ function SkillsByUse({ groups, t, allies, player, setPlayer, onMove }) {
           info={skillInfo(cur.skill, t)}
           tag={cur.tag}
           cls={cur.group}
-          allies={allies}
+          onPrepare={onPrepare && (() => (setOpenId(null), onPrepare(cur.skill, cur.group)))}
           player={player}
           setPlayer={setPlayer}
           onMove={onMove && ((use) => onMove(cur, use))}
@@ -552,7 +509,8 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
   const [view, setView] = useState(readView);
-  const allies = useGroupAllies(player?.id);
+  const [prep, setPrep] = useState(null); // { skill, cls }: habilidade em preparo na ilha
+  const prepare = canSelf ? (skill, cls) => setPrep({ skill, cls }) : undefined;
   const changeView = (v) => {
     setView(v);
     try {
@@ -644,8 +602,9 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
         </div>
       }
     >
+      {prep && <SkillPrep key={`${prep.cls}:${prep.skill.skillName}`} skill={prep.skill} info={skillInfo(prep.skill, t)} cls={prep.cls} player={player} setPlayer={canSelf} onClose={() => setPrep(null)} />}
       <div className="space-y-4">
-        {view === "use" && <SkillsByUse groups={filtered} t={t} allies={allies} player={player} setPlayer={canSelf} onMove={moveUse} />}
+        {view === "use" && <SkillsByUse groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />}
         {view !== "use" && filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -655,11 +614,11 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
               <span className="h-px flex-1 bg-border" />
             </p>
             {view === "cards" ? (
-              <SkillCards skills={g.skills} cls={g.key} t={t} allies={allies} player={player} setPlayer={canSelf} />
+              <SkillCards skills={g.skills} cls={g.key} t={t} onPrepare={prepare && ((sk) => prepare(sk, g.key))} player={player} setPlayer={canSelf} />
             ) : (
               <ul className="grid items-start gap-2 md:grid-cols-2">
                 {g.skills.map((s, i) => (
-                  <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} allies={allies} player={player} setPlayer={canSelf} />
+                  <SkillRow key={`${s.skillName}-${i}`} skill={s} t={t} onPrepare={prepare && ((sk) => prepare(sk, g.key))} player={player} setPlayer={canSelf} />
                 ))}
               </ul>
             )}

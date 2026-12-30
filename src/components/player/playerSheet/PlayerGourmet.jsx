@@ -5,19 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
+import CookIsland from "./CookIsland";
 import { effectWithChoices } from "../../../libs/gourmetCookingData";
 
 const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : "");
 
 /** Livro de receitas do Gourmet na ficha: as iguarias já descobertas e a despensa. */
-export default function PlayerGourmet({ player }) {
+export default function PlayerGourmet({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [open, setOpen] = useState(null); // { spell, effect }
+  const [cooking, setCooking] = useState(null); // feitiço em preparo: "classe|posição"
+  const can = isEditMode && !!setPlayer;
 
   const books = useMemo(
     () =>
       (player?.classes || [])
-        .flatMap((c) => (c.spells || []).map((s) => ({ ...s, className: c.name })))
+        .flatMap((c) => (c.spells || []).map((s, idx) => ({ ...s, className: c.name, _idx: idx })))
         .filter((s) => s && s.spellType === "cooking" && s.showInPlayerSheet !== false)
         .sort((a, b) => (a.spellName || "").localeCompare(b.spellName || "")),
     [player]
@@ -31,6 +34,9 @@ export default function PlayerGourmet({ player }) {
     return Object.entries(ce).map(([key, d]) => ({ ...d, key, tasteCombination: d.taste1 && d.taste2 ? `${cap(d.taste1)} + ${cap(d.taste2)}` : key.split("_").map(cap).join(" + ") }));
   };
 
+  const update = (s) => (patch) =>
+    setPlayer((p) => ({ ...p, classes: p.classes.map((c) => (c.name === s.className ? { ...c, spells: c.spells.map((x, i) => (i === s._idx ? { ...x, ...patch } : x)) } : c)) }));
+
   return (
     <div className="tw mt-3">
       <SectionCard icon={ChefHat} title={t("Gourmet")} subtitle="Iguarias descobertas e ingredientes na despensa">
@@ -40,7 +46,15 @@ export default function PlayerGourmet({ player }) {
             const pantry = (s.ingredientInventory || []).filter((x) => x.quantity > 0);
             return (
               <div key={i} className="flex flex-col gap-2">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.spellName || t("Gourmet")} · {t(s.className)}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="m-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.spellName || t("Gourmet")} · {t(s.className)}</p>
+                  {can && (
+                    <Button size="sm" variant={cooking === `${s.className}|${s._idx}` ? "secondary" : "default"} disabled={pantry.reduce((n, x) => n + x.quantity, 0) < 2 && cooking == null} title={pantry.length ? undefined : "A despensa está vazia"} onClick={() => setCooking(cooking === `${s.className}|${s._idx}` ? null : `${s.className}|${s._idx}`)}>
+                      <ChefHat /> {cooking === `${s.className}|${s._idx}` ? "Fechar" : "Preparar iguaria"}
+                    </Button>
+                  )}
+                </div>
+                {can && cooking === `${s.className}|${s._idx}` && <CookIsland spell={s} player={player} setPlayer={setPlayer} update={update(s)} onClose={() => setCooking(null)} t={t} />}
                 {effects.length ? (
                   <div className="grid gap-2 sm:grid-cols-2">
                     {effects.map((e, j) => (

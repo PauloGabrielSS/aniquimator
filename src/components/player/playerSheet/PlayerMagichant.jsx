@@ -14,7 +14,7 @@ import ChantStaff from "../spells/ChantStaff";
 import { VOLUME_ICON } from "../spells/SpellChanter";
 import { KeyFacts } from "../spells/chantParts";
 import { Md } from "../spells/TinkererParts";
-import AllyPicker, { applyToTargets, useGroupAllies } from "./AllyPicker";
+import PrepIsland, { IslandChips } from "./PrepIsland";
 
 function Picks({ step, label, className, children }) {
   return (
@@ -54,12 +54,11 @@ const mismatch = (tone, reach) => {
 /** Magicanto do Virtuoso na ficha de combate: volume + escala + tom = verso. Atlas: Alta Fantasia. */
 export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const allies = useGroupAllies(player.id);
   const [useMp, setUseMp] = useState(true);
   const [vol, setVol] = useState(0);
   const [keyAt, setKeyAt] = useState(0);
   const [toneAt, setToneAt] = useState(0);
-  const [ids, setIds] = useState([]);
+  const [preparing, setPreparing] = useState(false);
   const [verse, setVerse] = useState(null); // verso cantado, até dispensar ou cantar outro
 
   const spells = (player.classes || []).flatMap((c) => c.spells || []).filter((s) => s?.spellType === "magichant" && s.showInPlayerSheet !== false);
@@ -71,22 +70,42 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
   const tone = tones[toneAt] || tones[0];
   const [volKey, cost, , reach] = VOLUMES[vol];
   const mp = player.stats?.mp?.current ?? 0;
-  const lack = useMp && mp < cost;
   const text = key && tone ? verseText(tone, key, player, t) : "";
+  const title = key && tone ? `${toneName(tone, t)} em ${key.name}` : "";
   const warn = tone ? mismatch(tone, reach) : "";
 
   const sing = () => {
-    if (useMp) setPlayer((p) => ({ ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - cost) } } }));
-    const title = `${toneName(tone, t)} em ${key.name}`;
     const armed = getEquipment(player).weapons.some((w) => /arcan/i.test(w.category || ""));
     setVerse({ id: crypto.randomUUID(), title, text, volume: volKey, cost: useMp ? cost : 0, color: key.color, tone, after: afterVerse(player, volKey, armed) });
-    const targets = volKey === "high" ? [] : ids;
-    if (targets.length) applyToTargets({ allies, ids: targets, setPlayer, kind: "spell", effect: { title, text: text.replace(/\*\*/g, "").slice(0, 780), duration: "Até o início do próximo turno de quem cantou", fromName: player.name || "Virtuoso" } });
-    setIds([]);
   };
 
   return (
     <div className="tw mt-3">
+      {can && preparing && key && tone && (
+        <PrepIsland
+          player={player}
+          setPlayer={setPlayer}
+          color={key.color}
+          title={title}
+          text={text}
+          costs={[{ stat: "mp", n: cost }]}
+          pay={useMp}
+          allies={reach === "enemy" ? undefined : { max: volKey === "low" ? 1 : undefined, self: true, all: volKey === "medium", kind: "spell", effect: { title, text, duration: "Até o início do próximo turno de quem cantou", fromName: player.name || "Virtuoso" } }}
+          foes={reach === "enemy" ? 30 : volKey === "low" ? 1 : 0}
+          foeNote={`Verso ${title}: ${text}`}
+          dmgType={/dano/i.test(text) ? key.type : undefined}
+          hint={warn}
+          ok="Cantar"
+          icon={<Music2 className="size-4" />}
+          done={text}
+          onUse={sing}
+          onClose={() => setPreparing(false)}
+        >
+          <IslandChips label="Volume" value={vol} onChange={setVol} items={VOLUMES.map(([k, n], i) => { const Icon = VOLUME_ICON[k]; return { v: i, label: `${t(`magichant_volume_${k}`)} · ${n} PM`, icon: <Icon /> }; })} />
+          <IslandChips label="Tom" value={tones.indexOf(tone)} onChange={setToneAt} items={tones.map((x, i) => { const { icon: Icon } = toneLook(x); return { v: i, label: toneName(x, t), icon: <Icon /> }; })} />
+          <IslandChips label="Escala" value={keys.indexOf(key)} onChange={setKeyAt} items={keys.map((k, i) => ({ v: i, label: k.name, color: k.color, icon: k.type ? <TypeIcon type={k.type} /> : <Music2 /> }))} />
+        </PrepIsland>
+      )}
       <SectionCard
         icon={Music2}
         title="Magicanto"
@@ -144,10 +163,9 @@ export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
                 <Md>{text}</Md>
                 <KeyFacts k={key} />
                 {warn && <p className="m-0 flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"><TriangleAlert className="mt-px size-3.5 shrink-0" /> {warn}</p>}
-                {can && volKey !== "high" && <AllyPicker allies={allies} selected={ids} onChange={setIds} max={volKey === "low" ? 1 : undefined} self={{ img: player.info?.imgurl }} label="Aplicar em" />}
                 {can && (
-                  <Button data-ripple className="w-full" disabled={lack} onClick={sing}>
-                    <Music2 className="size-4" /> {lack ? `Faltam ${cost - mp} PM` : `Cantar verso · ${cost} PM`}
+                  <Button data-ripple className="w-full" variant={preparing ? "secondary" : "default"} onClick={() => setPreparing(!preparing)}>
+                    <Music2 className="size-4" /> {preparing ? "Fechar o preparo" : `Preparar verso · ${cost} PM`}
                   </Button>
                 )}
                 <p className="m-0 text-center text-[0.6875rem] text-muted-foreground">Um verso por turno, mesmo com várias ações.</p>

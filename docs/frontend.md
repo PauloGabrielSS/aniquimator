@@ -260,6 +260,8 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Símbolos ativos na ilha** (`ActiveStrip` em `ActiveSymbols.jsx`): ao preparar e logo depois de criar, a ilha lista os ativos com o limite, quem carrega e destruir (com desfazer). Quem já carrega um símbolo troca pelo novo, e o antigo não conta no limite.
 
+**`PrepIsland`** (`playerSheet/PrepIsland.jsx`) é o preparo pronto para o resto: escolhas (`IslandChips`), alvos, custo, efeito nos aliados, aviso ao mestre e resultado. Monte só enquanto prepara. Usam: Arcanos (invocar, pulsar, dispensar), Magicanto, Invocador, Danças, Rituais, poções do inventário, habilidades (`SkillPrep`, com o custo lido do texto por `libs/skillCost.js`; as que têm painel próprio ficam na lista `OWN`) e iguarias (`CookIsland`, com as combinações em `libs/gourmetCook.js`). Estudar, Objetivo (`CheckForm`) e Guarda usam a `CastIsland` direto. Os botões que abrem a ilha dizem "Preparar".
+
 **Carteador** (`spells/DeckPlay.jsx`): escolher cartas abre a ilha com elas em leque (`top`; tocar devolve à mão, e soltar uma carta ali junta), o conjunto formado, os alvos e o custo. As cartas da mão que completam um conjunto melhor ganham contorno âmbar (`near` em `SpellDeck.jsx`). Ao jogar, a ilha mostra o efeito e as cartas compradas; dano e condições vão ao mestre como aviso, cura vai aos aliados como efeito. **Poções:** dados, efeitos "Qualquer" e o frasco também ficam na ilha.
 
 **Em crise:** o aviso de PV do `CrisisOverlay` some enquanto há algo em preparo e vira a faixa de cima da `CastIsland`, com a borda vermelha (`src/lib/islands.js`).

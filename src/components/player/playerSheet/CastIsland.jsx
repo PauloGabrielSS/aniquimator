@@ -56,7 +56,7 @@ function useBottomBars(open) {
   return height;
 }
 
-const TONE = { PM: "text-[#0284c7] dark:text-sky-400", PI: "text-[#059669] dark:text-emerald-400" };
+const TONE = { PV: "text-rose-700 dark:text-rose-400", PM: "text-[#0284c7] dark:text-sky-400", PI: "text-[#059669] dark:text-emerald-400" };
 /** Custo simples na ilha: "2 PI → 4", ou quanto falta. */
 export function IslandCost({ unit = "PI", cost, have, on = true }) {
   if (!on) return <span className="text-muted-foreground">Sem gastar {unit}</span>;

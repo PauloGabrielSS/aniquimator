@@ -9,7 +9,9 @@ import { useTranslate } from "../../../translation/translate";
 import CastFlash from "../spells/CastFlash";
 import DamageAura from "../equipment/DamageAura";
 import { DanceBadge, DanceCard, danceColor, danceName, isLasting, danceEffect } from "../spells/danceParts";
-import AllyPicker, { useGroupAllies, applyToAllies } from "./AllyPicker";
+import { useGroupAllies } from "./AllyPicker";
+import PrepIsland, { IslandChips } from "./PrepIsland";
+import { danceChoice } from "../../../libs/resistSources";
 
 function skillLevel(player, name) {
   let lvl = 0;
@@ -30,7 +32,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const [ally, setAlly] = useState("");
   const [cheaper, setCheaper] = useState(null); // null = automático
   const allies = useGroupAllies(player.id);
-  const [allyIds, setAllyIds] = useState([]);
+  const [prep, setPrep] = useState(null); // dança em preparo
 
   const entries = [];
   (player.classes || []).forEach((c) =>
@@ -97,16 +99,6 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                 {can && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                     {last && <span className="text-muted-foreground">Última dança: <b>{danceName(last, t)}</b> — outra dança custa 5 PM</span>}
-                    {followLvl > 0 && (
-                      <label className="flex items-center gap-1.5">
-                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
-                        <Users className="size-3.5" /> Me Acompanhe (+10 PM)
-                        {follow && !allies.length && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" className="h-6 w-36 rounded border bg-background px-1.5" />}
-                      </label>
-                    )}
-                    {follow && followLvl > 0 && allies.length > 0 && (
-                      <AllyPicker allies={allies} selected={allyIds} onChange={setAllyIds} max={1} label="Aliado (Laço de afeto)" />
-                    )}
                     {last && (
                       <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => update(cls, idx, { lastDance: null, activeDance: null })}>
                         Fim da cena
@@ -122,20 +114,21 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                     const auto = cheaper ?? different;
                     const lasting = isLasting(d);
                     const cost = (auto ? 5 : 10) + (follow && followLvl > 0 && lasting ? 10 : 0);
-                    const lack = useMp && mp < cost;
-                    const perform = () => {
+                    const at = `${cls}-${idx}-${i}`;
+                    const pick = danceChoice(d.name);
+                    const perform = ({ picked }) => {
+                      const name = follow && lasting ? picked[0]?.name || ally || null : null;
                       setFlash({ id: crypto.randomUUID(), at: `${cls}-${idx}-${i}` });
                       setPlayer((p) => {
-                        const next = useMp ? { ...p, stats: { ...p.stats, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - cost) } } } : p;
                         return {
-                          ...next,
-                          classes: next.classes.map((c) =>
+                          ...p,
+                          classes: p.classes.map((c) =>
                             c.name === cls
                               ? {
                                   ...c,
                                   spells: c.spells.map((s, j) =>
                                     j === idx
-                                      ? { ...s, lastDance: { name: d.name, customName: d.customName || "" }, activeDance: lasting ? { ...d, ally: follow && followLvl > 0 ? (allies.find((a) => allyIds.includes(a.id))?.name || ally || null) : null } : null }
+                                      ? { ...s, lastDance: { name: d.name, customName: d.customName || "" }, activeDance: lasting ? { ...d, ally: name } : null }
                                       : s
                                   ),
                                 }
@@ -143,14 +136,6 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                           ),
                         };
                       });
-                      if (follow && followLvl > 0 && lasting && allyIds.length) {
-                        applyToAllies(allies, allyIds, {
-                          title: `${danceName(d, t)} (Me Acompanhe)`,
-                          text: String(danceEffect(d, t)).replace(/\*\*/g, "").slice(0, 780),
-                          duration: "Até o início do próximo turno de quem dançou",
-                          fromName: player.name || "Dançarino",
-                        });
-                      }
                       setCheaper(null);
                     };
                     return (
@@ -160,18 +145,34 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                         active={isActive}
                         action={
                           can && (
-                            <Button
-                              size="sm"
-                              onClick={perform}
-                              disabled={martial || lack}
-                              title={lack ? "PM insuficientes" : undefined}
-                              className={cn("shrink-0 bg-fuchsia-600 text-white hover:bg-fuchsia-700", isActive && "bg-fuchsia-500/60")}
-                            >
-                              <Footprints className="size-3.5" /> {cost} PM
+                            <Button size="sm" variant={prep === at ? "secondary" : "default"} onClick={() => (setFollow(false), setPrep(prep === at ? null : at))} disabled={martial} className={cn("shrink-0", prep !== at && "bg-fuchsia-600 text-white hover:bg-fuchsia-700")}>
+                              <Footprints className="size-3.5" /> {prep === at ? "Fechar" : `Preparar · ${auto ? 5 : 10} PM`}
                             </Button>
                           )
                         }
                       >
+                        {can && prep === at && (
+                          <PrepIsland
+                            player={player}
+                            setPlayer={setPlayer}
+                            color={danceColor(d)}
+                            title={danceName(d, t)}
+                            text={danceEffect(d, t)}
+                            costs={[{ stat: "mp", n: cost }]}
+                            pay={useMp}
+                            allies={follow && lasting ? { max: 1, label: "Aliado (Laço de afeto)", kind: "dance", effect: { title: `${danceName(d, t)} (Me Acompanhe)`, text: danceEffect(d, t), duration: "Até o início do próximo turno de quem dançou", fromName: player.name || "Dançarino" } } : undefined}
+                            hint={pick && !player.passiveChoice?.[pick.id] ? "Escolha o efeito" : ""}
+                            ok="Dançar"
+                            icon={<Footprints className="size-4" />}
+                            done={lasting ? "Em efeito até o início do seu próximo turno" : danceEffect(d, t)}
+                            onUse={perform}
+                            onClose={() => setPrep(null)}
+                          >
+                            {pick && <IslandChips label="Efeito da dança" value={player.passiveChoice?.[pick.id]} onChange={(v) => setPlayer((p) => ({ ...p, passiveChoice: { ...(p.passiveChoice || {}), [pick.id]: v } }))} items={pick.options} />}
+                            <IslandChips label="Ajustes" value={[follow && "follow", auto && "cheap"].filter(Boolean)} onChange={(k) => (k === "follow" ? setFollow(!follow) : setCheaper(!auto))} items={[{ v: "cheap", label: "Diferente da última (5 PM)" }, ...(followLvl > 0 && lasting ? [{ v: "follow", label: "Me Acompanhe +10 PM", icon: <Users /> }] : [])]} />
+                            {follow && lasting && !allies.length && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" aria-label="Aliado (Laço de afeto)" className="h-8 rounded-lg border bg-background px-2 text-sm" />}
+                          </PrepIsland>
+                        )}
                         {flash?.at === `${cls}-${idx}-${i}` && <CastFlash key={flash.id} kind="dance" color={danceColor(d)} />}
                       </DanceCard>
                     );
