@@ -4,26 +4,8 @@ import { ChevronDown, EyeOff, Infinity as InfinityIcon, Pencil, Sparkles, Waves,
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
-import { ARCANA_ICONS } from "../../../libs/arcanaIconData";
+import { ArcanaBadge } from "./ArcanaBadge";
 import arcanaCatalog, { arcanaBooks } from "../../../libs/arcana";
-import { SpellGlyph, suggestSpellIcon, useSpellIcons } from "../../../libs/spellIcons";
-
-/** Ícone do Arcano: o do livro, ou um sugerido pelos domínios (Arcanos criados pela mesa). */
-export function ArcanaBadge({ arcana, size = "lg" }) {
-  const icons = useSpellIcons();
-  const known = ARCANA_ICONS[arcana.name];
-  const icon = known ? { vb: known.vb, d: known.d } : suggestSpellIcon(icons, { name: arcana.name, description: `${arcana.domain || ""} ${arcana.description || ""}` });
-  const color = known?.color;
-  const dims = size === "lg" ? "size-14 rounded-2xl" : "size-9 rounded-xl";
-  return (
-    <span
-      className={cn("relative grid shrink-0 place-items-center text-white shadow-md ring-1 ring-inset ring-white/20", dims, !color && "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground")}
-      style={color ? { background: `linear-gradient(145deg, ${color}, color-mix(in oklab, ${color} 60%, black))` } : undefined}
-    >
-      <SpellGlyph icon={icon} className={cn(size === "lg" ? "size-9" : "size-6", "drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]")} />
-    </span>
-  );
-}
 
 function Phase({ icon: Icon, label, title, children, tone }) {
   const empty = !children || !String(children).trim();

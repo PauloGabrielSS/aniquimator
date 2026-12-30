@@ -268,6 +268,8 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Pilha do pé da tela** (`src/lib/floor.js`): ilha, golpe do mestre ou "sua vez", combate aberto e mensagens curtas (toasts) têm cada um o seu andar e sobem conforme os de baixo aparecem. Aviso novo no rodapé: `useFloor(andar, ref)` e a classe `aq-above-island`, `aq-above-card` ou `aq-above-all`, nunca `aq-above-dock` (só a ilha de situação). No app para Windows a pilha desce do topo. O aviso solto de "sua vez" não aparece na ficha em que a ilha já avisa.
 
+**Arcanos** (`ArcanaBadge.jsx`): o desenho de cada um (`src/libs/arcanaIconData.js`) num altar em arco com raios, na cor dele. Os criados pela mesa usam a cor do tema e um desenho sugerido pelos domínios.
+
 **Símbolos do Simbolista** (`SymbolSigil.jsx`, desenhos e cores em `src/libs/symbolSigils.js`: `lines`, `fills` e `turns`): pintados a pincel, o traço dentro de um círculo de tinta. Os pontos de escolha na borda só aparecem a partir de 90 px; com `draw` (painel de criar), a pincelada se desenha ao trocar de símbolo.
 
 **Movimento das ilhas** (`IslandShell.jsx`): o corpo é um só e muda de tamanho com a mola padrão conforme o conteúdo (medido por `ResizeObserver`); trocar `face` (preparo, resultado, pílula) funde os conteúdos; desmontar deixa uma cópia que desce e some; `Num` faz o número andar. Com animações suaves, o tamanho muda direto e a saída só apaga.

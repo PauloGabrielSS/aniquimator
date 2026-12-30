@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { StatefulButton } from "@/components/ui/fx-buttons";
-import { BookOpenText, Crosshair, Crown, Dices, Gem, Link2, Orbit, SearchX, Shield, Shirt, Sparkles, Sword, UserRoundPen, Wrench } from "lucide-react";
+import { BookOpenText, Crosshair, Crown, Dices, Gem, Link2, SearchX, Shield, Shirt, Sparkles, Sword, UserRoundPen, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/shell/PageHeader";
@@ -14,6 +14,7 @@ import { ClassBadge } from "../../libs/classIcons";
 import { damageType } from "../../libs/damageTypes";
 import { BOOKS, KINDS, KIND_LABEL, buildLibrary, plain, searchLibrary, sourceText } from "../../libs/library";
 import { SkillIcon } from "../../libs/skillIcons";
+import { ArcanaBadge } from "../../components/player/spells/ArcanaBadge";
 import { SpellTile } from "../../libs/spellIcons";
 import { useTranslate } from "../../translation/translate";
 
@@ -22,6 +23,7 @@ const ITEM_ICON = { weapon: Sword, armor: Shirt, shield: Shield, accessory: Gem,
 
 function EntryIcon({ e }) {
   if (e.kind === "class") return <ClassBadge name={e.cls} />;
+  if (e.kind === "arcana") return <ArcanaBadge arcana={{ name: e.name, description: e.text }} size="sm" />;
   if (e.kind === "spell") return <SpellTile spell={e.spell} targets={e.spell?.maxTargets} className="size-9 rounded-xl" glyph="size-5" />;
   const color = e.item?.type ? damageType(e.item.type)?.color : undefined;
   let icon;
@@ -29,7 +31,7 @@ function EntryIcon({ e }) {
   else if (e.kind === "heroic") icon = <SkillIcon skillName={e.name} fallback={Crown} className="size-5 opacity-100" />;
   else {
     const Icon =
-      e.kind === "heroic" ? Crown : e.kind === "arcana" ? Orbit : e.kind === "quirk" ? UserRoundPen : e.kind === "item" ? (e.item.kind === "weapon" && !e.item.melee ? Crosshair : ITEM_ICON[e.item.kind] || Sparkles) : (e.condition && CONDITION_ICON[e.condition]) || Dices;
+      e.kind === "heroic" ? Crown : e.kind === "quirk" ? UserRoundPen : e.kind === "item" ? (e.item.kind === "weapon" && !e.item.melee ? Crosshair : ITEM_ICON[e.item.kind] || Sparkles) : (e.condition && CONDITION_ICON[e.condition]) || Dices;
     icon = <Icon className="size-[18px]" />;
   }
   return (
