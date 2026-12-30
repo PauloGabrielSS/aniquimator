@@ -1,3 +1,4 @@
+import { effectiveAffinities } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
@@ -384,7 +385,7 @@ export function arcanumStatusItem(player) {
 
 /** Afinidades de dano da ficha como itens de status (ícone do tipo + sigla). */
 export function affinityStatusItems(player, typeLabel = (x) => damageType(x)?.label || x) {
-  return Object.entries(player?.affinities || {})
+  return Object.entries(effectiveAffinities(player))
     .filter(([, v]) => AFFINITY[v])
     .sort((a, b) => AFF_ORDER.indexOf(a[1]) - AFF_ORDER.indexOf(b[1]))
     .map(([type, v]) => ({

@@ -1,3 +1,4 @@
+import { passives } from "../../../libs/passives";
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
@@ -77,9 +78,10 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
   const isRework = merged?.spellType === REWORK;
   const locked = isRework && !!player.arcanum.locked;
   const noDismiss = isRework && !!player.arcanum.noDismiss;
-  const priceOf = (a, cheap) => Math.max(0, costOf(a) - (cheap ? quickLvl * 5 : 0));
+  const discount = passives(player).arcanumDiscount?.value || 0;
+  const priceOf = (a, cheap) => Math.max(0, costOf(a) - discount - (cheap ? quickLvl * 5 : 0));
   const lacks = (a, cheap) => useMp && mp < priceOf(a, cheap);
-  const costs = [...new Set(arcana.map(costOf))].sort();
+  const costs = [...new Set(arcana.map((a) => priceOf(a)))].sort();
 
   const ask = (a) => (a.spellType === REWORK && quickLvl > 0 ? setQuick({ a, cheap: false, pulse: false }) : summon(a));
   const summon = (a, { cheap = false, pulse = false } = {}) => {

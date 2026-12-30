@@ -42,6 +42,20 @@ export function summarize(data) {
       }
     })
   );
+  // Arcano fundido, forma mágica, magissemente e veículo em uso.
+  if (data?.arcanum?.name) out.s.push({ k: "arcanum", t: str(data.arcanum.name, 80) });
+  const form = (Array.isArray(data?.magicForms) ? data.magicForms : []).find((f) => f?.id && f.id === data?.magicFormActive?.id);
+  if (form) out.s.push({ k: "form", t: str(form.name || "Forma mágica", 80) });
+  (Array.isArray(data?.classes) ? data.classes : []).forEach((c) =>
+    (Array.isArray(c?.spells) ? c.spells : []).forEach((sp) => {
+      if (!sp || sp.showInPlayerSheet === false) return;
+      const seed = sp.spellType === "magiseed" ? sp.currentMagiseed : null;
+      if (seed?.name) out.s.push({ k: "seed", t: str(seed.customName || seed.name, 80) });
+      (sp.spellType === "pilot-vehicle" && Array.isArray(sp.vehicles) ? sp.vehicles : []).slice(0, 6).forEach((v) => {
+        if (v?.enabled) out.s.push({ k: "vehicle", t: str(v.customName || v.name || "Veículo em uso", 80) });
+      });
+    })
+  );
   // Emoção (balão de pensamento no retrato): vale também quando o mestre esconde os status.
   // Configurações da ficha → "Mostrar humor à mesa" desligado: o balão não sai.
   const mood = data?.sheetPrefs?.hideMood ? null : data?.mood;

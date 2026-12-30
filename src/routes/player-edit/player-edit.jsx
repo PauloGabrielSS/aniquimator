@@ -1,3 +1,4 @@
+import { passives } from "../../libs/passives";
 import { cn } from "@/lib/utils";
 import { isSessionCopy, sessionExpired, sessionLeft } from "../../libs/sessionCopy";
 import InfoTimelineCard, { useTimeline } from "../../components/player/playerSheet/InfoTimelineCard";
@@ -60,6 +61,7 @@ import useScrolledPast from "../../hooks/useScrolledPast";
 import EquipmentPanel from "../../components/player/playerSheet/EquipmentPanel";
 import PlayerSpells from "../../components/player/playerSheet/PlayerSpells";
 import PlayerArcana from "../../components/player/playerSheet/PlayerArcana";
+import PassivesCard from "../../components/player/playerSheet/PassivesCard";
 import PlayerSkills from "../../components/player/playerSheet/PlayerSkills";
 import { playSfx } from "@/lib/sfx";
 import PlayerCompanion from "../../components/player/playerSheet/PlayerCompanion";
@@ -398,7 +400,7 @@ export default function PlayerEdit() {
   const updateMaxStats = () => setPlayerTemp((p) => (p ? withMaxStats(p) : p));
 
   // Equipar, trocar ou editar um acessório que dá PV, PM ou PI muda os máximos na hora.
-  const gearMax = playerTemp ? Object.values(accessoryMax(playerTemp)).join() : null;
+  const gearMax = playerTemp ? [...Object.values(accessoryMax(playerTemp)), JSON.stringify(passives(playerTemp).max)].join() : null;
   const lastGearMax = useRef(null);
   useEffect(() => {
     if (gearMax === null) return;
@@ -573,7 +575,7 @@ export default function PlayerEdit() {
   );
 
   const companionPanel = <CompanionPanel key="companion" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} className="mt-3" />;
-  const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck].map((Panel, i) => (
+  const classPanels = [PlayerZeroPower, PlayerMagicForms, PlayerConstellations, PlayerTechspheres, PlayerArcana, PlayerGadgets, PlayerMagichant, PlayerMagiseed, PlayerSymbol, PlayerDance, PlayerGift, PlayerTherioforms, PlayerGourmet, PlayerInvoker, PlayerDeck, PassivesCard].map((Panel, i) => (
     <Panel key={`class-panel-${i}`} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
   ));
 

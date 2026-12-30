@@ -23,7 +23,7 @@ import SendToBattle from "../../battle/SendToBattle";
 import { inCrisis, spellDamageOf, spellMp } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
-import AllyPicker, { useGroupAllies, applyToTargets } from "./AllyPicker";
+import AllyPicker, { useGroupAllies, applyToTargets, SELF_ID } from "./AllyPicker";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
@@ -92,8 +92,10 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const castBtn = useRef(null);
   const [preview, setPreview] = useState(false); // prévia do custo ao passar o mouse no botão
   const allies = useGroupAllies(player.id);
-  const [allyIds, setAllyIds] = useState([]);
   const aims = spellTargets(spell, t);
+  const lasting = !spell.isOffensive && !!spell.duration && !/instant/i.test(`${spell.duration} ${t(spell.duration)}`);
+  const onlyMe = lasting && aims.self && !aims.ally ? [SELF_ID] : [];
+  const [allyIds, setAllyIds] = useState(onlyMe);
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const { mp: each, reduced } = spellMp(spell, player);
   const cost = each * (multi ? targets : 1);
@@ -140,7 +142,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           fromName: player.name || "Aliado",
         },
       });
-      setAllyIds([]);
+      setAllyIds(onlyMe);
     }
     if (gamble) {
       burst();
@@ -217,7 +219,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
 
   const a1 = attributes[spell.attr1]?.shortcaps;
   const a2 = attributes[spell.attr2]?.shortcaps;
-  const dealt = result?.kind === "test" ? spellDamageOf(spell, t(spell.description), result.hr) : {};
+  const dealt = result?.kind === "test" ? spellDamageOf(spell, t(spell.description), result.hr, player) : {};
 
   return (
     <div className="mt-2 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
@@ -282,6 +284,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       {!spell.isOffensive && !gamble && (aims.self || aims.ally) && (
         <AllyPicker allies={aims.ally ? allies : []} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={aims.self ? { img: player.info?.imgurl } : undefined} label="Aplicar em" />
       )}
+      {lasting && (aims.self || aims.ally) && !allyIds.length && <span className="text-xs text-muted-foreground">Marque quem recebe para o efeito aparecer no Status.</span>}
       {(lackMp || lackIp) && <span className="text-xs font-medium text-red-500">{lackMp ? "PM insuficientes." : "PI insuficientes para a magisfera."}</span>}
 
       {result?.kind === "test" && (

@@ -12,6 +12,7 @@ import { doc, updateDoc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { answerHit, battlePath, liveKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { damageAfterAffinity, statusName } from "../../libs/combat";
+import { effectiveAffinities, effectiveImmunities, passives } from "../../libs/passives";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../../libs/affinity";
 import { TypeIcon } from "../player/stats/types";
@@ -31,11 +32,16 @@ export function Hit({ hit, groupId, queue }) {
   const pool = POOL[hit.mode];
   const st = pc.stats?.[pool] || { current: 0, max: 0 };
   const n = Number(amount) || 0;
-  const delta = hit.mode === "damage" ? -damageAfterAffinity(pc, n, { type: hit.type, guard }) : hit.mode === "mploss" ? -n : n;
+  const auto = passives(pc);
+  const affs = effectiveAffinities(pc, auto);
+  const imms = effectiveImmunities(pc, auto);
+  // Redução de dano (Maestria Defensiva) vale antes das afinidades.
+  const cut = hit.mode === "damage" && n > 0 ? auto.reduce : null;
+  const delta = hit.mode === "damage" ? -damageAfterAffinity({ affinities: affs }, Math.max(0, n - (cut?.value || 0)), { type: hit.type, guard }) : hit.mode === "mploss" ? -n : n;
   const after = Math.max(0, Math.min(st.max, st.current + delta));
-  const conds = hit.conds.filter((c) => !pc.immunities?.[c]);
-  const immune = hit.conds.filter((c) => pc.immunities?.[c]);
-  const aff = hit.mode === "damage" && pc.affinities?.[hit.type];
+  const conds = hit.conds.filter((c) => !imms[c]);
+  const immune = hit.conds.filter((c) => imms[c]);
+  const aff = hit.mode === "damage" && affs[hit.type];
   const answer = async (status, el) => {
     setBusy(true);
     if (status === "accepted" && el && (hit.mode === "heal" || after > st.current)) sparks(el);
@@ -65,6 +71,7 @@ export function Hit({ hit, groupId, queue }) {
         <div className="flex flex-wrap items-center gap-2">
           <AmountField value={amount} onChange={setAmount} className="h-10 w-24 max-sm:w-36" inputClassName="text-lg" />
           <span className="inline-flex items-center gap-1">{label}{hit.type && <><TypeIcon type={hit.type} /> {damageType(hit.type)?.label}</>}</span>
+          {cut && <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">{cut.name} −{cut.value}</span>}
           {AFFINITY[aff] && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", AFFINITY[aff].tone)}>{AFFINITY[aff].name}</span>}
           <span className="ml-auto font-bold tabular-nums">{st.current} → <span className={cn(after < st.current ? "text-rose-700 dark:text-rose-400" : after > st.current && "text-emerald-700 dark:text-emerald-400")}>{after}</span> <span className="text-xs font-normal text-muted-foreground">{UNIT[pool]}</span></span>
         </div>

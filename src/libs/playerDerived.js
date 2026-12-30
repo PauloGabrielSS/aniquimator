@@ -5,6 +5,7 @@
 import { customDefense } from "./customWeaponForm";
 import { techTotals } from "./technospheres";
 import { optionalMax } from "./quirks";
+import { effectiveImmunities, passives } from "./passives";
 export const ATTRS = [
   { key: "dexterity", short: "DES", name: "Destreza", up: "dexUp", down: ["slow", "enraged"] },
   { key: "insight", short: "AST", name: "Astúcia", up: "insUp", down: ["dazed", "enraged"] },
@@ -71,10 +72,12 @@ export function withMaxStats(player) {
   const extra = optionalMax(player);
   const gear = accessoryMax(player);
   const lvl = Number(player.lvl) || 0;
+  const auto = passives(player).max;
+  const plus = (k) => auto[k].reduce((n, [, v]) => n + v, 0);
   const max = {
-    hp: lvl + (player.attributes?.might || 0) * 5 + benefit("hpplus") + special("Fortress") + mod("hp") + extra.quirk.hp + extra.tech.hp + gear.hp,
-    mp: lvl + (player.attributes?.willpower || 0) * 5 + benefit("mpplus") + special("Focused") + mod("mp") + extra.quirk.mp + extra.tech.mp + gear.mp,
-    ip: 6 + benefit("ipplus") + mod("ip") + extra.quirk.ip + gear.ip,
+    hp: lvl + (player.attributes?.might || 0) * 5 + benefit("hpplus") + special("Fortress") + mod("hp") + extra.quirk.hp + extra.tech.hp + gear.hp + plus("hp"),
+    mp: lvl + (player.attributes?.willpower || 0) * 5 + benefit("mpplus") + special("Focused") + mod("mp") + extra.quirk.mp + extra.tech.mp + gear.mp + plus("mp"),
+    ip: 6 + benefit("ipplus") + mod("ip") + extra.quirk.ip + gear.ip + plus("ip"),
   };
   const stats = { ...player.stats };
   for (const k of ["hp", "mp", "ip"]) stats[k] = { ...stats[k], max: max[k], current: Math.min(Number(stats[k]?.current) || 0, max[k]) };
@@ -85,6 +88,9 @@ export function derivePlayer(player) {
   const statuses = player?.statuses || {};
   const attributes = player?.attributes || {};
 
+  const auto = passives(player);
+  const immune = effectiveImmunities(player, auto);
+
   // ---- Atributos atuais (cada condição tira um passo = 2 no dado) ----
   const attrs = {};
   for (const a of ATTRS) {
@@ -92,7 +98,7 @@ export function derivePlayer(player) {
     const parts = [];
     let value = base;
     for (const s of a.down) {
-      if (statuses[s]) {
+      if (statuses[s] && !immune[s]) {
         value -= 2;
         parts.push(`${CONDITION_NAME[s]}: −1 passo`);
       }
@@ -101,6 +107,10 @@ export function derivePlayer(player) {
     if (steps) {
       value += 2 * steps;
       parts.push(`${steps > 0 ? "Aumento" : "Diminuição"}: ${boostText(steps)}`);
+    }
+    if (a.key === "insight" && auto.insight) {
+      value += 2;
+      parts.push(`${auto.insight}: +1 passo`);
     }
     const current = clamp(value, 6, 12);
     // Passos que passaram do limite (d6 a d12): o dado não muda, mas a ficha mostra quanto sobra ou falta.
@@ -164,6 +174,7 @@ export function derivePlayer(player) {
     ["Tecnosferas", tech.def],
     ["Modificadores", mods.def || 0],
     ["Esquiva (ladino)", dodge],
+    ...auto.def,
   ];
   def.value = def.base + sum(defBits, (b) => b[1]);
   defBits.forEach(([label, v]) => v && def.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
@@ -187,6 +198,7 @@ export function derivePlayer(player) {
     ["Armas", sum(weapons, (w) => w.mDefModifier) + sum(customDef, (d) => d.mdef)],
     ["Tecnosferas", tech.mdef],
     ["Modificadores", mods.mdef || 0],
+    ...auto.mdef,
   ];
   mdef.value = mdef.base + sum(mdefBits, (b) => b[1]);
   mdefBits.forEach(([label, v]) => v && mdef.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
@@ -216,9 +228,9 @@ export function derivePlayer(player) {
   const von = Number(attributes.willpower) || 8;
   const explain = (lines) => lines.filter(([, v]) => v).map(([l, v]) => `${l}: ${v > 0 ? "+" : ""}${v}`);
   const maxes = {
-    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Peculiaridade", extra.quirk.hp], ["Regra de tecnosferas", extra.tech.hp], ["Acessório", gear.hp], ["Modificadores", mods.hp || 0]])],
-    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Peculiaridade", extra.quirk.mp], ["Regra de tecnosferas", extra.tech.mp], ["Acessório", gear.mp], ["Modificadores", mods.mp || 0]])],
-    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Peculiaridade", extra.quirk.ip], ["Acessório", gear.ip], ["Modificadores", mods.ip || 0]])],
+    hp: [`Nível ${lvl} + 5 × VIG base (d${vig}) = ${lvl + 5 * vig}`, ...explain([["Benefícios de classe", benefit("hpplus")], ["Fortaleza (guardião)", special("Fortress")], ["Peculiaridade", extra.quirk.hp], ["Regra de tecnosferas", extra.tech.hp], ["Acessório", gear.hp], ["Modificadores", mods.hp || 0], ...auto.max.hp])],
+    mp: [`Nível ${lvl} + 5 × VON base (d${von}) = ${lvl + 5 * von}`, ...explain([["Benefícios de classe", benefit("mpplus")], ["Concentrado (erudito)", special("Focused")], ["Peculiaridade", extra.quirk.mp], ["Regra de tecnosferas", extra.tech.mp], ["Acessório", gear.mp], ["Modificadores", mods.mp || 0], ...auto.max.mp])],
+    ip: ["Base: 6", ...explain([["Benefícios de classe", benefit("ipplus")], ["Peculiaridade", extra.quirk.ip], ["Acessório", gear.ip], ["Modificadores", mods.ip || 0], ...auto.max.ip])],
   };
 
   const hp = player?.stats?.hp || { current: 0, max: 0 };

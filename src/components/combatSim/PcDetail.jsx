@@ -1,3 +1,4 @@
+import { effectiveAffinities } from "../../libs/passives";
 import React, { useMemo, useState } from "react";
 import { BookOpen, Crosshair, ExternalLink, HandHeart, HeartCrack, Pencil, Shield, ShieldCheck, Sparkles, Sword, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -155,7 +156,7 @@ function PcCard({ player, edit, setPlayer }) {
       {/* Afinidades */}
       <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
         {DAMAGE.map((k) => {
-          const a = AFF[player.affinities?.[k]];
+          const a = AFF[effectiveAffinities(player)[k]];
           return (
             <span key={k} title={`${t(k)}${a ? `: ${a[2]}` : ""}`} className={cn("inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 text-[0.625rem] font-bold", !a && "opacity-35")}>
               <TypeIcon type={k} />
@@ -163,7 +164,7 @@ function PcCard({ player, edit, setPlayer }) {
             </span>
           );
         })}
-        {!DAMAGE.some((k) => AFF[player.affinities?.[k]]) && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
+        {!DAMAGE.some((k) => AFF[effectiveAffinities(player)[k]]) && <span className="text-[0.6875rem] text-muted-foreground">Sem afinidades.</span>}
       </div>
 
       {eq.weapons.length > 0 && (

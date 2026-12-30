@@ -2,6 +2,7 @@
 // Gêmeos), armadura, escudos, acessórios, bônus de precisão/dano e a rolagem
 // de ataque. Mesmas regras do PlayerEquipment original.
 
+import { damageMods, passives } from "./passives";
 import { derivePlayer } from "./playerDerived";
 import { isSecondaryForm } from "./customWeaponForm";
 import { sphereBonus } from "./technospheres";
@@ -151,7 +152,15 @@ export function getEquipment(player) {
     rangedMastery: sumSkill(player, "Ranged Weapon Mastery"),
   };
 
-  return { weapons: list, armor, shields, accessories, mods, hasArmorModule };
+  // Ganhos automáticos (habilidades, poderes heroicos, Arcano fundido) já somados em cada arma.
+  const auto = passives(player);
+  const armed = list.map((w) => {
+    const m = damageMods(player, { range: w.melee ? "melee" : "ranged", category: w.category, name: w.name, type: w.type }, auto);
+    if (!m.parts.length) return w;
+    return { ...w, damage: w.damage + m.bonus, prec: w.prec + m.prec, type: m.type || "physical", noType: m.type === "", bonusParts: m.parts };
+  });
+
+  return { weapons: armed, armor, shields, accessories, mods, hasArmorModule };
 }
 
 /** Dados atuais (com condições) de cada atributo, pela chave da arma. */
@@ -179,7 +188,7 @@ export function rollAttack(player, weapon, mods) {
     precParts: { weapon: weapon.prec, bonus: precBonus },
     damage: high + weapon.damage + dmgBonus,
     damageParts: { high, weapon: weapon.damage, bonus: dmgBonus },
-    type: weapon.type,
+    type: weapon.noType ? "" : weapon.type,
     critFail: r1 === 1 && r2 === 1,
     critSuccess: r1 === r2 && r1 >= 6,
   };

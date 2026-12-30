@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Sparkles } from "lucide-react";
 import { CONDITIONS, activeBoosts } from "./playerDerived";
 import { CONDITION_ICON } from "../components/player/playerSheet/CharacterOverview";
 import { SELF_KIND, selfStatusFromSummary, selfStatusList } from "./selfEffects";
+import { activeArcanum } from "./arcanaLook";
 
 const COND_CLS = "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40";
 const BOOST_CLS = "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40";
@@ -34,7 +35,9 @@ function fromParts(conds, boosts, selfList, groupEffects) {
 export function iconsFromPlayer(player, groupEffects = [], t) {
   const st = player?.statuses || {};
   const conds = Object.keys(st).filter((k) => st[k]);
-  return fromParts(conds, st, selfStatusList(player, t), groupEffects);
+  const arcanum = activeArcanum(player);
+  const merged = arcanum ? [{ key: "arcanum", kind: "arcanum", title: arcanum.name, color: arcanum.color }] : [];
+  return fromParts(conds, st, [...merged, ...selfStatusList(player, t)], groupEffects);
 }
 
 /** A partir do resumo enviado pela API ({ c: [...], s: [...] }). */

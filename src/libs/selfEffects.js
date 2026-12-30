@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { SELF_GLYPH } from "./statusIcons";
 import { SkillIcon } from "./skillIcons";
 import { SYMBOLS, symbolMeta } from "./symbolSigils";
+import { passives } from "./passives";
+import { leaveForm } from "./magicForms";
 
 const MAX = 20;
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -15,6 +17,11 @@ export const SELF_KIND = {
   symbol: { icon: SELF_GLYPH.symbol, label: "Símbolo", cls: "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/40" },
   therio: { icon: SELF_GLYPH.therio, label: "Terioforma", cls: "bg-lime-500/12 text-lime-700 dark:text-lime-300 border-lime-500/40" },
   camp: { icon: SELF_GLYPH.camp, label: "Acampamento", cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40" },
+  passive: { icon: SELF_GLYPH.skill, label: "Bônus automático", cls: "bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/40" },
+  form: { icon: SELF_GLYPH.therio, label: "Forma mágica", cls: "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/40" },
+  seed: { icon: SELF_GLYPH.camp, label: "Magissemente", cls: "bg-green-500/12 text-green-700 dark:text-green-300 border-green-500/40" },
+  vehicle: { icon: SELF_GLYPH.other, label: "Veículo", cls: "bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/40" },
+  arcanum: { icon: SELF_GLYPH.spell, label: "Arcano fundido", cls: "bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/40" },
   other: { icon: SELF_GLYPH.other, label: "Efeito", cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40" },
 };
 
@@ -137,6 +144,22 @@ export function selfStatusList(player, t = (x) => x) {
       }
     })
   );
+  const form = (player?.magicForms || []).find((f) => f.id === player?.magicFormActive?.id);
+  if (form) out.push({ key: `form-${form.id}`, kind: "form", title: form.name || "Forma mágica", text: "", duration: "Até o fim da cena", remove: { type: "form" } });
+  (player?.classes || []).forEach((c) =>
+    (c.spells || []).forEach((s, idx) => {
+      if (!s || s.showInPlayerSheet === false) return;
+      if (s.spellType === "magiseed" && s.currentMagiseed)
+        out.push({ key: `seed-${c.name}-${idx}`, kind: "seed", title: s.currentMagiseed.customName || t(s.currentMagiseed.name), text: "Plantada no seu jardim: o efeito segue a germinação.", duration: "Enquanto plantada" });
+      (s.spellType === "pilot-vehicle" ? s.vehicles || [] : []).forEach((v, at) => {
+        if (v.enabled) out.push({ key: `vehicle-${c.name}-${idx}-${at}`, kind: "vehicle", title: v.customName || v.name || "Veículo em uso", text: "Os módulos equipados contam na ficha.", duration: "Enquanto estiver pilotando", remove: { type: "vehicle", cls: c.name, idx, at } });
+      });
+    })
+  );
+  // Bônus de habilidades que dependem da situação (crise, dança, Arcano…) e estão valendo agora.
+  passives(player)
+    .list.filter((p) => p.live)
+    .forEach((p) => out.push({ key: `passive-${p.id}`, kind: "passive", title: p.name, text: p.text, duration: "Enquanto a condição valer" }));
   return out;
 }
 
@@ -151,7 +174,7 @@ export function selfStatusFromSummary(s, t = (x) => x) {
     return {
       key: `g${i}`,
       kind: SELF_KIND[e.k] ? e.k : "other",
-      title: e.k === "dance" ? t(e.t) : e.t,
+      title: e.k === "dance" || e.k === "seed" ? t(e.t) : e.t,
       duration: e.k === "dance" ? "Até o início do próximo turno" : e.d,
       text: e.k === "dance" ? danceText({ name: e.n, effect: e.x }, t) : e.x,
     };
@@ -165,4 +188,12 @@ export function removeSelfStatus(setPlayer, item) {
   else if (r.type === "symbol") removeSelfSymbol(setPlayer, r.id);
   else if (r.type === "therio") endTherioform(setPlayer, r.cls, r.idx, r.at);
   else if (r.type === "dance") endSelfDance(setPlayer, r.cls, r.idx);
+  else if (r.type === "form") setPlayer((p) => leaveForm(p));
+  else if (r.type === "vehicle")
+    setPlayer((p) => ({
+      ...p,
+      classes: (p.classes || []).map((c) =>
+        c.name === r.cls ? { ...c, spells: (c.spells || []).map((s, j) => (j === r.idx ? { ...s, vehicles: (s.vehicles || []).map((v, i) => (i === r.at ? { ...v, enabled: false } : v)) } : s)) } : c
+      ),
+    }));
 }

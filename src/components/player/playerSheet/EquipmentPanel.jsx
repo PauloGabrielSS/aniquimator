@@ -396,6 +396,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
                               </p>
                               <p>Rolagem alta (RA) do teste + {w.damage} da arma</p>
                               {dmgBonus !== 0 && <p>Bônus de {w.melee ? "corpo a corpo" : "distância"}: {signed(dmgBonus)}</p>}
+                              {w.bonusParts?.map((x) => <p key={x}>{x} (já somado)</p>)}
                             </>
                           }
                         />

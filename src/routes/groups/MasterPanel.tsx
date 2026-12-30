@@ -1,3 +1,4 @@
+import { effectiveAffinities } from "@/libs/passives";
 import * as React from "react";
 import SpringFill from "@/components/shell/SpringFill";
 import { ChevronDown, ClipboardList, ExternalLink, Heart, Link2, Shield, Sparkles, UsersRound } from "lucide-react";
@@ -31,7 +32,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function Sheet({ c, owner, status, icons, more, onOpen }: { c: any; owner?: string; status?: "online" | "away" | "offline"; icons: any[]; more: boolean; onOpen: () => void }) {
   const d = React.useMemo(() => derivePlayer(c), [c]);
-  const affinities = DAMAGE_TYPES.map((t) => [t, c.affinities?.[t.key]] as const).filter(([, v]) => AFF_CLS[v]);
+  const affinities = DAMAGE_TYPES.map((t) => [t, effectiveAffinities(c)[t.key]] as const).filter(([, v]) => AFF_CLS[v]);
   const bonds = ((c.info?.bonds || []) as any[]).filter((b) => b?.name || bondStrength(b));
   return (
     <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", d.crisis && "border-rose-500/60")}>

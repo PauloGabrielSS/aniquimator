@@ -65,7 +65,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
         key: `s:${e.key}`, raw: { ...e, self: true }, title: e.title, text: e.text, duration: e.duration, icon: e.icon || k.icon, cls: k.cls, color: e.color,
         info: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
         style: e.color ? { borderColor: e.color + "80", background: e.color + "14" } : undefined,
-        can: isEditMode && !!setPlayer,
+        can: isEditMode && !!setPlayer && !!e.remove,
       };
     }),
     ...effects.map((e) => ({

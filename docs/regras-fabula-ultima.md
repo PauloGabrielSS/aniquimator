@@ -97,3 +97,13 @@ Como os catálogos são copiados para as fichas, as correções precisam reconhe
 **Germinação do Floralista:** [`libs/germination.js`](../src/libs/germination.js) guarda a regra do relógio. Ele para em 0–3; ao preencher a 4ª seção, a magissemente sai do jardim e o relógio zera. Telas que avançam o relógio usam `advanceGermination`.
 
 **Efeitos do jardim na mesa:** [`libs/gardenShare.js`](../src/libs/gardenShare.js) lê o texto do efeito da seção atual e diz para quem vale, se é um alvo só, quanto dura e se há tipo de dano a escolher; troca a fórmula pelo número. [`GardenShare.jsx`](../src/components/player/spells/GardenShare.jsx) envia como efeito de grupo (título `Jardim: …`). Os que duram no jardim acompanham o relógio no aparelho do dono: trocam de texto ou saem quando a seção ou a planta muda. O fim da cena tira todos pela API.
+
+## Bônus automáticos (`src/libs/passives.js`)
+
+Habilidades, poderes heroicos e o Arcano fundido somam na ficha sem gravar nada: PV/PM/PI máximos, dano (e Precisão) das armas, dano e tipo dos feitiços, Defesa e Def. Mágica, resistências, imunidades, Astúcia, redução de dano recebido e custo de invocar. Quem consome: `playerDerived.js`, `playerEquipment.js`, `spellCost.js`, `BattleInbox` e os painéis do mestre.
+
+- Os nomes são a chave (`skillName`, `heroic.name`, nome do Arcano): renomear no catálogo exige atualizar aqui. Habilidades inventadas não entram.
+- Cada efeito pode ser desligado no cartão "Bônus automáticos" (`player.passivesOff`).
+- O que depende da jogada (Golpe Baixo, Cataclismo, Coração Ardente) é só lembrete.
+- `live: true` = depende da situação e está valendo agora; vira status (`selfStatusList`), junto com forma mágica, magissemente e veículo.
+- O resumo para os outros membros da mesa (`server/src/charstate.js`) leva Arcano, forma, magissemente e veículo, mas não os bônus automáticos.
