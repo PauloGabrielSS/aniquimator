@@ -10,10 +10,12 @@ const lum = (hex) => {
 };
 
 describe("quadradinho do feitiço", () => {
-  it("dá o formato da classe: flor de lótus no Espiritualista, engrenagem nas Magisferas", () => {
+  it("dá o formato da classe: flor de lótus no Espiritualista, engrenagem nas Magisferas, eclipse no Entropista", () => {
     const html = (cls) => renderToStaticMarkup(<SpellTile cls={cls} spell={{ name: "Cura" }} targets={3} />);
     expect(html("Spiritist")).toContain(SPELL_SHAPE.Spiritist.d);
     expect(html("Elementalist")).toContain("bg-primary");
+    expect(html("Entropist")).toContain(SPELL_SHAPE.Entropist.d);
+    expect(html("Entropist")).toContain("text-white");
     expect(html("Tinkerer")).toContain(SPELL_SHAPE.Tinkerer.d);
     expect(SPELL_SHAPE.Tinkerer.d).not.toContain("NaN");
     expect(html("Spiritist")).toContain("Até 3 alvos");

@@ -111,7 +111,16 @@ const GEAR = {
   }).join("")}`,
   inner: { fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeDasharray: "2 2.6", opacity: 0.7 },
 };
-export const SPELL_SHAPE = { Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
+const ECLIPSE = {
+  // Coroa de doze raios e o disco escuro na frente; sobre ele, o desenho é sempre branco.
+  d: `M32 8A24 24 0 0 1 32 56A24 24 0 0 1 32 8Z${Array.from({ length: 12 }, (_, i) => {
+    const at = (deg, r) => `${(32 + r * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(32 - r * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
+    return `M${at(i * 30, i % 2 ? 28 : 32)}L${at(i * 30 + 9, 22)}L${at(i * 30 - 9, 22)}Z`;
+  }).join("")}`,
+  inner: { r: 20, fill: "#000", opacity: 0.62 },
+  white: true,
+};
+export const SPELL_SHAPE = { Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
 
 /**
  * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
@@ -123,7 +132,7 @@ export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl
   const n = Math.floor(Number(targets) || 0);
   return (
     <span className="flex shrink-0 flex-col items-center gap-1">
-      <span className={cn("relative grid place-items-center", color ? "text-white" : "text-primary-foreground", !shape && !color && "bg-primary", className, shape && "mb-0.5")} style={color && !shape ? { background: color } : undefined}>
+      <span className={cn("relative grid place-items-center", color || shape?.white ? "text-white" : "text-primary-foreground", !shape && !color && "bg-primary", className, shape && "mb-0.5")} style={color && !shape ? { background: color } : undefined}>
         {shape && (
           // Passa um pouco da caixa, para o desenho de dentro não encolher demais.
           <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)]">
