@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
-import { SUITS, SuitIcon, PlayingCard } from "./SpellDeck";
+import { SUITS, SuitChip, PlayingCard } from "./SpellDeck";
 
 const ELEMENTS = [
   { key: "air", dmg: "wind" },
@@ -77,8 +77,8 @@ export default function SpellDeckModal({ open, onClose, onSave, onDelete, deck }
               return (
                 <div key={suit} className="flex flex-wrap items-center gap-3 rounded-xl border p-2.5">
                   <PlayingCard card={{ isJoker: false, suit, value: 1 }} deck={preview} size="sm" />
-                  <span className="flex w-20 items-center gap-1.5 font-semibold">
-                    <SuitIcon suit={suit} className={cn("size-4", s.red ? "text-[#e53935]" : "text-foreground")} /> {s.name}
+                  <span className="flex w-28 items-center gap-1.5 font-semibold">
+                    <SuitChip suit={suit} type={ELEMENTS.find((e) => e.key === config[suit])?.dmg} className="size-9" /> {s.name}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {ELEMENTS.map((e) => {

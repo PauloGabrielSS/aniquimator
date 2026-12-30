@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import SetChip from "./SetChip";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
@@ -127,7 +128,7 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
             </div>
             {sets.length > 1 && sets.map((s) => (
               <button key={s.id} type="button" aria-pressed={s.id === set.id} onClick={() => onSetId(s.id)} className={cn(chip, s.id === set.id ? "border-emerald-500 bg-emerald-500/15 font-semibold" : "text-muted-foreground hover:bg-muted")}>
-                <span aria-hidden="true">{s.icon}</span> {s.name}
+                <SetChip id={s.id} className="size-6" /> {s.name}
               </button>
             ))}
           </div>
@@ -141,6 +142,7 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
       {open && (
         <div className="flex flex-col gap-2.5 rounded-xl border border-primary/40 bg-primary/5 p-3">
           <div className="flex flex-wrap items-center gap-2">
+            {set && <SetChip id={set.id} />}
             <span className="text-sm font-bold">{set ? set.name : `${n} carta${n > 1 ? "s" : ""}`}</span>
             {set && <span className="text-xs text-muted-foreground">{set.req}</span>}
             {children}

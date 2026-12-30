@@ -12,6 +12,9 @@ import { HowItWorks, Md } from "./TinkererParts";
 import DeckHand from "./DeckHand";
 import DeckPlay from "./DeckPlay";
 import { TypeIcon } from "../stats/types";
+import { SPELL_TILE } from "../../../libs/spellIcons";
+import ClassTile from "./ClassTile";
+import SetChip from "./SetChip";
 import { damageType } from "../../../libs/damageTypes";
 
 /* ------------------------------------------------------------------ */
@@ -151,6 +154,10 @@ export function SuitIcon({ suit, className }) {
       <path d={d} fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
     </svg>
   );
+}
+/** Naipe numa ficha de aposta, na cor do tipo de dano dele neste baralho. */
+export function SuitChip({ suit, type, className = "size-10" }) {
+  return <ClassTile shape="chip" color={SPELL_TILE[type]} icon={<SuitIcon suit={suit} className="size-full" />} className={className} />;
 }
 /** Mesa da pilha de descarte: feltro vinho com os quatro naipes ao fundo, igual nos temas claro e escuro. */
 const DISCARD_FELT = (() => {
@@ -494,7 +501,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
           const dt = damageType(el);
           return (
             <div key={k} className="flex items-center gap-2 rounded-xl border bg-card px-2.5 py-2">
-              <SuitIcon suit={k} className={cn("size-6 shrink-0", s.red ? "text-[#e53935]" : "text-foreground")} />
+              <SuitChip suit={k} type={el} />
               <span className="min-w-0">
                 <span className="block text-xs font-semibold">{s.name}</span>
                 <span className="flex items-center gap-0.5 text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: dt?.color }}>
@@ -551,7 +558,7 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
           <span className="text-sm font-semibold">Declare um naipe:</span>
           {SUIT_KEYS.map((k) => (
             <Button key={k} size="sm" variant="outline" onClick={() => trap(k)}>
-              <SuitIcon suit={k} className={cn("size-4", SUITS[k].red && "text-[#e53935]")} /> {SUITS[k].name}
+              <SuitChip suit={k} type={elementOf(deck, k)} className="size-6" /> {SUITS[k].name}
             </Button>
           ))}
           <span className="text-xs text-muted-foreground">Revela a carta do fundo do baralho.</span>
@@ -629,9 +636,9 @@ export default function SpellDeck({ deck = {}, onEdit, onDeckUpdate = () => {}, 
                   setHover(null);
                   setSelected(s.idx);
                 }}
-                className="flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold hover:bg-emerald-500/20"
+                className="flex items-center gap-1.5 rounded-full border border-emerald-500/50 bg-emerald-500/10 py-0.5 pl-1 pr-2.5 text-xs font-semibold hover:bg-emerald-500/20"
               >
-                <span>{s.icon}</span> {s.name}
+                <SetChip id={s.id} className="size-7" /> {s.name}
                 <span className="font-normal text-muted-foreground">· {s.idx.length} cartas</span>
               </button>
             ))}

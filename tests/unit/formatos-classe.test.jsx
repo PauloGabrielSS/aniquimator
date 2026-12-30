@@ -12,6 +12,8 @@ import { INVOCATIONS, InvocationBadge } from "../../src/components/player/spells
 import { ModuleBadge, VehicleBadge } from "../../src/components/player/spells/VehicleBadge";
 import { availableModules } from "../../src/libs/pilotVehicleData";
 import { GIFTS, GiftBadge } from "../../src/components/player/spells/esperParts";
+import { SETS, SuitChip } from "../../src/components/player/spells/SpellDeck";
+import SetChip, { SET_LOOK } from "../../src/components/player/spells/SetChip";
 import { CHANT_KEYS } from "../../src/libs/magichant";
 import { SPELL_TILE } from "../../src/libs/spellIcons";
 
@@ -60,6 +62,10 @@ describe("formatos das classes com magia própria", () => {
       expect(html).toContain('data-shape="waves"');
       types.forEach((k) => expect(html, name).toContain(SPELL_TILE[k]));
     }
+  });
+  it("Carteador: naipes e conjuntos na ficha de aposta", () => {
+    expect(renderToStaticMarkup(<SuitChip suit="Fire" type="bolt" />)).toContain(SPELL_TILE.bolt);
+    for (const { id } of SETS) expect(renderToStaticMarkup(<SetChip id={id} />), id).toContain(SET_LOOK[id][0]);
   });
   it("Dançarino: cada dança num leque na cor dela", () => {
     for (const [name] of DANCE_KEYS) {

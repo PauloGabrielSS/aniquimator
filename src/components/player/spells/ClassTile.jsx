@@ -12,8 +12,20 @@ const polar = (deg, r) => `${(32 + r * Math.sin((deg * Math.PI) / 180)).toFixed(
 const FLOW = [0, 90, 180, 270].map((a) => `M${polar(a + 11, 28)}A28 28 0 0 1 ${polar(a + 79, 28)}`).join("");
 const TIPS = [0, 90, 180, 270].map((a) => `M${polar(a, 32)}L${polar(a + 7, 24.5)}L${polar(a - 7, 24.5)}Z`).join("");
 const arcs = (r, half) => [90, 270].map((a) => `M${polar(a - half, r)}A${r} ${r} 0 0 1 ${polar(a + half, r)}`).join("");
+const EDGE = [0, 60, 120, 180, 240, 300].map((a) => `M${polar(a - 10, 31)}A31 31 0 0 1 ${polar(a + 10, 31)}L${polar(a + 11, 23.5)}A23.5 23.5 0 0 0 ${polar(a - 11, 23.5)}Z`).join("");
 const WAVES = [arcs(24.5, 46), arcs(30, 36)];
 const SHAPES = {
+  chip: {
+    at: [50, 50],
+    draw: (color) => (
+      <>
+        <circle cx="32" cy="32" r="31" style={{ fill: color }} />
+        <path d={EDGE} fill="#fff" opacity="0.85" />
+        <circle cx="32" cy="32" r="30.4" fill="none" strokeWidth="1.2" style={{ stroke: color }} />
+        <circle cx="32" cy="32" r="19.5" fill="none" stroke="#fff" strokeWidth="1.2" strokeDasharray="2 2.4" opacity="0.7" />
+      </>
+    ),
+  },
   waves: {
     at: [50, 50],
     draw: (color, color2) => (
