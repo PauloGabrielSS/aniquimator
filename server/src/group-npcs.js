@@ -87,9 +87,9 @@ export const publicName = (n) => n.alias || n.name;
 export function viewNpcs(saved, docs, master, cats = null) {
   const secret = new Set(cleanCats(cats, saved).filter((c) => c.hidden).map((c) => c.name));
   return listOf(saved)
-    .map((n) => ({ ...n, name: docs[n.npcId]?.name || n.name, img: docs[n.npcId]?.img, mood: docs[n.npcId]?.mood, gone: !!n.npcId && !docs[n.npcId] }))
+    .map((n) => ({ ...n, name: docs[n.npcId]?.name || n.name, img: docs[n.npcId]?.img, mood: docs[n.npcId]?.mood, music: docs[n.npcId]?.music, gone: !!n.npcId && !docs[n.npcId] }))
     .filter((n) => master || n.shown)
-    .map((n) => (master ? n : { id: n.id, name: publicName(n), note: n.note, status: n.status, shown: true, img: n.img, mood: n.mood, ...(n.cat && !secret.has(n.cat) && { cat: n.cat }) }));
+    .map((n) => (master ? n : { id: n.id, name: publicName(n), note: n.note, status: n.status, shown: true, img: n.img, mood: n.mood, music: n.music, ...(n.cat && !secret.has(n.cat) && { cat: n.cat }) }));
 }
 
 /** As categorias como a pessoa pode ver: o jogador só recebe as visíveis com algum NPC mostrado. `npcs`: já filtrados por viewNpcs. */

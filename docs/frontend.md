@@ -274,6 +274,8 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Visual beta "Edição de luxo"** (`sheetPrefs.luxo`, em Configurações da ficha → Aparência): com a ficha aberta, o `<html>` leva `data-look="luxo"` (`src/lib/look.js`) e `src/styles/luxo.css` muda o visual sem duplicar telas. As partes são marcadas com `data-luxo`: `head` (cabeçalho de painel), `panel`, `title` (título de seção com vinheta), `row` (linha sem caixa), `nav` e `canto`. As partes de capa redefinem `--card`, `--primary` etc. só dentro delas e levam a classe `dark` (`useLuxo()`), porque são escuras também no tema claro. Os painéis com `data-slot` comum (`section-card`, `class-card`, `player-controls`, `equipment-panel`) já entram sozinhos. Ornamentos são desenhos próprios.
 
+**Retrato em carta** (`TiltPortrait`, em `CharacterCard.tsx`): inclina com o ponteiro; tocar na imagem aproxima 2,5× no ponto tocado, e outro toque volta. Abre pelo card do personagem, pelo NPC da mesa e pelo retrato no resumo do personagem (`CharacterPeek`).
+
 **Símbolos do Simbolista** (`SymbolSigil.jsx`, desenhos e cores em `src/libs/symbolSigils.js`: `lines`, `fills` e `turns`): pintados a pincel, o traço dentro de um círculo de tinta. Os pontos de escolha na borda só aparecem a partir de 90 px; com `draw` (painel de criar), a pincelada se desenha ao trocar de símbolo.
 
 **Movimento das ilhas** (`IslandShell.jsx`): o corpo é um só e muda de tamanho com a mola padrão conforme o conteúdo (medido por `ResizeObserver`); trocar `face` (preparo, resultado, pílula) funde os conteúdos; desmontar deixa uma cópia que desce e some; `Num` faz o número andar. Com animações suaves, o tamanho muda direto e a saída só apaga.

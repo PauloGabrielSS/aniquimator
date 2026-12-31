@@ -161,7 +161,7 @@ const SQL = {
     ORDER BY r.created_at`,
 
   npcDocs: `
-    SELECT id, data->>'name' AS name, data->'mood' AS mood,
+    SELECT id, data->>'name' AS name, data->'mood' AS mood, data->'spotify' AS spotify, data->'youtube' AS youtube,
            CASE WHEN data->>'imgurl' LIKE 'data:%' THEN left(md5(data->>'imgurl'), 16) END AS hash,
            CASE WHEN data->>'imgurl' LIKE 'https://%' THEN left(data->>'imgurl', 2000) END AS url
     FROM docs WHERE collection = 'npc-personal' AND id = ANY($1) AND NOT deleted`,
@@ -303,7 +303,7 @@ export function createGroupStore(pool, docsSql, seen = createSeen(pool)) {
       const requests = groups.some((g) => g.owner_uid === uid && g.join_mode === "approval") ? (await q(SQL.requestsOfMyGroups, [uid])).rows : [];
       // Nome e retrato dos NPCs vêm das fichas; sem NPC no grupo, não há consulta.
       const npcIds = [...new Set(groups.flatMap((g) => listOf(g.npcs).filter((n) => n.npcId && (n.shown || g.owner_uid === uid)).map((n) => n.npcId)))];
-      const npcDocs = npcIds.length ? Object.fromEntries((await q(SQL.npcDocs, [npcIds])).rows.map((r) => [r.id, { name: r.name, img: r.hash ? imgPath("npc", r.id, r.hash) : r.url || undefined, mood: cleanMood(r.mood) }])) : {};
+      const npcDocs = npcIds.length ? Object.fromEntries((await q(SQL.npcDocs, [npcIds])).rows.map((r) => [r.id, { name: r.name, img: r.hash ? imgPath("npc", r.id, r.hash) : r.url || undefined, mood: cleanMood(r.mood), music: musicOf(r.spotify, r.youtube) }])) : {};
       return groups.map((g) => {
         const isOwner = g.owner_uid === as;
         const npcs = viewNpcs(g.npcs, npcDocs, isOwner, g.npc_cats);

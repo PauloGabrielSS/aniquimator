@@ -123,7 +123,7 @@ Sem `?aba=` no endereço, o mestre cai no Painel e o jogador, na Mesa. São seis
 O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupNpcs.jsx)): das fichas dele ou só com um nome, até 80, com situação `alive`, `dead` ou `missing`. Regras em [`group-npcs.js`](../server/src/group-npcs.js).
 
 - Entram **ocultos**. Mostrar pede confirmação com a prévia do que a mesa vai ver; ocultar, não.
-- O jogador recebe só os mostrados, com nome para os jogadores (`alias`), nota, situação e retrato. Nome real e id da ficha não saem da API.
+- O jogador recebe só os mostrados, com nome para os jogadores (`alias`), nota, situação, retrato e música tema (`music`, da ficha do NPC: botão "Tema" no card e no retrato ampliado). Nome real e id da ficha não saem da API.
 - **Categorias** (`cat` no NPC, `groups.npc_cats` com a ordem e quais estão ocultas): visíveis para a mesa por padrão. O mestre cria em "Nova categoria" (ou em "Mover para" no card) e, no menu de cada uma, muda nome e NPCs, oculta, ordena arrastando e exclui (os NPCs ficam sem categoria). A categoria continua existindo vazia até ser excluída.
   - O jogador só recebe as visíveis que tenham algum NPC mostrado (`viewCats`). NPC mostrado de uma categoria oculta chega sem `cat` e aparece em "Outros".
   - Na tela, as categorias são abas e a situação (vivo, morto, desaparecido, oculto) é um menu ao lado; os dois filtros valem juntos.

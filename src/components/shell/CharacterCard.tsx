@@ -331,7 +331,60 @@ export default function CharacterCard({
 }
 
 
-/** Retrato ampliado com efeito de carta (inclina e brilha seguindo o ponteiro). */
+const ZOOM = 2.5;
+const inside = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * A imagem da carta: o toque aproxima no ponto tocado e outro toque volta. Com zoom,
+ * o mouse passeia pela imagem ao se mover e o dedo a arrasta.
+ */
+function ZoomImage({ src, alt, zoomed, onZoom, calm }: { src: string; alt: string; zoomed: boolean; onZoom: (v: boolean) => void; calm: boolean }) {
+  const ox = useMotionValue(0.5);
+  const oy = useMotionValue(0.5);
+  const transformOrigin = useTransform([ox, oy] as any, ([a, b]: any) => `${a * 100}% ${b * 100}%`);
+  const drag = React.useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const at = (e: { clientX: number; clientY: number; currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    ox.set(inside((e.clientX - r.left) / r.width));
+    oy.set(inside((e.clientY - r.top) / r.height));
+  };
+  const move = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!zoomed) return;
+    if (e.pointerType === "mouse") return at(e);
+    const d = drag.current;
+    if (!d) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    ox.set(inside(ox.get() - dx / (r.width * (ZOOM - 1))));
+    oy.set(inside(oy.get() - dy / (r.height * (ZOOM - 1))));
+    drag.current = { x: e.clientX, y: e.clientY, moved: true };
+  };
+  return (
+    <button
+      type="button"
+      aria-pressed={zoomed}
+      aria-label={zoomed ? "Afastar a imagem" : "Aproximar a imagem"}
+      title={zoomed ? "Afastar" : "Aproximar"}
+      onPointerDown={(e) => (drag.current = { x: e.clientX, y: e.clientY, moved: false })}
+      onPointerMove={move}
+      onClick={(e) => {
+        if (drag.current?.moved) return void (drag.current = null); // foi arraste, não toque
+        drag.current = null;
+        if (!zoomed) {
+          if (e.detail) at(e);
+          else (ox.set(0.5), oy.set(0.5)); // pelo teclado, no centro
+        }
+        onZoom(!zoomed);
+      }}
+      className={cn("block w-full overflow-hidden p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", zoomed ? "cursor-zoom-out touch-none" : "cursor-zoom-in")}
+    >
+      <motion.img src={src} alt={alt} draggable={false} initial={false} animate={{ scale: zoomed ? ZOOM : 1 }} transition={calm ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.35 }} style={{ transformOrigin }} className="block max-h-[70vh] w-full object-cover" />
+    </button>
+  );
+}
+
+/** Retrato ampliado com efeito de carta (inclina e brilha seguindo o ponteiro). O toque na imagem aproxima. */
 export function TiltPortrait({ src, alt, children }: { src: string; alt: string; children?: React.ReactNode }) {
   const x = useMotionValue(0.5);
   const y = useMotionValue(0.5);
@@ -346,8 +399,9 @@ export function TiltPortrait({ src, alt, children }: { src: string; alt: string;
     ([gx, gy]: any) => `radial-gradient(circle at ${gx} ${gy}, rgb(255 255 255 / 0.55), transparent 55%)`
   );
   const reduce = useReducedMotion();
+  const [zoomed, setZoomed] = React.useState(false);
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduce) return;
+    if (reduce || zoomed) return; // com zoom, a carta fica parada
     const r = e.currentTarget.getBoundingClientRect();
     x.set((e.clientX - r.left) / r.width);
     y.set((e.clientY - r.top) / r.height);
@@ -362,8 +416,8 @@ export function TiltPortrait({ src, alt, children }: { src: string; alt: string;
         style={{ rotateX: reduce ? 0 : rotateX, rotateY: reduce ? 0 : rotateY, transformStyle: "preserve-3d" }}
         className="relative overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-[0_30px_80px_-30px_rgb(0_0_0/0.6)]"
       >
-        <img src={src} alt={alt} className="block max-h-[70vh] w-full object-cover" draggable={false} />
-        {!reduce && (
+        <ZoomImage src={src} alt={alt} zoomed={zoomed} calm={!!reduce} onZoom={(v) => (leave(), setZoomed(v))} />
+        {!reduce && !zoomed && (
           <motion.div
             aria-hidden
             className="pointer-events-none absolute inset-0 mix-blend-soft-light"

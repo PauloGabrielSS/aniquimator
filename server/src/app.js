@@ -1870,9 +1870,9 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (history && collection === "player-personal") await history.keep(id, user.uid).catch((e) => console.warn("Histórico:", e.message));
         const result = await store.putDoc(collection, id, user.uid, data, base);
         if (!result.ok) return refuse();
-        // Emoção de NPC mudou: as mesas leem de novo (o balão aparece na lista de NPCs da mesa).
+        // Emoção ou música tema de NPC mudou: as mesas leem de novo (aparecem na lista de NPCs da mesa).
         if (collection === "npc-personal") {
-          const sig = JSON.stringify(data?.mood || null);
+          const sig = data?.mood || data?.spotify || data?.youtube ? JSON.stringify([data.mood, data.spotify, data.youtube]) : "null";
           if (npcMoods.has(id) ? npcMoods.get(id) !== sig : sig !== "null") {
             npcMoodRev++;
             groupsRev++;

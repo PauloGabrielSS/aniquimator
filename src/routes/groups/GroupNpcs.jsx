@@ -19,6 +19,7 @@ import { useCollectionData } from "@local-db/hooks-firestore";
 import { useAuthState } from "@local-db/hooks-auth";
 import { addGroupNpcs, removeGroupNpc, setGroupNpc, setNpcCategory } from "@local-db/groups";
 import { norm } from "../../components/player/informations/QuirkPicker";
+import { ThemeButton, ThemeChip } from "../../components/npc/NpcTheme";
 import { NPC_STATUS, npcName } from "../../libs/groupNpcs";
 import { globalConfirm } from "../../utility/globalConfirm";
 
@@ -61,6 +62,7 @@ function PortraitZoom({ n, master, className }) {
               {master && n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
               <p className={cn("m-0 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>
               <DialogDescription className={cn("whitespace-pre-line break-words text-xs", !n.note && "sr-only")}>{n.note || "Retrato do NPC"}</DialogDescription>
+              {n.music && <ThemeChip npc={n.music} />}
             </div>
           </TiltPortrait>
         </DialogContent>
@@ -427,6 +429,7 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onNewCategory, onRemov
           {n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
           {!master && <p className={cn("m-0 mt-0.5 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>}
           {n.note && <p className="m-0 mt-1 whitespace-pre-line break-words text-xs text-muted-foreground">{n.note}</p>}
+          {n.music && <div className="mt-2"><ThemeButton npc={n.music} /></div>}
           {master && n.gone && <p className="m-0 mt-1 text-xs text-amber-700 dark:text-amber-300">A ficha deste NPC foi excluída.</p>}
         </div>
         {master && (

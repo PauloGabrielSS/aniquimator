@@ -20,6 +20,13 @@ test("jogador só recebe NPC mostrado, com o nome escolhido para ele", () => {
   assert.equal(viewEffects(fx, [a, b], all, true).length, 3);
 });
 
+test("a música tema do NPC mostrado chega para a mesa", () => {
+  const music = { youtube: { type: "video", id: "dQw4w9WgXcQ" } };
+  const a = { ...newNpc({ id: "x1", name: "A" }), shown: true };
+  assert.deepEqual(viewNpcs([a], { x1: { name: "A", music } }, false)[0].music, music);
+  assert.equal(viewNpcs([{ ...a, shown: false }], { x1: { name: "A", music } }, false).length, 0);
+});
+
 test("categorias: criar, renomear, juntar, ocultar, ordenar e excluir", () => {
   const [a, b, c] = ["A", "B", "C"].map((name) => ({ ...newNpc({ name }), id: name, shown: name !== "C" }));
   const of = (s) => s.npcs.map((n) => n.cat || "");
