@@ -49,6 +49,7 @@ import CombatLookDialog from "@/components/combatSim/CombatLookDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
 import BattleHud from "../../components/battle/BattleHud";
+import { roundState as tableRound } from "../../components/battle/RoundPanel";
 import { masterBattle } from "../../libs/masterHud";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
 import { useCombatView } from "@/lib/combatView";
@@ -1085,7 +1086,7 @@ function CombatSim({ id, user, onDirty }) {
   const hud = () => {
     const b = masterBattle(enc, npcs, states, turns.side);
     const hidden = new Set(b.npcs.filter((n) => n.hidden).map((n) => n.key));
-    const { allies, enemies } = roundState(b, allChars);
+    const { allies, enemies } = tableRound(b, allChars);
     const mark = (list) => list.map((w) => ({ ...w, hidden: hidden.has(w.key) }));
     const board = enc.board || { bg: enc.look?.bg ? "combat" : "none" };
     const open = (ref) => (setHudFull(false), setPcView(ref.pc || null), setSelectedId(ref.npc || null));
