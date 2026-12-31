@@ -3,10 +3,11 @@ import { TiltPortrait } from "@/components/shell/CharacterCard";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Reorder, useDragControls } from "motion/react";
-import { ArrowUpDown, Check, ChevronDown, EllipsisVertical, ExternalLink, Eye, EyeOff, FolderPlus, GripVertical, ListFilter, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, EllipsisVertical, ExternalLink, Eye, EyeOff, FolderPlus, GalleryVerticalEnd, GripVertical, List, ListFilter, Pencil, Plus, Search, Sparkles, Trash2, VenetianMask } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { FocusCards } from "@/components/ui/focus-cards";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,29 +45,42 @@ function PortraitImg({ n, className }) {
   return n.img ? <img src={n.img} alt="" loading="lazy" className={cn("shrink-0 rounded-xl object-cover", gray, className)} /> : <span className={cn("grid shrink-0 place-items-center rounded-xl bg-muted text-xl font-bold text-muted-foreground", className)}>{npcName(n).slice(0, 1).toUpperCase()}</span>;
 }
 
+/** Nome, situação, nota e música: o que vai embaixo da foto ampliada. */
+function PortraitInfo({ n, master }) {
+  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
+  return (
+    <div className="space-y-1.5 px-4 pb-4 pt-3">
+      <DialogTitle className="break-words text-base">{n.name}</DialogTitle>
+      {master && n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
+      <p className={cn("m-0 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>
+      <DialogDescription className={cn("whitespace-pre-line break-words text-xs", !n.note && "sr-only")}>{n.note || "Retrato do NPC"}</DialogDescription>
+      {n.music && <ThemeChip npc={n.music} />}
+    </div>
+  );
+}
+
+/** O NPC em carta, com a foto grande. `children` (efeitos e controles do mestre) fica num quadro à parte, sem inclinar. */
+function PortraitDialog({ n, master, open, onClose, children }) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent bottomSheet={false} className={cn("tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none", children && "max-h-[94dvh] overflow-y-auto")}>
+        {n.img ? <TiltPortrait src={n.img} alt={`Retrato de ${n.name}`}><PortraitInfo n={n} master={master} /></TiltPortrait> : <div className="rounded-2xl border bg-card text-card-foreground"><PortraitInfo n={n} master={master} /></div>}
+        {children && <div className="flex flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground">{children}</div>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** A foto do NPC que amplia ao toque, como no card dos personagens. Quem não tem foto não abre. */
 function PortraitZoom({ n, master, className }) {
   const [open, setOpen] = useState(false);
   if (!n.img) return <Portrait n={n} className={className} />;
-  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={`Ver retrato de ${n.name}`} title="Ver o retrato" className="block shrink-0 cursor-zoom-in rounded-xl leading-none outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring">
         <Portrait n={n} className={className} />
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent bottomSheet={false} className="tw max-w-[min(92vw,480px)] gap-3 border-0 bg-transparent p-0 shadow-none">
-          <TiltPortrait src={n.img} alt={`Retrato de ${n.name}`}>
-            <div className="space-y-1.5 px-4 pb-4 pt-3">
-              <DialogTitle className="break-words text-base">{n.name}</DialogTitle>
-              {master && n.alias && <p className="m-0 break-words text-xs text-muted-foreground">Para os jogadores: {n.alias}</p>}
-              <p className={cn("m-0 flex items-center gap-1 text-xs font-medium", st.tone)}><st.icon className="size-3.5" /> {st.label}</p>
-              <DialogDescription className={cn("whitespace-pre-line break-words text-xs", !n.note && "sr-only")}>{n.note || "Retrato do NPC"}</DialogDescription>
-              {n.music && <ThemeChip npc={n.music} />}
-            </div>
-          </TiltPortrait>
-        </DialogContent>
-      </Dialog>
+      <PortraitDialog n={n} master={master} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -407,19 +421,78 @@ function ShowDialog({ group, npc, onClose }) {
   );
 }
 
-function NpcItem({ n, group, me, effects, onShow, onEdit, onNewCategory, onRemoveEffect }) {
-  const navigate = useNavigate();
+/** Gravações do mestre num NPC: trava os botões enquanto envia e avisa o resultado. */
+function useRun() {
   const [busy, setBusy] = useState(false);
-  const master = group.isOwner;
-  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
   const run = async (p, text) => {
     setBusy(true);
     await p.then(() => text && toast.success(text), (e) => toast.error(e.message));
     setBusy(false);
   };
+  return [busy, run];
+}
+
+/** Ficha, editar e mais opções (só o mestre). */
+function NpcMenu({ n, group, onEdit, onNewCategory }) {
+  const navigate = useNavigate();
+  const [busy, run] = useRun();
   const remove = async () => {
     if (await globalConfirm(`Tirar ${n.name} da mesa? ${n.npcId ? "A ficha continua nos seus NPCs." : "Ele não tem ficha: o que você escreveu aqui se perde."}`)) run(removeGroupNpc(group.id, n.id), `${n.name} saiu da mesa`);
   };
+  return (
+    <span className="-mr-1 -mt-1 flex shrink-0">
+      {n.npcId && !n.gone && <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${n.name}`} onClick={() => navigate(`/npc-gallery/${n.npcId}`)}><ExternalLink /></Button>}
+      <Button size="icon-sm" variant="ghost" title="Nome e descrição" aria-label={`Editar ${n.name}`} onClick={onEdit}><Pencil /></Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="icon-sm" variant="ghost" disabled={busy} title="Mais opções" aria-label={`Mais opções de ${n.name}`}><EllipsisVertical /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="tw max-w-64">
+          <DropdownMenuLabel>Mover para</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={n.cat || ""} onValueChange={(c) => c !== (n.cat || "") && run(setGroupNpc(group.id, n.id, { cat: c }), `${n.name} foi para ${c || OTHERS}`)}>
+            {catsOf(group).map((c) => <DropdownMenuRadioItem key={c.name} value={c.name}><span className="min-w-0 break-words">{c.name}</span></DropdownMenuRadioItem>)}
+            {catsOf(group).length > 0 && <DropdownMenuRadioItem value="">{OTHERS}</DropdownMenuRadioItem>}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuItem onSelect={onNewCategory}><FolderPlus /> Nova categoria…</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={remove}><Trash2 /> Tirar da mesa</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  );
+}
+
+function NpcEffects({ n, master, me, effects, onRemoveEffect }) {
+  if (!effects.length) return null;
+  return (
+    <ul aria-label={`Efeitos em ${n.name}`} className="m-0 flex flex-wrap gap-1 p-0">
+      {effects.map((e) => {
+        const can = master || e.fromUid === me;
+        const body = <><Sparkles className="size-3 shrink-0" /> <span className="truncate">{e.title}</span></>;
+        const cls = "inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[0.6875rem] font-medium text-violet-700 dark:text-violet-300";
+        const title = [`De ${e.fromName}`, e.duration, e.text].filter(Boolean).join("\n");
+        return <li key={e.id} className="max-w-full list-none">{can ? <button type="button" title={`${title}\nToque para remover`} aria-label={`Remover ${e.title} de ${n.name}`} onClick={() => onRemoveEffect(e)} className={cn(cls, "hover:bg-violet-500/20")}>{body}</button> : <span title={title} className={cls}>{body}</span>}</li>;
+      })}
+    </ul>
+  );
+}
+
+/** Situação e mostrar ou ocultar (só o mestre). */
+function NpcControls({ n, group, onShow }) {
+  const [busy, run] = useRun();
+  return (
+    <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+      <div role="group" aria-label={`Situação de ${n.name}`} className="flex flex-1 gap-1">
+        {STATUS.map(([k, s]) => <button key={k} type="button" aria-pressed={n.status === k} disabled={busy} title={s.label} onClick={() => n.status !== k && run(setGroupNpc(group.id, n.id, { status: k }))} className={cn("flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", n.status === k ? s.on : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><s.icon className="size-3.5" /> <span className={n.status === k ? "" : "sr-only"}>{s.label}</span></button>)}
+      </div>
+      <Button size="sm" variant={n.shown ? "outline" : "default"} disabled={busy} onClick={() => (n.shown ? run(setGroupNpc(group.id, n.id, { shown: false }), `${n.name} está oculto`) : onShow())}>{n.shown ? <><EyeOff /> Ocultar</> : <><Eye /> Mostrar</>}</Button>
+    </div>
+  );
+}
+
+function NpcItem({ n, group, me, effects, onShow, onEdit, onNewCategory, onRemoveEffect }) {
+  const master = group.isOwner;
+  const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
   return (
     <li className={cn("flex list-none flex-col gap-3 rounded-2xl border bg-card p-3", master && !n.shown && "border-dashed")}>
       <div className="flex items-start gap-3">
@@ -432,49 +505,47 @@ function NpcItem({ n, group, me, effects, onShow, onEdit, onNewCategory, onRemov
           {n.music && <div className="mt-2"><ThemeButton npc={n.music} /></div>}
           {master && n.gone && <p className="m-0 mt-1 text-xs text-amber-700 dark:text-amber-300">A ficha deste NPC foi excluída.</p>}
         </div>
-        {master && (
-          <span className="-mr-1 -mt-1 flex shrink-0">
-            {n.npcId && !n.gone && <Button size="icon-sm" variant="ghost" title="Abrir a ficha" aria-label={`Abrir a ficha de ${n.name}`} onClick={() => navigate(`/npc-gallery/${n.npcId}`)}><ExternalLink /></Button>}
-            <Button size="icon-sm" variant="ghost" title="Nome e descrição" aria-label={`Editar ${n.name}`} onClick={onEdit}><Pencil /></Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon-sm" variant="ghost" disabled={busy} title="Mais opções" aria-label={`Mais opções de ${n.name}`}><EllipsisVertical /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="tw max-w-64">
-                <DropdownMenuLabel>Mover para</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={n.cat || ""} onValueChange={(c) => c !== (n.cat || "") && run(setGroupNpc(group.id, n.id, { cat: c }), `${n.name} foi para ${c || OTHERS}`)}>
-                  {catsOf(group).map((c) => <DropdownMenuRadioItem key={c.name} value={c.name}><span className="min-w-0 break-words">{c.name}</span></DropdownMenuRadioItem>)}
-                  {catsOf(group).length > 0 && <DropdownMenuRadioItem value="">{OTHERS}</DropdownMenuRadioItem>}
-                </DropdownMenuRadioGroup>
-                <DropdownMenuItem onSelect={onNewCategory}><FolderPlus /> Nova categoria…</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={remove}><Trash2 /> Tirar da mesa</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
-        )}
+        {master && <NpcMenu n={n} group={group} onEdit={onEdit} onNewCategory={onNewCategory} />}
       </div>
-      {effects.length > 0 && (
-        <ul aria-label={`Efeitos em ${n.name}`} className="m-0 flex flex-wrap gap-1 p-0">
-          {effects.map((e) => {
-            const can = master || e.fromUid === me;
-            const body = <><Sparkles className="size-3 shrink-0" /> <span className="truncate">{e.title}</span></>;
-            const cls = "inline-flex min-h-6 max-w-full items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/10 px-1.5 text-[0.6875rem] font-medium text-violet-700 dark:text-violet-300";
-            const title = [`De ${e.fromName}`, e.duration, e.text].filter(Boolean).join("\n");
-            return <li key={e.id} className="max-w-full list-none">{can ? <button type="button" title={`${title}\nToque para remover`} aria-label={`Remover ${e.title} de ${n.name}`} onClick={() => onRemoveEffect(e)} className={cn(cls, "hover:bg-violet-500/20")}>{body}</button> : <span title={title} className={cls}>{body}</span>}</li>;
-          })}
-        </ul>
-      )}
-      {master && (
-        <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
-          <div role="group" aria-label={`Situação de ${n.name}`} className="flex flex-1 gap-1">
-            {STATUS.map(([k, s]) => <button key={k} type="button" aria-pressed={n.status === k} disabled={busy} title={s.label} onClick={() => n.status !== k && run(setGroupNpc(group.id, n.id, { status: k }))} className={cn("flex min-h-9 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", n.status === k ? s.on : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><s.icon className="size-3.5" /> <span className={n.status === k ? "" : "sr-only"}>{s.label}</span></button>)}
-          </div>
-          <Button size="sm" variant={n.shown ? "outline" : "default"} disabled={busy} onClick={() => (n.shown ? run(setGroupNpc(group.id, n.id, { shown: false }), `${n.name} está oculto`) : onShow())}>{n.shown ? <><EyeOff /> Ocultar</> : <><Eye /> Mostrar</>}</Button>
-        </div>
-      )}
+      <NpcEffects n={n} master={master} me={me} effects={effects} onRemoveEffect={onRemoveEffect} />
+      {master && <NpcControls n={n} group={group} onShow={onShow} />}
     </li>
   );
+}
+
+/** Galeria: a foto em destaque. O toque abre o NPC, com os mesmos controles da lista. */
+function NpcGallery({ items, master, openCard }) {
+  const cards = items.map((n) => {
+    const st = NPC_STATUS[n.status] || NPC_STATUS.alive;
+    return {
+      id: n.id,
+      title: n.name,
+      src: n.img,
+      imgClass: n.status === "dead" ? "grayscale" : n.status === "missing" ? "opacity-60" : "",
+      detail: n.status !== "alive" && <span className="flex items-center gap-1 text-xs font-medium text-neutral-200"><st.icon className="size-3.5" /> {st.label}</span>,
+      badge: master && !n.shown && <span title="Oculto dos jogadores" className="grid size-7 place-items-center rounded-full bg-black/60 text-white"><EyeOff aria-label="Oculto dos jogadores" className="size-3.5" /></span>,
+    };
+  });
+  return <FocusCards cards={cards} onOpen={openCard} />;
+}
+
+const VIEW_KEY = "aniq.groupNpcs.view";
+/** Lista ou galeria: escolha de cada pessoa, guardada no aparelho. */
+function useNpcView() {
+  const [view, setView] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === "gallery" ? "gallery" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const change = (v) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch { /* sem armazenamento, vale só agora */ }
+  };
+  return [view, change];
 }
 
 /** NPCs da mesa: o mestre põe, diz como estão e escolhe quem os jogadores conhecem. */
@@ -509,12 +580,17 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
       <span className="text-xs tabular-nums opacity-75">{n}</span>
     </button>
   );
-  const grid = (items) => (
+  const [view, setView] = useNpcView();
+  const [card, setCard] = useState(null); // NPC aberto na galeria
+  const fxOf = (n) => (group.effects || []).filter((e) => e.targetId === n.id);
+  const grid = (items) => view === "gallery" ? <NpcGallery items={items} master={master} openCard={setCard} /> : (
     <ul className="m-0 grid items-stretch gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((n) => <NpcItem key={n.id} n={n} group={group} me={me} effects={(group.effects || []).filter((e) => e.targetId === n.id)} onShow={() => setShowing(n.id)} onEdit={() => setEditing(n.id)} onNewCategory={() => setCategory({ cat: "", ids: [n.id] })} onRemoveEffect={onRemoveEffect} />)}
+      {items.map((n) => <NpcItem key={n.id} n={n} group={group} me={me} effects={fxOf(n)} onShow={() => setShowing(n.id)} onEdit={() => setEditing(n.id)} onNewCategory={() => setCategory({ cat: "", ids: [n.id] })} onRemoveEffect={onRemoveEffect} />)}
     </ul>
   );
   const byId = (id) => all.find((n) => n.id === id) || null;
+  const opened = byId(card);
+  const leave = (fn) => () => (setCard(null), fn()); // fecha a carta antes de abrir outra janela
   return (
     <div className="flex flex-col gap-4">
       {all.length > 0 && (
@@ -551,6 +627,11 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
               </DropdownMenu>
               {cat && catMenu(tabs.find((c) => c.name === cat))}
             </span>
+            <span role="group" aria-label="Visualização" className="ml-auto flex shrink-0 rounded-lg border p-0.5">
+              {[["list", "Lista", List], ["gallery", "Galeria", GalleryVerticalEnd]].map(([k, label, Icon]) => (
+                <button key={k} type="button" aria-pressed={view === k} aria-label={label} title={label} onClick={() => setView(k)} className={cn("grid size-8 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", view === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-4" /></button>
+              ))}
+            </span>
           </div>
         </div>
       )}
@@ -580,6 +661,17 @@ export default function GroupNpcs({ group: g, me, onRemoveEffect }) {
         </div>
       ) : (
         <EmptyState icon={VenetianMask} title={master ? "Quem a mesa já conheceu?" : "Nenhum NPC ainda"} description={master ? "Adicione seus NPCs e marque se estão vivos, mortos ou desaparecidos. Só você vê, até mostrar." : "Os NPCs que o mestre mostrar aparecem aqui."} action={master && <Button onClick={() => setAdding(true)}><Plus /> Adicionar NPCs</Button>} />
+      )}
+      {opened && (
+        <PortraitDialog n={opened} master={master} open onClose={() => setCard(null)}>
+          {(master || fxOf(opened).length > 0) && (
+            <>
+              {master && <div className="flex justify-end"><NpcMenu n={opened} group={group} onEdit={leave(() => setEditing(opened.id))} onNewCategory={leave(() => setCategory({ cat: "", ids: [opened.id] }))} /></div>}
+              <NpcEffects n={opened} master={master} me={me} effects={fxOf(opened)} onRemoveEffect={onRemoveEffect} />
+              {master && <NpcControls n={opened} group={group} onShow={leave(() => setShowing(opened.id))} />}
+            </>
+          )}
+        </PortraitDialog>
       )}
       {master && (
         <>

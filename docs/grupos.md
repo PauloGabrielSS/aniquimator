@@ -127,6 +127,7 @@ O mestre põe NPCs na subaba NPCs ([`GroupNpcs.jsx`](../src/routes/groups/GroupN
 - **Categorias** (`cat` no NPC, `groups.npc_cats` com a ordem e quais estão ocultas): visíveis para a mesa por padrão. O mestre cria em "Nova categoria" (ou em "Mover para" no card) e, no menu de cada uma, muda nome e NPCs, oculta, ordena arrastando e exclui (os NPCs ficam sem categoria). A categoria continua existindo vazia até ser excluída.
   - O jogador só recebe as visíveis que tenham algum NPC mostrado (`viewCats`). NPC mostrado de uma categoria oculta chega sem `cat` e aparece em "Outros".
   - Na tela, as categorias são abas e a situação (vivo, morto, desaparecido, oculto) é um menu ao lado; os dois filtros valem juntos.
+- **Lista ou galeria:** cada pessoa escolhe, e o aparelho guarda (`aniq.groupNpcs.view`). A galeria ([`focus-cards.tsx`](../src/components/ui/focus-cards.tsx)) põe a foto em destaque: o NPC sob o mouse fica nítido e mostra o nome, e os outros desfocam. No toque, o nome fica sempre à vista. Tocar abre a carta, com os controles do mestre.
 - Podem receber efeitos como os personagens (`targetId` = id do NPC no grupo, `npc: true`). No seletor de aliados ([`AllyPicker.jsx`](../src/components/player/playerSheet/AllyPicker.jsx)) ficam numa janela com busca. Efeito em NPC oculto só aparece para o mestre.
 
 ## Mesa e painel do mestre
