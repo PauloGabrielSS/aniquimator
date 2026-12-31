@@ -267,7 +267,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
         {!editable && !fill && mine.size > 0 && onBoard.some((p) => mine.has(p.k)) && <p className="pointer-events-none absolute bottom-2 left-2 m-0 rounded bg-background/85 px-2 py-0.5 text-[0.6875rem] text-muted-foreground">Arraste a sua ficha para se mover.</p>}
       </div>
 
-      {editable && (
+      {editable && !fill && (
         <div className="flex flex-col gap-1.5">
           <p className="m-0 text-xs font-semibold text-muted-foreground">Fora do mapa{tray.length ? ` (${tray.length})` : ""}</p>
           {tray.length ? (

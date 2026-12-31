@@ -57,7 +57,7 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "fixed" };
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "fixed", hud: false };
 let cached = null;
 const read = () => {
   if (cached) return cached;

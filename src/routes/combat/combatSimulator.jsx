@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
@@ -47,6 +48,8 @@ import { rollCard } from "@/libs/tableFlash";
 import CombatLookDialog from "@/components/combatSim/CombatLookDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import GroupsDialog, { GroupLookEditor } from "../../components/combatSim/GroupsDialog";
+import BattleHud from "../../components/battle/BattleHud";
+import { masterBattle } from "../../libs/masterHud";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
 import { useCombatView } from "@/lib/combatView";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -990,6 +993,7 @@ function CombatSim({ id, user, onDirty }) {
   }, [dock]);
   const view = useCombatView();
   const [arranging, setArranging] = useState(false);
+  const [hudFull, setHudFull] = useState(false); // HUD no mapa em tela cheia
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
   const startResize = (e) => {
@@ -1074,6 +1078,41 @@ function CombatSim({ id, user, onDirty }) {
   const patchNpcAct = (cid, patch) => {
     const n = npcs.find((x) => x.combatId === cid);
     return "currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${n?.name || "NPC"}`, () => patchNpc(cid, patch)) : patchNpc(cid, patch);
+  };
+
+  // HUD no mapa (experimental): entra no lugar dos blocos, com a ficha aberta ao lado.
+  const hudOn = view.hud && !readOnly && !arranging && npcs.some((n) => n.id);
+  const hud = () => {
+    const b = masterBattle(enc, npcs, states, turns.side);
+    const hidden = new Set(b.npcs.filter((n) => n.hidden).map((n) => n.key));
+    const { allies, enemies } = roundState(b, allChars);
+    const mark = (list) => list.map((w) => ({ ...w, hidden: hidden.has(w.key) }));
+    const board = enc.board || { bg: enc.look?.bg ? "combat" : "none" };
+    const open = (ref) => (setHudFull(false), setPcView(ref.pc || null), setSelectedId(ref.npc || null));
+    return (
+      <BattleHud
+        battle={b}
+        chars={allChars}
+        data={new Map([...b.party.map((m) => [`pc:${m.id}`, m]), ...b.npcs.map((n) => [n.key, n])])}
+        allies={mark(allies)}
+        enemies={mark(enemies)}
+        mine={[]}
+        view={view}
+        onOpen={open}
+        sideText={turns.side === "end" ? "Todos agiram" : "Ninguém na vez"}
+        full={hudFull}
+        onFull={setHudFull}
+        master={{
+          board,
+          tokens: masterTokens(enc, names, npcs, (pid) => allChars.get(pid)?.info?.imgurl),
+          bg: board.bg === "combat" ? enc.look?.bg : board.bg === "url" ? board.url : undefined,
+          onPins: (pins) => act("Mapa", () => change(() => ({ board: { ...board, pins } }))),
+          onStat: (key) => openStat("HP", npcs.find((n) => n.combatId === key)),
+          onActions: (key) => (open({ npc: key }), setNpcTab({ tab: "rolls", at: Date.now() })),
+          selected: selectedId,
+        }}
+      />
+    );
   };
 
   return (
@@ -1567,7 +1606,12 @@ function CombatSim({ id, user, onDirty }) {
                 }
               />
               <div className="min-w-0 flex-1">
-                <ArrangeRows
+                {hudOn ? (
+                  <div className="flex min-w-0 items-stretch gap-2">
+                    <div className="min-w-0 flex-1">{hud()}</div>
+                    {blocks.detail.node && <div className={blocks.detail.className} style={isMobile ? undefined : { ...blocks.detail.style, minWidth: 300, height: `calc(100vh - ${offset}px)` }}>{blocks.detail.render(true)}</div>}
+                  </div>
+                ) : <ArrangeRows
                   rows={layout.rows}
                   hidden={layout.hidden}
                   sizes={layout.sizes}
@@ -1584,7 +1628,7 @@ function CombatSim({ id, user, onDirty }) {
                   rowStyle={(last) => ({ height: last ? `calc(100vh - ${offset}px)` : "min(80vh, 880px)", minHeight: 460 })}
                   fit={!isMobile}
                   bottomGap={64}
-                />
+                />}
               </div>
             </div>
           </NpcDrag>
@@ -1592,6 +1636,7 @@ function CombatSim({ id, user, onDirty }) {
       })()}
       {!readOnly && !arranging && npcs.some((n) => n.id) && (
         <TurnDock
+          full={hudOn && hudFull}
           ask={askNext}
           onNpcActions={!readOnly && enc.turn?.npc ? () => (setSelectedId(enc.turn.npc), setPcView(null), setNpcTab({ tab: "rolls", at: Date.now() })) : null}
           onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
@@ -1743,7 +1788,7 @@ const clocksOf = (clocks = []) => {
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
 
-function TurnDock({ ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ full, ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1760,8 +1805,8 @@ function TurnDock({ ask, onNpcActions, onOpenTurn, onEffects, effects = [], open
     if (p.choices.length && p.choices.every((c) => !c.pc)) setPick(p);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask]);
-  return (
-    <div role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
+  const bar = (
+    <div role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[160]" : "z-40")}>
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
         {current && onOpenTurn ? (
           // Tocar no retrato (ou no nome) de quem está na vez abre a ficha dele ao lado.
@@ -1874,6 +1919,8 @@ function TurnDock({ ask, onNpcActions, onOpenTurn, onEffects, effects = [], open
       </div>
     </div>
   );
+  // A HUD em tela cheia fica no corpo do documento: a barra vai junto, por cima.
+  return full ? createPortal(bar, document.body) : bar;
 }
 
 /** Prévia ao passar o mouse (ou focar) num botão da barra de baixo; clicar continua abrindo a aba. */

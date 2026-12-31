@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
 import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
 /** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
@@ -14,6 +15,7 @@ const PLAYER_KEYS = new Set(["roundTime", "fightTime", "timeline", "left", "acti
 export default function CombatPanelSettings({ open, onClose, look, onLook, player = false }) {
   const v = useCombatView();
   const [tab, setTab] = useState("vis");
+  const model = usePlayerModel();
   return (
     <Dialog open={open} onOpenChange={(x) => !x && onClose()}>
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-xl">
@@ -37,20 +39,22 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
         {tab === "extras" && (
           <section aria-label="Extras" className="flex flex-col gap-2">
             <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
+              <Experimental
+                title="HUD no mapa"
+                hint={player ? "O mapa ocupa a tela, com o grupo em cartas embaixo e as suas ações por cima. Vale só neste aparelho." : "O mapa ocupa a tela, com os adversários no alto e o grupo em cartas embaixo. As fichas abrem ao lado. Desligar volta ao layout de sempre."}
+                on={player ? model === "hud" : !!v.hud}
+                onChange={(on) => (player ? setPlayerModel(on ? "hud" : "classic") : setCombatView({ hud: on }))}
+              />
               <Choice title="Barra lateral" hint="Fixa ao lado do quadro ou escondida, aparecendo ao passar o mouse." list={DOCK_MODES} value={v.dockMode} onPick={(dockMode) => setCombatView({ dockMode })} />
               <Choice title="Efeito de turno atual" hint="Como o cartão de quem está com a vez é destacado." list={TURN_FX} value={v.turnFx} onPick={(turnFx) => setCombatView({ turnFx })} />
-              {!player && <li>
-                <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      Mais de dois grupos
-                      <span className="rounded-md border border-amber-500/50 bg-amber-500/10 px-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Experimental</span>
-                    </span>
-                    <span className="block text-xs text-muted-foreground">Permite criar até 6 grupos no combate (botão "Novo grupo" na janela Grupos). Eles se alternam a partir de quem começou. Na tela dos jogadores, os grupos extras aparecem do lado dos adversários.</span>
-                  </span>
-                  <Switch checked={!!v.moreGroups} onCheckedChange={(on) => setCombatView({ moreGroups: on })} aria-label="Mais de dois grupos" />
-                </label>
-              </li>}
+              {!player && (
+                <Experimental
+                  title="Mais de dois grupos"
+                  hint={'Permite criar até 6 grupos no combate (botão "Novo grupo" na janela Grupos). Eles se alternam a partir de quem começou. Na tela dos jogadores, os grupos extras aparecem do lado dos adversários.'}
+                  on={!!v.moreGroups}
+                  onChange={(on) => setCombatView({ moreGroups: on })}
+                />
+              )}
             </ul>
           </section>
         )}
@@ -90,6 +94,24 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Função experimental, com liga e desliga. */
+function Experimental({ title, hint, on, onChange }) {
+  return (
+    <li>
+      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            {title}
+            <span className="rounded-md border border-amber-500/50 bg-amber-500/10 px-1.5 text-[0.625rem] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Experimental</span>
+          </span>
+          <span className="block text-xs text-muted-foreground">{hint}</span>
+        </span>
+        <Switch checked={on} onCheckedChange={onChange} aria-label={title} />
+      </label>
+    </li>
   );
 }
 

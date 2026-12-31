@@ -2,7 +2,7 @@
 // o resto fica por cima: rodada e vez, adversário em destaque, o grupo em cartas e as suas ações.
 import { createPortal } from "react-dom";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Crosshair, Eye, Hand, HeartCrack, LayoutGrid, Maximize2, Minimize2, Shield, Skull, Sword, Vote, Zap } from "lucide-react";
+import { Check, Crosshair, Eye, Hand, EyeOff, HeartCrack, HeartPulse, LayoutGrid, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Vote, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { guard } from "@/components/shell/ConfirmHost";
@@ -16,12 +16,13 @@ import { sendAction } from "@local-db/battles";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { getEquipment } from "../../libs/playerEquipment";
 import { HEALTH, healthOf } from "../../libs/liveBattle";
+import { keepPins, withAuto } from "../../libs/masterHud";
 import { spellMp } from "../../libs/spellCost";
 import { SpellTile } from "../../libs/spellIcons";
 import { weaponIcon } from "../../libs/weaponIcons";
 import { useTranslate } from "../../translation/translate";
 import CondTags from "../combatSim/CondTags";
-import { Tool } from "../combatSim/BattleBoard";
+import BattleBoard, { Tool } from "../combatSim/BattleBoard";
 import PlayerBoard from "../combatSim/PlayerBoard";
 import { useAttackRoll } from "../player/playerSheet/EquipmentPanel";
 import { CastPanel } from "../player/playerSheet/PlayerSpells";
@@ -115,20 +116,23 @@ export function HudCard({ w, state, view, vote, onOpen }) {
   );
 }
 
-/** O adversário em destaque no alto. A barra só aparece com os PV liberados; sem isso, o estado. */
-function FoeBar({ foes, data, aim, onOpen }) {
+/**
+ * O adversário em destaque no alto. A barra só aparece com os PV liberados; sem isso, o estado.
+ * Com `master`, tocar abre a ficha (em vez de mirar) e há botões de PV e de ações.
+ */
+function FoeBar({ foes, data, aim, onOpen, master }) {
   const w = mainFoe(foes, aim);
   if (!w) return null;
   const n = data.get(w.key) || {};
-  const pick = (key, down) => !down && setAim(aim === key ? null : key);
+  const pick = (key, down) => (master ? onOpen({ npc: key }) : !down && setAim(aim === key ? null : key));
   const seen = !n.hp && n.known?.seen;
   return (
     <section aria-label="Adversários" className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-1.5">
       <div className={cn("flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5", PANEL, aim === w.key && "border-rose-500")}>
         <div className="min-w-0 flex-1">
           <p className="m-0 flex items-baseline justify-between gap-2">
-            <button type="button" onClick={() => onOpen(w.ref)} title="Ver o que a mesa sabe" className="min-w-0 truncate rounded text-left text-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{w.name}</button>
-            <span className="shrink-0 text-xs font-medium tabular-nums">{n.hp ? `${n.hp[0]}/${n.hp[1]}` : HEALTH[n.state] || ""}</span>
+            <button type="button" onClick={() => onOpen(w.ref)} title="Ver o que a mesa sabe" className="min-w-0 truncate rounded text-left text-sm font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{w.hidden && <EyeOff aria-label="Oculto da mesa" className="mr-1 inline size-3.5" />}{w.name}</button>
+            <span className="shrink-0 text-xs font-medium tabular-nums">{n.hp ? `${n.hp[0]}/${n.hp[1]}` : HEALTH[n.state] || ""}{master && n.mp?.[1] > 0 && <span className="ml-1.5 text-sky-700 dark:text-sky-300">{n.mp[0]} PM</span>}</span>
           </p>
           {n.hp ? (
             <span className="relative mt-1 block">
@@ -140,7 +144,12 @@ function FoeBar({ foes, data, aim, onOpen }) {
           ) : null}
           <CondTags list={n.conds || []} mode="icon" className="mt-0.5" />
         </div>
-        <Button size="icon-sm" variant={aim === w.key ? "default" : "outline"} disabled={w.status === "down"} aria-pressed={aim === w.key} aria-label={aim === w.key ? `Tirar a mira de ${w.name}` : `Mirar em ${w.name}`} title={aim === w.key ? "Tirar a mira" : "Mirar: ataques e feitiços já abrem neste alvo"} onClick={() => pick(w.key, false)}><Crosshair /></Button>
+        {master ? (
+          <>
+            <Button size="icon-sm" variant="outline" aria-label={`Dano ou cura em ${w.name}`} title="Dano ou cura" onClick={() => master.onStat(w.key)}><HeartPulse /></Button>
+            <Button size="icon-sm" variant="outline" aria-label={`Ações de ${w.name}`} title="Ataques e magias" onClick={() => master.onActions(w.key)}><Swords /></Button>
+          </>
+        ) : <Button size="icon-sm" variant={aim === w.key ? "default" : "outline"} disabled={w.status === "down"} aria-pressed={aim === w.key} aria-label={aim === w.key ? `Tirar a mira de ${w.name}` : `Mirar em ${w.name}`} title={aim === w.key ? "Tirar a mira" : "Mirar: ataques e feitiços já abrem neste alvo"} onClick={() => pick(w.key, false)}><Crosshair /></Button>}
       </div>
       {foes.length > 1 && (
         <ul className="m-0 flex max-w-full gap-1.5 overflow-x-auto p-1">
@@ -148,7 +157,7 @@ function FoeBar({ foes, data, aim, onOpen }) {
             const down = f.status === "down";
             return (
               <li key={f.key} className="shrink-0 list-none">
-                <button type="button" disabled={down} aria-pressed={aim === f.key} onClick={() => pick(f.key, down)} aria-label={`Mirar em ${f.name}${f.status === "now" ? ", agindo agora" : ""}`} title={f.name} className={cn("relative grid size-9 place-items-center overflow-hidden rounded-full border-2 bg-card text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring", aim === f.key ? "border-rose-500 ring-2 ring-rose-500/50" : f.status === "now" ? "border-emerald-500" : "border-border", down && "opacity-50 grayscale")}>
+                <button type="button" disabled={down && !master} aria-pressed={aim === f.key} onClick={() => pick(f.key, down)} aria-label={`${master ? "Abrir a ficha de" : "Mirar em"} ${f.name}${f.status === "now" ? ", agindo agora" : ""}`} title={f.name} className={cn("relative grid size-9 place-items-center overflow-hidden rounded-full border-2 bg-card text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring", aim === f.key ? "border-rose-500 ring-2 ring-rose-500/50" : f.status === "now" ? "border-emerald-500" : "border-border", down && "opacity-50 grayscale", f.hidden && "border-dashed opacity-70")}>
                   {f.img ? <img src={f.img} alt="" className="size-full object-cover" /> : f.name.slice(0, 1).toUpperCase()}
                 </button>
               </li>
@@ -256,24 +265,38 @@ function HudActions({ member, name, battle, groupId, bref, leaderName, onCasting
   );
 }
 
+/**
+ * `master` ({ board, tokens, bg, onPins, onStat, onActions, selected }) é a visão do mestre: tudo à mostra, todas as fichas
+ * arrastáveis e, no lugar da mira, a ficha aberta (`selected`).
+ */
 /** `gap`: altura reservada embaixo para a barra de turnos. `full`: tela cheia, controlada por quem chama. */
-export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, sideText, full, onFull, gap = 72 }) {
+export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, sideText, full, onFull, gap = 72, master }) {
   const stage = useRef(null);
   const h = useStageHeight(stage, gap, full);
-  const aim = useAim();
+  const playerAim = useAim();
+  const aim = master ? master.selected : playerAim;
   const [chosen, setChosen] = useState(null);
   const [casting, setCasting] = useState(false);
   const me = mine.find((m) => m.id === battle.turn?.pc) || mine.find((m) => m.id === chosen) || mine[0];
   const shown = battle.board ? battle : { ...battle, board: { bg: battle.bg ? "combat" : "none", pins: autoPins(allies, enemies) } };
+  const auto = autoPins(allies, enemies);
   const last = me && (battle.actions || []).filter((a) => a.charId === me.id && !["turn", "claim", "move"].includes(a.kind)).at(-1);
   const now = [...allies, ...enemies].find((w) => w.status === "now");
   const pick = (key) => {
     if (key.startsWith("pc:")) return onOpen({ pc: key.slice(3) });
+    if (master) return onOpen({ npc: key });
     const w = [...allies, ...enemies].find((x) => x.key === key);
     if (w && w.status !== "down") setAim(aim === key ? null : key);
   };
   // Enquanto se prepara um golpe ou feitiço, a ilha ocupa o pé da tela: o que é de baixo sobe acima dela.
   const under = full ? 0 : gap;
+  const camera = {
+    fill: true,
+    pad: { top: 110, bottom: 250 },
+    focus: me && `pc:${me.id}`,
+    onPick: pick,
+    tools: <Tool label={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => onFull(!full)}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>,
+  };
   const hud = (
     <section
       ref={stage}
@@ -281,17 +304,11 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
       className={cn("tw @container relative isolate w-full overflow-hidden bg-muted text-foreground", full ? "fixed inset-0 z-[150]" : "rounded-2xl border")}
       style={full ? undefined : { height: h }}
     >
-      <PlayerBoard
-        battle={shown}
-        chars={chars}
-        bref={battle.board ? bref : null}
-        fill
-        pad={{ top: 110, bottom: 250 }}
-        aim={aim}
-        focus={me && `pc:${me.id}`}
-        onPick={pick}
-        tools={<Tool label={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => onFull(!full)}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>}
-      />
+      {master ? (
+        <BattleBoard {...camera} editable pins={withAuto(master.board?.pins, auto)} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={(next) => master.onPins(keepPins(next, master.board?.pins, auto))} />
+      ) : (
+        <PlayerBoard battle={shown} chars={chars} bref={battle.board ? bref : null} aim={aim} {...camera} />
+      )}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2 pr-11 @4xl:grid @4xl:grid-cols-[1fr_minmax(0,28rem)_1fr]">
         <div className="flex max-w-full flex-col items-start gap-1.5">
           <div className="flex max-w-full flex-wrap gap-1.5 text-sm font-semibold">
@@ -300,7 +317,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
           </div>
           {last && <p className={cn("m-0 hidden max-w-72 rounded-lg px-2.5 py-1.5 text-xs @4xl:block", PANEL)} aria-live="polite"><b className="block truncate">{last.title}</b><ActionStatus action={last} npcs={battle.npcs} /></p>}
         </div>
-        <FoeBar foes={enemies} data={data} aim={aim} onOpen={onOpen} />
+        <FoeBar foes={enemies} data={data} aim={aim} onOpen={onOpen} master={master} />
       </div>
       <div
         className="pointer-events-none absolute inset-x-3 flex flex-col gap-2 transition-[bottom] duration-200 ease-out motion-reduce:transition-none @4xl:flex-row @4xl:items-end @4xl:justify-between"
