@@ -4,7 +4,6 @@ import { removeDocs } from "@/lib/undoRemove";
 import { closeCharTab } from "../../libs/charTabs";
 import { useNavigate } from "react-router-dom";
 import Layout from "../../components/Layout";
-import SettingsDialog from "../../components/combatSim/SettingsDialog";
 import NewEncounterDialog from "@/components/combatSim/NewEncounterDialog";
 import { t } from "../../translation/translate";
 import { globalConfirm } from "../../utility/globalConfirm";
@@ -13,9 +12,10 @@ import { toast } from "@/components/shell/toast";
 import { Button as UIButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CardContext, CardMenu } from "@/components/shell/CardMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Clock3, Copy, Crown, Dices, History, NotebookPen, Play, Plus, Search, Settings2, Skull, Swords, Trash2, UsersRound } from "lucide-react";
+import { ArrowRight, Clock3, Copy, Crown, Dices, FlaskConical, History, NotebookPen, Play, Plus, Search, Skull, Swords, Trash2, UsersRound } from "lucide-react";
 import { useAuthState } from "@local-db/hooks-auth";
 import { auth, firestore } from "../../firebase";
 import { SignIn } from "../../components/auth";
@@ -28,7 +28,7 @@ import {
 } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { closeBattle, useLiveBattles } from "@local-db/battles";
-import { GROUPS_AVAILABLE, useGroups } from "@local-db/groups";
+import { useGroups } from "@local-db/groups";
 import { clearHistory, removeFromHistory, useCombatHistory } from "@/lib/combatHistory";
 import { CombatIcon } from "@/components/combatSim/CombatLookDialog";
 import { SPRING } from "@/lib/motion";
@@ -55,7 +55,6 @@ const CombatSimEncounters = ({ user }) => {
   // NPCs da pessoa, para mostrar quem está em cada encontro.
   const [npcList] = useCollectionData(query(collection(firestore, "npc-personal"), where("uid", "==", user.uid)), { idField: "id" });
   const npcsById = React.useMemo(() => Object.fromEntries((npcList || []).map((n) => [n.id, n])), [npcList]);
-  const [settingsOpen, setSettingsOpen] = useState(false); // State for settings dialog
   const navigate = useNavigate();
   useEffect(() => {
     if (!loading && encountersList) {
@@ -142,11 +141,12 @@ const CombatSimEncounters = ({ user }) => {
     </>
   );
 
-  // Mesas: só quem é mestre de uma mesa cria combates (no modo local, sem mesas, qualquer um).
-  const { groups: groupList, loaded: groupsLoaded } = useGroups();
+  // Os combates de uma mesa são criados na aba Combates dela; daqui saem só simulações, que qualquer um pode fazer.
+  // No modo local, sem mesas, tudo é simulação.
+  const { groups: groupList } = useGroups();
   const groups = groupList || [];
-  const canCreate = !GROUPS_AVAILABLE || groups.some((g) => g.isOwner);
-  const groupName = (gid) => (gid ? groups.find((g) => g.id === gid)?.name || "Mesa" : "Sem mesa");
+  const mastered = groups.filter((g) => g.isOwner);
+  const groupName = (gid) => (gid ? groups.find((g) => g.id === gid)?.name || "Mesa" : "Simulações e sem mesa");
 
   // Uma lista só: os encontros da pessoa (mestre) e os combates abertos em que ela joga.
   const live = useLiveBattles();
@@ -161,7 +161,7 @@ const CombatSimEncounters = ({ user }) => {
         name: enc.name || "Sem nome",
         round: enc.round || 1,
         at: new Date(enc.updatedAt || enc.lastAutoSaved || enc.createdAt || 0).getTime(),
-        groupId: enc.live?.groupId || (enc.party || []).find((m) => m.groupId)?.groupId || enc.liveDefaults?.groupId || null,
+        groupId: enc.simulation ? null : enc.live?.groupId || (enc.party || []).find((m) => m.groupId)?.groupId || enc.liveDefaults?.groupId || null,
         live: !!enc.live,
         npcs: npcs.length,
         enc,
@@ -210,45 +210,37 @@ const CombatSimEncounters = ({ user }) => {
     <div className="tw mx-auto max-w-6xl px-1 py-2">
       <PageHeader
         title="Combate"
-        description={canCreate ? `Encontros salvos: ${encounters.length} de ${MAX_ENCOUNTERS}${playingCount ? ` · jogando em ${playingCount}` : ""}. Abra um para controlar rodadas, PV e turnos.` : "Os combates das suas mesas aparecem aqui. Abra um para acompanhar e agir."}
-        actions={
-          canCreate && (
-            <UIButton variant="outline" onClick={() => setSettingsOpen(true)}>
-              <Settings2 /> Configurações
-            </UIButton>
-          )
-        }
+        description={`Os combates das suas mesas e as suas simulações. Guardados: ${encounters.length} de ${MAX_ENCOUNTERS}${playingCount ? ` · jogando em ${playingCount}` : ""}.`}
       />
 
-      {/* Novo encontro: só para quem é mestre de alguma mesa */}
-      {canCreate ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Swords className="size-4" />
-          </span>
-          <div className="min-w-48 flex-1">
-            <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} encontros atingido` : "Novo confronto"}</p>
-            <p className="m-0 text-xs text-muted-foreground">{full ? "Exclua um encontro antigo para criar outro." : "Dê um nome, escolha a mesa e monte os lados no painel do combate."}</p>
-          </div>
-          <UIButton type="button" disabled={full} onClick={() => setCreating(true)}>
-            <Plus /> Criar encontro
-          </UIButton>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" title={`${encounters.length}/${MAX_ENCOUNTERS}`}>
-            <div
-              className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[var(--aq-ease-out)]", full ? "bg-rose-500" : encounters.length > MAX_ENCOUNTERS * 0.8 ? "bg-amber-500" : "bg-primary")}
-              style={{ transform: `scaleX(${Math.min(1, encounters.length / MAX_ENCOUNTERS)})` }}
-            />
-          </div>
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <FlaskConical className="size-4" />
+        </span>
+        <div className="min-w-48 flex-1">
+          <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} combates atingido` : "Simular um combate"}</p>
+          <p className="m-0 text-xs text-muted-foreground">
+            {full ? "Exclua um combate antigo para criar outro." : "Um combate só seu, para testar."}
+            {!full && mastered.length > 0 && " Os combates da mesa agora são criados na aba Combates dela."}
+          </p>
         </div>
-      ) : (
-        groupsLoaded && (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed bg-card p-3 text-sm">
-            <UsersRound className="size-5 shrink-0 text-muted-foreground" />
-            <span className="min-w-48 flex-1 text-muted-foreground">Para criar combates, você precisa ser mestre de uma mesa.</span>
-            <UIButton size="sm" variant="outline" className="aq-arrow" onClick={() => navigate("/groups")}>Ir para as mesas <ArrowRight /></UIButton>
-          </div>
-        )
-      )}
+        {mastered.length === 1 && <UIButton variant="outline" className="aq-arrow" onClick={() => navigate(`/groups/${mastered[0].id}?aba=combates`)}>Combates da mesa <ArrowRight /></UIButton>}
+        {mastered.length > 1 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><UIButton variant="outline"><UsersRound /> Combates da mesa</UIButton></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="tw max-w-64">
+              {mastered.map((g) => <DropdownMenuItem key={g.id} onSelect={() => navigate(`/groups/${g.id}?aba=combates`)}><span className="truncate">{g.name}</span></DropdownMenuItem>)}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <UIButton type="button" disabled={full} onClick={() => setCreating(true)}><Plus /> Criar simulação</UIButton>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" title={`${encounters.length}/${MAX_ENCOUNTERS}`}>
+          <div
+            className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[var(--aq-ease-out)]", full ? "bg-rose-500" : encounters.length > MAX_ENCOUNTERS * 0.8 ? "bg-amber-500" : "bg-primary")}
+            style={{ transform: `scaleX(${Math.min(1, encounters.length / MAX_ENCOUNTERS)})` }}
+          />
+        </div>
+      </div>
 
       {/* Ativos e encerrados */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -320,9 +312,7 @@ const CombatSimEncounters = ({ user }) => {
           <p className="max-w-md text-sm text-muted-foreground">
             {view.tab === "ended"
               ? "Os combates das suas mesas que você viu abertos aparecem aqui quando o mestre encerra. O histórico fica só neste aparelho."
-              : canCreate
-              ? "Toque em Criar encontro para montar o primeiro. Os combates abertos nas mesas em que você joga também aparecem aqui."
-              : "Quando o mestre de uma das suas mesas abrir um combate, ele aparece aqui."}
+              : "Os combates das suas mesas aparecem aqui. Para testar algo, crie uma simulação."}
           </p>
         </div>
       ) : !shown.length ? (
@@ -351,8 +341,7 @@ const CombatSimEncounters = ({ user }) => {
         </div>
       )}
 
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      {canCreate && <NewEncounterDialog open={creating} onClose={() => setCreating(false)} onCreate={handleSaveEncounter} />}
+      <NewEncounterDialog simulation open={creating} onClose={() => setCreating(false)} onCreate={handleSaveEncounter} />
     </div>
   );
 };
@@ -409,7 +398,7 @@ function EncounterTile({ enc, index, npcsById, onOpen, menu, live, mesa }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{enc.name || "Sem nome"}</h3>
           <p className="truncate text-xs text-muted-foreground">Atualizado {ago(enc.updatedAt || enc.lastAutoSaved || enc.createdAt)}{mesa ? ` · ${mesa}` : ""}</p>
-          <RoleBadges role="master" live={live} />
+          <RoleBadges role="master" live={live} simulation={enc.simulation} />
         </div>
         <span className="shrink-0 rounded-lg bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground tabular-nums">Rodada {enc.round || 1}</span>
         <div className="pointer-events-auto relative z-10 -mr-1">
@@ -483,10 +472,12 @@ function TileIcon({ look }) {
   );
 }
 
-function RoleBadges({ role, live }) {
+function RoleBadges({ role, live, simulation }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1">
-      {role === "master" ? (
+      {simulation ? (
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[0.6875rem] font-semibold text-muted-foreground"><FlaskConical className="size-3" /> Simulação</span>
+      ) : role === "master" ? (
         <span className="inline-flex items-center gap-1 rounded-md bg-primary/15 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-primary"><Crown className="size-3" /> Mestre</span>
       ) : (
         <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-sky-700 dark:text-sky-300"><Dices className="size-3" /> Você joga</span>

@@ -17,13 +17,12 @@ vi.mock("@local-db/groups", async (real) => ({ ...(await real()), GROUPS_AVAILAB
 vi.mock("@local-db/hooks-auth", async (real) => ({ ...(await real()), useAuthState: () => [{ uid: "u" }, false] }));
 vi.mock("@local-db/hooks-firestore", async (real) => ({ ...(await real()), useDocumentData: () => [undefined, false], useCollectionData: () => [[], false] }));
 const { default: PlayerCombat } = await import("../../src/routes/battle/PlayerCombat");
-const { setPlayerModel } = await import("../../src/lib/playerLayout");
+const { setCombatView } = await import("../../src/lib/combatView");
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-delete Element.prototype.animate;
+Element.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {}, finish() {}, addEventListener() {} });
 
 it("a tela inteira do jogador abre na HUD, vai e volta da tela cheia e troca de modelo", async () => {
-  setPlayerModel("hud");
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   await act(async () => root.render(<TooltipProvider><MemoryRouter><PlayerCombat groupId="g" encounterId="e" bare /></MemoryRouter></TooltipProvider>));
@@ -37,7 +36,19 @@ it("a tela inteira do jogador abre na HUD, vai e volta da tela cheia e troca de 
   expect(box.contains(hud())).toBe(true);
   await act(async () => hud().querySelector('[aria-label="Grupo"] button[aria-label^="Bram"]').click());
   expect(document.querySelector('[role="dialog"]').textContent).toContain("Bram");
-  await act(async () => setPlayerModel("classic"));
+  // A própria ficha abre numa janela: minimiza sem fechar, volta e vai para o lado do mapa.
+  await act(async () => document.querySelector('[role="dialog"] [data-slot="dialog-close"], [role="dialog"] button[aria-label="Fechar"]').click());
+  await act(async () => hud().querySelector('[aria-label="Grupo"] button[aria-label^="Lia"]').click());
+  const win = () => document.querySelector("[data-sheet-window]");
+  expect(win().getAttribute("aria-label")).toBe("Lia");
+  await act(async () => win().querySelector('[aria-label="Minimizar"]').click());
+  expect(win().hidden).toBe(true);
+  await act(async () => document.querySelector('[title="Voltar à ficha"]').click());
+  expect(win().hidden).toBe(false);
+  await act(async () => win().querySelector('[aria-label="Pôr ao lado do mapa"]').click());
+  expect(win()).toBeNull();
+  expect(box.querySelector('aside[aria-label="A sua ficha"]')).toBeTruthy();
+  await act(async () => setCombatView({ hudMode: "never" }));
   expect(hud()).toBeNull();
   await act(async () => root.unmount());
 });

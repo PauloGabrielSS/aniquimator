@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, X, MoreHorizontal, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
+import { Eye, FlaskConical, X, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -52,8 +52,11 @@ import BattleHud from "../../components/battle/BattleHud";
 import { roundState as tableRound } from "../../components/battle/RoundPanel";
 import { masterBattle } from "../../libs/masterHud";
 import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings";
-import { useCombatView } from "@/lib/combatView";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { hudWanted, useCombatView } from "@/lib/combatView";
+import { MasterTokenMenu } from "../../components/combatSim/TokenMenu";
+import SceneBar from "../../components/combatSim/SceneBar";
+import { mapOn, movePin } from "../../libs/scenes";
+import { showPortrait } from "@/components/table/PortraitCard";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { ruleOn } from "../../libs/tableRules";
 import NpcDrag from "../../components/combatSim/NpcDrag";
@@ -713,7 +716,7 @@ function CombatSim({ id, user, onDirty }) {
           // O dono mexeu na própria ficha no mapa: o servidor já mostrou à mesa, aqui o encontro guarda a posição.
           const b = latest.current.board;
           if (!b || !a.pos || !a.charId || fieldMode(latest.current) !== "board") status = "declined";
-          else saveNow({ board: { ...b, pins: [...(b.pins || []).filter((p) => p.k !== `pc:${a.charId}`), { k: `pc:${a.charId}`, x: a.pos.x, y: a.pos.y }].slice(-70) } });
+          else saveNow({ board: { ...b, pins: movePin(b.pins, `pc:${a.charId}`, a.pos) } });
         } else if (a.kind === "turn") {
           const skip = a.title === SKIP_TITLE;
           const was = (latest.current.party || []).some((m) => m.id === a.charId && m.acted);
@@ -995,6 +998,7 @@ function CombatSim({ id, user, onDirty }) {
   const view = useCombatView();
   const [arranging, setArranging] = useState(false);
   const [hudFull, setHudFull] = useState(false); // HUD no mapa em tela cheia
+  const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
   const startResize = (e) => {
@@ -1081,15 +1085,46 @@ function CombatSim({ id, user, onDirty }) {
     return "currentMp" in patch || "dice" in patch ? act(`${"dice" in patch ? "Dados" : "PM"} de ${n?.name || "NPC"}`, () => patchNpc(cid, patch)) : patchNpc(cid, patch);
   };
 
-  // HUD no mapa (experimental): entra no lugar dos blocos, com a ficha aberta ao lado.
-  const hudOn = view.hud && !readOnly && !arranging && npcs.some((n) => n.id);
+  const tokens = masterTokens(enc, names, npcs, (pid) => allChars.get(pid)?.info?.imgurl);
+  const openRef = (ref) => (setHudFull(false), setPcView(ref.pc || null), setSelectedId(ref.npc || null));
+  const npcOf = (key) => npcs.find((n) => n.combatId === key);
+  const refOf = (key) => (key.startsWith("pc:") ? { pc: key.slice(3) } : { npc: key });
+  const setBoard = (patch) => act("Mapa", () => change((e) => ({ board: { ...(e.board || { bg: e.look?.bg ? "combat" : "none" }), ...patch } })));
+  const openActions = (key) => (openRef({ npc: key }), setNpcTab({ tab: "rolls", at: Date.now() }));
+  /** Itens do menu de um token do mapa. */
+  const tokenMenu = (key, everything) => {
+    const x = tokens.find((y) => y.key === key);
+    if (!x) return null;
+    const pins = enc.board?.pins || [];
+    const pin = pins.find((p) => p.k === key);
+    return (
+      <MasterTokenMenu
+        t={x}
+        pin={pin}
+        all={everything}
+        on={{
+          open: () => openRef(refOf(key)),
+          stat: () => openStat("HP", npcOf(key)),
+          actions: () => openActions(key),
+          hit: live && livePcs.some((m) => `pc:${m.id}` === key) ? () => setHitTarget({ id: key.slice(3) }) : null,
+          turn: () => giveTurn(refOf(key)),
+          hide: () => toggleHidden(npcOf(key)),
+          portrait: () => showPortrait({ name: x.name, img: x.img, sub: "" }),
+          size: (_k, size) => setBoard({ pins: pin ? pins.map((p) => (p.k === key ? { ...p, s: size } : p)) : [...pins, { k: key, x: 50, y: 50, s: size }] }),
+          takeOff: pin ? () => setBoard({ pins: pins.filter((p) => p.k !== key) }) : null,
+        }}
+      />
+    );
+  };
+  // Com mapa, a HUD entra sozinha no lugar dos blocos (Configurações do painel > HUD), com a ficha aberta ao lado.
+  const hudOn = !readOnly && !arranging && hudWanted(view, mapOn(enc)) && (mapOn(enc) || npcs.some((n) => n.id));
+  const scenes = <SceneBar enc={enc} compact onChange={(label, patch) => act(label, () => change(() => ({ ...patch, fieldMode: "board" })))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
   const hud = () => {
     const b = masterBattle(enc, npcs, states, turns.side);
     const hidden = new Set(b.npcs.filter((n) => n.hidden).map((n) => n.key));
     const { allies, enemies } = tableRound(b, allChars);
     const mark = (list) => list.map((w) => ({ ...w, hidden: hidden.has(w.key) }));
     const board = enc.board || { bg: enc.look?.bg ? "combat" : "none" };
-    const open = (ref) => (setHudFull(false), setPcView(ref.pc || null), setSelectedId(ref.npc || null));
     return (
       <BattleHud
         battle={b}
@@ -1099,17 +1134,21 @@ function CombatSim({ id, user, onDirty }) {
         enemies={mark(enemies)}
         mine={[]}
         view={view}
-        onOpen={open}
+        onOpen={openRef}
+        bare={mapOnly}
+        onBare={setMapOnly}
+        menu={tokenMenu}
         sideText={turns.side === "end" ? "Todos agiram" : "Ninguém na vez"}
         full={hudFull}
         onFull={setHudFull}
         master={{
           board,
-          tokens: masterTokens(enc, names, npcs, (pid) => allChars.get(pid)?.info?.imgurl),
+          tokens,
+          scenes,
           bg: board.bg === "combat" ? enc.look?.bg : board.bg === "url" ? board.url : undefined,
-          onPins: (pins) => act("Mapa", () => change(() => ({ board: { ...board, pins } }))),
-          onStat: (key) => openStat("HP", npcs.find((n) => n.combatId === key)),
-          onActions: (key) => (open({ npc: key }), setNpcTab({ tab: "rolls", at: Date.now() })),
+          onPins: (pins) => setBoard({ pins }),
+          onStat: (key) => openStat("HP", npcOf(key)),
+          onActions: openActions,
           selected: selectedId,
         }}
       />
@@ -1158,9 +1197,9 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" size="icon" disabled={!party.length} onClick={() => setPlayerView(true)} aria-label="Ver como jogador" title={party.length ? "Ver como jogador: a tela do combate como a mesa vê" : "Coloque personagens na luta para ver como os jogadores veem"}>
                 <Eye />
               </Button>
-              <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
+              {enc.simulation ? <span title="Este combate é só seu: não abre para uma mesa" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed px-3 text-sm font-medium text-muted-foreground"><FlaskConical className="size-4" /> Simulação</span> : <Button variant="outline" onClick={() => setLiveOpen(true)} className={enc.live ? "border-emerald-500/50 text-emerald-700 dark:text-emerald-300" : ""}>
                 {enc.live ? <span className="size-2 rounded-full bg-emerald-500" /> : <Radio />} {enc.live ? "Na mesa" : "Abrir para a mesa"}
-              </Button>
+              </Button>}
               {live && view.tableTv && (
                 <Button variant="outline" size="icon" onClick={() => openTableTv(live.groupId)} aria-label="Tela da mesa" title="Tela da mesa: o combate como os jogadores veem, para um segundo monitor ou a TV">
                   <Tv />
@@ -1171,7 +1210,8 @@ function CombatSim({ id, user, onDirty }) {
                   <ScrollText />
                 </Button>
               )}
-              <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} onPreset={pickPreset} />
+              {!hudOn && <LayoutMenu arranging={arranging} onArrange={() => setArranging((v) => !v)} layout={layout} onPreset={pickPreset} />}
+              {isMobile && <Button variant="outline" size="icon" onClick={() => setPanelSettings(true)} aria-label="Configurações do painel" title="Configurações do painel"><Settings2 /></Button>}
               <CombatHelp />
             </>
           )
@@ -1207,10 +1247,10 @@ function CombatSim({ id, user, onDirty }) {
             node: !readOnly && npcs.some((n) => n.id) && (
               <CombatPanel id="map" icon={MapIcon} title="Mapa do combate" className="h-full" bodyClassName="overflow-y-auto">
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} groupId={live?.groupId} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={(label, patch) => act(label, () => change(() => patch))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <div className="flex flex-col items-start gap-2 text-sm">
-                    <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa (experimental) para ver e mexer nele aqui.</p>
+                    <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa para ver e mexer nele aqui.</p>
                     <Button size="sm" onClick={() => act("Campo", () => change(() => ({ fieldMode: "board" })))}>Usar o mapa</Button>
                   </div>
                 )}
@@ -1490,16 +1530,16 @@ function CombatSim({ id, user, onDirty }) {
             title: "Campo do combate: zonas ou mapa",
             icon: MapIcon,
             count: (fieldMode(enc) === "board" ? enc.board?.pins : enc.zones || [])?.length || undefined,
-            width: fieldMode(enc) === "board" ? "34rem" : "26rem",
+            width: fieldMode(enc) === "board" && !hudOn ? "34rem" : "26rem",
             body: (
               <div className="flex flex-col gap-3">
                 <div role="radiogroup" aria-label="Como mostrar o campo" className="inline-flex self-start rounded-lg bg-muted p-0.5 text-xs font-medium">
-                  {[["zones", "Zonas"], ["board", "Mapa (experimental)"]].map(([v, label]) => (
+                  {[["zones", "Zonas"], ["board", "Mapa"]].map(([v, label]) => (
                     <button key={v} type="button" role="radio" aria-checked={fieldMode(enc) === v} onClick={() => fieldMode(enc) !== v && act("Campo", () => change(() => ({ fieldMode: v })))} className={`min-h-8 rounded-md px-3 ${fieldMode(enc) === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
                   ))}
                 </div>
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={masterTokens(enc, names, npcs, (id) => allChars.get(id)?.info?.imgurl)} combatBg={enc.look?.bg} groupId={live?.groupId} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={(label, patch) => act(label, () => change(() => patch))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />
                 )}
@@ -1594,16 +1634,9 @@ function CombatSim({ id, user, onDirty }) {
                 bottomGap={64}
                 autoHide={view.dockMode === "hover"}
                 menu={
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                        <MoreHorizontal className="size-4" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent side="right" align="end" className="w-56">
-                      <DropdownMenuItem onSelect={() => setPanelSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <button type="button" aria-label="Configurações do painel" title="Configurações do painel" onClick={() => setPanelSettings(true)} className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    <Settings2 className="size-4" />
+                  </button>
                 }
               />
               <div className="min-w-0 flex-1">
@@ -1635,7 +1668,7 @@ function CombatSim({ id, user, onDirty }) {
           </NpcDrag>
         );
       })()}
-      {!readOnly && !arranging && npcs.some((n) => n.id) && (
+      {!readOnly && !arranging && !(hudOn && mapOnly) && npcs.some((n) => n.id) && (
         <TurnDock
           full={hudOn && hudFull}
           ask={askNext}

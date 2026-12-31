@@ -2,9 +2,10 @@
 // o resto fica por cima: rodada e vez, adversário em destaque, o grupo em cartas e as suas ações.
 import { createPortal } from "react-dom";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Crosshair, Eye, Hand, EyeOff, HeartCrack, HeartPulse, LayoutGrid, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Vote, Zap } from "lucide-react";
+import { Check, Crosshair, Eye, Hand, EyeOff, Focus, HeartCrack, HeartPulse, LayoutGrid, MapPinPlus, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Users, Vote, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { guard } from "@/components/shell/ConfirmHost";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ import { sendAction } from "@local-db/battles";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { getEquipment } from "../../libs/playerEquipment";
 import { HEALTH, healthOf } from "../../libs/liveBattle";
-import { keepPins, withAuto } from "../../libs/masterHud";
+import { autoPins, hasMap, placeAll } from "../../libs/scenes";
 import { spellMp } from "../../libs/spellCost";
 import { SpellTile } from "../../libs/spellIcons";
 import { weaponIcon } from "../../libs/weaponIcons";
@@ -32,12 +33,6 @@ import { ActionStatus } from "./SendToBattle";
 const PANEL = "border bg-background/90 text-foreground shadow-lg backdrop-blur-sm";
 const HP = "var(--aq-hp, #e11d48)";
 const MP = "var(--aq-mp, #0284c7)";
-
-/** Sem mapa do mestre, todos aparecem em duas fileiras: adversários em cima, grupo embaixo. */
-export function autoPins(allies, enemies) {
-  const row = (list, y) => list.map((w, i) => ({ k: w.key, y, x: 50 + (i - (list.length - 1) / 2) * Math.min(12, 80 / list.length) }));
-  return [...row(enemies, 36), ...row(allies, 62)];
-}
 
 /** Quem aparece na barra do alto: o alvo mirado, quem age, ou o primeiro de pé. */
 export const mainFoe = (enemies, aim) =>
@@ -266,36 +261,38 @@ function HudActions({ member, name, battle, groupId, bref, leaderName, onCasting
 }
 
 /**
- * `master` ({ board, tokens, bg, onPins, onStat, onActions, selected }) é a visão do mestre: tudo à mostra, todas as fichas
- * arrastáveis e, no lugar da mira, a ficha aberta (`selected`).
+ * `master` ({ board, tokens, bg, onPins, onStat, onActions, selected, scenes }) é a visão do mestre: tudo à mostra, todas
+ * as fichas arrastáveis e, no lugar da mira, a ficha aberta (`selected`). `scenes` é o seletor de cenas.
+ * `gap`: altura reservada embaixo para a barra de turnos. `full` (tela cheia) e `bare` (só o mapa) são de quem chama.
+ * `menu(chave, completo)`: itens do menu de cada token.
  */
-/** `gap`: altura reservada embaixo para a barra de turnos. `full`: tela cheia, controlada por quem chama. */
-export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, sideText, full, onFull, gap = 72, master }) {
+export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, sideText, full, onFull, bare, onBare, gap = 72, master, menu }) {
   const stage = useRef(null);
-  const h = useStageHeight(stage, gap, full);
+  const h = useStageHeight(stage, bare ? 12 : gap, full);
   const playerAim = useAim();
   const aim = master ? master.selected : playerAim;
   const [chosen, setChosen] = useState(null);
   const [casting, setCasting] = useState(false);
   const me = mine.find((m) => m.id === battle.turn?.pc) || mine.find((m) => m.id === chosen) || mine[0];
   const shown = battle.board ? battle : { ...battle, board: { bg: battle.bg ? "combat" : "none", pins: autoPins(allies, enemies) } };
-  const auto = autoPins(allies, enemies);
+  // Sem mapa, o mestre vê todos em posições automáticas; ao arrastar um, todas são guardadas.
+  const auto = master && !hasMap(master.board) ? autoPins(allies, enemies) : [];
+  const off = master && hasMap(master.board) ? master.tokens.filter((t) => !(master.board.pins || []).some((p) => p.k === t.key)) : [];
   const last = me && (battle.actions || []).filter((a) => a.charId === me.id && !["turn", "claim", "move"].includes(a.kind)).at(-1);
   const now = [...allies, ...enemies].find((w) => w.status === "now");
-  const pick = (key) => {
-    if (key.startsWith("pc:")) return onOpen({ pc: key.slice(3) });
-    if (master) return onOpen({ npc: key });
-    const w = [...allies, ...enemies].find((x) => x.key === key);
-    if (w && w.status !== "down") setAim(aim === key ? null : key);
-  };
   // Enquanto se prepara um golpe ou feitiço, a ilha ocupa o pé da tela: o que é de baixo sobe acima dela.
   const under = full ? 0 : gap;
   const camera = {
     fill: true,
-    pad: { top: 110, bottom: 250 },
+    pad: bare ? undefined : { top: 110, bottom: 250 },
     focus: me && `pc:${me.id}`,
-    onPick: pick,
-    tools: <Tool label={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => onFull(!full)}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>,
+    menu,
+    tools: (
+      <>
+        <Tool label={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => onFull(!full)}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>
+        <Tool label={bare ? "Mostrar a HUD de novo" : "Só o mapa: esconder a HUD"} pressed={bare} onClick={() => onBare(!bare)}>{bare ? <EyeOff /> : <Focus />}</Tool>
+      </>
+    ),
   };
   const hud = (
     <section
@@ -305,21 +302,34 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
       style={full ? undefined : { height: h }}
     >
       {master ? (
-        <BattleBoard {...camera} editable pins={withAuto(master.board?.pins, auto)} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={(next) => master.onPins(keepPins(next, master.board?.pins, auto))} />
+        <BattleBoard {...camera} editable tok={master.board?.tok} pins={[...(master.board?.pins || []), ...auto.filter((a) => !(master.board?.pins || []).some((p) => p.k === a.k))]} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={master.onPins} />
       ) : (
         <PlayerBoard battle={shown} chars={chars} bref={battle.board ? bref : null} aim={aim} {...camera} />
       )}
-      <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2 pr-11 @4xl:grid @4xl:grid-cols-[1fr_minmax(0,28rem)_1fr]">
+      {!bare && <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-2 pr-11 @4xl:grid @4xl:grid-cols-[1fr_minmax(0,28rem)_1fr]">
         <div className="flex max-w-full flex-col items-start gap-1.5">
           <div className="flex max-w-full flex-wrap gap-1.5 text-sm font-semibold">
             <span className={cn("rounded-lg px-2.5 py-1 tabular-nums", PANEL)}>Rodada {battle.round}</span>
             <span className={cn("max-w-56 truncate rounded-lg px-2.5 py-1", now?.mine ? "bg-emerald-700 text-white" : PANEL)}>{now ? (now.mine ? "Sua vez!" : `Vez de ${now.name}`) : battle.init ? "Teste de Iniciativa" : sideText}</span>
           </div>
+          {master?.scenes}
+          {off.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className={cn("pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring", PANEL)}><MapPinPlus className="size-4" /> {off.length} fora do mapa</button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="tw max-h-80 w-56 overflow-y-auto">
+                <DropdownMenuItem onSelect={() => master.onPins(placeAll(master.board.pins, master.tokens))}><Users /> Pôr todos</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {off.map((t) => <DropdownMenuItem key={t.key} onSelect={() => master.onPins([...(master.board.pins || []), { k: t.key, x: 50, y: 50 }])}><span className="truncate">{t.name}</span></DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {last && <p className={cn("m-0 hidden max-w-72 rounded-lg px-2.5 py-1.5 text-xs @4xl:block", PANEL)} aria-live="polite"><b className="block truncate">{last.title}</b><ActionStatus action={last} npcs={battle.npcs} /></p>}
         </div>
         <FoeBar foes={enemies} data={data} aim={aim} onOpen={onOpen} master={master} />
-      </div>
-      <div
+      </div>}
+      {!bare && <div
         className="pointer-events-none absolute inset-x-3 flex flex-col gap-2 transition-[bottom] duration-200 ease-out motion-reduce:transition-none @4xl:flex-row @4xl:items-end @4xl:justify-between"
         style={{ bottom: `max(${full ? 72 : 12}px, calc(var(--aniq-prep-top, 0px) - ${under - 8}px))` }}
       >
@@ -336,7 +346,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
             <HudActions key={me.id} member={me} name={chars.get(me.id)?.name} battle={battle} groupId={groupId} bref={bref} leaderName={leaderName} onCasting={setCasting} />
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
   // Em tela cheia sai da página, que pode ter transformações, e vai para o corpo do documento.

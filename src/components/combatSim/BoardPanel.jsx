@@ -9,6 +9,7 @@ import { ExternalLink, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Image
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MapImage } from "./BattleBoard";
 import { MAP_IMG_DEFAULT, cleanMapImg } from "@/libs/mapImage";
+import { TOKEN_SIZES, placeAll } from "@/libs/scenes";
 
 const BGS = [["none", "Sem fundo"], ["combat", "Fundo do combate"], ["url", "Imagem do mapa"]];
 
@@ -23,8 +24,11 @@ const Tog = ({ on, label, onClick, children }) => (
   <button type="button" aria-pressed={on} aria-label={label} title={label} onClick={onClick} className={`grid size-8 place-items-center rounded-md border transition-transform active:scale-95 [&_svg]:size-4 ${on ? "border-primary bg-primary/15 text-primary" : "bg-background text-foreground hover:bg-accent"}`}>{children}</button>
 );
 
-/** Painel do mestre para o mapa temporário (experimental). enc.board = { shown, bg, url, pins }. */
-export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onChange }) {
+/**
+ * Painel do mestre para o mapa do combate. `board` é a cena em foco (libs/scenes.js); `scenes`, a lista de cenas.
+ * `hideBoard`: a HUD já mostra o mapa, então aqui ficam só as opções.
+ */
+export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onChange, menu, scenes, hideBoard = false }) {
   const set = (patch) => onChange({ ...board, ...patch });
   const bg = board.bg || "none";
   const img = { ...MAP_IMG_DEFAULT, ...(board.img || {}) };
@@ -33,9 +37,9 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">
-        <span className="mr-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">Experimental</span>
-        Mapa temporário deste combate, com as fichas em posição livre.
+        {hideBoard ? "A cena em foco está na tela do combate. Aqui ficam a imagem, os tokens e as outras cenas." : "O mapa deste combate, com os tokens em posição livre. Com uma imagem, a tela muda para a HUD."}
       </p>
+      {scenes}
       <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm font-medium">
         Mostrar à mesa
         <Switch checked={!!board.shown} onCheckedChange={(v) => set({ shown: v })} aria-label="Mostrar o mapa à mesa" />
@@ -43,7 +47,7 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
       <div className="flex flex-col gap-1.5">
         <div role="radiogroup" aria-label="Fundo do mapa" className="inline-flex self-start rounded-lg bg-muted p-0.5 text-xs font-medium">
           {BGS.map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={bg === v} onClick={() => set({ bg: v })} className={`min-h-7 rounded-md px-2.5 ${bg === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+            <button key={v} type="button" role="radio" aria-checked={bg === v} onClick={() => set({ bg: v, ...(v !== "none" && !(board.pins || []).length && { pins: placeAll([], tokens) }) })} className={`min-h-7 rounded-md px-2.5 ${bg === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
           ))}
         </div>
         <Button size="sm" className="self-start" onClick={() => setEditing({ step: "link", url: bg === "url" ? board.url || "" : "", img: bg === "url" ? img : { ...MAP_IMG_DEFAULT } })}>
@@ -56,7 +60,15 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
           <ImageIcon /> Editar o mapa
         </Button>
       )}
-      <BattleBoard pins={board.pins || []} tokens={tokens} bg={shownBg} img={board.img} editable onChange={(pins) => set({ pins })} />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>Tamanho dos tokens</span>
+        <div role="radiogroup" aria-label="Tamanho dos tokens" className="inline-flex rounded-lg bg-muted p-0.5 text-xs font-medium">
+          {TOKEN_SIZES.map(([v, label]) => (
+            <button key={v} type="button" role="radio" aria-checked={(board.tok || 4) === v} onClick={() => set({ tok: v })} className={`min-h-7 rounded-md px-2.5 ${(board.tok || 4) === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+      {!hideBoard && <BattleBoard pins={board.pins || []} tokens={tokens} bg={shownBg} img={board.img} tok={board.tok} editable menu={menu} onChange={(pins) => set({ pins })} />}
       {desktop?.openWindow && groupId && (
         <Button variant="outline" size="sm" className="self-start" onClick={() => desktop.openWindow(`/mapa/${encodeURIComponent(groupId)}`)}>
           <ExternalLink /> Abrir o mapa em outra janela
@@ -66,7 +78,8 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
         state={editing}
         onState={setEditing}
         onConfirm={(e) => {
-          set(e.url ? { bg: "url", url: e.url, img: cleanMapImg(e.img) } : { img: cleanMapImg(e.img) });
+          // Mapa novo: quem ainda não tem lugar entra em duas fileiras, para ninguém começar fora dele.
+          set(e.url ? { bg: "url", url: e.url, img: cleanMapImg(e.img), pins: placeAll(board.pins, tokens) } : { img: cleanMapImg(e.img) });
           setEditing(null);
         }}
       />

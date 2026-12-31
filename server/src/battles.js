@@ -11,8 +11,11 @@ const pct = (v) => Math.round(Math.max(0, Math.min(100, Number(v) || 0)) * 10) /
 /** Põe (ou troca) a posição de uma ficha no mapa. Até 70 fichas. */
 export function upsertPin(pins, k, pos) {
   const rest = pins.filter((p) => p.k !== k);
-  return pos ? [...rest, { k, x: pct(pos.x), y: pct(pos.y) }].slice(-70) : rest;
+  const s = pins.find((p) => p.k === k)?.s; // o tamanho que o mestre deu continua
+  return pos ? [...rest, { k, x: pct(pos.x), y: pct(pos.y), ...(s && { s }) }].slice(-70) : rest;
 }
+/** Número entre min e max, com uma casa, ou nada. */
+const size = (v, min, max) => (Number(v) > 0 ? Math.round(Math.max(min, Math.min(max, Number(v))) * 10) / 10 : undefined);
 // Enquadramento da imagem do mapa (mesma regra de src/libs/mapImage.js: mude junto).
 const mnum = (v, min, max, d, step) => {
   const n = Number(v);
@@ -73,8 +76,9 @@ export function cleanBattle(b = {}) {
     bg: boardBg,
     ...(boardBg === "url" && { url: boardUrl }),
     ...(cleanMapImg(bd.img) && { img: cleanMapImg(bd.img) }),
+    ...(size(bd.tok, 1, 12) && { tok: size(bd.tok, 1, 12) }), // tamanho dos tokens, em % da largura do mapa
     pins: list(bd.pins, 70)
-      .map((p) => ({ k: str(p.k, 170), x: pct(p.x), y: pct(p.y) }))
+      .map((p) => ({ k: str(p.k, 170), x: pct(p.x), y: pct(p.y), ...(size(p.s, 0.5, 4) && Number(p.s) !== 1 && { s: size(p.s, 0.5, 4) }) }))
       .filter((p) => known.has(p.k) && !pinSeen.has(p.k) && pinSeen.add(p.k)),
   };
   return {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createApp } from "../src/app.js";
-import { cleanAction, cleanBattle, createBattles } from "../src/battles.js";
+import { upsertPin, cleanAction, cleanBattle, createBattles } from "../src/battles.js";
 
 test("só passa o que os jogadores podem ver", () => {
   const b = cleanBattle({
@@ -274,6 +274,10 @@ test("o mapa temporário só guarda posições de fichas do combate, dentro do q
   });
   assert.deepEqual(b.board, { bg: "none", pins: [{ k: "pc:c1", x: 100, y: 0 }, { k: "n1", x: 33.3, y: 0 }] });
   assert.equal(cleanBattle({}).board, undefined);
+  // Tamanho dos tokens: o da cena e o de cada um, dentro dos limites; mover não perde o tamanho.
+  const sized = cleanBattle({ npcs: [{ key: "n1", name: "A" }], board: { bg: "none", tok: 99, pins: [{ k: "n1", x: 1, y: 1, s: 2 }] } }).board;
+  assert.deepEqual([sized.tok, sized.pins[0].s], [12, 2]);
+  assert.deepEqual(upsertPin(sized.pins, "n1", { x: 5, y: 5 }), [{ k: "n1", x: 5, y: 5, s: 2 }]);
   assert.equal(cleanBattle({ board: { bg: "url", url: "https://x.test/a.png", pins: [] } }).board.url, "https://x.test/a.png");
 });
 

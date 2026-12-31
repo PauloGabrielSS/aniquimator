@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EyeOff, Locate, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { tokenPx } from "@/libs/scenes";
 
 // Mapa temporário do combate (experimental): um quadro com fichas em posição livre.
 // pins = [{ k: chave da ficha, x, y }] (x e y em % do quadro)
@@ -9,16 +11,17 @@ import { cn } from "@/lib/utils";
 // Câmera: roda do mouse ou pinça dão zoom, arrastar o fundo move (cada pessoa tem a sua).
 // Tela cheia: o quadro ocupa a janela. `canMove` = chaves que a pessoa pode arrastar (jogador: só as suas).
 // `fill` = o quadro é o fundo de outra tela (a HUD): ocupa todo o espaço, o mapa fica sempre em 16:9 e a câmera
-// tem folga `pad` ({ top, bottom }) para o que está por cima. `onPick(chave)` = toque numa ficha; `focus` = onde a câmera começa.
+// tem folga `pad` ({ top, bottom }) para o que está por cima. `focus` = onde a câmera começa.
+// `menu(chave, completo)` = itens do menu do token: o toque abre o curto; o botão direito ou o toque longo, o completo.
+// Arrastar (token ou câmera) mexe direto no elemento, sem redesenhar a tela a cada movimento: o estado só muda ao soltar.
 // O mestre (editable) arrasta as fichas (da bandeja ou do quadro); soltar fora do quadro tira do mapa.
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const round1 = (v) => Math.round(v * 10) / 10;
 
-function Chip({ t, tv, ghost }) {
-  const size = tv ? "size-16 text-xl" : "size-11 text-sm";
+function Chip({ t, px = 44, className }) {
   return (
-    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-card font-bold text-foreground shadow-md", size, t.side === "npc" ? "border-rose-500" : "border-emerald-500", t.hidden && "border-dashed opacity-70", t.down && "grayscale", t.active && "ring-2 ring-amber-400 ring-offset-2 ring-offset-background", t.aimed && "ring-4 ring-rose-500/60", ghost && "scale-110 shadow-xl")}>
+    <span style={{ width: px, height: px, fontSize: px * 0.36 }} className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-card font-bold text-foreground shadow-md", t.side === "npc" ? "border-rose-500" : "border-emerald-500", t.hidden && "border-dashed opacity-70", t.down && "grayscale", t.active && "ring-2 ring-amber-400 ring-offset-2 ring-offset-background", t.aimed && "ring-4 ring-rose-500/60", className)}>
       {t.img ? <img src={t.img} alt="" draggable={false} className="size-full object-cover" /> : (t.name || "?").trim()[0]?.toUpperCase()}
       {t.hidden && <EyeOff className="absolute bottom-0 right-0 size-3.5 rounded-full bg-background p-0.5" aria-hidden />}
     </span>
@@ -27,7 +30,7 @@ function Chip({ t, tv, ghost }) {
 
 const MAX_K = 4;
 /** Imagem do mapa já enquadrada: ajuste, corte (zoom no ponto de foco), giro e inversão. */
-export function MapImage({ src, img = {} }) {
+export const MapImage = React.memo(function MapImage({ src, img = {} }) {
   const { fit = "cover", x = 50, y = 50, zoom = 1, rot = 0, flipX = false, flipY = false } = img;
   const swap = rot === 90 || rot === 270;
   return (
@@ -38,21 +41,29 @@ export function MapImage({ src, img = {} }) {
       <div className="absolute inset-0 bg-black/15" />
     </div>
   );
-}
-export const Tool = ({ label, onClick, children }) => (
-  <button type="button" aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onClick())} className="grid size-8 place-items-center rounded-md border bg-background/90 text-foreground shadow-sm transition-transform active:scale-95 hover:bg-accent [&_svg]:size-4">
+});
+export const Tool = ({ label, onClick, pressed, children }) => (
+  <button type="button" aria-pressed={pressed} aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onClick())} className="grid size-8 place-items-center rounded-md border bg-background/90 text-foreground shadow-sm transition-transform active:scale-95 hover:bg-accent [&_svg]:size-4">
     {children}
   </button>
 );
 
-export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, onPick, focus, tools }) {
+export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, focus, tools, menu, tok }) {
   const boardRef = useRef(null);
-  const [drag, setDrag] = useState(null); // { key, x, y } em pixels da tela
+  const layerRef = useRef(null);
+  const ghostRef = useRef(null);
+  const drag = useRef(null); // { key, el, tray, x0, y0, x, y, moved, can, raf, hold }
+  const [ghost, setGhost] = useState(null); // ficha da bandeja sendo arrastada para o mapa
+  const [open, setOpen] = useState(null); // menu do token: { key, x, y, all }
   const [picked, setPicked] = useState(null); // toque na ficha e depois no quadro
   const [cam, setCam] = useState({ x: 0, y: 0, k: 1 });
   const [full, setFull] = useState(startFull);
   const [local, setLocal] = useState({}); // posição que o jogador acabou de pôr, até a mesa confirmar
-  const moved = useRef(false);
+  const quiet = useRef(false); // o clique que termina um arraste ou um toque longo não conta
+  const latestPins = useRef(pins);
+  useEffect(() => {
+    latestPins.current = pins;
+  });
   const pointers = useRef(new Map());
   const pan = useRef(null); // { x, y, cam, moved } | pinça: { d, cam, cx, cy }
   const byKey = new Map(tokens.map((t) => [t.key, t]));
@@ -78,7 +89,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     return () => window.removeEventListener("keydown", esc);
   }, [full]);
 
-  const [area, setArea] = useState(null); // tamanho do quadro na tela, só com `fill`
+  const [area, setArea] = useState(null); // tamanho do quadro na tela
   // O mapa em k = 1: o próprio quadro ou, com `fill`, o 16:9 que cobre o quadro (assim as fichas ficam no mesmo ponto da imagem para todos).
   const world = (r) => {
     if (!fill) return { w: r.width, h: r.height };
@@ -122,51 +133,128 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     const inside = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
     return { inside, x: round1(clamp(((cx - r.left - cam.x) / cam.k / world(r).w) * 100, 0, 100)), y: round1(clamp(((cy - r.top - cam.y) / cam.k / world(r).h) * 100, 0, 100)) };
   };
+  /** Põe a ficha em { x, y } (em %) já na tela e, no quadro seguinte, avisa quem guarda. */
+  const settle = (key, pos) => {
+    if (!editable && !onMove) return;
+    setLocal((l) => ({ ...l, [key]: { ...pos, at: Date.now() } }));
+    // Guardar redesenha a tela do combate inteira: espera a ficha aparecer no lugar.
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (!editable) return onMove(key, pos);
+        const now = latestPins.current;
+        return onChange?.([...now.filter((p) => p.k !== key), { ...now.find((p) => p.k === key), k: key, ...pos }]);
+      }, 0)
+    );
+  };
   const putAt = (key, cx, cy) => {
     const { inside, x, y } = toPct(cx, cy);
-    if (editable) onChange?.(inside ? [...pins.filter((p) => p.k !== key), { k: key, x, y }] : pins.filter((p) => p.k !== key));
-    else if (inside && onMove) {
-      setLocal((l) => ({ ...l, [key]: { x, y, at: Date.now() } }));
-      onMove(key, { x, y });
-    }
+    if (inside) settle(key, { x, y });
+    else if (editable) onChange?.(pins.filter((p) => p.k !== key));
   };
-  const down = (e, key) => {
+  const showMenu = (key, e, all) => {
+    const r = boardRef.current.getBoundingClientRect();
+    setPicked(null);
+    setOpen({ key, all, x: e.clientX - r.left, y: e.clientY - r.top });
+  };
+  const base = `translate(-50%, -50%) scale(${1 / cam.k})`;
+  const paint = () => {
+    const d = drag.current;
+    if (!d) return;
+    d.raf = 0;
+    if (d.tray) {
+      if (ghostRef.current) ghostRef.current.style.transform = `translate(${d.x}px, ${d.y}px) translate(-50%, -50%)`;
+    } else d.el.style.transform = `translate(${(d.x - d.x0) / cam.k}px, ${(d.y - d.y0) / cam.k}px) ${base}`;
+  };
+  const down = (e, key, tray) => {
     e.stopPropagation();
-    if (!movable(key)) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    moved.current = false;
-    setDrag({ key, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    if (e.button > 0 || drag.current) return; // botão direito abre o menu; um segundo dedo não troca de ficha
+    quiet.current = false;
+    const can = movable(key);
+    if (can) e.currentTarget.setPointerCapture?.(e.pointerId);
+    const at = { clientX: e.clientX, clientY: e.clientY };
+    const d = { key, tray, can, id: e.pointerId, el: e.currentTarget, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, raf: 0 };
+    // Toque longo: o mesmo que o botão direito.
+    if (menu && !tray && e.pointerType !== "mouse")
+      d.hold = setTimeout(() => {
+        quiet.current = true;
+        drag.current = null;
+        navigator.vibrate?.(15);
+        showMenu(key, at, true);
+      }, 500);
+    drag.current = d;
   };
   const move = (e) => {
-    if (!drag) return;
-    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) moved.current = true;
-    setDrag({ ...drag, x: e.clientX, y: e.clientY });
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    if (!d.moved) {
+      if (Math.hypot(d.x - d.x0, d.y - d.y0) <= 5) return;
+      d.moved = true;
+      clearTimeout(d.hold);
+      if (!d.can) return;
+      if (d.tray) setGhost(d.key);
+      else Object.assign(d.el.style, { transition: "none", willChange: "transform", zIndex: 30 });
+    }
+    if (d.can && !d.raf) d.raf = requestAnimationFrame(paint);
   };
-  const up = (e) => {
-    if (!drag) return;
-    const key = drag.key;
-    setDrag(null);
-    if (moved.current) {
-      setPicked(null);
-      putAt(key, e.clientX, e.clientY);
-    } else if (onPick) onPick(key);
-    else setPicked((p) => (p === key ? null : key)); // um toque só escolhe a ficha
+  const up = (e, cancel) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    clearTimeout(d.hold);
+    cancelAnimationFrame(d.raf);
+    setGhost(null);
+    quiet.current = d.moved;
+    if (!d.moved || !d.can) return;
+    setPicked(null);
+    if (d.tray) return cancel ? undefined : putAt(d.key, e.clientX, e.clientY);
+    const r = boardRef.current.getBoundingClientRect();
+    const out = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    const from = shown.find((p) => p.k === d.key);
+    const m = world(r);
+    // Conta o quanto andou, não onde está o ponteiro: a ficha não pula para o centro do dedo.
+    const pos = cancel || !from ? null : { x: round1(clamp(from.x + ((e.clientX - d.x0) / cam.k / m.w) * 100, 0, 100)), y: round1(clamp(from.y + ((e.clientY - d.y0) / cam.k / m.h) * 100, 0, 100)) };
+    if (pos && !(out && editable && !fill)) {
+      d.el.style.left = `${pos.x}%`;
+      d.el.style.top = `${pos.y}%`;
+      settle(d.key, pos);
+    } else if (pos) onChange?.(pins.filter((p) => p.k !== d.key));
+    Object.assign(d.el.style, { transform: base, zIndex: "", willChange: "" });
+    // A animação de quem anda sozinho volta só depois de a ficha estar no lugar.
+    requestAnimationFrame(() => requestAnimationFrame(() => (d.el.style.transition = "")));
+  };
+  const tap = (e, key, tray) => {
+    e.stopPropagation();
+    if (quiet.current) return void (quiet.current = false);
+    if (menu && !tray) showMenu(key, e, false);
+    else if (movable(key)) setPicked((p) => (p === key ? null : key)); // um toque só escolhe a ficha
   };
   const dropPicked = (e) => {
-    if (pan.current?.moved || !picked || drag) return;
+    if (pan.current?.moved || !picked || drag.current) return;
     putAt(picked, e.clientX, e.clientY);
     setPicked(null);
   };
-  const dragging = drag && moved.current ? byKey.get(drag.key) : null;
-  const handlers = (key) => ({ onPointerDown: (e) => down(e, key), onPointerMove: move, onPointerUp: up, onPointerCancel: () => (setDrag(null), (moved.current = false)) });
+  const handlers = (key, tray) => ({
+    onPointerDown: (e) => down(e, key, tray),
+    onPointerMove: move,
+    onPointerUp: (e) => up(e),
+    onPointerCancel: (e) => up(e, true),
+    onClick: (e) => tap(e, key, tray),
+    ...(menu && !tray && { onContextMenu: (e) => (e.preventDefault(), e.stopPropagation(), clearTimeout(drag.current?.hold), (drag.current = null), showMenu(key, e, true)) }),
+  });
 
   // Câmera: um dedo move o fundo, dois dedos fazem pinça.
+  const place = (c) => `translate(${c.x}px, ${c.y}px) scale(${c.k})`;
   const boardDown = (e) => {
+    if (e.button > 0) return;
     boardRef.current.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
-      pan.current = { pinch: true, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cam, moved: true };
+      const from = pan.current?.to || cam;
+      setCam(from);
+      pan.current = { pinch: true, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cam: from, moved: true };
     } else pan.current = { x: e.clientX, y: e.clientY, cam, moved: false };
   };
   const boardMove = (e) => {
@@ -185,11 +273,14 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
       const dy = e.clientY - pan.current.y;
       if (!pan.current.moved && Math.hypot(dx, dy) < 5) return;
       pan.current.moved = true;
-      setCam(fit({ ...pan.current.cam, x: pan.current.cam.x + dx, y: pan.current.cam.y + dy }, r));
+      const to = fit({ ...pan.current.cam, x: pan.current.cam.x + dx, y: pan.current.cam.y + dy }, r);
+      pan.current.to = to;
+      layerRef.current.style.transform = place(to); // o estado muda só ao soltar
     }
   };
   const boardUp = (e) => {
     pointers.current.delete(e.pointerId);
+    if (pan.current?.to) setCam(pan.current.to);
     if (pointers.current.size < 2 && pan.current?.pinch) pan.current = { ...pan.current, pinch: false, x: e.clientX, y: e.clientY, cam, moved: true };
     // o "clique" que vem depois do arrasto não escolhe nem solta nada
     if (!pointers.current.size) setTimeout(() => (pan.current = null), 0);
@@ -203,15 +294,15 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     const top = pad?.top || 0;
     return setCam(fit({ k: 1, x: r.width / 2 - (at.x / 100) * m.w, y: top + (r.height - top - (pad?.bottom || 0)) / 2 - (at.y / 100) * m.h }, r));
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = boardRef.current;
-    if (!fill || !el) return undefined;
+    if (!el) return undefined;
     const measure = () => setArea({ width: el.clientWidth, height: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [fill]);
+  }, [full]);
   const placedCam = useRef(null); // ficha em que a câmera já começou
   useEffect(() => {
     if (!fill || !area?.width) return;
@@ -221,9 +312,10 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fill, area?.width, area?.height, focus]);
   const map = fill && area ? world(area) : null;
+  const sizeOf = (p) => (area?.width ? tokenPx(world(area).w, cam.k, tok, p?.s) : 44);
 
   const view = (
-    <div className={cn("flex flex-col gap-2", fill && "absolute inset-0", full && "tw fixed inset-0 z-[150] bg-background p-3 text-foreground")}>
+    <div className={cn("relative flex flex-col gap-2", fill && "absolute inset-0", full && "tw fixed inset-0 z-[150] bg-background p-3 text-foreground")}>
       <div
         ref={boardRef}
         onClick={dropPicked}
@@ -236,10 +328,11 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
         className={cn("relative w-full touch-none select-none overflow-hidden rounded-xl border bg-muted/40", full || fill ? "min-h-0 flex-1" : tv ? "aspect-[16/8]" : "aspect-video", (fill || cam.k > 1) && "cursor-grab", fill && "rounded-none border-0", picked && "cursor-crosshair ring-2 ring-primary/60")}
       >
         <div
-          className="absolute inset-0 origin-top-left will-change-transform"
+          ref={layerRef}
+          className="absolute inset-0 origin-top-left"
           style={{
             ...(map && { width: map.w, height: map.h, right: "auto", bottom: "auto" }),
-            transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`,
+            transform: place(cam),
             backgroundImage: bg ? undefined : "linear-gradient(to right, rgb(127 127 127 / 0.12) 1px, transparent 1px), linear-gradient(to bottom, rgb(127 127 127 / 0.12) 1px, transparent 1px)",
             backgroundSize: "10% 10%",
           }}
@@ -247,18 +340,18 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
           {bg && <MapImage src={String(bg)} img={img} />}
           {onBoard.map((p) => {
             const t = byKey.get(p.k);
-            const isDrag = drag?.key === p.k && moved.current;
             const can = movable(p.k);
+            const px = sizeOf(p);
             return (
-              <div key={p.k} {...(can ? handlers(p.k) : { onPointerDown: (e) => e.stopPropagation(), ...(onPick && { onClick: (e) => (e.stopPropagation(), onPick(p.k)) }) })} className={cn("absolute flex w-24 flex-col items-center gap-0.5 transition-[left,top] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none", can ? "cursor-grab touch-none active:cursor-grabbing" : onPick && "cursor-pointer", isDrag && "opacity-30", picked === p.k && "ring-2 ring-primary rounded-lg")} style={{ left: `${p.x}%`, top: `${p.y}%`, transform: `translate(-50%, -50%) scale(${1 / cam.k})` }}>
-                <Chip t={t} tv={tv} />
-                <span className={cn("max-w-full truncate rounded bg-background/80 px-1 font-medium leading-tight", tv ? "text-base" : "text-[0.6875rem]")}>{t.name}</span>
+              <div key={p.k} data-token={p.k} {...((can || menu) && handlers(p.k))} className={cn("absolute rounded-full transition-[left,top] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none", can ? "cursor-grab touch-none active:cursor-grabbing" : menu && "cursor-pointer", picked === p.k && "ring-2 ring-primary")} style={{ left: `${p.x}%`, top: `${p.y}%`, width: px, height: px, transform: base }}>
+                <Chip t={t} px={px} />
+                <span className={cn("pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-28 -translate-x-1/2 truncate rounded bg-background/80 px-1 font-medium leading-tight", tv ? "text-base" : "text-[0.6875rem]")}>{t.name}</span>
               </div>
             );
           })}
         </div>
         {!onBoard.length && <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{editable ? "Arraste as fichas de baixo para o mapa." : "O mestre ainda não pôs ninguém no mapa."}</p>}
-        <div className={cn("absolute right-2 top-2 flex flex-col gap-1.5", fill && "right-3 top-3")}>
+        <div className={cn("absolute right-2 top-2 flex flex-col gap-1.5", fill && "right-3 top-3 z-10")}>
           <Tool label="Aproximar" onClick={() => zoomCenter(1.5)}><Plus /></Tool>
           <Tool label="Afastar" onClick={() => zoomCenter(1 / 1.5)}><Minus /></Tool>
           {fill ? <Tool label="Centralizar na sua ficha" onClick={reset}><Locate /></Tool> : (cam.x !== 0 || cam.y !== 0 || cam.k !== 1) && <Tool label="Voltar ao mapa inteiro" onClick={reset}><Locate /></Tool>}
@@ -273,7 +366,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
           {tray.length ? (
             <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
               {tray.map((t) => (
-                <li key={t.key} {...handlers(t.key)} className={cn("flex w-16 cursor-grab touch-none flex-col items-center gap-0.5 rounded-lg p-1 active:cursor-grabbing", picked === t.key && "bg-primary/15 ring-2 ring-primary", drag?.key === t.key && moved.current && "opacity-30")}>
+                <li key={t.key} {...handlers(t.key, true)} className={cn("flex w-16 cursor-grab touch-none flex-col items-center gap-0.5 rounded-lg p-1 active:cursor-grabbing", picked === t.key && "bg-primary/15 ring-2 ring-primary", ghost === t.key && "opacity-30")}>
                   <Chip t={t} />
                   <span className="max-w-full truncate text-[0.6875rem] font-medium leading-tight">{t.name}</span>
                 </li>
@@ -286,7 +379,17 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
         </div>
       )}
 
-      {dragging && createPortal(<div className="pointer-events-none fixed z-[200] -translate-x-1/2 -translate-y-1/2" style={{ left: drag.x, top: drag.y }}><Chip t={dragging} tv={tv} ghost /></div>, document.body)}
+      {ghost && byKey.get(ghost) && createPortal(<div ref={ghostRef} className="pointer-events-none fixed left-0 top-0 z-[200]" style={{ transform: `translate(${drag.current?.x || 0}px, ${drag.current?.y || 0}px) translate(-50%, -50%)`, willChange: "transform" }}><Chip t={byKey.get(ghost)} px={sizeOf()} className="shadow-xl" /></div>, document.body)}
+      {menu && (
+        <DropdownMenu open={!!open && byKey.has(open.key)} onOpenChange={(v) => !v && setOpen(null)}>
+          <DropdownMenuTrigger asChild>
+            <span aria-hidden="true" tabIndex={-1} className="pointer-events-none absolute size-px" style={{ left: open?.x || 0, top: open?.y || 0 }} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="tw w-56" onCloseAutoFocus={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()}>
+            {open && byKey.has(open.key) && menu(open.key, open.all)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
   // Em tela cheia o quadro sai do painel (que pode ter transformações) e vai para o corpo da página.

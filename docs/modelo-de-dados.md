@@ -186,6 +186,8 @@ Gravado por [`combatSimulator.jsx`](../src/routes/combat/combatSimulator.jsx):
 - `turn`: de quem é a vez (`{ pc }` ou `{ npc }`)
 - `live`: o combate está aberto para um grupo (`{ groupId, title, showHp, showConds }`)
 
+`board` é a cena do mapa em foco e `scenes`, as outras (veja "Mapa do combate" em [grupos.md](grupos.md)). `simulation: true` marca um combate só da pessoa, que não abre para uma mesa.
+
 Limite de 50 encontros por pessoa, controlado pela tela.
 
 ## Banco local (modo sem conta)

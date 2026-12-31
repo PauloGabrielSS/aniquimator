@@ -53,7 +53,7 @@ function boardFor(enc, npcs, live) {
   const url = /^https:\/\/\S+$/i.test(b.url || "") ? b.url : undefined;
   const bg = b.bg === "combat" && enc.look?.bg ? "combat" : b.bg === "url" && url ? "url" : "none";
   const img = bg !== "none" ? cleanMapImg(b.img) : undefined;
-  return { bg, ...(bg === "url" && { url }), ...(img && { img }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y }) => ({ k, x, y })) };
+  return { bg, ...(bg === "url" && { url }), ...(img && { img }), ...(b.tok && { tok: b.tok }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y, s }) => ({ k, x, y, ...(s && s !== 1 && { s }) })) };
 }
 
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */

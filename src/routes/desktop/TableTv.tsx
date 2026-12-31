@@ -139,7 +139,7 @@ export function TvView({ name, characters, battle, table, note }: { name: string
         {battle?.board && (
           <section className="lg:col-span-full">
             <h2 className="m-0 mb-3 text-xl uppercase tracking-wider text-white/60">Mapa</h2>
-            <BattleBoard tv img={battle.board.img} pins={battle.board.pins} tokens={zoneTokens(battle, chars)} bg={battle.board.bg === "combat" ? battle.bg : battle.board.bg === "url" ? battle.board.url : undefined} />
+            <BattleBoard tv tok={battle.board.tok} img={battle.board.img} pins={battle.board.pins} tokens={zoneTokens(battle, chars)} bg={battle.board.bg === "combat" ? battle.bg : battle.board.bg === "url" ? battle.board.url : undefined} />
           </section>
         )}
 

@@ -1,0 +1,69 @@
+// @vitest-environment happy-dom
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
+import BattleBoard from "../../src/components/combatSim/BattleBoard";
+import { addScene, listScenes, mapOn, movePin, placeAll, removeScene, renameScene, switchScene, tokenPx } from "../../src/libs/scenes";
+import { battleSnapshot } from "../../src/libs/liveBattle";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+delete Element.prototype.animate;
+
+describe("cenas do mapa", () => {
+  const enc = { board: { shown: true, bg: "url", url: "https://x.test/a.png", pins: [{ k: "n1", x: 1, y: 2, s: 2 }] }, fieldMode: "board" };
+  it("cria, troca, renomeia e exclui, sem perder nada de cada uma", () => {
+    let e = { ...enc, ...addScene(enc, " Caverna ") };
+    expect(listScenes(e).map((s) => [s.name, !!s.active])).toEqual([["Cena 1", false], ["Caverna", true]]);
+    expect(e.board).toMatchObject({ bg: "none", shown: true, pins: enc.board.pins }); // tokens vão junto
+    expect(mapOn(e)).toBe(true); // uma cena ainda vazia não tira a HUD
+    e = { ...e, ...switchScene(e, "cena-1") };
+    expect(e.board).toMatchObject({ url: "https://x.test/a.png", shown: true });
+    expect(e.scenes).toHaveLength(1);
+    expect(e.scenes[0].shown).toBeUndefined();
+    e = { ...e, ...renameScene(e, "cena-1", "Ponte") };
+    e = { ...e, ...removeScene(e, "cena-1") }; // excluir a que está em foco passa o foco adiante
+    expect([e.board.name, e.scenes.length]).toEqual(["Caverna", 0]);
+    expect(removeScene(e, e.board.id)).toEqual({}); // a única fica
+  });
+  it("só a cena em foco vai para a mesa", () => {
+    const e = { ...enc, party: [], ...addScene(enc, "Segredo") };
+    expect(JSON.stringify(battleSnapshot(e, [], { groupId: "g" }))).not.toContain("a.png");
+    expect(JSON.stringify(battleSnapshot(e, [], { groupId: "g" }))).not.toContain("Segredo");
+  });
+  it("mover mantém o tamanho, e pôr todos não mexe em quem já está", () => {
+    expect(movePin(enc.board.pins, "n1", { x: 9, y: 9 })).toEqual([{ k: "n1", x: 9, y: 9, s: 2 }]);
+    const all = placeAll(enc.board.pins, [{ key: "n1", side: "npc" }, { key: "pc:a", side: "pc" }]);
+    expect(all).toHaveLength(2);
+    expect(all[0]).toEqual(enc.board.pins[0]);
+  });
+  it("o token cresce com o zoom, com um mínimo para tocar", () => {
+    expect(tokenPx(1000, 1)).toBe(40);
+    expect(tokenPx(1000, 2)).toBe(80);
+    expect(tokenPx(1000, 1, 4, 2)).toBe(80);
+    expect(tokenPx(300, 1)).toBe(26);
+  });
+});
+
+it("arrastar mexe no elemento e só guarda ao soltar, de onde foi pego", async () => {
+  Element.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 500, width: 1000, height: 500 });
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  const onChange = vi.fn();
+  const renders = vi.fn();
+  const Probe = () => (renders(), (<BattleBoard editable pins={[{ k: "a", x: 50, y: 50, s: 2 }, { k: "b", x: 10, y: 10 }]} tokens={[{ key: "a", name: "Lia", side: "pc" }, { key: "b", name: "Lobo", side: "npc" }]} onChange={onChange} />));
+  await act(async () => root.render(<Probe />));
+  const token = box.querySelector('[data-token="a"]');
+  const fire = (type, x, y) => act(async () => token.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: "mouse", button: 0, clientX: x, clientY: y })));
+  await fire("pointerdown", 505, 252); // pego fora do centro
+  await fire("pointermove", 560, 280);
+  await fire("pointermove", 605, 302);
+  await act(async () => new Promise((r) => setTimeout(r, 40)));
+  expect(token.style.transform).toContain("translate(100px, 50px)");
+  expect(onChange).not.toHaveBeenCalled();
+  await fire("pointerup", 605, 302);
+  expect([token.style.left, token.style.top]).toEqual(["60%", "60%"]); // já no lugar, sem voltar
+  await act(async () => new Promise((r) => setTimeout(r, 60)));
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onChange.mock.calls[0][0]).toContainEqual({ k: "a", x: 60, y: 60, s: 2 });
+  await act(async () => root.unmount());
+});

@@ -37,6 +37,13 @@ export const DOCK_MODES = [
   ["fixed", "Fixa", "A lateral fica sempre ao lado do quadro."],
   ["hover", "Ao passar o mouse", "Só os ícones; com o mouse em cima, abre por cima do quadro com os nomes."],
 ];
+export const HUD_MODES = [
+  ["auto", "Com mapa", "Entra sozinha quando o combate tem um mapa."],
+  ["always", "Sempre", "Também sem mapa: todos aparecem em duas fileiras."],
+  ["never", "Nunca", "Fica o painel de blocos."],
+];
+/** A HUD vale agora? `map`: há um mapa em uso neste combate. */
+export const hudWanted = (view, map) => view.hudMode === "always" || (view.hudMode !== "never" && !!map);
 export const TURN_FX = [
   ["glow", "Brilho na borda", "Uma luz percorre a borda do cartão."],
   ["pulse", "Borda pulsando", "A borda verde pulsa devagar."],
@@ -57,7 +64,7 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "fixed", hud: false };
+const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "hover", hudMode: "auto", v: 2 };
 let cached = null;
 const read = () => {
   if (cached) return cached;
@@ -65,6 +72,14 @@ const read = () => {
     const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
     // Antes era um liga/desliga ("status"); desligado vira "Nenhum".
     if (saved.status === false && !saved.statusMode) saved.statusMode = "none";
+    // Versão 2 (12/2026): a HUD entra sozinha com mapa e a lateral abre ao passar o mouse. O que estava salvo
+    // de antes era o padrão antigo, não uma escolha.
+    if (saved.v !== 2) {
+      delete saved.dockMode;
+      if (saved.hud) saved.hudMode = "always";
+      delete saved.hud;
+      saved.v = 2;
+    }
     cached = { ...DEFAULTS, ...saved };
   } catch {
     cached = { ...DEFAULTS };

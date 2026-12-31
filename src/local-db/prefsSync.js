@@ -48,6 +48,7 @@ const EXACT = new Set([
   "aniq.zonesView",
   "aniq.battleSheet",
   "aniq.battleSplit",
+  "aniq.battleSheetBeside",
 ]);
 const PREFIXES = ["aniq:a11y:", "aniq.battleNotes."];
 export const isSyncedPref = (k) => typeof k === "string" && (EXACT.has(k) || PREFIXES.some((p) => k.startsWith(p)));

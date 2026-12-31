@@ -233,7 +233,7 @@ function PcCard({ player, edit, setPlayer }) {
  * (clicando no personagem na ordem do combate). Abre só para ler; "Editar" deixa
  * mudar PV, PM, PI e condições, gravando na ficha do jogador.
  */
-export default function PcDetail({ id, isMobile, width, onClose, onOpenFull, self = false }) {
+export default function PcDetail({ id, isMobile, width, onClose, onOpenFull, self = false, bare = false }) {
   const ref = doc(firestore, "player-personal", id);
   const [pc, loading] = useDocumentData(ref, { idField: "id" });
   const [draft, setDraft] = useState(null);
@@ -245,15 +245,15 @@ export default function PcDetail({ id, isMobile, width, onClose, onOpenFull, sel
   const content = (
     <>
       <div className="flex items-center gap-2">
-        <p className="m-0 min-w-0 flex-1 truncate text-base font-semibold">{name}</p>
+        <p className={cn("m-0 min-w-0 flex-1 truncate text-base font-semibold", bare && "sr-only")}>{name}</p>
         {player && (
           <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium" title={self ? "Mudar PV, PM, PI e condições da sua ficha" : "Mudar PV, PM, PI e condições na ficha do jogador"}>
             <Pencil className="size-3.5" /> Editar
             <Switch checked={edit} onCheckedChange={setEdit} aria-label={self ? "Editar a ficha" : "Editar como mestre"} />
           </label>
         )}
-        <Button size="icon" variant="ghost" onClick={onOpenFull} aria-label="Abrir a ficha completa" title="Ficha completa"><ExternalLink /></Button>
-        <Button size="icon" variant="ghost" onClick={onClose} aria-label="Fechar a ficha"><X /></Button>
+        {!bare && <Button size="icon" variant="ghost" onClick={onOpenFull} aria-label="Abrir a ficha completa" title="Ficha completa"><ExternalLink /></Button>}
+        {!bare && <Button size="icon" variant="ghost" onClick={onClose} aria-label="Fechar a ficha"><X /></Button>}
       </div>
       {edit && <p className="m-0 -mt-1 text-xs text-muted-foreground">Toque em PV, PM ou PI para mudar, e nas condições para ligar ou desligar. {self ? "Vai direto para a sua ficha." : "Vai para a ficha do jogador."}</p>}
       <div className="aq-scroll-fade -mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
@@ -266,6 +266,8 @@ export default function PcDetail({ id, isMobile, width, onClose, onOpenFull, sel
     </>
   );
 
+  // Dentro de uma janela que já tem título e botões.
+  if (bare) return <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">{content}</div>;
   if (isMobile)
     return (
       <Dialog open onOpenChange={(v) => !v && onClose()}>

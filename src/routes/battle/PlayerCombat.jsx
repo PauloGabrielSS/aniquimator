@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
+import { ArrowRight, Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, NotebookPen, PawPrint, PictureInPicture2, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageLayout from "@/components/Layout";
 import { EmptyState } from "@/components/shell/PageHeader";
 import PageSkeleton from "@/components/shell/PageSkeleton";
@@ -13,13 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useMedia } from "@/hooks/useMedia";
-import { useCombatView } from "@/lib/combatView";
+import { hudWanted, useCombatView } from "@/lib/combatView";
 import { battleKey, battlePath, sendAction, sendVote, useBattle } from "@local-db/battles";
 import { openCharTab } from "@/libs/charTabs";
 import useBlurred from "@/hooks/useBlurred";
 import { setAim, useAim } from "@/lib/aim";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { echoFlash, showToTable } from "@local-db/flashes";
 import { REACTIONS } from "@/libs/tableFlash";
 import { REACT_ICON } from "@/components/table/TableFx";
@@ -41,7 +41,9 @@ import CondTags, { npcBoosts } from "@/components/combatSim/CondTags";
 import MiniBar from "@/components/combatSim/order/MiniBar";
 import { zoneTokens } from "@/components/combatSim/ZonesBoard";
 import PlayerBoard from "@/components/combatSim/PlayerBoard";
-import { PLAYER_MODELS, setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
+import { usePlayerModel } from "@/lib/playerLayout";
+import { PlayerTokenMenu } from "@/components/combatSim/TokenMenu";
+import { guard } from "@/components/shell/ConfirmHost";
 import { ZonesView } from "@/components/combatSim/ZoneMap";
 import PcDetail from "@/components/combatSim/PcDetail";
 import { groupStyle } from "@/components/combatSim/groupStyle";
@@ -50,7 +52,8 @@ import { MomentBanner } from "@/components/battle/HitFx";
 import KnownProfile from "@/components/battle/KnownProfile";
 import SuperiorityBar from "@/components/battle/SuperiorityBar";
 import BattleHud from "@/components/battle/BattleHud";
-import MyActions, { isDown } from "@/components/battle/MyActions";
+import SheetWindow from "@/components/battle/SheetWindow";
+import MyActions, { isDown, turnRef } from "@/components/battle/MyActions";
 import RoundTimeline from "@/components/battle/RoundTimeline";
 import { Hit } from "@/components/battle/BattleInbox";
 import { roundState, since, useNow } from "@/components/battle/RoundPanel";
@@ -280,6 +283,18 @@ function GroupColumn({ g, title, list, data, chars, view, on, battle, onOpen, vo
   );
 }
 
+/** Reação rápida: aparece em cima do cartão na tela de todos. */
+function sendReact(groupId, card) {
+  const full = { kind: "react", ...card };
+  echoFlash(full);
+  showToTable(groupId, full).catch((e) => toast.error(e.message));
+}
+
+/** A ficha completa numa janela embutida: ela se ajusta à largura do painel como numa tela daquele tamanho. */
+const FullSheet = ({ id, still }) => (
+  <iframe key={id} title="Ficha completa" src={`${window.location.pathname}?janela=extra#/pc-gallery/${encodeURIComponent(id)}?embed=1`} className={cn("min-h-0 w-full flex-1 border-0 bg-background", still && "pointer-events-none")} />
+);
+
 /** Painel ao lado: a própria ficha (editável) ou o resumo de outro personagem ou NPC. */
 function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
   if (!peek) return null;
@@ -324,11 +339,7 @@ function Peek({ peek, battle, chars, isMobile, onClose, onFull, groupId, me }) {
                 type="button"
                 title={label}
                 aria-label={`${label} para ${name}`}
-                onClick={() => {
-                  const card = { kind: "react", r, by: me || "Alguém", to: peek.pc ? `pc:${peek.pc}` : peek.npc, toName: name };
-                  echoFlash(card);
-                  showToTable(groupId, card).catch((e) => toast.error(e.message));
-                }}
+                onClick={() => sendReact(groupId, { r, by: me || "Alguém", to: peek.pc ? `pc:${peek.pc}` : peek.npc, toName: name })}
                 className="grid size-9 place-items-center rounded-lg border bg-background text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon className="size-4" />
@@ -542,8 +553,7 @@ function SplitSheet({ id, ratio, onRatio, onCompact, onClose, onPage, children }
           <Button size="icon-sm" variant="ghost" onClick={onPage} aria-label="Abrir a ficha na página dela" title="Abrir na página"><ExternalLink /></Button>
           <Button size="icon-sm" variant="ghost" onClick={onClose} aria-label="Fechar a ficha"><X /></Button>
         </header>
-        {/* A ficha completa numa janela embutida: ela se ajusta à largura do painel como numa tela daquele tamanho. */}
-        <iframe key={id} title="Ficha completa" src={`${window.location.pathname}?janela=extra#/pc-gallery/${encodeURIComponent(id)}?embed=1`} className={cn("min-h-0 w-full flex-1 border-0 bg-background", dragging && "pointer-events-none")} />
+        <FullSheet id={id} still={dragging} />
       </section>
     </div>
   );
@@ -583,11 +593,14 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const [sheetMode, setSheetMode] = useStored("aniq.battleSheet", "compact"); // ficha ao lado: compacta ou completa
   const [ratio, setRatio] = useStored("aniq.battleSplit", 0.5); // divisão entre a ordem e a ficha completa
   const [settings, setSettings] = useState(false);
-  const hud = model === "hud"; // experimental: o mapa vira o fundo, com o combate por cima
+  const hud = hudWanted(view, battle?.board); // o mapa vira o fundo, com o combate por cima
+  const aim = useAim();
+  const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
+  const [beside, setBeside] = useStored("aniq.battleSheetBeside", false); // na HUD, a ficha ao lado do mapa em vez da janela
   const [hudFull, setHudFull] = useState(false);
   useEffect(() => {
     if (!hudFull) return undefined;
-    const esc = (e) => e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"], [role="menu"]') && setHudFull(false);
+    const esc = (e) => e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"]:not([hidden]), [role="menu"]') && setHudFull(false);
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [hudFull]);
@@ -601,7 +614,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     if (battle?.title) openCharTab(encounterId ? { type: "combat", id: encounterId, name: battle.title } : { type: "battle", id: bref, name: battle.title });
   }, [bref, battle?.title]);
   useEffect(() => {
-    if (battle && !dock && !hud) toggleDock("pedidos", true);
+    if (battle && !dock && !hud && view.dockMode !== "hover") toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
   const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" className="aq-arrow" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"} <ArrowRight /></Button>;
@@ -676,7 +689,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const fullOwn = !hud && !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
   const full = hud && hudFull;
   const openDock = (id) => (setHudFull(false), toggleDock(id, true)); // a lateral fica atrás da tela cheia
-  const mapInline = !!battle.board && (hud || model === "map-top" || model === "map-side") && (hud || !fullOwn);
+  const mapInline = !!battle.board && (hud || ((model === "map-top" || model === "map-side") && !fullOwn));
   const timeline = (battle.log || []).flatMap((x) => {
     const w = all.find((y) => y.key === (x.pc ? `pc:${x.pc}` : x.npc));
     return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
@@ -684,6 +697,25 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const declinedShown = myDeclined.filter((a) => !dismissed.has(a.id));
   const sideText = battle.turn?.hidden ? "Esperando o mestre" : { pc: "Vez dos jogadores: quem vai agir?", npc: "Vez dos adversários", end: "Todos agiram nesta rodada" }[battle.side] || "Esperando o mestre";
 
+  const me = mine[0] ? chars.get(mine[0].id)?.name : user?.displayName;
+  /** Itens do menu de um token do mapa. */
+  const tokenMenu = (key, everything) => {
+    const w = all.find((x) => x.key === key);
+    if (!w) return null;
+    return (
+      <PlayerTokenMenu
+        w={w}
+        all={everything}
+        aimed={aim === key}
+        vote={voteOf(w)}
+        onAim={() => setAim(aim === key ? null : key)}
+        onOpen={() => setPeek(w.ref)}
+        onPortrait={() => showPortrait({ name: w.name, img: w.img, sub: "" })}
+        onReact={(kind) => sendReact(groupId, { r: kind, by: me || "Alguém", to: key, toName: w.name })}
+        onEndTurn={w.mine && w.status === "now" ? () => guard({ title: "Encerrar o seu turno?", ok: "Encerrar" }, () => sendAction(bref, { ref: turnRef(battle, w.ref.pc), charId: w.ref.pc, name: w.name, kind: "turn", title: "Fim do turno" }).catch((e) => toast.error(e.message))) : undefined}
+      />
+    );
+  };
   const tabs = [
     {
       id: "pedidos",
@@ -732,7 +764,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             label: "Mapa",
             icon: Crosshair,
             count: battle.board.pins.length || null,
-            body: <PlayerBoard battle={battle} chars={chars} bref={bref} />,
+            body: <PlayerBoard battle={battle} chars={chars} bref={bref} aim={aim} menu={tokenMenu} />,
           },
         ]
       : []),
@@ -761,6 +793,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     },
   ];
 
+  // Na HUD, a própria ficha abre numa janela no meio da tela, ou ao lado do mapa.
+  const ownPeek = hud && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine) ? peek.pc : null;
+  const sheetFull = sheetMode === "full";
+  const ownSheet = () => (sheetFull ? <FullSheet id={ownPeek} /> : <PcDetail id={ownPeek} self bare />);
   const turnBar = (
     <div data-bottom-bar role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[160]" : "z-40")}>
       <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
@@ -797,24 +833,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       </div>
     </div>
   );
-  const modelMenu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-          <MoreHorizontal className="size-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" className="w-56">
-        <DropdownMenuLabel>Modelo do painel</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={model} onValueChange={setPlayerModel}>
-          {PLAYER_MODELS.map((m) => (
-            <DropdownMenuRadioItem key={m.id} value={m.id} title={m.hint}>{m.label}</DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => setSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+  const gear = (cls) => (
+    <button type="button" aria-label="Configurações do painel" title="Configurações do painel" onClick={() => setSettings(true)} className={cn("grid place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", cls)}>
+      <Settings2 className="size-4" />
+    </button>
   );
   return (
     <Layout fullWidth>
@@ -847,7 +869,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               <span className="inline-flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full bg-emerald-500" /> Ao vivo{group && <span className="truncate">· {group.name}</span>}</span>
             )
           }
-          actions={<>{isMobile && modelMenu}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></>}
+          actions={<>{isMobile && gear("size-9")}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></>}
         />
         <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
           <CombatDock
@@ -857,12 +879,22 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             isMobile={isMobile}
             bottomGap={64}
             autoHide={view.dockMode === "hover"}
-            menu={
-              modelMenu
-            }
+            menu={gear("h-8")}
           />
           {hud ? (
-            <BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={mine} view={view} bref={bref} groupId={groupId} voteOf={voteOf} onOpen={setPeek} leaderName={chars.get(battle.init?.leader)?.name} sideText={sideText} full={full} onFull={setHudFull} />
+            <div className="flex min-w-0 flex-1 items-stretch gap-2">
+            <BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={mine} view={view} bref={bref} groupId={groupId} voteOf={voteOf} onOpen={setPeek} leaderName={chars.get(battle.init?.leader)?.name} sideText={sideText} full={full} onFull={setHudFull} bare={mapOnly} onBare={setMapOnly} menu={tokenMenu} />
+            {ownPeek && beside && !isMobile && !full && (
+              <aside aria-label="A sua ficha" className="tw flex w-[26rem] min-w-[18rem] max-w-[45%] shrink-0 flex-col gap-1">
+                <div className="flex justify-end gap-1">
+                  {sheetFull && <Button size="sm" variant="ghost" onClick={() => setSheetMode("compact")}><Minimize2 /> Compacta</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => setBeside(false)}><PictureInPicture2 /> Em janela</Button>
+                  <Button size="icon-sm" variant="ghost" aria-label="Fechar a ficha" onClick={() => setPeek(null)}><X /></Button>
+                </div>
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">{ownSheet()}</div>
+              </aside>
+            )}
+            </div>
           ) : fullOwn ? (
             <SplitSheet id={peek.pc} ratio={ratio} onRatio={setRatio} onCompact={() => setSheetMode("compact")} onClose={() => setPeek(null)} onPage={() => navigate(`/pc-gallery/${peek.pc}`, { state: { from: battlePath(bref) } })}>
             <CombatPanel
@@ -897,7 +929,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             <div className={cn("flex min-w-0 flex-1 gap-2", mapInline && (model === "map-top" || isMobile) && "flex-col")}>
             {mapInline && (
               <CombatPanel id="map" icon={Crosshair} title="Mapa do combate" collapsible={false} className={cn("min-w-0", model === "map-side" && !isMobile ? "w-[55%] shrink-0" : "w-full")} bodyClassName="p-3">
-                <PlayerBoard battle={battle} chars={chars} bref={bref} />
+                <PlayerBoard battle={battle} chars={chars} bref={bref} aim={aim} menu={tokenMenu} />
               </CombatPanel>
             )}
             <CombatPanel
@@ -931,12 +963,17 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             </div>
           )}
         </div>
-        {(isMobile || hud) && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
+        {ownPeek && (!beside || isMobile || full) && (
+          <SheetWindow key={ownPeek} title={chars.get(ownPeek)?.name || "Ficha"} isMobile={isMobile} full={sheetFull} onFull={(v) => setSheetMode(v ? "full" : "compact")} onClose={() => setPeek(null)} onSide={isMobile ? null : () => (setHudFull(false), setBeside(true))}>
+            {ownSheet()}
+          </SheetWindow>
+        )}
+        {(isMobile || hud) && !ownPeek && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
         <CombatPanelSettings open={settings} onClose={() => setSettings(false)} player />
       </div>
 
       {/* Barra de baixo: de quem é a vez. As ações ficam na lateral. */}
-      {full ? createPortal(turnBar, document.body) : turnBar}
+      {hud && mapOnly ? null : full ? createPortal(turnBar, document.body) : turnBar}
     </Layout>
   );
 }

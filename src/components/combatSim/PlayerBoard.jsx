@@ -11,5 +11,5 @@ export default function PlayerBoard({ battle, chars, bref, tv = false, full = fa
   const bg = battle.board.bg === "combat" ? battle.bg : battle.board.bg === "url" ? battle.board.url : undefined;
   const move = (key, pos) =>
     sendAction(bref, { ref: `move:${key}`, charId: key.slice(3), name: chars.get(key.slice(3))?.name || "Personagem", kind: "move", title: "Moveu no mapa", pos }).catch((e) => toast.error(e.message || "Não consegui mover a ficha."));
-  return <BattleBoard tv={tv} startFull={full} pins={battle.board.pins} tokens={tokens} bg={bg} img={battle.board.img} canMove={bref ? mine : []} onMove={move} {...rest} />;
+  return <BattleBoard tv={tv} startFull={full} pins={battle.board.pins} tokens={tokens} bg={bg} img={battle.board.img} tok={battle.board.tok} canMove={bref ? mine : []} onMove={move} {...rest} />;
 }

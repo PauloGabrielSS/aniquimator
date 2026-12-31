@@ -3,7 +3,8 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import BattleHud, { autoPins, mainFoe } from "../../src/components/battle/BattleHud";
+import BattleHud, { mainFoe } from "../../src/components/battle/BattleHud";
+import { autoPins } from "../../src/libs/scenes";
 import { roundState } from "../../src/components/battle/RoundPanel";
 import { getAim, setAim } from "../../src/lib/aim";
 
@@ -20,7 +21,7 @@ async function show(battle, more = {}) {
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
   const onOpen = vi.fn();
-  await act(async () => root.render(<MemoryRouter><BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={[]} view={{}} bref="g~e" groupId="g" onOpen={onOpen} onFull={() => {}} sideText="Vez dos jogadores" {...more} /></MemoryRouter>));
+  await act(async () => root.render(<MemoryRouter><BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={[]} view={{}} bref="g~e" groupId="g" onOpen={onOpen} onFull={() => {}} onBare={() => {}} sideText="Vez dos jogadores" {...more} /></MemoryRouter>));
   return { box, onOpen, close: () => act(async () => (root.unmount(), box.remove())) };
 }
 
@@ -47,13 +48,16 @@ it("sem PV liberados, o adversário mostra só o estado; mirar troca o destaque"
   await close();
 });
 
-it("sem mapa do mestre todos aparecem; tocar no adversário do mapa mira nele", async () => {
-  const { box, close } = await show(base);
+it("sem mapa do mestre todos aparecem; tocar no token abre o menu curto, e o botão direito, o completo", async () => {
+  const menu = vi.fn(() => null);
+  const { box, close } = await show(base, { menu });
   const map = box.querySelector('[role="img"][aria-label^="Mapa do combate"]');
   expect(map.getAttribute("aria-label")).toContain("4 fichas");
-  const serpe = [...map.querySelectorAll("span")].find((s) => s.textContent === "Serpe").parentElement;
+  const serpe = map.querySelector('[data-token="n1"]');
   await act(async () => serpe.click());
-  expect(getAim()).toBe("n1");
+  expect(menu).toHaveBeenLastCalledWith("n1", false);
+  await act(async () => serpe.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+  expect(menu).toHaveBeenLastCalledWith("n1", true);
   await close();
 });
 

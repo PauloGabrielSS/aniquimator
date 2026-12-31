@@ -1,14 +1,14 @@
 import React, { useState } from "react";
-import { Eye, FlaskConical, Palette, RotateCcw } from "lucide-react";
+import { Eye, FlaskConical, Map as MapIcon, Palette, RotateCcw } from "lucide-react";
 import { CombatLookBody } from "./CombatLookDialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
-import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
+import { PLAYER_MODELS, setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
+import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, HUD_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
-/** Configurações do painel de combate (pelo "⋯" da lateral). Por enquanto: o que aparece na tela. */
+/** Configurações do painel de combate (pela engrenagem da lateral). */
 /** Opções que valem na tela do jogador (as outras são de quem conduz). */
 const PLAYER_KEYS = new Set(["roundTime", "fightTime", "timeline", "left", "actionTypes", "tags", "nickname", "ip"]);
 
@@ -23,10 +23,10 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
           <DialogTitle>Configurações do painel</DialogTitle>
           <DialogDescription>{player ? "Valem para a sua tela de combate, em todos os seus aparelhos. O mestre e os outros jogadores não são afetados." : "Valem para a sua tela de combate, em todos os seus aparelhos. Os jogadores não são afetados."}</DialogDescription>
         </DialogHeader>
-        <div role="tablist" aria-label="Configurações do painel" className={cn("grid rounded-lg bg-muted p-0.5", onLook ? "grid-cols-3" : "grid-cols-2")}>
-          {[["vis", "Visibilidade", Eye], ["look", "Aparência", Palette], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
+        <div role="tablist" aria-label="Configurações do painel" className={cn("grid rounded-lg bg-muted p-0.5", onLook ? "grid-cols-4" : "grid-cols-3")}>
+          {[["vis", "Visibilidade", Eye], ["look", "Aparência", Palette], ["hud", "HUD", MapIcon], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === k ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              <I className="size-4" /> {label}
+              <I className="size-4 max-sm:hidden" /> {label}
             </button>
           ))}
         </div>
@@ -36,16 +36,18 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
             <CombatLookBody look={look || {}} onChange={onLook} />
           </section>
         )}
+        {tab === "hud" && (
+          <section aria-label="HUD">
+            <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
+              <Choice title="HUD no mapa" hint="O mapa ocupa a tela, com os adversários no alto e o grupo em cartas embaixo." list={HUD_MODES} value={v.hudMode} onPick={(hudMode) => setCombatView({ hudMode })} />
+              <Choice title="Barra lateral" hint="Fixa ao lado do quadro ou escondida, aparecendo ao passar o mouse." list={DOCK_MODES} value={v.dockMode} onPick={(dockMode) => setCombatView({ dockMode })} />
+              {player && <Choice title="Painel sem a HUD" hint="Como a ordem do combate aparece quando a HUD não está em uso. Vale só neste aparelho." list={PLAYER_MODELS.map((m) => [m.id, m.label, m.hint])} value={model} onPick={setPlayerModel} />}
+            </ul>
+          </section>
+        )}
         {tab === "extras" && (
           <section aria-label="Extras" className="flex flex-col gap-2">
             <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
-              <Experimental
-                title="HUD no mapa"
-                hint={player ? "O mapa ocupa a tela, com o grupo em cartas embaixo e as suas ações por cima. Vale só neste aparelho." : "O mapa ocupa a tela, com os adversários no alto e o grupo em cartas embaixo. As fichas abrem ao lado. Desligar volta ao layout de sempre."}
-                on={player ? model === "hud" : !!v.hud}
-                onChange={(on) => (player ? setPlayerModel(on ? "hud" : "classic") : setCombatView({ hud: on }))}
-              />
-              <Choice title="Barra lateral" hint="Fixa ao lado do quadro ou escondida, aparecendo ao passar o mouse." list={DOCK_MODES} value={v.dockMode} onPick={(dockMode) => setCombatView({ dockMode })} />
               <Choice title="Efeito de turno atual" hint="Como o cartão de quem está com a vez é destacado." list={TURN_FX} value={v.turnFx} onPick={(turnFx) => setCombatView({ turnFx })} />
               {!player && (
                 <Experimental

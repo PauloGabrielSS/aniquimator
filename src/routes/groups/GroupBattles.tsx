@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, History, Hourglass, Plus, Swords, Trash2, Users } from "lucide-react";
+import { Eye, History, Hourglass, Plus, Settings2, Swords, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/shell/toast";
 import { HoldButton } from "@/components/ui/fx-buttons";
+// @ts-ignore módulo em JSX
+import CombatSettings from "@/components/combatSim/SettingsDialog";
 import NewEncounterDialog from "@/components/combatSim/NewEncounterDialog";
 import { CombatIcon } from "@/components/combatSim/CombatLookDialog";
 import { clearHistory, removeFromHistory, useCombatHistory } from "@/lib/combatHistory";
@@ -33,6 +35,7 @@ const ago = (ms: number) => {
 export default function GroupBattles({ group, nameOf, view }: { group: any; nameOf: (id: string) => string; view?: boolean }) {
   const [tab, setTab] = useState<"active" | "ended">("active");
   const [creating, setCreating] = useState(false);
+  const [settings, setSettings] = useState(false);
   const navigate = useNavigate();
   const master = group.isOwner && !view;
   const history = (useCombatHistory() as any[]).filter((h) => h.endedAt && h.groupId === group.id);
@@ -54,6 +57,11 @@ export default function GroupBattles({ group, nameOf, view }: { group: any; name
             </HoldButton>
           )}
           {master && (
+            <Button size="sm" variant="outline" onClick={() => setSettings(true)}>
+              <Settings2 /> Configurações
+            </Button>
+          )}
+          {master && (
             <Button size="sm" onClick={() => setCreating(true)}>
               <Plus /> Criar combate
             </Button>
@@ -61,6 +69,7 @@ export default function GroupBattles({ group, nameOf, view }: { group: any; name
         </div>
       </div>
       {tab === "active" ? <ActiveBattles group={group} nameOf={nameOf} view={view} battles={battles} loaded={loaded} onCreate={master ? () => setCreating(true) : undefined} /> : <EndedBattles list={history} navigate={navigate} />}
+      {master && <CombatSettings open={settings} onClose={() => setSettings(false)} />}
       {master && <CreateHere group={group} open={creating} onClose={() => setCreating(false)} />}
     </div>
   );
@@ -113,7 +122,7 @@ function Prepared({ group, open }: { group: any; open: Set<string> }) {
   const [user] = useAuthState(auth) as any;
   const [encs] = useCollectionData(user ? query(collection(firestore, "encounters"), where("uid", "==", user.uid)) : null, { idField: "id" }) as any;
   const list = (encs || [])
-    .filter((e: any) => !open.has(e.id) && !e.live && ((e.party || []).some((m: any) => m.groupId === group.id) || e.liveDefaults?.groupId === group.id))
+    .filter((e: any) => !open.has(e.id) && !e.live && !e.simulation && ((e.party || []).some((m: any) => m.groupId === group.id) || e.liveDefaults?.groupId === group.id))
     .sort((a: any, b: any) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
   if (!list.length) return null;
   return (

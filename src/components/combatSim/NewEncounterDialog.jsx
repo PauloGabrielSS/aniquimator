@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Eye, Palette, Plus, Swords, Users } from "lucide-react";
+import { ChevronDown, Eye, FlaskConical, Palette, Plus, Settings2, Swords, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { GROUP_DEFAULTS } from "@/libs/combat";
 import { Field, NativeSelect } from "../npc/forms/NpcBasicsForm";
 import { Toggle } from "../player/equipment/GearEditor";
 import { CombatIcon, CombatLookBody } from "./CombatLookDialog";
+import { CombatSettingsBody } from "./SettingsDialog";
 
 const Section = ({ title, hint, children }) => (
   <section className="flex flex-col gap-2 border-t pt-4 first:border-t-0 first:pt-0">
@@ -41,9 +42,10 @@ function More({ icon: Icon, title, summary, children }) {
 /**
  * Novo encontro: nome, mesa, nomes dos lados, o que a mesa vê e a aparência. Personagens
  * e adversários entram depois, no painel do combate, onde se escolhe o lado de cada um.
- * `onCreate(doc)` grava e devolve a promessa.
+ * `onCreate(doc)` grava e devolve a promessa. `simulation`: um combate só da pessoa, sem mesa; as
+ * configurações do combate, que na mesa ficam na aba Combates, aparecem aqui.
  */
-export default function NewEncounterDialog({ open, onClose, onCreate, groupId: fixedGroup }) {
+export default function NewEncounterDialog({ open, onClose, onCreate, groupId: fixedGroup, simulation = false }) {
   const { groups, loaded } = useGroups();
   const mine = (groups || []).filter((g) => g.isOwner);
   const [name, setName] = useState("");
@@ -81,7 +83,7 @@ export default function NewEncounterDialog({ open, onClose, onCreate, groupId: f
         party: [],
         selectedNPCs: [],
         ...(Object.keys(groupsNames).length && { groups: groupsNames }),
-        liveDefaults: { title: live.title.trim(), showHp: !!live.showHp, showConds: live.showConds !== false, groupId: group?.id || "" },
+        ...(simulation ? { simulation: true } : { liveDefaults: { title: live.title.trim(), showHp: !!live.showHp, showConds: live.showConds !== false, groupId: group?.id || "" } }),
         ...((look.img || look.icon || look.bg) && { look }),
       });
     } finally {
@@ -93,8 +95,8 @@ export default function NewEncounterDialog({ open, onClose, onCreate, groupId: f
     <Dialog open={open} onOpenChange={(x) => !x && onClose()}>
       <DialogContent className="tw flex max-h-[92vh] flex-col gap-0 p-0 sm:max-w-xl">
         <DialogHeader className="border-b px-5 py-4">
-          <DialogTitle className="flex items-center gap-2"><Swords className="size-5 text-primary" /> Novo encontro</DialogTitle>
-          <DialogDescription>Depois, no painel do combate, você põe os personagens e os adversários em cada lado.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">{simulation ? <><FlaskConical className="size-5 text-primary" /> Nova simulação</> : <><Swords className="size-5 text-primary" /> Novo encontro</>}</DialogTitle>
+          <DialogDescription>{simulation ? "Um combate só seu, para testar. Ele não abre para uma mesa." : "Depois, no painel do combate, você põe os personagens e os adversários em cada lado."}</DialogDescription>
         </DialogHeader>
         <form
           id="new-encounter"
@@ -105,11 +107,11 @@ export default function NewEncounterDialog({ open, onClose, onCreate, groupId: f
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4"
         >
           <Section>
-            <div className={cn("grid gap-3", !fixedGroup && "sm:grid-cols-[1fr_14rem]")}>
-              <Field label="Nome do encontro">
+            <div className={cn("grid gap-3", !fixedGroup && !simulation && "sm:grid-cols-[1fr_14rem]")}>
+              <Field label={simulation ? "Nome da simulação" : "Nome do encontro"}>
                 <Input autoFocus value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Emboscada na ponte" />
               </Field>
-              {GROUPS_AVAILABLE && mine.length > 0 && !fixedGroup && (
+              {GROUPS_AVAILABLE && mine.length > 0 && !fixedGroup && !simulation && (
                 <Field label="Mesa">
                   <NativeSelect value={groupId} onChange={setGroupId}>
                     {mine.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
@@ -130,7 +132,7 @@ export default function NewEncounterDialog({ open, onClose, onCreate, groupId: f
                 </Field>
               </div>
             </More>
-            {GROUPS_AVAILABLE && (
+            {GROUPS_AVAILABLE && !simulation && (
               <More icon={Eye} title="O que a mesa vê" summary={[live.showHp ? "PV e PM" : "Só o estado", live.showConds !== false && "condições"].filter(Boolean).join(" · ")}>
                 <Field label="Título para os jogadores">
                   <Input value={live.title} maxLength={80} onChange={(e) => setLive((l) => ({ ...l, title: e.target.value }))} placeholder={name.trim() || "O nome do encontro"} />
@@ -142,13 +144,18 @@ export default function NewEncounterDialog({ open, onClose, onCreate, groupId: f
             <More icon={Palette} title="Aparência" summary={<span className="inline-flex items-center gap-1.5"><span className="grid size-5 place-items-center overflow-hidden rounded"><CombatIcon look={look} className={look.img ? "" : "size-3.5"} /></span>{look.bg ? "com fundo" : ""}</span>}>
               <CombatLookBody look={look} onChange={setLook} />
             </More>
+            {simulation && (
+              <More icon={Settings2} title="Configurações do combate" summary="Valem neste aparelho">
+                <CombatSettingsBody />
+              </More>
+            )}
           </div>
         </form>
         <DialogFooter className="flex-row items-center justify-end gap-2 border-t px-5 py-3">
 
           <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button type="submit" form="new-encounter" disabled={!name.trim() || busy}>
-            <Plus /> Criar encontro
+            <Plus /> {simulation ? "Criar simulação" : "Criar encontro"}
           </Button>
         </DialogFooter>
       </DialogContent>

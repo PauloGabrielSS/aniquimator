@@ -15,8 +15,3 @@ export function masterBattle(enc, npcs, states = {}, side) {
     npcs: snap.npcs.map((n) => ({ ...n, img: imgs.get(n.key), hidden: hidden.has(n.key) })),
   };
 }
-
-/** Quem ainda não foi posto no mapa aparece numa posição automática. */
-export const withAuto = (saved = [], auto) => [...saved, ...auto.filter((a) => !saved.some((p) => p.k === a.k))];
-/** O que guardar depois de arrastar: os que já estavam no mapa e quem saiu da posição automática. */
-export const keepPins = (next, saved = [], auto) => next.filter((p) => saved.some((s) => s.k === p.k) || !auto.some((a) => a.k === p.k && a.x === p.x && a.y === p.y));

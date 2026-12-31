@@ -59,8 +59,8 @@ function Row({ name, label, hint, options, value, onChange }) {
   );
 }
 
-/** Preferências do combate, guardadas neste aparelho. Cada troca vale na hora. */
-export default function SettingsDialog({ open, onClose }) {
+/** As opções, sem a janela: também entram na criação de uma simulação. */
+export function CombatSettingsBody() {
   const s = useCombatSettings();
   const { updateSetting, updateSettings, resetToDefaults } = useCombatSimSettingsStore.getState();
   const [types, setTypes] = useState(false);
@@ -68,38 +68,47 @@ export default function SettingsDialog({ open, onClose }) {
   const all = (v) => updateSettings(Object.fromEntries(LOGS.map(([k]) => [k, v])));
   const reset = async () => (await globalConfirm("Voltar todas as configurações do combate para o padrão?")) && resetToDefaults();
   return (
+    <>
+      {GROUPS.map(([title, rows]) => (
+        <section key={title}>
+          <h3 className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">{title}</h3>
+          <div className="divide-y overflow-hidden rounded-xl border">
+            {rows.filter(([k]) => !s.hideLogs || title !== "Registro" || k === "hideLogs").map(([k, label, hint, options]) => <Row key={k} name={k} label={label} hint={hint} options={options} value={s[k]} onChange={updateSetting} />)}
+            {title === "Registro" && !s.hideLogs && (
+              <div>
+                <button type="button" aria-expanded={types} onClick={() => setTypes((v) => !v)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/40">
+                  <span>O que entra no registro<span className="block text-xs text-muted-foreground">{on} de {LOGS.length} tipos</span></span>
+                  <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", types && "rotate-180")} />
+                </button>
+                {types && (
+                  <div className="border-t bg-muted/20">
+                    <div className="flex gap-2 px-3 py-2">
+                      <Button type="button" size="sm" variant="outline" disabled={on === LOGS.length} onClick={() => all(true)}>Marcar tudo</Button>
+                      <Button type="button" size="sm" variant="ghost" disabled={!on} onClick={() => all(false)}>Desmarcar tudo</Button>
+                    </div>
+                    <div className="divide-y border-t">{LOGS.map(([k, c]) => <Row key={k} name={k} label={t(c.label)} value={s[k]} onChange={updateSetting} />)}</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+      ))}
+      <Button type="button" variant="ghost" className="justify-self-start text-muted-foreground" onClick={reset}><RotateCcw /> Voltar ao padrão</Button>
+    </>
+  );
+}
+
+/** Preferências do combate, guardadas neste aparelho. Cada troca vale na hora. */
+export default function SettingsDialog({ open, onClose }) {
+  return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Configurações do combate</DialogTitle>
           <DialogDescription>Valem neste aparelho, assim que você troca.</DialogDescription>
         </DialogHeader>
-        {GROUPS.map(([title, rows]) => (
-          <section key={title}>
-            <h3 className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">{title}</h3>
-            <div className="divide-y overflow-hidden rounded-xl border">
-              {rows.filter(([k]) => !s.hideLogs || title !== "Registro" || k === "hideLogs").map(([k, label, hint, options]) => <Row key={k} name={k} label={label} hint={hint} options={options} value={s[k]} onChange={updateSetting} />)}
-              {title === "Registro" && !s.hideLogs && (
-                <div>
-                  <button type="button" aria-expanded={types} onClick={() => setTypes((v) => !v)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/40">
-                    <span>O que entra no registro<span className="block text-xs text-muted-foreground">{on} de {LOGS.length} tipos</span></span>
-                    <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", types && "rotate-180")} />
-                  </button>
-                  {types && (
-                    <div className="border-t bg-muted/20">
-                      <div className="flex gap-2 px-3 py-2">
-                        <Button size="sm" variant="outline" disabled={on === LOGS.length} onClick={() => all(true)}>Marcar tudo</Button>
-                        <Button size="sm" variant="ghost" disabled={!on} onClick={() => all(false)}>Desmarcar tudo</Button>
-                      </div>
-                      <div className="divide-y border-t">{LOGS.map(([k, c]) => <Row key={k} name={k} label={t(c.label)} value={s[k]} onChange={updateSetting} />)}</div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
-        ))}
-        <Button variant="ghost" className="justify-self-start text-muted-foreground" onClick={reset}><RotateCcw /> Voltar ao padrão</Button>
+        <CombatSettingsBody />
       </DialogContent>
     </Dialog>
   );
