@@ -9,25 +9,24 @@ import DiscordIcon from "@/components/shell/DiscordIcon";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
 import {
+  ArrowLeft,
   Check,
+  ClipboardList,
+  Link2,
+  SlidersHorizontal,
   Copy,
   Crown,
   EyeOff,
-  BedDouble,
   BookOpenText,
   Globe2,
   Pencil,
   ScrollText,
   Settings2,
-  CalendarCheck,
   Handshake,
-  Clapperboard,
   Eye,
-  Swords,
   LogOut,
   Mail,
   MessageCircle,
-  PanelsTopLeft,
   Plus,
   RefreshCw,
   Trash2,
@@ -116,17 +115,21 @@ import { FOLD_HELP } from "@/libs/groupHelp";
 import { closeCharTab, openCharTab, setCharTabSection, tabKey } from "@/libs/charTabs";
 import { askMoment } from "@/components/shell/MomentAsk";
 import { momentDetails } from "@/libs/momentDetails";
-import { SECTIONS, TAB_LABEL, groupTab, openSections } from "./groupTabs";
+import { SECTIONS, TAB_LABEL, askedTab, groupTab, inBar, openSections } from "./groupTabs";
 import GroupBattles from "./GroupBattles";
 import { npcName } from "@/libs/groupNpcs";
 import GroupClasses from "./GroupClasses";
 import TableEffects from "./TableEffects";
 import EndSession from "./EndSession";
-import MasterPanel from "./MasterPanel";
+import MasterTools, { SessionPrep } from "./MasterTools";
+import CharacterNumbers, { PartySummary } from "./CharacterNumbers";
+import TableHero from "./TableHero";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import TablePanel from "@/components/table/TablePanel";
-import WatchLinkButton from "@/components/table/WatchLinkButton";
+import WatchLinkDialog from "@/components/table/WatchLinkButton";
 import Shops from "@/components/table/Shop";
 import NextSession from "@/components/table/NextSession";
+import { SHARES_AVAILABLE } from "@local-db/shares";
 import { openShops, useTable } from "@local-db/table";
 import { openGroupCheck } from "@local-db/checks";
 import GroupForm, { type GroupFields } from "./GroupForm";
@@ -353,7 +356,17 @@ function ShareDialog({
   );
 }
 
-const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, combates: Swords, painel: PanelsTopLeft, mundo: Globe2, chat: MessageCircle, grupo: Settings2 };
+const SECTION_ICON: Record<string, React.ElementType> = { mesa: UsersRound, preparar: ClipboardList, mundo: Globe2, chat: MessageCircle };
+
+// O que o mestre quer ver no pé de cada card: "stats" (Defesas, atributos, afinidades) e "more" (Traços e Laços).
+const CARDS_KEY = "aniq.mesa.cards";
+const cardPrefs = (): { stats: boolean; more: boolean } => {
+  try {
+    return { stats: true, more: false, ...JSON.parse(localStorage.getItem(CARDS_KEY) || "{}") };
+  } catch {
+    return { stats: true, more: false };
+  }
+};
 
 /** O mestre pode abrir a página com ?ver=jogador: os mesmos componentes, com os dados que um jogador recebe. */
 export default function GroupPage() {
@@ -400,9 +413,9 @@ function GroupScreen() {
   useGroupTheme(group?.theme);
   const [params, setParams] = useSearchParams();
   const view = !!usePlayerView();
-  const base = group?.isOwner && !view ? "painel" : "mesa"; // sem ?aba=, o mestre cai no Painel
-  const asked = params.get("aba") || base;
-  const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== base && { aba: next }) } as any, { replace: true }), [setParams, view, base]);
+  const base = "mesa"; // sem ?aba=
+  const asked = askedTab(params.get("aba"));
+  const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== base && { aba: next }) } as any, { replace: true }), [setParams, view]);
   const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== base && { aba: asked }) } as any, { replace: true });
   const exitView = () => setView(false);
   const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
@@ -411,7 +424,6 @@ function GroupScreen() {
   const livePresence = useGroupPresence(groupId);
   const table = useTable(groupId);
   const groupBattles = (useLiveBattles() as { groupId: string; title: string; encounterId?: string; own?: boolean }[]).filter((b) => b.groupId === groupId);
-  const battle = groupBattles[0];
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
     setTab("chat");
@@ -433,6 +445,13 @@ function GroupScreen() {
 
   const [sharing, setSharing] = React.useState(false);
   const [ending, setEnding] = React.useState(false);
+  const [watching, setWatching] = React.useState(false);
+  const [cards, setCardsState] = React.useState(cardPrefs);
+  const setCards = (next: Partial<typeof cards>) => {
+    const v = { ...cards, ...next };
+    setCardsState(v);
+    localStorage.setItem(CARDS_KEY, JSON.stringify(v));
+  };
   const [email, setEmail] = React.useState("");
   const [inviting, setInviting] = React.useState(false);
   const [fields, setFields] = React.useState<GroupFields | null>(null);
@@ -451,7 +470,7 @@ function GroupScreen() {
     if (!group?.id) return;
     openCharTab({ type: "group", id: group.id, name: group.name, img: (group as any).avatar || group.image || "" });
     setCharTabSection(tabKey("group", group.id), asked === base ? 0 : asked);
-  }, [gone, groupId, group?.id, group?.name, (group as any)?.avatar, group?.image, asked, base, view]);
+  }, [gone, groupId, group?.id, group?.name, (group as any)?.avatar, group?.image, asked, view]);
 
   if (!GROUPS_AVAILABLE) return <Navigate to="/groups" replace />;
 
@@ -582,7 +601,7 @@ function GroupScreen() {
   const requests = ((group as any).requests || []).length;
   const journal = groupAllows(group, "journal");
   const sections = openSections((k) => {
-    if (k === "painel" || k === "ajustes") return !!group.isOwner;
+    if (k === "roteiro" || k === "ajustes") return !!group.isOwner;
     if (k === "npcs") return group.isOwner || npcs.length > 0;
     if (k === "lojas") return group.isOwner || openShops(table).length > 0;
     if (k === "bau") return (group as any).features?.partyChest === true; // o mestre liga em Ajustes
@@ -602,6 +621,11 @@ function GroupScreen() {
     const last = lastSub.current[id];
     return to.tabs.includes(last) ? last : to.tabs[0];
   };
+  const bar = sections.filter((x) => inBar(x.id, !!group.isOwner));
+  const face = (id: string) => {
+    const c = allChars.find((x: any) => x.id === id) as any;
+    return { name: c?.name, img: c?.info?.imgurl };
+  };
   const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, wiki: (table as any).wiki?.length || 0, mapas: (table as any).maps?.length || 0, membros: group.members.length };
 
   return (
@@ -620,15 +644,22 @@ function GroupScreen() {
         }
         title={<GroupTitle group={group} />}
         actions={
-          group.isOwner && (
-            <>
-              <Button variant="outline" size="sm" onClick={() => openTableTv(group.id)} title="Combate, o que você mostrou e os relógios liberados, para um segundo monitor ou a TV da mesa">
-                <Tv /> Tela da mesa
-              </Button>
-              <WatchLinkButton groupId={group.id} name={group.name} />
-              <Button variant="outline" size="sm" onClick={() => setView(true)}><Eye /> Ver como jogador</Button>
-            </>
-          )
+          <>
+            {group.isOwner && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="outline" size="sm" title="TV, espectadores e a visão do jogador"><Tv /> Telas</Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="tw w-72">
+                  <DropdownMenuItem onSelect={() => openTableTv(group.id)} className="min-h-11"><Tv /><span>Tela da mesa<span className="block text-xs text-muted-foreground">Para a TV ou um segundo monitor</span></span></DropdownMenuItem>
+                  {SHARES_AVAILABLE && <DropdownMenuItem onSelect={() => setTimeout(() => setWatching(true), 0)} className="min-h-11"><Link2 /><span>Espectadores<span className="block text-xs text-muted-foreground">Link para assistir sem conta</span></span></DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setView(true)} className="min-h-11"><Eye /><span>Ver como jogador<span className="block text-xs text-muted-foreground">Esta página como a mesa vê</span></span></DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            <Button variant={section.id === "grupo" ? "secondary" : "outline"} size="sm" aria-pressed={section.id === "grupo"} onClick={() => setTab(section.id === "grupo" ? "mesa" : openable("grupo"))} title={group.isOwner ? "Membros, informações e ajustes da mesa" : "Membros e informações da mesa"}>
+              <Settings2 /> {group.isOwner ? "Membros e ajustes" : "Membros"}
+              {requests > 0 && <span aria-label={`${requests} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{requests}</span>}
+            </Button>
+          </>
         }
         description={
           <span className="flex flex-col gap-1">
@@ -646,35 +677,23 @@ function GroupScreen() {
         }
       />
 
-      {battle && (
-        <button
-          type="button"
-          onClick={() => (groupBattles.length > 1 ? navigate(groupTab(groupId, "combates")) : view ? toast("Aqui o jogador entra no combate da mesa.") : navigate(battle.own && battle.encounterId ? `/combat-sim/${battle.encounterId}` : `/battle/${groupId}${battle.encounterId ? `/${battle.encounterId}` : ""}`))}
-          className="tw mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-left transition-colors hover:bg-emerald-500/15"
-        >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-5" /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-sm font-semibold">{groupBattles.length > 1 ? `${groupBattles.length} combates abertos` : battle.title}</span>
-            <span className="block text-xs text-muted-foreground">{groupBattles.length > 1 ? groupBattles.map((b) => b.title).join(" · ") : "Combate acontecendo agora"}</span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{groupBattles.length > 1 ? "Ver combates" : battle.own && !view ? "Voltar ao combate" : "Entrar"}</span>
-        </button>
-      )}
-
       {group.isOwner && <EndSession open={ending} onClose={() => setEnding(false)} group={group} characters={characters} />}
+
+      {group.isOwner && <WatchLinkDialog groupId={group.id} name={group.name} open={watching} onClose={() => setWatching(false)} />}
 
       <NextSession group={group} me={user?.uid} />
 
       <div className="tw flex items-center gap-2">
-      <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className="tw min-w-0">
+      {!bar.includes(section) && <Button variant="ghost" size="sm" onClick={() => setTab("mesa")}><ArrowLeft /> Voltar à mesa</Button>}
+      <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className={cn("tw min-w-0", !bar.includes(section) && "hidden")}>
         <TabsList className="max-w-full">
-          {sections.map((x) => {
+          {bar.map((x) => {
             const Icon = SECTION_ICON[x.id];
-            const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : x.id === "grupo" ? requests : x.id === "combates" ? groupBattles.length : 0;
+const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : 0;
             return (
               <TabsTrigger key={x.id} value={x.id} className="gap-1.5" aria-controls="mesa-conteudo">
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
-                {badge > 0 && <span aria-label={x.id === "chat" ? `${badge} não lidas` : x.id === "combates" ? `${badge} ${badge === 1 ? "combate aberto" : "combates abertos"}` : `${badge} querem entrar`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
+                {badge > 0 && <span aria-label={`${badge} não lidas`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
             );
           })}
@@ -685,7 +704,7 @@ function GroupScreen() {
 
       {/* As seções de cima controlam este bloco (aria-controls="mesa-conteudo"): o conteúdo mora aqui, não nas abas de cima. */}
       <Tabs id="mesa-conteudo" value={tab} onValueChange={setTab} className="tw">
-        {section.tabs.length > 1 && (
+        {section.tabs.length > 1 && (section.id !== "preparar" || group.isOwner) && (
           <TabsList variant="line" className="mt-3 max-w-full justify-start border-b px-0">
             {section.tabs.map((k) => (
               <TabsTrigger key={k} value={k} className="flex-none">
@@ -704,36 +723,7 @@ function GroupScreen() {
         </TabsContent>
 
         {group.isOwner && (
-          <TabsContent value="painel" className="pt-4">
-            <NextSession group={group} me={user?.uid} empty />
-              {allChars.length > 0 && (
-                <section className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3">
-                  <div className="min-w-48 flex-1">
-                    <h2 className="text-sm font-semibold">Encerrar para a mesa</h2>
-                    <p className="text-xs text-muted-foreground">Vale para todas as fichas da mesa. Cada jogador confirma na própria ficha, ou quando abrir.</p>
-                  </div>
-                  {(
-                    [
-                      ["scene", "Fim da cena", Clapperboard, "As habilidades de uma vez por cena ou conflito voltam, e acabam os efeitos que duram até o fim da cena, inclusive Arcanos, transformações e contadores de cena."],
-                      ["rest", "Descanso", BedDouble, "Todos recuperam PV e PM, curam as condições e recebem de volta as habilidades de uma vez por descanso. A cena também é encerrada."],
-                      ["session", "Fim da sessão", CalendarCheck, "A cena é encerrada e as habilidades de uma vez por sessão voltam."],
-                    ] as const
-                  ).map(([kind, label, Icon, text]) => (
-                    <Button
-                      key={kind}
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        kind === "session" ? setEnding(true) : endForTable(kind, label, text)
-                      }
-                    >
-                      <Icon /> {label}
-                    </Button>
-                  ))}
-                </section>
-              )}
-            <MasterPanel group={group} characters={characters} ownerName={(uid) => (uid === user?.uid ? "você" : memberName(uid))} statusOf={statusOf} iconsOf={iconsOf} onOpen={openCharacter} />
-          </TabsContent>
+          <TabsContent value="roteiro" className="pt-4">{tab === "roteiro" && <SessionPrep group={group} me={user?.uid} />}</TabsContent>
         )}
 
         <TabsContent value="combates" className="pt-4">{tab === "combates" && <GroupBattles group={group} view={view} nameOf={(id: string) => allChars.find((c: any) => c.id === id)?.name || ""} />}</TabsContent>
@@ -763,17 +753,29 @@ function GroupScreen() {
         <TabsContent value="diario" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
         <TabsContent value="mesa" className="pt-4">
+          <TableHero group={group} who={face} view={view} live={groupBattles.length} />
+          {group.isOwner && <MasterTools group={group} me={user?.uid} canEnd={allChars.length > 0} onEnd={(kind, label, text) => (kind === "session" ? setEnding(true) : endForTable(kind, label, text))} />}
           <QuickLinks group={group} />
           <SpotifyCard group={group} />
           <YoutubeCard group={group} />
           {!group.isOwner && (
-            <div className="mb-6 rounded-2xl border bg-card p-4"><TablePanel group={group} master={false} masterName={memberName(group.ownerUid)} /></div>
+            <div className="mb-6 rounded-2xl border bg-card p-4 empty:hidden"><TablePanel quiet group={group} master={false} masterName={memberName(group.ownerUid)} /></div>
           )}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="m-0 min-w-32 flex-1 text-base font-semibold">Personagens {allChars.length > 0 && <span className="font-normal text-muted-foreground">{allChars.length}</span>}</h2>
             {allChars.length > 1 && groupAllows(group, "groupChecks") && (group.isOwner || myCount > 0) && <Button size="sm" variant="outline" onClick={() => openGroupCheck({ groupId: group.id })}><Handshake /> Teste em grupo</Button>}
+            {group.isOwner && characters.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button size="sm" variant="outline" title="O que aparece em cada personagem"><SlidersHorizontal /> Exibir</Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="tw w-64">
+                  <DropdownMenuCheckboxItem checked={cards.stats} onCheckedChange={(v) => setCards({ stats: !!v })} onSelect={(e) => e.preventDefault()}>Defesas, atributos e afinidades</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={cards.more} onCheckedChange={(v) => setCards({ more: !!v })} onSelect={(e) => e.preventDefault()}>Traços e Laços</DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <Button size="sm" onClick={() => setSharing(true)}><Plus /> {myCount ? `Meus personagens (${myCount})` : "Adicionar personagem"}</Button>
           </div>
+          {group.isOwner && <PartySummary characters={characters} />}
           <TableEffects
             effects={effects}
             characters={[...allChars, ...npcs.map((n) => ({ id: n.id, name: npcName(n), info: { imgurl: n.img } }))]}
@@ -834,6 +836,7 @@ function GroupScreen() {
                     lastSeen={seenOf(c.uid)}
                     statusIcons={iconsOf(c)}
                     viewerUid={user?.uid}
+                    extra={group.isOwner && loadedIds.has(c.id) && (cards.stats || cards.more) ? <CharacterNumbers c={c} stats={cards.stats} more={cards.more} /> : undefined}
                     onOpen={() => openCharacter(c)}
                     action={
                       <span className="flex items-center">

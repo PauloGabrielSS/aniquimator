@@ -1,15 +1,14 @@
 import * as React from "react";
 import { StatefulButton } from "@/components/ui/fx-buttons";
-import { Copy, Eye, Globe, Link2Off } from "lucide-react";
+import { Copy, Globe, Link2Off } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/shell/toast";
 import { SHARES_AVAILABLE, createWatch, revokeWatch, watchToken, watchUrl } from "@local-db/shares";
 
-/** Link de espectador: quem tiver assiste ao combate da mesa sem conta. Só o mestre cria e desliga. */
-export default function WatchLinkButton({ groupId, name }: { groupId: string; name: string }) {
-  const [open, setOpen] = React.useState(false);
+/** Janela do link de espectador: quem tiver assiste ao combate da mesa sem conta. Só o mestre cria e desliga. */
+export default function WatchLinkDialog({ groupId, name, open, onClose }: { groupId: string; name: string; open: boolean; onClose: () => void }) {
   const [token, setToken] = React.useState<string | null | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
@@ -31,11 +30,7 @@ export default function WatchLinkButton({ groupId, name }: { groupId: string; na
   const url = token ? watchUrl(token) : "";
   const copy = () => navigator.clipboard.writeText(url);
   return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)} title="Link para alguém sem conta assistir ao combate">
-        <Eye /> Espectadores
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
         <DialogContent className="tw sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Link de espectador</DialogTitle>
@@ -69,6 +64,5 @@ export default function WatchLinkButton({ groupId, name }: { groupId: string; na
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
   );
 }

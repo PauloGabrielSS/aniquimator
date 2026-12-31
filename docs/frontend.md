@@ -411,7 +411,7 @@ A ajuda do turno dos inimigos ([`EnemyTurn.jsx`](../src/components/combatSim/npc
 
 ## Roteiro da sessão
 
-[`SessionPlan.jsx`](../src/components/gm/SessionPlan.jsx), na página Preparação e no Painel do grupo. Cada roteiro é um documento `gm-tools` com `kind: "session"` ([`libs/sessionPlan.js`](../src/libs/sessionPlan.js)), que só o dono lê. As cenas guardam **ligações** para NPCs, combate e itens da mesa, não cópias. Um relógio da cena posto na mesa passa a ser o relógio do grupo de mesmo nome e tamanho.
+[`SessionPlan.jsx`](../src/components/gm/SessionPlan.jsx), na página Preparação e em Preparar › Roteiro, na página da mesa. Cada roteiro é um documento `gm-tools` com `kind: "session"` ([`libs/sessionPlan.js`](../src/libs/sessionPlan.js)), que só o dono lê. As cenas guardam **ligações** para NPCs, combate e itens da mesa, não cópias. Um relógio da cena posto na mesa passa a ser o relógio do grupo de mesmo nome e tamanho.
 
 ## Tradução
 

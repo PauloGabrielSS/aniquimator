@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { battleKey, battlePath, useGroupBattles } from "@local-db/battles";
 
-type Battle = { id: string; img?: string; icon?: string; title: string; round: number; openedAt: number; roundAt?: number; own: boolean; side?: string; party: string[]; npcs: number; watchers: number };
+export type Battle = { id: string; img?: string; icon?: string; title: string; round: number; openedAt: number; roundAt?: number; own: boolean; side?: string; party: string[]; npcs: number; watchers: number; map?: { src?: string; img?: any; tok?: number; pins: { k: string; x: number; y: number; s?: number }[] }; faces?: Record<string, { name?: string; img?: string }>; turn?: { pc?: string; npc?: string } };
 
-const ago = (ms: number) => {
+export const ago = (ms: number) => {
   const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
   if (m < 1) return "agora";
   if (m < 60) return `há ${m} min`;
@@ -28,7 +28,7 @@ const ago = (ms: number) => {
 };
 
 /**
- * Aba Combates da mesa, com duas abas: Ativos (os combates abertos agora; uma mesa pode ter
+ * Preparar › Combates (para o jogador, a página aberta pelo cartão do topo), com duas abas: Ativos (os combates abertos agora; uma mesa pode ter
  * vários, e o mestre vê também os encontros preparados para esta mesa) e Encerrados (o
  * histórico deste aparelho, `lib/combatHistory`). O mestre cria um combate daqui, já nesta mesa.
  */
@@ -76,7 +76,7 @@ export default function GroupBattles({ group, nameOf, view }: { group: any; name
 }
 
 /** Painel de novo encontro, já na mesa; abre o encontro criado. */
-function CreateHere({ group, open, onClose }: { group: any; open: boolean; onClose: () => void }) {
+export function CreateHere({ group, open, onClose }: { group: any; open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const [user] = useAuthState(auth) as any;
   const create = async (data: any) => {
@@ -84,7 +84,7 @@ function CreateHere({ group, open, onClose }: { group: any; open: boolean; onClo
       const ref: any = await addDoc(collection(firestore, "encounters"), { ...data, uid: user.uid });
       toast.success("Encontro criado");
       onClose();
-      navigate(`/combat-sim/${ref.id}`, { state: { from: `/groups/${group.id}?aba=combates` } });
+      navigate(`/combat-sim/${ref.id}`, { state: { from: `/groups/${group.id}` } });
     } catch (e: any) {
       toast.error(e?.message || "Não deu para criar o encontro");
     }

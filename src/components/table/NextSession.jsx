@@ -77,7 +77,7 @@ function Schedule({ group, next, open, onClose }) {
   );
 }
 
-/** Data da próxima sessão e quem confirmou, no alto da página do grupo. `empty`: só o botão de marcar, no Painel. */
+/** Data da próxima sessão e quem confirmou, no alto da página do grupo. `empty`: só o botão de marcar, em Preparar › Roteiro. */
 export default function NextSession({ group, me, empty = false }) {
   const { next } = useTable(group.id);
   const [editing, setEditing] = useState(false);

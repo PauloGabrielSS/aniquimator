@@ -70,7 +70,7 @@ const HELP = [
   ["Fim da luta e ajustes", [
     [ClipboardList, "Registro", "Guarda rolagens, dano e turnos, do mais novo para o mais antigo."],
     [Gift, "Entregar recompensas", "Em Resumo e recompensas, sugira um tesouro, escolha quem leva cada item e divida os zênites."],
-    [Settings, "Configurações", "Ficam na aba Combates da mesa (ou ao criar uma simulação): salvar sozinho, gastar PM, marcar o turno ao rolar, o que entra no registro e mais."],
+    [Settings, "Configurações", "Ficam em Preparar › Combates, na mesa (ou ao criar uma simulação): salvar sozinho, gastar PM, marcar o turno ao rolar, o que entra no registro e mais."],
   ]],
 ];
 const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

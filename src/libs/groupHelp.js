@@ -3,32 +3,28 @@
 
 /** Cada aba: { title, text, tips }. */
 export const TAB_HELP = {
-  combates: {
-    title: "Combates",
-    text: "Os combates abertos para a mesa agora. A mesa pode ter vários ao mesmo tempo, até 6.",
-    tips: [
-      "Você abre um combate na tela de combate, com “Abrir para a mesa”. Abrir outro não fecha o primeiro.",
-      "No combate que você abriu, “Conduzir” leva à tela completa. Os jogadores entram para acompanhar, pedir ações e aceitar golpes.",
-    ],
-  },
   mesa: {
     title: "Mesa",
-    text: "A primeira tela de todos: links da mesa, efeitos ativos e os personagens da mesa.",
+    text: "A primeira tela de todos: o combate aberto, suas ferramentas durante o jogo e os personagens.",
     tips: [
-      "Cada jogador coloca os próprios personagens. Você abre e edita a ficha de qualquer um deles.",
-      "Personagem oculto aparece só para você e o dono.",
-      "Em “Ver como jogador”, no alto da página, você confere o que os jogadores veem.",
+      "O combate que você abre para a mesa aparece no alto, com a prévia do mapa e o botão de entrar.",
+      "Os quatro botões são só seus: pedir teste, criar relógio, mostrar algo à mesa e encerrar cena, descanso ou sessão.",
+      "Encerrar pede uma confirmação a cada jogador e mostra o que muda na ficha dele.",
+      "Em “Exibir” você escolhe o que ver em cada personagem: Defesas, atributos, afinidades, Traços e Laços.",
+      "Personagem oculto aparece só para você e o dono. Em “Telas”, no alto, dá para ver a página como jogador.",
     ],
   },
-  painel: {
-    title: "Painel",
-    text: "Suas ferramentas durante o jogo. Só você vê esta aba.",
+  roteiro: {
+    title: "Roteiro",
+    text: "O que você prepara antes da sessão. Só você vê esta aba.",
+    tips: ["Monte a sessão em cenas, com anotações, NPCs, combates, relógios e tesouro.", "O que você guarda em “Mostrar à mesa” só abre para os jogadores quando você mandar.", "No fim da sessão você entrega a EXP e guarda o resumo no diário."],
+  },
+  combates: {
+    title: "Combates",
+    text: "Os combates abertos, os preparados para esta mesa e os encerrados. A mesa pode ter até 6 abertos ao mesmo tempo.",
     tips: [
-      "Encerrar cena, descanso ou sessão pede uma confirmação a cada jogador e mostra o que muda na ficha dele.",
-      "Relógio nasce só seu. Marque como público para a mesa acompanhar.",
-      "Pedir teste abre a rolagem na tela de quem você escolher.",
-      "O que você mostra à mesa, imagem ou texto, abre na tela de todos.",
-      "No fim da sessão você entrega a EXP e guarda o resumo no diário.",
+      "Você abre um combate na tela de combate, com “Abrir para a mesa”. Abrir outro não fecha o primeiro.",
+      "Os jogadores entram pelo cartão no alto da aba Mesa.",
     ],
   },
   npcs: {
@@ -93,7 +89,7 @@ export const FEATURE_HELP = {
   giveItems: { on: "um jogador oferece um item, e quem recebe aceita na própria ficha.", off: "só você entrega itens." },
   giveZenit: { on: "um jogador manda zênites da ficha dele para a de outro.", off: "só você entrega zênites." },
   discordRolls: { on: "as rolagens feitas nas fichas aparecem no canal do Discord ligado à mesa.", off: "as rolagens dos jogadores ficam só no site.", tips: ["Precisa de um canal ligado em Ajustes, Discord.", "Cada jogador também pode desligar na própria ficha."] },
-  groupChecks: { on: "qualquer jogador com personagem na mesa chama um teste em grupo e lidera.", off: "só você chama.", tips: ["É diferente de Pedir teste, no Painel, em que cada um rola o seu."] },
+  groupChecks: { on: "qualquer jogador com personagem na mesa chama um teste em grupo e lidera.", off: "só você chama.", tips: ["É diferente de Pedir teste, na aba Mesa, em que cada um rola o seu."] },
   journal: { on: "os jogadores leem o diário, menos os segredos.", off: "a aba Diário some para eles. Você continua escrevendo." },
   journalWrite: { on: "cada jogador cria anotações e muda as dele.", off: "os jogadores só leem.", tips: ["Só faz diferença com “Ver o diário” ligado."] },
   polls: { on: "qualquer um põe uma enquete na mesa; quem criou ou você encerra.", off: "o botão Enquete some para todos, você inclusive." },
@@ -124,8 +120,9 @@ export const GUIDE = [
   { tab: "membros", title: "Chame os jogadores", text: "Escolha o que o link exige (nada, senha ou a sua autorização) e copie o convite.", done: (g) => g.members.length > 1 },
   { tab: "ajustes", title: "Combine livros e regras", text: "Desligue os livros que a mesa não usa e ligue as regras opcionais. Os jogadores veem a lista em Informações." },
   { tab: "ajustes", title: "Decida o que os jogadores veem", text: "PV dos outros, níveis, efeitos, chat, troca de itens. O padrão já serve para a maioria das mesas." },
-  { tab: "mesa", title: "Espere os personagens", text: "Cada jogador toca em “Adicionar personagem”. Você passa a ver todos lado a lado no Painel.", done: (g, chars) => chars.length > 0 },
+  { tab: "mesa", title: "Espere os personagens", text: "Cada jogador toca em “Adicionar personagem”. Você vê todos na aba Mesa, com Defesas e atributos.", done: (g, chars) => chars.length > 0 },
   { tab: "info", title: "Reúna os links", text: "Mapa, anotações, pasta da campanha. O Discord, o Roll20 e a playlist do Spotify têm lugar próprio em Ajustes.", done: (g) => !!(g.links?.length || g.discordServer || g.roll20 || g.spotify) },
   { tab: "npcs", title: "Prepare o mundo", text: "NPCs, lojas, classes da mesa e diário. NPCs, lojas fechadas, rascunhos e segredos ficam só com você até mostrar." },
-  { tab: "painel", title: "Jogue", text: "Marque a próxima sessão, monte o roteiro, peça testes e encerre cena, descanso e sessão. O combate você abre para a mesa pelo simulador." },
+  { tab: "roteiro", title: "Prepare a sessão", text: "Marque a data, monte o roteiro e deixe os combates prontos na aba Combates." },
+  { tab: "mesa", title: "Jogue", text: "Peça testes, mostre imagens, mova relógios e encerre cena, descanso e sessão. O combate aberto aparece no alto para todos." },
 ];

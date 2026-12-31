@@ -221,7 +221,7 @@ const CombatSimEncounters = ({ user }) => {
           <p className="m-0 text-sm font-semibold">{full ? `Limite de ${MAX_ENCOUNTERS} combates atingido` : "Simular um combate"}</p>
           <p className="m-0 text-xs text-muted-foreground">
             {full ? "Exclua um combate antigo para criar outro." : "Um combate só seu, para testar."}
-            {!full && mastered.length > 0 && " Os combates da mesa agora são criados na aba Combates dela."}
+            {!full && mastered.length > 0 && " Os combates da mesa são criados na página dela, em Preparar › Combates."}
           </p>
         </div>
         {mastered.length === 1 && <UIButton variant="outline" className="aq-arrow" onClick={() => navigate(`/groups/${mastered[0].id}?aba=combates`)}>Combates da mesa <ArrowRight /></UIButton>}

@@ -279,7 +279,7 @@ export default function TableTools({ group, master, me }: { group: any; master: 
   const items = t.safety?.items || [];
   const rolls = t.rolls || [];
   const pollButton = canPoll && (!t.poll || master || t.poll.by === me);
-  // Sem nada para mostrar não ocupa lugar: no Painel do mestre isto vira uma célula vazia da grade.
+  // Sem nada para mostrar não ocupa lugar: na Mesa isto deixaria um vão.
   if (!safetyOn && !pollButton && !t.poll && !rolls.length) return null;
   return (
     <div className="flex flex-col gap-4 lg:col-span-full">

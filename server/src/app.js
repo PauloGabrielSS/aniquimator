@@ -1410,7 +1410,13 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       const chars = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
       const list = (await battles.list(gid))
         .sort((a, b) => b.openedAt - a.openedAt)
-        .map((b) => ({
+        .map((b) => {
+          const party = (b.data.party || []).filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => m.id);
+          // Prévia no topo da mesa: o mapa que a mesa vê, com os rostos de quem está nele, e de quem é a vez.
+          const { board, turn } = { ...b.data, ...withoutHidden(b.data, new Set(party)) };
+          const src = board?.bg === "url" ? board.url : board?.bg === "combat" ? b.data.bgUrl || (b.bgHash ? abs(imgPath("encbg", b.encounterId, b.bgHash)) : undefined) : undefined;
+          const onMap = new Set((board?.pins || []).map((p) => p.k));
+          return {
           id: b.encounterId,
           title: b.data.title,
           round: b.data.round,
@@ -1418,12 +1424,19 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           roundAt: b.roundAt,
           own: b.by ? b.by === user.uid : master,
           side: b.data.side,
-          party: (b.data.party || []).filter((m) => inParty(chars.get(m.id), master, user.uid)).map((m) => m.id),
+          party,
+          ...(board && {
+            map: { src, img: board.img, tok: board.tok, pins: board.pins || [] },
+            faces: Object.fromEntries((b.data.npcs || []).filter((n) => onMap.has(n.key)).map((n) => [n.key, { name: n.name, img: n.img }])),
+          }),
+          ...(turn?.pc && { turn: { pc: turn.pc } }),
+          ...(turn?.npc && { turn: { npc: (b.data.npcs || []).find((n) => n.key === turn.npc)?.name } }),
           npcs: (b.data.npcs || []).length,
           watchers: watchersOf(`${gid}~${b.encounterId}`).length,
           img: imgOfBattle(b),
           icon: b.data.icon,
-        }));
+          };
+        });
       return send(res, 200, { battles: list }, cors);
     }
 

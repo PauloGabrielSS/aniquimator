@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { GUIDE, TAB_HELP } from "@/libs/groupHelp";
 import { TAB_LABEL } from "./groupTabs";
 
-const NAME: Record<string, string> = { mesa: "Mesa", painel: "Painel", chat: "Chat", ...TAB_LABEL };
+const NAME: Record<string, string> = { mesa: "Mesa", chat: "Chat", ...TAB_LABEL };
 
 /** (i) ao lado das abas, só para o mestre: explica a aba aberta e leva ao guia de configuração. */
 export default function MasterGuide({ group, characters, tab, onGo }: { group: any; characters: any[]; tab: string; onGo: (tab: string) => void }) {

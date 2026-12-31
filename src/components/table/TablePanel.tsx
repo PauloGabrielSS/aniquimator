@@ -84,7 +84,8 @@ export function HandoutForm({ groupId, editing, open, onClose, onAdded }: { grou
   );
 }
 
-function Handouts({ groupId, list, master, masterName }: { groupId: string; list: Handout[]; master: boolean; masterName?: string }) {
+/** `title` troca o título e tira o botão de criar (a lista do que a mesa está vendo agora). */
+export function Handouts({ groupId, list, master, masterName, title }: { groupId: string; list: Handout[]; master: boolean; masterName?: string; title?: string }) {
   const [form, setForm] = React.useState<{ editing: Handout | null } | null>(null);
   const [view, setView] = React.useState<string | null>(null);
   const sorted = [...list].reverse().sort((a, b) => (b.shownAt || 0) - (a.shownAt || 0));
@@ -92,8 +93,8 @@ function Handouts({ groupId, list, master, masterName }: { groupId: string; list
   return (
     <section aria-label="Mostrar à mesa" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold"><MonitorUp className="size-4 text-primary" /> {master ? "Mostrar à mesa" : "Mostrado pelo mestre"}</h3>
-        {master && <Button size="sm" variant="outline" onClick={() => setForm({ editing: null })}><Plus /> Imagem ou texto</Button>}
+        <h3 className="m-0 flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold"><MonitorUp className="size-4 text-primary" /> {title || (master ? "Mostrar à mesa" : "Mostrado pelo mestre")}</h3>
+        {master && !title && <Button size="sm" variant="outline" onClick={() => setForm({ editing: null })}><Plus /> Imagem ou texto</Button>}
       </div>
       {sorted.length ? (
         <ul className="m-0 grid grid-cols-1 gap-2 p-0 sm:grid-cols-2">
@@ -142,8 +143,11 @@ const Empty = ({ icon: Icon, children }: { icon: React.ElementType; children: Re
 
 const toClock = (c: TableClock) => ({ name: c.name, sections: c.sections, state: Array.from({ length: c.sections }, (_, i) => i < c.filled) });
 
-function Clocks({ groupId, list, master }: { groupId: string; list: TableClock[]; master: boolean }) {
-  const [adding, setAdding] = React.useState(false);
+/** `adding`/`onAdding`: quem abre o formulário de fora (o botão Relógio da Mesa). */
+export function Clocks({ groupId, list, master, adding: outer, onAdding }: { groupId: string; list: TableClock[]; master: boolean; adding?: boolean; onAdding?: (v: boolean) => void }) {
+  const [inner, setInner] = React.useState(false);
+  const adding = outer ?? inner;
+  const setAdding = onAdding || setInner;
   const [name, setName] = React.useState("");
   const [n, setN] = React.useState(6);
   const [shown, setShown] = React.useState(true);
@@ -207,15 +211,15 @@ function Clocks({ groupId, list, master }: { groupId: string; list: TableClock[]
   );
 }
 
-/** Teste pedido, relógios, itens mostrados e, com `shops`, as lojas abertas de um grupo. O mestre edita; os jogadores acompanham. */
-export default function TablePanel({ group, master, masterName, shops }: { group: any; master: boolean; masterName?: string; shops?: boolean }) {
+/** Teste pedido, relógios, itens mostrados e, com `shops`, as lojas abertas de um grupo. `quiet`: sem nada para mostrar, não diz nada. O mestre edita; os jogadores acompanham. */
+export default function TablePanel({ group, master, masterName, shops, quiet }: { group: any; master: boolean; masterName?: string; shops?: boolean; quiet?: boolean }) {
   const groupId = group.id;
   const t = useTable(groupId) as TableState;
   const [asking, setAsking] = React.useState(false);
   const [user] = useAuthState(auth);
   const tools = <TableTools group={group} master={master} me={user?.uid} />;
   if (!master && !(shops ? tableHasContent(t) : tableHasPanel(t)))
-    return (
+    return quiet ? tools : (
       <div className="flex flex-col gap-4">
         {tools}
         <p className="m-0 py-2 text-center text-sm text-muted-foreground">O mestre ainda não colocou relógios nem itens na mesa.</p>

@@ -611,7 +611,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     if (battle && !dock && !hud && view.dockMode !== "hover") toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
-  const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" className="aq-arrow" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"} <ArrowRight /></Button>;
+  const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" className="aq-arrow" onClick={() => navigate(group ? `/groups/${groupId}` : "/groups")}>{group ? "Voltar à mesa" : "Ver minhas mesas"} <ArrowRight /></Button>;
 
   // Pedido negado pelo mestre: aviso na hora (só os que chegam depois de abrir a tela) e a lista em Pedidos.
   const [dismissed, setDismissed] = useState(() => new Set());
@@ -865,7 +865,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               <span className="inline-flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full bg-emerald-500" /> Ao vivo{group && <span className="truncate">· {group.name}</span>}</span>
             )
           }
-          actions={<>{isMobile && gear("size-9")}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></>}
+          actions={<>{isMobile && gear("size-9")}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}`)}>Mesa</Button></>}
         />}
         <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
           <CombatDock
@@ -876,7 +876,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             bottomGap={64}
             menuOnMobile={hud}
             autoHide={view.dockMode === "hover"}
-            menu={hud && isMobile ? <>{gear("size-9")}<Button variant="outline" size="sm" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></> : gear("h-8")}
+            menu={hud && isMobile ? <>{gear("size-9")}<Button variant="outline" size="sm" onClick={() => navigate(`/groups/${groupId}`)}>Mesa</Button></> : gear("h-8")}
           />
           {hud ? (
             <div className="flex min-w-0 flex-1 items-stretch gap-2">

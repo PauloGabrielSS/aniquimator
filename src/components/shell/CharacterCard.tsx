@@ -119,7 +119,10 @@ export default function CharacterCard({
   viewerUid,
   lastSeen,
   hideLevel,
+  extra,
 }: {
+  /** Conteúdo no pé do card (as contas de combate, na visão do mestre). */
+  extra?: React.ReactNode;
   /** Ícones de status (condições e efeitos) visíveis no grupo. */
   statusIcons?: { key: string; label: string; hint?: string; icon: React.ComponentType<{ className?: string }>; cls?: string; style?: React.CSSProperties; raw?: unknown }[];
   /** Seu uid, para saber quais efeitos você pode remover. */
@@ -301,6 +304,7 @@ export default function CharacterCard({
           <StatusDialog items={statusIcons} openKey={statusKey} onOpenKey={setStatusKey} player={c} uid={viewerUid} setPlayer={undefined} />
         </div>
       )}
+      {extra && <div className="relative z-10 cursor-pointer" onClick={onOpen}>{extra}</div>}
       </div>
     {img && (
         <Dialog open={zoom} onOpenChange={setZoom}>

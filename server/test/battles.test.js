@@ -108,6 +108,12 @@ test("mestre abre, jogador acompanha, estranho não vê", async () => {
     assert.deepEqual((await call("mestre", "POST", "/api/presence", {})).battles[0].chars, ["c1", "c2"]);
     assert.deepEqual((await call("x", "POST", "/api/presence", {})).battles, []);
 
+    // Prévia no topo da página da mesa: o mapa e os rostos, com as mesmas regras do combate.
+    const [seen] = (await call("ana", "GET", "/api/groups/g1/battles")).battles;
+    assert.deepEqual([seen.party, seen.turn], [["c1"], undefined]);
+    assert.ok(!JSON.stringify(seen).includes("c2"), "personagem oculto não sai na prévia");
+    const [own] = (await call("mestre", "GET", "/api/groups/g1/battles")).battles;
+    assert.deepEqual([own.map.pins.length, own.turn], [2, { pc: "c2" }]);
     assert.equal((await call("mestre", "DELETE", `${P}?encounter=e2`)).ok, false, "outro encontro não encerra este");
     assert.equal((await call("mestre", "DELETE", `${P}?encounter=e1`)).ok, true);
     assert.equal((await call("ana", "GET", P)).battle, null);
