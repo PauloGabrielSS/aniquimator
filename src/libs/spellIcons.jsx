@@ -167,8 +167,9 @@ export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl
     <span className="flex shrink-0 flex-col items-center gap-1">
       <span className={cn("relative grid place-items-center", color || shape?.white ? "text-white" : "text-primary-foreground", !shape && !color && "bg-primary", className, shape && "mb-0.5")} style={color && !shape ? { background: color } : undefined}>
         {shape && (
-          // Passa um pouco da caixa, para o desenho de dentro não encolher demais.
-          <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)]">
+          // Passa 4 px da caixa de cada lado, para o desenho não encolher demais. Sem `max-w-none`, o reset dos
+          // SVGs (max-width: 100%) corta a largura e o fundo sai do centro.
+          <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)] max-w-none">
             <path d={shape.d} style={{ fill: color || "var(--primary)" }} />
             {shape.inner && <circle cx="32" cy="32" r="19.5" {...shape.inner} />}
             {shape.details}

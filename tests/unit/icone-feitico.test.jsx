@@ -17,6 +17,8 @@ describe("quadradinho do feitiço", () => {
     expect(html("Entropist")).toContain(SPELL_SHAPE.Entropist.d);
     expect(html("Entropist")).toContain("text-white");
     expect(html("Chimerist")).toContain(SPELL_SHAPE.Chimerist.d);
+    // O fundo é maior que a caixa: sem isto, o reset dos SVGs o tira do centro.
+    expect(html("Tinkerer")).toContain("max-w-none");
     expect(html("Tinkerer")).toContain(SPELL_SHAPE.Tinkerer.d);
     expect(SPELL_SHAPE.Tinkerer.d).not.toContain("NaN");
     expect(html("Spiritist")).toContain("Até 3 alvos");
