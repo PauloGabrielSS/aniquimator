@@ -136,8 +136,29 @@ function OtherAction({ player, battle, groupId, battleRef, onClose, myTurn }) {
   );
 }
 
-/** As ações de um personagem seu dentro do combate: atacar, lançar, encerrar o turno. */
-export default function MyActions({ member, battle, groupId, battleRef, leaderName }) {
+/** Chegou a vez: manda a ação planejada. Pode estar em mais de uma tela aberta, porque o plano é apagado antes do envio. */
+export function useSendPlan(battle, id, to, name, onSent) {
+  const myTurn = battle.turn?.pc === id;
+  useEffect(() => {
+    if (!myTurn) return;
+    const p = readPlan(battle, id);
+    if (!p?.title) return;
+    writePlan(battle, id, null);
+    onSent?.();
+    sendAction(to, { charId: id, name: name || "Personagem", kind: "note", title: p.title, targets: (p.targets || []).filter((k) => battle.npcs.some((n) => n.key === k)) })
+      .then(() => toast(`Ação planejada enviada: ${p.title}`, "success"))
+      .catch((e) => toast.error(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn]);
+}
+
+/** Feitiços comuns que aparecem no combate, com a classe (`_cls`) e uma chave. */
+export const combatSpells = (player) => spellOwners(player).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _cls: c.name, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
+/** Chave do fim de turno. O mesmo personagem pode ter mais de um turno na rodada (ou a rodada recomeçar): ela leva quantas vezes ele já agiu. */
+export const turnRef = (battle, id) => `turn-${battle.openedAt}-${id}-${battle.roundAt || battle.round}-${(battle.log || []).filter((x) => x.pc === id).length}`;
+
+/** As ações de um personagem seu dentro do combate: atacar, lançar, encerrar o turno. `start` já abre numa ação ("guard", "study"…). */
+export default function MyActions({ member, battle, groupId, battleRef, leaderName, start = null }) {
   const { t } = useTranslate();
   const ref = useMemo(() => doc(firestore, "player-personal", member.id), [member.id]);
   const [saved] = useDocumentData(ref, { idField: "id" });
@@ -146,22 +167,14 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const myTurn = battle.turn?.pc === member.id;
   const [open, setOpen] = useState(true);
   const [casting, setCasting] = useState(null);
-  const [other, setOther] = useState(null); // "note" | "study" | "objective"
+  const [other, setOther] = useState(start); // "note" | "study" | "objective"
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState(() => readPlan(battle, member.id));
   const [sent, flashSent] = useSentTag();
   const names = useCharNames();
+  useSendPlan(battle, member.id, battleRef || groupId, names.get(member.id) || saved?.name, () => setPlan(null));
   useEffect(() => {
     if (myTurn) setOpen(true);
-    if (!myTurn) return;
-    const p = readPlan(battle, member.id);
-    if (!p?.title) return;
-    writePlan(battle, member.id, null);
-    setPlan(null);
-    sendAction(battleRef || groupId, { charId: member.id, name: names.get(member.id) || saved?.name || "Personagem", kind: "note", title: p.title, targets: (p.targets || []).filter((k) => battle.npcs.some((n) => n.key === k)) })
-      .then(() => toast(`Ação planejada enviada: ${p.title}`, "success"))
-      .catch((e) => toast.error(e.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myTurn]);
   const askFabula = async (e) => {
     const btn = e?.currentTarget;
@@ -192,7 +205,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
     }
   };
   if (!player) return null;
-  const spells = spellOwners(player).flatMap((c, i) => (c.spells || []).map((s, j) => ({ ...s, _key: `${i}-${j}` }))).filter((s) => s.spellType === "default" && s.showInPlayerSheet !== false);
+  const spells = combatSpells(player);
   const actions = (battle.actions || []).filter((a) => a.charId === member.id && !["turn", "claim"].includes(a.kind)).slice(-4).reverse();
   // Regra opcional: quem está fora da luta ainda ajuda, uma vez por rodada.
   const rally = `rally-${battle.openedAt}-${member.id}-${battle.round}`;
@@ -200,8 +213,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const tell = async (kind, title, own) => {
     setBusy(true);
     try {
-      await sendAction(battleRef || groupId, { // O mesmo personagem pode ter mais de um turno na rodada (ou a rodada recomeçar): a chave leva quantas vezes ele já agiu.
-      ref: kind === "turn" ? `turn-${battle.openedAt}-${member.id}-${battle.roundAt || battle.round}-${(battle.log || []).filter((x) => x.pc === member.id).length}` : own, charId: member.id, name: player.name, kind, title });
+      await sendAction(battleRef || groupId, { ref: kind === "turn" ? turnRef(battle, member.id) : own, charId: member.id, name: player.name, kind, title });
       flashSent();
     } catch (e) {
       toast.error(e.message);

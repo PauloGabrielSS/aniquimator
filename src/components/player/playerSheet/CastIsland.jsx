@@ -39,7 +39,7 @@ export function useBriefly(ms = 8000) {
 }
 
 /** Altura ocupada pelas barras fixas de baixo (abas no celular, turnos do combate). */
-function useBottomBars(open) {
+export function useBottomBars(open) {
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
     if (!open) return undefined;

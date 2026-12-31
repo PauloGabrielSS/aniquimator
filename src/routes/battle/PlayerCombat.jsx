@@ -3,6 +3,7 @@
 // funções de mestre. O jogador pede ações, aceita golpes, abre a própria ficha ao lado e vê
 // o resumo dos outros.
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Crosshair, Eye, Image as ImageIcon, Boxes, Clock, Hand, Vote, Droplet, ExternalLink, FileText, Heart, HeartCrack, Inbox, Minimize2, MoreHorizontal, NotebookPen, PawPrint, ScrollText, Settings2, Skull, Sparkles, Swords, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageLayout from "@/components/Layout";
@@ -48,6 +49,7 @@ import { TurnFx } from "@/components/battle/CardFx";
 import { MomentBanner } from "@/components/battle/HitFx";
 import KnownProfile from "@/components/battle/KnownProfile";
 import SuperiorityBar from "@/components/battle/SuperiorityBar";
+import BattleHud from "@/components/battle/BattleHud";
 import MyActions, { isDown } from "@/components/battle/MyActions";
 import RoundTimeline from "@/components/battle/RoundTimeline";
 import { Hit } from "@/components/battle/BattleInbox";
@@ -581,6 +583,14 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const [sheetMode, setSheetMode] = useStored("aniq.battleSheet", "compact"); // ficha ao lado: compacta ou completa
   const [ratio, setRatio] = useStored("aniq.battleSplit", 0.5); // divisão entre a ordem e a ficha completa
   const [settings, setSettings] = useState(false);
+  const hud = model === "hud"; // experimental: o mapa vira o fundo, com o combate por cima
+  const [hudFull, setHudFull] = useState(false);
+  useEffect(() => {
+    if (!hudFull) return undefined;
+    const esc = (e) => e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"], [role="menu"]') && setHudFull(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [hudFull]);
   const [joining, setJoining] = useState(false);
   // O plano de fundo que o mestre escolheu aparece aqui também, por dentro dos blocos.
   const bgBlur = useBlurred(battle?.bg);
@@ -591,7 +601,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     if (battle?.title) openCharTab(encounterId ? { type: "combat", id: encounterId, name: battle.title } : { type: "battle", id: bref, name: battle.title });
   }, [bref, battle?.title]);
   useEffect(() => {
-    if (battle && !dock) toggleDock("pedidos", true);
+    if (battle && !dock && !hud) toggleDock("pedidos", true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!battle]);
   const back = masterView ? <Button variant="outline" onClick={masterView.onBack}>Voltar ao painel do mestre</Button> : <Button variant="outline" className="aq-arrow" onClick={() => navigate(group ? `/groups/${groupId}?aba=combates` : "/groups")}>{group ? "Ver os combates da mesa" : "Ver minhas mesas"} <ArrowRight /></Button>;
@@ -663,8 +673,10 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const current = all.find((w) => w.status === "now");
   const left = all.filter((w) => w.status === "wait").length;
   const names = { pc: battle.groups?.pc || "Jogadores", npc: battle.groups?.npc || "Adversários" };
-  const fullOwn = !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
-  const mapInline = !!battle.board && (model === "map-top" || model === "map-side") && !fullOwn;
+  const fullOwn = !hud && !isMobile && sheetMode === "full" && peek?.pc && battle.party.some((m) => m.id === peek.pc && m.mine);
+  const full = hud && hudFull;
+  const openDock = (id) => (setHudFull(false), toggleDock(id, true)); // a lateral fica atrás da tela cheia
+  const mapInline = !!battle.board && (hud || model === "map-top" || model === "map-side") && (hud || !fullOwn);
   const timeline = (battle.log || []).flatMap((x) => {
     const w = all.find((y) => y.key === (x.pc ? `pc:${x.pc}` : x.npc));
     return w ? [{ key: w.key, name: w.name, img: w.img, skip: !!x.skip, side: w.side }] : [];
@@ -749,6 +761,61 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
     },
   ];
 
+  const turnBar = (
+    <div data-bottom-bar role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[160]" : "z-40")}>
+      <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
+        {current ? (
+          <button type="button" onClick={() => setPeek(current.ref)} className="flex min-w-0 max-w-72 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="relative block size-8 shrink-0 overflow-hidden rounded-full bg-muted ring-2 ring-emerald-500/60">{current.img && <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${current.img}")` }} />}</span>
+            <span className="min-w-0 truncate">{myTurn ? <b className="text-emerald-700 dark:text-emerald-300">Sua vez!</b> : <>Vez de <b>{current.name}</b></>}</span>
+          </button>
+        ) : (
+          <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
+        )}
+        {votes && votes.voters > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground" title="Votos em quem age">Votos {votes.cast}/{votes.voters}</span>}
+        {votes && myWaiting && <Button size="sm" disabled={claimed} onClick={takeTurn}><Hand /> {claimed ? "Pedindo a vez…" : "Tomar a ação"}</Button>}
+        {hits.length > 0 && <Button size="sm" onClick={() => openDock("pedidos")}><Inbox /> Pedidos ({hits.length})</Button>}
+        {mine.length > 0 && !hud && <Button size="sm" variant={myTurn && !hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}><Swords /> Minhas ações</Button>}
+        {outside.length > 0 &&
+          (outside.length === 1 ? (
+            <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining || joinPending.includes(outside[0].id)} onClick={() => askJoin(outside[0])}>
+              {joinPending.includes(outside[0].id) ? "Pedido enviado" : mine.length ? `Pedir para ${outside[0].name} entrar` : "Pedir para entrar"}
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining}>Pedir para entrar</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="center" className="w-56">
+                {outside.map((c) => (
+                  <DropdownMenuItem key={c.id} disabled={joinPending.includes(c.id)} onSelect={() => askJoin(c)}>{c.name}{joinPending.includes(c.id) ? " · pedido enviado" : ""}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ))}
+        {mine.length > 0 && <Button size="icon-sm" variant="ghost" aria-label="Abrir a minha ficha ao lado" title="Minha ficha" onClick={() => setPeek({ pc: mine[0].id })}><FileText /></Button>}
+      </div>
+    </div>
+  );
+  const modelMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <MoreHorizontal className="size-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="right" align="end" className="w-56">
+        <DropdownMenuLabel>Modelo do painel</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={model} onValueChange={setPlayerModel}>
+          {PLAYER_MODELS.map((m) => (
+            <DropdownMenuRadioItem key={m.id} value={m.id} title={m.hint}>{m.label}</DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   return (
     <Layout fullWidth>
       {masterView && (
@@ -780,7 +847,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
               <span className="inline-flex min-w-0 items-center gap-1.5"><span className="size-2 shrink-0 rounded-full bg-emerald-500" /> Ao vivo{group && <span className="truncate">· {group.name}</span>}</span>
             )
           }
-          actions={<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button>}
+          actions={<>{isMobile && modelMenu}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></>}
         />
         <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
           <CombatDock
@@ -791,26 +858,12 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             bottomGap={64}
             autoHide={view.dockMode === "hover"}
             menu={
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="Mais opções do painel" title="Mais opções" className="grid h-8 place-items-center rounded-xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                    <MoreHorizontal className="size-4" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="end" className="w-56">
-                  <DropdownMenuLabel>Modelo do painel</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={model} onValueChange={setPlayerModel}>
-                    {PLAYER_MODELS.map((m) => (
-                      <DropdownMenuRadioItem key={m.id} value={m.id} title={m.hint}>{m.label}</DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setSettings(true)}><Settings2 /> Configurações do painel</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              modelMenu
             }
           />
-          {fullOwn ? (
+          {hud ? (
+            <BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={mine} view={view} bref={bref} groupId={groupId} voteOf={voteOf} onOpen={setPeek} leaderName={chars.get(battle.init?.leader)?.name} sideText={sideText} full={full} onFull={setHudFull} />
+          ) : fullOwn ? (
             <SplitSheet id={peek.pc} ratio={ratio} onRatio={setRatio} onCompact={() => setSheetMode("compact")} onClose={() => setPeek(null)} onPage={() => navigate(`/pc-gallery/${peek.pc}`, { state: { from: battlePath(bref) } })}>
             <CombatPanel
               id="order"
@@ -878,45 +931,12 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             </div>
           )}
         </div>
-        {isMobile && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
+        {(isMobile || hud) && <Peek groupId={groupId} me={mine[0] ? chars.get(mine[0].id)?.name : user?.displayName} peek={peek} battle={battle} chars={chars} isMobile onClose={() => setPeek(null)} onFull={(id) => navigate(`/pc-gallery/${id}`, { state: { from: battlePath(bref) } })} />}
         <CombatPanelSettings open={settings} onClose={() => setSettings(false)} player />
       </div>
 
       {/* Barra de baixo: de quem é a vez. As ações ficam na lateral. */}
-      <div data-bottom-bar role="toolbar" aria-label="Turnos" className="tw fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 pointer-events-none">
-        <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
-          {current ? (
-            <button type="button" onClick={() => setPeek(current.ref)} className="flex min-w-0 max-w-72 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="relative block size-8 shrink-0 overflow-hidden rounded-full bg-muted ring-2 ring-emerald-500/60">{current.img && <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${current.img}")` }} />}</span>
-              <span className="min-w-0 truncate">{myTurn ? <b className="text-emerald-700 dark:text-emerald-300">Sua vez!</b> : <>Vez de <b>{current.name}</b></>}</span>
-            </button>
-          ) : (
-            <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
-          )}
-          {votes && votes.voters > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground" title="Votos em quem age">Votos {votes.cast}/{votes.voters}</span>}
-          {votes && myWaiting && <Button size="sm" disabled={claimed} onClick={takeTurn}><Hand /> {claimed ? "Pedindo a vez…" : "Tomar a ação"}</Button>}
-          {hits.length > 0 && <Button size="sm" onClick={() => toggleDock("pedidos", true)}><Inbox /> Pedidos ({hits.length})</Button>}
-          {mine.length > 0 && <Button size="sm" variant={myTurn && !hits.length ? "default" : "outline"} onClick={() => toggleDock("acoes", true)}><Swords /> Minhas ações</Button>}
-          {outside.length > 0 &&
-            (outside.length === 1 ? (
-              <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining || joinPending.includes(outside[0].id)} onClick={() => askJoin(outside[0])}>
-                {joinPending.includes(outside[0].id) ? "Pedido enviado" : mine.length ? `Pedir para ${outside[0].name} entrar` : "Pedir para entrar"}
-              </Button>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant={mine.length ? "ghost" : "default"} disabled={joining}>Pedir para entrar</Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="center" className="w-56">
-                  {outside.map((c) => (
-                    <DropdownMenuItem key={c.id} disabled={joinPending.includes(c.id)} onSelect={() => askJoin(c)}>{c.name}{joinPending.includes(c.id) ? " · pedido enviado" : ""}</DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ))}
-          {mine.length > 0 && <Button size="icon-sm" variant="ghost" aria-label="Abrir a minha ficha ao lado" title="Minha ficha" onClick={() => setPeek({ pc: mine[0].id })}><FileText /></Button>}
-        </div>
-      </div>
+      {full ? createPortal(turnBar, document.body) : turnBar}
     </Layout>
   );
 }
