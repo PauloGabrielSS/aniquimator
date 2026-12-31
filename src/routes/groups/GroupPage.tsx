@@ -109,6 +109,7 @@ import { SpotifyIcon, YoutubeIcon } from "@/components/shell/SpotifyPlayer";
 import Journal from "./Journal";
 import { JoinRequests, JoinSettings } from "./JoinSettings";
 import GroupNpcs from "./GroupNpcs";
+import OnlineAvatars from "./OnlineAvatars";
 import Fold from "./Fold";
 import MasterGuide from "./MasterGuide";
 import { FOLD_HELP } from "@/libs/groupHelp";
@@ -632,13 +633,14 @@ function GroupScreen() {
         description={
           <span className="flex flex-col gap-1">
             {group.description && <span>{group.description}</span>}
-            {showPresence && <span className="inline-flex items-center gap-1.5 text-xs">
+            {showPresence && <span className="inline-flex flex-wrap items-center gap-1.5 text-xs">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
               </span>
               {online.length} de {group.members.length} online
               {away.length > 0 && <span className="text-amber-700 dark:text-amber-400">· {away.length} ausente{away.length > 1 ? "s" : ""}</span>}
+              <span className="ml-1.5 inline-flex"><OnlineAvatars people={[...online, ...away.map((m: any) => ({ ...m, away: true }))]} /></span>
             </span>}
           </span>
         }

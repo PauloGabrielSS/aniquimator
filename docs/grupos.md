@@ -331,6 +331,8 @@ No combate da mesa, o menu "Mais opções" do painel lateral tem **Modelo do pai
 
 ## Presença e quem está na ficha
 
+No alto da página do grupo, ao lado de "N de M online", ficam as fotos de quem está na mesa ([`OnlineAvatars.tsx`](../src/routes/groups/OnlineAvatars.tsx)): até 5 lugares, com "+N" no último, e os ausentes no fim, apagados. O nome aparece ao passar o mouse, no foco ou no toque. Some junto com `showPresence`.
+
 - O aparelho bate em `/api/presence` a cada 25 s (2 min com a aba oculta) com `online` ou `away` (aba oculta ou 5 min sem mexer), e com `offline` ao fechar a aba (`keepalive`). Sem batida por 100 s (5 min para quem está ausente), a API considera offline.
 - `GET /api/groups/:id/presence` (a cada 12 s na página do grupo) devolve presença, "visto por último" e o estado dos personagens.
 - Com uma ficha que está em grupo aberta, o aparelho bate em `/api/views/:ficha` a cada 10 s. A resposta lista quem mais está vendo, só entre pessoas de um grupo em comum e respeitando `showPresence`.
