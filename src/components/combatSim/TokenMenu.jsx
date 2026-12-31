@@ -7,7 +7,7 @@ import { TOKEN_SCALES } from "@/libs/scenes";
 import { REACT_ICON } from "@/components/table/TableFx";
 
 /** `t`: { key, name, side, hidden, active, img }. `on`: as ações do mestre; as que faltam não aparecem. */
-export function MasterTokenMenu({ t, pin, all, on }) {
+export function MasterTokenMenu({ t, pin, all, calm, on }) {
   const npc = t.side === "npc";
   return (
     <>
@@ -16,7 +16,7 @@ export function MasterTokenMenu({ t, pin, all, on }) {
       {npc && <Item onSelect={() => on.stat(t.key)}><HeartPulse /> Dano ou cura</Item>}
       {npc && <Item onSelect={() => on.actions(t.key)}><Swords /> Ataques e magias</Item>}
       {!npc && on.hit && <Item onSelect={() => on.hit(t.key)}><Swords /> Mandar dano ou efeito</Item>}
-      <Item onSelect={() => on.turn(t.key)}><Hand /> {t.active ? "Tirar a vez" : "Dar a vez"}</Item>
+      {!calm && <Item onSelect={() => on.turn(t.key)}><Hand /> {t.active ? "Tirar a vez" : "Dar a vez"}</Item>}
       {all && (
         <>
           <DropdownMenuSeparator />
@@ -38,13 +38,13 @@ export function MasterTokenMenu({ t, pin, all, on }) {
 }
 
 /** `w`: a linha de quem é (roundState), com `mine`. `vote`: { mine, n, onVote } na vez dos jogadores. */
-export function PlayerTokenMenu({ w, all, aimed, vote, onOpen, onAim, onEndTurn, onPortrait, onReact }) {
+export function PlayerTokenMenu({ w, all, calm, aimed, vote, onOpen, onAim, onEndTurn, onPortrait, onReact }) {
   const npc = !!w.ref.npc;
   const down = w.status === "down";
   return (
     <>
       <DropdownMenuLabel className="truncate">{w.name}</DropdownMenuLabel>
-      {npc && !down && <Item onSelect={onAim}><Crosshair /> {aimed ? "Tirar a mira" : "Mirar neste alvo"}</Item>}
+      {npc && !down && !calm && <Item onSelect={onAim}><Crosshair /> {aimed ? "Tirar a mira" : "Mirar neste alvo"}</Item>}
       <Item onSelect={onOpen}>{w.mine ? <><FileText /> Abrir a minha ficha</> : npc ? <><Target /> O que a mesa sabe</> : <><Eye /> Ver o resumo</>}</Item>
       {vote && <Item onSelect={vote.onVote}><Vote /> {vote.mine ? "Tirar o meu voto" : "Votar para agir"}</Item>}
       {onEndTurn && <Item onSelect={onEndTurn}><Hand /> Encerrar turno</Item>}

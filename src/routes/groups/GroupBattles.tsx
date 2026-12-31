@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { battleKey, battlePath, useGroupBattles } from "@local-db/battles";
 
-export type Battle = { id: string; img?: string; icon?: string; title: string; round: number; openedAt: number; roundAt?: number; own: boolean; side?: string; party: string[]; npcs: number; watchers: number; map?: { src?: string; img?: any; tok?: number; pins: { k: string; x: number; y: number; s?: number }[] }; faces?: Record<string, { name?: string; img?: string }>; turn?: { pc?: string; npc?: string } };
+export type Battle = { id: string; img?: string; icon?: string; title: string; round: number; calm?: boolean; openedAt: number; roundAt?: number; own: boolean; side?: string; party: string[]; npcs: number; watchers: number; map?: { src?: string; img?: any; tok?: number; pins: { k: string; x: number; y: number; s?: number }[] }; faces?: Record<string, { name?: string; img?: string }>; turn?: { pc?: string; npc?: string } };
 
 export const ago = (ms: number) => {
   const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -175,7 +175,7 @@ function ActiveBattles({ group, nameOf, view, battles, loaded, onCreate }: { gro
               <div className="min-w-0 flex-1">
                 <h3 className="m-0 break-words text-base font-semibold leading-tight">{b.title}</h3>
                 <p className="m-0 mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Rodada {b.round}</span>
+                  <span className="font-medium text-foreground">{b.calm ? "Cena, sem combate" : `Rodada ${b.round}`}</span>
                   <span className="inline-flex items-center gap-1"><Hourglass className="size-3" /> aberto {ago(b.openedAt)}</span>
                   {conduct && b.watchers > 0 && <span className="inline-flex items-center gap-1"><Eye className="size-3" /> {b.watchers} assistindo</span>}
                 </p>

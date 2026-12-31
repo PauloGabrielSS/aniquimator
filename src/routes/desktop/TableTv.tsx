@@ -76,7 +76,7 @@ export function TvView({ name, characters, battle, table, note }: { name: string
   const clocks = table.clocks || [];
   const chars = new Map<string, any>((group?.characters || []).filter((c: any) => !c.groupHidden).map((c: any) => [c.id, c]));
   const t = battle?.turn || {};
-  const whose = !battle
+  const whose = !battle || battle.calm
     ? ""
     : battle.init
       ? "Teste de Iniciativa!"
@@ -92,7 +92,7 @@ export function TvView({ name, characters, battle, table, note }: { name: string
         <h1 className="m-0 text-4xl font-bold">{group?.name || "Mesa"}</h1>
         {battle && (
           <p className="m-0 flex items-center gap-2 text-2xl text-white/80">
-            <Swords className="size-6" /> {battle.title} · Rodada <b className="text-white tabular-nums">{battle.round}</b>
+            <Swords className="size-6" /> {battle.title} {!battle.calm && <>· Rodada <b className="text-white tabular-nums">{battle.round}</b></>}
           </p>
         )}
         {whose && <p role="status" className="m-0 ml-auto rounded-2xl bg-emerald-500/20 px-5 py-2 text-3xl font-bold text-emerald-200">{whose}</p>}

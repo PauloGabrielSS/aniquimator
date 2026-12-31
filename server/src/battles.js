@@ -3,6 +3,7 @@
 // para que nada além disso seja guardado ou repassado. Até MAX_OPEN combates por grupo.
 
 const TTL = 12 * 60 * 60 * 1000; // esquecido aberto: some sozinho
+const CALM_TTL = 21 * 24 * 60 * 60 * 1000; // cena sem combate: dura entre as sessões
 const STATES = ["ok", "hurt", "crisis", "down"];
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
@@ -74,6 +75,7 @@ export function cleanBattle(b = {}) {
   const pinSeen = new Set();
   const board = !bd ? undefined : {
     bg: boardBg,
+    ...(bd.hud === true && { hud: true }),
     ...(boardBg === "url" && { url: boardUrl }),
     ...(cleanMapImg(bd.img) && { img: cleanMapImg(bd.img) }),
     ...(size(bd.tok, 1, 12) && { tok: size(bd.tok, 1, 12) }), // tamanho dos tokens, em % da largura do mapa
@@ -82,6 +84,7 @@ export function cleanBattle(b = {}) {
       .filter((p) => known.has(p.k) && !pinSeen.has(p.k) && pinSeen.add(p.k)),
   };
   return {
+    ...(b.calm === true && { calm: true }), // cena aberta, sem combate
     zones: zones.length ? zones : undefined,
     board,
     title: str(b.title, 80) || "Combate",
@@ -216,7 +219,7 @@ export function createBattles(groups, now = Date.now) {
     const m = live.get(gid);
     if (!m) return [];
     let gone = false;
-    for (const [k, b] of m) if (now() - b.at > TTL) (m.delete(k), (gone = true));
+    for (const [k, b] of m) if (now() - b.at > (b.data?.calm ? CALM_TTL : TTL)) (m.delete(k), (gone = true));
     if (gone) await save(gid);
     return [...m.values()];
   }

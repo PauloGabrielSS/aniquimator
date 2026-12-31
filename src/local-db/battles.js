@@ -30,6 +30,7 @@ const path = (ref, suffix = "", extra = "") => {
 /* ---------- Combates abertos nos meus grupos (vêm com o sinal de presença) ---------- */
 
 let live = []; // [{ groupId, encounterId, title, round, openedAt, own, chars }]
+let fights = []; // os que são combate: uma cena sem luta fica de fora
 const listeners = new Set();
 let ready = false; // a primeira resposta da presença já chegou
 export const liveBattlesReady = () => ready;
@@ -40,6 +41,7 @@ export function setLiveBattles(list) {
   if (first) listeners.forEach((fn) => fn());
   if (JSON.stringify(next) === JSON.stringify(live)) return;
   live = next;
+  fights = next.filter((b) => !b.calm);
   listeners.forEach((fn) => fn());
 }
 const keyOf = (b) => battleKey(b.groupId, b.encounterId);
@@ -49,13 +51,25 @@ const patchLive = (ref, entry) => {
   setLiveBattles([...live.filter((b) => !gone(b)), ...(entry ? [{ groupId: gid, encounterId: eid, ...entry }] : [])]);
 };
 
-export function useLiveBattles() {
+/** Tudo que está aberto nas minhas mesas: combates e cenas (`calm`). */
+export function useOpenBattles() {
   return useSyncExternalStore(
     (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
     () => live
+  );
+}
+
+/** Só os combates em andamento. */
+export function useLiveBattles() {
+  return useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    () => fights
   );
 }
 
@@ -70,7 +84,7 @@ export const useBattleOf = (charId) => {
 export async function publishBattle(groupId, encounterId, battle, open = false) {
   const ref = battleKey(groupId, encounterId);
   const res = await api("PUT", path(ref), { encounterId, battle, open }, { timeoutMs: 20000 });
-  patchLive(ref, { title: battle.title, round: battle.round, openedAt: res.openedAt, own: true, chars: (battle.party || []).map((m) => m.id) });
+  patchLive(ref, { title: battle.title, round: battle.round, calm: battle.calm, openedAt: res.openedAt, own: true, chars: (battle.party || []).map((m) => m.id) });
   return res;
 }
 

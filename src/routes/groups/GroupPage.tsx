@@ -94,7 +94,7 @@ import {
   groupAllows,
   unlinkDiscordBot,
 } from "@local-db/groups";
-import { useLiveBattles } from "@local-db/battles";
+import { useOpenBattles } from "@local-db/battles";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { useGroupTheme } from "@/ThemeContext";
 import GroupFeatures from "./GroupFeatures";
@@ -423,7 +423,7 @@ function GroupScreen() {
   const chatSummaryState = useChatSummary(groupId, view ? undefined : user?.uid);
   const livePresence = useGroupPresence(groupId);
   const table = useTable(groupId);
-  const groupBattles = (useLiveBattles() as { groupId: string; title: string; encounterId?: string; own?: boolean }[]).filter((b) => b.groupId === groupId);
+  const groupBattles = (useOpenBattles() as { groupId: string; title: string; encounterId?: string; own?: boolean }[]).filter((b) => b.groupId === groupId);
   const openChat = (peer: string | null) => {
     setChatPeer(peer);
     setTab("chat");

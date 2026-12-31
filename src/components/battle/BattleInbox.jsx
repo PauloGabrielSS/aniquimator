@@ -12,7 +12,7 @@ import { useIslands } from "@/lib/islands";
 import { firestore } from "@/firebase";
 import { doc, updateDoc } from "@local-db/firestore";
 import { useDocumentData } from "@local-db/hooks-firestore";
-import { answerHit, battlePath, liveKey, useBattle, useLiveBattles } from "@local-db/battles";
+import { answerHit, battlePath, liveKey, useBattle, useOpenBattles } from "@local-db/battles";
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { effectiveAffinities, effectiveImmunities, passives } from "../../libs/passives";
 import useReceivedEffects from "../../hooks/useReceivedEffects";
@@ -169,6 +169,6 @@ function Watcher({ groupId }) {
 
 /** Em qualquer tela: golpes do mestre para aceitar e aviso de "sua vez". */
 export default function BattleInbox() {
-  const battles = useLiveBattles();
+  const battles = useOpenBattles();
   return battles.filter((b) => !b.own).map((b) => <Watcher key={liveKey(b)} groupId={liveKey(b)} />);
 }

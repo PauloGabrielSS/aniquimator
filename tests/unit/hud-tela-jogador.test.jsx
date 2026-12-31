@@ -9,7 +9,7 @@ const db = vi.hoisted(() => {
   const characters = [{ id: "a", uid: "u", name: "Lia", lvl: 5, info: {} }, { id: "b", uid: "v", name: "Bram", lvl: 5, info: {} }];
   return {
     group: { id: "g", name: "Mesa", members: [], characters, effects: [] },
-    battle: { title: "Ponte", round: 1, side: "pc", openedAt: 1, clocks: [], log: [], actions: [], hits: [], party: [{ id: "a", mine: true, state: { v: { hp: [30, 40], mp: [10, 50] }, c: ["slow"] } }, { id: "b", state: {} }], npcs: [{ key: "n1", name: "Serpe", state: "ok", conds: [] }], board: { bg: "none", pins: [{ k: "pc:a", x: 50, y: 50 }] } },
+    battle: { title: "Ponte", round: 1, side: "pc", openedAt: 1, clocks: [], log: [], actions: [], hits: [], party: [{ id: "a", mine: true, state: { v: { hp: [30, 40], mp: [10, 50] }, c: ["slow"] } }, { id: "b", state: {} }], npcs: [{ key: "n1", name: "Serpe", state: "ok", conds: [] }], board: { bg: "combat", pins: [{ k: "pc:a", x: 50, y: 50 }] } },
   };
 });
 vi.mock("@local-db/battles", async (real) => ({ ...(await real()), useBattle: () => ({ battle: db.battle, loaded: true }), useMyBattle: () => null }));
@@ -45,10 +45,44 @@ it("a tela inteira do jogador abre na HUD, vai e volta da tela cheia e troca de 
   expect(win().hidden).toBe(true);
   await act(async () => document.querySelector('[title="Voltar à ficha"]').click());
   expect(win().hidden).toBe(false);
+  // Pelas setas do canto a janela cresce, e o tamanho fica guardado.
+  await act(async () => win().querySelector('[data-edge="se"]').dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+  expect(JSON.parse(localStorage.getItem("aniq.battleSheetSize")).w).toBeGreaterThanOrEqual(320);
   await act(async () => win().querySelector('[aria-label="Pôr ao lado do mapa"]').click());
   expect(win()).toBeNull();
   expect(box.querySelector('aside[aria-label="A sua ficha"]')).toBeTruthy();
+  // Ao lado, a divisão muda a largura até o limite.
+  const handle = () => box.querySelector('[aria-label="Largura da ficha ao lado do mapa"]');
+  for (let i = 0; i < 20; i++) await act(async () => handle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+  expect(handle().getAttribute("aria-valuenow")).toBe("60");
   await act(async () => setCombatView({ hudMode: "never" }));
   expect(hud()).toBeNull();
   await act(async () => root.unmount());
+});
+
+it("na cena sem combate não há vez, rodada nem ações; sem mapa à mostra, a tela volta aos blocos", async () => {
+  await act(async () => setCombatView({ hudMode: "auto" }));
+  const before = db.battle;
+  const open = async (battle) => {
+    db.battle = battle;
+    const box = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(box);
+    await act(async () => root.render(<TooltipProvider><MemoryRouter><PlayerCombat groupId="g" encounterId="e" bare /></MemoryRouter></TooltipProvider>));
+    return { box, close: () => act(async () => (root.unmount(), box.remove())) };
+  };
+  const a = await open({ ...before, calm: true, side: undefined });
+  const hud = a.box.querySelector('[aria-label="Combate no mapa"]');
+  expect(hud).toBeTruthy();
+  expect(hud.querySelector('[aria-label="Sair para a mesa"]')).toBeTruthy();
+  expect(hud.querySelector('[aria-label^="Ações de"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Turnos"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Cena"]').textContent).toContain("Explorando a cena");
+  await a.close();
+  const b = await open({ ...before, board: { ...before.board, bg: "none" } });
+  expect(b.box.querySelector('[aria-label="Combate no mapa"]')).toBeNull();
+  await b.close();
+  const c = await open({ ...before, board: { ...before.board, bg: "none", hud: true } }); // cena vazia, com outra que tem imagem
+  expect(c.box.querySelector('[aria-label="Combate no mapa"]')).toBeTruthy();
+  await c.close();
+  db.battle = before;
 });

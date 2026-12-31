@@ -63,18 +63,18 @@ export function TrailFill({ pct, color, className }) {
 }
 
 /** Faixa rápida no meio da tela: rodada nova, Iniciativa e "Sua vez!". */
-export function MomentBanner({ round, mine = false, init = false }) {
+export function MomentBanner({ round, mine = false, init = false, calm = false }) {
   const level = useMotionLevel();
-  const prev = useRef({ round, mine, init });
+  const prev = useRef({ round, mine, init, calm });
   const [show, setShow] = useState(null);
   useEffect(() => {
     const was = prev.current;
-    prev.current = { round, mine, init };
-    const next = mine && !was.mine ? { text: "Sua vez!", me: true } : init && !was.init ? { text: "Iniciativa!" } : round > was.round ? { text: `Rodada ${round}` } : null;
+    prev.current = { round, mine, init, calm };
+    const next = calm ? null : was.calm ? { text: "Confronto!" } : mine && !was.mine ? { text: "Sua vez!", me: true } : init && !was.init ? { text: "Iniciativa!" } : round > was.round ? { text: `Rodada ${round}` } : null;
     if (!next || motionLevel() === "off") return;
     if (next.me) navigator.vibrate?.([60, 40, 60]);
     setShow({ ...next, id: Math.random() });
-  }, [round, mine, init]);
+  }, [round, mine, init, calm]);
   useEffect(() => {
     if (!show) return;
     const id = setTimeout(() => setShow(null), 1300);

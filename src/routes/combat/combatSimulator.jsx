@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Eye, FlaskConical, X, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
+import { Eye, FlaskConical, X, Settings2, UsersRound, Sparkles, Zap, ChevronLeft, ChevronRight, Clock, Flag, FlagOff, Inbox, NotebookPen, Hourglass, GripVertical, RotateCcw, ScrollText, Skull, Target, LayoutDashboard, Lock, Map as MapIcon, MonitorPlay, MousePointerClick, Radio, SearchX, SkipForward, Swords, Trash2, Tv, Undo2, Users, Timer } from "lucide-react";
 import { openTableTv } from "@/lib/tableTv";
 import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "@local-db/firestore";
 import { useAuthState } from "@local-db/hooks-auth";
@@ -9,7 +9,7 @@ import { useCollectionData, useDocumentData } from "@local-db/hooks-firestore";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/PageHeader";
 import { dismissScope, toast } from "@/components/shell/toast";
-import { answerAction, battleKey, cancelHit, closeBattle, liveBattlesReady, publishBattle, useBattle, useLiveBattles } from "@local-db/battles";
+import { answerAction, battleKey, cancelHit, closeBattle, liveBattlesReady, publishBattle, useBattle, useOpenBattles } from "@local-db/battles";
 import PlayerCombat from "../battle/PlayerCombat";
 import useBlurred from "@/hooks/useBlurred";
 import { CLOUD } from "@local-db/config";
@@ -55,6 +55,7 @@ import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings"
 import { hudWanted, useCombatView } from "@/lib/combatView";
 import { MasterTokenMenu } from "../../components/combatSim/TokenMenu";
 import SceneBar from "../../components/combatSim/SceneBar";
+import { EndFightDialog, SceneDock } from "../../components/combatSim/FightDialogs";
 import { mapOn, movePin } from "../../libs/scenes";
 import { showPortrait } from "@/components/table/PortraitCard";
 import { groupStyle } from "../../components/combatSim/groupStyle";
@@ -418,6 +419,24 @@ function CombatSim({ id, user, onDirty }) {
       if (log) addLog(log);
       updateDoc(ref, { ...patch, logs: latest.current.logs || [] }).catch((e) => console.error(e));
     });
+  /** O que volta ao começo quando um combate acaba ou começa. PV, PM e condições ficam. */
+  const cleanFight = (e) => ({
+    turn: null, first: null, init: null, surprise: null, round: 1, roundAt: null, fightAt: null, lastRound: null, turnLog: [], timers: [],
+    party: (e.party || []).map((m) => ({ ...m, acted: false })),
+    selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })),
+  });
+  /** Encerra o combate. `stay`: o mapa continua aberto como cena; `clear`: os adversários caídos saem do mapa. */
+  const endFight = async ({ stay, clear }) => {
+    const e = latest.current;
+    const gone = new Set(clear ? npcs.filter((n) => n.id && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").map((n) => n.combatId) : []);
+    applyTurn("Encerrar o combate", { ...cleanFight(e), calm: !!stay, ...(gone.size && e.board && { board: { ...e.board, pins: (e.board.pins || []).filter((p) => !gone.has(p.k)) } }) }, "Combate encerrado");
+    if (!stay && e.live) await endLive();
+    else toast.success(stay ? "Combate encerrado. A cena continua aberta." : "Combate encerrado");
+  };
+  const startFight = () => {
+    applyTurn("Iniciar o confronto", { ...cleanFight(latest.current), calm: false, roundAt: Date.now(), fightAt: Date.now() }, "Confronto iniciado");
+    setFirstOpen(true);
+  };
   const goForward = (skip = false) => {
     const e = latest.current;
     if (!e.turn && (turns.side === "end" || !(turns.pcLeft.length + turns.npcLeft.length))) {
@@ -998,6 +1017,8 @@ function CombatSim({ id, user, onDirty }) {
   const [arranging, setArranging] = useState(false);
   const [hudFull, setHudFull] = useState(false); // HUD no mapa em tela cheia
   const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
+  const [ending, setEnding] = useState(false); // janela de encerrar o combate
+  const [firstOpen, setFirstOpen] = useState(false); // janela de quem começa (na HUD, sem a faixa dos blocos)
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
   const startResize = (e) => {
@@ -1024,7 +1045,7 @@ function CombatSim({ id, user, onDirty }) {
   }, [id, enc?.uid, enc?.name]);
   // O mesmo endereço para todos: quem não é o dono do encontro, mas está na mesa em que ele
   // está aberto, vê a tela do jogador (sem as funções de mestre).
-  const asPlayer = useLiveBattles().find((b) => b.encounterId === id && !b.own);
+  const asPlayer = useOpenBattles().find((b) => b.encounterId === id && !b.own);
   // O mestre pode ver a própria luta pela tela dos jogadores.
   const [playerView, setPlayerView] = useState(false);
 
@@ -1101,6 +1122,7 @@ function CombatSim({ id, user, onDirty }) {
         t={x}
         pin={pin}
         all={everything}
+        calm={!!enc.calm}
         on={{
           open: () => openRef(refOf(key)),
           stat: () => openStat("HP", npcOf(key)),
@@ -1117,7 +1139,39 @@ function CombatSim({ id, user, onDirty }) {
   };
   // Com mapa, a HUD entra sozinha no lugar dos blocos (Configurações do painel > HUD), com a ficha aberta ao lado.
   const hudOn = !readOnly && !arranging && hudWanted(view, mapOn(enc)) && (mapOn(enc) || npcs.some((n) => n.id));
-  const scenes = <SceneBar enc={enc} compact onChange={(label, patch) => act(label, () => change(() => ({ ...patch, fieldMode: "board" })))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
+  const scenes = <SceneBar enc={enc} tokens={tokens} compact onChange={(label, fn) => act(label, () => change((e) => ({ ...fn(e), fieldMode: "board" })))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
+  const fighting = !enc.calm && !!(enc.first || enc.turn || enc.init || enc.fightAt || (enc.round || 1) > 1 || live);
+  const needFirst = !enc.calm && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || !!enc.init);
+  const initiative = (props) => (
+    <InitiativeBar
+      bare
+      enc={enc}
+      npcs={npcs}
+      names={names}
+      round={turns}
+      highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
+      canAsk={livePcs.length > 0}
+      onFirst={setFirst}
+      canSurprise={rule("surprise")}
+      onInit={(init) => saveNow({ init })}
+      onTurn={giveTurn}
+      onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
+      onNext={() => {}}
+      current={whoIs(enc.turn)}
+      noButtons
+      groupNames={gNames}
+      groupOrder={gIds}
+      {...props}
+    />
+  );
+  const table = live?.groupId || party.find((m) => m.groupId)?.groupId || enc.liveDefaults?.groupId;
+  const leave = () => navigate(table && !enc.simulation ? `/groups/${table}` : "/combat-sim");
+  const sceneTools = (
+    <>
+      {scenes}
+      {!enc.calm && <button type="button" onClick={() => setEnding(true)} className="pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg border bg-background/90 px-2.5 text-xs font-semibold shadow-lg outline-none backdrop-blur-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><FlagOff className="size-4" /> Encerrar combate</button>}
+    </>
+  );
   const hud = () => {
     const b = masterBattle(enc, npcs, states, turns.side);
     const hidden = new Set(b.npcs.filter((n) => n.hidden).map((n) => n.key));
@@ -1139,10 +1193,11 @@ function CombatSim({ id, user, onDirty }) {
         menu={tokenMenu}
         full={hudFull}
         onFull={setHudFull}
+        onLeave={leave}
         master={{
           board,
           tokens,
-          scenes,
+          scenes: sceneTools,
           bg: board.bg === "combat" ? enc.look?.bg : board.bg === "url" ? board.url : undefined,
           onPins: (pins) => setBoard({ pins }),
           onStat: (key) => openStat("HP", npcOf(key)),
@@ -1158,7 +1213,7 @@ function CombatSim({ id, user, onDirty }) {
       className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20", enc.look?.bg && "combat-bg")}
       style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}
     >
-      <MomentBanner round={enc.round || 1} />
+      <MomentBanner calm={!!enc.calm} round={enc.round || 1} />
       <BattleHeader
         encounterName={draft ?? enc.name ?? ""}
         isEditing={draft !== null}
@@ -1168,6 +1223,7 @@ function CombatSim({ id, user, onDirty }) {
         handleKeyPress={(e) => e.key === "Enter" && e.currentTarget.blur()}
         handleSaveState={() => save(enc)}
         round={enc.round || 1}
+        calm={enc.calm}
         handleIncreaseRound={() => goToRound(1, s.logRoundIncrease && "combat_sim_log_round_increase")}
         handleDecreaseRound={() => goToRound(-1, s.logRoundDecrease && "combat_sim_log_round_decrease")}
         isMobile={isMobile}
@@ -1188,6 +1244,7 @@ function CombatSim({ id, user, onDirty }) {
               <Button variant="outline" size="icon" onClick={() => setSummaryOpen(true)} aria-label="Resumo e recompensas" title="Resumo e recompensas">
                 <Flag />
               </Button>
+              {fighting && !hudOn && <Button variant="outline" onClick={() => setEnding(true)}><FlagOff /> Encerrar</Button>}
               <Button variant="outline" onClick={() => setGroupsOpen(true)} title="Nome, cor, ícone e quem está em cada grupo">
                 <UsersRound /> Grupos
               </Button>
@@ -1245,7 +1302,7 @@ function CombatSim({ id, user, onDirty }) {
             node: !readOnly && npcs.some((n) => n.id) && (
               <CombatPanel id="map" icon={MapIcon} title="Mapa do combate" className="h-full" bodyClassName="overflow-y-auto">
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={(label, patch) => act(label, () => change(() => patch))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} tokens={tokens} onChange={(label, fn) => act(label, () => change(fn))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <div className="flex flex-col items-start gap-2 text-sm">
                     <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa para ver e mexer nele aqui.</p>
@@ -1363,26 +1420,7 @@ function CombatSim({ id, user, onDirty }) {
                     // Quem começa vale para o combate todo: a faixa só fica na primeira rodada (ou enquanto ninguém escolheu).
                     !readOnly && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || enc.init || (enc.round || 1) === 1) && (
                       <div className={cn("border-b py-2", enc.init && "rounded-xl")}>
-                        <InitiativeBar
-                          bare
-                          compact={!!enc.first && !enc.init}
-                          enc={enc}
-                          npcs={npcs}
-                          names={names}
-                          round={turns}
-                          highest={Math.max(0, ...npcs.filter((n) => n.id).map((n) => calcInit(n)))}
-                          canAsk={livePcs.length > 0}
-                          onFirst={setFirst}
-                          canSurprise={rule("surprise")}
-                          onInit={(init) => saveNow({ init })}
-                          onTurn={giveTurn}
-                          onNewRound={() => goToRound(1, s.logNewRound && "combat_sim_log_new_round", true)}
-                          onNext={() => {}}
-                          current={whoIs(enc.turn)}
-                          noButtons
-                          groupNames={gNames}
-                          groupOrder={gIds}
-                        />
+                        {initiative({ compact: !!enc.first && !enc.init })}
                       </div>
                     )
                   }
@@ -1537,7 +1575,7 @@ function CombatSim({ id, user, onDirty }) {
                   ))}
                 </div>
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={(label, patch) => act(label, () => change(() => patch))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} tokens={tokens} onChange={(label, fn) => act(label, () => change(fn))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />
                 )}
@@ -1666,8 +1704,10 @@ function CombatSim({ id, user, onDirty }) {
           </NpcDrag>
         );
       })()}
-      {!readOnly && !arranging && !(hudOn && mapOnly) && npcs.some((n) => n.id) && (
+      {!readOnly && !arranging && !(hudOn && mapOnly) && enc.calm && createPortalIf(hudOn && hudFull, <SceneDock full={hudOn && hudFull} onStart={startFight} onLeave={leave} />)}
+      {!readOnly && !arranging && !(hudOn && mapOnly) && !enc.calm && npcs.some((n) => n.id) && (
         <TurnDock
+          onFirst={hudOn ? () => setFirstOpen(true) : null}
           full={hudOn && hudFull}
           round={hudOn && hudFull ? enc.round || 1 : null}
           ask={askNext}
@@ -1714,6 +1754,26 @@ function CombatSim({ id, user, onDirty }) {
       />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={() => (endLive(), toast("Combate encerrado para a mesa. Continua salvo para você; as fichas só mudam quando você marcar o fim da cena, no resumo da luta.", "info", 7000))} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
       {!readOnly && (
+        <EndFightDialog
+          open={ending}
+          onClose={() => setEnding(false)}
+          scene={hudOn}
+          live={!!live}
+          down={npcs.filter((n) => n.id && (enc.board?.pins || []).some((p) => p.k === n.combatId) && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").length}
+          onEnd={endFight}
+          onSummary={() => setSummaryOpen(true)}
+        />
+      )}
+      {!readOnly && (
+        <Dialog open={firstOpen && needFirst} onOpenChange={(v) => !v && setFirstOpen(false)}>
+          <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <DialogTitle>Quem começa?</DialogTitle>
+            <DialogDescription className="sr-only">Escolha o lado que age primeiro ou peça o teste de Iniciativa.</DialogDescription>
+            {initiative()}
+          </DialogContent>
+        </Dialog>
+      )}
+      {!readOnly && (
         <BattleSummaryDialog
           open={summaryOpen}
           onClose={() => setSummaryOpen(false)}
@@ -1734,6 +1794,9 @@ function CombatSim({ id, user, onDirty }) {
     </div>
   );
 }
+
+/** Em tela cheia a barra sai da página e vai para o corpo do documento, como a HUD. */
+const createPortalIf = (on, node) => (on ? createPortal(node, document.body) : node);
 
 /** Adversários como a mesa vê: estado de saúde (e PV, se liberados) e condições. */
 function PreviewFoes({ npcs }) {
@@ -1821,7 +1884,7 @@ const clocksOf = (clocks = []) => {
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
 
-function TurnDock({ full, round, ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ onFirst, full, round, ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1916,7 +1979,9 @@ function TurnDock({ full, round, ask, onNpcActions, onOpenTurn, onEffects, effec
         )}
         <Button variant="outline" disabled={waiting || !onBack} onClick={onBack || undefined} data-shortcut="b" aria-keyshortcuts="B" title="Voltar ao turno anterior (B)"><ChevronLeft /> Voltar</Button>
         <Button data-ripple variant="ghost" disabled={waiting || !onSkip} onClick={onSkip || undefined} title={current ? `${current} não age neste turno` : "Ninguém na vez para pular"}><SkipForward /> Pular</Button>
-        {end ? (
+        {waiting && onFirst ? (
+          <Button onClick={onFirst}><Swords /> Quem começa?</Button>
+        ) : end ? (
           <Button onClick={onNewRound}><RotateCcw /> Nova rodada</Button>
         ) : (
           <Popover open={!!pick} onOpenChange={(v) => !v && setPick(null)}>

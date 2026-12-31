@@ -42,6 +42,7 @@ function zonesFor(enc, npcs, live) {
   return enc.zones.map((z) => ({ id: z.id, name: z.name || "Zona", tokens: (z.tokens || []).filter((k) => seen.has(k)), ...(z.box && { box: z.box }) }));
 }
 
+const mapImage = (enc) => [enc.board, ...(enc.scenes || [])].some((s) => s?.bg && s.bg !== "none");
 /** Mapa temporário (experimental): só quando o mestre mostra, e só com as fichas que os jogadores veem. */
 function boardFor(enc, npcs, live) {
   const b = enc.board;
@@ -53,7 +54,8 @@ function boardFor(enc, npcs, live) {
   const url = /^https:\/\/\S+$/i.test(b.url || "") ? b.url : undefined;
   const bg = b.bg === "combat" && enc.look?.bg ? "combat" : b.bg === "url" && url ? "url" : "none";
   const img = bg !== "none" ? cleanMapImg(b.img) : undefined;
-  return { bg, ...(bg === "url" && { url }), ...(img && { img }), ...(b.tok && { tok: b.tok }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y, s }) => ({ k, x, y, ...(s && s !== 1 && { s }) })) };
+  // `hud`: outra cena tem imagem, então a tela da mesa continua no mapa mesmo nesta, ainda vazia.
+  return { bg, ...(bg === "none" && mapImage(enc) && { hud: true }), ...(bg === "url" && { url }), ...(img && { img }), ...(b.tok && { tok: b.tok }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y, s }) => ({ k, x, y, ...(s && s !== 1 && { s }) })) };
 }
 
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */
@@ -69,6 +71,8 @@ function roundLog(enc, npcs, live) {
 export function battleSnapshot(enc, npcs, live, side) {
   const turn = enc.turn?.pc || npcs.some((n) => n.combatId === enc.turn?.npc && n.id && !n.combatStats.hidden) ? enc.turn : undefined;
   return {
+    // Cena: o mapa continua aberto, sem combate (nem rodada, vez ou Iniciativa).
+    ...(enc.calm && { calm: true }),
     turn,
     // Grupos extras (experimental) aparecem para os jogadores do lado dos adversários.
     side: side ? (["pc", "npc", "end"].includes(side) ? side : "npc") : undefined,

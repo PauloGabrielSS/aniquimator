@@ -10,8 +10,11 @@ const named = (b, n = 1) => ({ ...b, id: b?.id || "cena-1", name: b?.name || `Ce
 /** Há um mapa em uso: imagem, fundo ou fichas já postas. */
 export const hasMap = (board) => !!board && ((!!board.bg && board.bg !== "none") || (board.pins || []).length > 0);
 const image = (s) => !!s?.bg && s.bg !== "none";
-/** O combate usa mapa com imagem (em qualquer cena: trocar para uma ainda vazia não tira a HUD). */
-export const mapOn = (enc) => fieldMode(enc) === "board" && [enc.board, ...(enc.scenes || [])].some(image);
+/**
+ * O combate usa mapa com imagem (em qualquer cena: trocar para uma ainda vazia não tira a HUD). Sem nenhuma imagem,
+ * ou com o mapa escondido da mesa, a tela volta aos blocos.
+ */
+export const mapOn = (enc) => fieldMode(enc) === "board" && enc.board?.shown !== false && [enc.board, ...(enc.scenes || [])].some(image);
 
 /** Todas as cenas, na ordem em que foram criadas; `active` marca a que está em foco. */
 export const listScenes = (enc) =>
@@ -24,14 +27,19 @@ export function switchScene(enc, id) {
   if (!next) return {};
   return { board: { ...next, shown: !!enc.board?.shown }, scenes: [...enc.scenes.filter((s) => s.id !== id), rest(named(enc.board || {}))] };
 }
-/** Cena nova, já em foco. As fichas vêm junto, nas mesmas posições. */
-export function addScene(enc, name) {
+/**
+ * Cena nova, já em foco, com posições próprias: quem estava no mapa entra em duas fileiras, com o tamanho que tinha.
+ * As posições de cada cena não mudam as das outras. `tokens`: [{ key, side }].
+ */
+export function addScene(enc, name, tokens = []) {
   const all = listScenes(enc);
   if (all.length >= MAX_SCENES) return {};
   const n = Math.max(...all.map((s) => s.n)) + 1;
   const cur = named(enc.board || {});
+  const old = new Map((cur.pins || []).map((p) => [p.k, p]));
+  const pins = placeAll([], old.size ? tokens.filter((t) => old.has(t.key)) : tokens).map((p) => ({ ...p, ...(old.get(p.k)?.s && { s: old.get(p.k).s }) }));
   return {
-    board: { id: newId(), name: String(name || "").trim().slice(0, 40) || `Cena ${n}`, n, bg: "none", pins: cur.pins || [], ...(cur.tok && { tok: cur.tok }), shown: !!cur.shown },
+    board: { id: newId(), name: String(name || "").trim().slice(0, 40) || `Cena ${n}`, n, bg: "none", pins, ...(cur.tok && { tok: cur.tok }), shown: !!cur.shown },
     scenes: [...(enc.scenes || []), rest(cur)],
   };
 }

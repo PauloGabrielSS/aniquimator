@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { battlePath, liveKey, useLiveBattles } from "@local-db/battles";
+import { battlePath, liveKey, useOpenBattles } from "@local-db/battles";
 import { useFloor } from "@/lib/floor";
 import { useIslands } from "@/lib/islands";
 import { osNotify } from "@/lib/desktopNotify";
@@ -16,7 +16,7 @@ const seenBefore = () => {
   }
 };
 
-function Notice({ title, onOpen, onClose }) {
+function Notice({ title, calm, onOpen, onClose }) {
   const box = useRef(null);
   useFloor("live", box);
   return (
@@ -24,7 +24,7 @@ function Notice({ title, onOpen, onClose }) {
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
       <p className="m-0 min-w-0 flex-1">
         <b className="block break-words leading-tight">{title}</b>
-        <span className="text-xs text-muted-foreground">O mestre abriu um combate.</span>
+        <span className="text-xs text-muted-foreground">{calm ? "O mestre abriu uma cena." : "O mestre abriu um combate."}</span>
       </p>
       <Button size="sm" className="aq-pulse" onClick={onOpen}>Entrar</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={onClose}><X /></Button>
@@ -34,7 +34,7 @@ function Notice({ title, onOpen, onClose }) {
 
 /** Avisa o jogador, em qualquer tela, que o mestre abriu um combate. */
 export default function LiveBattleNotice() {
-  const battles = useLiveBattles();
+  const battles = useOpenBattles();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [seen, setSeen] = useState(seenBefore);
@@ -61,13 +61,13 @@ export default function LiveBattleNotice() {
   // No app: aviso do Windows e ícone piscando, se a janela estiver atrás de outras.
   const bKey = b ? id(b) : "";
   useEffect(() => {
-    if (b) osNotify({ key: `battle:${liveKey(b)}`, title: "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
+    if (b) osNotify({ key: `battle:${liveKey(b)}`, title: b.calm ? "O mestre abriu uma cena" : "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bKey]);
   // Na ficha de quem está nesse combate, a ilha de situação já avisa.
   const { fight } = useIslands();
   if (!b || fight?.id === liveKey(b)) return null;
   return (
-    <Notice title={b.title} onOpen={() => (hide(b), navigate(battlePath(liveKey(b))))} onClose={() => hide(b)} />
+    <Notice title={b.title} calm={b.calm} onOpen={() => (hide(b), navigate(battlePath(liveKey(b))))} onClose={() => hide(b)} />
   );
 }

@@ -154,7 +154,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 
 | Método | Caminho | Quem | Observação |
 |---|---|---|---|
-| GET | `/api/groups/:id/battles` | membro | `{ battles: [{ id, title, round, openedAt, roundAt, own, side, party, npcs, watchers, map?, faces?, turn? }] }`: os combates abertos da mesa (até 6), com a prévia do mapa que a mesa vê (`map`, `faces`) e de quem é a vez |
+| GET | `/api/groups/:id/battles` | membro | `{ battles: [{ id, title, round, openedAt, roundAt, own, side, party, npcs, watchers, map?, faces?, turn?, calm? }] }`: os combates abertos da mesa (até 6), com a prévia do mapa que a mesa vê (`map`, `faces`) de quem é a vez e se é só uma cena, sem combate (`calm`) |
 | GET | `/api/groups/:id/battle?encounter=&v=` | membro | `{ battle, v }` ou `{ same: true }` se a versão `v` não mudou. Sem `encounter`, o combate mexido por último. `battle.id` é o encontro, e `own` diz se a pessoa abriu |
 | PUT | `/api/groups/:id/battle` | mestre | `{ encounterId, battle, open }`. `open: true` abre mais um combate (409 passando de 6), sem fechar os outros |
 | DELETE | `/api/groups/:id/battle?encounter=` | mestre | Encerra esse combate (sem `encounter`, todos da mesa) |

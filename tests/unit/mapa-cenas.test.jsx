@@ -12,18 +12,25 @@ delete Element.prototype.animate;
 describe("cenas do mapa", () => {
   const enc = { board: { shown: true, bg: "url", url: "https://x.test/a.png", pins: [{ k: "n1", x: 1, y: 2, s: 2 }] }, fieldMode: "board" };
   it("cria, troca, renomeia e exclui, sem perder nada de cada uma", () => {
-    let e = { ...enc, ...addScene(enc, " Caverna ") };
+    let e = { ...enc, ...addScene(enc, " Caverna ", [{ key: "n1", side: "npc" }, { key: "pc:a", side: "pc" }]) };
     expect(listScenes(e).map((s) => [s.name, !!s.active])).toEqual([["Cena 1", false], ["Caverna", true]]);
-    expect(e.board).toMatchObject({ bg: "none", shown: true, pins: enc.board.pins }); // tokens vão junto
+    expect(e.board).toMatchObject({ bg: "none", shown: true, pins: [{ k: "n1", s: 2 }] }); // quem estava no mapa vai junto, com o tamanho
+    expect(e.board.pins[0].x).not.toBe(1); // em posição própria desta cena
     expect(mapOn(e)).toBe(true); // uma cena ainda vazia não tira a HUD
     e = { ...e, ...switchScene(e, "cena-1") };
     expect(e.board).toMatchObject({ url: "https://x.test/a.png", shown: true });
+    expect(e.board.pins).toEqual(enc.board.pins); // a primeira continua como estava
     expect(e.scenes).toHaveLength(1);
     expect(e.scenes[0].shown).toBeUndefined();
     e = { ...e, ...renameScene(e, "cena-1", "Ponte") };
     e = { ...e, ...removeScene(e, "cena-1") }; // excluir a que está em foco passa o foco adiante
     expect([e.board.name, e.scenes.length]).toEqual(["Caverna", 0]);
     expect(removeScene(e, e.board.id)).toEqual({}); // a única fica
+  });
+  it("sem nenhuma imagem, ou com o mapa escondido da mesa, a tela volta aos blocos", () => {
+    expect(mapOn(enc)).toBe(true);
+    expect(mapOn({ ...enc, board: { ...enc.board, shown: false } })).toBe(false);
+    expect(mapOn({ ...enc, board: { ...enc.board, bg: "none" } })).toBe(false);
   });
   it("só a cena em foco vai para a mesa", () => {
     const e = { ...enc, party: [], ...addScene(enc, "Segredo") };

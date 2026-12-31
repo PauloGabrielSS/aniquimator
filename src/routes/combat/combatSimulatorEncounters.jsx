@@ -27,7 +27,7 @@ import {
   doc,
 } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
-import { closeBattle, useLiveBattles } from "@local-db/battles";
+import { closeBattle, useOpenBattles } from "@local-db/battles";
 import { useGroups } from "@local-db/groups";
 import { clearHistory, removeFromHistory, useCombatHistory } from "@/lib/combatHistory";
 import { CombatIcon } from "@/components/combatSim/CombatLookDialog";
@@ -114,7 +114,7 @@ const CombatSimEncounters = ({ user }) => {
     if (full) return;
     const copy = { ...enc };
     delete copy.id;
-    for (const k of ["live", "init", "turn", "first", "surprise", "tally", "turnLog", "lastRound", "timers", "fightAt", "roundAt", "ultimaLog", "blitzLog", "lastAutoSaved"]) delete copy[k]; // a cópia começa do zero para a mesa
+    for (const k of ["live", "calm", "init", "turn", "first", "surprise", "tally", "turnLog", "lastRound", "timers", "fightAt", "roundAt", "ultimaLog", "blitzLog", "lastAutoSaved"]) delete copy[k]; // a cópia começa do zero para a mesa
     copy.party = (copy.party || []).map(({ base: _b, ...m }) => ({ ...m, acted: false }));
     const now = new Date().toISOString();
     try {
@@ -149,7 +149,7 @@ const CombatSimEncounters = ({ user }) => {
   const groupName = (gid) => (gid ? groups.find((g) => g.id === gid)?.name || "Mesa" : "Simulações e sem mesa");
 
   // Uma lista só: os encontros da pessoa (mestre) e os combates abertos em que ela joga.
-  const live = useLiveBattles();
+  const live = useOpenBattles();
   const history = useCombatHistory();
   const items = React.useMemo(() => {
     const own = encounters.map((enc) => {

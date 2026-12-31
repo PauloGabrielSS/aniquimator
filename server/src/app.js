@@ -1310,7 +1310,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           await statesOf(gid, user.uid); // garante os personagens em memória (vai ao banco só na primeira vez)
           const seen = new Map(charStates.ofGroup(gid).map((c) => [c.id, c]));
           for (const b of list)
-            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, openedAt: b.openedAt, img: imgOfBattle(b), icon: b.data.icon, own: b.by ? b.by === user.uid : master, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
+            open.push({ groupId: gid, encounterId: b.encounterId, title: b.data.title, round: b.data.round, calm: b.data.calm, openedAt: b.openedAt, img: imgOfBattle(b), icon: b.data.icon, own: b.by ? b.by === user.uid : master, chars: (b.data.party || []).map((m) => m.id).filter((id) => inParty(seen.get(id), master, user.uid)) });
         }
       }
       return send(res, 200, { ok: true, battles: open }, cors);
@@ -1420,6 +1420,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           id: b.encounterId,
           title: b.data.title,
           round: b.data.round,
+          calm: b.data.calm,
           openedAt: b.openedAt,
           roundAt: b.roundAt,
           own: b.by ? b.by === user.uid : master,

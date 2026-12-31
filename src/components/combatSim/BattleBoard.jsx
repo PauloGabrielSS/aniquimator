@@ -4,6 +4,7 @@ import { EyeOff, Locate, Maximize2, Minimize2, Minus, Plus } from "lucide-react"
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { frameAll, tokenPx } from "@/libs/scenes";
+import ZoomRuler from "./ZoomRuler";
 
 // Mapa temporário do combate (experimental): um quadro com fichas em posição livre.
 // pins = [{ k: chave da ficha, x, y }] (x e y em % do quadro)
@@ -106,14 +107,26 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     const m = world(r);
     return { k: c.k, x: axis(c.x, r.width, m.w * c.k), y: axis(c.y, r.height, m.h * c.k, pad?.top, pad?.bottom) };
   };
-  const zoomAt = (px, py, factor) => {
+  // Régua do zoom: aparece ao aproximar ou afastar e some 1,6 s depois da última mudança.
+  const [ruler, setRuler] = useState(false);
+  const rulerOff = useRef(0);
+  const showRuler = () => {
+    setRuler(true);
+    clearTimeout(rulerOff.current);
+    rulerOff.current = setTimeout(() => setRuler(false), 1600);
+  };
+  useEffect(() => () => clearTimeout(rulerOff.current), []);
+  /** Aproxima ou afasta com (px, py) parado. `next(k)` diz o zoom novo. */
+  const zoomTo = (px, py, next) => {
     touched.current = true;
+    showRuler();
     setCam((c) => {
       const r = boardRef.current.getBoundingClientRect();
-      const k = clamp(c.k * factor, minK(r), MAX_K);
+      const k = clamp(next(c.k), minK(r), MAX_K);
       return fit({ k, x: px - ((px - c.x) * k) / c.k, y: py - ((py - c.y) * k) / c.k }, r);
     });
   };
+  const zoomAt = (px, py, factor) => zoomTo(px, py, (k) => k * factor);
   const zoomCenter = (factor) => {
     const r = boardRef.current.getBoundingClientRect();
     zoomAt(r.width / 2, r.height / 2, factor);
@@ -267,6 +280,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     if (pan.current.pinch && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()];
       touched.current = true;
+      showRuler();
       const k = clamp(pan.current.cam.k * (Math.hypot(a.x - b.x, a.y - b.y) / pan.current.d), minK(r), MAX_K);
       const px = (a.x + b.x) / 2 - r.left;
       const py = (a.y + b.y) / 2 - r.top;
@@ -355,7 +369,8 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
           })}
         </div>
         {!onBoard.length && <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{editable ? "Arraste as fichas de baixo para o mapa." : "O mestre ainda não pôs ninguém no mapa."}</p>}
-        <div className={cn("absolute right-2 top-2 flex flex-col gap-1.5", fill && "right-3 top-3 z-10")}>
+        {(fill || full) && area?.width > 0 && <ZoomRuler k={cam.k} min={minK(area)} max={MAX_K} show={ruler} onZoom={(k) => zoomTo(area.width / 2, area.height / 2, () => k)} />}
+        <div onPointerEnter={(e) => e.pointerType === "mouse" && showRuler()} className={cn("absolute right-2 top-2 flex flex-col gap-1.5", fill && "right-3 top-3 z-10")}>
           <Tool label="Aproximar" className={fill && "pointer-coarse:hidden"} onClick={() => zoomCenter(1.5)}><Plus /></Tool>
           <Tool label="Afastar" className={fill && "pointer-coarse:hidden"} onClick={() => zoomCenter(1 / 1.5)}><Minus /></Tool>
           {fill ? <Tool label="Enquadrar todos os tokens" onClick={reset}><Locate /></Tool> : (cam.x !== 0 || cam.y !== 0 || cam.k !== 1) && <Tool label="Voltar ao mapa inteiro" onClick={reset}><Locate /></Tool>}

@@ -46,7 +46,7 @@ export default function TableHero({ group, who, view, live }: { group: any; who:
   const { battles, loaded } = useGroupBattles(group.id) as { battles: Battle[]; loaded: boolean };
   const ended = (useCombatHistory() as any[]).filter((h) => h.endedAt && h.groupId === group.id).length;
   const enter = (b: Battle) => (b.own && !view ? navigate(`/combat-sim/${b.id}`) : navigate(battlePath(battleKey(group.id, b.id))));
-  const label = (b: Battle) => (b.own && !view ? "Voltar ao combate" : "Entrar no combate");
+  const label = (b: Battle) => (b.calm ? (b.own && !view ? "Voltar à cena" : "Entrar na cena") : b.own && !view ? "Voltar ao combate" : "Entrar no combate");
   const all = (text: string, Icon: React.ElementType) => (
     <Button variant="ghost" size="sm" onClick={() => navigate(groupTab(group.id, "combates"))}><Icon /> {text}</Button>
   );
@@ -83,19 +83,19 @@ export default function TableHero({ group, who, view, live }: { group: any; who:
         )}
         <div className="flex min-w-0 flex-col gap-3 p-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-rose-600 text-white"><CombatIcon look={{ img: b.img, icon: b.icon }} className={b.img ? "" : "size-5"} /></span>
+            <span className={cn("grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl text-white", b.calm ? "bg-emerald-600" : "bg-rose-600")}>{b.calm && !b.img ? <MapIcon className="size-5" /> : <CombatIcon look={{ img: b.img, icon: b.icon }} className={b.img ? "" : "size-5"} />}</span>
             <div className="min-w-0 flex-1">
-              <p className="m-0 text-xs font-semibold text-rose-700 dark:text-rose-300">Em combate · rodada {b.round}</p>
+              <p className={cn("m-0 text-xs font-semibold", b.calm ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300")}>{b.calm ? "Explorando a cena" : `Em combate · rodada ${b.round}`}</p>
               <h2 className="m-0 line-clamp-2 break-words text-lg font-semibold leading-tight">{b.title}</h2>
             </div>
           </div>
           <div className="text-sm">
-            {turn && <p className="m-0 break-words">Vez de <b className="font-semibold">{turn}</b></p>}
-            <p className="m-0 break-words text-muted-foreground">{names.length ? names.join(", ") : "Nenhum personagem da mesa ainda"}{b.npcs > 0 && ` · ${b.npcs} ${b.npcs === 1 ? "adversário" : "adversários"} à vista`}</p>
+            {turn && !b.calm && <p className="m-0 break-words">Vez de <b className="font-semibold">{turn}</b></p>}
+            <p className="m-0 break-words text-muted-foreground">{names.length ? names.join(", ") : "Nenhum personagem da mesa ainda"}{!b.calm && b.npcs > 0 && ` · ${b.npcs} ${b.npcs === 1 ? "adversário" : "adversários"} à vista`}</p>
             <p className="m-0 mt-1 text-xs text-muted-foreground">Aberto {ago(b.openedAt)}{b.own && !view && b.watchers > 0 ? ` · ${b.watchers} assistindo` : ""}</p>
           </div>
           <div className="mt-auto flex flex-wrap items-center gap-2">
-            <Button className={cn("h-11 flex-1", !(b.own && !view) && !view && "aq-pulse")} disabled={view} title={view ? "Na visão do jogador, o botão leva o jogador ao combate" : undefined} onClick={() => enter(b)}><Swords /> {label(b)}</Button>
+            <Button className={cn("h-11 flex-1", !(b.own && !view) && !view && "aq-pulse")} disabled={view} title={view ? "Na visão do jogador, o botão leva o jogador ao combate" : undefined} onClick={() => enter(b)}>{b.calm ? <MapIcon /> : <Swords />} {label(b)}</Button>
             {master ? all("Todos", FolderOpen) : ended > 0 && all("Encerrados", History)}
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function TableHero({ group, who, view, live }: { group: any; who:
             <li key={x.id}>
               <button type="button" disabled={view} onClick={() => enter(x)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left hover:bg-accent/50">
                 <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-primary"><CombatIcon look={{ img: x.img, icon: x.icon }} className={x.img ? "" : "size-4"} /></span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{x.title} <span className="font-normal text-muted-foreground">rodada {x.round}</span></span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{x.title} <span className="font-normal text-muted-foreground">{x.calm ? "cena" : `rodada ${x.round}`}</span></span>
                 <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>

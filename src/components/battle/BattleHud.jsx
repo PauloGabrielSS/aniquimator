@@ -2,7 +2,7 @@
 // o resto fica por cima: rodada e vez, adversário em destaque, o grupo em cartas e as suas ações.
 import { createPortal } from "react-dom";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Crosshair, Eye, Hand, EyeOff, Focus, HeartCrack, HeartPulse, LayoutGrid, MapPinPlus, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Users, Vote, Zap } from "lucide-react";
+import { Check, Crosshair, Eye, Hand, EyeOff, Focus, LogOut, HeartCrack, HeartPulse, LayoutGrid, MapPinPlus, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Users, Vote, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -284,16 +284,19 @@ function HudActions({ member, name, battle, groupId, bref, leaderName, onCasting
  * `master` ({ board, tokens, bg, onPins, onStat, onActions, selected, scenes }) é a visão do mestre: tudo à mostra, todas
  * as fichas arrastáveis e, no lugar da mira, a ficha aberta (`selected`). `scenes` é o seletor de cenas.
  * `gap`: altura reservada embaixo para a barra de turnos. `full` (tela cheia) e `bare` (só o mapa) são de quem chama.
- * `menu(chave, completo)`: itens do menu de cada token.
+ * `menu(chave, completo)`: itens do menu de cada token. `battle.calm`: cena sem combate, só o mapa e o grupo.
+ * `onLeave`: sair para a página da mesa.
  */
-export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, full, onFull, bare, onBare, gap = 72, master, menu }) {
+export default function BattleHud({ battle, chars, data, allies, enemies, mine, view, bref, groupId, voteOf, onOpen, leaderName, full, onFull, bare, onBare, gap = 72, master, menu, onLeave }) {
+  const calm = !!battle.calm;
   const stage = useRef(null);
   const h = useStageHeight(stage, bare ? 12 : gap, full);
   const playerAim = useAim();
   const aim = master ? master.selected : playerAim;
   const [chosen, setChosen] = useState(null);
   const [casting, setCasting] = useState(false);
-  const me = mine.find((m) => m.id === battle.turn?.pc) || mine.find((m) => m.id === chosen) || mine[0];
+  const own = mine.find((m) => m.id === battle.turn?.pc) || mine.find((m) => m.id === chosen) || mine[0];
+  const me = calm ? null : own; // na cena não há ações de combate
   const shown = battle.board ? battle : { ...battle, board: { bg: battle.bg ? "combat" : "none", pins: autoPins(allies, enemies) } };
   // Sem mapa, o mestre vê todos em posições automáticas; ao arrastar um, todas são guardadas.
   const auto = master && !hasMap(master.board) ? autoPins(allies, enemies) : [];
@@ -304,7 +307,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
   const narrow = useNarrow(stage, full);
   // Na tela estreita, os rostos da fila só aparecem se algum adversário não estiver no mapa: os outros se tocam nele.
   const offMap = enemies.some((w) => !(shown.board.pins || []).some((p) => p.k === w.key));
-  const topPad = enemies.length > 1 && (!narrow || offMap) ? 104 : 68;
+  const topPad = calm ? 52 : enemies.length > 1 && (!narrow || offMap) ? 104 : 68;
   const areas = narrow
     ? [
         { top: topPad + (master ? 40 : 0), bottom: me ? 270 : 170 },
@@ -317,12 +320,13 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
   const camera = {
     fill: true,
     pad: bare ? undefined : { top: topPad, bottom: narrow ? 270 : 225, areas },
-    focus: me && `pc:${me.id}`,
+    focus: own && `pc:${own.id}`,
     menu,
     tools: (
       <>
         <Tool label={full ? "Sair da tela cheia" : "Tela cheia"} onClick={() => onFull(!full)}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>
         <Tool label={bare ? "Mostrar a HUD de novo" : "Só o mapa: esconder a HUD"} pressed={bare} onClick={() => onBare(!bare)}>{bare ? <EyeOff /> : <Focus />}</Tool>
+        {onLeave && <Tool label="Sair para a mesa" onClick={onLeave}><LogOut /></Tool>}
       </>
     ),
   };
@@ -368,7 +372,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
           )}
           {last && <p className={cn("m-0 hidden max-w-72 rounded-lg px-2.5 py-1.5 text-xs @4xl:block", PANEL)} aria-live="polite"><b className="block truncate">{last.title}</b><ActionStatus action={last} npcs={battle.npcs} /></p>}
         </div>
-        <FoeBar foes={enemies} data={data} aim={aim} onOpen={onOpen} master={master} offMap={offMap} />
+        {!calm && <FoeBar foes={enemies} data={data} aim={aim} onOpen={onOpen} master={master} offMap={offMap} />}
       </div>}
       {!bare && <div
         className="pointer-events-none absolute inset-x-3 flex flex-col gap-2 transition-[bottom] duration-200 ease-out motion-reduce:transition-none @4xl:flex-row @4xl:items-end @4xl:justify-between"

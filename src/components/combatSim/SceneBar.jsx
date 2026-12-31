@@ -1,3 +1,4 @@
+// `onChange(rótulo, (encontro) => mudança)`: a mudança é calculada na hora de gravar, com o encontro mais novo.
 // As cenas do mapa: a que está em foco é a que a mesa vê. `compact` é o seletor da HUD; sem ele, a lista do painel Campo.
 import React, { useState } from "react";
 import { Check, ChevronDown, Layers, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
@@ -8,14 +9,14 @@ import { appConfirm, appPrompt } from "@/components/shell/appDialog";
 import { cn } from "@/lib/utils";
 import { MAX_SCENES, addScene, listScenes, removeScene, renameScene, switchScene } from "@/libs/scenes";
 
-export default function SceneBar({ enc, onChange, onManage, compact = false }) {
+export default function SceneBar({ enc, tokens, onChange, onManage, compact = false }) {
   const list = listScenes(enc);
   const active = list.find((s) => s.active);
   const [name, setName] = useState(null); // { id, text } em edição
-  const focus = (id) => id !== active.id && onChange("Trocar a cena", switchScene(enc, id));
+  const focus = (id) => id !== active.id && onChange("Trocar a cena", (e) => switchScene(e, id));
   const add = async () => {
-    const text = await appPrompt({ title: "Nova cena", text: "Os tokens vão junto, nas mesmas posições. Depois é só pôr a imagem do mapa.", ok: "Criar" }, `Cena ${Math.max(...list.map((s) => s.n)) + 1}`, "Nome da cena");
-    if (text != null) onChange("Nova cena", addScene(enc, text));
+    const text = await appPrompt({ title: "Nova cena", text: "Os tokens começam em fileiras, com posições só desta cena. Depois é só pôr a imagem do mapa.", ok: "Criar" }, `Cena ${Math.max(...list.map((s) => s.n)) + 1}`, "Nome da cena");
+    if (text != null) onChange("Nova cena", (e) => addScene(e, text, tokens));
   };
   const full = list.length >= MAX_SCENES;
   if (compact)
@@ -39,7 +40,7 @@ export default function SceneBar({ enc, onChange, onManage, compact = false }) {
       </DropdownMenu>
     );
   const saveName = () => {
-    if (name?.text.trim() && name.text.trim() !== list.find((s) => s.id === name.id)?.name) onChange("Nome da cena", renameScene(enc, name.id, name.text));
+    if (name?.text.trim() && name.text.trim() !== list.find((s) => s.id === name.id)?.name) onChange("Nome da cena", (e) => renameScene(e, name.id, name.text));
     setName(null);
   };
   return (
@@ -61,7 +62,7 @@ export default function SceneBar({ enc, onChange, onManage, compact = false }) {
               </button>
             )}
             <Button size="icon-sm" variant="ghost" aria-label={`Mudar o nome de ${s.name}`} title="Mudar o nome" onClick={() => setName({ id: s.id, text: s.name })}><Pencil /></Button>
-            <Button size="icon-sm" variant="ghost" disabled={list.length < 2} aria-label={`Excluir ${s.name}`} title="Excluir a cena" onClick={async () => (await appConfirm({ title: `Excluir ${s.name}?`, text: "A imagem e as posições dos tokens desta cena somem.", ok: "Excluir", danger: true })) && onChange("Excluir a cena", removeScene(enc, s.id))}><Trash2 /></Button>
+            <Button size="icon-sm" variant="ghost" disabled={list.length < 2} aria-label={`Excluir ${s.name}`} title="Excluir a cena" onClick={async () => (await appConfirm({ title: `Excluir ${s.name}?`, text: "A imagem e as posições dos tokens desta cena somem.", ok: "Excluir", danger: true })) && onChange("Excluir a cena", (e) => removeScene(e, s.id))}><Trash2 /></Button>
           </li>
         ))}
       </ul>

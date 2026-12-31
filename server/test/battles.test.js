@@ -307,3 +307,14 @@ test("enquadramento da imagem do mapa: só valores válidos, padrão não é gua
   assert.equal(b.board.img.zoom, 2);
   assert.equal(cleanBattle({ party: [], npcs: [], board: { bg: "none", pins: [] } }).board.img, undefined);
 });
+
+test("cena sem combate: a marca passa e ela dura entre as sessões", async () => {
+  assert.equal(cleanBattle({ calm: true }).calm, true);
+  assert.equal("calm" in cleanBattle({ calm: "sim" }), false);
+  let now = 1;
+  const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [] }, () => now);
+  await b.put("g", "luta", cleanBattle({}), true, "m");
+  await b.put("g", "cena", cleanBattle({ calm: true }), true, "m");
+  now += 7 * 24 * 60 * 60 * 1000;
+  assert.deepEqual((await b.list("g")).map((x) => x.encounterId), ["cena"]);
+});
