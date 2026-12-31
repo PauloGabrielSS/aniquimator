@@ -17,6 +17,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { removeGroupEffect } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { useLuxo } from "@/lib/look";
 import { SELF_KIND, removeSelfStatus, selfStatusList } from "../../../libs/selfEffects";
 import { useTranslate } from "../../../translation/translate";
 
@@ -218,6 +219,7 @@ function CompactEffects({ rows, subtitle, onRemove, dialog }) {
       return !v;
     });
   // Quantos ícones de 28 px (com 4 px de folga) cabem ao lado do título.
+  const luxo = useLuxo();
   const stripRef = useRef(null);
   const [fit, setFit] = useState(rows.length);
   useEffect(() => {
@@ -232,8 +234,8 @@ function CompactEffects({ rows, subtitle, onRemove, dialog }) {
   const over = rows.length > fit;
   const shown = over ? rows.slice(0, fit - 1) : rows;
   return (
-    <section className="tw mt-3 overflow-hidden rounded-2xl border border-primary/30 bg-card">
-      <div className={cn("flex items-center bg-primary/10", open && "border-b border-primary/20")}>
+    <section data-luxo="panel" className="tw mt-3 overflow-hidden rounded-2xl border border-primary/30 bg-card">
+      <div data-luxo="head" data-open={open || undefined} className={cn("flex items-center bg-primary/10", open && "border-b border-primary/20", luxo && "dark")}>
         <button type="button" onClick={toggle} aria-expanded={open} className="flex shrink-0 items-center gap-2 py-2.5 pl-4 pr-2 text-left hover:bg-primary/15">
           <Sparkles className="size-4 text-primary" />
           <h2 className="m-0 text-sm font-semibold">Efeitos ativos</h2>

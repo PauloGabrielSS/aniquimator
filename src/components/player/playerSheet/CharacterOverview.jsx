@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useLuxo } from "@/lib/look";
 import { useTranslate } from "../../../translation/translate";
 import { Input } from "@/components/ui/input";
 import { ThemeInput } from "../informations/EditPlayerTraits";
@@ -663,6 +664,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  * topo não repete PV, PM, PI, contadores, Fabula e zênites. Ficam EXP, defesas e o estado.
  */
 export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange, foldState = false }) {
+  const luxo = useLuxo();
   const breakdown = affinityBreakdown(player, effects);
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
@@ -730,9 +732,11 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   return (
     <section
       data-slot="character-overview"
-     
-      className="tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground"
+      className={cn("tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground", luxo && "dark")}
     >
+      {luxo && [["left-1.5 top-1.5", ""], ["right-1.5 top-1.5", "scaleX(-1)"], ["bottom-1.5 left-1.5", "scaleY(-1)"], ["bottom-1.5 right-1.5", "scale(-1)"]].map(([at, transform]) => (
+        <span key={at} aria-hidden="true" data-luxo="canto" className={at} style={{ transform }} />
+      ))}
       {info.banner && (
         // Capa da ficha (Informações > Capa da ficha): uma faixa que some no card.
         <div aria-hidden="true" className="relative h-24 overflow-hidden sm:h-32">
@@ -1046,7 +1050,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
 
       {/* ---------- Afinidades ---------- */}
       <div className="border-t px-4 py-3 sm:px-5">
-        <h3 className="mb-2 text-sm font-semibold">Afinidades</h3>
+        <h3 data-luxo="title" className="mb-2 text-sm font-semibold">Afinidades</h3>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-9">
           {typeList.map((type) => {
             const current = player.affinities?.[type] || "";

@@ -13,6 +13,7 @@ import { MotionConfig } from "motion/react";
 import { AnimateUIProvider } from "@animate-ui/react/provider";
 import { useReducedMotion } from "./lib/motionPref";
 import "./styles/tailwind.css";
+import "./styles/luxo.css";
 import { startAutoBackup } from "./lib/googleDrive";
 
 import Home from "./routes/Home";

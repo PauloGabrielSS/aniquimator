@@ -48,6 +48,7 @@ import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
 import { useAutoOffers } from "../../components/player/equipment/Transfers";
+import { useLook } from "@/lib/look";
 import StatusIsland from "../../components/player/playerSheet/StatusIsland";
 import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects";
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
@@ -458,6 +459,7 @@ export default function PlayerEdit() {
     window.scrollTo({ top: 0 });
   };
   const swipe = useSwipeTabs(places, shownPlace, goPlace);
+  useLook(playerTemp?.sheetPrefs?.luxo ? "luxo" : "");
   // Vez do personagem no combate da mesa (visual em abas).
   const myBattle = useMyBattle(tabsLayout ? playerTemp?.id : null, playerTemp?.groups);
   const turn = myBattle?.battle?.turn;

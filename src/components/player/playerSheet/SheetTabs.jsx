@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, IdCard, Info, LayoutDashboard, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLuxo } from "@/lib/look";
 import { SPRING } from "@/lib/motion";
 
 export const SHEET_TABS = [
@@ -180,6 +181,7 @@ export const PLACES = [
 export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES }) {
   // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
   const headRef = useRef(null);
+  const luxo = useLuxo();
   useEffect(() => {
     const el = headRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
@@ -208,7 +210,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
   };
   return (
     <div className="tw sticky top-[60px] z-[1000] mb-4">
-      <div ref={headRef} className="rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md">
+      <div ref={headRef} data-luxo="nav" className={cn("rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md", luxo && "dark")}>
         {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
         <div className="flex items-center gap-2 px-2 pt-2">
           <div className="min-w-0 flex-1 [&>*]:!mb-0">{header}</div>
@@ -232,7 +234,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
         {locked && <div className="h-2 md:hidden" />}
       </div>
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
-      <nav data-bottom-bar role="tablist" aria-label="Abas da ficha" className="fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+      <nav data-bottom-bar data-luxo="nav" role="tablist" aria-label="Abas da ficha" className={cn("fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden", luxo && "dark")}>
         {places.map((o) => tab(o, true))}
       </nav>
     </div>

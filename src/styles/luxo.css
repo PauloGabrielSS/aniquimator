@@ -1,0 +1,173 @@
+/*
+ * Visual beta "Edição de luxo" (sheetPrefs.luxo, src/lib/look.js): a ficha como um
+ * livro de capa gravada. Uma cor (a da paleta), traço claro fino e ornamentos próprios.
+ *   Capa      = resumo do personagem, com moldura e cantoneiras
+ *   Painéis   = cabeçalho na cor da capa, ornado, e corpo liso
+ *   Seções    = título centralizado com vinheta, sem caixa em volta
+ *   Fundo     = relevo bem apagado
+ * Tudo sai de variáveis: as partes de capa redefinem --card, --primary etc. só dentro delas.
+ */
+html[data-look="luxo"] {
+  --aq-font-title: "Cinzel", Georgia, serif;
+  --lx-ink: #f2efe4;
+  /* Cor da capa: a da paleta, fechada o bastante para o traço claro (paletas claras escurecem). */
+  --lx-c: color-mix(in oklab, var(--brand) 62%, #0a0f12);
+  --lx-canto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M3 38V15C3 7 7 3 15 3H38'/%3E%3Cpath d='M8 34C8 25 10 21 15 17M34 8C25 8 21 10 17 15'/%3E%3Cpath d='M15 17c5 1 9 5 9 9 0 3-4 4-5 1M17 15c1 5 5 9 9 9 3 0 4-4 1-5'/%3E%3C/g%3E%3Cpath d='M7 7c5 0 8 3 9 9-6-1-9-4-9-9Z'/%3E%3Ccircle cx='31' cy='31' r='1.5'/%3E%3Ccircle cx='13' cy='33' r='1.1'/%3E%3Ccircle cx='33' cy='13' r='1.1'/%3E%3C/svg%3E");
+  --lx-vinheta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 22'%3E%3Cpath d='M69 11C60 1 51 2 45 9c-5 6-14 7-18 2-2-4 3-7 6-4M27 13C20 17 12 13 3 12M81 11c9-10 18-9 24-2 5 6 14 7 18 2 2-4-3-7-6-4M123 13c7 4 15 0 24-1' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M58 5c-1 5-5 8-11 8 1-5 5-8 11-8ZM41 14c-3 4-7 5-12 4 3-4 7-5 12-4ZM92 5c1 5 5 8 11 8-1-5-5-8-11-8ZM109 14c3 4 7 5 12 4-3-4-7-5-12-4Z'/%3E%3Ccircle cx='75' cy='11' r='3.2'/%3E%3C/svg%3E");
+  --lx-relevo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 3C16 13 16 26 32 32 48 26 48 13 32 3ZM32 61C16 51 16 38 32 32 48 38 48 51 32 61Z'/%3E%3Cpath d='M0 32c7-8 12-8 16-1M64 32c-7 8-12 8-16 1M0 32c7 8 12 8 16 1M64 32c-7-8-12-8-16-1'/%3E%3C/g%3E%3C/svg%3E");
+}
+@supports (color: oklch(from red l c h)) {
+  html[data-look="luxo"] { --lx-c: oklch(from var(--brand) min(l, 0.42) c h); }
+}
+
+/* Fundo da página: o relevo entra no lugar da textura do tema. */
+html[data-look="luxo"][data-look] body::before {
+  all: unset;
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--foreground);
+  -webkit-mask: var(--lx-relevo) 0 0 / 64px;
+  mask: var(--lx-relevo) 0 0 / 64px;
+  opacity: 0.045;
+}
+
+/* Partes com cor de capa: redefinem as cores só dentro delas. */
+html[data-look="luxo"] body :is(
+  section[data-slot="character-overview"],
+  [data-luxo="head"],
+  [data-luxo="nav"],
+  :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header
+) {
+  --card: var(--lx-c);
+  --background: color-mix(in oklab, var(--lx-c) 72%, black);
+  --foreground: var(--lx-ink);
+  --card-foreground: var(--lx-ink);
+  --muted: color-mix(in oklab, var(--lx-c) 84%, var(--lx-ink));
+  --accent: var(--muted);
+  --accent-foreground: var(--lx-ink);
+  --muted-foreground: color-mix(in oklab, var(--lx-c) 18%, var(--lx-ink));
+  --primary: var(--lx-ink);
+  --primary-foreground: color-mix(in oklab, var(--lx-c) 60%, black);
+  --brand: var(--lx-ink);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--lx-ink);
+  --border: color-mix(in oklab, var(--lx-c) 62%, var(--lx-ink));
+  --input: var(--border);
+  --ring: var(--lx-ink);
+  background: var(--lx-c);
+  color: var(--lx-ink);
+}
+
+/* Capa: linha dupla que para antes das cantoneiras. */
+html[data-look="luxo"] section[data-slot="character-overview"] {
+  isolation: isolate;
+  border: 0;
+  border-radius: 2px;
+  padding: 20px 14px 32px;
+}
+html[data-look="luxo"] section[data-slot="character-overview"]::before {
+  --o: linear-gradient(var(--lx-ink), var(--lx-ink));
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    var(--o) top / calc(100% - 72px) 1.5px, var(--o) center top 4px / calc(100% - 72px) 0.75px,
+    var(--o) bottom / calc(100% - 72px) 1.5px, var(--o) center bottom 4px / calc(100% - 72px) 0.75px,
+    var(--o) left / 1.5px calc(100% - 72px), var(--o) left 4px center / 0.75px calc(100% - 72px),
+    var(--o) right / 1.5px calc(100% - 72px), var(--o) right 4px center / 0.75px calc(100% - 72px);
+  background-repeat: no-repeat;
+}
+html[data-look="luxo"] [data-luxo="canto"] {
+  position: absolute;
+  z-index: -1;
+  width: 38px;
+  height: 38px;
+  pointer-events: none;
+  background: var(--lx-ink);
+  -webkit-mask: var(--lx-canto) center / contain no-repeat;
+  mask: var(--lx-canto) center / contain no-repeat;
+}
+html[data-look="luxo"] [data-slot="character-overview"] [data-hero-name] { font-size: 1.75rem; line-height: 1.15; }
+
+/* Painéis: cantos retos, cabeçalho ornado com linha dupla embaixo. */
+html[data-look="luxo"] body :is([data-luxo="panel"], section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) {
+  border-radius: 2px;
+  border-color: color-mix(in oklab, var(--brand) 45%, var(--card));
+}
+html[data-look="luxo"] body :is([data-luxo="head"], :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header) {
+  position: relative;
+  isolation: isolate;
+  min-height: 50px;
+  padding-inline: 44px;
+  border-bottom: 3px double var(--lx-ink);
+}
+html[data-look="luxo"] body :is([data-luxo="head"], :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header):is(*)::before,
+html[data-look="luxo"] body :is([data-luxo="head"], :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header):is(*)::after {
+  all: unset;
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: -1;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  background: var(--lx-ink);
+  -webkit-mask: var(--lx-canto) center / contain no-repeat;
+  mask: var(--lx-canto) center / contain no-repeat;
+}
+html[data-look="luxo"] body :is([data-luxo="head"], :is(section[data-slot="section-card"], section[data-slot="class-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header):is(*)::after {
+  left: auto;
+  right: 6px;
+  transform: scaleX(-1);
+}
+/* O ornamento já marca o cabeçalho: some o ícone do lado do título, que vai para o centro. */
+html[data-look="luxo"] body :is(section[data-slot="section-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header span.bg-primary:has(+ div > :is(h2, h3)) { display: none; }
+html[data-look="luxo"] body :is(section[data-slot="section-card"], section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header div:has(> :is(h2, h3)) { flex: 1; text-align: center; }
+html[data-look="luxo"] body :is(section[data-slot="player-controls"], section[data-slot="equipment-panel"]) > header > :first-child { flex: 1 1 12rem; }
+html[data-look="luxo"] [data-luxo="head"] > button { padding-inline: 0; }
+html[data-look="luxo"] [data-luxo="head"] h2 { font-size: 1.0625rem; font-weight: 500; text-align: center; }
+html[data-look="luxo"] [data-luxo="head"] > button > svg:first-child { display: none; }
+
+/* Seções dentro do painel: título centralizado com vinheta, linhas no lugar das caixas. */
+html[data-look="luxo"] [data-luxo="title"] {
+  display: block;
+  color: var(--foreground);
+  font-family: var(--aq-font-title);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+}
+html[data-look="luxo"] [data-luxo="title"]::after {
+  content: "";
+  display: block;
+  width: 150px;
+  max-width: 100%;
+  height: 22px;
+  margin: 1px auto 2px;
+  background: currentColor;
+  -webkit-mask: var(--lx-vinheta) center / contain no-repeat;
+  mask: var(--lx-vinheta) center / contain no-repeat;
+}
+html[data-look="luxo"] [data-luxo="row"] { border-width: 0; border-radius: 0; }
+html[data-look="luxo"] [data-luxo="row"] + [data-luxo="row"] { border-top-width: 1px; }
+
+/* Abas da ficha. */
+html[data-look="luxo"] [data-luxo="nav"] { border-radius: 2px; border-color: transparent; border-bottom: 3px double var(--lx-ink); }
+html[data-look="luxo"] nav[data-luxo="nav"] { border-bottom: 0; border-top: 3px double var(--lx-ink); border-radius: 0; }
+
+/* Enquanto a crise ou o fundido mudam a paleta, a capa acompanha sem piscar. */
+html[data-look="luxo"][data-motion="full"] :is(section[data-slot="character-overview"], [data-luxo="head"], [data-luxo="nav"]) { transition: background-color 0.35s var(--aq-ease-out); }
+html[data-look="luxo"] [data-luxo="head"][data-open] > button:first-child { flex: 1; }
+html[data-look="luxo"] [data-luxo="head"][data-open] > button:first-child > h2 { flex: 1; }
+html[data-look="luxo"] [data-luxo="head"][data-open] > div { flex: 0 0 0; }
+@media (max-width: 639px) {
+  html[data-look="luxo"] section[data-slot="character-overview"] > .grid { padding: 14px 8px; }
+  html[data-look="luxo"] section[data-slot="character-overview"] > .border-t { padding-inline: 10px; }
+  html[data-look="luxo"] [data-slot="character-overview"] [data-hero-name] { font-size: 1.375rem; }
+}

@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { useLuxo } from "@/lib/look";
+import { SpellTile } from "../../../libs/spellIcons";
 import { useTranslate } from "../../../translation/translate";
 import { getEquipment } from "../../../libs/playerEquipment";
 import { derivePlayer } from "../../../libs/playerDerived";
@@ -87,14 +89,15 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   };
 
   // Todas as linhas na mesma grade: ícone, nome, custo e botão com a mesma largura.
+  const luxo = useLuxo();
   const row = "grid grid-cols-[1rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2 rounded-lg border px-2.5 py-1.5";
   const action = "w-full justify-center";
   const count = eq.weapons.length + shownSpells.length + shownItems.length + shownTests.length;
   const can = isEditMode && !!setPlayer;
 
   return (
-    <section className={cn("tw overflow-hidden rounded-2xl border border-primary/30 bg-card transition-shadow", highlight && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
-      <div className={cn("flex items-center bg-primary/10", open && "border-b border-primary/20")}>
+    <section data-luxo="panel" className={cn("tw overflow-hidden rounded-2xl border border-primary/30 bg-card transition-shadow", highlight && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+      <div data-luxo="head" className={cn("flex items-center bg-primary/10", open && "border-b border-primary/20", luxo && "dark")}>
         <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2.5 text-left hover:bg-primary/15">
           <Zap className="size-4 text-primary" />
           <h2 className="m-0 flex-1 text-sm font-semibold">Ações rápidas</h2>
@@ -116,7 +119,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                 {eq.weapons.map((w, i) => {
                   const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
                   return (
-                    <div key={`${w.name}-${i}`} className={row}>
+                    <div key={`${w.name}-${i}`} data-luxo="row" className={row}>
                       <Icon className="size-4 text-primary" />
                       <span className="truncate text-sm font-medium" title={t(w.name)}>{t(w.name)}</span>
                       <span />
@@ -131,9 +134,9 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                     const cost = spellMp(s, player).mp;
                     const short = cost > mpNow;
                     return (
-                      <div key={s._key} className="overflow-hidden rounded-lg border">
-                        <div className={cn(row, "rounded-none border-0")}>
-                          <Sparkles className={cn("size-4", s.isOffensive ? "text-rose-600" : "text-sky-600")} />
+                      <div key={s._key} data-luxo="row" className="overflow-hidden rounded-lg border">
+                        <div className={cn(row, "rounded-none border-0", luxo && "grid-cols-[2.25rem_minmax(0,1fr)_auto_6.25rem]")}>
+                          {luxo ? <SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-7 rounded-lg" glyph="size-4" /> : <Sparkles className={cn("size-4", s.isOffensive ? "text-rose-600" : "text-sky-600")} />}
                           <span className="truncate text-sm font-medium" title={t(s.name || s.spellName)}>{t(s.name || s.spellName)}</span>
                           <span className="text-right text-xs tabular-nums text-muted-foreground">{cost} PM</span>
                           {can ? (
@@ -153,7 +156,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                   {shownItems.map((it, i) => {
                     const qty = Number(it.quantity ?? 1);
                     return (
-                      <div key={`${it.name}-${i}`} className={row}>
+                      <div key={`${it.name}-${i}`} data-luxo="row" className={row}>
                         <FlaskConical className="size-4 text-emerald-600" />
                         <span className="truncate text-sm font-medium" title={it.name}>{it.name}</span>
                         <span className="text-right text-xs tabular-nums text-muted-foreground">×{qty}</span>
@@ -166,7 +169,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
               {shownTests.length > 0 && (
                 <Group title="Testes">
                   {shownTests.map((x) => (
-                    <div key={testKey(x)} className={row}>
+                    <div key={testKey(x)} data-luxo="row" className={row}>
                       <Dices className="size-4 text-primary" />
                       <span className="truncate text-sm font-medium">{x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")}</span>
                       <span className="text-right text-xs tabular-nums text-muted-foreground">d{test.sizes[x[0]]}+d{test.sizes[x[1]]}</span>
@@ -190,7 +193,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
 function Group({ title, children }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="m-0 text-xs font-semibold text-muted-foreground">{title}</p>
+      <p data-luxo="title" className="m-0 text-xs font-semibold text-muted-foreground">{title}</p>
       {children}
     </div>
   );

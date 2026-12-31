@@ -152,6 +152,16 @@ export default function SheetSettings({ open, onOpenChange, player, setPlayer })
             </div>
           ) : (
             <div className="space-y-5">
+              <div className="overflow-hidden rounded-xl border">
+                <Row
+                  first
+                  id="sheet-pref-luxo"
+                  title="Edição de luxo (beta)"
+                  hint="Visual em teste: a ficha como um livro de capa gravada, na cor da paleta. A aba Principal está completa; as outras têm só os cabeçalhos. Vale para quem abrir esta ficha."
+                  checked={!!prefs.luxo}
+                  onChange={(v) => set("luxo", v)}
+                />
+              </div>
               <EditPlayerAppearance player={player} setPlayer={setPlayer} isEditMode bare />
               <div>
                 <p className="mb-2 text-xs font-medium text-muted-foreground">Identidade na mesa: moldura do retrato e estilo dos dados</p>
