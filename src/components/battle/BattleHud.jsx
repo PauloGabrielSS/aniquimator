@@ -2,10 +2,10 @@
 // o resto fica por cima: rodada e vez, adversário em destaque, o grupo em cartas e as suas ações.
 import { createPortal } from "react-dom";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Crosshair, Eye, Hand, EyeOff, Focus, LogOut, HeartCrack, HeartPulse, LayoutGrid, MapPinPlus, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Users, Vote, Zap } from "lucide-react";
+import { Check, Crosshair, Eye, Hand, EyeOff, Focus, LogOut, HeartCrack, HeartPulse, LayoutGrid, Maximize2, Minimize2, Shield, Skull, Sword, Swords, Vote, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import MapTray from "@/components/combatSim/MapTray";
 import { guard } from "@/components/shell/ConfirmHost";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
@@ -233,7 +233,7 @@ function HudActions({ member, name, battle, groupId, bref, leaderName, onCasting
   return (
     <section aria-label={`Ações de ${player.name}`} className={cn("pointer-events-auto flex w-full min-w-0 flex-col gap-1.5 rounded-xl p-2 @4xl:w-[25.5rem] @4xl:shrink-0", PANEL, myTurn && "border-emerald-500")}>
       <div className="flex min-h-8 items-center gap-2">
-        <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold">{spell ? t(spell.name) : player.name}{!spell && <span className="font-normal text-muted-foreground">{myTurn ? " · sua vez" : member.acted ? " · já agiu" : ""}</span>}</p>
+        <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold">{spell ? t(spell.name) : player.name}{!spell && <span className="font-normal text-muted-foreground">{myTurn ? " · sua vez" : member.out ? " · fora deste combate" : member.acted ? " · já agiu" : ""}</span>}</p>
         {spell ? null : canClaim ? (
           <Button size="sm" disabled={busy || claimed} onClick={() => tell("claim", "Vai agir")}><Hand /> {claimed ? "Pedindo a vez…" : "Agir agora"}</Button>
         ) : (
@@ -297,10 +297,11 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
   const [casting, setCasting] = useState(false);
   const own = mine.find((m) => m.id === battle.turn?.pc) || mine.find((m) => m.id === chosen) || mine[0];
   const me = calm ? null : own; // na cena não há ações de combate
-  const shown = battle.board ? battle : { ...battle, board: { bg: battle.bg ? "combat" : "none", pins: autoPins(allies, enemies) } };
-  // Sem mapa, o mestre vê todos em posições automáticas; ao arrastar um, todas são guardadas.
-  const auto = master && !hasMap(master.board) ? autoPins(allies, enemies) : [];
-  const off = master && hasMap(master.board) ? master.tokens.filter((t) => !(master.board.pins || []).some((p) => p.k === t.key)) : [];
+  const shown = battle.board ? battle : { ...battle, board: { bg: battle.bg ? "combat" : "none", pins: calm ? [] : autoPins(allies, enemies) } };
+  // HUD ligada sem mapa nenhum ("Sempre"): o mestre vê todos em posições automáticas; ao arrastar um, todas são guardadas.
+  const free = master && (master.auto ?? !hasMap(master.board));
+  const auto = free ? autoPins(allies, enemies) : [];
+  const off = master && !free ? master.tokens.filter((t) => !(master.board.pins || []).some((p) => p.k === t.key)) : [];
   const last = me && (battle.actions || []).filter((a) => a.charId === me.id && !["turn", "claim", "move"].includes(a.kind)).at(-1);
   // Enquanto se prepara um golpe ou feitiço, a ilha ocupa o pé da tela: o que é de baixo sobe acima dela.
   const under = full ? 0 : gap;
@@ -351,7 +352,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
       style={full ? undefined : { height: h }}
     >
       {master ? (
-        <BattleBoard {...camera} editable tok={master.board?.tok} pins={[...(master.board?.pins || []), ...auto.filter((a) => !(master.board?.pins || []).some((p) => p.k === a.k))]} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={master.onPins} />
+        <BattleBoard {...camera} editable scene={master.board?.id} dropAt={master.dropAt} tok={master.board?.tok} pins={[...(master.board?.pins || []), ...auto.filter((a) => !(master.board?.pins || []).some((p) => p.k === a.k))]} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={master.onPins} />
       ) : (
         <PlayerBoard battle={shown} chars={chars} bref={battle.board ? bref : null} aim={aim} {...camera} />
       )}
@@ -359,16 +360,12 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
         <div className="flex max-w-full flex-col items-start gap-1.5">
           {master?.scenes}
           {off.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" className={cn("pointer-events-auto inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring", PANEL)}><MapPinPlus className="size-4" /> {off.length} fora do mapa</button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="tw max-h-80 w-56 overflow-y-auto">
-                <DropdownMenuItem onSelect={() => master.onPins(placeAll(master.board.pins, master.tokens))}><Users /> Pôr todos</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {off.map((t) => <DropdownMenuItem key={t.key} onSelect={() => master.onPins([...(master.board.pins || []), { k: t.key, x: 50, y: 50 }])}><span className="truncate">{t.name}</span></DropdownMenuItem>)}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <MapTray
+              tokens={off}
+              className={PANEL}
+              onPlace={(k) => master.onPins([...(master.board?.pins || []), { k, x: 50, y: 50 }])}
+              onAll={() => master.onPins(placeAll(master.board?.pins, master.tokens))}
+            />
           )}
           {last && <p className={cn("m-0 hidden max-w-72 rounded-lg px-2.5 py-1.5 text-xs @4xl:block", PANEL)} aria-live="polite"><b className="block truncate">{last.title}</b><ActionStatus action={last} npcs={battle.npcs} /></p>}
         </div>

@@ -14,6 +14,8 @@ function spotAt({ x, y }) {
   const zone = document.querySelector("[data-npc-drop]");
   const box = zone?.getBoundingClientRect();
   if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return null;
+  // Com a HUD, o alvo é o mapa inteiro: solta no ponto exato.
+  if ("mapDrop" in zone.dataset) return { box: { left: box.left, top: box.top, width: box.width, height: box.height }, group: null, map: true, x, y };
   const rect = (r) => ({ left: r.left, top: r.top, width: r.width, height: r.height });
   const side = [...zone.querySelectorAll("[data-side]")].find((el) => {
     const r = el.getBoundingClientRect();
@@ -35,15 +37,22 @@ export function usePcDrag(pc) {
   return { ref: setNodeRef, dragging: isDragging, handlers: listeners };
 }
 
+/** Torna arrastável quem já está no combate e ainda não está no mapa (`t`: { key, name, img }). */
+export function useTokenDrag(t) {
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: `tray-${t.key}`, data: { token: t } });
+  return { ref: setNodeRef, dragging: isDragging, handlers: listeners };
+}
+
 /**
  * Arrastar um NPC ou um personagem da lateral para o combate. Envolve a lateral e a
  * ordem do combate, que leva `data-npc-drop`. onDrop({ npc } | { pc }, grupo): solto
  * sobre um grupo, entra nele; no resto da ordem, no grupo de sempre (grupo null).
+ * Com a HUD, o alvo é o mapa (`data-map-drop`): onDrop recebe também o ponto ({ x, y } da tela), e `{ token }` pode vir da bandeja.
  */
 export default function NpcDrag({ onDrop, children }) {
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }));
   const [item, setItem] = useState(null); // { npc } ou { pc }
-  const npc = item && (item.npc || item.pc);
+  const npc = item && (item.npc || item.pc || item.token);
   const [spot, setSpot] = useState(null);
   const pointer = useRef(null);
   useEffect(() => {
@@ -77,13 +86,13 @@ export default function NpcDrag({ onDrop, children }) {
   }, [npc]);
   const finish = (drop) => {
     const to = drop && pointer.current && spotAt(pointer.current);
-    if (to) onDrop(item, to.group);
+    if (to && (to.map || !item.token)) onDrop(item, to.group, to.map ? { x: to.x, y: to.y } : null);
     setItem(null);
     setSpot(null);
     pointer.current = null;
   };
   return (
-    <DndContext sensors={sensors} autoScroll={false} onDragStart={({ active }) => setItem(active.data.current?.npc ? { npc: active.data.current.npc } : active.data.current?.pc ? { pc: active.data.current.pc } : null)} onDragCancel={() => finish(false)} onDragEnd={() => finish(true)}>
+    <DndContext sensors={sensors} autoScroll={false} onDragStart={({ active }) => setItem(active.data.current?.npc ? { npc: active.data.current.npc } : active.data.current?.pc ? { pc: active.data.current.pc } : active.data.current?.token ? { token: active.data.current.token } : null)} onDragCancel={() => finish(false)} onDragEnd={() => finish(true)}>
       {children}
       {npc &&
         createPortal(
@@ -96,7 +105,7 @@ export default function NpcDrag({ onDrop, children }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm font-semibold">{npc.name || "Sem nome"}</b>
-                  <span className="block truncate text-[0.6875rem] text-muted-foreground">{spot ? (spot.name ? `Solte para entrar em ${spot.name}` : "Solte para entrar na luta") : "Leve até um grupo da ordem do combate"}</span>
+                  <span className="block truncate text-[0.6875rem] text-muted-foreground">{spot ? (spot.map ? "Solte onde ele entra no mapa" : spot.name ? `Solte para entrar em ${spot.name}` : "Solte para entrar na luta") : document.querySelector("[data-map-drop]") ? "Leve até o mapa" : "Leve até um grupo da ordem do combate"}</span>
                 </span>
                 {spot && <Plus className="mr-1 size-4 shrink-0 text-primary" />}
               </div>

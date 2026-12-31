@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import BattleBoard from "../../src/components/combatSim/BattleBoard";
-import { addScene, frameAll, listScenes, mapOn, movePin, placeAll, removeScene, renameScene, switchScene, tokenPx } from "../../src/libs/scenes";
+import { addScene, focusId, moveOnFocus, frameAll, listScenes, mapOn, movePin, placeAll, removeScene, renameScene, switchScene, tokenPx } from "../../src/libs/scenes";
 import { battleSnapshot } from "../../src/libs/liveBattle";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -12,30 +12,35 @@ delete Element.prototype.animate;
 describe("cenas do mapa", () => {
   const enc = { board: { shown: true, bg: "url", url: "https://x.test/a.png", pins: [{ k: "n1", x: 1, y: 2, s: 2 }] }, fieldMode: "board" };
   it("cria, troca, renomeia e exclui, sem perder nada de cada uma", () => {
-    let e = { ...enc, ...addScene(enc, " Caverna ", [{ key: "n1", side: "npc" }, { key: "pc:a", side: "pc" }]) };
-    expect(listScenes(e).map((s) => [s.name, !!s.active])).toEqual([["Cena 1", false], ["Caverna", true]]);
-    expect(e.board).toMatchObject({ bg: "none", shown: true, pins: [{ k: "n1", s: 2 }] }); // quem estava no mapa vai junto, com o tamanho
-    expect(e.board.pins[0].x).not.toBe(1); // em posição própria desta cena
+    let e = { ...enc, ...addScene(enc, " Caverna ") };
+    expect(listScenes(e).map((s) => [s.name, !!s.active, !!s.focus])).toEqual([["Cena 1", false, true], ["Caverna", true, false]]);
+    expect(e.board).toMatchObject({ bg: "none", shown: true, pins: [] }); // começa vazia
     expect(mapOn(e)).toBe(true); // uma cena ainda vazia não tira a HUD
     e = { ...e, ...switchScene(e, "cena-1") };
-    expect(e.board).toMatchObject({ url: "https://x.test/a.png", shown: true });
-    expect(e.board.pins).toEqual(enc.board.pins); // a primeira continua como estava
+    expect(e.board).toMatchObject({ url: "https://x.test/a.png", shown: true, pins: enc.board.pins });
     expect(e.scenes).toHaveLength(1);
     expect(e.scenes[0].shown).toBeUndefined();
     e = { ...e, ...renameScene(e, "cena-1", "Ponte") };
     e = { ...e, ...removeScene(e, "cena-1") }; // excluir a que está em foco passa o foco adiante
-    expect([e.board.name, e.scenes.length]).toEqual(["Caverna", 0]);
+    expect([e.board.name, e.scenes.length, focusId(e)]).toEqual(["Caverna", 0, e.board.id]);
     expect(removeScene(e, e.board.id)).toEqual({}); // a única fica
+  });
+  it("a mesa só vê a cena em foco: abrir ou preparar outra não muda a tela dela", () => {
+    const see = (e) => battleSnapshot({ party: [{ id: "a", groupId: "g" }], ...e }, [], { groupId: "g" }).board;
+    let e = { ...enc, ...addScene(enc, "Segredo") };
+    e = { ...e, board: { ...e.board, bg: "url", url: "https://x.test/secreta.png" } };
+    expect(see(e).url).toBe("https://x.test/a.png");
+    expect(JSON.stringify(see(e))).not.toContain("Segredo");
+    e = { ...e, ...moveOnFocus(e, "pc:a", { x: 7, y: 8 }) }; // o jogador anda na cena que ele vê
+    expect(see(e).pins).toEqual([{ k: "pc:a", x: 7, y: 8 }]);
+    expect(e.board.pins).toEqual([]);
+    e = { ...e, focus: e.board.id };
+    expect(see(e).url).toBe("https://x.test/secreta.png");
   });
   it("sem nenhuma imagem, ou com o mapa escondido da mesa, a tela volta aos blocos", () => {
     expect(mapOn(enc)).toBe(true);
     expect(mapOn({ ...enc, board: { ...enc.board, shown: false } })).toBe(false);
     expect(mapOn({ ...enc, board: { ...enc.board, bg: "none" } })).toBe(false);
-  });
-  it("só a cena em foco vai para a mesa", () => {
-    const e = { ...enc, party: [], ...addScene(enc, "Segredo") };
-    expect(JSON.stringify(battleSnapshot(e, [], { groupId: "g" }))).not.toContain("a.png");
-    expect(JSON.stringify(battleSnapshot(e, [], { groupId: "g" }))).not.toContain("Segredo");
   });
   it("mover mantém o tamanho, e pôr todos não mexe em quem já está", () => {
     expect(movePin(enc.board.pins, "n1", { x: 9, y: 9 })).toEqual([{ k: "n1", x: 9, y: 9, s: 2 }]);

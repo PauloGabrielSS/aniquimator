@@ -9,7 +9,7 @@ import { ExternalLink, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Image
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MapImage } from "./BattleBoard";
 import { MAP_IMG_DEFAULT, cleanMapImg } from "@/libs/mapImage";
-import { TOKEN_SIZES, placeAll } from "@/libs/scenes";
+import { TOKEN_SIZES } from "@/libs/scenes";
 
 const BGS = [["none", "Sem fundo"], ["combat", "Fundo do combate"], ["url", "Imagem do mapa"]];
 
@@ -37,7 +37,7 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">
-        {hideBoard ? "A cena em foco está na tela do combate. Aqui ficam a imagem, os tokens e as outras cenas." : "O mapa deste combate, com os tokens em posição livre. Com uma imagem à mostra, a tela muda para a HUD."}
+        {hideBoard ? "A cena aberta está na tela do combate. Aqui ficam a imagem, os tokens e as outras cenas." : "O mapa deste combate, com os tokens em posição livre. Com uma imagem à mostra, a tela muda para a HUD."}
       </p>
       {scenes}
       <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm font-medium">
@@ -47,7 +47,7 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
       <div className="flex flex-col gap-1.5">
         <div role="radiogroup" aria-label="Fundo do mapa" className="inline-flex self-start rounded-lg bg-muted p-0.5 text-xs font-medium">
           {BGS.map(([v, label]) => (
-            <button key={v} type="button" role="radio" aria-checked={bg === v} onClick={() => set({ bg: v, ...(v !== "none" && board.shown == null && { shown: true }), ...(v !== "none" && !(board.pins || []).length && { pins: placeAll([], tokens) }) })} className={`min-h-7 rounded-md px-2.5 ${bg === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+            <button key={v} type="button" role="radio" aria-checked={bg === v} onClick={() => set({ bg: v, ...(v !== "none" && board.shown == null && { shown: true }) })} className={`min-h-7 rounded-md px-2.5 ${bg === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>{label}</button>
           ))}
         </div>
         <Button size="sm" className="self-start" onClick={() => setEditing({ step: "link", url: bg === "url" ? board.url || "" : "", img: bg === "url" ? img : { ...MAP_IMG_DEFAULT } })}>
@@ -78,8 +78,7 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
         state={editing}
         onState={setEditing}
         onConfirm={(e) => {
-          // Mapa novo: quem ainda não tem lugar entra em duas fileiras, para ninguém começar fora dele.
-          set(e.url ? { shown: true, bg: "url", url: e.url, img: cleanMapImg(e.img), pins: placeAll(board.pins, tokens) } : { img: cleanMapImg(e.img) });
+          set(e.url ? { shown: true, bg: "url", url: e.url, img: cleanMapImg(e.img) } : { img: cleanMapImg(e.img) });
           setEditing(null);
         }}
       />
@@ -116,7 +115,7 @@ function MapImageDialog({ state, onState, onConfirm }) {
       <DialogContent className="tw max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{state.step === "link" ? "Inserir imagem do mapa" : "Editar o mapa"}</DialogTitle>
-          <DialogDescription>{state.step === "link" ? "Por enquanto, cole o link de uma imagem da internet." : "Ajuste como a imagem ocupa o mapa. A mesa só vê depois de confirmar."}</DialogDescription>
+          <DialogDescription>{state.step === "link" ? "Por enquanto, cole o link de uma imagem da internet." : "Ajuste como a imagem ocupa o mapa. Nada muda antes de confirmar."}</DialogDescription>
         </DialogHeader>
         {state.step === "link" ? (
           <form className="flex flex-col gap-2" onSubmit={(e) => (e.preventDefault(), send())}>

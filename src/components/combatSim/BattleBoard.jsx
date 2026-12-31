@@ -13,6 +13,7 @@ import ZoomRuler from "./ZoomRuler";
 // Tela cheia: o quadro ocupa a janela. `canMove` = chaves que a pessoa pode arrastar (jogador: só as suas).
 // `fill` = o quadro é o fundo de outra tela (a HUD): ocupa todo o espaço, o mapa fica sempre em 16:9 e a câmera
 // tem folga `pad` ({ top, bottom, areas }) para o que está por cima (`areas`: veja frameAll em libs/scenes.js). `focus` = onde a câmera começa.
+// `scene` = id da cena: ao mudar, a câmera enquadra de novo. `dropAt` = ref que traduz um ponto da tela para % do mapa.
 // `menu(chave, completo)` = itens do menu do token: o toque abre o curto; o botão direito ou o toque longo, o completo.
 // Arrastar (token ou câmera) mexe direto no elemento, sem redesenhar a tela a cada movimento: o estado só muda ao soltar.
 // O mestre (editable) arrasta as fichas (da bandeja ou do quadro); soltar fora do quadro tira do mapa.
@@ -49,7 +50,7 @@ export const Tool = ({ label, onClick, pressed, className, children }) => (
   </button>
 );
 
-export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, focus, tools, menu, tok }) {
+export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, focus, tools, menu, tok, scene, dropAt }) {
   const boardRef = useRef(null);
   const layerRef = useRef(null);
   const ghostRef = useRef(null);
@@ -149,6 +150,12 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     const inside = cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
     return { inside, x: round1(clamp(((cx - r.left - cam.x) / cam.k / world(r).w) * 100, 0, 100)), y: round1(clamp(((cy - r.top - cam.y) / cam.k / world(r).h) * 100, 0, 100)) };
   };
+  // Soltar algo da lateral: quem recebe pergunta aqui em que ponto do mapa (em %) caiu.
+  useEffect(() => {
+    if (!dropAt) return undefined;
+    dropAt.current = (x, y) => { const p = toPct(x, y); return { x: p.x, y: p.y }; };
+    return () => (dropAt.current = null);
+  });
   /** Põe a ficha em { x, y } (em %) já na tela e, no quadro seguinte, avisa quem guarda. */
   const settle = (key, pos) => {
     if (!editable && !onMove) return;
@@ -321,14 +328,14 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     ro.observe(el);
     return () => ro.disconnect();
   }, [full]);
-  const placedCam = useRef(null); // ficha em que a câmera já começou
+  const placedCam = useRef(null); // cena e ficha em que a câmera já começou
   useEffect(() => {
     if (!fill || !area?.width) return;
-    if (placedCam.current === (focus || "meio") && touched.current) setCam((c) => fit(c, area)); // só mudou o tamanho: mantém onde a pessoa deixou
+    if (placedCam.current === `${scene}|${focus || "meio"}` && touched.current) setCam((c) => fit(c, area)); // só mudou o tamanho: mantém onde a pessoa deixou
     else reset();
-    placedCam.current = focus || "meio";
+    placedCam.current = `${scene}|${focus || "meio"}`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fill, area?.width, area?.height, focus, pad?.areas?.length, pad?.top]);
+  }, [fill, scene, area?.width, area?.height, focus, pad?.areas?.length, pad?.top]);
   const map = fill && area ? world(area) : null;
   const sizeOf = (p) => (area?.width ? tokenPx(world(area).w, cam.k, tok, p?.s) : 44);
 
@@ -336,6 +343,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
     <div className={cn("relative flex flex-col gap-2", fill && "absolute inset-0", full && "tw fixed inset-0 z-[1110] bg-background p-3 text-foreground")}>
       <div
         ref={boardRef}
+        {...(dropAt && { "data-npc-drop": "", "data-map-drop": "" })}
         onClick={dropPicked}
         onPointerDown={boardDown}
         onPointerMove={boardMove}
@@ -368,7 +376,7 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
             );
           })}
         </div>
-        {!onBoard.length && <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{editable ? "Arraste as fichas de baixo para o mapa." : "O mestre ainda não pôs ninguém no mapa."}</p>}
+        {!onBoard.length && <p className="pointer-events-none absolute inset-0 m-0 grid place-items-center px-6 text-center text-sm text-muted-foreground">{editable ? (fill ? "Mapa vazio. Arraste personagens e NPCs para cá." : "Arraste as fichas de baixo para o mapa.") : "O mestre ainda não pôs ninguém no mapa."}</p>}
         {(fill || full) && area?.width > 0 && <ZoomRuler k={cam.k} min={minK(area)} max={MAX_K} show={ruler} onZoom={(k) => zoomTo(area.width / 2, area.height / 2, () => k)} />}
         <div onPointerEnter={(e) => e.pointerType === "mouse" && showRuler()} className={cn("absolute right-2 top-2 flex flex-col gap-1.5", fill && "right-3 top-3 z-10")}>
           <Tool label="Aproximar" className={fill && "pointer-coarse:hidden"} onClick={() => zoomCenter(1.5)}><Plus /></Tool>

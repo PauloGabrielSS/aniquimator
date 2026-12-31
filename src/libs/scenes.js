@@ -1,6 +1,6 @@
-// Cenas do mapa do combate. A cena em foco é `enc.board` (é ela que vai para a mesa); as outras
-// esperam em `enc.scenes`. Cada cena: { id, name, n, bg, url, img, pins, tok }. `shown` (mostrar à
-// mesa) é do combate, não da cena: trocar o foco troca o que a mesa vê.
+// Cenas do mapa do combate. `enc.board` é a cena que o mestre está vendo e editando; as outras esperam em
+// `enc.scenes`. Cada cena: { id, name, n, bg, url, img, pins, tok }. `enc.focus` é o id da cena em foco, a que a
+// mesa vê: o mestre prepara uma sem tirar a mesa da outra. `shown` (mostrar à mesa) é do combate, não da cena.
 import { fieldMode } from "./liveBattle";
 
 export const MAX_SCENES = 12;
@@ -16,30 +16,46 @@ const image = (s) => !!s?.bg && s.bg !== "none";
  */
 export const mapOn = (enc) => fieldMode(enc) === "board" && enc.board?.shown !== false && [enc.board, ...(enc.scenes || [])].some(image);
 
-/** Todas as cenas, na ordem em que foram criadas; `active` marca a que está em foco. */
+/** Id da cena em foco (a que a mesa vê). Sem escolha, ou se ela não existe mais, é a que o mestre está vendo. */
+export function focusId(enc) {
+  const cur = enc.board?.id || "cena-1";
+  return enc.focus && (enc.focus === cur || (enc.scenes || []).some((s) => s.id === enc.focus)) ? enc.focus : cur;
+}
+/** A cena em foco, com o `shown` do combate. */
+export function focusScene(enc) {
+  const id = focusId(enc);
+  const other = enc.board?.id === id ? null : (enc.scenes || []).find((s) => s.id === id);
+  return other ? { ...other, shown: enc.board?.shown } : enc.board;
+}
+/** Mudança que põe `k` em `pos` na cena que a mesa vê (o dono moveu a própria ficha). */
+export function moveOnFocus(enc, k, pos) {
+  const at = (s) => ({ ...s, pins: movePin(s.pins, k, pos) });
+  const id = focusId(enc);
+  return (enc.scenes || []).some((s) => s.id === id) ? { scenes: enc.scenes.map((s) => (s.id === id ? at(s) : s)) } : { board: at(enc.board || {}) };
+}
+
+/** Todas as cenas, na ordem em que foram criadas; `active` marca a que o mestre está vendo e `focus`, a que a mesa vê. */
 export const listScenes = (enc) =>
-  [{ ...named(enc.board || {}), active: true }, ...(enc.scenes || []).map((s) => named(s))].sort((a, b) => a.n - b.n);
+  [{ ...named(enc.board || {}), active: true }, ...(enc.scenes || []).map((s) => named(s))]
+    .sort((a, b) => a.n - b.n)
+    .map((s) => (s.id === focusId(enc) ? { ...s, focus: true } : s));
 
 const rest = ({ shown: _s, ...scene }) => scene;
-/** Mudança ({ board, scenes }) que põe a cena `id` em foco. */
+/** Mudança que abre a cena `id` para o mestre ver e editar. O que a mesa vê não muda. */
 export function switchScene(enc, id) {
   const next = (enc.scenes || []).find((s) => s.id === id);
   if (!next) return {};
-  return { board: { ...next, shown: !!enc.board?.shown }, scenes: [...enc.scenes.filter((s) => s.id !== id), rest(named(enc.board || {}))] };
+  return { focus: focusId(enc), board: { ...next, shown: !!enc.board?.shown }, scenes: [...enc.scenes.filter((s) => s.id !== id), rest(named(enc.board || {}))] };
 }
-/**
- * Cena nova, já em foco, com posições próprias: quem estava no mapa entra em duas fileiras, com o tamanho que tinha.
- * As posições de cada cena não mudam as das outras. `tokens`: [{ key, side }].
- */
-export function addScene(enc, name, tokens = []) {
+/** Cena nova, vazia e fora de foco: o mestre prepara sem a mesa ver. */
+export function addScene(enc, name) {
   const all = listScenes(enc);
   if (all.length >= MAX_SCENES) return {};
   const n = Math.max(...all.map((s) => s.n)) + 1;
   const cur = named(enc.board || {});
-  const old = new Map((cur.pins || []).map((p) => [p.k, p]));
-  const pins = placeAll([], old.size ? tokens.filter((t) => old.has(t.key)) : tokens).map((p) => ({ ...p, ...(old.get(p.k)?.s && { s: old.get(p.k).s }) }));
   return {
-    board: { id: newId(), name: String(name || "").trim().slice(0, 40) || `Cena ${n}`, n, bg: "none", pins, ...(cur.tok && { tok: cur.tok }), shown: !!cur.shown },
+    focus: focusId(enc),
+    board: { id: newId(), name: String(name || "").trim().slice(0, 40) || `Cena ${n}`, n, bg: "none", pins: [], ...(cur.tok && { tok: cur.tok }), shown: !!cur.shown },
     scenes: [...(enc.scenes || []), rest(cur)],
   };
 }
@@ -49,19 +65,19 @@ export function renameScene(enc, id, name) {
   const cur = named(enc.board || {});
   return cur.id === id ? { board: { ...cur, name: clean } } : { scenes: (enc.scenes || []).map((s) => (s.id === id ? { ...s, name: clean } : s)) };
 }
-/** Exclui a cena. A que está em foco passa o foco para a vizinha; a única não sai. */
+/** Exclui a cena. A que estava em foco passa o foco para a que fica aberta; a única não sai. */
 export function removeScene(enc, id) {
   const cur = named(enc.board || {});
-  if (cur.id !== id) return { scenes: (enc.scenes || []).filter((s) => s.id !== id) };
+  if (cur.id !== id) return { ...(focusId(enc) === id && { focus: cur.id }), scenes: (enc.scenes || []).filter((s) => s.id !== id) };
   const all = listScenes(enc);
   if (all.length < 2) return {};
   const i = all.findIndex((s) => s.id === id);
   const p = switchScene({ ...enc, board: cur }, (all[i + 1] || all[i - 1]).id);
-  return { ...p, scenes: p.scenes.filter((s) => s.id !== id) };
+  return { ...p, ...(focusId(enc) === id && { focus: p.board.id }), scenes: p.scenes.filter((s) => s.id !== id) };
 }
 
 /* ---------- Posições ---------- */
-/** Duas fileiras: adversários em cima, grupo embaixo. */
+/** Duas fileiras (o botão "Pôr todos"): adversários em cima, grupo embaixo. */
 export function autoPins(allies, enemies) {
   const row = (list, y) => list.map((w, i) => ({ k: w.key, y, x: 50 + (i - (list.length - 1) / 2) * Math.min(12, 80 / list.length) }));
   return [...row(enemies, 36), ...row(allies, 62)];

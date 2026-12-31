@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { usePcDrag } from "../NpcDrag";
 
-/** Personagem da mesa: clicar põe na luta; arrastar escolhe o grupo. Já na luta, o botão tira. */
+/** Personagem da mesa: clicar põe na luta; arrastar escolhe o grupo. Já na luta, arrastar leva ao mapa (ou troca de grupo) e o botão tira. */
 function PickPc({ c, groupId, on, onAdd, onRemove }) {
   const pc = { id: c.id, name: c.name, img: c.info?.imgurl, groupId, lvl: c.lvl };
   const { ref, dragging, handlers } = usePcDrag(pc);
@@ -12,23 +12,23 @@ function PickPc({ c, groupId, on, onAdd, onRemove }) {
     <li className="relative">
       <button
         type="button"
-        ref={on ? undefined : ref}
-        {...(on ? {} : handlers)}
+        ref={ref}
+        {...handlers}
         onClick={() => !on && onAdd(pc)}
-        disabled={on}
+        aria-disabled={on}
         className={cn(
           "group flex w-full items-center gap-2 rounded-xl border bg-card p-1.5 pr-10 text-left transition-colors touch-manipulation select-none",
-          on ? "cursor-default border-primary/40 bg-primary/5" : "hover:border-primary/50 hover:bg-muted/50",
+          on ? "cursor-grab border-primary/40 bg-primary/5" : "hover:border-primary/50 hover:bg-muted/50",
           dragging && "opacity-40"
         )}
-        title={on ? `${c.name} já está na luta` : `Clique para adicionar ${c.name}, ou arraste até um grupo`}
+        title={on ? `${c.name} já está aqui: arraste para o mapa ou para outro grupo` : `Clique para adicionar ${c.name}, ou arraste até um grupo`}
       >
         <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
           {pc.img ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${pc.img}")` }} /> : <span className="grid size-full place-items-center text-xs font-bold text-muted-foreground">{(c.name || "?").slice(0, 2).toUpperCase()}</span>}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{c.name || "Sem nome"}</span>
-          <span className="block truncate text-[0.6875rem] text-muted-foreground">Nv {c.lvl ?? "?"}{on ? " · na luta" : ""}</span>
+          <span className="block truncate text-[0.6875rem] text-muted-foreground">Nv {c.lvl ?? "?"}{on ? " · já está aqui" : ""}</span>
         </span>
       </button>
       {/* O botão da direita: + põe na luta; com o personagem já nela, ✓ que vira × para tirar. */}

@@ -54,8 +54,7 @@ it("a tela inteira do mestre abre com a HUD, abre a ficha ao lado e volta aos bl
   expect(document.querySelector('[role="dialog"]')).toBeTruthy();
   await act(async () => document.querySelector('[role="dialog"] [data-slot="dialog-close"]').click());
   // As opções de tamanho abrem fora do menu, que cortaria o que passa da borda.
-  await act(async () => [...hud().querySelectorAll("button")].find((b) => b.textContent.includes("fora do mapa")).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-  await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.includes("Pôr todos")).click());
+  await act(async () => [...hud().querySelectorAll("button")].find((b) => b.textContent.trim() === "Pôr todos").click());
   await act(async () => hud().querySelector('[data-token="n1"]').dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
   await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.includes("Tamanho do token")).dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
   const sizes = [...document.querySelectorAll('[role="menuitemradio"]')];
@@ -69,9 +68,15 @@ it("a tela inteira do mestre abre com a HUD, abre a ficha ao lado e volta aos bl
   expect(document.querySelector('[aria-label="Turnos"]')).toBeNull();
   expect(hud().querySelectorAll("[data-token]").length).toBe(2);
   expect(document.querySelector('[aria-label="Cenário"]').textContent).toContain("Explorando o cenário");
+  // Iniciar abre a janela com tudo do combate; nada muda até confirmar.
   await press(document, "Iniciar confronto");
-  expect(document.querySelector('[role="dialog"]').textContent).toContain("Quem começa?");
-  expect(document.querySelector('[aria-label="Turnos"]').textContent).toContain("Quem começa?");
+  const dialog = () => document.querySelector('[role="dialog"]');
+  for (const x of ["Adversários", "Quem luta", "Quem começa", "Configurações do combate"]) expect(dialog().textContent).toContain(x);
+  expect(document.querySelector('[aria-label="Turnos"]')).toBeNull();
+  await act(async () => dialog().querySelector('[aria-label="Pôr Serpe no combate"]').click());
+  await press(dialog(), "Começar o combate");
+  expect(document.querySelector('[aria-label="Turnos"]').textContent).not.toContain("Quem começa?");
+  expect(hud().querySelectorAll("[data-token]").length).toBe(3); // o novo entrou no mapa
   await act(async () => setCombatView({ hudMode: "never" }));
   expect(hud()).toBeNull();
   await act(async () => root.unmount());

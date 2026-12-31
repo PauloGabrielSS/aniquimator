@@ -36,7 +36,7 @@ export function useCombatDock() {
  */
 export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu, menuOnMobile = false, autoHide }) {
   // "Aparece ao passar o mouse": a lateral fica escondida na borda e desliza por cima do quadro.
-  const [shown, setShown] = useState(false);
+  const [over, setShown] = useState(false);
   const hideTimer = useRef(null);
   const navRef = useRef(null);
   const show = () => {
@@ -119,6 +119,8 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
   );
   // "Ao passar o mouse" (como uma sidebar): a fileira fica só com os ícones e, com o mouse
   // em cima, abre por cima do quadro mostrando os nomes. O painel aberto fica ao lado, como sempre.
+  // Com um painel aberto fica só nos ícones: aberta, ela cobriria o painel e pegaria o clique e o arrasto dele.
+  const shown = over && !cur;
   if (autoHide)
     return (
       <div ref={ref} className="tw flex min-h-0 shrink-0 gap-2" style={h ? { height: h } : undefined}>
@@ -156,6 +158,7 @@ function RowTab({ tab: t, on, open, onClick }) {
       aria-selected={on}
       aria-controls={`lateral-${t.id}`}
       aria-label={t.ping ? t.pingLabel || `${t.label}: ${count ?? ""} novo${count === 1 ? "" : "s"}` : t.label}
+      title={open ? undefined : t.label}
       onClick={onClick}
       className={cn("relative flex min-h-10 shrink-0 items-center gap-3 rounded-xl px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
     >

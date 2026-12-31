@@ -85,7 +85,7 @@ it("o endereço do antigo Painel abre a Mesa", async () => {
   await close();
 });
 
-it("o cenário fica no alto: combate na frente, e o novo já nasce com o grupo no mapa", async () => {
+it("o cenário fica no alto: combate na frente, e o novo começa com o mapa vazio", async () => {
   db.group = mesa(false);
   db.battles = [{ ...battle(false), id: "c", title: "Vila", calm: true, scenario: true, turn: undefined }];
   const { box, close } = await put("/groups/g");
@@ -99,5 +99,5 @@ it("o cenário fica no alto: combate na frente, e o novo já nasce com o grupo n
   const enc = newScenario({ uid: "u", groupId: "g", name: "Vila", url: "", characters: [{ id: "a" }, { id: "b", groupHidden: true }] });
   const snap = battleSnapshot(enc, [], enc.live);
   expect(snap).toMatchObject({ calm: true, scenario: true, title: "Vila", party: [{ id: "a" }] });
-  expect(snap.board.pins).toHaveLength(1);
+  expect(snap.board.pins).toEqual([]); // o mestre põe cada um
 });

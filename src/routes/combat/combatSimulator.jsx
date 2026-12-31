@@ -55,8 +55,9 @@ import CombatPanelSettings from "../../components/combatSim/CombatPanelSettings"
 import { hudWanted, useCombatView } from "@/lib/combatView";
 import { MasterTokenMenu } from "../../components/combatSim/TokenMenu";
 import SceneBar from "../../components/combatSim/SceneBar";
+import StartFightDialog from "../../components/combatSim/StartFightDialog";
 import { EndFightDialog, SceneDock } from "../../components/combatSim/FightDialogs";
-import { mapOn, movePin } from "../../libs/scenes";
+import { focusId, mapOn, moveOnFocus, movePin, placeAll, switchScene } from "../../libs/scenes";
 import { showPortrait } from "@/components/table/PortraitCard";
 import { groupStyle } from "../../components/combatSim/groupStyle";
 import { ruleOn } from "../../libs/tableRules";
@@ -288,7 +289,9 @@ function CombatSim({ id, user, onDirty }) {
     else next[key] = group;
     return next;
   };
-  const addNpc = (npcId, at, group) => {
+  /** A cena aberta com `k` em `pos`. */
+  const pinned = (e, k, pos) => ({ ...(e.board || { bg: e.look?.bg ? "combat" : "none" }), pins: movePin(e.board?.pins, k, pos) });
+  const addNpc = (npcId, at, group, pos) => {
     const npc = (source || []).find((n) => n.id === npcId);
     if (!npc) return;
     if (npcs.length >= MAX_NPCS) {
@@ -302,7 +305,7 @@ function CombatSim({ id, user, onDirty }) {
         const list = [...(e.selectedNPCs || [])];
         const combatId = `${npcId}-${Date.now()}`;
         list.splice(at ?? list.length, 0, { id: npcId, combatId, combatStats });
-        return { selectedNPCs: list, ...(group === "pc" && { groupOf: placed(e, combatId, group, "npc") }) };
+        return { selectedNPCs: list, ...(pos && { board: pinned(e, combatId, pos) }), ...(group === "pc" && { groupOf: placed(e, combatId, group, "npc") }) };
       });
       if (s.logNpcAdded) addLog("combat_sim_log_npc_added", npc.name);
     });
@@ -377,7 +380,7 @@ function CombatSim({ id, user, onDirty }) {
       round,
       roundAt: Date.now(),
       ...(e.turn && { turn: null }),
-      ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: false })) }),
+      ...(e.party?.some((m) => m.acted) && { party: e.party.map((m) => ({ ...m, acted: !!m.out })) }),
       ...(by === 1 && { lastRound: roundMemory(e) }),
       ...(by === 1 && e.surprise && { surprise: null, first: null }),
       // Relógios com avanço automático por rodada enchem ao virar a rodada.
@@ -404,6 +407,15 @@ function CombatSim({ id, user, onDirty }) {
     const has = (e.party || []).some((m) => m.id === pc.id);
     saveNow({ ...(!has && { party: [...(e.party || []), { id: pc.id, groupId: pc.groupId, acted: false }] }), groupOf: placed(e, `pc:${pc.id}`, group || (has ? groupOf(e, { pc: pc.id }) : "pc"), "pc") });
   };
+  const mapDrop = useRef(null); // traduz o ponto da tela para % do mapa (BattleBoard)
+  /** Solto da lateral ou da bandeja: no mapa, entra no combate e fica no ponto em que foi solto. */
+  const dropItem = (item, group, point) => {
+    const pos = point && mapDrop.current?.(point.x, point.y);
+    if (item.npc) return addNpc(item.npc.id, undefined, group, pos);
+    if (item.pc && (!pos || !(latest.current.party || []).some((m) => m.id === item.pc.id))) addPc(item.pc, group);
+    const key = item.token?.key || `pc:${item.pc.id}`;
+    if (pos) act("Pôr no mapa", () => change((e) => ({ board: pinned(e, key, pos) })));
+  };
   const setBase = (pcId, base) => saveNow({ party: (latest.current.party || []).map((m) => (m.id === pcId ? { ...m, base } : m)) });
   /** Recomeça a contagem do resumo a partir de agora. */
   const resetTally = () => saveNow({ tally: {}, party: (latest.current.party || []).map(({ base: _b, ...m }) => m) });
@@ -422,25 +434,43 @@ function CombatSim({ id, user, onDirty }) {
   /** O que volta ao começo quando um combate acaba ou começa. PV, PM e condições ficam. */
   const cleanFight = (e) => ({
     turn: null, first: null, init: null, surprise: null, round: 1, roundAt: null, fightAt: null, lastRound: null, turnLog: [], timers: [],
-    party: (e.party || []).map((m) => ({ ...m, acted: false })),
+    party: (e.party || []).map(({ out: _o, ...m }) => ({ ...m, acted: false })),
     selectedNPCs: (e.selectedNPCs || []).map((r) => ({ ...r, combatStats: { ...r.combatStats, turns: (r.combatStats?.turns || []).map(() => false) } })),
   });
   /** Encerra o combate. `stay`: o mapa continua aberto como cena; `clear`: os adversários caídos saem do mapa. */
   const endFight = async ({ stay, clear }) => {
     const e = latest.current;
     const gone = new Set(clear ? npcs.filter((n) => n.id && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").map((n) => n.combatId) : []);
-    applyTurn("Encerrar o combate", { ...cleanFight(e), calm: !!stay, ...(gone.size && e.board && { board: { ...e.board, pins: (e.board.pins || []).filter((p) => !gone.has(p.k)) } }), ...(gone.size && e.scenario && { selectedNPCs: cleanFight(e).selectedNPCs.filter((r) => !gone.has(r.combatId)) }) }, "Combate encerrado");
+    const without = (b) => ({ ...b, pins: (b.pins || []).filter((p) => !gone.has(p.k)) });
+    applyTurn("Encerrar o combate", { ...cleanFight(e), calm: !!stay, ...(gone.size && e.board && { board: without(e.board), scenes: (e.scenes || []).map(without) }), ...(gone.size && e.scenario && { selectedNPCs: cleanFight(e).selectedNPCs.filter((r) => !gone.has(r.combatId)) }) }, "Combate encerrado");
     if (!stay && e.live) await endLive();
     else toast.success(stay ? "Combate encerrado. O cenário continua aberto." : "Combate encerrado");
   };
-  const startFight = () => {
-    if (!npcs.some((n) => n.id)) {
-      setHudFull(false);
-      toggleDock("npcs", true);
-      return toast("Escolha os adversários na lateral e inicie de novo.");
-    }
-    applyTurn("Iniciar o confronto", { ...cleanFight(latest.current), calm: false, roundAt: Date.now(), fightAt: Date.now() }, "Confronto iniciado");
-    setFirstOpen(true);
+  /** Começa com o que foi escolhido na janela (StartFightDialog), num passo só do Desfazer. */
+  const startFight = ({ add, drop, veiled, out, first, surprise, place, showHp, showConds }) => {
+    const e0 = latest.current;
+    const e = { ...e0, ...switchScene(e0, focusId(e0)) }; // a luta é na cena que a mesa vê
+    const clean = cleanFight(e);
+    const stamp = Date.now();
+    const fresh = Object.entries(add).flatMap(([id, n]) => {
+      const npc = (source || []).find((x) => x.id === id);
+      return npc ? Array.from({ length: n }, (_, i) => ({ id, combatId: `${id}-${stamp}-${i}`, combatStats: { ...freshStats(npc), hidden: !!e.live && veiled.includes(id) } })) : [];
+    });
+    const selectedNPCs = [...clean.selectedNPCs.filter((x) => !drop.includes(x.combatId)).map((x) => ({ ...x, combatStats: { ...x.combatStats, hidden: !!e.live && veiled.includes(x.combatId) } })), ...fresh];
+    const party = clean.party.map((m) => (out.includes(m.id) ? { ...m, out: true, acted: true } : m));
+    const placeNow = place && mapOn(e) && [...party.filter((m) => !m.out).map((m) => ({ key: `pc:${m.id}`, side: "pc" })), ...selectedNPCs.map((x) => ({ key: x.combatId, side: "npc" }))];
+    const now = Date.now();
+    applyTurn(
+      "Iniciar o confronto",
+      {
+        ...clean, calm: false, roundAt: now, fightAt: now, selectedNPCs, party, focus: focusId(e0), scenes: e.scenes || [],
+        ...(e.board && { board: placeNow ? { ...e.board, pins: placeAll(e.board.pins, placeNow) } : e.board }),
+        ...(first !== "test" && { first, surprise: surprise ? first : null }),
+        ...(e.live && { live: { ...e.live, showHp: !!showHp, showConds: !!showConds } }),
+      },
+      "Confronto iniciado"
+    );
+    if (first === "test") setFirstOpen(true);
   };
   const goForward = (skip = false) => {
     const e = latest.current;
@@ -738,9 +768,8 @@ function CombatSim({ id, user, onDirty }) {
         let note = "";
         if (a.kind === "move") {
           // O dono mexeu na própria ficha no mapa: o servidor já mostrou à mesa, aqui o encontro guarda a posição.
-          const b = latest.current.board;
-          if (!b || !a.pos || !a.charId || fieldMode(latest.current) !== "board") status = "declined";
-          else saveNow({ board: { ...b, pins: movePin(b.pins, `pc:${a.charId}`, a.pos) } });
+          if (!latest.current.board || !a.pos || !a.charId || fieldMode(latest.current) !== "board") status = "declined";
+          else saveNow(moveOnFocus(latest.current, `pc:${a.charId}`, a.pos));
         } else if (a.kind === "turn") {
           const skip = a.title === SKIP_TITLE;
           const was = (latest.current.party || []).some((m) => m.id === a.charId && m.acted);
@@ -1023,6 +1052,7 @@ function CombatSim({ id, user, onDirty }) {
   const [hudFull, setHudFull] = useState(false); // HUD no mapa em tela cheia
   const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
   const [ending, setEnding] = useState(false); // janela de encerrar o combate
+  const [starting, setStarting] = useState(false); // janela de iniciar o confronto
   const [firstOpen, setFirstOpen] = useState(false); // janela de quem começa (na HUD, sem a faixa dos blocos)
   const detailRow = layout.rows.find((r) => r.includes("detail") && r.includes("order")) || [];
   const detailFirst = detailRow.indexOf("detail") < detailRow.indexOf("order");
@@ -1145,7 +1175,8 @@ function CombatSim({ id, user, onDirty }) {
   // Com mapa, a HUD entra sozinha no lugar dos blocos (Configurações do painel > HUD), com a ficha aberta ao lado.
   const hasStage = mapOn(enc) || !!enc.calm; // no cenário, sempre o mapa
   const hudOn = !readOnly && !arranging && hudWanted(view, hasStage) && (hasStage || npcs.some((n) => n.id));
-  const scenes = <SceneBar enc={enc} tokens={tokens} compact onChange={(label, fn) => act(label, () => change((e) => ({ ...fn(e), fieldMode: "board" })))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
+  const changeScene = (label, fn) => (label ? act(label, () => change(fn)) : change(fn)); // só abrir uma cena não entra no Desfazer
+  const scenes = <SceneBar enc={enc} compact onChange={(label, fn) => changeScene(label, (e) => ({ ...fn(e), fieldMode: "board" }))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
   const fighting = !enc.calm && !!(enc.first || enc.turn || enc.init || enc.fightAt || (enc.round || 1) > 1 || live);
   const needFirst = !enc.calm && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || !!enc.init);
   const initiative = (props) => (
@@ -1202,6 +1233,8 @@ function CombatSim({ id, user, onDirty }) {
         onLeave={leave}
         master={{
           board,
+          auto: !hasStage,
+          dropAt: mapDrop,
           tokens,
           scenes: sceneTools,
           bg: board.bg === "combat" ? enc.look?.bg : board.bg === "url" ? board.url : undefined,
@@ -1308,7 +1341,7 @@ function CombatSim({ id, user, onDirty }) {
             node: !readOnly && npcs.some((n) => n.id) && (
               <CombatPanel id="map" icon={MapIcon} title="Mapa do combate" className="h-full" bodyClassName="overflow-y-auto">
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} tokens={tokens} onChange={(label, fn) => act(label, () => change(fn))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <div className="flex flex-col items-start gap-2 text-sm">
                     <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa para ver e mexer nele aqui.</p>
@@ -1561,7 +1594,7 @@ function CombatSim({ id, user, onDirty }) {
             noScroll: true,
             body: (
               <>
-                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num NPC ou arraste até um grupo da luta (pode repetir).</p>
+                <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">{hudOn ? "Arraste para o ponto do mapa em que ele entra (pode repetir)." : "Clique num NPC ou arraste até um grupo da luta (pode repetir)."}</p>
                 <NpcPickList npcList={myNpcs || []} loading={loadingNpcs} onPick={(npcId) => addNpc(npcId)} />
               </>
             ),
@@ -1581,7 +1614,7 @@ function CombatSim({ id, user, onDirty }) {
                   ))}
                 </div>
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} tokens={tokens} onChange={(label, fn) => act(label, () => change(fn))} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />
                 )}
@@ -1600,7 +1633,7 @@ function CombatSim({ id, user, onDirty }) {
               <>
                 {mastered.length > 0 && (
                   <>
-                    <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">Clique num personagem ou arraste até um grupo da luta.</p>
+                    <p className="m-0 -mt-1 text-[0.6875rem] text-muted-foreground">{hudOn ? "Arraste para o ponto do mapa em que ele entra." : "Clique num personagem ou arraste até um grupo da luta."}</p>
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-muted-foreground">Entram em</span>
                       <span role="radiogroup" aria-label="Grupo em que entram" className="inline-flex min-w-0 flex-wrap rounded-lg bg-muted p-0.5">
@@ -1666,7 +1699,7 @@ function CombatSim({ id, user, onDirty }) {
           },
         ];
         return (
-          <NpcDrag onDrop={(item, group) => (item.npc ? addNpc(item.npc.id, undefined, group) : addPc(item.pc, group))}>
+          <NpcDrag onDrop={dropItem}>
             <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
               <CombatDock
                 tabs={dockTabs}
@@ -1710,7 +1743,7 @@ function CombatSim({ id, user, onDirty }) {
           </NpcDrag>
         );
       })()}
-      {!readOnly && !arranging && !(hudOn && mapOnly) && enc.calm && createPortalIf(hudOn && hudFull, <SceneDock full={hudOn && hudFull} onStart={startFight} onLeave={leave} />)}
+      {!readOnly && !arranging && !(hudOn && mapOnly) && enc.calm && createPortalIf(hudOn && hudFull, <SceneDock full={hudOn && hudFull} onStart={() => setStarting(true)} onLeave={leave} />)}
       {!readOnly && !arranging && !(hudOn && mapOnly) && !enc.calm && npcs.some((n) => n.id) && (
         <TurnDock
           onFirst={hudOn ? () => setFirstOpen(true) : null}
@@ -1759,6 +1792,22 @@ function CombatSim({ id, user, onDirty }) {
         }}
       />
       {!readOnly && <LiveBattleDialog open={liveOpen} onClose={() => setLiveOpen(false)} enc={enc} npcs={npcs} busy={liveBusy} onOpen={openLive} onChange={saveLive} onEnd={() => (endLive(), toast("Combate encerrado para a mesa. Continua salvo para você; as fichas só mudam quando você marcar o fim da cena, no resumo da luta.", "info", 7000))} onToggleNpc={toggleHidden} onToggleClock={toggleClock} />}
+      {!readOnly && (
+        <StartFightDialog
+          open={starting}
+          onClose={() => setStarting(false)}
+          foes={npcs.filter((n) => n.id)}
+          library={source || []}
+          party={party.map((m) => ({ id: m.id, name: names[m.id] || "Personagem", img: allChars.get(m.id)?.info?.imgurl }))}
+          live={live}
+          map={mapOn(enc)}
+          canTest={livePcs.length > 0}
+          canSurprise={rule("surprise")}
+          max={MAX_NPCS}
+          sides={{ pc: gNames.pc, npc: gNames.npc }}
+          onStart={startFight}
+        />
+      )}
       {!readOnly && (
         <EndFightDialog
           open={ending}

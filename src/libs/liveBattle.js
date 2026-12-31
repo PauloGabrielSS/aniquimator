@@ -1,6 +1,7 @@
 // O que os jogadores recebem de um combate aberto para a mesa. Só sai daqui o
 // que o mestre liberou: nada de PM, ficha, notas, Pontos Ultima ou NPC escondido.
 import { cleanMapImg } from "./mapImage";
+import { focusScene } from "./scenes";
 import { groupOf, npcDefenses, npcDie, npcSpellDamage } from "./combat";
 import { formsOf } from "./npcPhases";
 import { calcDamage, calcHP, calcMP, calcMagic, calcPrecision, spellBonus } from "./npcs";
@@ -45,7 +46,7 @@ function zonesFor(enc, npcs, live) {
 const mapImage = (enc) => [enc.board, ...(enc.scenes || [])].some((s) => s?.bg && s.bg !== "none");
 /** Mapa temporário (experimental): só quando o mestre mostra, e só com as fichas que os jogadores veem. */
 function boardFor(enc, npcs, live) {
-  const b = enc.board;
+  const b = focusScene(enc);
   if (!b?.shown || fieldMode(enc) !== "board") return undefined;
   const seen = new Set([
     ...(enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => `pc:${m.id}`),
@@ -55,7 +56,7 @@ function boardFor(enc, npcs, live) {
   const bg = b.bg === "combat" && enc.look?.bg ? "combat" : b.bg === "url" && url ? "url" : "none";
   const img = bg !== "none" ? cleanMapImg(b.img) : undefined;
   // `hud`: outra cena tem imagem, então a tela da mesa continua no mapa mesmo nesta, ainda vazia.
-  return { bg, ...(bg === "none" && mapImage(enc) && { hud: true }), ...(bg === "url" && { url }), ...(img && { img }), ...(b.tok && { tok: b.tok }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y, s }) => ({ k, x, y, ...(s && s !== 1 && { s }) })) };
+  return { ...(b.id && { id: b.id }), bg, ...(bg === "none" && mapImage(enc) && { hud: true }), ...(bg === "url" && { url }), ...(img && { img }), ...(b.tok && { tok: b.tok }), pins: (b.pins || []).filter((p) => seen.has(p.k)).map(({ k, x, y, s }) => ({ k, x, y, ...(s && s !== 1 && { s }) })) };
 }
 
 /** Quem agiu nesta rodada, em ordem, só entre quem os jogadores veem. */
@@ -124,7 +125,7 @@ export function battleSnapshot(enc, npcs, live, side) {
     clocks: (enc.clocks || [])
       .filter((c) => c.public)
       .map((c) => (c.public === "vague" ? { vague: true } : { name: c.name, sections: c.sections, filled: (c.state || []).filter(Boolean).length })),
-    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
+    party: (enc.party || []).filter((m) => m.groupId === live.groupId).map((m) => ({ id: m.id, acted: !!m.acted, ...(m.out && { out: true }), ...(groupOf(enc, { pc: m.id }) !== "pc" && { g: "npc" }) })),
     zones: zonesFor(enc, npcs, live),
     board: boardFor(enc, npcs, live),
     log: roundLog(enc, npcs, live),

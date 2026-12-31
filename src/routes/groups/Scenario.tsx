@@ -11,7 +11,6 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { publishBattle } from "@local-db/battles";
 import { battleSnapshot } from "@/libs/liveBattle";
-import { placeAll } from "@/libs/scenes";
 
 // O cenário da mesa: um encontro com `scenario` (e `calm` enquanto não há luta) que fica sempre aberto. O mestre
 // prepara as cenas nele e inicia os combates ali dentro; ao encerrar, a tela volta a ser o cenário. Um por mesa.
@@ -26,14 +25,14 @@ export function useScenario(groupId: string) {
 
 const liveOf = (enc: any, groupId: string) => ({ ...(enc.liveDefaults || {}), groupId, title: enc.liveDefaults?.title || enc.name || "Cenário" });
 
-/** Documento de um cenário novo, já com os personagens da mesa no mapa. */
+/** Documento de um cenário novo: o mapa começa vazio e os personagens da mesa esperam na bandeja "fora do mapa". */
 export function newScenario({ uid, groupId, name, url, characters }: { uid: string; groupId: string; name: string; url: string; characters: any[] }) {
   const now = new Date().toISOString();
   const party = characters.filter((c) => !c.groupHidden).map((c) => ({ id: c.id, groupId, acted: false }));
   const enc = {
     uid, name, scenario: true, calm: true, round: 1, private: true, createdAt: now, updatedAt: now, clocks: [], notes: [], party, selectedNPCs: [],
     fieldMode: "board",
-    board: { shown: true, bg: url ? "url" : "none", ...(url && { url }), pins: placeAll([], party.map((m) => ({ key: `pc:${m.id}`, side: "pc" }))) },
+    board: { shown: true, bg: url ? "url" : "none", ...(url && { url }), pins: [] },
     liveDefaults: { title: name, showHp: false, showConds: true, groupId },
   };
   return { ...enc, live: liveOf(enc, groupId) };
@@ -74,7 +73,7 @@ export function ScenarioDialog({ group, characters, open, onClose }: { group: an
         <form onSubmit={create} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Criar o cenário da mesa</DialogTitle>
-            <DialogDescription>Ele fica sempre aberto: os jogadores entram e andam pelo mapa, e os combates começam ali dentro. Os personagens da mesa já entram nele.</DialogDescription>
+            <DialogDescription>Ele fica sempre aberto: os jogadores entram e andam pelo mapa, e os combates começam ali dentro. O mapa começa vazio, e você põe cada um no lugar.</DialogDescription>
           </DialogHeader>
           <label className="block space-y-1 text-sm font-medium">Nome
             <Input autoFocus value={name} maxLength={80} placeholder="Ex.: Vila de Altária" onChange={(e) => setName(e.target.value)} />

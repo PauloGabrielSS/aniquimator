@@ -76,6 +76,7 @@ export function cleanBattle(b = {}) {
   const board = !bd ? undefined : {
     bg: boardBg,
     ...(bd.hud === true && { hud: true }),
+    ...(bd.id && { id: str(bd.id, 12) }), // só para a tela saber que a cena mudou
     ...(boardBg === "url" && { url: boardUrl }),
     ...(cleanMapImg(bd.img) && { img: cleanMapImg(bd.img) }),
     ...(size(bd.tok, 1, 12) && { tok: size(bd.tok, 1, 12) }), // tamanho dos tokens, em % da largura do mapa
@@ -124,7 +125,7 @@ export function cleanBattle(b = {}) {
       const sections = int(c.sections, 2, 30);
       return { name: str(c.name, 30), sections, filled: int(c.filled, 0, sections) };
     }),
-    party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted, g: m.g === "npc" ? "npc" : undefined })),
+    party: list(b.party, 40).map((m) => ({ id: str(m.id, 100), acted: !!m.acted, ...(m.out === true && { out: true }), g: m.g === "npc" ? "npc" : undefined })),
     // Quem agiu nesta rodada, em ordem (só personagens e NPCs deste combate).
     log: list(b.log, 60)
       .map((x) => ({ ...(x.pc ? { pc: str(x.pc, 100) } : { npc: str(x.npc, 160) }), ...(x.skip === true && { skip: true }) }))
