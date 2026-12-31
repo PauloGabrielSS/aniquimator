@@ -429,11 +429,16 @@ function CombatSim({ id, user, onDirty }) {
   const endFight = async ({ stay, clear }) => {
     const e = latest.current;
     const gone = new Set(clear ? npcs.filter((n) => n.id && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").map((n) => n.combatId) : []);
-    applyTurn("Encerrar o combate", { ...cleanFight(e), calm: !!stay, ...(gone.size && e.board && { board: { ...e.board, pins: (e.board.pins || []).filter((p) => !gone.has(p.k)) } }) }, "Combate encerrado");
+    applyTurn("Encerrar o combate", { ...cleanFight(e), calm: !!stay, ...(gone.size && e.board && { board: { ...e.board, pins: (e.board.pins || []).filter((p) => !gone.has(p.k)) } }), ...(gone.size && e.scenario && { selectedNPCs: cleanFight(e).selectedNPCs.filter((r) => !gone.has(r.combatId)) }) }, "Combate encerrado");
     if (!stay && e.live) await endLive();
-    else toast.success(stay ? "Combate encerrado. A cena continua aberta." : "Combate encerrado");
+    else toast.success(stay ? "Combate encerrado. O cenário continua aberto." : "Combate encerrado");
   };
   const startFight = () => {
+    if (!npcs.some((n) => n.id)) {
+      setHudFull(false);
+      toggleDock("npcs", true);
+      return toast("Escolha os adversários na lateral e inicie de novo.");
+    }
     applyTurn("Iniciar o confronto", { ...cleanFight(latest.current), calm: false, roundAt: Date.now(), fightAt: Date.now() }, "Confronto iniciado");
     setFirstOpen(true);
   };
@@ -1138,7 +1143,8 @@ function CombatSim({ id, user, onDirty }) {
     );
   };
   // Com mapa, a HUD entra sozinha no lugar dos blocos (Configurações do painel > HUD), com a ficha aberta ao lado.
-  const hudOn = !readOnly && !arranging && hudWanted(view, mapOn(enc)) && (mapOn(enc) || npcs.some((n) => n.id));
+  const hasStage = mapOn(enc) || !!enc.calm; // no cenário, sempre o mapa
+  const hudOn = !readOnly && !arranging && hudWanted(view, hasStage) && (hasStage || npcs.some((n) => n.id));
   const scenes = <SceneBar enc={enc} tokens={tokens} compact onChange={(label, fn) => act(label, () => change((e) => ({ ...fn(e), fieldMode: "board" })))} onManage={() => (setHudFull(false), toggleDock("zones", true))} />;
   const fighting = !enc.calm && !!(enc.first || enc.turn || enc.init || enc.fightAt || (enc.round || 1) > 1 || live);
   const needFirst = !enc.calm && party.length > 0 && npcs.some((n) => n.id) && (!enc.first || !!enc.init);
@@ -1757,9 +1763,9 @@ function CombatSim({ id, user, onDirty }) {
         <EndFightDialog
           open={ending}
           onClose={() => setEnding(false)}
-          scene={hudOn}
+          scene={hudOn || !!enc.scenario}
           live={!!live}
-          down={npcs.filter((n) => n.id && (enc.board?.pins || []).some((p) => p.k === n.combatId) && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").length}
+          down={npcs.filter((n) => n.id && (enc.scenario || (enc.board?.pins || []).some((p) => p.k === n.combatId)) && healthOf(n.combatStats.currentHp ?? calcHP(n), calcHP(n)) === "down").length}
           onEnd={endFight}
           onSummary={() => setSummaryOpen(true)}
         />

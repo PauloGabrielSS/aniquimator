@@ -5,9 +5,9 @@
 export const TAB_HELP = {
   mesa: {
     title: "Mesa",
-    text: "A primeira tela de todos: o combate aberto, suas ferramentas durante o jogo e os personagens.",
+    text: "A primeira tela de todos: o cenário, suas ferramentas durante o jogo e os personagens.",
     tips: [
-      "O combate que você abre para a mesa aparece no alto, com a prévia do mapa e o botão de entrar.",
+      "O cenário da mesa fica no alto, sempre aberto. Dentro dele, “Iniciar confronto” transforma a tela em painel de combate, e encerrar volta ao cenário.",
       "Os quatro botões são só seus: pedir teste, criar relógio, mostrar algo à mesa e encerrar cena, descanso ou sessão.",
       "Encerrar pede uma confirmação a cada jogador e mostra o que muda na ficha dele.",
       "Em “Exibir” você escolhe o que ver em cada personagem: Defesas, atributos, afinidades, Traços e Laços.",

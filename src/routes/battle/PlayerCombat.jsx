@@ -629,7 +629,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const [sheetMode, setSheetMode] = useStored("aniq.battleSheet", "compact"); // ficha ao lado: compacta ou completa
   const [ratio, setRatio] = useStored("aniq.battleSplit", 0.5); // divisão entre a ordem e a ficha completa
   const [settings, setSettings] = useState(false);
-  const hud = hudWanted(view, battle?.board && (battle.board.hud || battle.board.bg !== "none")); // o mapa vira o fundo, com o combate por cima
+  const hud = hudWanted(view, battle?.board && (battle.board.hud || battle.board.bg !== "none")) || (!!battle?.calm && view.hudMode !== "never"); // no cenário, sempre o mapa // o mapa vira o fundo, com o combate por cima
   const aim = useAim();
   const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
   const [beside, setBeside] = useStored("aniq.battleSheetBeside", false); // na HUD, a ficha ao lado do mapa em vez da janela

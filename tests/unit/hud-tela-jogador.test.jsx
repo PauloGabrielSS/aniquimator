@@ -76,7 +76,7 @@ it("na cena sem combate não há vez, rodada nem ações; sem mapa à mostra, a 
   expect(hud.querySelector('[aria-label="Sair para a mesa"]')).toBeTruthy();
   expect(hud.querySelector('[aria-label^="Ações de"]')).toBeNull();
   expect(document.querySelector('[aria-label="Turnos"]')).toBeNull();
-  expect(document.querySelector('[aria-label="Cena"]').textContent).toContain("Explorando a cena");
+  expect(document.querySelector('[aria-label="Cenário"]').textContent).toContain("Explorando o cenário");
   await a.close();
   const b = await open({ ...before, board: { ...before.board, bg: "none" } });
   expect(b.box.querySelector('[aria-label="Combate no mapa"]')).toBeNull();

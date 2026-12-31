@@ -114,7 +114,7 @@ const CombatSimEncounters = ({ user }) => {
     if (full) return;
     const copy = { ...enc };
     delete copy.id;
-    for (const k of ["live", "calm", "init", "turn", "first", "surprise", "tally", "turnLog", "lastRound", "timers", "fightAt", "roundAt", "ultimaLog", "blitzLog", "lastAutoSaved"]) delete copy[k]; // a cópia começa do zero para a mesa
+    for (const k of ["live", "calm", "scenario", "init", "turn", "first", "surprise", "tally", "turnLog", "lastRound", "timers", "fightAt", "roundAt", "ultimaLog", "blitzLog", "lastAutoSaved"]) delete copy[k]; // a cópia começa do zero para a mesa
     copy.party = (copy.party || []).map(({ base: _b, ...m }) => ({ ...m, acted: false }));
     const now = new Date().toISOString();
     try {

@@ -127,8 +127,8 @@ export default function BattleHeader({
         </Tooltip>
       )}
 
-      {/* Rodada: a cena sem combate não tem. */}
-      {calm ? <span className="mr-auto rounded-xl border bg-background px-3 py-2 text-sm font-medium sm:mr-0">Cena</span> : <div className="mr-auto flex items-center rounded-xl border bg-background sm:mr-0">
+      {/* Rodada: o cenário sem combate não tem. */}
+      {calm ? <span className="mr-auto rounded-xl border bg-background px-3 py-2 text-sm font-medium sm:mr-0">Cenário</span> : <div className="mr-auto flex items-center rounded-xl border bg-background sm:mr-0">
         {!isDifferentUser && (
           <Button variant="ghost" size="icon-sm" onClick={handleDecreaseRound} disabled={round <= 1} aria-label="Rodada anterior">
             <ChevronLeft />

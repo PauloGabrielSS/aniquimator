@@ -8,6 +8,7 @@ import { useIslands } from "@/lib/islands";
 import { osNotify } from "@/lib/desktopNotify";
 
 const KEY = "aniq.battleSeen";
+const FRESH = 15 * 60 * 1000; // o cenário fica sempre aberto: só avisa quando acaba de abrir
 const seenBefore = () => {
   try {
     return JSON.parse(sessionStorage.getItem(KEY) || "[]");
@@ -24,7 +25,7 @@ function Notice({ title, calm, onOpen, onClose }) {
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><Swords className="size-4" /></span>
       <p className="m-0 min-w-0 flex-1">
         <b className="block break-words leading-tight">{title}</b>
-        <span className="text-xs text-muted-foreground">{calm ? "O mestre abriu uma cena." : "O mestre abriu um combate."}</span>
+        <span className="text-xs text-muted-foreground">{calm ? "O mestre abriu um cenário." : "O mestre abriu um combate."}</span>
       </p>
       <Button size="sm" className="aq-pulse" onClick={onOpen}>Entrar</Button>
       <Button size="icon-sm" variant="ghost" aria-label="Fechar aviso" onClick={onClose}><X /></Button>
@@ -42,7 +43,7 @@ export default function LiveBattleNotice() {
   // Quem abriu o combate (o mestre) não precisa de aviso.
   // Dentro de uma tela de combate o aviso cobriria a barra de baixo: os outros combates ficam na aba Combates.
   const inFight = pathname.startsWith("/battle/") || pathname.startsWith("/combat-sim/");
-  const b = inFight ? null : battles.find((x) => !x.own && !seen.includes(id(x)) && pathname !== battlePath(liveKey(x)) && pathname !== `/groups/${x.groupId}`);
+  const b = inFight ? null : battles.find((x) => !x.own && !(x.calm && Date.now() - x.openedAt > FRESH) && !seen.includes(id(x)) && pathname !== battlePath(liveKey(x)) && pathname !== `/groups/${x.groupId}`);
   const hide = (x) => {
     const next = [...seen, id(x)].slice(-20);
     setSeen(next);
@@ -61,7 +62,7 @@ export default function LiveBattleNotice() {
   // No app: aviso do Windows e ícone piscando, se a janela estiver atrás de outras.
   const bKey = b ? id(b) : "";
   useEffect(() => {
-    if (b) osNotify({ key: `battle:${liveKey(b)}`, title: b.calm ? "O mestre abriu uma cena" : "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
+    if (b) osNotify({ key: `battle:${liveKey(b)}`, title: b.calm ? "O mestre abriu um cenário" : "O mestre abriu um combate", body: b.title, flash: true, open: () => (hide(b), navigate(battlePath(liveKey(b)))) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bKey]);
   // Na ficha de quem está nesse combate, a ilha de situação já avisa.

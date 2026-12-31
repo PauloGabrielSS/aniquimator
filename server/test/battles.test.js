@@ -318,3 +318,15 @@ test("cena sem combate: a marca passa e ela dura entre as sessões", async () =>
   now += 7 * 24 * 60 * 60 * 1000;
   assert.deepEqual((await b.list("g")).map((x) => x.encounterId), ["cena"]);
 });
+
+test("o cenário da mesa não fecha sozinho, e o combate que começa nele conta como novo", async () => {
+  let now = 1000;
+  const b = createBattles({ saveBattle: async () => {}, loadBattles: async () => [] }, () => now);
+  await b.put("g", "c", cleanBattle({ calm: true, scenario: true }), true, "m");
+  now += 200 * 24 * 60 * 60 * 1000;
+  assert.equal((await b.list("g")).length, 1);
+  const fight = await b.put("g", "c", cleanBattle({ scenario: true }), false, "m");
+  assert.equal(fight.openedAt, now);
+  now += 5000;
+  assert.equal((await b.put("g", "c", cleanBattle({ calm: true, scenario: true }), false, "m")).openedAt, fight.openedAt);
+});

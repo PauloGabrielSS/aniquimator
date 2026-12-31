@@ -39,7 +39,7 @@ it("o mestre tem quatro abas, as ferramentas na Mesa e os números em cada perso
   db.group = mesa(true);
   const { box, close } = await put("/groups/g");
   expect(tabs(box)).toEqual(["Mesa", "Preparar", "Mundo", "Chat"]);
-  for (const t of ["Pedir teste", "Relógio", "Mostrar à mesa", "Encerrar", "Criar combate", "Ver preparados", "Telas", "Membros e ajustes"]) expect(button(box, t), t).toBeTruthy();
+  for (const t of ["Pedir teste", "Relógio", "Mostrar à mesa", "Encerrar", "Criar cenário", "Combates", "Telas", "Membros e ajustes"]) expect(button(box, t), t).toBeTruthy();
   expect(box.textContent).toContain("D. Mágica");
   await act(async () => button(box, "Relógio").click());
   expect(box.querySelector('[aria-label="Nome do relógio"]')).toBeTruthy();
@@ -83,4 +83,21 @@ it("o endereço do antigo Painel abre a Mesa", async () => {
   const { box, close } = await put("/groups/g?aba=painel");
   expect(box.querySelector('[role="tab"][aria-selected="true"]').textContent).toContain("Mesa");
   await close();
+});
+
+it("o cenário fica no alto: combate na frente, e o novo já nasce com o grupo no mapa", async () => {
+  db.group = mesa(false);
+  db.battles = [{ ...battle(false), id: "c", title: "Vila", calm: true, scenario: true, turn: undefined }];
+  const { box, close } = await put("/groups/g");
+  const hero = box.querySelector('[aria-label="Agora na mesa"]');
+  expect(hero.textContent).toContain("Cenário da mesa");
+  expect(hero.textContent).not.toContain("rodada");
+  expect(button(hero, "Entrar no cenário")).toBeTruthy();
+  await close();
+  const { newScenario } = await import("../../src/routes/groups/Scenario");
+  const { battleSnapshot } = await import("../../src/libs/liveBattle");
+  const enc = newScenario({ uid: "u", groupId: "g", name: "Vila", url: "", characters: [{ id: "a" }, { id: "b", groupHidden: true }] });
+  const snap = battleSnapshot(enc, [], enc.live);
+  expect(snap).toMatchObject({ calm: true, scenario: true, title: "Vila", party: [{ id: "a" }] });
+  expect(snap.board.pins).toHaveLength(1);
 });

@@ -3,7 +3,7 @@
 // para que nada além disso seja guardado ou repassado. Até MAX_OPEN combates por grupo.
 
 const TTL = 12 * 60 * 60 * 1000; // esquecido aberto: some sozinho
-const CALM_TTL = 21 * 24 * 60 * 60 * 1000; // cena sem combate: dura entre as sessões
+const CALM_TTL = 21 * 24 * 60 * 60 * 1000; // mapa aberto sem combate: dura entre as sessões
 const STATES = ["ok", "hurt", "crisis", "down"];
 const CONDITIONS = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"];
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
@@ -84,7 +84,8 @@ export function cleanBattle(b = {}) {
       .filter((p) => known.has(p.k) && !pinSeen.has(p.k) && pinSeen.add(p.k)),
   };
   return {
-    ...(b.calm === true && { calm: true }), // cena aberta, sem combate
+    ...(b.calm === true && { calm: true }), // mapa aberto, sem combate
+    ...(b.scenario === true && { scenario: true }), // o cenário da mesa: não fecha sozinho
     zones: zones.length ? zones : undefined,
     board,
     title: str(b.title, 80) || "Combate",
@@ -219,7 +220,7 @@ export function createBattles(groups, now = Date.now) {
     const m = live.get(gid);
     if (!m) return [];
     let gone = false;
-    for (const [k, b] of m) if (now() - b.at > (b.data?.calm ? CALM_TTL : TTL)) (m.delete(k), (gone = true));
+    for (const [k, b] of m) if (!b.data?.scenario && now() - b.at > (b.data?.calm ? CALM_TTL : TTL)) (m.delete(k), (gone = true));
     if (gone) await save(gid);
     return [...m.values()];
   }
@@ -241,7 +242,7 @@ export function createBattles(groups, now = Date.now) {
       const roundAt = cur && cur.data?.round === data.round && cur.roundAt ? cur.roundAt : now();
       // Votos de quem age: valem só enquanto a vez, o lado e a rodada não mudam.
       const same = cur && JSON.stringify(cur.data?.turn || null) === JSON.stringify(data.turn || null) && cur.data?.side === data.side && cur.data?.round === data.round;
-      const b = { encounterId, by: cur?.by || by, openedAt: cur ? cur.openedAt : now(), roundAt, at: now(), data, actions: cur?.actions || [], hits: cur?.hits || [], votes: same ? cur.votes || {} : {} };
+      const b = { encounterId, by: cur?.by || by, openedAt: cur && !(cur.data?.calm && !data.calm) ? cur.openedAt : now(), roundAt, at: now(), data, actions: cur?.actions || [], hits: cur?.hits || [], votes: same ? cur.votes || {} : {} };
       if (!live.has(gid)) live.set(gid, new Map());
       live.get(gid).set(encounterId, b);
       await save(gid);

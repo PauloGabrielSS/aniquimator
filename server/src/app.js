@@ -1421,6 +1421,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
           title: b.data.title,
           round: b.data.round,
           calm: b.data.calm,
+          scenario: b.data.scenario,
           openedAt: b.openedAt,
           roundAt: b.roundAt,
           own: b.by ? b.by === user.uid : master,

@@ -753,7 +753,7 @@ const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.lengt
         <TabsContent value="diario" className="pt-4">{groupAllows(group, "journal") && <Journal group={group} me={user?.uid} />}</TabsContent>
 
         <TabsContent value="mesa" className="pt-4">
-          <TableHero group={group} who={face} view={view} live={groupBattles.length} />
+          <TableHero group={group} characters={allChars} who={face} view={view} live={groupBattles.length} />
           {group.isOwner && <MasterTools group={group} me={user?.uid} canEnd={allChars.length > 0} onEnd={(kind, label, text) => (kind === "session" ? setEnding(true) : endForTable(kind, label, text))} />}
           <QuickLinks group={group} />
           <SpotifyCard group={group} />

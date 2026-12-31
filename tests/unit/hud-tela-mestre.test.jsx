@@ -65,10 +65,10 @@ it("a tela inteira do mestre abre com a HUD, abre a ficha ao lado e volta aos bl
   // Encerrar o combate sem sair do mapa, e começar outro.
   const press = (root_, text) => act(async () => [...root_.querySelectorAll("button")].find((b) => b.textContent.trim() === text).click());
   await press(hud(), "Encerrar combate");
-  await press(document, "Encerrar e ficar na cena");
+  await press(document, "Encerrar e voltar ao cenário");
   expect(document.querySelector('[aria-label="Turnos"]')).toBeNull();
   expect(hud().querySelectorAll("[data-token]").length).toBe(2);
-  expect(document.querySelector('[aria-label="Cena"]').textContent).toContain("Explorando a cena");
+  expect(document.querySelector('[aria-label="Cenário"]').textContent).toContain("Explorando o cenário");
   await press(document, "Iniciar confronto");
   expect(document.querySelector('[role="dialog"]').textContent).toContain("Quem começa?");
   expect(document.querySelector('[aria-label="Turnos"]').textContent).toContain("Quem começa?");

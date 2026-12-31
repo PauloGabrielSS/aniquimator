@@ -73,6 +73,7 @@ export function battleSnapshot(enc, npcs, live, side) {
   return {
     // Cena: o mapa continua aberto, sem combate (nem rodada, vez ou Iniciativa).
     ...(enc.calm && { calm: true }),
+    ...(enc.scenario && { scenario: true }),
     turn,
     // Grupos extras (experimental) aparecem para os jogadores do lado dos adversários.
     side: side ? (["pc", "npc", "end"].includes(side) ? side : "npc") : undefined,
