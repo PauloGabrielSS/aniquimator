@@ -14,7 +14,7 @@ export default function SceneBar({ enc, onChange, onManage, compact = false }) {
   const [name, setName] = useState(null); // { id, text } em edição
   const focus = (id) => id !== active.id && onChange("Trocar a cena", switchScene(enc, id));
   const add = async () => {
-    const text = await appPrompt({ title: "Nova cena", text: "Os tokens vão junto, nas mesmas posições. Depois é só pôr a imagem do mapa.", ok: "Criar" }, "", `Cena ${list.length + 1}`);
+    const text = await appPrompt({ title: "Nova cena", text: "Os tokens vão junto, nas mesmas posições. Depois é só pôr a imagem do mapa.", ok: "Criar" }, `Cena ${Math.max(...list.map((s) => s.n)) + 1}`, "Nome da cena");
     if (text != null) onChange("Nova cena", addScene(enc, text));
   };
   const full = list.length >= MAX_SCENES;
@@ -26,13 +26,14 @@ export default function SceneBar({ enc, onChange, onManage, compact = false }) {
             <Layers className="size-4 shrink-0" /> <span className="truncate">{active.name}</span> <ChevronDown className="size-3.5 shrink-0" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="tw w-60">
+        {/* O foco fica com a janela que o item abre, não volta para o botão. */}
+        <DropdownMenuContent align="start" className="tw w-60" onCloseAutoFocus={(e) => e.preventDefault()}>
           <DropdownMenuLabel>Cena em foco</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={active.id} onValueChange={focus}>
             {list.map((s) => <DropdownMenuRadioItem key={s.id} value={s.id}><span className="truncate">{s.name}</span></DropdownMenuRadioItem>)}
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={full} onSelect={add}><Plus /> Nova cena</DropdownMenuItem>
+          <DropdownMenuItem disabled={full} onSelect={() => setTimeout(add, 0)}><Plus /> Nova cena</DropdownMenuItem>
           {onManage && <DropdownMenuItem onSelect={onManage}><Settings2 /> Imagem e opções do mapa</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>

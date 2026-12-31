@@ -75,3 +75,27 @@ export const TOKEN_SCALES = [[1, "Normal"], [1.5, "Grande"], [2, "Enorme"], [3, 
  * largura dele, e cresce ou encolhe junto. Nunca fica menor do que dá para tocar.
  */
 export const tokenPx = (mapWidth, zoom, tok = 4, scale = 1) => Math.round(Math.max(26, Math.min(320, (mapWidth * zoom * tok * scale) / 100)));
+
+/**
+ * Câmera ({ x, y, k }) que mostra todos os `pins` numa área livre da tela, sem passar de 100%. `areas`: as folgas
+ * possíveis ({ top, bottom, left, right }), como "acima das cartas" ou "entre as cartas e as ações"; vale a que
+ * deixar o mapa maior. Se não couberem nem no menor zoom, centraliza a ficha `focus`.
+ */
+export function frameAll(pins, { focus, view, world, areas = [{}], minK, tok = 4 }) {
+  const free = areas.map(({ top = 0, bottom = 0, left = 0, right = 0 }) => ({ x: left, y: top, w: Math.max(80, view.width - left - right), h: Math.max(80, view.height - top - bottom) }));
+  const put = (f, cx, cy, k) => ({ k, x: f.x + f.w / 2 - cx * k, y: f.y + f.h / 2 - cy * k });
+  if (!pins.length) return put(free[0], world.w / 2, world.h / 2, 1);
+  const box = pins.reduce(
+    (b, p) => {
+      const r = (tok / 200) * (p.s || 1) * world.w + 14; // metade do token, com folga para o nome
+      const [x, y] = [(p.x / 100) * world.w, (p.y / 100) * world.h];
+      return { x0: Math.min(b.x0, x - r), x1: Math.max(b.x1, x + r), y0: Math.min(b.y0, y - r), y1: Math.max(b.y1, y + r + 12) };
+    },
+    { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
+  );
+  const zoom = (f) => Math.min(1, f.w / (box.x1 - box.x0), f.h / (box.y1 - box.y0));
+  const best = free.reduce((a, f) => (zoom(f) > zoom(a) ? f : a));
+  const me = pins.find((p) => p.k === focus);
+  if (zoom(best) < minK && me) return put(best, (me.x / 100) * world.w, (me.y / 100) * world.h, Math.max(minK, 0.8));
+  return put(best, (box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, Math.max(minK, zoom(best)));
+}

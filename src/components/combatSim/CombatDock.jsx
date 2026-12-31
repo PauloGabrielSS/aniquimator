@@ -34,7 +34,7 @@ export function useCombatDock() {
  * No celular as abas ficam numa fileira deitada e o conteúdo abre embaixo.
  * `tabs`: [{ id, label, icon, count, width, body }].
  */
-export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu, autoHide }) {
+export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap = 0, menu, menuOnMobile = false, autoHide }) {
   // "Aparece ao passar o mouse": a lateral fica escondida na borda e desliza por cima do quadro.
   const [shown, setShown] = useState(false);
   const hideTimer = useRef(null);
@@ -82,13 +82,16 @@ export default function CombatDock({ tabs, open, onToggle, isMobile, bottomGap =
   if (isMobile)
     return (
       <div className="tw flex flex-col gap-2">
-        <div role="tablist" aria-label="Lateral do combate" className="flex gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-1.5">
+        <div role="tablist" aria-label="Lateral do combate" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">
           {list.map((t) => (
             <React.Fragment key={t.id}>
               <Tab tab={t} on={cur?.id === t.id} onClick={() => onToggle(t.id)} flat />
               {t.divider && <span aria-hidden="true" className="my-1.5 w-px shrink-0 bg-border" />}
             </React.Fragment>
           ))}
+        </div>
+        {menuOnMobile && menu}
         </div>
         {cur && <Panel tab={cur} onClose={() => onToggle(cur.id)} className="max-h-[70vh] w-full" />}
       </div>

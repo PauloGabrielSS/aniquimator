@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import BattleBoard from "../../src/components/combatSim/BattleBoard";
-import { addScene, listScenes, mapOn, movePin, placeAll, removeScene, renameScene, switchScene, tokenPx } from "../../src/libs/scenes";
+import { addScene, frameAll, listScenes, mapOn, movePin, placeAll, removeScene, renameScene, switchScene, tokenPx } from "../../src/libs/scenes";
 import { battleSnapshot } from "../../src/libs/liveBattle";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,6 +42,23 @@ describe("cenas do mapa", () => {
     expect(tokenPx(1000, 1, 4, 2)).toBe(80);
     expect(tokenPx(300, 1)).toBe(26);
   });
+});
+
+it("enquadra todos os tokens na área livre, na folga que deixa o mapa maior", () => {
+  const world = { w: 1600, h: 900 };
+  const view = { width: 1400, height: 550 };
+  const pins = [{ k: "a", x: 45, y: 25 }, { k: "b", x: 55, y: 75 }];
+  const at = (c, p) => [c.x + (p.x / 100) * world.w * c.k, c.y + (p.y / 100) * world.h * c.k];
+  const c = frameAll(pins, { focus: "a", view, world, minK: 0.6, areas: [{ top: 100, bottom: 235 }, { top: 100, bottom: 16, left: 500, right: 60 }] });
+  for (const p of pins) {
+    const [x, y] = at(c, p);
+    expect(x).toBeGreaterThan(500);
+    expect(y).toBeGreaterThan(100);
+    expect(y).toBeLessThan(534);
+  }
+  // Espalhados demais para caber: fica na ficha em foco.
+  const far = frameAll([{ k: "a", x: 2, y: 2 }, { k: "b", x: 98, y: 98 }], { focus: "a", view, world, minK: 0.6 });
+  expect(at(far, { x: 2, y: 2 }).map(Math.round)).toEqual([700, 275]);
 });
 
 it("arrastar mexe no elemento e só guarda ao soltar, de onde foi pego", async () => {

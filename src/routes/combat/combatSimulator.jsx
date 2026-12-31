@@ -978,7 +978,6 @@ function CombatSim({ id, user, onDirty }) {
     change(() => ({ name }));
     if (s.logEncounterNameUpdated) addLog("combat_sim_log_encounter_name_updated");
   };
-  const [drawer, setDrawer] = useState(false);
   const [width, setWidth] = useState(32);
   const clampWidth = (w) => Math.max(20, Math.min(50, w));
   const layout = useCombatLayout();
@@ -1138,7 +1137,6 @@ function CombatSim({ id, user, onDirty }) {
         bare={mapOnly}
         onBare={setMapOnly}
         menu={tokenMenu}
-        sideText={turns.side === "end" ? "Todos agiram" : "Ninguém na vez"}
         full={hudFull}
         onFull={setHudFull}
         master={{
@@ -1671,6 +1669,7 @@ function CombatSim({ id, user, onDirty }) {
       {!readOnly && !arranging && !(hudOn && mapOnly) && npcs.some((n) => n.id) && (
         <TurnDock
           full={hudOn && hudFull}
+          round={hudOn && hudFull ? enc.round || 1 : null}
           ask={askNext}
           onNpcActions={!readOnly && enc.turn?.npc ? () => (setSelectedId(enc.turn.npc), setPcView(null), setNpcTab({ tab: "rolls", at: Date.now() })) : null}
           onOpenTurn={enc.turn ? () => (enc.turn.pc ? (setPcView(enc.turn.pc), setSelectedId(null)) : (setSelectedId(enc.turn.npc), setPcView(null))) : null}
@@ -1822,7 +1821,7 @@ const clocksOf = (clocks = []) => {
 const openClocksOf = (clocks = []) =>
   clocks.filter((c) => (c.state || []).filter(Boolean).length < c.sections).map((c) => ({ name: c.name, filled: (c.state || []).filter(Boolean).length, sections: c.sections, auto: isAutoClock(c) }));
 
-function TurnDock({ full, ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
+function TurnDock({ full, round, ask, onNpcActions, onOpenTurn, onEffects, effects = [], openClocks = [], notes = [], onClocks, onNotes, current, img, ring, side, onBack, onSkip, onNext, onNewRound, waiting, plan, onChoose, who }) {
   const end = !waiting && side === "end" && !current;
   const [pick, setPick] = useState(null); // { patch, choices }
   const advance = () => {
@@ -1840,8 +1839,9 @@ function TurnDock({ full, ask, onNpcActions, onOpenTurn, onEffects, effects = []
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask]);
   const bar = (
-    <div role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[160]" : "z-40")}>
+    <div role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[1120]" : "z-40")}>
       <div className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur">
+        {round && <span className="shrink-0 pl-2 text-xs max-sm:hidden font-medium tabular-nums text-muted-foreground">Rodada {round}</span>}
         {current && onOpenTurn ? (
           // Tocar no retrato (ou no nome) de quem está na vez abre a ficha dele ao lado.
           <button type="button" onClick={onOpenTurn} title={`Abrir a ficha de ${current}`} className="hidden min-w-0 max-w-64 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring sm:flex">
@@ -1861,7 +1861,7 @@ function TurnDock({ full, ask, onNpcActions, onOpenTurn, onEffects, effects = []
           </span>
         )}
         {(openClocks.length > 0 || notes.length > 0 || effects.length > 0) && (
-          <span className="flex items-center gap-1 border-r pr-1.5">
+          <span className="flex items-center gap-1 border-r pr-1.5 max-sm:hidden">
             {effects.length > 0 && (
               <Peek trigger={<Button variant="ghost" size="sm" onClick={onEffects} aria-label={`Efeitos ativos em ${effects.length} ${effects.length === 1 ? "personagem" : "personagens"}`}><Sparkles /> <span className="tabular-nums">{effects.reduce((t, x) => t + x.list.length, 0)}</span></Button>}>
                 <p className="m-0 mb-1.5 text-xs font-semibold text-muted-foreground">Efeitos ativos</p>

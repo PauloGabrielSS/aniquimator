@@ -598,12 +598,6 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const [mapOnly, setMapOnly] = useState(false); // só o mapa, sem a HUD
   const [beside, setBeside] = useStored("aniq.battleSheetBeside", false); // na HUD, a ficha ao lado do mapa em vez da janela
   const [hudFull, setHudFull] = useState(false);
-  useEffect(() => {
-    if (!hudFull) return undefined;
-    const esc = (e) => e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"]:not([hidden]), [role="menu"]') && setHudFull(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [hudFull]);
   const [joining, setJoining] = useState(false);
   // O plano de fundo que o mestre escolheu aparece aqui também, por dentro dos blocos.
   const bgBlur = useBlurred(battle?.bg);
@@ -729,7 +723,8 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       body: <Requests hits={hits} effects={allyEffects} declined={declinedShown} onDismiss={(id) => setDismissed((s) => new Set([...s, id]))} bref={bref} groupId={groupId} chars={chars} />,
       width: "24rem",
     },
-    {
+    // Na HUD, as ações já estão na tela.
+    ...(hud && mine.length ? [] : [{
       id: "acoes",
       label: "Ações",
       title: "Minhas ações",
@@ -742,7 +737,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
         <p className="m-0 text-sm text-muted-foreground">Nenhum personagem seu está neste combate. Peça para entrar pela barra de baixo.</p>
       ),
       width: "24rem",
-    },
+    }]),
     {
       id: "history",
       label: "Histórico",
@@ -798,7 +793,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const sheetFull = sheetMode === "full";
   const ownSheet = () => (sheetFull ? <FullSheet id={ownPeek} /> : <PcDetail id={ownPeek} self bare />);
   const turnBar = (
-    <div data-bottom-bar role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[160]" : "z-40")}>
+    <div data-bottom-bar role="toolbar" aria-label="Turnos" className={cn("tw fixed inset-x-0 bottom-3 flex justify-center px-3 pointer-events-none", full ? "z-[1120]" : "z-40")}>
       <div className={cn("pointer-events-auto flex max-w-full items-center gap-2 rounded-2xl border bg-background/95 p-1.5 shadow-lg backdrop-blur", myTurn && "border-emerald-500/60")}>
         {current ? (
           <button type="button" onClick={() => setPeek(current.ref)} className="flex min-w-0 max-w-72 items-center gap-2 rounded-xl py-0.5 pl-1 pr-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
@@ -808,6 +803,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
         ) : (
           <span className="px-2 text-sm font-medium text-muted-foreground">{battle.init ? "Teste de Iniciativa" : sideText}</span>
         )}
+        {hud && (full || isMobile) && <span className="px-1 text-xs font-medium tabular-nums text-muted-foreground">Rodada {battle.round}</span>}
         {votes && votes.voters > 0 && <span className="px-1 text-xs tabular-nums text-muted-foreground" title="Votos em quem age">Votos {votes.cast}/{votes.voters}</span>}
         {votes && myWaiting && <Button size="sm" disabled={claimed} onClick={takeTurn}><Hand /> {claimed ? "Pedindo a vez…" : "Tomar a ação"}</Button>}
         {hits.length > 0 && <Button size="sm" onClick={() => openDock("pedidos")}><Inbox /> Pedidos ({hits.length})</Button>}
@@ -851,7 +847,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
       )}
       <MomentBanner round={battle.round} mine={myTurn} init={!!battle.init} />
       <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && "pb-20", battle.bg && "combat-bg")} style={battle.bg ? { "--combat-bg": `url("${String(battle.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}>
-        <BattleHeader
+        {!(hud && isMobile) && <BattleHeader
           encounterName={battle.title}
           isEditing={false}
           round={battle.round}
@@ -870,7 +866,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             )
           }
           actions={<>{isMobile && gear("size-9")}<Button variant="outline" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></>}
-        />
+        />}
         <div className={cn("flex gap-2", isMobile ? "flex-col" : "items-stretch")}>
           <CombatDock
             tabs={tabs}
@@ -878,20 +874,24 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
             onToggle={toggleDock}
             isMobile={isMobile}
             bottomGap={64}
+            menuOnMobile={hud}
             autoHide={view.dockMode === "hover"}
-            menu={gear("h-8")}
+            menu={hud && isMobile ? <>{gear("size-9")}<Button variant="outline" size="sm" onClick={() => navigate(`/groups/${groupId}?aba=combates`)}>Mesa</Button></> : gear("h-8")}
           />
           {hud ? (
             <div className="flex min-w-0 flex-1 items-stretch gap-2">
-            <BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={mine} view={view} bref={bref} groupId={groupId} voteOf={voteOf} onOpen={setPeek} leaderName={chars.get(battle.init?.leader)?.name} sideText={sideText} full={full} onFull={setHudFull} bare={mapOnly} onBare={setMapOnly} menu={tokenMenu} />
+            <BattleHud battle={battle} chars={chars} data={data} allies={allies} enemies={enemies} mine={mine} view={view} bref={bref} groupId={groupId} voteOf={voteOf} onOpen={setPeek} leaderName={chars.get(battle.init?.leader)?.name} full={full} onFull={setHudFull} bare={mapOnly} onBare={setMapOnly} menu={tokenMenu} />
             {ownPeek && beside && !isMobile && !full && (
-              <aside aria-label="A sua ficha" className="tw flex w-[26rem] min-w-[18rem] max-w-[45%] shrink-0 flex-col gap-1">
+              <aside aria-label="A sua ficha" className="tw relative w-[26rem] min-w-[18rem] max-w-[45%] shrink-0">
+                {/* Fora do fluxo: a altura é a do mapa, não a da ficha. */}
+                <div className="absolute inset-0 flex flex-col gap-1">
                 <div className="flex justify-end gap-1">
                   {sheetFull && <Button size="sm" variant="ghost" onClick={() => setSheetMode("compact")}><Minimize2 /> Compacta</Button>}
                   <Button size="sm" variant="ghost" onClick={() => setBeside(false)}><PictureInPicture2 /> Em janela</Button>
                   <Button size="icon-sm" variant="ghost" aria-label="Fechar a ficha" onClick={() => setPeek(null)}><X /></Button>
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">{ownSheet()}</div>
+                </div>
               </aside>
             )}
             </div>

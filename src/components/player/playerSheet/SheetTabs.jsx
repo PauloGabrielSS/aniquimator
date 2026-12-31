@@ -1,3 +1,4 @@
+import { IS_EMBED } from "@/lib/desktopNotify";
 import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -38,7 +39,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
   const SheetIcon = sheet.icon;
 
   return (
-    <div className="tw sticky top-[60px] z-[1000] mb-4">
+    <div className={cn("tw sticky z-[1000] mb-4", IS_EMBED ? "top-1" : "top-[60px]")}>
       <div className="flex items-stretch gap-1.5">
       <nav
         ref={listRef}
@@ -209,7 +210,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
     );
   };
   return (
-    <div className="tw sticky top-[60px] z-[1000] mb-4">
+    <div className={cn("tw sticky z-[1000] mb-4", IS_EMBED ? "top-1" : "top-[60px]")}>
       <div ref={headRef} data-luxo="nav" className={cn("rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md", luxo && "dark")}>
         {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
         <div className="flex items-center gap-2 px-2 pt-2">

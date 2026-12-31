@@ -31,7 +31,7 @@ it("a tela inteira do jogador abre na HUD, vai e volta da tela cheia e troca de 
   expect(hud().textContent).toContain("Bram");
   await act(async () => hud().querySelector('[aria-label="Tela cheia"]').click());
   expect(box.contains(hud())).toBe(false);
-  expect(document.querySelector('[aria-label="Turnos"]').className).toContain("z-[160]");
+  expect(document.querySelector('[aria-label="Turnos"]').className).toContain("z-[1120]");
   await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
   expect(box.contains(hud())).toBe(true);
   await act(async () => hud().querySelector('[aria-label="Grupo"] button[aria-label^="Bram"]').click());
