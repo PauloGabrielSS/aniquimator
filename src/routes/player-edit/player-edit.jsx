@@ -44,7 +44,9 @@ import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEqu
 import { startBarFlight } from "@/lib/barFlight";
 import { useMedia } from "@/hooks/useMedia";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
-import { SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
+import { GiUpgrade } from "react-icons/gi";
+import { UNLOCKED, hasPlainSpells, unlockedTabs } from "@/libs/unlockedTabs";
+import { SheetPage, SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
@@ -106,7 +108,7 @@ import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, Pin, SearchX, Settings2, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, Pin, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -161,7 +163,8 @@ export default function PlayerEdit() {
   // mandar o link direto, e fica guardada por ficha para reabrir onde a pessoa estava.
   const [search, setSearch] = useSearchParams();
   const tabStoreKey = `aniq.sheetTab.${params.playerId}`;
-  const fromSlug = (v) => PLACES.find((o) => o.slug === v)?.key;
+  const ALL_PLACES = [...PLACES, ...UNLOCKED];
+  const fromSlug = (v) => ALL_PLACES.find((o) => o.slug === v)?.key;
   const storedPlace = () => {
     try {
       return localStorage.getItem(tabStoreKey);
@@ -169,7 +172,7 @@ export default function PlayerEdit() {
       return null;
     }
   };
-  const place = fromSlug(search.get("aba")) || PLACES.find((o) => o.key === storedPlace())?.key || "main";
+  const place = fromSlug(search.get("aba")) || ALL_PLACES.find((o) => o.key === storedPlace())?.key || "main";
   const setPlace = (k) => {
     try {
       localStorage.setItem(tabStoreKey, k);
@@ -177,7 +180,7 @@ export default function PlayerEdit() {
       /* só nesta página */
     }
     const next = new URLSearchParams(search);
-    next.set("aba", PLACES.find((o) => o.key === k)?.slug || "principal");
+    next.set("aba", ALL_PLACES.find((o) => o.key === k)?.slug || "principal");
     setSearch(next);
   };
   const [openClass, setOpenClass] = useState(null);
@@ -442,7 +445,13 @@ export default function PlayerEdit() {
     (playerTemp?.classes || []).some((c) => (c.spells || []).some(Boolean)) ||
     (!!playerTemp && ritualDisciplines(playerTemp).length > 0);
   // No PC o perfil fica sempre à vista, acima das abas; a Principal vira Estatísticas, só na edição.
-  const places = PLACES.filter((o) => (o.key !== "spells" || hasSpellsTab) && (o.key !== "main" || !desk || (canEdit && !locked))).map((o) => (desk && o.key === "main" ? { ...o, label: "Estatísticas", icon: BarChart3 } : o));
+  // As liberadas (Rituais, Jardim, Cartas…) só existem no PC; nas telas menores ficam dentro de Feitiços.
+  const unlocked = desk ? unlockedTabs(playerTemp) : [];
+  const spellsPlace = desk ? !locked || hasPlainSpells(playerTemp) : hasSpellsTab;
+  const places = [
+    ...PLACES.filter((o) => (o.key !== "spells" || spellsPlace) && (o.key !== "main" || !desk || (canEdit && !locked))).map((o) => (desk && o.key === "main" ? { ...o, label: "Estatísticas", icon: GiUpgrade } : o)),
+    ...unlocked,
+  ];
   const shownPlace = places.some((o) => o.key === place) ? place : desk ? "skills" : "main";
   const placesRef = useRef(null);
   const deskContent = useRef(null);
@@ -452,7 +461,7 @@ export default function PlayerEdit() {
     // Só volta ao começo da aba quando as abas já estão grudadas no alto; com o perfil à vista, nada pula.
     const nav = placesRef.current?.getBoundingClientRect();
     const box = deskContent.current?.getBoundingClientRect();
-    if (nav && box && box.top < nav.bottom) window.scrollBy({ top: box.top - nav.bottom - 16 });
+    if (nav && box && box.top < nav.bottom - 2) window.scrollBy({ top: box.top - nav.bottom });
   };
   // Lateral do PC recolhida: só os ícones. Na edição ela fica recolhida, para os formulários terem largura.
   const [railMini, setRailMini] = useState(() => {
@@ -622,6 +631,28 @@ export default function PlayerEdit() {
         )}
       </>
   );
+  // Abas liberadas: o painel de cada uma.
+  const own = (Panel) => () => <Panel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  const OWN_PANEL = {
+    rituals: () => ritualsCard,
+    arcana: own(PlayerArcana),
+    gadgets: own(PlayerGadgets),
+    projects: () => <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />,
+    garden: own(PlayerMagiseed),
+    deck: own(PlayerDeck),
+    symbols: own(PlayerSymbol),
+    dances: own(PlayerDance),
+    chant: own(PlayerMagichant),
+    cooking: own(PlayerGourmet),
+    invocations: own(PlayerInvoker),
+    gifts: own(PlayerGift),
+    therio: own(PlayerTherioforms),
+    stars: own(PlayerConstellations),
+    vehicle: own(PlayerCockpit),
+  };
+  // O que não tem aba própria: em Feitiços ou, sem ela, em Habilidades.
+  const loosePanels = <>{own(PlayerMagicForms)()}{own(PlayerTechspheres)()}</>;
+  const passivesPanel = own(PassivesCard)();
   const protoContent = () => {
     if (shownPlace === "main" && desk) return (
       <div className="tw flex flex-col gap-4">
@@ -652,6 +683,8 @@ export default function PlayerEdit() {
         {skillsCard}
         <PlayerZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         {companionPanel}
+        {desk && !spellsPlace && loosePanels}
+        {desk && passivesPanel}
       </div>
     );
     // Feitiços: feitiços, rituais e os painéis de classe que vêm da lista de feitiços (Gourmet, Piloto…).
@@ -663,18 +696,23 @@ export default function PlayerEdit() {
     ) : (
       <div className="tw flex flex-col gap-3">
         <PlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-        {ritualsCard}
-        {classPanels.slice(1)}
-        <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {desk ? loosePanels : (
+          <>
+            {ritualsCard}
+            {classPanels.slice(1)}
+            <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+          </>
+        )}
       </div>
     );
+    if (OWN_PANEL[shownPlace]) return <div className="tw flex flex-col gap-3">{OWN_PANEL[shownPlace]()}</div>;
     // Equipamentos: o que está equipado (com Rolar) e a mochila. Cadeado fechado: sem criar, editar ou remover.
     if (shownPlace === "gear") return (
       <>
         <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} title="Equipado" hint="O que está em uso. Role ataques daqui; equipe e guarde na mochila, abaixo." />
         {gap}
         <EditPlayerEquipment player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} bag locked={locked} />
-        <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />
+        {!desk && <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />}
         <RuleGate rule="technospheres" player={playerTemp} inUse={!!playerTemp.tech?.on}><Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
       </>
     );
@@ -785,13 +823,13 @@ export default function PlayerEdit() {
             <div className={cn("tw grid items-start gap-4", mini ? "grid-cols-[minmax(0,1fr)_56px]" : "grid-cols-[minmax(0,1fr)_320px]")}>
               <div className="flex min-w-0 flex-col gap-4">
                 <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
-                <SheetPlaces ref={placesRef} place={shownPlace} onPlace={goPlace} places={places} />
+                <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} />
                 {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
-                <div ref={deskContent} className="min-h-[calc(100dvh-16rem)] min-w-0">
-                  <SheetTabPanels key={`proto-${simRun}`} value={PLACES.findIndex((o) => o.key === shownPlace)}>
+                <SheetPage ref={deskContent}>
+                  <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
                     {protoContent()}
                   </SheetTabPanels>
-                </div>
+                </SheetPage>
               </div>
               <div className={cn("sticky flex flex-col gap-4", STICK_TOP)}>
                 {quick}

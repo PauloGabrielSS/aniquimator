@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/shell/toast";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
-import { Backpack, BarChart3, GraduationCap, IdCard, Info, LayoutDashboard, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
+import { Backpack, BarChart3, GraduationCap, Info, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
+import { GiCrossedSwords, GiKnapsack, GiQuillInk, GiScrollUnfurled, GiSpellBook, GiVisoredHelm } from "react-icons/gi";
 import { cn } from "@/lib/utils";
 import { useLuxo } from "@/lib/look";
 import { SPRING } from "@/lib/motion";
@@ -172,12 +173,12 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
  * No celular os quatro lugares vão para uma barra embaixo.
  */
 export const PLACES = [
-  { key: "main", slug: "principal", label: "Principal", short: "Principal", icon: LayoutDashboard },
-  { key: "skills", slug: "habilidades", label: "Habilidades", short: "Habilid.", icon: Swords },
-  { key: "spells", slug: "feiticos", label: "Feitiços", short: "Feitiços", icon: Sparkles },
-  { key: "gear", slug: "equipamentos", label: "Equipamentos", short: "Equip.", icon: Backpack },
-  { key: "info", slug: "informacoes", label: "Informações", short: "Infos", icon: IdCard },
-  { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: NotebookPen },
+  { key: "main", slug: "principal", label: "Principal", short: "Principal", icon: GiVisoredHelm },
+  { key: "skills", slug: "habilidades", label: "Habilidades", short: "Habilid.", icon: GiCrossedSwords },
+  { key: "spells", slug: "feiticos", label: "Feitiços", short: "Feitiços", icon: GiSpellBook },
+  { key: "gear", slug: "equipamentos", label: "Equipamentos", short: "Equip.", icon: GiKnapsack },
+  { key: "info", slug: "informacoes", label: "Informações", short: "Infos", icon: GiScrollUnfurled },
+  { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: GiQuillInk },
 ];
 
 const HOLD_MS = 600;
@@ -252,14 +253,109 @@ function PlaceTab({ o, on, mobile, onPlace }) {
 /** Distância do alto da janela em que a faixa de abas e a lateral grudam, logo abaixo da barra do alto. */
 export const STICK_TOP = "top-[calc(72px+var(--aniq-sheet-head,140px))]";
 
-/** Visual em abas no PC: as abas ficam embaixo do card do perfil e grudam no alto ao rolar. */
-export function SheetPlaces({ place, onPlace, places, ref }) {
-  const luxo = useLuxo();
+const SEEN = "aniq.seenTabs.";
+/** Abas liberadas que a pessoa ainda não abriu nesta ficha. Na primeira visita, as que já existem contam como vistas. */
+function useNewTabs(sheetId, places, place) {
+  const keys = places.filter((o) => o.color).map((o) => o.key).join();
+  const [seen, setSeen] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(SEEN + sheetId)) || keys.split(",");
+    } catch {
+      return keys.split(",");
+    }
+  });
+  useEffect(() => {
+    setSeen((v) => (v.includes(place) ? v : [...v, place]));
+  }, [place]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SEEN + sheetId, JSON.stringify(seen));
+    } catch {
+      /* só nesta visita */
+    }
+  }, [sheetId, seen]);
+  return (o) => !!o.color && !seen.includes(o.key);
+}
+
+/** Cor do papel da página aberta: a aba atual e o painel do conteúdo usam a mesma. */
+const PAPER = "color-mix(in oklab, var(--card) 62%, var(--background))";
+
+/**
+ * Visual em abas no PC: marcadores de fichário presos no alto da página do conteúdo (`SheetPage`), embaixo do
+ * card do perfil; grudam no alto ao rolar. As abas liberadas (com `color`, libs/unlockedTabs.jsx) vêm na cor
+ * da classe. Sem espaço para todos os nomes, encolhem para o ícone: primeiro as liberadas, depois as fixas.
+ */
+export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
+  const box = useRef(null);
+  const [width, setWidth] = useState(0);
+  const isNew = useNewTabs(sheetId, places, place);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Conta pela quantidade de letras, sem medir: nada pisca ao trocar de aba. Encolhe só o necessário, da última
+  // para a primeira.
+  const shorts = new Set();
+  const tight = () => places.reduce((n, o) => n + 4 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), 32) > width;
+  for (const o of [...places.filter((x) => x.color).reverse(), ...places.filter((x) => !x.color).reverse()]) {
+    if (!width || !tight()) break;
+    if (o.key !== place) shorts.add(o.key);
+  }
   return (
-    <div className={cn("sticky z-[900]", STICK_TOP)}>
-      <nav ref={ref} data-luxo="nav" role="tablist" aria-label="Abas da ficha" className={cn("flex items-stretch rounded-2xl border bg-card/95 px-2 shadow-sm backdrop-blur-md", luxo && "dark")}>
-        {places.map((o) => <PlaceTab key={o.key} o={o} on={place === o.key} onPlace={onPlace} />)}
+    <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:bottom-0 before:-z-10 before:bg-background", STICK_TOP)}>
+      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="flex flex-wrap-reverse items-start gap-1 border-b px-4">
+        <AnimatePresence initial={false}>
+          {places.map((o) => {
+            const on = place === o.key;
+            const small = shorts.has(o.key);
+            const Icon = o.icon;
+            return (
+              <motion.button
+                key={o.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-label={isNew(o) ? `${o.label} (nova)` : o.label}
+                title={small ? o.label : undefined}
+                onClick={() => onPlace(o.key)}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 14 }}
+                transition={{ ...SPRING }}
+                style={{ "--cc": o.color || "var(--primary)", ...(on && { background: PAPER }) }}
+                className={cn(
+                  "relative -mb-px flex items-center gap-2 whitespace-nowrap rounded-t-lg border border-b-0 text-sm outline-none transition-[padding,background-color,color] duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
+                  small ? "px-2.5" : "px-3",
+                  on
+                    ? "z-[1] border-t-[3px] border-t-[var(--cc)] pt-2.5 pb-2.5 font-semibold text-foreground"
+                    : cn(
+                        "mb-0 min-h-[2.3125rem] border-transparent pt-2 pb-2 font-medium hover:pb-3",
+                        o.color
+                          ? "bg-[color-mix(in_oklab,var(--cc)_16%,var(--card))] text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_44%,black)] dark:text-[color-mix(in_oklab,var(--cc)_50%,white)]"
+                          : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                      )
+                )}
+              >
+                <Icon className={cn("size-4 shrink-0", on && "text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:text-[color-mix(in_oklab,var(--cc)_55%,white)]")} />
+                {!small && <span>{o.label}</span>}
+                {isNew(o) && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-amber-500" />}
+              </motion.button>
+            );
+          })}
+        </AnimatePresence>
       </nav>
+    </div>
+  );
+}
+
+/** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. */
+export function SheetPage({ children, ref }) {
+  return (
+    <div ref={ref} className="-mt-4 min-h-[calc(100dvh-16rem)] min-w-0 rounded-b-2xl border border-t-0 p-3" style={{ background: PAPER }}>
+      {children}
     </div>
   );
 }
