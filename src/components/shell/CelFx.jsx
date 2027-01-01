@@ -15,6 +15,7 @@ const tonesOf = (name, color) => {
   if (name === "dark") return [color, color, "#060205"]; // fitas, anel e disco
   if (name === "light") return [mix(color, 50, "#8a4f00"), mix(color, 72, "#b87400"), mix(color, 40, "#ffe17a"), mix(color, 30, "white")]; // avesso e frente da fita
   if (name === "air") return [mix(color, 62, "#22300c"), color, mix(color, 40, "#fdffb4")]; // avesso, corpo e luz
+  if (name === "heal") return [mix(color, 50, "#04251b"), color, mix(color, 32, "white"), mix(color, 66, "white")]; // caule, folha, pétala e a sombra dela
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
   if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro

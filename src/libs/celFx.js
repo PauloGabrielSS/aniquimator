@@ -414,6 +414,80 @@ make.light = () => {
   return { exp: Array(N).fill(1.5), wide: W, rest: 54, seq, corner: 1, shift: 120, layers };
 };
 
+// Cura: a borda vira terra viva. Cada broto cresce em dois impulsos, desenrolando a ponta, e abre as folhas uma a uma;
+// os maiores florescem, soltam as pétalas para cima e só então se recolhem. Tudo lento e preso à borda.
+make.heal = () => {
+  const W = 528, N = 96, M = 14, layers = [[], [], [], []]; // caule e sombra, folha, luz e pétala, sombra da pétala
+  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+  const back = (x) => 1 + 2.5 * (clamp(x) - 1) ** 3 + 1.5 * (clamp(x) - 1) ** 2; // abre um pouco demais e volta
+  const UP = -Math.PI / 2;
+  // [x, altura, inclinação, quando nasce, grossura, folhas, flor?, lado para que enrola]
+  const plants = [[150, 78, 0.34, 0, 4.6, 5, 1, 1], [192, 46, -0.5, 0.1, 3.4, 3, 0, -1], [108, 40, 0.6, 0.17, 3.1, 3, 0, 1], [228, 24, 0.5, 0.26, 2.3, 2, 0, 1], [374, 58, -0.38, 0.46, 4, 4, 1, -1], [412, 34, 0.55, 0.55, 2.9, 3, 0, 1], [336, 28, -0.6, 0.6, 2.5, 2, 0, -1], [52, 22, -0.4, 0.72, 2.2, 2, 0, -1], [482, 28, 0.3, 0.8, 2.5, 2, 0, 1], [284, 34, 0.35, 0.78, 2.9, 3, 0, 1], [446, 18, -0.3, 0.3, 2, 1, 0, -1], [78, 17, 0.4, 0.4, 2, 1, 0, 1]];
+  /** Folha de (x, y) na direção `d`: inteira e só a metade de baixo. */
+  const leaf = (x, y, d, l, w, bend = 0) => {
+    const at = ([u, v]) => { const q = v * w + bend * l * u * u; return [x + l * u * Math.cos(d) - q * Math.sin(d), y + l * u * Math.sin(d) + q * Math.cos(d)]; };
+    return [same([[0, 0], [0.22, -0.72], [0.55, -1], [0.84, -0.5], [1.04, 0], [0.84, 0.5], [0.55, 1], [0.22, 0.72]].map(at), new Set([0, 4])), same([[0.04, 0.06], [0.35, 0.05], [0.7, 0.04], [1.03, 0], [0.84, 0.5], [0.55, 1], [0.22, 0.72]].map(at), new Set([0, 3]))];
+  };
+  /** O caule na idade `u`: os pontos, o rumo em cada um, quanto cresceu e quanto já se recolheu. */
+  const stem = ([x, h, bend, , , , flower, side], u, t) => {
+    const g = 0.56 * step(u / 0.151) + 0.44 * step((u / 0.36 - 0.5) / 0.5), out = step((u - 0.76) / 0.19);
+    const H = h * (0.12 + 0.88 * g * (1 - out * 0.96)), sway = 0.09 * Math.sin(TAU * t * 2 + x * 0.02) * (1 - out), hook = side * (4.6 * (1 - g) + (flower ? 0.15 : 2.6) + out * 2.4);
+    const pts = [[x, 45]], dirs = [];
+    for (let j = 1; j <= M; j++) {
+      const v = j / M, a = (bend * 0.9 + sway) * v * 1.5 - bend * 0.35 * (1 - v) + hook * Math.max(0, (v - 0.58) / 0.42) ** 1.5, s = (1.1 * H * (1 - 0.35 * Math.max(0, (v - 0.6) / 0.4))) / M;
+      pts.push([pts[j - 1][0] + Math.sin(a) * s, pts[j - 1][1] - Math.cos(a) * s]);
+      dirs.push(a);
+    }
+    return { pts, dirs: [dirs[0], ...dirs], g, out };
+  };
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", "", ""];
+    plants.forEach((o, z) => {
+      const [, h, , born, w, count, flower] = o, u = (t - born + 1) % 1;
+      if (u > 0.94) return;
+      const { pts, dirs, g, out } = stem(o, u, t), thick = (0.35 + 0.65 * clamp(g * (1 - out) * 1.6)) * w * 0.5;
+      D[0] += strip(pts, (v) => thick * (1.25 - 0.85 * v) + (flower ? 0 : 0.28 * w * bump(v, 1, 0.16)), same);
+      for (let k = 0; k < count; k++) {
+        const v = 0.24 + (0.5 * k) / Math.max(1, count - 1), q = back((g - v * 0.82) / 0.3) * (1 - step((out - 0.25 - 0.5 * (1 - v)) / 0.35));
+        if (g < v * 0.82 || q < 0.08) continue;
+        const j = Math.round(v * M), turn = k % 2 ? 1 : -1, l = (h * 0.26 + 6) * (1 - 0.3 * v) * q, d = UP + dirs[j] + turn * (0.25 + 0.85 * q) + 0.1 * Math.sin(TAU * t * 2 + k + z);
+        const [whole, under] = leaf(...pts[j], d, l, l * 0.27, turn * 0.16);
+        D[1] += whole;
+        if (turn > 0) D[0] += under; // do lado de lá da luz, a folha tem sombra; do lado de cá, um fio claro
+        else D[2] += leaf(...pts[j], d, l * 0.8, l * 0.07, turn * 0.16)[0];
+      }
+      if (!flower) return;
+      const R = h * 0.24, FALL = 0.66;
+      for (const k of [0, 4, 1, 3, 2]) { // pétalas: de fora para dentro
+        const q = back((u - 0.3 - k * 0.022) / 0.13);
+        if (u < 0.3 + k * 0.022 || q < 0.06 || u > FALL + k * 0.018) continue;
+        const [whole, under] = leaf(...pts[M], dirs[M] + UP + (k - 2) * 0.68 * q, R * (k === 2 ? 1.14 : 1) * q, R * 0.3 * q);
+        D[2] += whole;
+        D[3] += under;
+      }
+      if (u > 0.3 && out < 0.9) { // miolo
+        const q = back((u - 0.3) / 0.1) * (1 - out), [x, y] = pts[M];
+        D[1] += same(Array.from({ length: 8 }, (_, j) => [x + R * 0.36 * q * Math.cos((j * TAU) / 8), y + R * 0.34 * q * Math.sin((j * TAU) / 8)]));
+      }
+      for (let k = 0; k < 5; k++) { // soltas, sobem de onde a flor estava
+        const v = (u - FALL - k * 0.018) / 0.24;
+        if (v <= 0 || v >= 1) continue;
+        const s = stem(o, FALL, t - u + FALL), d = s.dirs[M] + UP + (k - 2) * 0.68, [x, y] = s.pts[M], l = R * (1 - v ** 2.5);
+        D[2] += leaf(x + Math.cos(d) * R * 0.7 * v + 11 * Math.sin(v * 5 + k) * v, y + Math.sin(d) * R * 0.4 * v - 24 * v, d + v * 2.6 * (k % 2 ? 1 : -1), l, l * 0.3 * Math.abs(Math.cos(v * 5)) + 0.3)[0];
+      }
+    });
+    const soil = [[-20, 43]];
+    for (let j = 0; j <= 30; j++) { const x = -14 + (j * (W + 28)) / 30; soil.push([x, 42 - (2.2 + 1.6 * bump(x, 150, 60) + 1.3 * bump(x, 374, 50) + 0.8 * Math.sin(x * 0.05 + TAU * t)) * Math.min(1, j / 3, (30 - j) / 3)]); }
+    D[0] += same([...soil, [W + 20, 43]]);
+    for (let k = 0; k < 12; k++) { // pólen
+      const u = (t + k * 0.382) % 1, x = 40 + ((k * 137) % (W - 80)) + 8 * Math.sin(u * 7 + k), y = 34 - 78 * u, q = (0.9 + (1.5 * ((k * 5) % 7)) / 7) * Math.sin(Math.PI * u) ** 0.6;
+      if (q > 0.5) D[k % 3 ? 1 : 2] += same([[x, y + 2.4 * q], [x - 0.9 * q, y], [x, y - q], [x + 0.9 * q, y]], new Set([0]));
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  return { exp: Array(N).fill(1.5), wide: W, rest: 46, corner: 1, shift: 60, layers };
+};
+
 // Físico: cortes rápidos que riscam a borda e deixam uma pausa.
 make.physical = () => {
   const cut = (x, l, h, a, b) => { const P = (v) => [x + l * v, 42 - h * v ** 1.5]; const A = [], B = []; for (let i = 0; i <= 8; i++) { const v = a + ((b - a) * i) / 8, p = P(v), w = 2.6 * Math.sin((Math.PI * i) / 8); A.push([p[0] - w * 0.5, p[1] - w]); B.push([p[0] + w * 0.5, p[1] + w]); } return smooth([...A, ...B.reverse()], new Set([0, 8, 9])); };
@@ -459,6 +533,7 @@ export const FX_TONES = {
   bolt: ["#f6da48", "#fdf6cf"],
   air: ["#61791b", "#9fc214", "#e2f292"], // avesso, corpo e luz
   light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
+  heal: ["#14735a", "#34d399", "#dcfff0", "#8fe6c6"], // caule, folha, pétala e a sombra dela
   physical: ["#aebbbb"],
   arcane: ["#a78bfa"],
   portrait: ["#a3361b", "#ee6b25"],

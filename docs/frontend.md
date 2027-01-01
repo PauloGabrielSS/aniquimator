@@ -507,6 +507,7 @@ Itens do equipamento, classes e o laboratório de itens também aceitam vários 
 - **Luz:** fogo e raio são a luz, então têm miolo claro e borda escura; o fogo ainda joga uma mancha chapada dentro da ilha (`CelPool`). O raio ocupa a borda inteira, um por vez: pontas, corpo, fios, silêncio.
 - **Fita de luz:** a luz são duas fitas que correm sobre a borda e torcem: a frente é clara, o avesso é dourado (quatro camadas). Nada de contorno nem de símbolo (sol, asa, feixe): os efeitos são matéria ou energia em movimento.
 - **Corrente de ar:** um sopro só atravessa a borda e leva folhas, que escurecem pelo avesso; depois, uma pausa.
+- **Cura:** brotos presos à borda crescem em dois impulsos, abrem as folhas uma a uma, florescem e se recolhem (`heal`). O sem elemento continua com as lascas (`arcane`).
 - **Quem recebe luz:** as trevas são um vazio que puxa fitas escuras, com um fio de cor do lado da luz (alto, à esquerda) e a sombra do outro (`Lit`).
 - **Terra:** espigões de pedra (`parts`): cada pedra é desenhada à mão, em três planos, e se move inteira; a poeira fica por cima. Pedra nova entra em `STONES`. Espelhar troca luz e sombra, para a luz não mudar de lado.
 - **Gelo:** cristais (`parts`, em `CRYSTALS`) que nascem brancos, se ramificam do eixo e estilhaçam. Ao contrário da pedra, a aresta é clara e o miolo, escuro.
