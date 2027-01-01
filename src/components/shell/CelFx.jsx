@@ -4,11 +4,12 @@ import { useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
-const FLASHY = ["bolt", "physical", "ranged"]; // piscam: param em "Sem flashes"
+const FLASHY = ["bolt", "physical"]; // piscam: param em "Sem flashes"
 /** O desenho que fica quando nada se mexe (o primeiro pode estar vazio). */
 const restOf = (fx) => fx.rest ?? 2;
 const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && !["portrait", "pool"].includes(kind) ? kind : "arcane");
 const mix = (color, pct, base) => `color-mix(in oklab, ${color} ${pct}%, ${base})`;
+const AIR = "var(--aq-air, #f6f4ee)"; // risco de ar: claro no escuro, cinza no claro
 /** Tons cheios a partir da cor do elemento no site. O fogo tem os próprios, que precisam de três. */
 const tonesOf = (name, color) => {
   if (!color || name === "fire" || name === "portrait") return FX_TONES[name];
@@ -18,6 +19,9 @@ const tonesOf = (name, color) => {
   if (name === "heal") return [mix(color, 50, "#04251b"), color, mix(color, 32, "white"), mix(color, 66, "white")]; // caule, folha, pétala e a sombra dela
   if (name === "arcane") return [mix(color, 52, "#140f2a"), color, mix(color, 32, "white")]; // fundo, corpo e luz
   if (name === "physical") return [mix(color, 30, "#23282e"), color, "#f0a93c", "var(--aq-spark, #f6f4ee)"]; // sombra, aço, brasa e faísca
+  const shade = mix(color, 30, "#23282e");
+  if (name === "ranged") return [shade, color, shade, color, "#f0a93c", "#f6f4ee", color, AIR];
+  if (name === "fist") return [shade, color, "#f6f4ee", AIR];
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
   if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro
@@ -216,7 +220,7 @@ export function CelCorner({ kind, color, beat, className }) {
   const name = nameOf(kind);
   const fx = celFx(name);
   const rest = restOf(fx);
-  const plain = name === "ranged" || fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
+  const plain = fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
   const tones = tonesOf(name, color);
   const layer = (l, j) => (
     <g key={j} style={{ fill: mix(tones[j], plain ? 24 : 20, "var(--card)") }}>

@@ -102,8 +102,8 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, y = 40, n = 16,
   return tones.map((k, j) => loop(n, (t) => L.map((o) => living(o, t, k)).join("") + `M0 ${y - floor[j]}V${y + 2}H${TILE}V${y - floor[j]}Z`));
 }
 
-/** O efeito de uma arma: o do tipo de dano; no físico, um para armas corpo a corpo e outro para distância e mãos livres. */
-export const weaponFx = (w) => (w.type && !w.noType && w.type !== "physical" ? w.type : w.melee && w.name !== "Unarmed Strike" ? "physical" : "ranged");
+/** O efeito de uma arma: o do tipo de dano; no físico, um para armas corpo a corpo, um para distância e um para mãos livres. */
+export const weaponFx = (w) => (w.type && !w.noType && w.type !== "physical" ? w.type : !w.melee ? "ranged" : w.name === "Unarmed Strike" ? "fist" : "physical");
 
 const make = {};
 make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
@@ -529,12 +529,72 @@ make.physical = () => {
   return { exp: Array(N).fill(1.5), wide: W, caps: [9.5, 8.4], rest, seq, corner: 1, shift: 150, layers };
 };
 
-// Físico, à distância e mãos livres: riscos rápidos que saem da borda e deixam uma pausa.
+// Físico, à distância: tiro carregado. Um projétil recua devagar, tremendo, enquanto o ar se enrola em volta dele; não atira.
 make.ranged = () => {
-  const cut = (x, l, h, a, b) => { const P = (v) => [x + l * v, 42 - h * v ** 1.5]; const A = [], B = []; for (let i = 0; i <= 8; i++) { const v = a + ((b - a) * i) / 8, p = P(v), w = 2.6 * Math.sin((Math.PI * i) / 8); A.push([p[0] - w * 0.5, p[1] - w]); B.push([p[0] + w * 0.5, p[1] + w]); } return smooth([...A, ...B.reverse()], new Set([0, 8, 9])); };
-  const C = [[20, 74, 36, 0], [96, 54, 26, 3], [152, 80, 38, 7]];
-  const at = (i) => C.map(([x, l, h, s]) => { const k = i - s; return k === 0 ? cut(x, l, h, 0, 0.6) : k === 1 ? cut(x, l, h, 0.05, 1) : k === 2 ? cut(x, l, h, 0.5, 1.05) : ""; }).join("");
-  return { exp: [1, 1, 5, 1, 1, 5, 2, 1, 1, 6, 2, 12, 12, 12, 12, 12], tile: TILE, layers: [loop(16, (_, i) => at(i))] };
+  const W = 528, N = 96, S = 2.3, layers = Array.from({ length: 8 }, () => []); // ar atrás (2), sombra, aço, pena, luz, ar na frente (2)
+  const back = [38, 30, -14, 22, -24, 36, 12, -6, 40, -18, 26, 34, 0, 18, -28, 33];
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = layers.map(() => "");
+    const p = t < 0.78 ? step(t / 0.78) : 1 - step((t - 0.78) / 0.2), cx = 286 - 46 * p + (p > 0.6 ? 0.7 * Math.sin(i * 2.6) : 0), cy = 11 + 1.5 * Math.sin(TAU * t * 2); // perto do fim, treme
+    const part = (j, pts) => { D[j] += same(pts.map(([x, y]) => [cx + S * x, cy + S * y]), new Set(pts.keys())); };
+    part(2, [[-20, -1.1], [7, -1.1], [7, 1.1], [-20, 1.1]]);
+    part(4, [[-21, 0], [-25, -4.6], [-16, -4.2], [-11, -0.9], [-11, 0.9], [-16, 4.2], [-25, 4.6]]);
+    part(3, [[22, 0], [9, -5.2], [4, -6.4], [7, 0]]);
+    part(2, [[22, 0], [9, 5.2], [4, 6.4], [7, 0]]);
+    const glint = p > 0.5 ? Math.abs(Math.sin(TAU * t * 3)) : 0;
+    if (glint > 0.05) part(5, [[22, 0], [22 - 15 * glint, -4.9 * glint], [22 - 15 * glint, -4.9 * glint + 2.4], [7 + 15 * (1 - glint), 0]]);
+    // Fio de ar em espiral: o que passa por trás do projétil vai nas camadas de trás.
+    const coil = (phase, amp, w, len, x0, front) => {
+      const P = Array.from({ length: 49 }, (_, j) => { const v = j / 48, a = phase + v * TAU * (2.1 + 1.5 * p) + TAU * t * 4, r = amp * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, v * 1.05 + 0.06)) ** 0.8) * (1.35 - 0.5 * p); return { p: [cx + x0 - len * v + 2.5 * Math.cos(a), cy + r * Math.sin(a)], z: Math.cos(a), v }; });
+      let g = [], side = null;
+      const close = () => { if (g.length > 2) D[side ? front : 0] += strip(g.map((o) => o.p), (q) => { const o = g[Math.round(q * (g.length - 1))]; return w * (0.45 + 0.55 * p) * Math.max(0, Math.sin(Math.PI * (0.03 + 0.94 * o.v))) ** 0.7 * (0.7 + 0.3 * Math.abs(o.z)); }, same); };
+      P.forEach((o) => { const s = o.z > 0; g.push(o); if (side !== null && s !== side) { close(); g = [o]; } side = s; });
+      close();
+    };
+    coil(0, 15, 2.2, 128, 50, 6);
+    coil(TAU / 2, 11.5, 1.6, 108, 39, 7);
+    back.forEach((y0, k) => { // riscos de ar que correm para ele, dos dois lados
+      const u = (t * 2 + k * 0.382) % 1, left = k % 3, xs = left ? -10 + ((k * 53) % 120) : W + 10 - ((k * 37) % 90), x1 = cx + (left ? -52 : 46), b = 1 - (1 - u) ** 1.4, a = Math.max(0, b - 0.22 * (1 - u * 0.4));
+      if (b - a > 0.02) D[k % 4 ? 0 : 1] += strip(Array.from({ length: 7 }, (_, j) => { const v = a + ((b - a) * j) / 6; return [xs + (x1 - xs) * v, y0 + (cy - y0) * v ** 2.2]; }), (v) => 1.6 * (1 - u * 0.5) * Math.sin(Math.PI * (0.05 + 0.85 * v)), same);
+    });
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 62, seq = Array.from({ length: N / 2 }, (_, i) => (rest + i * 2) % N); // ao rolar a arma, uma volta no dobro da velocidade
+  return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 125, layers };
+};
+
+// Mãos livres: a força se junta. Pedrinhas tremem, se soltam do chão e sobem devagar; a poeira abre para os lados.
+make.fist = () => {
+  const W = 528, N = 96, r = rng(29), layers = [[], [], [], []]; // sombra, pedra, luz, pressão
+  const kinds = [[[-10, 3], [-7, -6], [1, -9], [9, -5], [11, 3], [4, 8], [-5, 8]], [[-8, 4], [-9, -3], [-2, -8], [7, -6], [9, 2], [2, 7]], [[-11, 2], [-4, -7], [6, -6], [11, 0], [5, 7], [-6, 7]]];
+  const born = [0.02, 0.55, 0.31, 0.78, 0.14, 0.9, 0.43, 0.66, 0.22, 0.5, 0.84, 0.08, 0.38, 0.71, 0.27, 0.95, 0.6, 0.18, 0.47, 0.87, 0.34, 0.75];
+  const stones = born.map((p, k) => { const x = 20 + ((k * 0.618) % 1) * (W - 40), flip = k % 3 ? 1 : -1; return { x, p, s: [1.25, 0.5, 0.8, 0.36, 0.62][k % 5] * (0.85 + r() * 0.3), h: (34 + 48 * r()) * (1 - (0.45 * Math.abs(x - 264)) / 264), q: r() * TAU, shape: kinds[k % 3].map(([a, b]) => [a * flip, b]) }; }).sort((a, b) => a.s - b.s);
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", "", ""];
+    for (const side of [-1, 1]) for (let k = 0; k < 7; k++) { // poeira rente ao chão, do centro para fora
+      const u = (t + k / 7 + (side > 0 ? 0.07 : 0)) % 1, x = 264 + side * (26 + 238 * u ** 0.85), q = (4 + 9 * Math.sin(Math.PI * u) ** 0.8) * (k % 2 ? 0.72 : 1) * (1 - u * 0.45), y = 42 - q * 0.35;
+      if (x < 4 || x > W - 4) continue;
+      D[0] += same([...Array.from({ length: 9 }, (_, j) => { const a = Math.PI + (j * Math.PI) / 8, w = 1 + 0.14 * Math.sin(j * 2.3 + u * 9 + k); return [x + q * 1.5 * w * Math.cos(a), y + q * w * Math.sin(a)]; }), [x + q * 1.5, 43], [x - q * 1.5, 43]]);
+      D[1] += strip([[x - q * 0.9, y - q * 0.35], [x - q * 0.3, y - q * 0.8], [x + q * 0.4, y - q * 0.72]], (v) => q * 0.16 * Math.sin(Math.PI * (0.08 + 0.85 * v)), same);
+    }
+    for (let k = 0; k < 12; k++) { // pressão: riscos finos que sobem
+      const u = (t * 2 + k * 0.382) % 1, x = 70 + ((k * 97) % 390), l = (20 + (24 * ((k * 3) % 5)) / 5) * Math.sin(Math.PI * u), y = 40 - 74 * u ** 1.2 * (1 - (0.4 * Math.abs(x - 264)) / 264);
+      if (l > 5) D[k % 3 ? 0 : 3] += strip([[x, y], [x + 0.6, y - l / 2], [x, y - l]], (v) => 1.25 * Math.sin(Math.PI * (0.04 + 0.9 * v)), same);
+    }
+    for (const o of stones) {
+      const u = (t - o.p + 1) % 1, k = u < 0.08 ? step(u / 0.08) : 1 - step((u - 0.84) / 0.16);
+      if (k < 0.06) continue;
+      const lift = u < 0.2 ? 0 : 0.12 * step((u - 0.2) / 0.06) + 0.88 * Math.max(0, (u - 0.26) / 0.74) ** 1.15, shake = Math.sin(i * 2.7 + o.q) * (u < 0.22 ? (u / 0.22) * 1.5 : 0.35); // treme mais e mais até se soltar
+      const s = o.s * k, x = o.x + shake + 5 * Math.sin(u * 5 + o.q) * lift, y = 39 - 7 * s * (u < 0.2 ? 0.25 : 1) - o.h * lift, a = 0.35 * Math.sin(u * 4 + o.q) * lift;
+      const at = ([p, q]) => [x + s * (p * Math.cos(a) - q * Math.sin(a)), y + s * (p * Math.sin(a) + q * Math.cos(a))], hi = o.shape.filter((p) => p[1] < 2.5).sort((p, q) => p[0] - q[0]);
+      D[0] += poly(o.shape.map(at));
+      D[1] += poly([...hi.map(([p, q]) => [p * 0.9, q * 0.88]), [2.5, 1.4]].map(at)); // a face de cima e, à esquerda, a que recebe a luz
+      D[2] += poly([[hi[0][0] * 0.84, hi[0][1] * 0.8], [hi[1][0] * 0.84, hi[1][1] * 0.84], [hi[1][0] * 0.5 + 0.8, hi[1][1] * 0.45]].map(at));
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 14, seq = Array.from({ length: N / 2 }, (_, i) => (rest + i * 2) % N);
+  return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 60, layers };
 };
 
 // Sem elemento: fios de fumaça mágica. Cada feixe sobe ondulando, se enrola devagar e é comido de baixo para cima.
@@ -624,7 +684,8 @@ export const FX_TONES = {
   light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
   heal: ["#14735a", "#34d399", "#dcfff0", "#8fe6c6"], // caule, folha, pétala e a sombra dela
   physical: ["#4b5056", "#a8a6a3", "#f2b552", "#f6f4ee"], // sombra, aço, brasa e faísca
-  ranged: ["#a8a6a3"],
+  ranged: ["#4b5056", "#a8a6a3", "#4b5056", "#a8a6a3", "#f0a93c", "#f6f4ee", "#a8a6a3", "#f6f4ee"], // ar atrás, sombra, aço, pena, luz, ar na frente
+  fist: ["#4b5056", "#a8a6a3", "#f6f4ee", "#f6f4ee"], // sombra, pedra, luz e pressão
   arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],
   pool: ["#f79010"],
