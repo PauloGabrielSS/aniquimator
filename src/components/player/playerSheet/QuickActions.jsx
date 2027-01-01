@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, Crosshair, Dices, FlaskConical, Package, Settings2, Sparkles, Star, Sword, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Dices, FlaskConical, Package, Settings2, Star, Sword, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/shell/toast";
@@ -93,7 +93,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
 
   // Todas as linhas na mesma grade: ícone, nome, custo e botão com a mesma largura.
   const luxo = useLuxo();
-  const row = desk ? "grid min-h-12 grid-cols-[1.125rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2.5 border-t py-1.5" : "grid grid-cols-[1rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2 rounded-lg border px-2.5 py-1.5";
+  const row = desk ? "grid min-h-12 grid-cols-[1.75rem_minmax(0,1fr)_auto_6.25rem] items-center [&>:first-child]:justify-self-center gap-2.5 border-t py-1.5" : "grid grid-cols-[1.75rem_minmax(0,1fr)_auto_6.25rem] items-center [&>:first-child]:justify-self-center gap-2 rounded-lg border px-2.5 py-1.5";
   const named = cn("text-sm font-medium", desk ? "line-clamp-2 break-words leading-snug" : "truncate"); // no PC o nome quebra em vez de cortar
   const Block = desk ? React.Fragment : Group;
   const block = (title) => (desk ? {} : { title });
@@ -141,8 +141,8 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                     const short = cost > mpNow;
                     return (
                       <div key={s._key} data-luxo="row" className={desk ? "border-t" : "overflow-hidden rounded-lg border"}>
-                        <div className={cn(row, "rounded-none border-0", luxo && "grid-cols-[2.25rem_minmax(0,1fr)_auto_6.25rem]")}>
-                          {luxo ? <SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-7 rounded-lg" glyph="size-4" /> : <Sparkles className={cn("size-4", s.isOffensive ? "text-rose-600" : "text-sky-600")} />}
+                        <div className={cn(row, "rounded-none border-0")}>
+                          <SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-7 rounded-lg" glyph="size-4" />
                           <span className={named} title={t(s.name || s.spellName)}>{t(s.name || s.spellName)}</span>
                           <span className="text-right text-xs tabular-nums text-muted-foreground">{cost} PM</span>
                           {can ? (
@@ -217,11 +217,11 @@ function Group({ title, children }) {
 
 /** Janela das estrelas: o que aparece nas ações rápidas. */
 function PinDialog({ open, onOpenChange, spells, items, pinned, setPin, t }) {
-  const Row = ({ k, icon: Icon, label, sub }) => {
+  const Row = ({ k, icon: Icon, art, label, sub }) => {
     const on = pinned(k);
     return (
       <button type="button" aria-pressed={on} onClick={() => setPin(k, !on)} className={cn("flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm hover:bg-muted/50", on && "border-amber-500/50 bg-amber-500/5")}>
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        {art || <Icon className="size-4 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
         {sub && <span className="shrink-0 text-xs text-muted-foreground">{sub}</span>}
         <Star className={cn("size-4 shrink-0", on ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} />
@@ -238,7 +238,7 @@ function PinDialog({ open, onOpenChange, spells, items, pinned, setPin, t }) {
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
           <section className="flex flex-col gap-1.5">
             <h3 className="m-0 text-xs font-semibold text-muted-foreground">Feitiços</h3>
-            {spells.length ? spells.map((s) => <Row key={spellKey(s)} k={spellKey(s)} icon={Sparkles} label={t(s.name || s.spellName)} sub={`${s.mp || 0} PM`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum feitiço.</p>}
+            {spells.length ? spells.map((s) => <Row key={spellKey(s)} k={spellKey(s)} art={<SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-6 rounded-md" glyph="size-4" />} label={t(s.name || s.spellName)} sub={`${s.mp || 0} PM`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum feitiço.</p>}
           </section>
           <section className="flex flex-col gap-1.5">
             <h3 className="m-0 text-xs font-semibold text-muted-foreground">Itens</h3>
