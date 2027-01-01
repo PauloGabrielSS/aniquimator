@@ -54,6 +54,7 @@ export function ThoughtBubble({ mood, size = "sm", className }) {
 /**
  * Botão que abre a escolha de emoção: as prontas, ou qualquer emoji (todos, com
  * busca) com um nome escrito pela pessoa. O × ao lado tira a emoção.
+ * Sem emoção definida, fica só o balão 💭; o convite para definir abre ao passar o mouse ou com o foco.
  */
 export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
   const [open, setOpen] = useState(false);
@@ -70,12 +71,18 @@ export function MoodPicker({ mood, onChange, className, label = "Emoção" }) {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex min-h-6 min-w-0 items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="group/mood inline-flex min-h-6 min-w-0 items-center rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={m ? `${label}: ${m.label || m.emoji}. Mudar` : `Escolher ${label.toLowerCase()}`}
           >
             <span className="shrink-0 text-sm leading-none">{m ? m.emoji : "💭"}</span>
-            {/* Uma linha só: rótulo comprido termina em reticências (o texto inteiro fica no title). */}
-            <span className="min-w-0 truncate" title={m?.label || undefined}>{m ? m.label || label : label}</span>
+            {/* Definida: uma linha só, rótulo comprido termina em reticências (o texto inteiro fica no title). */}
+            {m ? (
+              <span className="ml-1 min-w-0 truncate" title={m.label || undefined}>{m.label || label}</span>
+            ) : (
+              <span className={cn("grid grid-cols-[0fr] transition-[grid-template-columns] duration-200 ease-out group-hover/mood:grid-cols-[1fr] group-focus-visible/mood:grid-cols-[1fr] motion-reduce:transition-none", open && "grid-cols-[1fr]")}>
+                <span className="overflow-hidden whitespace-nowrap"><span className="pl-1">Definir {label.toLowerCase()}</span></span>
+              </span>
+            )}
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="tw w-80 p-2">

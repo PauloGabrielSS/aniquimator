@@ -518,14 +518,16 @@ export function Hint({ children, title, lines, side = "top", className }) {
   );
 }
 
-/** `inline`: numa linha só (ícone, nome e valor), para as defesas da Principal no PC. */
+/** `inline`: ícone ao lado, com o valor grande e o nome embaixo, para as defesas da Principal no PC. */
 function Tile({ label, value, sub, icon: Icon, tone, className, badge, inline = false, ref, ...rest }) {
   if (inline)
     return (
-      <div ref={ref} tabIndex={0} {...rest} className={cn("flex cursor-help items-center gap-2 rounded-lg px-2 py-1 outline-none transition-[background-color,scale] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
-        {Icon && <Icon className="size-4 text-muted-foreground" />}
-        <span className="text-sm">{label}</span>
-        <b className={cn("text-lg leading-none tabular-nums", tone)}>{value}</b>
+      <div ref={ref} tabIndex={0} {...rest} className={cn("flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
+        {Icon && <Icon className="size-6 shrink-0 text-primary" />}
+        <span className="flex min-w-0 flex-col gap-1">
+          <b className={cn("text-2xl leading-none tabular-nums", tone)}>{value}</b>
+          <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+        </span>
       </div>
     );
   return (

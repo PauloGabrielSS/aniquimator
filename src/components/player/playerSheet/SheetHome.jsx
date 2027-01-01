@@ -210,7 +210,7 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             <div className={cn("mt-4 grid grid-cols-4", edit ? "gap-2" : "rounded-xl border")}>
               <AttrTiles band d={d} selection={test.selection} onToggle={test.toggleAttr} onStep={edit ? stepAttr : undefined} />
             </div>
-            <div className="mt-2.5 -ml-2 flex flex-wrap gap-x-4 gap-y-1">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               <DefenseTiles band d={d} sizes={test.sizes} player={player} />
             </div>
           </div>
