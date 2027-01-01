@@ -181,7 +181,8 @@ export function useTable(gid) {
   useEffect(() => {
     if (gid && !state[gid]) load(gid);
   }, [gid]);
-  return view?.groupId === gid ? view.table : all[gid] || EMPTY;
+  // Sem grupo (`gid` vazio) e sem "ver como jogador": `view` é nulo.
+  return view && view.groupId === gid ? view.table : all[gid] || EMPTY;
 }
 /** Lojas que os jogadores podem usar (abertas e com algo à venda). */
 export const openShops = (t) => (t?.shops || []).filter((s) => s.open && s.items.length > 0);
