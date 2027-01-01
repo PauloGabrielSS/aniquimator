@@ -332,18 +332,37 @@ make.pool = () => ({
   layers: [loop(24, (t) => smooth([[14, -2], ...Array.from({ length: 17 }, (_, x) => [20 + x * 33.5, 5 + 4.5 * (1 + Math.sin(x * 1.9 + TAU * t) * 0.6 + Math.sin(x * 0.83 - TAU * t) * 0.5)]), [562, -2]]))],
 });
 
-// Ar: fitas que se abrem, enrolam na ponta e somem.
+// Ar: um sopro só atravessa a borda inteira, da esquerda para a direita, e leva folhas; depois, uma pausa. Os riscos
+// seguem a mesma corrente em alturas diferentes, e as folhas giram nela (pelo avesso, ficam escuras).
 make.air = () => {
-  const S = [[0, 120, 24, 0], [84, 104, 15, 0.34], [140, 84, 30, 0.62], [36, 70, 10, 0.8]];
-  const ribbon = ([x0, len, h, life], x, t) => {
-    const u = (t + life) % 1, head = ease(clamp(u / 0.6)), tail = ease(clamp((u - 0.3) / 0.6));
-    if (head - tail < 0.04) return "";
-    const at = (v) => { const c = clamp((v - 0.72) / 0.28), px = x + len * Math.min(v, 0.72) / 0.72, py = 39 - h * Math.sin(Math.min(v, 0.72) / 0.72 * Math.PI * 0.56) ** 1.1; if (!c) return [px, py]; const a = -Math.PI / 2 + c * Math.PI * 1.35, q = h * 0.3 * (1 - c * 0.35); return [px + q * Math.cos(a), py + q + q * Math.sin(a)]; };
-    const A = [], B = [];
-    for (let i = 0; i <= 14; i++) { const v = tail + ((head - tail) * i) / 14, p = at(v), q = at(Math.min(1, v + 0.01)), m = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = 2.7 * Math.sin((Math.PI * (i + 0.15)) / 14.3); A.push([p[0] - ((q[1] - p[1]) / m) * w, p[1] + ((q[0] - p[0]) / m) * w]); B.push([p[0] + ((q[1] - p[1]) / m) * w, p[1] - ((q[0] - p[0]) / m) * w]); }
-    return smooth([...A, ...B.reverse()], new Set([0]));
-  };
-  return { exp: Array(20).fill(2), tile: TILE, layers: [loop(20, (t) => S.filter((_, i) => i % 2).map((s) => ribbon(s, s[0], t)).join("")), loop(20, (t) => S.filter((_, i) => !(i % 2)).map((s) => ribbon(s, s[0], t)).join(""))] };
+  const W = 528, N = 80, LIFE = 0.5, layers = [[], [], []]; // avesso, corpo, luz
+  const Y = [30, 8, 22, -14, 34, 14, -2, 26, 38, 2, 18, -22, 32, 10, 24], LONG = [0.34, 0.2, 0.42, 0.16, 0.24, 0.3, 0.22, 0.14, 0.4, 0.26, 0.18, 0.12, 0.28, 0.36, 0.2], FAT = [3.6, 2, 4.6, 1.4, 2.2, 3, 1.8, 1.3, 2.6, 2.2, 3.4, 1.1, 1.6, 2.4, 1.4];
+  const streaks = Y.map((y, k) => ({ y, l: LONG[k], w: FAT[k], amp: 5 + ((k * 7) % 5) * 2.4, p: ((k * 0.382) % 1) * 0.5 }));
+  const leaves = [[18, 9.5], [-6, 6.5], [30, 7.5], [6, 12], [-18, 5.5], [24, 6], [12, 8.5], [34, 5], [0, 7], [20, 11], [-12, 6]].map(([y, s], k) => ({ y, s, k, p: 0.06 + ((k * 0.618) % 1) * 0.42, turns: 1.5 + ((k * 3) % 4) * 0.5 }));
+  const flow = (x, y, amp, t) => y - amp * Math.sin(x / 92 - TAU * t) - 4 * Math.sin(x / 41 + TAU * t * 2) - 10 * Math.exp(-(((x - 264) / 150) ** 2));
+  const low = (x, y, wide) => 39 + (y - 39) * step(Math.min(x, W - x) / wide + 0.13); // perto das pontas, tudo desce até a borda
+  const half = (w) => (v) => w * (v < 0.7 ? Math.sin((Math.PI / 2) * (v / 0.7)) ** 1.3 : Math.max(0, Math.cos((Math.PI / 2) * ((v - 0.7) / 0.3))) ** 0.85) + 0.12; // cauda longa, cabeça curta
+  const leaf = (x, y, a, s, flip) => same([[-1, 0], [-0.4, -0.46], [0.35, -0.4], [1.05, 0.05], [0.35, 0.36], [-0.4, 0.38]].map(([p, q]) => [x + s * (p * Math.cos(a) - q * flip * Math.sin(a)), y + s * (p * Math.sin(a) + q * flip * Math.cos(a))]), new Set([0, 3]));
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", ""];
+    streaks.forEach((o, k) => {
+      const v = (t - o.p) / LIFE;
+      if (v <= 0 || v >= 1) return;
+      const head = -0.12 + 1.4 * v, b = Math.min(1.03, head), a = Math.max(-0.03, head - o.l * (1.2 - 0.3 * v));
+      if (b - a < 0.03) return;
+      const pts = Array.from({ length: 17 }, (_, j) => { const x = (a + ((b - a) * j) / 16) * W; return [x, low(x, flow(x, o.y, o.amp, t), 210)]; });
+      D[k % 5 === 2 ? 2 : k % 2 ? 0 : 1] += strip(pts, half(o.w), (p) => same(p, new Set([16, 17])));
+    });
+    leaves.forEach((o) => {
+      const v = (t - o.p) / LIFE, flip = Math.cos(v * TAU * o.turns * 1.6 + o.k * 2);
+      if (v <= 0 || v >= 1 || Math.abs(flip) < 0.06) return;
+      const x = (-0.04 + 1.1 * (0.75 * v + 0.25 * v * v)) * W, a = v * TAU * o.turns + o.k;
+      D[flip < 0 ? 0 : o.k % 3 ? 1 : 2] += leaf(x, low(x, flow(x, o.y, 9, t) + 6 * Math.sin(v * 11 + o.k), 170), 0.35 * (Math.sin(a) + a), o.s * Math.min(1, v * 9, (1 - v) * 9), Math.abs(flip) * 0.95 + 0.05);
+    });
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 26, seq = Array.from({ length: N / 2 }, (_, i) => (rest + i * 2) % N); // ao rolar a arma, uma volta no dobro da velocidade
+  return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 120, layers };
 };
 
 // Luz: duas fitas largas que correm sobre a borda e torcem no ar, uma contra a outra. Onde a fita vira de lado ela
@@ -438,7 +457,7 @@ export const FX_TONES = {
   earth: ["#5a4a3c", "#9a8872"], // a poeira; as pedras tiram os tons da cor do elemento
   poison: ["#5f9130", "#cdea88"],
   bolt: ["#f6da48", "#fdf6cf"],
-  air: ["#5b8f86", "#b2ded3"],
+  air: ["#61791b", "#9fc214", "#e2f292"], // avesso, corpo e luz
   light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
   physical: ["#aebbbb"],
   arcane: ["#a78bfa"],
