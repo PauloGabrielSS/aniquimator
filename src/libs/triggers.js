@@ -79,6 +79,9 @@ export function lastStand(player, received = []) {
 export const DEALT = "aniq:dealt";
 /** Um ataque ou feitiço que causa dano acabou de ser rolado por este personagem. */
 export const tellDealt = (id, spell) => window.dispatchEvent(new CustomEvent(DEALT, { detail: { id, spell } }));
+export const HIT = "aniq:hit";
+/** O jogador aceitou um golpe com tipo: a afinidade reage na ficha aberta. */
+export const tellHit = (id, type) => window.dispatchEvent(new CustomEvent(HIT, { detail: { id, type } }));
 let quiet = 0;
 /** PV gastos como custo (Vismagus, Golpe das Sombras…) não são dano sofrido. */
 export const paidWithHp = () => (quiet = Date.now() + 2500);

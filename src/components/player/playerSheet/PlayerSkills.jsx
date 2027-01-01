@@ -182,24 +182,30 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, onPrepare, play
 const paint = (skill, cls) => ({ "--cls": skill.heroic ? "#d9a11c" : classColor(cls) || "var(--primary)" });
 const INK = "text-[color-mix(in_oklab,var(--cls)_82%,black)] dark:text-[color-mix(in_oklab,var(--cls)_52%,white)]";
 
-/** Card da visão "Por uso", pintado na cor da classe, com o desenho num losango. Clicar abre a janela. */
+/** Fundo neutro dos cards: a cor da classe fica na lombada, no texto da classe e na borda do que dá para usar. */
+const PLAIN = "bg-[color-mix(in_oklab,var(--foreground)_4%,var(--card))]";
+
+/** Card da visão "Por uso": lombada na cor da classe com o desenho, e o texto em fundo neutro. Clicar abre a janela. */
 function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, active }) {
   const info = skillInfo(skill, t);
   const { name, limit, desc, targets } = info;
   const used = isUsed(player, skill);
   const line = oneLine(desc);
   const prepares = !!onPrepare && canPrepare(skill, desc);
+  const ready = !used && (prepares || canTrack(limit));
   return (
     <li
       style={paint(skill, cls)}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_17%,var(--card))] transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)] dark:bg-[color-mix(in_oklab,var(--cls)_27%,var(--card))]",
+        "relative flex flex-col overflow-hidden rounded-xl border pl-13 transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)]",
+        PLAIN,
+        ready && "border-[color-mix(in_oklab,var(--cls)_42%,var(--border))]",
         active && "border-[var(--cls)]"
       )}
     >
-      <button type="button" aria-haspopup="dialog" onClick={onOpen} className={cn("flex min-w-0 flex-1 items-start gap-4 py-3 pl-4 pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
-        <span className="my-1.5 grid size-9 shrink-0 rotate-45 place-items-center rounded-lg border-2 border-[color-mix(in_oklab,var(--cls)_80%,white)] bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))]">
-          <SkillGlyph skill={skill} className={cn("size-[22px] -rotate-45", INK)} />
+      <button type="button" aria-haspopup="dialog" onClick={onOpen} className={cn("flex min-w-0 flex-1 items-start py-3 pl-3.5 pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 grid w-13 place-items-center bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]">
+          <SkillGlyph skill={skill} className={cn("size-7", INK)} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -272,7 +278,7 @@ function PassiveStrip({ items, t, onOpen }) {
             onClick={() => onOpen(x.id)}
             title={x.tag || "Heroica"}
             style={paint(x.skill, x.group)}
-            className="flex items-center gap-1.5 rounded-full border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_20%,var(--card))] px-3 py-1.5 text-xs font-medium outline-none transition-colors hover:border-[var(--cls)] focus-visible:ring-2 focus-visible:ring-ring dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]"
+            className="flex items-center gap-1.5 rounded-full border bg-[color-mix(in_oklab,var(--foreground)_4%,var(--card))] px-3 py-1.5 text-xs font-medium outline-none transition-colors hover:border-[var(--cls)] focus-visible:ring-2 focus-visible:ring-ring"
           >
             <SkillGlyph skill={x.skill} className={cn("size-4", INK)} />
             {name}

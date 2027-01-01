@@ -16,7 +16,7 @@ import { answerHit, battlePath, liveKey, useBattle, useOpenBattles } from "@loca
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { effectiveAffinities, effectiveImmunities, passives } from "../../libs/passives";
 import useReceivedEffects from "../../hooks/useReceivedEffects";
-import { lastStand } from "../../libs/triggers";
+import { lastStand, tellHit } from "../../libs/triggers";
 import { removeGroupEffect } from "@local-db/groups";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../../libs/affinity";
@@ -68,6 +68,7 @@ function HitCard({ hit, groupId, queue, pc }) {
         const kept = save?.apply(pc);
         if (save?.received) removeGroupEffect(save.received.groupId, save.received.id).catch(() => {});
         await updateDoc(ref, { ...(kept?.uses !== pc.uses && kept?.uses && { uses: kept.uses }), ...(kept?.selfEffects !== pc.selfEffects && kept?.selfEffects && { selfEffects: kept.selfEffects }), ...(hit.amount && { [`stats.${pool}.current`]: after }), ...Object.fromEntries(conds.map((c) => [`statuses.${c}`, true])) });
+        if (hit.mode === "damage" && hit.type && hit.amount) tellHit(hit.charId, hit.type);
         if (save) toast.success(`${save.name}: ${pc.name} fica com 1 PV`);
       }
     } catch (e) {

@@ -7,7 +7,7 @@ import { FrameEditor } from "../informations/CharLookEditor";
 import { DieShape } from "@/components/DieShape";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -74,6 +74,7 @@ import { counterLook } from "@/libs/counterLooks";
 import { frameOf, frameShadow } from "@/libs/charLook";
 import { SPRING } from "@/lib/motion";
 import { AFFINITY } from "../../../libs/affinity";
+import { HIT } from "../../../libs/triggers";
 export { AFFINITY };
 
 /** Selo de nível com a barra de EXP contornando a borda (10 EXP por nível). */
@@ -757,11 +758,37 @@ export function ConditionGrid({ player, setPlayer, isEditMode, d, className }) {
   );
 }
 
+/** Golpe aceito: o ícone daquele tipo reage. Vulnerável treme mais; Imune e Absorve só pulsam. */
+const REACT = {
+  vu: ["none", "scale(1.6) rotate(-12deg)", "scale(1.6) rotate(9deg)", "scale(1.25) rotate(-5deg)", "none"],
+  im: ["none", "scale(1.3)", "none"],
+  ab: ["none", "scale(1.3)", "none"],
+  base: ["none", "scale(1.35) rotate(-8deg)", "scale(1.35) rotate(6deg)", "none"],
+};
+function useHitReaction(id, breakdown, on) {
+  const box = useRef(null);
+  const seen = useRef(breakdown);
+  seen.current = breakdown;
+  useEffect(() => {
+    if (!on || !id) return undefined;
+    const react = (e) => {
+      if (e.detail?.id !== id || (document.documentElement.dataset.motion || "full") !== "full" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      const el = box.current?.querySelector(`[data-aff="${e.detail.type}"]`);
+      const steps = REACT[seen.current[e.detail.type]?.v] || REACT.base;
+      el?.animate?.(steps.map((transform) => ({ transform })), { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    };
+    window.addEventListener(HIT, react);
+    return () => window.removeEventListener(HIT, react);
+  }, [id, on]);
+  return box;
+}
+
 /** As nove afinidades de dano; clicar escolhe. */
-/** `slim`: uma faixa só, como a dos atributos (card do perfil no Moderno). Os neutros são só o ícone apagado; os afetados ganham cor e o nome
- * (a sigla, quando o card é estreito). Cada tipo fica sempre no mesmo lugar. */
+/** `slim`: uma faixa só, como a dos atributos (card do perfil no Moderno). Os neutros são só o ícone apagado; os afetados ganham cor e
+ * a sigla (o nome fica na dica). Cada tipo fica sempre no mesmo lugar. */
 export function AffinityGrid({ player, setPlayer, isEditMode, effects, className, slim = false }) {
   const breakdown = affinityBreakdown(player, effects);
+  const box = useHitReaction(player.id, breakdown, slim);
   const setAffinity = (type, value) =>
     setPlayer((p) => {
       const affinities = { ...(p.affinities || {}) };
@@ -770,7 +797,7 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
       return { ...p, affinities };
     });
   return (
-        <div className={cn("grid", slim ? "overflow-hidden rounded-xl border" : "gap-1.5", className)}>
+        <div ref={box} className={cn("grid", slim ? "overflow-hidden rounded-xl border" : "gap-1.5", className)}>
           {typeList.map((type) => {
             const current = player.affinities?.[type] || "";
             const found = breakdown[type];
@@ -784,14 +811,30 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
                   "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
                   aff ? aff.tone : "text-muted-foreground",
-                  slim && "h-14 min-w-0 flex-col gap-1 rounded-none border-0 border-r border-border px-0 py-1 text-[0.6875rem] leading-none focus-visible:ring-inset",
+                  slim && "h-9 min-w-0 gap-0.5 rounded-none sm:gap-1.5 border-0 border-r border-border px-0 py-1 text-[0.6875rem] leading-none focus-visible:ring-inset",
+                  slim && aff && "bg-transparent", // a cor vem da camada que enche a casa
                   slim && !aff && "hover:bg-muted"
                 )}
               >
-                <span className={cn("flex", slim ? "scale-125" : "scale-90", slim && !aff && "opacity-60")}>
-                  <TypeIcon type={type} disabled={!aff} />
-                </span>
-                {slim ? aff && <><span className="@xl:hidden">{aff.label}</span><span className="hidden @xl:inline">{aff.name}</span></> : aff ? aff.label : <span className="opacity-40">—</span>}
+                {slim && (
+                  <AnimatePresence initial={false}>
+                    {aff && <motion.span key={found.v} aria-hidden="true" className={cn("absolute inset-0 origin-bottom", aff.tone)} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} exit={{ scaleY: 0 }} transition={SPRING} />}
+                  </AnimatePresence>
+                )}
+                <motion.span layout={slim ? "position" : false} layoutDependency={found?.v || ""} transition={SPRING} className="relative flex">
+                  <span data-aff={type} className={cn("flex", slim && !aff && "opacity-60")}>
+                    <span className={cn("flex", !slim && "scale-90")}><TypeIcon type={type} disabled={!aff} /></span>
+                  </span>
+                </motion.span>
+                {slim ? (
+                  <AnimatePresence initial={false}>
+                    {aff && (
+                      <motion.span key={found.v} className="relative" initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0, transition: { ...SPRING, delay: 0.1 } }} exit={{ opacity: 0, position: "absolute", transition: { duration: 0 } }}>
+                        {aff.label}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                ) : aff ? aff.label : <span className="opacity-40">—</span>}
                 {slim && <span className="sr-only">{damageType(type)?.label}{aff ? "" : ": normal"}</span>}
                 {gained && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-teal-500" />}
               </button>

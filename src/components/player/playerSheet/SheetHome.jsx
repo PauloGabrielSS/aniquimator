@@ -114,6 +114,21 @@ function EffectIcon({ it, note, onOpen }) {
   );
 }
 
+/** Condição entra como carimbo; o resto só cresce um pouco. Ao sair, os vizinhos fecham o espaço. */
+const STAMP = { opacity: 0, scale: 1.3, rotate: -4 };
+const SOFT = { opacity: 0, scale: 0.92 };
+const slot = (stamp) => ({
+  layout: "position",
+  className: "inline-flex max-w-full",
+  initial: stamp ? STAMP : SOFT,
+  animate: { opacity: 1, scale: 1, rotate: 0 },
+  exit: { opacity: 0, scale: 0.92, transition: { duration: 0.12 } },
+  transition: stamp ? { ...SPRING, scale: { type: "spring", bounce: 0.35, duration: 0.3 }, rotate: { type: "spring", bounce: 0.35, duration: 0.3 } } : SPRING,
+});
+const STAMPED = slot(true);
+const PLAIN = slot(false);
+const Slot = motion.span;
+
 function State({ player, setPlayer, can, effects, uid, d }) {
   const { t } = useTranslate();
   const [openKey, setOpenKey] = useState(null);
@@ -139,13 +154,15 @@ function State({ player, setPlayer, can, effects, uid, d }) {
       {/* Tudo na linha do título; no celular, os chips descem para a linha de baixo. */}
       <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
         <h2 data-luxo="title" className="m-0 text-base font-semibold max-sm:flex-1">Estado</h2>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
-          {/* Condições primeiro: são o que mais muda a jogada. */}
-          {conditions.map((x) => <Chip key={x.key} it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} />)}
-          {raised.map((x) => <Chip key={x.key} it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} />)}
-          {/* Um ou dois efeitos cabem com o nome; com mais, só os ícones. */}
-          {others.map((x) => (others.length > 2 ? <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /> : <Chip key={x.key} it={x} onOpen={() => setOpenKey(x.key)} />))}
-          {immune.length > 0 && <span className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</span>}
+        <div className="relative flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
+          <AnimatePresence initial={false} mode="popLayout">
+            {/* Condições primeiro: são o que mais muda a jogada. */}
+            {conditions.map((x) => <Slot key={x.key} {...STAMPED}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} /></Slot>)}
+            {raised.map((x) => <Slot key={x.key} {...PLAIN}><Chip it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} /></Slot>)}
+            {/* Efeitos: só o símbolo; nome e duração na dica e na janela. */}
+            {others.map((x) => <Slot key={x.key} {...PLAIN}><EffectIcon it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /></Slot>)}
+            {immune.length > 0 && <Slot key="immune" {...PLAIN} className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</Slot>}
+          </AnimatePresence>
           {none && <span className="text-sm text-muted-foreground">Nada ativo</span>}
         </div>
         {can && (
