@@ -4,7 +4,6 @@ import { isSessionCopy, sessionExpired, sessionLeft } from "../../libs/sessionCo
 import InfoTimelineCard, { useTimeline } from "../../components/player/playerSheet/InfoTimelineCard";
 import GlossaryButton from "../../components/shell/GlossaryButton";
 import ShareSheetButton from "../../components/player/playerSheet/ShareSheetButton";
-import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useEffect, useRef, useState } from "react";
 import { dismissScope, toast } from "@/components/shell/toast";
 import { setSimulating } from "@local-db/simulation";
@@ -49,6 +48,7 @@ import { UNLOCKED, hasPlainSpells, unlockedTabs } from "@/libs/unlockedTabs";
 import { SheetPage, SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
 import SheetSearch from "../../components/player/playerSheet/SheetSearch";
+import QuickDrawer from "../../components/player/playerSheet/QuickDrawer";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
@@ -315,18 +315,6 @@ export default function PlayerEdit() {
   const hideStats = !!player && !isOwner && !isMaster;
   const viewers = useSheetViewers(params.playerId, !!player?.groups?.length, isMaster && masterEdit && !simulation);
   const receivedEffects = player ? effectsOn(myGroups, params.playerId) : [];
-  // Arcano fundido: os cards da ficha ganham o Shine Border na cor dele (tailwind.css, .aq-shine).
-  const arcanumColor = activeArcanum(playerTemp)?.color || "";
-  useEffect(() => {
-    const html = document.documentElement;
-    if (!arcanumColor) return;
-    html.dataset.arcanumShine = "";
-    html.style.setProperty("--arcanum-shine", `${arcanumColor}, color-mix(in oklab, ${arcanumColor} 45%, white), ${arcanumColor}`);
-    return () => {
-      delete html.dataset.arcanumShine;
-      html.style.removeProperty("--arcanum-shine");
-    };
-  }, [arcanumColor]);
   const autoSave = useAutoSave(ref, player, playerTemp, setPlayerTemp, realEdit, simulation);
   const isUpdated = canEdit && autoSave.isUpdated;
   const clocksBefore = useRef(null);
@@ -444,8 +432,11 @@ export default function PlayerEdit() {
   const battleLayout = useSheetLayout("battle");
   // Celular: no Combate os Controles sobem para dentro do topo da ficha, sem rolar por Condições e Afinidades.
   const narrow = useMedia("(max-width: 639px)");
-  // Visual em abas no PC: a barra do alto tem os números, e a Principal é o SheetHome.
-  const desk = useMedia("(min-width: 1024px)") && tabsLayout;
+  // Moderno: o mesmo desenho em todas as telas. No celular as abas vão para baixo e o perfil vira a aba Principal;
+  // até 1023 px a lateral fica só com os ícones, e a completa abre numa gaveta.
+  const phone = useMedia("(max-width: 767px)") && tabsLayout;
+  const roomy = useMedia("(min-width: 1024px)");
+  const desk = tabsLayout && !phone;
   const infoLayout = useSheetLayout("info");
   // Visual em abas (ganchos antes do retorno de carregamento, para a ordem não mudar).
   // Feitiços só aparece quando há algo nele (ou com o cadeado aberto, para adicionar).
@@ -456,15 +447,14 @@ export default function PlayerEdit() {
     (playerTemp?.classes || []).some((c) => (c.spells || []).some(Boolean)) ||
     (!!playerTemp && ritualDisciplines(playerTemp).length > 0);
   // No PC o perfil fica sempre à vista, acima das abas; a Principal vira Estatísticas, só na edição.
-  // As liberadas (Rituais, Jardim, Cartas…) só existem no PC; nas telas menores ficam dentro de Feitiços.
-  const unlocked = desk ? unlockedTabs(playerTemp) : [];
-  const spellsPlace = desk ? !locked || toLearn || hasPlainSpells(playerTemp) : hasSpellsTab;
+  const unlocked = tabsLayout ? unlockedTabs(playerTemp) : [];
+  const spellsPlace = tabsLayout ? !locked || toLearn || hasPlainSpells(playerTemp) : hasSpellsTab;
   const places = [
     ...PLACES.filter((o) => (o.key !== "spells" || spellsPlace) && (o.key !== "main" || !desk || (canEdit && !locked))).map((o) => (desk && o.key === "main" ? { ...o, label: "Estatísticas", icon: GiUpgrade } : o)),
     ...unlocked,
   ];
-  const shownPlace = places.some((o) => o.key === place) ? place : desk ? "skills" : "main";
-  const [searching, setSearching] = useState(false); // busca da ficha (PC)
+  const shownPlace = places.some((o) => o.key === place) ? place : phone ? "main" : "skills";
+  const [searching, setSearching] = useState(false); // busca da ficha
   const placesRef = useRef(null);
   const deskContent = useRef(null);
   const goPlace = (k) => {
@@ -477,8 +467,9 @@ export default function PlayerEdit() {
   };
   // Lateral do PC recolhida: só os ícones. Na edição ela fica recolhida, para os formulários terem largura.
   const [railMini, setRailMini] = useState(() => {
+    // Sem escolha guardada, monitores menores (até 1279 px) começam recolhidos: sobra largura para a ficha.
     try {
-      return localStorage.getItem("aniq.rail") === "mini";
+      return (localStorage.getItem("aniq.rail") || (window.innerWidth < 1280 ? "mini" : "open")) === "mini";
     } catch {
       return false;
     }
@@ -492,6 +483,7 @@ export default function PlayerEdit() {
       }
       return !v;
     });
+  const [drawer, setDrawer] = useState(false); // gaveta das ações rápidas (celular e tablet)
   const swipe = useSwipeTabs(places, shownPlace, goPlace);
   useLook(playerTemp?.sheetPrefs?.luxo ? "luxo" : "");
   // Vez do personagem no combate da mesa (visual em abas).
@@ -514,7 +506,7 @@ export default function PlayerEdit() {
   }
 
   // Cards que aparecem nos dois modos da Ficha (Personagem e Combate).
-  const skillsCard = <PlayerSkills key="skills" showcase={desk} onOpenClass={setOpenClass} onClassAdded={() => updateMaxStats()} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  const skillsCard = <PlayerSkills key="skills" showcase={tabsLayout} onOpenClass={setOpenClass} onClassAdded={() => updateMaxStats()} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
   const ritualsCard = (
     <PlayerRituals
       key="rituals"
@@ -616,10 +608,16 @@ export default function PlayerEdit() {
   ));
 
   const PROTO = tabsLayout;
-  const mini = desk && (railMini || !locked);
+  const mini = desk && (railMini || !locked || !roomy);
   const gap = <div style={{ height: 12 }} />;
-  const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} desk={desk} mini={mini} onMini={locked ? toggleRail : undefined} />;
-  const effectsCard = (compact) => <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} compact={compact} />;
+  const quickProps = { player: playerTemp, setPlayer: setPlayerTemp, isEditMode: canEdit, highlight: myTurn, desk: true };
+  const quick = <QuickActions {...quickProps} mini={mini} onMini={!roomy ? () => setDrawer(true) : locked ? toggleRail : undefined} />;
+  // Quem só pode ver o resumo continua sem os números.
+  const profile = hideStats ? (
+    <CharacterOverview player={playerTemp} isEditMode={false} hideStats effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} foldState />
+  ) : (
+    <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
+  );
   const pinnedNotes = <InfoNotesCard pinnedOnly player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => goPlace("notes")} />;
   const pinnedCount = (playerTemp?.notes || []).filter((n) => n?.pinned).length;
   // Aviso da vez e teste dos momentos: na Principal (celular) ou acima do perfil (PC).
@@ -666,40 +664,27 @@ export default function PlayerEdit() {
   const loosePanels = <>{own(PlayerMagicForms)()}{own(PlayerTechspheres)()}</>;
   const passivesPanel = own(PassivesCard)();
   const protoContent = () => {
-    if (shownPlace === "main" && desk) return (
-      <div className="tw flex flex-col gap-4">
-        <div className="rounded-2xl border bg-card p-5"><SpecialCounters player={playerTemp} setPlayer={setPlayerTemp} /></div>
-        <StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} />
+    if (shownPlace === "main") return (
+      <div className="tw flex min-w-0 flex-col gap-4">
+        {phone && profile}
+        {phone && <div className="empty:hidden">{pinnedNotes}</div>}
+        {canEdit && !locked && (
+          <>
+            <div className="rounded-2xl border bg-card p-4 sm:p-5"><SpecialCounters player={playerTemp} setPlayer={setPlayerTemp} /></div>
+            <StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} />
+          </>
+        )}
       </div>
     );
-    if (shownPlace === "main") return (
-      <>
-        {notices}
-        <div className="tw min-w-0">
-          <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
-          {/* Efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
-          {effectsCard(true)}
-          <div className="mt-3">{quick}</div>
-          <div className="mt-3 empty:hidden">{pinnedNotes}</div>
-          {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} foldKey="aniq.fold.controls" /></div>}
-          {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
-        </div>
-      </>
-    );
-    // Habilidades: resumo das classes (clicável), habilidades, Poder Zero e companheiro.
-    // No computador o cadeado não vale aqui: classe se abre segurando o cartão (ou em detalhes) e entra pelo "+".
-    // No celular, que ainda não tem esses caminhos, a edição continua como antes.
-    if (shownPlace === "skills") return canEdit && !locked && !desk ? (
-      <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
-    ) : (
+    // Habilidades: vitrine das classes, habilidades, Poder Zero e companheiro.
+    // O cadeado não vale aqui: classe se abre segurando o cartão (ou em detalhes) e entra pelo "+".
+    if (shownPlace === "skills") return (
       <div className="tw flex flex-col gap-3">
-        {/* No PC, a vitrine das classes já vem nas habilidades. */}
-        {!desk && <InfoClassesCard onOpen={setOpenClass} player={playerTemp} isEditMode={false} />}
         {skillsCard}
         <PlayerZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         {companionPanel}
-        {desk && !spellsPlace && loosePanels}
-        {desk && passivesPanel}
+        {!spellsPlace && loosePanels}
+        {passivesPanel}
       </div>
     );
     // Feitiços: feitiços, rituais e os painéis de classe que vêm da lista de feitiços (Gourmet, Piloto…).
@@ -711,14 +696,8 @@ export default function PlayerEdit() {
     ) : (
       <div className="tw flex flex-col gap-3">
         {canEdit && <SpellSlots player={playerTemp} setPlayer={setPlayerTemp} />}
-        <PlayerSpells book={desk} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-        {desk ? loosePanels : (
-          <>
-            {ritualsCard}
-            {classPanels.slice(1)}
-            <PlayerCockpit player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          </>
-        )}
+        <PlayerSpells book player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        {loosePanels}
       </div>
     );
     if (OWN_PANEL[shownPlace]) return <div className="tw flex flex-col gap-3">{OWN_PANEL[shownPlace]()}</div>;
@@ -728,7 +707,6 @@ export default function PlayerEdit() {
         <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} slots title="Equipado" hint="O que está em cada lugar e o que está livre. Role ataques daqui." />
         {gap}
         <EditPlayerEquipment player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} bag locked={locked} />
-        {!desk && <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />}
         <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
       </>
     );
@@ -736,7 +714,7 @@ export default function PlayerEdit() {
     if (shownPlace === "info") return locked ? (
       <div className="tw flex flex-col gap-3">
         <InfoWhoCard player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} />
-        <InfoProfileCard physical={desk} player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoProfileCard physical player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
@@ -772,9 +750,10 @@ export default function PlayerEdit() {
         locked={locked}
         onLock={() => setLocked((v) => !v)}
         canLock={canEdit}
-        desk={desk && !hideStats}
-        tabsBelow={desk}
-        header={hideStats || !playerTemp ? null : desk ? <SheetVitals player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} /> : <CharacterMiniStatus points player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
+        phone={phone}
+        sheetId={params.playerId}
+        onSearch={() => setSearching(true)}
+        header={hideStats || !playerTemp ? null : (tools) => <SheetVitals phone={phone} tools={tools} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} />}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
       />
       <SimulationBar show={simulation} onReset={resetSimulation} onExit={() => changeSimulation(false)} />
@@ -839,7 +818,7 @@ export default function PlayerEdit() {
             {notices}
             <div className={cn("tw grid items-start gap-4", mini ? "grid-cols-[minmax(0,1fr)_56px]" : "grid-cols-[minmax(0,1fr)_320px]")}>
               <div className="flex min-w-0 flex-col gap-4">
-                <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
+                {profile}
                 <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} onSearch={() => setSearching(true)} />
                 {/* A altura mínima é da área, não da folha: trocar para uma aba curta não faz a página pular, e a folha acaba com o conteúdo. */}
                 <div className="min-h-[calc(100dvh-16rem)]">
@@ -850,7 +829,8 @@ export default function PlayerEdit() {
                   </SheetPage>
                 </div>
               </div>
-              <div className={cn("sticky flex flex-col gap-4", STICK_TOP)}>
+              {/* Em janela baixa a lateral rola sozinha, em vez de sumir pelo pé da tela. */}
+              <div className={cn("sticky -m-1 flex max-h-[calc(100dvh-5rem-var(--aniq-sheet-head,140px))] flex-col gap-4 overflow-y-auto overscroll-contain p-1 [&>*]:shrink-0", mini ? "[scrollbar-width:none]" : "[scrollbar-width:thin]", STICK_TOP)}>
                 {quick}
                 {mini ? pinnedCount > 0 && (
                   <Popover>
@@ -863,13 +843,12 @@ export default function PlayerEdit() {
                 {canEdit && <RestButton mini={mini} player={playerTemp} setPlayer={setPlayerTemp} className={mini ? "size-11 self-center rounded-2xl bg-card" : "h-10 w-full bg-card"} />}
               </div>
             </div>
-            {/* Fora da coluna: nada pode ficar entre as abas e a página, que são coladas. */}
-            <SheetSearch open={searching} onOpenChange={setSearching} player={playerTemp} setPlayer={setPlayerTemp} places={places} onPlace={goPlace} can={canEdit} locked={locked} />
           </>
         ) : PROTO ? (
         <div onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
-        <SheetTabPanels key={`proto-${simRun}`} value={PLACES.findIndex((o) => o.key === shownPlace)}>
-          {protoContent()}
+        {notices}
+        <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
+          {shownPlace === "main" ? protoContent() : <SheetPage flat tab={places.find((o) => o.key === shownPlace)} pools={playerTemp.stats}>{protoContent()}</SheetPage>}
         </SheetTabPanels>
         </div>
         ) : (
@@ -1107,6 +1086,17 @@ export default function PlayerEdit() {
         </>
         )}
         </SheetTabPanels>
+        )}
+        {PROTO && (
+          <>
+            <SheetSearch open={searching} onOpenChange={setSearching} player={playerTemp} setPlayer={setPlayerTemp} places={places} onPlace={goPlace} can={canEdit} locked={locked} />
+            {(phone || !roomy) && !hideStats && (
+              <QuickDrawer open={drawer} onOpenChange={setDrawer} handle={phone} highlight={myTurn}>
+                <QuickActions {...quickProps} onPrepare={() => setDrawer(false)} />
+                {canEdit && <RestButton player={playerTemp} setPlayer={setPlayerTemp} className="h-11 w-full bg-card" />}
+              </QuickDrawer>
+            )}
+          </>
         )}
         <div className={tabsLayout ? "h-[15vh] max-md:h-[calc(15vh+64px)]" : "h-[15vh]"} aria-hidden />
       {playerTemp && <ClassDetailDialog index={openClass} onClose={() => setOpenClass(null)} player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />}

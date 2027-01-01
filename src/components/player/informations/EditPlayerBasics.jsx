@@ -64,7 +64,7 @@ export function SectionCard({ icon: Icon, title, subtitle, action, children, cla
             {head}
           </button>
         ) : (
-          <div className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5">{head}</div>
+          <div className={cn("flex flex-1 items-center gap-2.5", art ? "min-w-[min(100%,9.5rem)]" : "min-w-[min(100%,12rem)]")}>{head}</div>
         )}
         {open && (art ? art.actions(action) : action)}
       </header>

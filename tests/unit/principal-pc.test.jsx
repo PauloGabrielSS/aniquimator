@@ -68,7 +68,10 @@ it("o Estado mostra só o que vale, tira no × e põe pelo Adicionar", async () 
   const { box, close } = await put({ start: hero() });
   const state = () => by(box, "Estado");
   expect(state().textContent).toContain("Lento");
-  expect(state().textContent).toMatch(/Imun/);
+  // As afinidades ficam numa linha própria do card, não no Estado.
+  expect(state().textContent).not.toMatch(/Imun/);
+  expect(by(box, "Afinidades de dano").querySelectorAll("button")).toHaveLength(9);
+  expect(by(box, "Afinidades de dano").textContent).toContain("IM");
   expect(state().textContent).not.toContain("Atordoado");
   await click(by(box, "Tirar Lento"));
   expect(now.statuses.slow).toBe(false);

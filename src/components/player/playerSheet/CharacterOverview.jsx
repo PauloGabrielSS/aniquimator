@@ -524,11 +524,12 @@ const SparklesSolid = ({ className }) => (
 function Tile({ label, value, sub, icon: Icon, tone, className, badge, badgeClass = "-right-1.5 -top-1.5", aside, inline = false, ref, ...rest }) {
   if (inline)
     return (
-      <div ref={ref} tabIndex={0} {...rest} className={cn("relative flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
-        {Icon && <Icon className="size-6 shrink-0 fill-current text-primary" />}
+      <div ref={ref} tabIndex={0} {...rest} className={cn("relative flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-2 py-2.5 outline-none @md:px-3.5 transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
+        {/* Cartão estreito: o ícone vai para o lado do número, e o nome usa a largura toda. */}
+        {Icon && <Icon className="hidden size-6 shrink-0 fill-current text-primary @md:block" />}
         <span className="flex min-w-0 flex-col gap-1">
-          <b className={cn("text-2xl leading-none tabular-nums", tone)}>{value}</b>
-          <span className="whitespace-nowrap text-xs leading-tight text-muted-foreground">{label}</span>
+          <b className={cn("flex items-center gap-1.5 text-2xl leading-none tabular-nums", tone)}>{Icon && <Icon className="size-4 shrink-0 fill-current text-primary @md:hidden" />}{value}</b>
+          <span className="whitespace-nowrap text-[0.6875rem] leading-tight text-muted-foreground @md:text-xs">{label}</span>
         </span>
         {/* No canto, fora do fluxo: o nome não quebra e os números ficam na mesma altura. */}
         {aside}
@@ -757,7 +758,8 @@ export function ConditionGrid({ player, setPlayer, isEditMode, d, className }) {
 }
 
 /** As nove afinidades de dano; clicar escolhe. */
-export function AffinityGrid({ player, setPlayer, isEditMode, effects, className }) {
+/** `slim`: uma linha só, com o ícone em cima e a sigla embaixo (card do perfil no Moderno). */
+export function AffinityGrid({ player, setPlayer, isEditMode, effects, className, slim = false }) {
   const breakdown = affinityBreakdown(player, effects);
   const setAffinity = (type, value) =>
     setPlayer((p) => {
@@ -767,7 +769,7 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
       return { ...p, affinities };
     });
   return (
-        <div className={cn("grid gap-1.5", className)}>
+        <div className={cn("grid", slim ? "gap-1" : "gap-1.5", className)}>
           {typeList.map((type) => {
             const current = player.affinities?.[type] || "";
             const found = breakdown[type];
@@ -780,7 +782,8 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
                 className={cn(
                   "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
-                  aff ? aff.tone : "text-muted-foreground"
+                  aff ? aff.tone : "text-muted-foreground",
+                  slim && "min-h-11 min-w-0 flex-col gap-0.5 px-0 py-1 text-[0.6875rem] leading-none"
                 )}
               >
                 <span className="flex scale-90">
@@ -1325,7 +1328,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="relative inline-block">
               {/* O dado de antes fica ao lado, fora do fluxo: o cartão não cresce e o dado atual segue no centro. */}
-              {changed && band && <s aria-hidden="true" className="absolute right-full top-1/2 mr-1.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">d{at.base}</s>}
+              {changed && band && <s aria-hidden="true" className="absolute right-full top-1/2 mr-1.5 hidden @sm:block -translate-y-1/2 text-xs font-medium text-muted-foreground">d{at.base}</s>}
               d{at.current}
               {at.over ? (
                 <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
@@ -1423,7 +1426,7 @@ function InitiativeTile({ d, sizes, player, band, aside }) {
 function DefenseAside({ gear = [], effects = [], delta, natural }) {
   if (!gear.length && !effects.length && !delta) return null;
   return (
-    <span className="absolute right-3 top-3 flex items-center gap-1 text-muted-foreground/60">
+    <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 text-muted-foreground/60 @md:right-3 @md:top-3 @md:gap-1">
       {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5 fill-current" /></span>)}
       {effects.map((e, i) => <span key={`fx${i}`} role="img" aria-label={`Efeito: ${e.name}, ${e.text}`} title={`${e.name}: ${e.text}`} className="text-violet-700 dark:text-violet-300"><ShieldPlus className="size-3.5" /></span>)}
       {delta !== 0 && (

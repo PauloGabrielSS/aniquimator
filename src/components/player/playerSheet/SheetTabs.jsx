@@ -239,16 +239,16 @@ export function LockButton({ locked, onLock }) {
   );
 }
 
-function PlaceTab({ o, on, mobile, onPlace }) {
+/** Aba da barra de baixo do celular. As liberadas vêm na cor da classe. */
+function PlaceTab({ o, on, fresh, wide, onPlace }) {
   const Icon = o.icon;
   return (
-    <button type="button" role="tab" aria-selected={on} onClick={() => onPlace(o.key)}
-      className={mobile
-        ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
-        : cn("relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-      <Icon className={cn(mobile ? "size-5" : "size-4", on && "text-primary")} />
-      <span className="truncate whitespace-nowrap">{mobile ? o.short : o.label}</span>
-      {!mobile && on && <motion.span layoutId="sheet-nav-under" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" transition={{ ...SPRING }} />}
+    <button type="button" role="tab" aria-selected={on} aria-label={fresh ? `${o.label} (nova)` : o.label} onClick={() => onPlace(o.key)} style={{ "--cc": o.color || "var(--primary)" }}
+      className={cn("relative flex min-h-14 min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-0.5 px-0.5 text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", wide && "min-w-[4.25rem] shrink-0", on ? "text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:text-[color-mix(in_oklab,var(--cc)_60%,white)]" : "text-muted-foreground")}>
+      {on && <motion.span layoutId="sheet-nav-over" aria-hidden="true" className="absolute inset-x-2 top-0 h-[3px] rounded-b-full bg-(--cc)" transition={{ ...SPRING }} />}
+      <Icon className={cn("size-5", !on && o.color && "text-[color-mix(in_oklab,var(--cc)_75%,var(--foreground))]")} />
+      <span className="max-w-full truncate whitespace-nowrap">{o.short || o.label}</span>
+      {fresh && <span aria-hidden="true" className="absolute right-2 top-1.5 size-1.5 rounded-full bg-amber-500" />}
     </button>
   );
 }
@@ -511,19 +511,26 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, onSearch, re
 
 /** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `tab`: a aba aberta, que dá a cor do papel
  * (nas liberadas) e o desenho do topo dos cards (`art` troca só a cor do desenho). `pools`: PM, PI e PV, para os frascos. */
-export function SheetPage({ children, tab, pools, ref }) {
+/** `flat`: sem marcadores em cima (celular). */
+export function SheetPage({ children, tab, pools, flat = false, ref }) {
   const color = tab?.color;
   return (
-    <div ref={ref} className="-mt-[17px] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
+    <div ref={ref} className={cn("min-w-0 rounded-2xl border transition-[background-color,border-color] duration-200", flat ? "p-2" : "-mt-[17px] p-4")} style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
       <CardArt icon={tab?.icon} color={tab?.art || color} art={CARD_ART} pools={pools}>{children}</CardArt>
     </div>
   );
 }
 
-export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES, desk = false, tabsBelow = false }) {
+/**
+ * Cabeçalho fixo da ficha Moderna. `header(tools)` desenha os números; `tools` traz busca (no celular), cadeado e ⋯.
+ * `phone`: as abas vão para uma barra embaixo, que rola de lado quando há abas liberadas; senão, quem mostra é o `SheetPlaces`.
+ */
+export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES, phone = false, sheetId, onSearch }) {
   // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
   const headRef = useRef(null);
+  const bar = useRef(null);
   const luxo = useLuxo();
+  const isNew = useNewTabs(sheetId, places, place);
   useEffect(() => {
     const el = headRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
@@ -536,34 +543,39 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
     document.documentElement.style.setProperty("--aniq-sheet-nav-h", "64px");
     return () => document.documentElement.style.removeProperty("--aniq-sheet-nav-h");
   }, []);
-  const tab = (o, mobile) => <PlaceTab key={o.key} o={o} on={place === o.key} mobile={mobile} onPlace={onPlace} />;
+  // A aba aberta fica à vista na barra que rola.
+  useEffect(() => {
+    const on = bar.current?.querySelector('[aria-selected="true"]');
+    if (on) bar.current.scrollTo({ left: on.offsetLeft - (bar.current.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }, [place, phone]);
+  const tools = (
+    <>
+      {phone && onSearch && <button type="button" onClick={onSearch} aria-label="Buscar na ficha" className="grid size-9 shrink-0 place-items-center rounded-lg border text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"><Search className="size-4" /></button>}
+      {canLock && <LockButton locked={locked} onLock={onLock} />}
+      {menu && <div className="flex shrink-0">{menu}</div>}
+    </>
+  );
   return (
-    <div className={cn("tw sticky z-[1000] mb-4", IS_EMBED ? "top-1" : "top-[60px]")}>
+    <div className={cn("tw sticky z-[1000] mb-4 max-md:mb-3", IS_EMBED ? "top-1" : "top-[60px]")}>
       <div ref={headRef} data-luxo="nav" className={cn("rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md", luxo && "dark")}>
-        {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
-        <div className={desk ? "flex items-center gap-2 pr-3" : "flex items-center gap-2 px-2 pt-2"}>
-          <div className={cn("min-w-0 flex-1", desk ? "self-stretch" : "[&>*]:!mb-0")}>{header}</div>
-          {canLock && (
-            <LockButton locked={locked} onLock={onLock} />
-          )}
-          {menu && <div className="flex shrink-0">{menu}</div>}
-        </div>
-        {!tabsBelow && (
-          <nav role="tablist" aria-label="Abas da ficha" className={cn("hidden items-stretch border-t px-1 md:flex", !desk && "mt-2")}>
-            {places.map((o) => tab(o, false))}
-          </nav>
+        {phone && header ? header(tools) : (
+          <div className={cn("flex items-center gap-2 pr-3", !header && "justify-end py-2")}>
+            {header && <div className="min-w-0 flex-1 self-stretch">{header(null)}</div>}
+            {tools}
+          </div>
         )}
         {!locked && (
-          <div className="mt-2 flex items-center gap-2 rounded-b-2xl border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200 md:mt-0">
+          <div className="flex items-center gap-2 rounded-b-2xl border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200">
             <PencilLine className="size-3.5 shrink-0" /> Modo edição: itens, textos e cartões podem ser mudados ou removidos.
           </div>
         )}
-        {locked && <div className="h-2 md:hidden" />}
       </div>
       {badge && <div className="absolute -top-3 right-3 z-10">{badge}</div>}
-      <nav data-bottom-bar data-luxo="nav" role="tablist" aria-label="Abas da ficha" className={cn("fixed inset-x-0 bottom-0 z-[1100] flex border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden", luxo && "dark")}>
-        {places.map((o) => tab(o, true))}
-      </nav>
+      {phone && (
+        <nav ref={bar} data-bottom-bar data-luxo="nav" role="tablist" aria-label="Abas da ficha" className={cn("fixed inset-x-0 bottom-0 z-[1100] flex overflow-x-auto overscroll-x-contain border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md [scrollbar-width:none]", luxo && "dark")}>
+          {places.map((o) => <PlaceTab key={o.key} o={o} on={place === o.key} fresh={isNew(o)} wide={places.length > 6} onPlace={onPlace} />)}
+        </nav>
+      )}
     </div>
   );
 }

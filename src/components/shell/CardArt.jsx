@@ -24,12 +24,12 @@ export function useCardArt(Icon) {
   return {
     head: "relative isolate min-h-[4.5rem] overflow-hidden bg-[color-mix(in_oklab,var(--cc)_17%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cc)_24%,var(--card))]",
     style: { "--cc": ctx.color || "var(--primary)" },
-    title: "text-xl",
-    text: "pl-[4.5rem]",
+    title: "text-lg sm:text-xl",
+    text: "pl-12 sm:pl-[4.5rem]",
     actions: (node) => <Pools value={ctx.pools || null}>{node}</Pools>,
     back: (meter) => (
       <>
-        <span aria-hidden="true" className="pointer-events-none absolute -left-4 top-1/2 -z-10 -translate-y-1/2 text-[color-mix(in_oklab,var(--cc)_80%,black)] opacity-25 dark:text-[color-mix(in_oklab,var(--cc)_60%,white)]">
+        <span aria-hidden="true" className="pointer-events-none absolute -left-9 top-1/2 sm:-left-4 -z-10 -translate-y-1/2 text-[color-mix(in_oklab,var(--cc)_80%,black)] opacity-25 dark:text-[color-mix(in_oklab,var(--cc)_60%,white)]">
           <Art className="!size-[7.5rem]" />
         </span>
         {meter?.max > 0 && <Meter {...meter} />}

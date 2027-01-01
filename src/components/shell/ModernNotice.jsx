@@ -7,13 +7,13 @@ import { getSheetVisual, setSheetVisual } from "@/lib/sheetVisual";
 import { a11y } from "@/lib/a11y";
 
 // Convite para o visual Moderno da ficha. Aparece uma única vez por pessoa (a marca vai junto com as
-// preferências da conta), só no computador, e sai sozinho depois de um tempo.
+// preferências da conta) e sai sozinho depois de um tempo.
 export const NOTICE_KEY = "aniq.modernoAviso";
 const STAY = 30000;
 
 const pending = () => {
   try {
-    return !localStorage.getItem(NOTICE_KEY) && getSheetVisual() !== "tabs" && window.matchMedia("(min-width: 1024px)").matches;
+    return !localStorage.getItem(NOTICE_KEY) && getSheetVisual() !== "tabs";
   } catch {
     return false; // sem armazenamento não dá para lembrar: melhor não repetir
   }

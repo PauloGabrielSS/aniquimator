@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Clock, Cog, Crosshair, Dices, Droplet, Swords, Target, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
+import { useMedia } from "@/hooks/useMedia";
 import attributes from "../../../libs/attributes";
 import { ClassBadge } from "../../../libs/classIcons";
 import { SpellTile, spellTileColor } from "../../../libs/spellIcons";
@@ -28,13 +29,13 @@ const Art = ({ spell, cls, className, glyph }) =>
     <SpellTile spell={spell} cls={shape(spell, cls)} className={className} glyph={glyph} />
   );
 
-/** Índice do grimório: os feitiços de cada classe, com o custo do momento. */
-function Index({ groups, selected, onSelect, player }) {
+/** Índice do grimório: os feitiços de cada classe, com o custo do momento. `page`: a página aberta ali mesmo, embaixo da linha (celular). */
+function Index({ groups, selected, onSelect, player, page }) {
   const reduce = useReducedMotion();
   const { t } = useTranslate();
   const have = player.stats?.mp?.current ?? 0;
   return (
-    <div className="max-h-[36rem] min-w-0 overflow-y-auto pr-1 [scrollbar-width:thin]">
+    <div className={cn("min-w-0", !page && "max-h-[36rem] overflow-y-auto pr-1 [scrollbar-width:thin]")}>
       {groups.map(({ cls, spells }) => (
         <section key={cls.name} aria-label={t(cls.name)} className="mb-3 last:mb-0">
           {groups.length > 1 && (
@@ -46,20 +47,22 @@ function Index({ groups, selected, onSelect, player }) {
             const on = s._key === selected;
             const cost = isGamble(s) ? Number(s.mp) || 0 : spellMp(s, player).mp;
             return (
+              <React.Fragment key={s._key}>
               <button
-                key={s._key}
                 type="button"
-                aria-pressed={on}
+                {...(page ? { "aria-expanded": on } : { "aria-pressed": on })}
                 onClick={() => onSelect(s._key)}
-                className={cn("relative flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", on ? "translate-x-1 bg-primary/15" : "hover:bg-muted/60")}
+                className={cn("relative flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", page && "min-h-12", on ? cn("bg-primary/15", !page && "translate-x-1") : "hover:bg-muted/60")}
               >
                 <Art spell={s} cls={cls} className="size-7 rounded-lg" glyph="size-4" />
                 <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium")}>{nameOf(s, t)}</span>
                 {/* Aberto, o custo sobe e some: ele já está na página do feitiço. */}
-                <motion.span className="flex shrink-0" aria-hidden={on || undefined} initial={false} animate={on ? { opacity: 0, y: reduce ? 0 : -16 } : { opacity: 1, y: 0 }} transition={{ duration: on ? 0.28 : 0.16, ease: [0.23, 1, 0.32, 1] }}>
+                <motion.span className={cn("flex shrink-0", on && "absolute right-2")} aria-hidden={on || undefined} initial={false} animate={on ? { opacity: 0, y: reduce ? 0 : -16 } : { opacity: 1, y: 0 }} transition={{ duration: on ? 0.28 : 0.16, ease: [0.23, 1, 0.32, 1] }}>
                 <MpCost cost={cost} full={isGamble(s) ? null : Number(s.mp) || 0} have={have} per={isGamble(s) ? "por dado" : Number(s.maxTargets) !== 1 ? "por alvo" : ""} />
                 </motion.span>
               </button>
+              {page && on && page}
+              </React.Fragment>
             );
           })}
         </section>
@@ -91,9 +94,9 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
   const size = attrs?.[s.attr];
   const many = gamble || Number(s.maxTargets) !== 1;
   return (
-    <article className="flex min-h-full flex-col rounded-xl border p-5" style={{ background: `color-mix(in oklab, ${color} 15%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 30%, var(--border))` }}>
+    <article className="flex min-h-full flex-col rounded-xl border p-4 sm:p-5" style={{ background: `color-mix(in oklab, ${color} 15%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 30%, var(--border))` }}>
       <div className="flex items-start gap-4">
-        <Art spell={s} cls={cls} className="size-14 rounded-2xl" glyph="size-8" />
+        <Art spell={s} cls={cls} className="size-14 rounded-2xl max-md:hidden" glyph="size-8" />
         <div className="min-w-0 flex-1">
           <h4 className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xl font-bold leading-tight break-words">
             {nameOf(s, t)}
@@ -134,14 +137,29 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
 }
 
 /**
- * Grimório aberto (Feitiços no PC): o índice à esquerda e a página do feitiço escolhido à direita.
+ * Grimório aberto: o índice à esquerda e a página do feitiço escolhido à direita. No celular, a página abre embaixo da linha.
  * `groups`: já filtrados. `attrs`: dados atuais dos atributos. `action` e `footer` recebem o feitiço e a classe (botões e painel de preparo).
  */
 export default function SpellBook({ groups, selected, onSelect, player, attrs, action, footer }) {
   const reduce = useReducedMotion();
+  const narrow = useMedia("(max-width: 767px)");
+  const [shut, setShut] = useState(false); // celular: tocar de novo na linha aberta fecha
   const all = groups.flatMap((g) => g.spells.map((s) => ({ s, cls: g.cls })));
   const cur = all.find((x) => x.s._key === selected) || all[0];
   if (!cur) return null;
+  if (narrow)
+    return (
+      <Index
+        groups={groups}
+        selected={shut ? null : cur.s._key}
+        onSelect={(k) => {
+          setShut(!shut && k === cur.s._key);
+          onSelect(k);
+        }}
+        player={player}
+        page={<div className="mb-2 mt-1"><Page spell={cur.s} cls={cur.cls} player={player} attrs={attrs} action={action?.(cur.s, cur.cls)}>{footer?.(cur.s, cur.cls)}</Page></div>}
+      />
+    );
   return (
     <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4">
       <Index groups={groups} selected={cur.s._key} onSelect={onSelect} player={player} />

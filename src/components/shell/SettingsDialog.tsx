@@ -235,7 +235,7 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
               </Group>
               <Group title="Movimento">
               <MotionPicker />
-              <A11ySwitch k="still" title="Parar efeitos que se mexem" hint="Sem nada em laço: brilho do arcano, balão de emoção, coração e mana em crise, bordas que correm e a abertura do site. Abrir janelas e rolar dados continuam." />
+              <A11ySwitch k="still" title="Parar efeitos que se mexem" hint="Sem nada em laço: balão de emoção, coração e mana em crise, bordas que correm e a abertura do site. Abrir janelas e rolar dados continuam." />
               <A11ySwitch k="noflash" title="Sem flashes" hint="Clarões dos feitiços, tremidas de dano, letreiro de crítico e piscadas da crise viram um destaque parado." />
               </Group>
               <Group title="Controles">

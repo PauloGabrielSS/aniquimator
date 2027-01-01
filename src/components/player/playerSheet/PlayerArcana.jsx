@@ -239,7 +239,7 @@ export default function PlayerArcana({ player, setPlayer, isEditMode }) {
           {/* Arcano fundido */}
           {merged && (
             <div
-              className={cn("aq-merged relative isolate overflow-hidden rounded-2xl border-2 p-4", flash?.kind === "merge" && "aq-merged-in")}
+              className={cn("aq-merged aq-merged-flat relative isolate overflow-hidden rounded-2xl border-2 p-4", flash?.kind === "merge" && "aq-merged-in")}
               style={{ "--aura": look.color }}
             >
               <DamageAura type={look.type} color={look.color} />

@@ -1,6 +1,6 @@
 import useDerived from "@/hooks/useDerived";
 import React, { useState } from "react";
-import { Camera, ChevronDown, Plus, TriangleAlert, X } from "lucide-react";
+import { Camera, Plus, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Balloon } from "@/components/ui/balloon";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,7 @@ import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS } from "../../../libs/playerDerived";
 import { selfStatusList } from "../../../libs/selfEffects";
 import { ThemeInput } from "../informations/EditPlayerTraits";
-import { TypeIcon, TypeName } from "../stats/types";
-import { AFFINITY, AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, affinityStatusItems, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
+import { AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { ExpCard } from "./ResourceInfo";
 import StatusDialog from "./StatusDialog";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
@@ -33,10 +32,10 @@ function Level({ player, setPlayer, can }) {
   const maxed = level >= 50;
   const ready = exp >= 10 && !maxed;
   return (
-    <ExpCard player={player} setPlayer={setPlayer} can={can} className={cn("w-40 shrink-0 rounded-lg border border-transparent p-1.5 transition-colors hover:bg-muted", ready && "border-amber-500/60 bg-amber-500/10")}>
+    <ExpCard player={player} setPlayer={setPlayer} can={can} className={cn("w-full shrink-0 rounded-lg border @xl:w-40 border-transparent p-1.5 transition-colors hover:bg-muted", ready && "border-amber-500/60 bg-amber-500/10")}>
       <span className="flex items-baseline justify-between gap-2">
-        <b>Nível {level}</b>
-        <span className="text-xs tabular-nums text-muted-foreground">{maxed ? "Máximo" : ready ? "Pode subir!" : `${exp} de 10 EXP`}</span>
+        <b className="whitespace-nowrap">Nível {level}</b>
+        <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-sm:text-[0.6875rem]">{maxed ? "Máximo" : ready ? "Pode subir!" : `${exp} de 10 EXP`}</span>
       </span>
       <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
         <motion.span className="block h-full rounded-full bg-amber-500" initial={false} animate={{ width: `${maxed ? 100 : Math.min(100, exp * 10)}%` }} transition={{ ...SPRING }} />
@@ -59,7 +58,7 @@ function Classes({ player, setPlayer, onOpen, onAdded }) {
   if (!list.length && !canAdd) return null;
   const n = list.length + (canAdd ? 1 : 0);
   return (
-    <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none p-0", n === 7 ? "justify-between" : "flex-wrap gap-1.5")}>
+    <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none flex-wrap gap-1.5 p-0", n === 7 && "@xl:flex-nowrap @xl:justify-between @xl:gap-0")}>
       {list.map(({ c, i, name, lvl }) => (
         <li key={`${c.name}-${i}`} className="flex">
           <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side="bottom">
@@ -116,7 +115,7 @@ function EffectIcon({ it, note, onOpen }) {
 }
 
 const Line = ({ label, children }) => (
-  <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 border-t py-3">
+  <div className="grid items-center gap-2 border-t py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
     <h3 className="m-0 text-xs font-semibold text-muted-foreground">{label}</h3>
     <div className="flex min-w-0 flex-wrap gap-2">{children}</div>
   </div>
@@ -125,7 +124,6 @@ const Line = ({ label, children }) => (
 function State({ player, setPlayer, can, effects, uid, d }) {
   const { t } = useTranslate();
   const [openKey, setOpenKey] = useState(null);
-  const [aff, setAff] = useState(false);
   const statuses = player.statuses || {};
   const immune = CONDITIONS.filter((c) => player.immunities?.[c.key]);
   const active = CONDITIONS.filter((c) => statuses[c.key] && !player.immunities?.[c.key]);
@@ -137,12 +135,11 @@ function State({ player, setPlayer, can, effects, uid, d }) {
     ...selfStatusItems(selfStatusList(player, t)).map((x) => ({ ...x, note: x.raw.data.duration })),
     ...groupStatusItems(effects, player).map((x) => ({ ...x, note: x.raw.data.duration })),
   ];
-  const affinities = affinityStatusItems(player, effects);
-  const all = [...(d.crisis ? [crisisStatusItem()] : []), ...conditions, ...working, ...affinities];
+  const all = [...(d.crisis ? [crisisStatusItem()] : []), ...conditions, ...working];
   // O que aumenta atributo ou Defesa aparece escrito; o resto, só com o ícone.
   const raised = working.filter((x) => x.boost);
   const others = working.filter((x) => !x.boost);
-  const none = !conditions.length && !immune.length && !working.length && !affinities.length;
+  const none = !conditions.length && !immune.length && !working.length;
   const off = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: false } }));
   return (
     <section aria-label="Estado" className="mt-5">
@@ -151,12 +148,8 @@ function State({ player, setPlayer, can, effects, uid, d }) {
         {can && (
           <Balloon align="end" label="Mudar o estado" className="w-[33rem] overflow-y-auto" trigger={<Button variant="outline" size="sm"><Plus /> Adicionar</Button>}>
             <h3 className="m-0 mb-2 text-xs font-semibold text-muted-foreground">Condições</h3>
-            <ConditionGrid player={player} setPlayer={setPlayer} isEditMode d={d} className="grid-cols-3" />
+            <ConditionGrid player={player} setPlayer={setPlayer} isEditMode d={d} className="grid-cols-2 sm:grid-cols-3" />
             <BoostControls statuses={statuses} isEditMode setPlayer={setPlayer} />
-            <button type="button" aria-expanded={aff} onClick={() => setAff(!aff)} className="mt-3 flex w-full items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-              Afinidades de dano <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", aff && "rotate-180")} />
-            </button>
-            {aff && <AffinityGrid player={player} setPlayer={setPlayer} isEditMode effects={effects} className="mt-2 grid-cols-5" />}
           </Balloon>
         )}
       </div>
@@ -168,8 +161,7 @@ function State({ player, setPlayer, can, effects, uid, d }) {
       )}
       {raised.length > 0 && <Line label="Aumentos">{raised.map((x) => <Chip key={x.key} it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} />)}</Line>}
       {others.length > 0 && <Line label="Efeitos">{others.map((x) => <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
-      {affinities.length > 0 && <Line label="Afinidades">{affinities.map((x) => <Chip key={x.key} it={{ ...x, name: <TypeName type={x.raw.data.damage} /> }} icon={<TypeIcon type={x.raw.data.damage} />} note={AFFINITY[x.aff].name} onOpen={() => setOpenKey(x.key)} />)}</Line>}
-      {none && <p className="m-0 border-t py-3 text-sm text-muted-foreground">Nenhuma condição, efeito ou afinidade agora.</p>}
+      {none && <p className="m-0 border-t py-3 text-sm text-muted-foreground">Nenhuma condição ou efeito agora.</p>}
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />
     </section>
   );
@@ -203,9 +195,10 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
           <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 15%, color-mix(in oklab, var(--card) 70%, transparent) 50%, var(--card) 78%)" }} />
         </div>
       )}
-      <div className={cn("relative px-5 pt-5 pb-2", info.banner && "-mt-14")}>
-        <div className="flex gap-5">
-          <div className="relative w-44 shrink-0 self-start">
+      <div className={cn("@container relative px-4 pt-4 pb-2 sm:px-5 sm:pt-5", info.banner && "-mt-14")}>
+        {/* Estreito (celular): atributos e defesas descem para a largura toda, embaixo do retrato e do nome. */}
+        <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 @xl:grid-cols-[11rem_minmax(0,1fr)] @xl:grid-rows-[auto_1fr] @xl:gap-x-5">
+          <div className="relative self-start @xl:row-span-2">
             <AnimatePresence>
               {d.crisis && <motion.div key="fogo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}><CelPortrait /></motion.div>}
             </AnimatePresence>
@@ -226,10 +219,10 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             </div>
             <Classes player={player} setPlayer={can ? setPlayer : undefined} onOpen={onOpenClass} onAdded={() => onMaxChange?.()} />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-col gap-2 @xl:flex-row @xl:items-start @xl:justify-between @xl:gap-3">
               <div className="min-w-0">
-                <h1 data-hero-name={player.id} className="m-0 w-fit max-w-full text-2xl leading-tight font-bold tracking-tight break-words">{player.name || "Sem nome"}</h1>
+                <h1 data-hero-name={player.id} className="m-0 w-fit max-w-full text-xl leading-tight font-bold tracking-tight break-words @xl:text-2xl">{player.name || "Sem nome"}</h1>
                 {(music || can) && (
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     {can && <MoodPicker mood={player.mood} onChange={(mood) => setPlayer((p) => ({ ...p, mood: mood || null }))} />}
@@ -256,11 +249,16 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
                 )}
               </>
             )}
+          </div>
+          <div className="@container col-span-2 min-w-0 @xl:col-span-1 @xl:col-start-2">
             <div className={cn("mt-4 grid grid-cols-4", edit ? "gap-2" : "rounded-xl border")}>
               <AttrTiles band d={d} selection={test.selection} onToggle={test.toggleAttr} onStep={edit ? stepAttr : undefined} />
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <DefenseTiles band d={d} sizes={test.sizes} player={player} />
+            </div>
+            <div role="group" aria-label="Afinidades de dano">
+              <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="mt-2 grid-cols-9" />
             </div>
           </div>
         </div>

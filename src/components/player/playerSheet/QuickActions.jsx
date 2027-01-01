@@ -42,9 +42,10 @@ function allSpells(player) {
  * fixou com a estrela (feitiços, itens e testes). Sem nada fixado, mostra os quatro
  * primeiros feitiços, com os ofensivos antes. `desk` (Principal no PC): linhas sem caixa,
  * sempre aberto e com as poções, que ali não têm os Controles. `mini`: só os ícones, cada um já fazendo
- * a ação; `onMini` é o botão de recolher e abrir a lateral.
+ * a ação; `onMini` é o botão de recolher e abrir a lateral. `onPrepare` avisa que um ataque ou teste vai para a
+ * barra de rolagem (a gaveta do celular se fecha).
  */
-export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false, mini = false, onMini }) {
+export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false, mini = false, onMini, onPrepare }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const d = useDerived(player);
@@ -234,7 +235,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                       <Icon className="size-4 text-primary" />
                       <span className={named} title={t(w.name)}>{t(w.name)}</span>
                       <span />
-                      {can ? <Button size="sm" className={action} onClick={() => doRoll(w)} aria-label={`Preparar ataque com ${t(w.name)}`}><Swords /> Preparar</Button> : <span />}
+                      {can ? <Button size="sm" className={action} onClick={() => (onPrepare?.(), doRoll(w))} aria-label={`Preparar ataque com ${t(w.name)}`}><Swords /> Preparar</Button> : <span />}
                     </div>
                   );
                 })}
@@ -284,7 +285,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                       <Dices className="size-4 text-primary" />
                       <span className={named}>{x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")}</span>
                       <span className="text-right text-xs tabular-nums text-muted-foreground">d{test.sizes[x[0]]}+d{test.sizes[x[1]]}</span>
-                      {can ? <Button size="sm" variant="outline" className={action} onClick={() => test.setSelection(x)}>Testar</Button> : <span />}
+                      {can ? <Button size="sm" variant="outline" className={action} onClick={() => (onPrepare?.(), test.setSelection(x))}>Testar</Button> : <span />}
                     </div>
                   ))}
                 </Block>

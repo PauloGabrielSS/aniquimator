@@ -27,7 +27,7 @@ const STATS = [
 ];
 const MAX_COUNTERS = 2; // os outros ficam no "+N"
 
-const cell = "flex flex-col justify-center border-r px-4 py-2.5 text-left outline-none";
+const cell = "flex flex-col justify-center border-r px-4 max-lg:px-3 py-2.5 text-left outline-none";
 const live = "cursor-pointer transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=open]:bg-muted/60";
 const more = "inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline";
 
@@ -40,32 +40,32 @@ function Steps({ steps, label, onStep }) {
     </button>
   );
   return (
-    <div className="mt-3 flex gap-5">
+    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:gap-5">
       <div className="flex flex-1 gap-1.5">{steps.map((n) => btn(-n))}</div>
       <div className="flex flex-1 gap-1.5">{[...steps].reverse().map(btn)}</div>
     </div>
   );
 }
 
-function Vital({ s, player, setPlayer, first }) {
+function Vital({ s, player, setPlayer, first, phone }) {
   const { current = 0, max = 0 } = player.stats?.[s.key] || {};
   const set = (f) => setPlayer((p) => ({ ...p, stats: { ...p.stats, [s.key]: { ...p.stats[s.key], current: clamp(f(p.stats[s.key]), p.stats[s.key].max) } } }));
   const face = (
     <>
-      <span className="flex items-baseline gap-1.5">
-        <span className="flex flex-1 items-center gap-1.5 self-center text-sm font-semibold"><VitalIcon kind={s.key} value={current} max={max} color={s.color} className="size-4" /> {s.label}</span>
-        <b className="text-xl leading-none tabular-nums">{current}</b>
-        <span className="text-xs tabular-nums text-muted-foreground">/ {max}</span>
+      <span className={cn("flex items-baseline", phone ? "gap-1" : "gap-1.5")}>
+        <span className="flex flex-1 items-center gap-1 self-center text-sm font-semibold"><VitalIcon kind={s.key} value={current} max={max} color={s.color} className={phone ? "size-3.5 max-[379px]:hidden" : "size-4"} /> {s.label}</span>
+        <b className={cn("leading-none tabular-nums", phone ? "text-base" : "text-xl")}>{current}</b>
+        <span className={cn("tabular-nums text-muted-foreground", phone ? "text-[0.6875rem]" : "text-xs")}>/{phone ? "" : " "}{max}</span>
       </span>
       <AnimatedStatBar barOnly kind={s.key} label={s.label} value={current} max={max} color={s.color} trail={`color-mix(in oklab, ${s.color} 35%, transparent)`} className="mt-2" />
     </>
   );
-  const box = cn(cell, "min-w-0 flex-1", first && "rounded-tl-2xl");
+  const box = cn(cell, "min-w-0 flex-1", first && "rounded-tl-2xl", phone && "px-2! py-2 last:border-r-0");
   if (!setPlayer) return <div className={box}>{face}</div>;
   return (
     <Balloon label={`Ajustar ${s.name}`} className={s.steps.length > 3 ? "w-[34rem]" : "w-96"} trigger={<button type="button" aria-label={`${s.name}: ${current} de ${max}. Ajustar`} className={cn(box, live)}>{face}</button>}>
-      <div className="flex items-center gap-2.5">
-        <span className="font-semibold">{s.name}</span>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="font-semibold max-sm:w-full">{s.name}</span>
         <NumberField value={current} max={max} ariaLabel={`${s.name} atuais`} onCommit={(v) => set(() => v)} className="h-10 w-[4.5rem] text-lg font-bold" />
         <span className="flex-1 text-sm tabular-nums text-muted-foreground">de {max}</span>
         {s.key === "hp" && <Button variant="secondary" size="sm" title={`Deixa os PV no valor de crise (${Math.floor(max / 2)})`} onClick={() => set((x) => Math.floor(x.max / 2))}>Metade</Button>}
@@ -146,7 +146,25 @@ function Counters({ player, setPlayer }) {
   )));
 }
 
-export default function SheetVitals({ player, setPlayer }) {
+/**
+ * `phone`: duas linhas, PV, PM e PI em cima e os pontos embaixo, ao lado de `tools` (busca, cadeado e ⋯).
+ */
+export default function SheetVitals({ player, setPlayer, phone = false, tools = null }) {
+  if (phone)
+    return (
+      <div role="group" aria-label="Estado do personagem">
+        <div className="flex border-b">{STATS.map((s, i) => <Vital key={s.key} phone s={s} first={!i} player={player} setPlayer={setPlayer} />)}</div>
+        <div className="flex items-center gap-1 pr-2">
+          {/* Com pontos de classe, a faixa rola de lado em vez de espremer. */}
+          <div data-no-swipe className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 [&>*]:px-3! [&>*]:py-1!">
+            <Counters player={player} setPlayer={setPlayer} />
+            <Fabula player={player} setPlayer={setPlayer} />
+            <Zenit player={player} setPlayer={setPlayer} />
+          </div>
+          {tools}
+        </div>
+      </div>
+    );
   return (
     <div role="group" aria-label="Estado do personagem" className="flex h-full items-stretch">
       {STATS.map((s, i) => <Vital key={s.key} s={s} first={!i} player={player} setPlayer={setPlayer} />)}
