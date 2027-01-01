@@ -149,46 +149,50 @@ export function ClassIcon({ name, className, iconClassName }) {
 /** Ícones que o mestre pode dar a uma classe da mesa. */
 export const CLASS_ICONS = Object.keys(CLASS_COLORS).filter((k) => k !== "Arcanist-Rework");
 
-/** Branco ou quase preto, o que tiver mais contraste com a cor (#rrggbb). */
-export function inkOn(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.055 * 0.6 ? "#ffffff" : "#15110a"; // na dúvida, branco, que lê melhor em cor viva
-}
-
 // Dez traços do anel (viewBox 0 0 64 64), a partir do alto, no sentido horário.
 const RING = Array.from({ length: 10 }, (_, i) => {
-  const at = (a) => `${(32 + 29 * Math.sin(a)).toFixed(2)} ${(32 - 29 * Math.cos(a)).toFixed(2)}`;
+  const at = (a) => `${(32 + 26.5 * Math.sin(a)).toFixed(2)} ${(32 - 26.5 * Math.cos(a)).toFixed(2)}`;
   const step = Math.PI / 5;
-  return `M${at(i * step + 0.07)}A29 29 0 0 1 ${at((i + 1) * step - 0.07)}`;
+  return `M${at(i * step + 0.07)}A26.5 26.5 0 0 1 ${at((i + 1) * step - 0.07)}`;
 });
 
 /**
- * Emblema da classe: o símbolo sobre um disco na cor dela, dentro de um anel de dez traços, um aceso por nível (`level`).
- * Sem `level` (catálogo, classe da mesa), o anel é inteiro; no "xs", só o disco. Dominada: disco dourado.
+ * Emblema da classe: um disco num tom fechado da cor dela (claro no tema claro, escuro no escuro), com o símbolo
+ * e os dez traços de nível (`level`) na mesma cor viva por cima. Sem `level` (catálogo, classe da mesa), o anel é
+ * inteiro; no "xs", não há anel. Dominada: disco dourado.
  */
 export function ClassBadge({ name: key, look, size = "md", mastered = false, level, className }) {
   // Classes da mesa usam o ícone de outra classe e cor própria.
   const name = look?.icon || key;
-  const color = look?.color || classColor(name);
+  const color = look?.color || classColor(name) || "var(--primary)";
   const dims = { xs: "size-4", sm: "size-7", md: "size-10", lg: "size-14" }[size];
+  const tiny = size === "xs";
   const lvl = Number(level);
-  const steps = size !== "xs" && !mastered && Number.isFinite(lvl);
+  const steps = Number.isFinite(lvl);
   return (
     <span
-      className={cn("relative grid shrink-0 place-items-center rounded-full", mastered ? "text-[#2a1c05]" : color ? "text-[var(--cc)] dark:text-[color-mix(in_oklab,var(--cc)_58%,white)]" : "text-primary", dims, className)}
-      style={color && !mastered ? { "--cc": color } : undefined}
+      className={cn(
+        "relative grid shrink-0 place-items-center rounded-full",
+        mastered
+          ? "bg-[#f1c45b] text-[#2a1c05]"
+          : "bg-[color-mix(in_oklab,var(--cc)_20%,white)] text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_54%,black)] dark:text-[color-mix(in_oklab,var(--cc)_50%,white)]",
+        dims,
+        className
+      )}
+      style={mastered ? undefined : { "--cc": color }}
     >
-      <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 size-full" fill="none" strokeWidth={size === "xs" ? 6 : 5}>
-        {mastered && <circle cx="32" cy="32" r="31.5" fill="#f1c45b" />}
-        {mastered && size !== "xs" && <circle cx="32" cy="32" r="26.5" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />}
-        {!mastered && <circle cx="32" cy="32" r={size === "xs" ? 31 : 24} fill={color || "var(--primary)"} />}
-        {!mastered && !steps && size !== "xs" && <circle cx="32" cy="32" r="29" stroke="currentColor" />}
-        {steps && RING.map((d, i) => <path key={i} d={d} stroke="currentColor" opacity={i < lvl ? 1 : 0.2} style={{ transition: "opacity 300ms ease" }} />)}
-      </svg>
-      <span className="relative grid size-full place-items-center" style={mastered ? undefined : { color: color ? inkOn(color) : "var(--primary-foreground)" }}>
-        <ClassIcon name={name} iconClassName={mastered || size === "xs" ? "size-[60%]" : "size-[50%]"} />
-      </span>
+      {!tiny && (
+        <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 size-full" fill="none" stroke="currentColor" strokeWidth="5">
+          {mastered ? (
+            <circle cx="32" cy="32" r="27" strokeWidth="1.5" opacity="0.55" />
+          ) : steps ? (
+            RING.map((d, i) => <path key={i} d={d} opacity={i < lvl ? 1 : 0.22} style={{ transition: "opacity 300ms ease" }} />)
+          ) : (
+            <circle cx="32" cy="32" r="26.5" />
+          )}
+        </svg>
+      )}
+      <ClassIcon name={name} iconClassName={cn("relative", mastered || tiny ? "size-[60%]" : "size-[52%]")} />
     </span>
   );
 }
