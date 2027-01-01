@@ -19,7 +19,7 @@ describe("efeitos 2D chapados", () => {
       expect(Math.min(...fx.exp)).toBeGreaterThan(0);
     }
   });
-  it("todo tipo de dano tem o próprio desenho; cura brota e sem tipo usa as lascas", () => {
+  it("todo tipo de dano tem o próprio desenho; cura e sem tipo também", () => {
     const of = (kind) => renderToStaticMarkup(<CelEdge kind={kind} color="#ff0000" width={524} />).match(/data-fx="(\w+)"/)[1];
     expect(new Set(DAMAGE_TYPES.map((d) => of(d.key))).size).toBe(DAMAGE_TYPES.length);
     expect(DAMAGE_TYPES.map((d) => of(d.key))).not.toContain("arcane");

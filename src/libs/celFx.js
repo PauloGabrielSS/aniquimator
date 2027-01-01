@@ -496,11 +496,59 @@ make.physical = () => {
   return { exp: [1, 1, 5, 1, 1, 5, 2, 1, 1, 6, 2, 12, 12, 12, 12, 12], tile: TILE, layers: [loop(16, (_, i) => at(i))] };
 };
 
-// Sem tipo: lascas que sobem da borda, giram e encolhem.
+// Sem elemento: fios de fumaça mágica. Cada feixe sobe ondulando, se enrola devagar e é comido de baixo para cima.
 make.arcane = () => {
-  const r = rng(31), size = [1, 0.5, 0.75, 0.4];
-  const S = Array.from({ length: 12 }, (_, i) => ({ x: ((i + 0.5 + (r() - 0.5) * 0.6) * TILE) / 12, s: 5.5 * size[i % 4] + 1.5, p: (i * 0.381) % 1, a: r() * TAU, d: (r() - 0.5) * 10 }));
-  return { exp: Array(20).fill(2), tile: TILE, layers: [loop(20, (t) => S.map((o) => { const x = o.x, u = (t + o.p) % 1, s = o.s * Math.sin(Math.PI * clamp(u * 1.1 + 0.06)), y = 42 - 38 * ease(u), a = o.a + u * 1.6, px = x + o.d * u; if (s < 0.5) return ""; return poly([[0, -1.5], [0.72, 0], [0, 1.5], [-0.72, 0]].map(([p, q]) => [px + s * (p * Math.cos(a) - q * Math.sin(a)), y + s * (p * Math.sin(a) + q * Math.cos(a))])); }).join(""))] };
+  const W = 528, N = 96, layers = [[], [], []]; // fundo, corpo, luz
+  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+  // x, comprimento da haste, lado, quanto empina, voltas e raio do enrolar, quando nasce, grossura, abertura e fios do feixe
+  const plumes = [[118, 104, 1, 1.5, 1.35, 15, 0, 5, 4.6, 4], [418, 88, -1, 1.45, 1.3, 13, 0.44, 4.4, 4.2, 4], [250, 62, -1, 1.3, 1.25, 10, 0.22, 3.4, 3.4, 3], [300, 70, 1, 1.35, 1.2, 10, 0.72, 3.6, 3.6, 3], [60, 38, -1, 1.2, 1.1, 6, 0.58, 2.3, 2.6, 2], [478, 40, 1, 1.2, 1.15, 6.5, 0.12, 2.3, 2.6, 2], [196, 36, 1, 1.25, 1.1, 6, 0.5, 2.2, 2.4, 2], [354, 34, -1, 1.2, 1.1, 6, 0.94, 2.2, 2.4, 2]].map(([x, len, side, up, turns, R, born, w, gap, count]) => {
+    // O caminho: a haste empina e a ponta se enrola, com o passo encurtando. Em trechos iguais, para a velocidade ser uma só.
+    const way = [[x, 45]], run = [0];
+    const go = (a, s) => { const [px, py] = way.at(-1); way.push([px + Math.cos(a) * s * side, py - Math.sin(a) * s]); run.push(run.at(-1) + s); };
+    let a = 0;
+    for (let i = 0; i < 46; i++) { const v = i / 46; a = up * Math.sin(Math.PI * v * 1.05) * (1 - 0.25 * v); go(a, len / 46); }
+    for (let i = 0; i < 40; i++) { const v = i / 40; go(a + TAU * turns * v ** 0.92 + 0.05, (TAU * R * (1 - 0.62 * v) * turns * 1.05) / 40); }
+    const at = (v) => { const s = clamp(v) * run.at(-1); let i = 1; while (i < run.length - 1 && run[i] < s) i++; const k = (s - run[i - 1]) / (run[i] - run[i - 1]); return [way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k]; };
+    /** O mesmo caminho, `d` px ao lado: os fios saem juntos da borda e se abrem. */
+    const beside = (v, d) => { const p = at(v), q = at(Math.min(1, v + 0.006)), o = at(Math.max(0, v - 0.006)), dx = q[0] - o[0], dy = q[1] - o[1], m = Math.hypot(dx, dy) || 1, k = d * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.95)) ** 0.8; return [p[0] - (dy / m) * k, p[1] + (dx / m) * k]; };
+    return { x, len, side, born, w, gap, count, at, beside };
+  });
+  const thin = (w, peak) => (v) => w * (v < peak ? Math.sin((Math.PI / 2) * (v / peak)) ** 1.3 : Math.max(0, Math.cos((Math.PI / 2) * ((v - peak) / (1 - peak)))) ** 0.85) + 0.12;
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", ""];
+    plumes.forEach((o, z) => {
+      const u = (t - o.born + 1) % 1;
+      const thread = (d, from, to, half) => {
+        const n = Math.max(10, Math.round(38 * (to - from)));
+        const pts = Array.from({ length: n + 1 }, (_, j) => {
+          const v = from + ((to - from) * j) / n, [x, y] = o.beside(v, d); // a onda corre para cima, e tudo é levado pelo ar
+          return [x + (5 * Math.sin(v * 6 - u * 9 + z) + 3 * Math.sin(v * 11 - u * 13)) * Math.min(1, v * 2) * (o.len / 90), y - 11 * u * Math.min(1, v * 2.2)];
+        });
+        return strip(pts, half, (p) => same(p, new Set([n, n + 1])));
+      };
+      for (let k = 0; k < o.count; k++) {
+        const v = (u - [0, 0.036, 0.06, 0.09][k]) / 0.84, reach = [1, 0.93, 0.86, 0.74][k];
+        if (v <= 0 || v >= 1) continue;
+        const a = (0.62 * (1 - (1 - clamp(v / 0.5)) ** 1.6) + 0.38 * step((v - 0.2) / 0.55)) * reach, b = step((v - 0.42) / 0.58) ** 1.1 * reach;
+        if (a - b < 0.03) continue;
+        D[[1, 0, 2, 0][k]] += thread([0, 1.3, -1.25, 2.3][k] * o.gap, b, a, thin(o.w * [1, 0.8, 0.42, 0.4][k] * (1 - 0.3 * v), b > 0 ? 0.5 : 0.16)); // presa à borda, a base é a parte larga
+        if (!k && a - b > 0.2) D[2] += thread(-0.35 * o.w, b + (a - b) * 0.25, a - (a - b) * 0.06, thin(o.w * 0.33 * (1 - 0.3 * v), 0.6));
+      }
+      for (let k = 0; k < 4; k++) { // gotas que escapam enquanto o fio se desfaz
+        const v = (u - 0.4 - k * 0.07) / 0.44, q = o.w * 0.43 * (1 - v) ** 0.8;
+        if (v <= 0 || v >= 1 || q < 0.4) continue;
+        const [px, py] = o.at(0.35 + k * 0.13), x = px + o.side * 8 * v + 4 * Math.sin(v * 6 + k), y = py - 10 - 22 * v;
+        D[k % 3] += same([[x - 1.1 * q * o.side, y + 2.6 * q], [x - 0.9 * q, y + 0.2 * q], [x, y - q], [x + 0.9 * q, y - 0.2 * q]], new Set([0]));
+      }
+    });
+    [0, 1].forEach((j) => { // a borda incha onde um fio está nascendo
+      const skin = [[-20, 43]];
+      for (let n = 0; n <= 48; n++) { const x = -14 + (n * (W + 28)) / 48; skin.push([x, 42 - ([3.4, 1.8][j] + 1.2 * Math.sin(x * 0.04 + TAU * t) + 0.7 * Math.sin(x * 0.1 - TAU * t) + plumes.reduce((s, o) => s + o.w * [1.15, 0.64][j] * bump(x, o.x, o.w * 3.3) * Math.sin(Math.PI * clamp(((t - o.born + 1.05) % 1) / 0.6)), 0)) * Math.min(1, n / 4, (48 - n) / 4)]); }
+      D[j] += same([...skin, [W + 20, 43]]);
+    });
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  return { exp: Array(N).fill(1.5), wide: W, rest: 52, corner: 1, shift: 60, layers };
 };
 
 // Chamas em volta do retrato (176 × 215): nascem no contorno, lambem os lados para cima e coroam o alto.
@@ -535,7 +583,7 @@ export const FX_TONES = {
   light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
   heal: ["#14735a", "#34d399", "#dcfff0", "#8fe6c6"], // caule, folha, pétala e a sombra dela
   physical: ["#aebbbb"],
-  arcane: ["#a78bfa"],
+  arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],
   pool: ["#f79010"],
 };
