@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useGroups, addGroupEffect, groupAllows } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 import { addSelfEffect } from "../../../libs/selfEffects";
-import { applyHeal, healFrom, healLabel, onlyHeals } from "../../../libs/healing";
+import { applyHeal, healFrom, healSummary, onlyHeals, undoHeal, withGiverBonus } from "../../../libs/healing";
 import { createOffer } from "@local-db/offers";
 
 export const SELF_ID = "__self";
@@ -27,14 +27,14 @@ export async function applyToTargets({ allies, ids, effect, setPlayer, kind, fro
 }
 
 /** A cura de um efeito imediato; quem tem duração fica só como efeito. */
-const healOf = (effect, from) => (from && /^(instant.*)?$/i.test(effect.duration || "") ? healFrom(effect.text, { level: Number(from.lvl) || 0, sl: effect.sl }) : null);
+const healOf = (effect, from) => (from && /^(instant.*)?$/i.test(effect.duration || "") ? withGiverBonus(healFrom(effect.text, { level: Number(from.lvl) || 0, sl: effect.sl }), from, effect.source) : null);
 
-function healSelf(setPlayer, from, title, heal) {
-  const { gain } = applyHeal(from.stats, heal);
-  if (!gain.hp && !gain.mp) return void toast(`${title}: você já está com o máximo`);
-  setPlayer((p) => ({ ...p, stats: applyHeal(p.stats, gain).stats }));
-  const undo = () => setPlayer((p) => ({ ...p, stats: Object.entries(gain).reduce((s, [k, n]) => ({ ...s, [k]: { ...s[k], current: Math.max(0, s[k].current - n) } }), p.stats) }));
-  toast(`${title}: você recuperou ${healLabel(gain)}`, "success", 8000, { action: { label: "Desfazer", run: undo } });
+export function healSelf(setPlayer, from, title, heal) {
+  const done = applyHeal(from, heal);
+  const what = healSummary(done);
+  if (!what) return void toast(`${title}: nada a recuperar em você`);
+  setPlayer((p) => applyHeal(p, heal).player);
+  toast(`${title}: você ${what}`, "success", 8000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoHeal(p, done)) } });
 }
 
 /** Personagens que estão em algum grupo junto com ESTE personagem (menos ele).
@@ -69,7 +69,7 @@ export async function applyToAllies(allies, selected, effect, from) {
   if (!targets.length) return 0;
   let ok = 0;
   const heal = healOf(effect, from);
-  const { sl, ...shown } = effect;
+  const { sl, source, ...shown } = effect;
   for (const a of targets) {
     try {
       // Aliado com ficha: a cura vai direto para os PV/PM dele. Se não der, fica o efeito.

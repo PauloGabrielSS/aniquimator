@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import { playSfx, warmSfx } from "@/lib/sfx";
 import { CONDITIONS } from "../../../libs/playerDerived";
 import PrepIsland, { IslandChips } from "./PrepIsland";
-import { SELF_ID, applyToAllies } from "./AllyPicker";
+import { SELF_ID, applyToAllies, healSelf } from "./AllyPicker";
+import { applyHeal, withGiverBonus } from "../../../libs/healing";
 
 /** Poções do Livro Básico (p. 109): compradas na hora com PI. */
 export const POTIONS = [
@@ -13,6 +14,8 @@ export const POTIONS = [
   { id: "remedy", name: "Remédio", cost: 3, color: "#f43f5e", effect: "Uma criatura recupera 50 PV.", stat: "hp", amount: 50 },
   { id: "tonic", name: "Tônico", cost: 2, color: "#eab308", effect: "Uma criatura se recupera de uma condição." },
 ];
+
+const potionHeal = (potion, player) => withGiverBonus({ [potion.stat]: potion.amount }, player, "potion");
 
 /** Frasco desenhado na cor da poção. */
 export function PotionIcon({ color, className }) {
@@ -58,7 +61,7 @@ function PotionButton({ potion, disabled, onClick }) {
 function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, onClose }) {
   const s = potion.stat && player.stats?.[potion.stat];
   const unit = potion.stat === "hp" ? "PV" : "PM";
-  const gain = s ? Math.min(potion.amount, Math.max(0, s.max - s.current)) : 0;
+  const gain = s ? applyHeal(player, potionHeal(potion, player)).gain[potion.stat] : 0;
   const condName = CONDITIONS.find((c) => c.key === cond)?.name;
   return (
     <PrepIsland
@@ -71,12 +74,12 @@ function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, o
       allies={{ max: 1, self: true, label: "Quem toma" }}
       ok="Usar"
       icon={<PotionIcon color={potion.color} className="size-5" />}
-      hint={s ? (gain < potion.amount ? `Em você, só cabem ${gain} ${unit}` : `Em você: ${s.current} → ${s.current + gain} ${unit}`) : ""}
+      hint={s ? (s.current + gain >= s.max ? `Em você, só cabem ${gain} ${unit}` : `Em você: ${s.current} → ${s.current + gain} ${unit}`) : ""}
       done={({ ids, picked }) => (!picked.length ? potion.effect : ids.includes(SELF_ID) ? (s ? `Você recuperou ${gain} ${unit}` : condName ? `${condName} removido` : potion.effect) : potion.effect)}
       onUse={(ctx) => {
         onUse(ctx);
         const allies = ctx.picked.filter((x) => x.id !== SELF_ID);
-        if (allies.length) applyToAllies(allies, allies.map((x) => x.id), { title: potion.name, text: potion.effect, duration: "Instantânea", fromName: player.name || "Aliado" }, player);
+        if (allies.length) applyToAllies(allies, allies.map((x) => x.id), { title: potion.name, text: potion.effect, duration: "Instantânea", fromName: player.name || "Aliado", source: "potion" }, player);
       }}
       onClose={onClose}
     >
@@ -103,14 +106,8 @@ export default function PotionShop({ player, setPlayer, only }) {
   const buy = ({ ids }) => {
     playSfx(potion.id);
     if (!ids.includes(SELF_ID)) return;
-    setPlayer((p) => {
-      const s = potion.stat && p.stats[potion.stat];
-      return {
-        ...p,
-        ...(s && { stats: { ...p.stats, [potion.stat]: { ...s, current: Math.min(s.max, s.current + potion.amount) } } }),
-        ...(cond && potion.id === "tonic" && { statuses: { ...(p.statuses || {}), [cond]: false } }),
-      };
-    });
+    if (potion.stat) healSelf(setPlayer, player, potion.name, potionHeal(potion, player));
+    else if (cond) setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [cond]: false } }));
   };
 
   return (

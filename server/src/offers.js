@@ -90,7 +90,7 @@ export function createOffers(pool) {
       const key = `uid:${uid}`;
       if (cache.has(key)) return cache.get(key);
       const { rows } = await q(`SELECT * FROM item_offers WHERE to_uid = $1 AND status = 'pending' ORDER BY id DESC LIMIT 20`, [uid]);
-      const list = rows.map(row).map((o) => ({ id: o.id, groupId: o.groupId, fromName: o.fromName, toChar: o.toChar, toName: o.toName, kind: o.kind, name: o.item?.name || null, amount: o.amount, ...(o.kind === "heal" && { hp: o.item?.hp, mp: o.item?.mp, at: o.createdAt }) }));
+      const list = rows.map(row).map((o) => ({ id: o.id, groupId: o.groupId, fromName: o.fromName, toChar: o.toChar, toName: o.toName, kind: o.kind, name: o.item?.name || null, amount: o.amount, ...(o.kind === "heal" && { hp: o.item?.hp, mp: o.item?.mp, crisisHp: o.item?.crisisHp, conds: o.item?.conds, at: o.createdAt }) }));
       if (cache.size > 2000) cache.clear();
       cache.set(key, list);
       return list;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyHeal, healFrom, onlyHeals } from "@/libs/healing";
+import { applyHeal, healFrom, onlyHeals, undoHeal, withGiverBonus } from "@/libs/healing";
 
 describe("cura pelo texto", () => {
   it("lê o valor e o aumento por nível", () => {
@@ -26,11 +26,28 @@ describe("cura pelo texto", () => {
     ])
       expect(healFrom(t)).toBeNull();
   });
+  it("tira as condições que o texto manda, sem escolha", () => {
+    expect(healFrom("Escolha até três criaturas: cada uma delas recupera 50 Pontos de Vida e também recupera todas as condições.")).toMatchObject({ hp: 50, conds: expect.arrayContaining(["slow", "poisoned"]) });
+    expect(healFrom("Qualquer número de criaturas que você possa ver perde a condição envenenada e recupera **40 PV**.")).toEqual({ hp: 40, conds: ["poisoned"] });
+    expect(healFrom("Uma criatura se recupera de uma condição.")).toBeNull();
+  });
+  it("soma os bônus de itens de quem cura e de quem recebe", () => {
+    const item = (quality) => ({ isEquipped: true, quality });
+    const healer = { accessories: [item("Seus feitiços que recuperam PV recuperam **+5 PV**.")] };
+    expect(withGiverBonus({ hp: 40 }, healer, "spell")).toEqual({ hp: 45 });
+    expect(withGiverBonus({ hp: 40 }, healer, "potion")).toEqual({ hp: 40 });
+    const target = { stats: { hp: { current: 0, max: 100 } }, shields: [item("Sempre que recuperar PV, recupere **+5 PV**.")], statuses: { slow: true } };
+    const done = applyHeal(target, { hp: 40, conds: ["slow", "weak"] });
+    expect(done.gain).toEqual({ hp: 45 });
+    expect(done.cleared).toEqual(["slow"]);
+    expect(undoHeal(done.player, done).statuses.slow).toBe(true);
+  });
   it("não passa do máximo", () => {
-    const { stats, gain } = applyHeal({ hp: { current: 30, max: 50 }, mp: { current: 10, max: 10 } }, { hp: 40, mp: 5 });
-    expect(stats.hp.current).toBe(50);
+    const { player, gain } = applyHeal({ stats: { hp: { current: 30, max: 50 }, mp: { current: 10, max: 10 } } }, { hp: 40, mp: 5 });
+    expect(player.stats.hp.current).toBe(50);
     expect(gain).toEqual({ hp: 20, mp: 0 });
     expect(onlyHeals("Cada alvo recupera 40 PV.")).toBe(true);
-    expect(onlyHeals("Recuperam 40 PV e se curam de todas as condições.")).toBe(false);
+    expect(onlyHeals("Recuperam 40 PV e se curam de todas as condições.")).toBe(true);
+    expect(onlyHeals("Recuperam 40 PV e ganham resistência a fogo.")).toBe(false);
   });
 });

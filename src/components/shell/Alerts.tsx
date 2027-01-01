@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { auth, firestore } from "@/firebase";
 import { doc, getDoc, updateDoc } from "@local-db/firestore";
 import { actOnOffer } from "@local-db/offers";
-import { applyHeal, healLabel } from "@/libs/healing";
+import { applyHeal, healSummary, undoHeal } from "@/libs/healing";
 import { toast } from "./toast";
 import { useAuthState } from "@local-db/hooks-auth";
 import { battleKey, useBattle, useLiveBattles } from "@local-db/battles";
@@ -37,20 +37,20 @@ export async function receiveHeal(o: any) {
   // Cura de outro dia não vale mais.
   if (Date.now() - (o.at || 0) > HEAL_TTL) return;
   const ref = doc(firestore, "player-personal", o.toChar);
-  const read = async () => ((await getDoc(ref)) as any).data()?.stats;
+  const read = async () => ((await getDoc(ref)) as any).data();
+  const save = (p: any, done: any) =>
+    updateDoc(ref, Object.fromEntries([...Object.keys(done.gain).map((k) => [`stats.${k}.current`, p.stats[k].current]), ...done.cleared.map((c: string) => [`statuses.${c}`, p.statuses[c]])]));
   try {
-    const { stats, gain } = applyHeal(await read(), o) as any;
+    const done = applyHeal(await read(), o) as any;
     const from = `${o.fromName || "Um aliado"} · ${o.name || "Cura"}`;
     const who = o.toName || "seu personagem";
-    if (!gain.hp && !gain.mp) return void toast(`${from}: ${who} já está com o máximo`);
-    await updateDoc(ref, Object.fromEntries(Object.keys(gain).map((k) => [`stats.${k}.current`, stats[k].current])));
-    const undo = async () => {
-      const now = await read();
-      await updateDoc(ref, Object.fromEntries(Object.entries(gain).map(([k, n]) => [`stats.${k}.current`, Math.max(0, now[k].current - (n as number))])));
-    };
-    toast(`${from}: ${who} recuperou ${healLabel(gain)}`, "success", 10000, { action: { label: "Desfazer", run: () => void undo() } });
+    const what = healSummary(done);
+    if (!what) return void toast(`${from}: nada a recuperar em ${who}`);
+    await save(done.player, done);
+    const undo = async () => save(undoHeal(await read(), done), done);
+    toast(`${from}: ${who} ${what}`, "success", 10000, { action: { label: "Desfazer", run: () => void undo() } });
   } catch {
-    toast.error(`Não deu para aplicar a cura de ${o.fromName || "um aliado"}: ajuste os PV na ficha.`);
+    toast.error(`Não deu para aplicar a cura de ${o.fromName || "um aliado"}: ajuste na ficha.`);
   }
 }
 

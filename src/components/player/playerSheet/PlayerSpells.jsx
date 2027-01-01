@@ -205,6 +205,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           text: plainText(spell.description),
           duration: spell.duration ? t(spell.duration) : "",
           fromName: player.name || "Aliado",
+          source: spell.isMagisphere ? "magisphere" : "spell",
         },
       });
       setAllyIds(onlyMe);

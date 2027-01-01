@@ -1014,8 +1014,10 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         if (!Number.isFinite(amount) || amount <= 0 || amount > OFFER_LIMITS.maxZenit) throw httpError(400, "Quantidade de zênites inválida.");
       } else if (kind === "heal") {
         const pts = (v) => Math.min(9999, Math.max(0, Math.floor(Number(v) || 0)));
-        item = { name: String(body.item?.name || "Cura").slice(0, 80), hp: pts(body.item?.hp), mp: pts(body.item?.mp) };
-        if (!item.hp && !item.mp) throw httpError(400, "Cura vazia.");
+        const conds = ["slow", "dazed", "weak", "shaken", "enraged", "poisoned"].filter((c) => Array.isArray(body.item?.conds) && body.item.conds.includes(c));
+        const crisisHp = pts(body.item?.crisisHp);
+        item = { name: String(body.item?.name || "Cura").slice(0, 80), hp: pts(body.item?.hp), mp: pts(body.item?.mp), ...(crisisHp && { crisisHp }), ...(conds.length && { conds }) };
+        if (!item.hp && !item.mp && !item.conds) throw httpError(400, "Cura vazia.");
       } else {
         item = body.item && typeof body.item === "object" ? body.item : null;
         if (!item || JSON.stringify(item).length > OFFER_LIMITS.itemBytes) throw httpError(400, "Item inválido.");
